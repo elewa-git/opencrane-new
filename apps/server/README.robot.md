@@ -4894,7 +4894,11 @@ Activation, root allocation and bridge release are not built. Fresh-install qual
 ## Models relay startup (Part of #61)
 
 Inside the budget leader lock, `models-main.ts` calls `startEgress` once and passes its
-registry to `startDecision`. The library owns the private evidence directory, retained
+registry to `startDecision`. The [app listener](src/gateway/relay-listener.ts)
+binds an ephemeral port on `127.0.0.1` only after final confirmation. The registry
+keeps the port reserved until expiry even when a connection closes early.
+A bind failure records one failure and prevents a second use of the permit.
+The library owns the private evidence directory, retained
 receipt checks and bounded shutdown. The process supplies `egressDecisionUrl` and the
 signing service to enable supervised HTTPS requests from the computer bridge.
 Organisation settings control the optional domain list. General worker networking

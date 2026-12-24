@@ -269,7 +269,10 @@ Remote MCP discovery uses the same [address checks](../../../../isolation/main/R
 The existing gateway assertions remain. Additional cases use these socket checks
 behind real gateway/NATS fixtures and check exact bytes without outer credentials.
 
-`src/admission/egress-relay.ts` owns one loopback listener and both sockets per permit.
+The [app listener](../../../../../apps/server/src/gateway/relay-listener.ts)
+binds a private port per permit. The [registry](egress-relay.ts) checks access
+before calling `open()` and owns both connected sockets. On a failed bind it
+closes the listener, records `failed` once and refuses reuse of the permit.
 Registration validates the destination and accepts expiry only within the next 60 seconds.
 Each permit is accepted once per registry lifetime, including after expiry. Used permit
 ids remain in memory until the registry is discarded; expired listeners and sockets do not.

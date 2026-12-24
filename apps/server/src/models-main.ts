@@ -31,6 +31,7 @@ import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
 import type { JSONWebKeySet } from 'jose';
 import { tokenIssuer } from '@opencrane/auth';
+import { createRelayListener } from './gateway/relay-listener.ts';
 
 /** Refuse to start when a required setting is missing. */
 function required(name: string): string {
@@ -205,7 +206,8 @@ async function runAsLeader(
   function egressReceiptRefused() {
     logger.error('egress_receipt_refused');
   }
-  const egress = await startEgress(events.store, silo, directory, egressReceiptRefused);
+  const relayHost = { createListener: createRelayListener };
+  const egress = await startEgress(events.store, silo, directory, egressReceiptRefused, relayHost);
   /** Interrupt outstanding network relays when the process stops. */
   function closeRelays() {
     egress.registry.closeAll('unavailable');

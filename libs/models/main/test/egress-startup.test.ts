@@ -1,3 +1,4 @@
+import { testRelayHost } from './egress-fixture.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -22,7 +23,7 @@ async function setup(fakeTimeouts = false) {
   } else {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   }
-  const runtime = await startEgress(nats.store, 'test', directory, refused);
+  const runtime = await startEgress(nats.store, 'test', directory, refused, testRelayHost);
   async function cleanup() {
     await runtime.close();
     vi.useRealTimers();
@@ -65,7 +66,8 @@ async function recoveredPendingAndTerminal(refused: boolean) {
   }
   const maps = vi.spyOn(Map.prototype, 'set');
   onTestFinished(maps.mockRestore.bind(maps));
-  const restarted = await startEgress(test.nats.store, 'test', test.directory, test.refused);
+  const restarted = await startEgress(test.nats.store, 'test', test.directory,
+    test.refused, testRelayHost);
   onTestFinished(restarted.close);
   function matchesReceipt(args: unknown[]) {
     return args[0] === id;

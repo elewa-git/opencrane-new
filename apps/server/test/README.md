@@ -11,6 +11,7 @@ progress. Other cases exercise the server's connection to a computer.
 
 ## Main files
 
+- [Gateway connections](gateway/README.md) check local access and port release.
 - [File inspection](inspection/README.md) checks worker deadlines and safe refusals.
 - [Survey replies](survey/README.md) describe what the HTTP tests expect after saving or
   revising answers.

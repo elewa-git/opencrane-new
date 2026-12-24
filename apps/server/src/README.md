@@ -17,7 +17,9 @@ and reported usage. The request handlers stay grouped by the work people do.
 - [websocket.ts](websocket.ts) and [realtime.ts](realtime.ts) handle live connections.
 - [models-main.ts](models-main.ts) holds the budget lease. The
   [private launcher](../../../infra/dev-stack/private-services.ts) supplies
-  [Approver](../../approver/src/main.ts), which owns the private socket.
+  [Approver](../../approver/src/main.ts), which accepts permission requests.
+  The [gateway listener](gateway/README.md) opens one private port per permitted
+  connection to an outside site.
 - [models-route.ts](models-route.ts) keeps personal account setup separate from organisation payment.
 - [routine-routes.ts](routine-routes.ts) registers routine reads.
 

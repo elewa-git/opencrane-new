@@ -1,15 +1,16 @@
+/** @file Recover retained receipts and pair new relay permits with their close records. */
 import { lstat, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store';
 import { egressObservationId } from '@opencrane/events';
 import { createEgressReceipt, recoverEgressReceipt } from './egress-receipt.ts';
 import { EgressRelayRegistry } from './egress-relay.ts';
-import type { EgressCloseRecord } from './egress-relay.types.ts';
-import type { EgressTransport } from '@opencrane/isolation';
+import type { EgressCloseRecord, RelayHost } from './egress-relay.types.ts';
 
 /** Recover retained observations before opening new relays. */
 export async function startEgress(store: EventStore, silo: string, stateDirectory: string,
-  refused: () => void, transport?: EgressTransport) {
+  refused: () => void, host: RelayHost)
+{
   const directory = join(stateDirectory, 'egress');
   let retained: string[];
   try {
@@ -51,7 +52,7 @@ export async function startEgress(store: EventStore, silo: string, stateDirector
     const id = egressObservationId(silo, record.permitId);
     if (!receipts.get(id)?.capture(record)) refused();
   }
-  const registry = new EgressRelayRegistry(capture, transport, prepare);
+  const registry = new EgressRelayRegistry(capture, host, prepare);
   let flushing: Promise<void> | undefined;
   /** Keep a receipt available until its outcome is known. */
   async function retry(receipt: Awaited<ReturnType<typeof createEgressReceipt>>) {

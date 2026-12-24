@@ -52,7 +52,10 @@ Follow the [survey store](apps/web/state/onboarding/survey.store.ts),
 
 The [private launcher](infra/dev-stack/private-services.ts) supplies Approver to the
 [budget leader](apps/server/src/models-main.ts). The leader starts the gateway as a
-child process. The [Approver listener](apps/approver/src/main.ts)
+child process. For an approved connection to an outside site, the leader supplies
+a [local TCP listener](apps/server/src/gateway/README.md) to the
+[relay registry](libs/models/main/src/admission/egress-relay.ts).
+The [Approver listener](apps/approver/src/main.ts)
 opens a loopback port and uses the budget actor in the same Node process. The [packaged installation](infra/package/chart/templates/apps.yaml)
 runs the models container beside Server in one Pod. The
 [five independent deployments](#application-responsibilities) are the target.

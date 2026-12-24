@@ -2,7 +2,7 @@ import { freePort } from '@opencrane/event-store/testing';
 import { startEgress } from '../src/admission/egress-startup.ts';
 import { createEgressReceipt } from '../src/admission/egress-receipt.ts';
 import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';
-import type { EgressCloseRecord } from '../src/admission/egress-relay.types.ts';
+import type { EgressCloseRecord, RelayListener } from '../src/admission/egress-relay.types.ts';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer, request, type ServerResponse, IncomingMessage } from 'node:http';
@@ -20,6 +20,31 @@ import { startTestDecision } from './support/test-decision.ts';
 import { authorityFence } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
+
+function createTestListener(accept: (socket: Socket) => void): RelayListener
+{
+  const server = createTcpServer(accept);
+  const host = '127.0.0.1';
+
+  async function open()
+  {
+    server.listen(0, host);
+    await once(server, 'listening');
+    const address = server.address();
+    if (!address || typeof address === 'string')
+      throw new Error('Missing test port');
+    return `${host}:${address.port}`;
+  }
+
+  function close()
+  {
+    server.close();
+  }
+
+  return { open, close };
+}
+
+export const testRelayHost = { createListener: createTestListener };
 
 const destination = { host: 'registry.npmjs.org', port: 443 };
 const rule = { ...destination, scope: 'person' as const, subjectId: 'alice' };
@@ -101,11 +126,12 @@ export async function egressFixture(enabled = true, guarded = false,
   }
   const transport = { resolve: resolveDestination, connect: connectDestination };
   let runtime: Awaited<ReturnType<typeof startEgress>> | undefined;
-  let registry = new EgressRelayRegistry(recordClose, transport);
+  const relayHost = { ...testRelayHost, transport };
+  let registry = new EgressRelayRegistry(recordClose, relayHost);
   const production = receiptOptions.production;
   if (production) {
     runtime = await startEgress(production.actor.store, production.actor.silo, directory,
-      recordStartupFailure, transport);
+      recordStartupFailure, relayHost);
     registry = runtime.registry;
   }
   function recordStartupFailure() {
@@ -288,7 +314,7 @@ export async function egressFixture(enabled = true, guarded = false,
     production.actor = new BudgetActor(production.actor.store, production.actor.silo);
     await production.actor.start();
     runtime = await startEgress(production.actor.store, production.actor.silo, directory,
-      recordStartupFailure, transport);
+      recordStartupFailure, relayHost);
     registry = runtime.registry;
     const decisionPort = Number(new URL(decisionUrl).port);
     productionDecision = await startTestDecision(production.actor, production.identity,

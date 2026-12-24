@@ -22,6 +22,8 @@ The server uses [People](../../libs/people/README.md) to match accounts to membe
 [apps/ops](../ops/README.md) updates the read tables from saved events.
 Both use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
 Isolation also protects Server from process memory dumps.
+The [private launcher](src/models-main.ts) supplies a [local listener](src/gateway/README.md)
+for each permitted connection from an assistant to an outside site.
 
 ```mermaid
 flowchart LR

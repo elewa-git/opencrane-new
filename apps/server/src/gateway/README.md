@@ -1,0 +1,31 @@
+# Private gateway connections
+
+When an assistant has permission to visit an outside site, its computer
+needs a local route to that one destination.
+
+## What it is responsible for
+
+Open a private TCP port on the loopback address. Local processes can reach
+that port. A process on another machine cannot. The port carries one
+permitted connection and stays reserved until the permit expires.
+
+## Main files
+
+[The listener](relay-listener.ts) asks the operating system for a free port.
+It returns the address only after the port opens. On shutdown it releases the port.
+
+## How it connects
+
+[The current private launcher](../models-main.ts) supplies the listener to
+[Models](../../../../libs/models/main/src/admission/egress-relay.ts).
+Models checks the permit and passes the incoming connection to
+[Isolation](../../../../libs/isolation/README.md) for destination checks.
+The public HTTP server never opens a connection on an assistant's behalf here.
+
+## How to run or test it
+
+Run the [local connection test](../../test/gateway/relay-listener.test.ts) from the root.
+
+```sh
+nice -n 10 npx vitest run apps/server/test/gateway
+```

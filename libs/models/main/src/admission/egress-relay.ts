@@ -1,9 +1,11 @@
-import { once } from 'node:events';
-import { createServer, type Socket } from 'node:net';
+/** @file Reserve each permit once and stop forwarding when access expires or is revoked. */
+import type { Socket } from 'node:net';
+
 import { egressDestinationSchema } from '@opencrane/events';
 import { connectEgressDestination, systemTransport, type EgressTransport } from '@opencrane/isolation';
 import type {
   CloseReason, CloseRecord, Destination, EgressCloseRecord, Prepare, RecheckReason, Registration,
+  RelayHost, RelayListener,
 } from './egress-relay.types.ts';
 
 // Leave time for socket teardown inside the two-second outage limit.
@@ -23,7 +25,7 @@ export class EgressRecheckFailure<Cause> extends Error
 }
 
 class Relay {
-  readonly listener = createServer(this.accept.bind(this));
+  readonly listener: RelayListener;
   private incoming?: Socket;
   private upstream?: Socket;
   private address: string | null = null;
@@ -43,13 +45,15 @@ class Relay {
 
   /** Set up one listener and the lifetime of its access checks. */
   constructor(registration: Registration, registeredAt: number,
-    onClose: CloseRecord, transport: EgressTransport) {
+    onClose: CloseRecord, host: RelayHost)
+  {
     const started = registration.proofStartedAt ?? performance.now();
     this.proofDeadline = started + proofLifetimeMs;
     this.registration = registration;
     this.registeredAt = registeredAt;
     this.onClose = onClose;
-    this.transport = transport;
+    this.transport = host.transport ?? systemTransport;
+    this.listener = host.createListener(this.accept.bind(this));
     this.watch = setInterval(this.check, 500);
     this.watch.unref();
     if (registration.recheck) this.watchProof();
@@ -211,22 +215,23 @@ class Relay {
   }
 }
 
-export class EgressRelayRegistry {
+/** Keep each local port reserved until its permit expires, even after the client leaves. */
+export class EgressRelayRegistry
+{
   private stopped = false;
   private readonly permits = new Set<string>();
   private readonly relays = new Map<string, Relay>();
   private readonly closing: Promise<void>[] = [];
 
   private readonly onClose: CloseRecord;
-  private readonly transport: EgressTransport;
-
+  private readonly host: RelayHost;
   private readonly prepare: Prepare | undefined;
 
   /** Keep each set of permits with its own transport and close handler. */
-  constructor(onClose: CloseRecord, transport = systemTransport,
-    prepare?: Prepare) {
+  constructor(onClose: CloseRecord, host: RelayHost, prepare?: Prepare)
+  {
     this.onClose = onClose;
-    this.transport = transport;
+    this.host = host;
     this.prepare = prepare;
   }
 
@@ -251,7 +256,7 @@ export class EgressRelayRegistry {
       throw error;
     }
     const registration = { ...request, ...destination };
-    const relay = new Relay(registration, registeredAt, this.onClose, this.transport);
+    const relay = new Relay(registration, registeredAt, this.onClose, this.host);
     this.relays.set(request.permitId, relay);
     const relays = this.relays;
     /** Release the listener when the permit expires. */
@@ -264,21 +269,13 @@ export class EgressRelayRegistry {
     relay.expiry = timer;
     timer.unref();
     try {
-      relay.listener.listen(0, '127.0.0.1');
-      await once(relay.listener, 'listening');
-      const address = relay.listener.address();
-      if (!address || typeof address === 'string') {
-        throw new Error('egress_listener_refused');
-      }
-      // Keep the port bound until expiry, even after closure, to prevent reuse by another relay.
-      relay.listener.unref();
-      return `127.0.0.1:${address.port}`;
-    } catch {
+      return await relay.listener.open();
+    } catch (cause) {
       clearTimeout(timer);
       relay.close('failed');
       relay.listener.close();
       this.relays.delete(request.permitId);
-      throw new Error('egress_registration_refused');
+      throw new Error('egress_registration_refused', { cause });
     }
   }
 
