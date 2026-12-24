@@ -64,6 +64,7 @@ Run from the repository root with the [test services](README.robot.md#tests).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-approvals
+nice -n 10 npx vitest run libs/tools/approvals/test
 nice -n 10 npx vitest run apps/server/test/approvals.test.ts apps/server/test/bridge-approvals.test.ts
 ```
 
@@ -88,3 +89,4 @@ export function inspectCall(store: EventStore, silo: string, approvalId: string)
 - [The domain map](../../../docs/architecture/areas.md#tools-and-accounts) explains who decides access.
 - [Source guide](src/README.md) links the reader and its callers.
 - [Retry rules](README.robot.md) cover matching, expiry and access.
+- [Proof tests](test/README.md) check which failures rule out a repeated call.

@@ -46,7 +46,9 @@ A cancelled, denied or expired approval, a later invalidation, an ended
 turn or a replacement computer produces `ended`.
 For `eligible`, the approval must be `outcome_unknown` with exactly one attempt.
 The matching decision and dispatch record must prove `not_dispatched` with
-`connection_refused` or `adapter_dispatch_refused`.
+`connection_refused` or `adapter_dispatch_refused`. The status reader and
+bridge both use `provedUnsent` from `@opencrane/tools-approvals`. A gateway
+refusal alone (`dispatch_refused`) does not meet this condition.
 
 The computer reply must name the same approval, conversation, turn, call,
 server, connection, tool, computer and generation. Its expiry must be in the
@@ -68,7 +70,9 @@ sends any saved Stop and rechecks the computer before sending a retry.
 
 ## Tests
 
-Use the local PostgreSQL, NATS and OpenFGA test fixtures.
+[Proof tests](test/non-dispatch.test.ts) cover all outcome and evidence pairs
+and missing fields without starting a service.
+The following tests use local PostgreSQL, NATS and OpenFGA fixtures.
 [Listing tests](../../../apps/server/test/approval-listing-reads.test.ts) cover
 a large history and a stopped audit projection.
 [Route tests](../../../apps/server/test/approvals.test.ts) check lost access,

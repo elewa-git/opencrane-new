@@ -1,12 +1,23 @@
-import { computerTurnStartedDataSchema, decisionRecordedDataSchema } from '@opencrane/events';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+/** @file Check the original decision, dispatch and live computer before offering a retry. */
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+
+import { history, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { computerTurnStartedDataSchema, decisionRecordedDataSchema } from '@opencrane/events';
+import {
+  ToolDispatchEvidence,
+  ToolDispatchOutcome,
+  toolDispatchRecordedDataSchema,
+} from '@opencrane/events/tool-dispatch';
+import {
+  activityReadOptions,
+  approvalActivity,
+  invalidatesApproval,
+  readApproval,
+  utcInstant,
+  type ActivityReadOptions,
+} from '@opencrane/models';
 import type { OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
-import { history } from '@opencrane/event-store';
-import { invalidatesApproval, readApproval } from '@opencrane/models';
-import { approvalActivity, activityReadOptions, type ActivityReadOptions } from '@opencrane/models';
-import { utcInstant } from '@opencrane/models';
+
 import type { RetainedCall } from './requests.types.ts';
 
 const permitIdSchema = z.uuid();
@@ -82,10 +93,13 @@ async function savedAttempt(store: EventStore, silo: string,
 }
 
 /** Only two recorded refusals show that the service never received the call. */
-function provedUnsent(attempt: OriginalCallStatus['attempts'][number]) {
-  return attempt.outcome === 'not_dispatched' &&
-    (attempt.evidence === 'connection_refused' ||
-      attempt.evidence === 'adapter_dispatch_refused');
+export function provedUnsent(attempt: OriginalCallStatus['attempts'][number] | undefined): boolean
+{
+  if (attempt?.outcome !== ToolDispatchOutcome.NotDispatched)
+    return false;
+
+  return attempt.evidence === ToolDispatchEvidence.ConnectionRefused ||
+    attempt.evidence === ToolDispatchEvidence.AdapterDispatchRefused;
 }
 
 /** Match the chat turn to the computer that started it. */
