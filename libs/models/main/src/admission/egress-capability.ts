@@ -9,7 +9,9 @@ import { computerCredentials, computerSummary, tokenVerifier, type ComputerSumma
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { readFirstEvent, readStreamSummary, type EventStore } from '@opencrane/event-store';
+import { readFirstEvent } from '@opencrane/event-store/first-event';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from '../decision-context.ts';
 import { readBody } from '@opencrane/models-decision-request';

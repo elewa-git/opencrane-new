@@ -1,7 +1,8 @@
 import { LoadedMemoryRefused } from '@opencrane/isolation';
 import { measureMemoryStep } from '@opencrane/memory/timing';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import type { AuthorityPermissions, authorityFence } from '@opencrane/authz';
 import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';

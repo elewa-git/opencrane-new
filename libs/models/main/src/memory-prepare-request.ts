@@ -1,7 +1,8 @@
 import { rememberPreparationMs, memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { memoryScopeId } from '@opencrane/projections';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
-import type { Clock, EventStore } from '@opencrane/event-store';
+import type { Clock } from '@opencrane/event-store/clock';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Binding } from '@opencrane/authz';
 import { prepareMemoryReads } from './memory-preparation.ts';
 import { z } from 'zod';

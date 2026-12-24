@@ -1,6 +1,6 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { toolPolicyFromRows } from './tool-policy.ts';
 
 /** Require an accepted review of the latest catalogue before saving a connection. */

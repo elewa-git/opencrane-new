@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
-import { readStreamSummary, type EventStore } from '@opencrane/event-store';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Binding } from '@opencrane/authz';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { admissions, descendantAccess, readDescendantAgreement, requireParent, requireRoot,

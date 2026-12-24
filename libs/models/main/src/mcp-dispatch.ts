@@ -33,7 +33,7 @@ import { preparePersonalCredential }
   from './personal-mcp-dispatch.ts';
 import type { mcpPolicy } from './mcp.ts';
 import { type BudgetActor } from './budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 
 type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
 /** Allow one outcome for the start saved by this dispatch. */

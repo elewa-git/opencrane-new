@@ -18,7 +18,7 @@ import { readEgressDomains } from '@opencrane/isolation';
 import { egressHistory } from './egress-history.ts';
 import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';
 import { BudgetActor } from '../budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { takeRefusedAdmission } from '@opencrane/budgets-writer';
 import { authorityFence, isAuthorityChanged } from '@opencrane/authz';
 import { approvalActivity, requireActiveConversationTurn } from '../decision-activity.ts';

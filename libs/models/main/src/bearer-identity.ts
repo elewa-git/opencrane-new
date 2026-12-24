@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { exchangeRemote, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';

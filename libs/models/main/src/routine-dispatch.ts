@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz';
-import { isEventStoreUnavailable, readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import type { RoutineState } from '@opencrane/events/routine-fold';

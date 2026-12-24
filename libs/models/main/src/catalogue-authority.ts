@@ -1,6 +1,7 @@
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { measureMemoryStep } from '@opencrane/memory/timing';
-import { readStreamSummary, peekStreamSummary, type EventStore } from '@opencrane/event-store';
+import { readStreamSummary, peekStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { catalogueAuthoritySummary, currentPolicy, type PolicySummary } from '@opencrane/authz';
 
 export async function prepareCatalogueHistory(store: EventStore, silo: string,

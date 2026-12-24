@@ -1,7 +1,7 @@
 import { chatGptCommandSchema } from '@opencrane/protocol/chatgpt';
 import type { Binding } from '@opencrane/authz';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { CommandAccessRefused, verifyCommand } from '@opencrane/auth';
 import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';

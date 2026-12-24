@@ -1,4 +1,5 @@
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 // Retain only the small access streams checked for this permit. Read later events
 // from their saved positions, so repeated checks never replay an entire stream.

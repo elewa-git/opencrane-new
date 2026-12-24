@@ -1,7 +1,7 @@
 /** @file Describe the history needed to decide whether tool approval still applies. */
 import type { z } from 'zod';
 
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 
 /** Keep the saved conversation and the position covered by that read together. */

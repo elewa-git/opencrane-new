@@ -1,4 +1,4 @@
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { connectionSelectedDataSchema } from '@opencrane/events/connections';
 import type { z } from 'zod';
 import { sameAccountIdentity, selectedProfileMatches } from './connection-account.ts';

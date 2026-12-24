@@ -1,7 +1,7 @@
 import { personalToolRequestSchema } from '@opencrane/events/decision-events';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { type BudgetActor } from '../../budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { AuthorityRefused } from '@opencrane/authz';
 import type { LocalCall, ModelRequest } from '../model-request.ts';
 import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';

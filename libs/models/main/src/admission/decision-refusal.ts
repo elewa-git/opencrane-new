@@ -2,7 +2,7 @@ import { ConversationHistoryApplying } from './decision-conversation-catchup.ts'
 import type { ServerResponse } from 'node:http';
 import { errors } from 'jose';
 import { z, ZodError } from 'zod';
-import { isEventStoreUnavailable } from '@opencrane/event-store';
+import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { ModelRequestRefused } from '@opencrane/budgets-replay';
 import { ModelAccessRefused } from '@opencrane/authz';
 import { BudgetRefused } from '../budgets/budget-refusal.ts';

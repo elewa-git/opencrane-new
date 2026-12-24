@@ -1,7 +1,8 @@
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import { memberAuthorisation, grantStream, type Binding } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { parseMemoryRequest } from './mcp.ts';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { z } from 'zod';

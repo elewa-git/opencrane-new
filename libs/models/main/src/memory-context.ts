@@ -3,7 +3,8 @@ import { MemoryToolRefused, type MemoryContext, type MemoryDispatch,
   type ThreadIdentity } from '@opencrane/memory/tool-context';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream, type Binding } from '@opencrane/authz';
 import { isToolPolicyAvailable, memoryScopeId } from '@opencrane/projections';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';

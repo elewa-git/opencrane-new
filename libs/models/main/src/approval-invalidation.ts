@@ -1,6 +1,7 @@
 /** @file Check that a saved approval still covers this turn, member and tool. */
 import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';

@@ -10,7 +10,7 @@ import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz';
 import { readDecisionGrants, type Binding } from '@opencrane/authz';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
   from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
