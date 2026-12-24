@@ -60,7 +60,9 @@ const restrictions = [
   { field: 'bodyDigest', value: 'b'.repeat(64) },
   { field: 'contentAccess', value: 'shared_only' },
 ];
-async function refusesRestriction({ field, value }: { field: string; value: unknown }) {
+type RefusedClaim = typeof restrictions[number] | typeof invalidFields[number];
+
+async function refusesRestriction({ field, value }: RefusedClaim) {
   const payload = { ...timedClaims(), [field]: value };
   const token = await sign(payload);
   await expect(verifyMemoryContext(token, identity, parsed)).rejects.toThrow();
@@ -159,7 +161,7 @@ const invalidArguments = [
   { scopeId, limit: 21 }, { scopeId, limit: 1.5 }, { scopeId, limit: '1' },
   { scopeId, query: 1 },
 ];
-function refusesArguments(argumentsValue: Record<string, unknown>) {
+function refusesArguments(argumentsValue: typeof invalidArguments[number]) {
   const body = { ...request, params: { ...request.params, arguments: argumentsValue } };
   const raw = JSON.stringify(body);
   function parse() { parseMemoryRequest(raw, headers); }
