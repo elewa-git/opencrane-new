@@ -9,7 +9,7 @@ import { BudgetActor } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 
-import { recordReport } from '../src/chat/reports.ts';
+import { recordReport } from '../../../../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 async function admissionGrowth(longChat: boolean) {

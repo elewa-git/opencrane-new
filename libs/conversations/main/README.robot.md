@@ -43,7 +43,7 @@ the conditional append to the computer stream.
 
 `requiredExecutionMode` checks the private key directory via Isolation for
 personal work. Missing or insecure keys leave Memory off. Verify access,
-replay and charging with [turn costs](../../../apps/server/test/turn-admission-cost.test.ts),
+replay and charging with [turn costs](../../../apps/server/test/conversations/turns/admission/turn-admission-cost.test.ts),
 [personal payers](../../../apps/server/test/personal-payer.test.ts) and
 [computer turns](../../../apps/server/test/computer-turns.test.ts).
 
@@ -155,7 +155,7 @@ Match the first start in the conversation. For a numbered start, renew only
 when initial loading was recorded and the saved number is no later than the
 new one. A legacy start without a number can renew when the incoming report
 has a number. Verify [replays and initial delivery](../../../apps/server/test/memory-initial-delivery.test.ts)
-and [account selection](../../../apps/server/test/turn-credentials.test.ts).
+and [account selection](../../../apps/server/test/conversations/turns/admission/turn-credentials.test.ts).
 
 Both context readers keep the newest whole exchanges that fit in 24 KiB of JSON.
 Private context reads earlier requests by the same person. A recorded Memory event

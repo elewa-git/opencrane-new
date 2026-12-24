@@ -1,0 +1,23 @@
+# Assistant turn tests
+
+Check when an assistant may start work, the input and tools Server
+provides and how a failed request is reported.
+
+## What it is responsible for
+
+Separate the checks before a turn starts from preparing its input.
+Check that a failed turn saves a reason the reader can use.
+
+## Main files
+
+- [Admission](admission/README.md) checks access, credentials and safe failure reports.
+
+## How it connects
+
+[Server chat handlers](../../../src/chat/README.md) use the
+[conversation rules](../../../../../libs/conversations/main/README.md)
+to select the request and the access checks that apply to it.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/turns/`.

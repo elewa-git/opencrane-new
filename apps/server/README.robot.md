@@ -103,7 +103,7 @@ Turn failure reports use the shared reasons in
 when Codex reaches its response length limit. It saves `model_access_refused`
 when the computer reports a refused model grant. Older `bridge_interrupted` reports
 remain readable. Reports cannot carry raw native errors.
-`test/turn-failure-report.test.ts` checks recording, duplicate reports and history.
+`test/conversations/turns/admission/turn-failure-report.test.ts` checks recording, duplicate reports and history.
 
 The server checks the bridge's optional command activity label against the event
 catalogue before saving it. Older bridge reports without a label remain valid.
@@ -2660,7 +2660,7 @@ reconnection; it does not reduce this summary's storage.
 
 ## Turn admission read growth
 
-`test/turn-admission-cost.test.ts` measures `recordReport` for the start,
+`test/conversations/turns/admission/turn-admission-cost.test.ts` measures `recordReport` for the start,
 `turnCommand`, `credentials.turn` and `BudgetActor.reserve` together. It uses real
 NATS, one personal assistant, and 10, 100 and 500 earlier turns. It checks both
 new chats and a chat seeded with 500 events. Fixture events use conditional

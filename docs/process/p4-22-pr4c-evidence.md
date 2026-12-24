@@ -25,7 +25,7 @@ turns, managed gateway activation and fallback-key startup refusal remain separa
 The final batch sets `PG_TEST_URL` and runs Vitest under `nice -n 10` with one worker:
 
 ```sh
-npx vitest run apps/server/test/provider-turn-admission.test.ts apps/server/test/provider-bindings.test.ts apps/server/test/computer-turns.test.ts apps/server/test/turn-admission-cost.test.ts libs/models/test/provider-turn-contract.test.ts libs/models/test/provider-turn-guards.test.ts libs/models/test/provider-turn-replay.test.ts libs/models/test/decision-activity.test.ts libs/events/test/registry.test.ts libs/events/test/parse.test.ts --maxWorkers=1
+npx vitest run apps/server/test/provider-turn-admission.test.ts apps/server/test/provider-bindings.test.ts apps/server/test/computer-turns.test.ts apps/server/test/conversations/turns/admission/turn-admission-cost.test.ts libs/models/test/provider-turn-contract.test.ts libs/models/test/provider-turn-guards.test.ts libs/models/test/provider-turn-replay.test.ts libs/models/test/decision-activity.test.ts libs/events/test/registry.test.ts libs/events/test/parse.test.ts --maxWorkers=1
 ```
 
 Local logs: `/tmp/p4-22-pr4c-red.log`, `/tmp/p4-22-pr4c-focused.log`,

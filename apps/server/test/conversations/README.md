@@ -22,6 +22,8 @@ message in a separate chat, from choosing participants to sharing an answer.
 [Saved history](summary/README.md) covers the facts needed for another turn and the
 memory used to keep those facts available.
 
+[Turns](turns/README.md) cover starting work, tool access and failure reports.
+
 ## How it connects
 
 [Server chat handlers](../../src/chat/README.md) apply the
