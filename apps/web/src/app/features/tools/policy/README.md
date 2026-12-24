@@ -20,6 +20,7 @@ waits for both its saved result and permission updates before it is shown as com
 
 | File | What it does |
 | --- | --- |
+| [Audience styles](tool-audience.component.css) | Adapt the shared access editor to the tool selection controls. |
 | [Tool rules](rules/README.md) | Show tool rules and forward changes to the [policy store](../../../../../state/tools/policy/tool-policy.store.ts). |
 | [Policy choices](../../../../../state/tools/policy/tool-policy-choices.ts) | Keep choices tied to the current tool list. |
 | `tool-audience.component.*` | Choose people and assistants, save access and link to explanations. |
