@@ -17,7 +17,7 @@ import { agentTurnStopRequestedDataSchema, fileDeliveredDataSchema, fileUploaded
   type SessionConfiguration }
   from '@opencrane/events';
 import type { WebSocket } from 'ws';
-import type { connectMcpCatalogue, listConversations } from '@opencrane/projections';
+import type { connectMcpCatalogue } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
 import { resumeComputer } from '@opencrane/computers';
@@ -30,8 +30,9 @@ import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/too
 import { cleanClosedConversation, recoverTerminalTurns,
   type CloseCleanupCursor } from './close-cleanup.ts';
 
-type ChatRows = Awaited<ReturnType<typeof chatHistory>>;
-type Upload = z.infer<typeof fileUploadedDataSchema>;
+import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input';
+
+export type { AgentSession } from '@opencrane/conversations/bridge-input';
 type Tokens = Parameters<typeof resumeComputer>[1];
 export type WatchOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store' | 'db'> &
   Partial<Pick<ChatOptions, 'binding' | 'feed' | 'memoryDb' | 'readApprovedPersona'>> & {
@@ -44,8 +45,6 @@ export type WatchOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'sto
     installRetainedCall?: (read: NonNullable<ChatOptions['retainedCall']>) => void;
     installRoutineWake?: (wake: ReturnType<typeof createRoutineWake>) => void;
   };
-type Conversation = Awaited<ReturnType<typeof listConversations>>[number];
-export type AgentSession = Extract<Conversation, { mode: 'agent_session' }>;
 type BridgeLink = {
   connectionId: number;
   approvalWaiting?: boolean;

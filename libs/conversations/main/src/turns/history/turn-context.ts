@@ -6,10 +6,10 @@ import { sharedContext } from '../../sessions/shared-context.ts';
 import type { TurnHistoryBinding, TurnHistoryOptions, TurnStartReport } from '../admission.ts';
 import { agentSessionData } from '../agent-session.ts';
 import { chatHistory } from '../messages/commands.ts';
+import type { ChatRows } from '../messages/bridge-input.types.ts';
 import { TurnAdmissionRejected } from '../turn-authority.ts';
 import { readChatFacts } from './chat-summary.ts';
 
-type ChatRows = Awaited<ReturnType<typeof chatHistory>>;
 
 /** Check for a close before loading history and again before issuing credentials. */
 async function requireOpenConversation(options: TurnHistoryOptions,
