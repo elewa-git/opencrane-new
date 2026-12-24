@@ -24,14 +24,14 @@ flowchart LR
   server["apps/server<br/>chat requests"] -.-> reader["Tools Approvals<br/>saved attempts"]
   reader -.-> status["Protocol Tools<br/>call status"]
   computer["apps/computer<br/>tool waits"] -.->|approval message names| status
-  server -.->|checks waiting calls and retry results| status
+  server -.->|reads approval messages and retry results| status
   status -.-> zod["Zod<br/>field checks"]
   status -.-> dispatch["Events<br/>dispatch outcomes and evidence"]
 ```
 
 ## What it is responsible for
 
-- Check a waiting call before Server looks up its approval history.
+- Name the receipts exchanged while a Computer holds the original tool call.
 - Keep the original request, approval, requester and turn together.
 - Preserve the dates and evidence recorded for each attempt.
 - Exclude arguments, results and credentials from the status.

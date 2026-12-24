@@ -9,6 +9,8 @@ Leave access checks and recording the decision to Server.
 
 ## Main files
 
+The [waiting notice](waiting.ts) identifies the approval, conversation and turn.
+Server checks these fields before it reads a decision.
 The [approval module](approvals.ts) checks a page before a store replaces its
 cards. It checks the decision separately from the reply.
 The [card and decision types](approvals.types.ts) come from those checks.

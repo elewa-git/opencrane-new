@@ -21,11 +21,13 @@ flowchart LR
   server["Server<br/>decision request"] -.-> contract
   models["Models<br/>saved review"] -.-> contract
   contract -.-> events["Events<br/>request id and cancellation"]
+  contract -.-> status["Call status<br/>message names and request id"]
   contract -.-> record["Record<br/>save confirmation"]
 ```
 
 ## What it is responsible for
 
+- Check which [turn is waiting](src/waiting.ts) before Server reads a saved decision.
 - Check the review, including which tool, account and data the request would use.
 - Keep a member's choices separate from the history of earlier attempts.
 - Require the reviewed request id when a member approves, refuses or asks to retry.

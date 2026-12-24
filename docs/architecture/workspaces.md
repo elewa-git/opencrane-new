@@ -142,7 +142,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/record/receipts`](../../libs/protocol/record/receipts/README.md) | `protocol-record-receipts` | `events` |
 | [`libs/protocol/status`](../../libs/protocol/status/README.md) | `protocol-status` | None |
 | [`libs/protocol/tools/access`](../../libs/protocol/tools/access/README.md) | `protocol-tools-access` | `protocol-models-access`, `protocol-record-receipts` |
-| [`libs/protocol/tools/approvals`](../../libs/protocol/tools/approvals/README.md) | `protocol-tools-approvals` | `events`, `events-tools-approvals`, `protocol-record-receipts` |
+| [`libs/protocol/tools/approvals`](../../libs/protocol/tools/approvals/README.md) | `protocol-tools-approvals` | `events`, `events-tools-approvals`, `protocol-record-receipts`, `protocol-tools-call-status` |
 | [`libs/protocol/tools/call-status`](../../libs/protocol/tools/call-status/README.md) | `protocol-tools-call-status` | `events` |
 | [`libs/protocol/tools/definitions`](../../libs/protocol/tools/definitions/README.md) | `protocol-tools-definitions` | None |
 | [`libs/protocol/tools/installation`](../../libs/protocol/tools/installation/README.md) | `protocol-tools-installation` | None |

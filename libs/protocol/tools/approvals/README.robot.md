@@ -4,6 +4,13 @@ Import the checks from `@opencrane/protocol-tools-approvals`.
 For type-only use, import `ApprovalCard`, `ApprovalPage` or `ApprovalDecision`
 from `@opencrane/protocol-tools-approvals/types`.
 
+## Computer notices
+
+Import `waitingSchema` from `@opencrane/protocol-tools-approvals/waiting`.
+It accepts only a waiting notice with the approval id, conversation id and turn id.
+[Call status](../call-status/README.robot.md) defines the message names and the
+approval identifier. The notice cannot approve a call.
+
 ## Review and cards
 
 `approvalReviewSchema` checks the action, tool, target, data, destination,

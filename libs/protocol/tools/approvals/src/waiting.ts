@@ -3,8 +3,8 @@ import { z } from 'zod';
 
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 
-import { ApprovalFrame } from './frames.ts';
-import { originalCallStatusSchema } from './original-call.ts';
+import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
+import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
 
 const maximumIdLength = 200;
 const request = toolApprovalRequestedDataSchema.shape;

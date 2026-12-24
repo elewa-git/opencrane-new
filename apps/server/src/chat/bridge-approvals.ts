@@ -10,7 +10,7 @@ import {
 } from '@opencrane/protocol-tools-approvals';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
-import { waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';
+import { waitingSchema } from '@opencrane/protocol-tools-approvals/waiting';
 import type {
   ApprovalHistory, CheckedApprovalPositions, Waiting,
 } from '@opencrane/tools-approvals/types';
