@@ -1,10 +1,13 @@
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
-import { data, budgetExhaustedDataSchema, budgetStopReasonSchema,
+import { readEventFields, budgetExhaustedDataSchema, budgetStopReasonSchema,
   budgetCallDispatchAdmittedDataSchema, budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema, modelUsageSchema,
   type EventEnvelope } from '@opencrane/events';
-import { callSchema, reservationSchema } from './reservation.ts';
+import {
+  callSchema, readCharge, readOutcome, readReservation, reservationSchema,
+} from './reservation.ts';
+export { checkedManagedReservation } from './reservation.ts';
 import { costUnits, roundedCents, unitsPerCent } from '../selection/pricing.ts';
 
 export type ReportedUsage = z.infer<typeof modelUsageSchema>;
@@ -28,14 +31,6 @@ export function wholeCents(units: bigint) {
 }
 
 export class ModelRequestRefused extends Error {}
-/** Distinguish a checked managed call from an older reservation during replay. */
-export function checkedManagedReservation(event: EventEnvelope) {
-  const input = data(event);
-  const call = callSchema.parse(input['modelCall']);
-  return input['dispatchGate'] === 1 && call.providerId !== undefined &&
-    call.bindingSequence !== undefined && call.requestId !== undefined &&
-    call.generation !== undefined;
-}
 export type ModelCall = z.infer<typeof callSchema>;
 const ceilingsSchema = z.array(z.object({ scope: z.enum(['paying_group', 'assistant']), scopeId: z.string(), ceilingCents: z.int().nonnegative() }));
 const stopSchema = z.object({ id: z.string(), position: z.int().nonnegative(),
@@ -81,61 +76,74 @@ export function requireDispatchReservation(state: BudgetState,
 }
 /** Start replay with no spending authority until a saved limit grants it. */
 export const emptyBudget = (): BudgetState => ({ dailyCeilingCents: 0, ceilingCents: 0, ceilings: [], sequence: 0, roots: [], reservations: [], dispatches: [], limits: [], stops: [], stoppedWork: [] });
-/**
- * Apply one saved budget change in order. Use the same rules during recovery and live processing.
- */
-export function applyBudget(state: BudgetState, event: EventEnvelope, sequence = state.sequence): void {
-  if (!event.type.startsWith('budget.')) return;
-  state.sequence = sequence;
-  const d = data(event);
-  applyRoot(state, event, sequence);
-  if (event.type === 'budget.ceiling_set') {
-    applyStopConfiguration(state, event);
-    applyCeiling(state, d);
-  } else if (event.type === 'budget.exhausted') applyExhaustion(state, event);
-  else if (event.type === 'budget.period_started') state.periodStart = z.string().parse(d['periodStart']);
-  else if (event.type === 'budget.reserved') {
-    // Older calls did not repeat the group in modelCall; the envelope already bound it.
-    state.reservations.push({ id: z.string().parse(d['reservationId']), time: event.time,
-      amountCents: z.int().nonnegative().parse(d['amountCents']),
-      dispatchGate: z.literal(1).optional().parse(d['dispatchGate']),
-      rootId: z.string().optional().parse(d['rootId']),
-      retryDigest: z.string().optional().parse(d['retryDigest']),
-      bodyDigest: z.string().optional().parse(d['bodyDigest']),
-      accessExpiresAt: z.int().nonnegative().optional().parse(d['accessExpiresAt']),
-      call: callSchema.parse({ ...data({ ...event, data: d['modelCall'] }), payingGroupId: d['payingGroupId'] }) });
-  } else if (event.type === 'budget.reservation_expired') {
-    /** Match the recorded reservation before changing the money held for this call. */
-    function matchesReservation(reservation: BudgetState['reservations'][number]) {
-      return reservation.id === d['reservationId'];
-    }
-    const reservation = state.reservations.find(matchesReservation);
-    if (!reservation) {
-      throw new Error('Unknown reservation');
-    }
-    // A late usage report can still settle this call after its send permission expires.
-    reservation.expired = true;
-  } else if (event.type === 'budget.call_dispatch_admitted') {
-    state.dispatches.push(budgetCallDispatchAdmittedDataSchema.parse(event.data));
-  } else if (event.type === 'budget.settled') {
-    applySettlement(state, d);
+const outcomes = reservationSchema.shape.outcome.unwrap().enum;
+const reservationKey = z.object({ reservationId: reservationSchema.shape.id.optional() });
+const period = z.object({ periodStart: stateSchema.shape.periodStart.unwrap() });
+
+/** Match a receipt or expiry to its original hold before checking any amount. */
+function requiredReservation(state: BudgetState, id: string | undefined)
+{
+  /** Compare the saved id without converting malformed references to strings. */
+  function matches(reservation: BudgetState['reservations'][number])
+  {
+    return reservation.id === id;
   }
+  const reservation = state.reservations.find(matches);
+  if (!reservation)
+    throw new Error('Unknown reservation');
+  return reservation;
+}
+
+/** Apply the same spending rules in order during recovery and live processing. */
+export function applyBudget(state: BudgetState, event: EventEnvelope, sequence = state.sequence): void
+{
+  if (!event.type.startsWith('budget.'))
+    return;
+  state.sequence = sequence;
+  // Check the outer record at the original position, even for older budget event types.
+  const reservationId = readEventFields(event, reservationKey).data?.reservationId;
+  applyRoot(state, event, sequence);
+  if (event.type === 'budget.ceiling_set')
+  {
+    const settings = applyStopConfiguration(state, event);
+    applyCeiling(state, event, settings);
+  }
+  else if (event.type === 'budget.exhausted')
+    applyExhaustion(state, event);
+  else if (event.type === 'budget.period_started')
+  {
+    const value = readEventFields(event, period);
+    if (!value.success)
+      throw value.error;
+    state.periodStart = value.data.periodStart;
+  }
+  else if (event.type === 'budget.reserved')
+    state.reservations.push(readReservation(event));
+  else if (event.type === 'budget.reservation_expired')
+  {
+    // A late usage report can still settle this call after its send permission expires.
+    const reservation = requiredReservation(state, reservationId);
+    reservation.expired = true;
+  }
+  else if (event.type === 'budget.call_dispatch_admitted')
+    state.dispatches.push(budgetCallDispatchAdmittedDataSchema.parse(event.data));
+  else if (event.type === 'budget.settled')
+    applySettlement(requiredReservation(state, reservationId), event);
 }
 /**
  * Keep the larger exact charge when reports disagree, and update the outcome even when the amount
  * stays the same.
  */
-function applySettlement(state: BudgetState, d: ReturnType<typeof data>) {
-  const reservation = state.reservations.find(r => r.id === d['reservationId']);
-  if (!reservation) throw new Error('Unknown reservation');
-  const cents = z.int().nonnegative().parse(d['settledCents']);
-  const usage = reservationSchema.shape.usage.parse(d['usage']);
-  if (receiptUnits(reservation.call, cents, usage) >= settledUnits(reservation)) {
-    reservation.settledCents = cents;
+function applySettlement(reservation: BudgetState['reservations'][number], event: EventEnvelope)
+{
+  const { settledCents, usage } = readCharge(event);
+  if (receiptUnits(reservation.call, settledCents, usage) >= settledUnits(reservation))
+  {
+    reservation.settledCents = settledCents;
     reservation.usage = usage;
   }
-  reservation.outcome = reservationSchema.shape.outcome.parse(d['outcome']);
-  reservation.outcomeUnknown = d['outcome'] === 'unknown';
+  reservation.outcome = readOutcome(event);
+  reservation.outcomeUnknown = reservation.outcome === outcomes.unknown;
 }
 /** Restore the original spending allowance and the first recorded stop for this work. */
 function applyRoot(state: BudgetState, event: EventEnvelope, sequence: number) {
@@ -157,17 +165,39 @@ function applyRoot(state: BudgetState, event: EventEnvelope, sequence: number) {
     root.stop ??= stop;
   }
 }
+const monthlySetting = z.object({
+  scope: z.string(),
+  scopeId: ceilingsSchema.element.shape.scopeId.optional(),
+  ceilingCents: stateSchema.shape.ceilingCents.optional(),
+});
+const dailySetting = z.object({ dailyCeilingCents: stateSchema.shape.dailyCeilingCents.optional() });
+const defaultPayer = stateSchema.pick({ defaultPayingGroupId: true });
+
 /** Keep separate spending limits for the silo, each paying group and each assistant. */
-function applyCeiling(state: BudgetState, d: Record<string, unknown>) {
-  const ceilingCents = z.int().nonnegative().parse(d['ceilingCents']);
-  if (d['scope'] === 'global') {
+function applyCeiling(state: BudgetState, event: EventEnvelope,
+  settings: ReturnType<typeof applyStopConfiguration>)
+{
+  const ceilingCents = stateSchema.shape.ceilingCents.parse(settings.ceilingCents);
+  if (settings.scope === 'global')
+  {
     state.ceilingCents = ceilingCents;
-    if (d['dailyCeilingCents'] !== undefined) state.dailyCeilingCents = z.int().nonnegative().parse(d['dailyCeilingCents']);
-    if (d['defaultPayingGroupId'] !== undefined) state.defaultPayingGroupId = z.string().parse(d['defaultPayingGroupId']);
+    if (settings.dailyCeilingCents !== undefined)
+      state.dailyCeilingCents = settings.dailyCeilingCents;
+    const payer = readEventFields(event, defaultPayer);
+    if (!payer.success)
+      throw payer.error;
+    if (payer.data.defaultPayingGroupId !== undefined)
+      state.defaultPayingGroupId = payer.data.defaultPayingGroupId;
     return;
   }
-  const scope = z.enum(['paying_group', 'assistant']).parse(d['scope']), scopeId = z.string().parse(d['scopeId']);
-  state.ceilings = state.ceilings.filter(c => c.scope !== scope || c.scopeId !== scopeId);
+  const scope = ceilingsSchema.element.shape.scope.parse(settings.scope);
+  const scopeId = ceilingsSchema.element.shape.scopeId.parse(settings.scopeId);
+  /** Retain limits that belong to a different assistant or group. */
+  function otherScope(limit: BudgetState['ceilings'][number])
+  {
+    return limit.scope !== scope || limit.scopeId !== scopeId;
+  }
+  state.ceilings = state.ceilings.filter(otherScope);
   state.ceilings.push({ scope, scopeId, ceilingCents });
 }
 /**
@@ -370,13 +400,27 @@ function configurationStop(state: BudgetState, limit: StopReason, prior: StopRea
  * Update limits from a settings change. Preserve unchanged limits’ identifiers so editing one
  * limit cannot clear another stop.
  */
-function applyStopConfiguration(state: BudgetState, event: EventEnvelope) {
-  const payload = data(event);
+function applyStopConfiguration(state: BudgetState, event: EventEnvelope)
+{
+  const monthly = readEventFields(event, monthlySetting);
+  if (!monthly.success)
+    throw monthly.error;
+  const payload = monthly.data;
   const now = new Date(event.time);
   const reasons: StopReason[] = [];
-  const kinds = payload['scope'] === 'global' ? ['monthly', 'daily'] as const : ['monthly'] as const;
-  for (const kind of kinds) {
-    let value = payload[kind === 'daily' ? 'dailyCeilingCents' : 'ceilingCents'];
+  const kinds = payload.scope === 'global' ? ['monthly', 'daily'] as const : ['monthly'] as const;
+  let dailyCeilingCents: number | undefined;
+  for (const kind of kinds)
+  {
+    let value = payload.ceilingCents;
+    if (kind === 'daily')
+    {
+      const daily = readEventFields(event, dailySetting);
+      if (!daily.success)
+        throw daily.error;
+      dailyCeilingCents = daily.data.dailyCeilingCents;
+      value = dailyCeilingCents;
+    }
     if (value === undefined) {
       /** Keep an existing daily limit when an older setting omits it. */
       function isDaily(limit: StopReason) {
@@ -388,8 +432,8 @@ function applyStopConfiguration(state: BudgetState, event: EventEnvelope) {
       // Keep the original zero daily limit when older initial settings omit it.
       value = state.dailyCeilingCents;
     }
-    const candidateData = { scope: payload['scope'],
-      ...(payload['scopeId'] === undefined ? {} : { scopeId: payload['scopeId'] }),
+    const candidateData = { scope: payload.scope,
+      ...(payload.scopeId === undefined ? {} : { scopeId: payload.scopeId }),
       kind, reason: 'limit_reached', ...periodDates(kind, now), ceilingCents: value,
       settledCents: 0, reservedCents: 0, attemptedBoundCents: 0, configurationId: event.id };
     const candidate = budgetStopReasonSchema.parse(candidateData);
@@ -411,9 +455,9 @@ function applyStopConfiguration(state: BudgetState, event: EventEnvelope) {
     const reason = configurationStop(state, candidate, prior, now);
     if (reason) reasons.push(reason);
   }
-  if (reasons.length) {
+  if (reasons.length)
     recordStop(state, event, reasons);
-  }
+  return { ...payload, dailyCeilingCents };
 }
 /** Replay earlier limits as well as explicit stop reasons and references. */
 function applyExhaustion(state: BudgetState, event: EventEnvelope) {

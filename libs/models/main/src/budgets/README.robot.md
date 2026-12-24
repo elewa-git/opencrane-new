@@ -388,7 +388,12 @@ refusals leave the effect stream without `effect.resolved`.
 
 The actor and projection use the same [budget rules](state.ts). Both use
 [the reservation schemas](reservation.ts) to check the original call, its
-provider choice and the reported usage. `limits` keep relevant configuration
+provider choice and the reported usage. The reservation's paying group overrides
+the copy in an older call. A receipt must name an existing reservation before
+its charge is checked. The larger exact charge is kept even when a later
+report changes the outcome.
+
+`limits` keep relevant configuration
 ids when values are repeated; `stops` keep ids, positions and all reasons.
 `stoppedWork` keeps known conversation/turn ids and their first stop reference.
 
