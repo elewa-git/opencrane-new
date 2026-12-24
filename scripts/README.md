@@ -53,7 +53,8 @@ checks when moving a responsibility between packages.
   The [event writer check](event-writers.mjs) recognises direct named imports
   of `DecisionEventType` from `@opencrane/events-decisions`,
   `EffectEventType` from `@opencrane/events-effects`,
-  `ApprovalEventType` from `@opencrane/events-tools-approvals/decision` and
+  `ApprovalEventType` from `@opencrane/events-tools-approvals/decision`,
+  `ToolRegistrationEventType` from `@opencrane/events-tools-registration/server` and
   `ToolPermissionEventType` from `@opencrane/events-tools-permissions`.
   Renaming an import still identifies the same recorded event and its owner.
   A shadowed name, a different module or a missing field stays unresolved.

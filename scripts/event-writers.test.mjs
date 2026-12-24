@@ -269,3 +269,39 @@ function otherEffectNames()
 
 test('recognises all three effect events from their contract', namedEffectEvents);
 test('leaves unrelated or unbound effect names unresolved', otherEffectNames);
+
+/** Resolve a remote or hosted registration only through the owning event module. */
+function namedRegistrationEvents()
+{
+  const owner = '@opencrane/events-tools-registration/server';
+  const direct = "import { ToolRegistrationEventType } from '" + owner + "';";
+  const alias = "import { ToolRegistrationEventType as Server } from '" + owner + "';";
+  const remote = 'envelope(silo, subject, ToolRegistrationEventType.Registered, data);';
+  const hosted = 'saveToolCommand(store, binding, member, server, Server.Registered, data);';
+  const envelope = recordedType(direct + remote);
+  const command = recordedType(alias + hosted);
+  const expected = 'mcp.server_registered';
+  expect(envelope).toBe(expected);
+  expect(command).toBe(expected);
+}
+
+/** Reject a registration inferred from an unrelated export or a shadowed identifier. */
+function otherRegistrationNames()
+{
+  const owner = '@opencrane/events-tools-registration/server';
+  const direct = "import { ToolRegistrationEventType as Server } from '" + owner + "';";
+  const call = 'envelope(silo, subject, Server.Registered, data);';
+  const wrongOwner = direct.replace('/server', '/source');
+  const typeImport = direct.replace('import {', 'import type {');
+  const wrongName = direct.replace('ToolRegistrationEventType', 'ToolServerSource');
+  const local = direct + 'function write(Server) { ' + call + ' }';
+  const examples = [wrongOwner + call, typeImport + call, wrongName + call, local, call];
+  for (const example of examples)
+  {
+    const result = recordedType(example);
+    expect(result).toBe('unresolved Server.Registered');
+  }
+}
+
+test('recognises remote and hosted registrations from their contract', namedRegistrationEvents);
+test('leaves unrelated and shadowed registration names unresolved', otherRegistrationNames);
