@@ -14,7 +14,7 @@ import { createLogger } from '@opencrane/observability';
 import { gatewayObservationSchema, mcpConfigurationObservationSchema,
   memoryContextRecordedEventSchema } from '@opencrane/events';
 import { publicationDigest } from '../src/publication.ts';
-import { startDecision } from '../src/admission/decision-listener.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';
 import { recordAdapterObservation, recordToolObservation, toolObservation } from '../src/tool-dispatch.ts';
 import { gatewayDelivery } from '@opencrane/tools';
@@ -1641,8 +1641,8 @@ async function consumesPublishedPermitOnce(concurrent: boolean) {
   expect(setup.received()).toBe(1);
   await expectDispatchStarted(setup, context.record, 0);
   const unused = await permit(setup, headers);
-  const restarted = await startDecision(setup.actor, setup.identity, setup.binding,
-    0, undefined, setup.dispatchOptions);
+  const restarted = await startTestDecision(setup.actor, setup.identity, setup.binding,
+    { dispatchOptions: setup.dispatchOptions });
   onTestFinished(restarted.close);
   const request = { method: 'POST', headers: { 'x-opencrane-mcp-permit': unused }, body };
   const response = await fetch(`${restarted.url}/dispatch/mcp/fixture/installed`, request);

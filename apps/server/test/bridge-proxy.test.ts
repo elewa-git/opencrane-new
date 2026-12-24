@@ -9,7 +9,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { tokenIssuer, computerCredentials } from '@opencrane/auth';
 import { createStore, memberAuthorisation, grantStream } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
-import { BudgetActor, startDecision } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models';
+import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { proxy } from '../../computer/test/server.ts';
@@ -139,7 +140,7 @@ it('passes the actual proxy thread to admission even when a grant is installed w
   }
   const actor = new BudgetActor(nats.store, 'test'); await actor.start(2000, 20000);
   const conversationHistory = conversationHistoryFixture(nats.store, 'test');
-  const decision = await startDecision(actor, { jwks: tokens.jwks, issuer,
+  const decision = await startTestDecision(actor, { jwks: tokens.jwks, issuer,
     conversationHistory }, binding);
   // Relay only the HTTP gateway boundary; admission, signed credentials and NATS are real.
   let forwarded: unknown;

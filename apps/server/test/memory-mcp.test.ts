@@ -1,6 +1,5 @@
 /* eslint max-lines: ["error", { max: 3874, skipBlankLines: true, skipComments: true }] */
 import { afterEach, beforeEach, expect, it, vi, type TestContext } from 'vitest';
-import { createHash, randomUUID } from 'node:crypto';
 import * as crypto from 'node:crypto';
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { memoryFixtureDirectory, memoryFixtureKeys } from './support/memory-directory.ts';
@@ -16,7 +15,8 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
-import { memoryRights, parseMemoryRequest, readToolPolicy, startDecision } from '@opencrane/models';
+import { memoryRights, parseMemoryRequest, readToolPolicy } from '@opencrane/models';
+import { startTestDecision } from '@opencrane/models/testing/decision';
 import { verifyMemoryContext } from '@opencrane/memory/tool-context';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
@@ -623,7 +623,7 @@ async function isolatedBackend(target: typeof setup) {
 
 async function memoryBinding(target: typeof setup) {
   const policy = await readToolPolicy(target.nats.store, 'test', 'memory');
-  const hash = createHash('sha256');
+  const hash = crypto.createHash('sha256');
   hash.update(crypto.randomUUID());
   return { permitDigest: hash.digest('hex'), backendGeneration: 'memory-instance',
     schemaDigest: memoryCatalogue.schemaDigest, policyRevision: policy.policyRevision };
@@ -1082,7 +1082,7 @@ it.each(revokedGrants)('refuses a pending backend $resourceType revoke for $gran
 
 it('refuses when signing or verification is unavailable without reading facts',
   async function unavailableKeys() {
-    const noSigner = await startDecision(setup.actor, setup.identity, setup.binding);
+    const noSigner = await startTestDecision(setup.actor, setup.identity, setup.binding);
     const token = await signedRecall(setup);
     const database = vi.spyOn(setup.db, 'query');
     try {
@@ -2052,7 +2052,7 @@ async function refusesPreparedWrite(change: 'dependency' | 'turn') {
     for (const [command] of append.mock.calls) {
       expect(z.object({ type: z.string() }).parse(command.event).type).not.toBe('memory.written');
     }
-    const hash = createHash('sha256');
+    const hash = crypto.createHash('sha256');
     hash.update(JSON.stringify(['test', 'agent', 'alice', scopeId, body.params.arguments.commandId]));
     const memoryId = hash.digest('hex');
     const identity = { silo: 'test', scopeId, scopeKind: 'person' as const,
@@ -2094,7 +2094,7 @@ async function recoveryCleanup(stage: 'prepared' | 'unknown' | 'legacy') {
   const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: directory };
   if (stage === 'legacy') {
-    const hash = createHash('sha256');
+    const hash = crypto.createHash('sha256');
     hash.update(JSON.stringify(['test', 'human', 'alice', scopeId, entry.commandId]));
     const humanId = hash.digest('hex');
     const legacy = { ...entry, identity: { ...identity, memoryId: humanId }, stage: 'prepared' };
@@ -2411,7 +2411,7 @@ it.each(['loaded', 'invalidated', 'closed'])(
   'refuses %s after reading evidence using only new conversation rows', racesLoadedContext);
 
 async function seedEvidence(data: unknown) {
-  const id = randomUUID();
+  const id = crypto.randomUUID();
   const event = memoryContextRecordedEventSchema.parse({ id, commandId: id,
     type: 'agent.memory_context_recorded', subject: 'conversation-conversation', silo: 'test',
     source: 'opencrane-server', time: new Date().toISOString(),
@@ -2636,7 +2636,7 @@ async function preparedChangeClaims(request: ChangeRequest, overrides = {}) {
     computer: 'computer', generation: 1, conversation: 'conversation', turn: 'turn',
     thread: 'thread', operation: request.body.params.name,
     scopes: [request.body.params.arguments['scopeId']], contentAccess: 'private',
-    bodyDigest: parsed.bodyDigest, callId: metadata.callId, requestId: randomUUID(),
+    bodyDigest: parsed.bodyDigest, callId: metadata.callId, requestId: crypto.randomUUID(),
     contextPosition: 0, dispatch };
   const fields = await prepareSignedMemory(setup, claims, request.body, request.requestHeaders);
   return { ...claims, ...fields, ...overrides };
@@ -3161,7 +3161,7 @@ async function invalidChangePreparation(operation: 'correct' | 'forget',
     delete claims['preparationId'];
   }
   if (change === 'mismatched') {
-    claims['requestId'] = randomUUID();
+    claims['requestId'] = crypto.randomUUID();
   }
   if (change === 'expired') {
     await pause(30_100);
@@ -3867,7 +3867,7 @@ it.each([false, true])(
   removedBeforeCorrectionPublication);
 
 async function recordCleanup(changeId: string, outcome: 'unavailable' | 'completed') {
-  const id = randomUUID();
+  const id = crypto.randomUUID();
   const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
     changeId, outcome, ...(outcome === 'unavailable' ? { failureCode: 'retry_exhausted' } : {}) };
   const event = memoryCleanupRecordedEventSchema.parse({ id, commandId: id,

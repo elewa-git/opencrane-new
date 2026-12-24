@@ -7,7 +7,8 @@ import { history } from '@opencrane/event-store';
 import { totals } from '../src/budgets/state.ts';
 import { priceTableId } from '../src/selection/pricing.ts';
 import { managedProviderCallsEnabled } from '../src/admission/providers/provider-turns.ts';
-import { ingestUsage, startDecision } from '../src/index.ts';
+import { ingestUsage } from '../src/index.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
 
 const budgetReservedDataSchema = getEventDefinition('budget.reserved')!.dataSchema;
@@ -227,7 +228,7 @@ async function keepsModeAfterBudgetReplay() {
     });
     const replay = new BudgetActor(setup.nats.store, 'test');
     await replay.start();
-    const decision = await startDecision(replay, setup.identity, setup.binding, 0);
+    const decision = await startTestDecision(replay, setup.identity, setup.binding);
     const enabled = await managedProviderCallsEnabled(setup.nats.store, 'test', Infinity);
     expect(enabled).toBe(true);
     expect(replay.state.reservations).toHaveLength(0);

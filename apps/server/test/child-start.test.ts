@@ -2,8 +2,9 @@ import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
-import { BudgetActor, budgets, rootTotals, startDecision, type ChildStartRequest }
+import { BudgetActor, budgets, rootTotals, type ChildStartRequest }
   from '@opencrane/models';
+import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store';
 import { conversations } from '@opencrane/projections';
 import { childRequestedDataSchema } from '@opencrane/events';
@@ -220,8 +221,8 @@ async function signedDecisionRoute()
       context.options.store, context.options.silo);
     const identity = { issuer: 'https://child.test/', jwks: context.tokens.jwks,
       conversationHistory };
-  const decision = await startDecision(actor, identity, context.options.binding,
-    0, undefined, dispatch);
+  const decision = await startTestDecision(actor, identity, context.options.binding,
+    { dispatchOptions: dispatch });
   try {
     const pass = await context.tokens.computer({ silo: 'test', computerId: selected.computerId,
       assistantId: 'helper', generation: 1 });

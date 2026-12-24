@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { tokenVerifier } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
-import { BudgetActor, admitDescendant, descendantId, priceTableId,
-  startDecision } from '../src/index.ts';
+import { BudgetActor, admitDescendant, descendantId, priceTableId } from '../src/index.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { reserveNativeCall } from '../src/native-call-check.ts';
@@ -35,7 +35,7 @@ async function setup(rootPatch: Record<string, unknown> = {}) {
   const rootBinding = { ...allowance, ...rootPatch };
   const root = await context.actor.setRootAllowance(rootBinding);
   const store = await createEventStore(await context.nats.client('command'));
-  const replica = await startDecision(context.actor, context.identity, context.binding);
+  const replica = await startTestDecision(context.actor, context.identity, context.binding);
   return Object.assign(context, { root, store, replica });
 }
 async function close(context: Context) {

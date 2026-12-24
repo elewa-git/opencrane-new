@@ -12,6 +12,7 @@
     "./company-opt-in": "./src/company-opt-in-fold.ts",
     "./private-callers": "./src/admission/private-callers.ts",
     "./testing": "./test/fixture.ts",
+    "./testing/decision": "./test/support/test-decision.ts",
     "./testing/private-chat": "./test/support/private-chat.ts",
     "./testing/members": "./test/members.ts",
     "./testing/gateway": "./test/gateway-delivery-fixture.ts",

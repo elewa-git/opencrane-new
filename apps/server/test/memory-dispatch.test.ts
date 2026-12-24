@@ -16,8 +16,9 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { ingestUsage, parseMemoryRequest, readToolPolicy, startDecision, BudgetActor }
+import { ingestUsage, parseMemoryRequest, readToolPolicy, BudgetActor }
   from '@opencrane/models';
+import { startTestDecision } from '@opencrane/models/testing/decision';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
@@ -908,8 +909,8 @@ async function refusesAfterColdReplay() {
   const actor = new BudgetActor(coldStore, 'test');
   await actor.start();
   const identity = { ...setup.identity, memory: setup.tokens };
-  const decision = await startDecision(actor, identity, setup.binding, 0,
-    undefined, setup.dispatchOptions);
+  const decision = await startTestDecision(actor, identity, setup.binding,
+    { dispatchOptions: setup.dispatchOptions });
   try {
     const request = { method: 'POST', headers: setup.headers, body: JSON.stringify({
       model: 'gpt-6-luna', input: 'Hello', stream: true, max_output_tokens: 128 }) };

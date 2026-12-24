@@ -8,7 +8,7 @@ import { createEventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { history } from '@opencrane/event-store';
-import { startDecision } from '../src/admission/decision-listener.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
 
 async function resumesWithPrivateDiagnostics() {
@@ -19,7 +19,7 @@ async function resumesWithPrivateDiagnostics() {
   }
   const destination = { write };
   const logger = createLogger('gateway-decision-test', { level: 'warn', destination });
-  let restarted: Awaited<ReturnType<typeof startDecision>> | undefined;
+  let restarted: Awaited<ReturnType<typeof startTestDecision>> | undefined;
   try {
     await setup.append('computer-assistant', 'computer.suspended', {
       assistantId: 'assistant', computerId: 'computer',
@@ -36,8 +36,8 @@ async function resumesWithPrivateDiagnostics() {
     const recovered = new BudgetActor(recoveredStore, 'test');
     await recovered.start();
     const port = Number(new URL(setup.options.decisionUrl).port);
-    restarted = await startDecision(recovered, setup.identity, setup.binding, port,
-      undefined, undefined, undefined, logger);
+    restarted = await startTestDecision(recovered, setup.identity, setup.binding,
+      { port, logger });
 
     const allowed = await setup.call(current);
     expect(allowed.status, allowed.text).toBe(200);
@@ -213,7 +213,7 @@ async function reportsPermissionsUnavailable(relation: typeof permissionFailures
   const address = proxy.address();
   if (!address || typeof address === 'string') throw new Error('No test permission proxy');
   const binding = { ...setup.binding, apiUrl: `http://127.0.0.1:${address.port}` };
-  const decision = await startDecision(setup.actor, setup.identity, binding);
+  const decision = await startTestDecision(setup.actor, setup.identity, binding);
   try {
     await setup.stopDispatch();
     const result = await requestDecision(setup, decision.url);

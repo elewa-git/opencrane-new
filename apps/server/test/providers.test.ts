@@ -10,7 +10,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { resolve } from 'node:path';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { tokenIssuer } from '@opencrane/auth';
-import { BudgetActor, startDecision, startGateway } from '@opencrane/models';
+import { BudgetActor, startGateway } from '@opencrane/models';
+import { startTestDecision } from '@opencrane/models/testing/decision';
 import { createLogger } from '@opencrane/observability';
 import { mkdtemp, rm, writeFile, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -36,7 +37,7 @@ let app: ReturnType<typeof buildServer>;
 let secretDirectory: string;
 let secrets: ReturnType<typeof providerSecrets>;
 let actor: BudgetActor;
-let decision: Awaited<ReturnType<typeof startDecision>>;
+let decision: Awaited<ReturnType<typeof startTestDecision>>;
 let gateway: Awaited<ReturnType<typeof startGateway>>;
 let upstream: ReturnType<typeof createServer>;
 let upstreamCount = 0;
@@ -98,8 +99,8 @@ async function initialise() {
   const verificationOptions = { secrets,
     gatewayUrl: `http://127.0.0.1:${port}` };
   const conversationHistory = conversationHistoryFixture(nats.store, 'acme');
-  decision = await startDecision(actor, { issuer, jwks: tokens.jwks, conversationHistory }, binding,
-    0, verificationOptions);
+  decision = await startTestDecision(actor, { issuer, jwks: tokens.jwks, conversationHistory }, binding,
+    { providers: verificationOptions });
   await writeFile(`${secretDirectory}/legacy-key`, 'fixture-only');
   const binary = resolve('spikes/s0-1c-real-model-smoke/.tools/agentgateway-linux-amd64');
   const gatewayOptions = { binary, port, readinessPort, decisionUrl: decision.url,

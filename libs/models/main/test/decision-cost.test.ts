@@ -9,7 +9,7 @@ import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { totals } from '../src/budgets/state.ts';
-import { startDecision } from '../src/admission/decision-listener.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { readDecisionGrants } from '@opencrane/authz';
 import { fixture } from './fixture.ts';
@@ -70,7 +70,7 @@ async function decisionGrowth(chatLength: number) {
       }
       const actor = new BudgetActor(store, 'test');
       await actor.start();
-      const decision = await startDecision(actor, setup.identity, setup.binding);
+      const decision = await startTestDecision(actor, setup.identity, setup.binding);
       try {
         await decisionActivity(store, 'test', 'assistant', 'conversation', 'turn', Infinity);
         const previousReservations = actor.state.reservations.length;

@@ -16,7 +16,8 @@ import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations/children';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { startDecision, type ChildStartRequest } from '@opencrane/models';
+import { type ChildStartRequest } from '@opencrane/models';
+import { startTestDecision } from '@opencrane/models/testing/decision';
 import { summonFixture } from './support/child-summon.ts';
 
 afterEach(() => vi.restoreAllMocks());
@@ -30,7 +31,7 @@ async function preservesPreparedChild(failure: Failure) {
   const computer = { ...selected, assistantId: 'helper' };
   const server = createServer();
   let link: Awaited<ReturnType<typeof connectBridge>> | undefined;
-  let decision: Awaited<ReturnType<typeof startDecision>> | undefined;
+  let decision: Awaited<ReturnType<typeof startTestDecision>> | undefined;
   let channel: ReturnType<typeof bridgeChannel> | undefined;
   let closeSession: (() => void) | undefined;
   let available = failure !== 'service';
@@ -90,8 +91,8 @@ async function preservesPreparedChild(failure: Failure) {
       context.options.store, context.options.silo);
     const identity = { issuer: 'https://child.test/', jwks: context.tokens.jwks,
       conversationHistory };
-    decision = await startDecision(actor, identity, context.options.binding,
-      0, undefined, dispatch);
+    decision = await startTestDecision(actor, identity, context.options.binding,
+      { dispatchOptions: dispatch });
     if (failure === 'reply') {
       const fetchOriginal = globalThis.fetch.bind(globalThis);
       async function loseFirstReply(input: string | URL | Request, init?: RequestInit) {

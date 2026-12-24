@@ -14,8 +14,9 @@ import { exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { onTestFinished } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { egressGrantStream } from '@opencrane/projections';
-import { BudgetActor, priceTableId, startGateway, startDecision }
+import { BudgetActor, priceTableId, startGateway }
   from '../src/index.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { authorityFence } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
@@ -33,8 +34,8 @@ export type EgressScenario = 'allow' | 'deny' | 'stop' | 'revoke' | 'audit-outag
 
 export async function egressFixture(enabled = true, guarded = false,
   receiptOptions: { captureReceipts?: boolean; production?: {
-    actor: BudgetActor; identity: Parameters<typeof startDecision>[1];
-    binding: Parameters<typeof startDecision>[2];
+    actor: BudgetActor; identity: Parameters<typeof startTestDecision>[1];
+    binding: Parameters<typeof startTestDecision>[2];
   } } = {}) {
   const directory = await mkdtemp(`${tmpdir()}/egress-gateway-`);
   const nats = await natsFixture();
@@ -196,10 +197,11 @@ export async function egressFixture(enabled = true, guarded = false,
   const address = decision.address();
   if (!address || typeof address === 'string') throw new Error('No decision listener');
   let decisionUrl = `http://127.0.0.1:${address.port}`;
-  let productionDecision: Awaited<ReturnType<typeof startDecision>> | undefined;
+  let productionDecision: Awaited<ReturnType<typeof startTestDecision>> | undefined;
   if (production) {
-    productionDecision = await startDecision(production.actor, production.identity,
-      production.binding, 0, undefined, undefined, registry);
+    productionDecision = await startTestDecision(production.actor, production.identity,
+      production.binding,
+      { egress: registry });
     decisionUrl = productionDecision.url;
   }
   let port = await freePort();
@@ -289,8 +291,9 @@ export async function egressFixture(enabled = true, guarded = false,
       recordStartupFailure, transport);
     registry = runtime.registry;
     const decisionPort = Number(new URL(decisionUrl).port);
-    productionDecision = await startDecision(production.actor, production.identity,
-      production.binding, decisionPort, undefined, undefined, registry);
+    productionDecision = await startTestDecision(production.actor, production.identity,
+      production.binding,
+      { port: decisionPort, egress: registry });
   }
   async function close() {
     await runtime?.close();

@@ -15,7 +15,8 @@ import { rebuildMembers, grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
 
-import { BudgetActor, budgets, costCents, ingestUsage, models, readBudget, startDecision, totals } from '../src/index.ts';
+import { BudgetActor, budgets, costCents, ingestUsage, models, readBudget, totals } from '../src/index.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
@@ -346,7 +347,7 @@ it('releases undispatched reservations when authority is revoked after the allow
   const f = await fixture(50, 50);
   // Expiry crosses both UTC midnight and the month boundary.
   f.advance(Date.parse('2026-10-31T23:59:00Z') - f.actor.now().getTime());
-  let replacement: Awaited<ReturnType<typeof startDecision>> | undefined;
+  let replacement: Awaited<ReturnType<typeof startTestDecision>> | undefined;
   const append = f.nats.store.append.bind(f.nats.store);
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -381,7 +382,8 @@ it('releases undispatched reservations when authority is revoked after the allow
     }
     await f.decisionDown();
     const recovered = new BudgetActor(f.nats.store, 'test', f.actor.now); await recovered.start();
-    replacement = await startDecision(recovered, f.identity, f.binding, Number(new URL(f.options.decisionUrl).port));
+    replacement = await startTestDecision(recovered, f.identity, f.binding,
+      { port: Number(new URL(f.options.decisionUrl).port) });
     await recovered.expire();
     expect.soft(totals(recovered.state, recovered.now())).toEqual({ reservedCents: 0, todayCents: 0, monthCents: 0,
       dailyCeilingCents: 50, ceilingCents: 50 });
@@ -540,7 +542,7 @@ it('retains an in-flight reservation across gateway kill and actor recovery, rec
 }, 40_000);
 it('recovers old-tariff usage after an upgrade and continues past an unknown model', async () => {
   const f = await fixture(20000, 20000, false, 'gpt-6.1-sol');
-  let replacement: Awaited<ReturnType<typeof startDecision>> | undefined;
+  let replacement: Awaited<ReturnType<typeof startTestDecision>> | undefined;
   try {
     const pending = [
       { id: randomUUID(), model: 'gpt-5-nano', amountCents: 50, expectedCents: 43 },
@@ -556,7 +558,8 @@ it('recovers old-tariff usage after an upgrade and continues past an unknown mod
     await writeFile(f.options.usageFile, pending.map(row => JSON.stringify('outcome' in row ? { id: row.id, outcome: row.outcome } : { id: row.id, inputTokens: 1_000_000, outputTokens: 1_000_000 })).join('\n') + '\n');
     await f.decisionDown();
     const recovered = new BudgetActor(f.nats.store, 'test'); await recovered.start();
-    replacement = await startDecision(recovered, f.identity, f.binding, Number(new URL(f.options.decisionUrl).port));
+    replacement = await startTestDecision(recovered, f.identity, f.binding,
+      { port: Number(new URL(f.options.decisionUrl).port) });
     await ingestUsage(recovered, f.options.usageFile);
     await until(() => recovered.state.reservations.filter(r => r.call.model !== 'unknown-model').every(r => r.settledCents !== undefined));
     for (const row of pending) {

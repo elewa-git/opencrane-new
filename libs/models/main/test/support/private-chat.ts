@@ -1,9 +1,10 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { Server, type RequestListener } from 'node:http';
+import type { RequestListener } from 'node:http';
 import { tmpdir } from 'node:os';
 import { onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { turnTokenAudience } from '@opencrane/auth';
+import { createLogger } from '@opencrane/observability';
 import type { Binding } from '@opencrane/authz';
 import { readStreamSummary } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
@@ -12,7 +13,7 @@ import { BudgetActor } from '../../src/budgets/actor.ts';
 import type { ChatGptLink } from '../../src/admission/chatgpt/link.ts';
 import type { ChatGptResponses } from '../../src/admission/chatgpt/responses.ts';
 import type { PersonalPlanOptions } from '../../src/chatgpt/route.ts';
-import { startDecision } from '../../src/admission/decision-listener.ts';
+import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionServiceIdentity } from '../../src/admission/decision-listener.types.ts';
 import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';
 import { decisionChatSummary } from '../../src/admission/decision-summary.ts';
@@ -48,33 +49,13 @@ function decisionPath(path: string, issuer: string, managed: boolean) {
   throw new Error('Missing gateway route');
 }
 
-/** Run the normal decision service with only the network socket replaced. */
-async function offlineDecision(actor: BudgetActor, identity: DecisionServiceIdentity,
-  binding: Binding, providers: Awaited<ReturnType<typeof managedProvider>>): Promise<RequestListener> {
-  let handle: RequestListener | undefined;
-  /** Deliver Node's listening event without binding a port. */
-  function listen(this: Server) {
-    vi.spyOn(this, 'address').mockReturnValue({ address: '127.0.0.1', port: 1, family: 'IPv4' });
-    /** Pass each request through the listener installed by startDecision. */
-    handle = (request, response) => {
-      this.emit('request', request, response);
-    };
-    /** Let startDecision subscribe before reporting that the server is ready. */
-    const listening = () => {
-      this.emit('listening');
-    };
-    queueMicrotask(listening);
-    return this;
-  }
-  const socket = vi.spyOn(Server.prototype, 'listen').mockImplementation(listen);
-  try {
-    const decision = await startDecision(actor, identity, binding, 0, providers);
-    onTestFinished(decision.close);
-  } finally {
-    socket.mockRestore();
-  }
-  if (!handle) throw new Error('Missing decision listener');
-  return handle;
+/** Exercise the same policy checks without binding or mocking a network socket. */
+function offlineDecision(actor: BudgetActor, identity: DecisionServiceIdentity,
+  binding: Binding, providers: Awaited<ReturnType<typeof managedProvider>>): RequestListener
+{
+  const logger = createLogger('gateway-decision');
+  const options = { providers, logger };
+  return decisionHandler(actor, identity, binding, options);
 }
 
 /** Give two members a single budget and only Bob a connection to the test provider. */
@@ -126,7 +107,7 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
   const identity = { issuer, jwks: tokens.jwks, conversationHistory, ...options };
   const managed = managedModel ? { organisationKey: 'organisation-fixture' } : undefined;
   const providers = await managedProvider(path, managed);
-  const handle = await offlineDecision(actor, identity, binding, providers);
+  const handle = offlineDecision(actor, identity, binding, providers);
 
   /** Link through the same signed account route that will read the plan later. */
   const link: ChatGptLink = async (silo, memberId, command) => {

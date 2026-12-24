@@ -22,7 +22,8 @@ import { databases, openfga, until } from '@opencrane/authz/testing';
 import { HandlerRuntime, dispatch, provisionDispatcher } from '@opencrane/handlers';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage, models, settlementHandler, startDecision, startGateway } from '../src/index.ts';
+import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage, models, settlementHandler, startGateway } from '../src/index.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
@@ -231,8 +232,9 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
     revisionHeader: 'x-opencrane-mcp-revision' as const }];
   const dispatchOptions: McpDispatchOptions = { routes: mcpRoutes, requireLeader: async function requireLeader() {},
     requireCatalogue: function requireCatalogue(_serverId: string) {} };
-  let decision = await startDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
-    binding, 0, undefined, dispatchOptions);
+  let decision = await startTestDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
+    binding,
+    { dispatchOptions });
   let gatewayChild: ChildProcess | undefined;
   function rememberGatewayChild(child: ChildProcess,
     stop: (signal?: NodeJS.Signals) => Promise<void>) {
@@ -413,8 +415,9 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
       await decision.close();
       actor = new BudgetActor(nats.store, 'test', actor.now);
       await actor.start();
-      decision = await startDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
-        binding, decisionPort, undefined, dispatchOptions);
+      decision = await startTestDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
+        binding,
+        { port: decisionPort, dispatchOptions });
       options = { ...options, decisionUrl: decision.url };
       gateway = await startGateway(options);
     },

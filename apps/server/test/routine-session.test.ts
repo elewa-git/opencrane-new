@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { once, once as onceEvent } from 'node:events';
 
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
-import { startDecision, readToolPolicy, reviewToolPolicy } from '@opencrane/models';
+import { readToolPolicy, reviewToolPolicy } from '@opencrane/models';
+import { startTestDecision } from '@opencrane/models/testing/decision';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
@@ -1925,7 +1926,8 @@ function routineRootTests() {
       const identity = { jwks: { keys: [jwk] }, issuer, conversationHistory };
       const upstream = await routineTool();
       const logger = createLogger('routine-decision-test', { level: 'silent' });
-      const decision = await startDecision(actor, identity, binding, 0, undefined, upstream.options, undefined, logger);
+      const decision = await startTestDecision(actor, identity, binding,
+        { dispatchOptions: upstream.options, logger });
       const headers = { authorization: `Bearer ${computer}`, 'x-turn-token': turn,
         'session-id': selection.threadId, 'content-type': 'application/json' };
       const credentials = computerCredentials(nats.store, tokenVerifier(identity.jwks, issuer), 'test');

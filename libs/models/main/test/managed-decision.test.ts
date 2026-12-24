@@ -7,7 +7,7 @@ import { parseEventByType } from '@opencrane/events';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { providerSecretRef } from '../src/selection/providers/providers.ts';
-import { startDecision } from '../src/admission/decision-listener.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
@@ -47,8 +47,8 @@ async function admitsAndSettles() {
   const recovered = new BudgetActor(setup.nats.store, 'test');
   await recovered.start();
   const options = { secrets: setup.secrets, gatewayUrl: 'http://unused.test' };
-  const restarted = await startDecision(recovered, setup.identity, setup.binding,
-    0, options);
+  const restarted = await startTestDecision(recovered, setup.identity, setup.binding,
+    { providers: options });
   onTestFinished(restarted.close);
   expect(reads).not.toHaveBeenCalled();
   expect(recovered.state.reservations).toEqual(setup.actor.state.reservations);

@@ -1,6 +1,7 @@
 import { dirname, join, resolve } from 'node:path';
 import { freePort } from '@opencrane/event-store/testing';
-import { startDecision, startGateway, totals } from '@opencrane/models';
+import { startGateway, totals } from '@opencrane/models';
+import { startTestDecision } from '@opencrane/models/testing/decision';
 import { chatOutputLimit } from '@opencrane/models/routing';
 import Fastify, { type FastifyRequest } from 'fastify';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
@@ -41,8 +42,8 @@ async function startServices(fixture: Fixture, memory: Memory) {
     generation: dispatchGeneration, revisionHeader: 'x-opencrane-mcp-revision' as const };
   const requireLeader = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
   const dispatch = { routes: [route], requireLeader };
-  const decision = await startDecision(actor, { ...identity, memory: tokens }, binding,
-    0, providers, dispatch);
+  const decision = await startTestDecision(actor, { ...identity, memory: tokens }, binding,
+    { providers, dispatchOptions: dispatch });
   onTestFinished(decision.close);
   const company = Fastify();
   const companyCall = vi.fn<() => Promise<object>>().mockResolvedValue({});

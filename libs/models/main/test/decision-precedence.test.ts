@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
-import { startDecision } from '../src/admission/decision-listener.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
@@ -112,7 +112,7 @@ async function preservesMissingReceipt(order: typeof completionOrders[number]) {
   }
   const proxy = await permissionProxy(setup, intercept);
   const binding = { ...setup.binding, apiUrl: proxy.apiUrl };
-  const decision = await startDecision(setup.actor, setup.identity, binding);
+  const decision = await startTestDecision(setup.actor, setup.identity, binding);
   try {
     await expectRefused(setup, decision.url);
     const expected = order === 'refusal first' ? ['refusal', 'outage'] : ['outage', 'refusal'];
@@ -146,7 +146,7 @@ async function preservesRefusalDuringOutage(refusal: typeof refusalCases[number]
   const proxy = await permissionProxy(setup, intercept);
   const binding = { ...setup.binding, apiUrl: proxy.apiUrl };
   if (refusal === 'silo mismatch') binding.silo = 'other';
-  const decision = await startDecision(setup.actor, setup.identity, binding);
+  const decision = await startTestDecision(setup.actor, setup.identity, binding);
   try {
     await setup.stopDispatch();
     if (refusal === 'inactive assistant') {

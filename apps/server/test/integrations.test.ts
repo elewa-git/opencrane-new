@@ -10,7 +10,8 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { installWorker } from '../src/integrations/install-worker.ts';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { budgets, BudgetActor, readBudget, startDecision, settlementHandler, priceTableId } from '@opencrane/models';
+import { budgets, BudgetActor, readBudget, settlementHandler, priceTableId } from '@opencrane/models';
+import { startTestDecision } from '@opencrane/models/testing/decision';
 import { history } from '@opencrane/event-store';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -48,7 +49,7 @@ let app: ReturnType<typeof buildServer>;
 let runner: ProjectionRunner;
 let authorisation: ReturnType<typeof memberAuthorisation>;
 let actor: BudgetActor;
-let decision: Awaited<ReturnType<typeof startDecision>>;
+let decision: Awaited<ReturnType<typeof startTestDecision>>;
 let keyDirectory: string;
 let tokens: Awaited<ReturnType<typeof tokenIssuer>>;
 let id = 0;
@@ -156,7 +157,7 @@ beforeEach(async () => {
   await writeFile(`${keyDirectory}/key.pem`, key.privateKey, { mode: 0o600 });
   tokens = await tokenIssuer({ privateKeyPath: `${keyDirectory}/key.pem`, issuer: 'https://lifecycle.test/' });
   const conversationHistory = conversationHistoryFixture(nats.store, 'test');
-  decision = await startDecision(actor, { jwks: tokens.jwks,
+  decision = await startTestDecision(actor, { jwks: tokens.jwks,
     issuer: 'https://lifecycle.test/', conversationHistory }, authorisation.binding);
   app = buildServer(config, { audit: { silo: 'test', store: nats.store, db: pgDb(dbs.queue), feed, binding: authorisation.binding }, integrations: { silo: 'test', store: nats.store, feed, catalogue, budget: { decisionUrl: decision.url, tokens }, modelDb: pgDb(dbs.queue), binding: authorisation.binding,
     now: () => new Date('2026-10-01T09:40:00Z') }, computers: { silo: 'test', store: nats.store, feed,

@@ -4,7 +4,7 @@ import { onTestFinished } from 'vitest';
 import { fixture } from './fixture.ts';
 import { providerSecrets } from '@opencrane/secrets';
 import { providerSecretRef } from '../src/selection/providers/providers.ts';
-import { startDecision } from '../src/admission/decision-listener.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { providerSwitchOn } from '../src/admission/providers/provider-switch-on.ts';
 import { envelope } from '@opencrane/event-store';
 
@@ -87,8 +87,8 @@ export async function managedFixture(problem = '') {
     });
   }
   const options = { secrets, gatewayUrl: 'http://unused.test' };
-  const decision = await startDecision(setup.actor, setup.identity, setup.binding,
-    0, options);
+  const decision = await startTestDecision(setup.actor, setup.identity, setup.binding,
+    { providers: options });
   onTestFinished(decision.close);
   Object.assign(setup.options, { managedCalls: true, decisionUrl: decision.url });
   await setup.restart();

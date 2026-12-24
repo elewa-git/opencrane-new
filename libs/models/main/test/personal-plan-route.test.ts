@@ -1,7 +1,8 @@
 import { OpenFgaClient } from '@openfga/sdk';
 import { expect, it, vi } from 'vitest';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { type ChatGptLink, startDecision } from '../src/index.ts';
+import { type ChatGptLink } from '../src/index.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
 
 it('only allows the active member named by a matching personal link capability', async () => {
@@ -13,7 +14,7 @@ it('only allows the active member named by a matching personal link capability',
   });
   const status = { action: 'status', sessionDigest: 'f'.repeat(64), origin: 'https://app.example.org' };
   const claims = { silo: 'test', memberId: 'alice', commandDigest: sha256HexOfJson(status) };
-  const server = await startDecision(f.actor, { ...f.identity, chatGptLink }, f.binding);
+  const server = await startTestDecision(f.actor, { ...f.identity, chatGptLink }, f.binding);
   async function read(token: { value: string }, command: unknown = status) {
     const headers = { authorization: 'Bearer ' + token.value, 'content-type': 'application/json' };
     return fetch(server.url + '/personal-plan', { headers, method: 'POST', body: JSON.stringify(command) });
@@ -61,7 +62,7 @@ it('rejects a final write when saved membership changes during IAM verification'
       spy.mockRestore();
     }
   };
-  const server = await startDecision(f.actor, { ...f.identity, chatGptLink }, f.binding);
+  const server = await startTestDecision(f.actor, { ...f.identity, chatGptLink }, f.binding);
   try {
     const command = { action: 'callback', origin: 'https://app.example.org',
       sessionDigest: 'f'.repeat(64), state: 'attempt', code: 'code' };

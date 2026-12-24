@@ -3,7 +3,7 @@ import { JetStreamApiError } from '@nats-io/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
-import { startDecision } from '../src/admission/decision-listener.ts';
+import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
 import { permit, prepare, send } from './support/mcp-dispatch-fixture.ts';
 
@@ -47,8 +47,8 @@ async function refusesFailedRead(example: typeof failures[number])
     lines.push(line);
   }
   const logger = createLogger('decision-failure', { level: 'warn', destination: { write } });
-  const listener = await startDecision(setup.actor, setup.identity, setup.binding, 0,
-    undefined, undefined, undefined, logger);
+  const listener = await startTestDecision(setup.actor, setup.identity, setup.binding,
+    { logger });
   onTestFinished(listener.close);
   const head = vi.spyOn(setup.nats.store, 'head');
   onTestFinished(head.mockRestore.bind(head));

@@ -10,6 +10,9 @@ describes the behaviour.
 
 ## Main files
 
+- [Decision requests](test-decision.ts) exercise the policy handler on a temporary loopback port.
+  The test supplies the budget actor and must close the port afterwards.
+
 - [`mcp-dispatch-fixture.ts`](mcp-dispatch-fixture.ts) prepares a dispatch using a sample Codex request.
 - [chatgpt-grant.ts](chatgpt-grant.ts) checks the consent id in an encrypted test grant and
   recreates the older file format without that id.
