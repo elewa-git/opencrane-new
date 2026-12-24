@@ -20,10 +20,10 @@ flowchart LR
   web["Web<br/>website settings"] -->|HTTP| admin["Admin API<br/>permission settings"]
   web -.-> protocol["Protocol<br/>list and sequence"]
   admin -.-> protocol
-  admin --> commands["Computers<br/>read or save a list"]
+  admin -->|checks the list| commands["Computers<br/>read or save a list"]
   commands -.-> protocol
   protocol -.-> events["Egress<br/>public website checks"]
-  commands --> store["Event Store<br/>saved policy"]
+  commands -->|appends a change| store["Event Store<br/>saved policy"]
 ```
 
 ## What it is responsible for

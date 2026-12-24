@@ -17,8 +17,8 @@ grants no access and starts no network connection.
 
 ```mermaid
 flowchart LR
-  admin["Admin API<br/>website settings"] --> commands["Computers<br/>save the list"]
-  commands --> store["Event Store<br/>append one change"]
+  admin["Admin API<br/>website settings"] -->|checks the list| commands["Computers<br/>save the list"]
+  commands -->|appends a change| store["Event Store<br/>append one change"]
   commands -.-> domains["Egress<br/>website list"]
   isolation["Isolation<br/>read the list"] -.-> domains
   domains -.-> host["Egress<br/>public destination"]

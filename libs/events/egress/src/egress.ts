@@ -1,4 +1,5 @@
 /** @file Check an exact HTTPS destination before saving a rule or reading it back. */
+/// <reference lib="dom" />
 import { z } from 'zod';
 
 import { event } from '@opencrane/events-definitions';
@@ -24,6 +25,7 @@ export const EgressAction = {
   Revoke: 'revoke',
 } as const;
 
+const invalidHost = '';
 const maximumHostLength = 253;
 const minimumLabels = 2;
 const maximumPort = 65535;
@@ -35,12 +37,12 @@ const internalSuffixes = ['localhost', 'local', 'internal', 'lan', 'home', 'svc'
 function normaliseHost(host: string)
 {
   if (/[^\p{L}\p{N}.-]/u.test(host))
-    return '';
+    return invalidHost;
   try {
     const address = new URL(`https://${host}`);
     return address.hostname;
   } catch {
-    return '';
+    return invalidHost;
   }
 }
 
@@ -62,7 +64,7 @@ function isPublicHostname(host: string)
   if (normaliseHost(host) !== host)
     return false;
   const labels = host.split('.');
-  const suffix = labels.at(-1) ?? '';
+  const suffix = labels.at(-1) ?? invalidHost;
   if (labels.length < minimumLabels || !/[a-z]/u.test(suffix) || isInternalHostname(host))
     return false;
   for (const label of labels) {
