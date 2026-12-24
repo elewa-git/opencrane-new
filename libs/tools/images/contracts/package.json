@@ -6,12 +6,15 @@
   "description": "Define how a worker checks the image for a hosted tool.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    "./scan": "./src/scan.types.ts"
+    "./scan": "./src/scan.types.ts",
+    "./settings": "./src/settings.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/event-store": "0.1.0"
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "zod": "4.6.6"
   }
 }

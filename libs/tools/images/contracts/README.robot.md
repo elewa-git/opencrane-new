@@ -9,6 +9,16 @@ loader, independent checks and an optional cancellation signal, in that order.
 The same module supplies `Inputs` to [Ops](../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
 and the Catalogue handler. Its three methods are the callbacks above.
 
+## Input checks
+
+Import the validators from `@opencrane/tools-images-contracts/settings`.
+The [deployment settings](../../../../apps/ops/README.robot.md#hosted-image-check-jobs)
+include the silo, trusted publisher, scanner and local tools. The settings
+file must have a positive trust version and `revoked: false`. The manifest
+must name 1 to 64 layers. Each layer names a SHA-256 digest, a media type
+and a non-negative size. The saved attempt must identify a supported Linux
+platform and include a positive attempt number.
+
 ## Callers
 
 The [handler](../../catalogue/src/hosted/hosted-image-check.ts) requires

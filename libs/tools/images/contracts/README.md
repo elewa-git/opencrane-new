@@ -25,7 +25,9 @@ flowchart LR
 ## What it is responsible for
 
 Describe how a worker requests image bytes, scanner settings and evidence
-from the other checks. The worker decides whether the result can be saved.
+from the other checks. Validate the [settings and manifest](src/settings.ts)
+using the same [platforms](../../../events/tools/registration/src/platform.ts)
+as registration. The worker decides whether the result can be saved.
 The handler decides whether the job has finished.
 
 ## Processes it handles

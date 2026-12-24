@@ -154,7 +154,7 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `event-store-receipts`, `events`, `events-definitions`, `events-egress`, `events-envelope`, `events-fields`, `events-grants`, `events-people-membership`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-gateway`, `events-tools-permissions`, `events-tools-registration`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-models-access`, `protocol-people-inventory`, `protocol-tools-permissions`, `tools-discovery`, `tools-images-contracts` |
 | [`libs/tools/discovery`](../../libs/tools/discovery/README.md) | `tools-discovery` | `events`, `events-tools-catalogue`, `isolation`, `protocol-json`, `protocol-tools-requests` |
 | [`libs/tools/dispatch`](../../libs/tools/dispatch/README.md) | `tools-dispatch` | `events`, `events-fields` |
-| [`libs/tools/images/contracts`](../../libs/tools/images/contracts/README.md) | `tools-images-contracts` | `event-store` |
+| [`libs/tools/images/contracts`](../../libs/tools/images/contracts/README.md) | `tools-images-contracts` | `event-store`, `events-tools-registration` |
 | [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-catalogue` |
 | [`libs/tools/remote`](../../libs/tools/remote/README.md) | `tools-remote` | `events`, `protocol-tools-requests`, `secrets` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events` |

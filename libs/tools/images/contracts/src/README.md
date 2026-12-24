@@ -9,13 +9,16 @@ Keep the queue handler and the worker on the same function signature.
 ## Main files
 
 Use [scan.types.ts](scan.types.ts) for the saved attempt, worker callbacks,
-optional cancellation signal and result.
+optional cancellation signal and result. Use [settings.ts](settings.ts)
+to validate the operator file, the saved attempt and the list of image layers.
 
 ## How it connects
 
 The [Catalogue handler](../../../catalogue/src/hosted/hosted-image-check.ts)
 passes an [event store](../../../../event-store/main/src/jetstream.ts) to
-the [worker](../../../../../infra/clamav/image-worker.d.mts). See the
+the [worker](../../../../../infra/clamav/image-worker.d.mts). The settings
+validator accepts only the [platforms](../../../../events/tools/registration/src/platform.ts)
+supported by tool registration. See the
 [package guide](../README.md) for the call sequence.
 
 ## How to run or test it

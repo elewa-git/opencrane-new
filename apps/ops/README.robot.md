@@ -38,7 +38,8 @@ then scans the image and saves the result in that same stream. A duplicate job o
 lost result reply reads the claim or original result; it cannot start a second
 scan. Replay only rebuilds missing jobs from event history and never scans.
 
-`HOSTED_IMAGE_CUSTODY_FILE` names an operator-owned JSON file. It contains `silo`,
+`HOSTED_IMAGE_CUSTODY_FILE` names an operator-owned JSON file. The
+[settings contract](../../libs/tools/images/contracts/src/settings.ts) checks `silo`,
 `bundleDirectory`, `trust` (`version`, `repository`, `publicKey`, `revoked`),
 `scanner` (`url`, `caFile`, `privateKeyPath`, `issuer`, `imageDigest`,
 `manifestDigest`) and `tools` (`cosign`, `syft`, `osiPath`, `reviewPath`,
