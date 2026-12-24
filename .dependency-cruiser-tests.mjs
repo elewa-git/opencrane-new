@@ -10,6 +10,8 @@ function _checksRestrictedOperations(rule)
     rule.name === 'pause-writes-only-in-control-and-deadline' ||
     rule.name === 'pause-observations-only-in-bridge' ||
     rule.name === 'pause-deadline-only-in-viewing' ||
+    rule.name === 'child-publication-only-in-checked-route' ||
+    rule.name === 'history-rows-only-in-checked-route' ||
     rule.name === 'tool-explanation-only-in-checked-route' ||
     rule.name === 'personal-tool-choices-only-in-route-and-tests';
 }

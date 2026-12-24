@@ -700,3 +700,67 @@ function _refusesPauseTests()
   expect(rules.sort()).toEqual([pauseClockGuard, pauseTimeGuard, pauseWriterGuard]);
 }
 test('keeps pause writes and the private clock out of other tests', _refusesPauseTests);
+// Match the existing route for each operation, including direct and dynamic imports.
+const checkedChatRoutes = [
+  {
+    entry: 'child-publication',
+    target: 'turns/children/publications.ts',
+    route: 'apps/server/src/chat/publications.ts',
+    guard: 'child-publication-only-in-checked-route',
+  },
+  {
+    entry: 'history-rows',
+    target: 'turns/history/rows.ts',
+    route: 'apps/server/src/chat/history.ts',
+    guard: 'history-rows-only-in-checked-route',
+  },
+];
+
+/** Bind the restricted entry to the same source used by the real package. */
+function _chatRouteFixture({ entry, target })
+{
+  const source = './src/' + target;
+  const entries = { ['./' + entry]: source };
+  library('conversations/main', '@opencrane/conversations', entries);
+  write('libs/conversations/main/src/' + target, 'export function load() {}');
+  return "'@opencrane/conversations/" + entry + "'";
+}
+
+/** Route the command or page through Server's existing access checks. */
+function _allowsCheckedChatRoute(operation)
+{
+  const name = _chatRouteFixture(operation);
+  write(operation.route, 'import ' + name + ';');
+  expect(ruleNames(['libs', 'apps'])).toEqual([]);
+}
+test.each(checkedChatRoutes)('allows the checked chat route for $entry', _allowsCheckedChatRoute);
+
+/** Copying the route must not grant permission to call either operation. */
+function _refusesOtherChatRoutes(operation)
+{
+  const name = _chatRouteFixture(operation);
+  const copy = operation.route.replace('.ts', '-copy.ts');
+  write(copy, 'import ' + name + ';');
+  expect(ruleNames(['libs', 'apps'])).toEqual([operation.guard]);
+}
+test.each(checkedChatRoutes)('rejects a copied chat route for $entry', _refusesOtherChatRoutes);
+
+/** A package export must not give callers a second path to unchecked rows or writes. */
+function _refusesChatBarrel(operation)
+{
+  _chatRouteFixture(operation);
+  const barrel = "export * from './" + operation.target + "';";
+  write('libs/conversations/main/src/index.ts', barrel);
+  expect(ruleNames(['libs'])).toEqual([operation.guard]);
+}
+test.each(checkedChatRoutes)('rejects a public chat export for $entry', _refusesChatBarrel);
+
+/** Tests should exercise the same access checks as the browser. */
+function _refusesDirectChatTest(operation)
+{
+  const name = _chatRouteFixture(operation);
+  const dynamic = 'await import(' + name + ');';
+  write('apps/server/test/chat-http.test.ts', dynamic);
+  expect(ruleNames(['apps'], testConfig)).toEqual([operation.guard]);
+}
+test.each(checkedChatRoutes)('rejects a direct chat test import for $entry', _refusesDirectChatTest);

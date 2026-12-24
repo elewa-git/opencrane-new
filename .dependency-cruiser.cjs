@@ -200,6 +200,18 @@ const pauseDeadline = _restrictedEntry('pause-deadline-only-in-viewing',
     'libs/computers/viewing/src/control/pause-observation.ts',
   ]);
 
+// Require the authenticated chat route before reviewing or publishing child results.
+const childPublication = _restrictedEntry('child-publication-only-in-checked-route',
+  'libs/conversations/main/src/turns/children/publications.ts', [
+    'apps/server/src/chat/publications.ts',
+  ]);
+
+// Only the history route checks current participation after reading a page.
+const historyRows = _restrictedEntry('history-rows-only-in-checked-route',
+  'libs/conversations/main/src/turns/history/rows.ts', [
+    'apps/server/src/chat/history.ts',
+  ]);
+
 // Only the authenticated route and two direct tests submit a personal tool choice.
 const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route-and-tests',
   'libs/tools/catalogue/src/policy/tool-permissions.ts', [
@@ -242,6 +254,8 @@ module.exports = {
     pauseWrites,
     pauseObservations,
     pauseDeadline,
+    historyRows,
+    childPublication,
     personalToolChoice,
     toolExplanation,
     catalogueChanges,
