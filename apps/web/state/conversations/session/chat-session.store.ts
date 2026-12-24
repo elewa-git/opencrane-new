@@ -260,6 +260,15 @@ export class ChatSessionStore implements OnDestroy {
     this.sessions.includeLinked(requested.row);
     await this.select(id);
   }
+  /** Keep an outstanding send and its files in the session where they were created. */
+  private canSwitchSession(): boolean
+  {
+    if (!this.busy() && !this.delivery.hasPending() && !this.uploadBatch.uploading())
+      return true;
+    this.errorValue.set('↻ Retry the queued message before changing sessions.');
+    return false;
+  }
+
   /**
    * Carry each conversation’s unsent text and upload receipts across a switch, clearing the
    * previous stop and reconnect state.
@@ -275,7 +284,8 @@ export class ChatSessionStore implements OnDestroy {
    * one.
    */
   async select(id: string): Promise<void> {
-    if (this.busy() || this.delivery.hasPending() || this.uploadBatch.uploading()) { this.errorValue.set('↻ Retry the queued message before changing sessions.'); return; }
+    if (!this.canSwitchSession())
+      return;
     const revision = ++this.revision;
     this.switchDraft(id);
     this.socket.disconnect();
@@ -313,7 +323,8 @@ export class ChatSessionStore implements OnDestroy {
   }
   /** Start an empty personal draft without moving pending work out of its original chat. */
   newSession(): void {
-    if (this.busy() || this.delivery.hasPending() || this.uploadBatch.uploading()) { this.errorValue.set('↻ Retry the queued message before changing sessions.'); return; }
+    if (!this.canSwitchSession())
+      return;
     ++this.revision;
     this.switchDraft('');
     this.assignment.openDraft();
