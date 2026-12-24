@@ -1,7 +1,6 @@
 import { assert, expect, it } from 'vitest';
 import { eventRegistry } from '@opencrane/events/registry';
 import { chatContextSchema } from '../src/chat.ts';
-import { sessionDefaults, sessionDefaultsSchema } from '@opencrane/protocol-conversations/session-defaults';
 import { chatRowSchema, chatMessageSchema, chatFeedSchema, type ChatRow } from '../src/index.ts';
 
 it('validates mode-correct creation in HTTP rows and realtime envelopes', () => {
@@ -118,20 +117,6 @@ function identifiesInvalidDisplayFields(): void
   }
 }
 it('points to the rejected field inside each chat event', identifiesInvalidDisplayFields);
-
-function checksDefaultModes(): void
-{
-  const personal = 'memory_free';
-  const shared = 'restricted';
-  assert.deepEqual(sessionDefaults('personal'), { executionMode: personal });
-  assert.deepEqual(sessionDefaults('team'), { executionMode: shared });
-  const extra = sessionDefaultsSchema.safeParse({ executionMode: shared, approved: true });
-  assert.isFalse(extra.success);
-  const unsupportedValue = 'unrecognised';
-  const other = sessionDefaultsSchema.safeParse({ executionMode: unsupportedValue });
-  assert.isFalse(other.success);
-}
-it('offers only the recognised composer modes without any permission fields', checksDefaultModes);
 
 function contextRoles()
 {

@@ -9,6 +9,8 @@ Check all three modes, both kinds of assistant and each saved status.
 ## Main files
 
 [rows.test.ts](rows.test.ts) supplies valid, incomplete and mixed rows.
+[Composer examples](session-defaults.test.ts) check personal and shared defaults
+and reject unexpected permission fields.
 
 ## How it connects
 
