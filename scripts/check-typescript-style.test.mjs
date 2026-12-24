@@ -258,3 +258,66 @@ function _separatePresentation()
 }
 
 test('separate visible text from decisions in TypeScript', _separatePresentation);
+
+function _signalChoices()
+{
+  _write('policy.store.ts', [
+    "import { signal as writable, type WritableSignal } from '@angular/core';",
+    "import * as angular from '@angular/core';",
+    'const create = writable;',
+    "const phase = create('draft');",
+    "phase.set('review');",
+    'class PolicyStore {',
+    "  private readonly stateValue = writable<PageState>('loading');",
+    "  private readonly kindValue = angular.signal<Fact['kind']>('fact');",
+    '  private readonly entry: WritableSignal<WorkspaceEntry>;',
+    "  constructor() { this.entry = writable<WorkspaceEntry>('checking'); }",
+    '  update() {',
+    "    this.stateValue.set('saving' as const);",
+    "    this.kindValue.set('preference');",
+    "    this.entry.set('failed');",
+    '    const local = this.stateValue;',
+    "    local.set('ready');",
+    '    this.stateValue.set(PageState.Saved);',
+    '  }',
+    '}',
+  ].join('\n'));
+  const result = _check('--audit');
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("policy.store.ts:4 signal 'draft'");
+  expect(result.stdout).toContain("policy.store.ts:5 signal 'review'");
+  expect(result.stdout).toContain("policy.store.ts:7 signal 'loading'");
+  expect(result.stdout).toContain("policy.store.ts:8 signal 'fact'");
+  expect(result.stdout).toContain("policy.store.ts:10 signal 'checking'");
+  expect(result.stdout).toContain("policy.store.ts:12 signal 'saving'");
+  expect(result.stdout).toContain("policy.store.ts:13 signal 'preference'");
+  expect(result.stdout).toContain("policy.store.ts:14 signal 'failed'");
+  expect(result.stdout).toContain("policy.store.ts:16 signal 'ready'");
+  expect(result.stdout).not.toContain('policy.store.ts:17');
+}
+
+function _otherStrings()
+{
+  _write('labels.store.ts', [
+    "import { signal } from '@angular/core';",
+    "import { signal as unrelated } from './other';",
+    "const title = signal('welcome');",
+    "title.set('updated');",
+    "const messageValue = signal('Loading tools…');",
+    "messageValue.set('waiting');",
+    "const html = signal<string>('');",
+    "html.set('small');",
+    "const state = unrelated('initial');",
+    "state.set('saved');",
+    "function shadow(signal) { const mode = signal('manual'); mode.set('auto'); }",
+    "const entries = new Map(); entries.set('pending', 'not a signal');",
+    "options.set('mode');",
+    "const status = signal(Status.Ready); status.set(Status.Saved);",
+  ].join('\n'));
+  const result = _check('--audit');
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).not.toContain('labels.store.ts:');
+}
+
+test('checks Angular signal defaults and writes through local aliases', _signalChoices);
+test('leaves text, unrelated calls, shadowed factories and named values alone', _otherStrings);

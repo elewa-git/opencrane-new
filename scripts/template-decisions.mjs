@@ -18,7 +18,8 @@ function nativeAttribute(attribute, tag)
 {
   if (attribute.type === angular.BindingType.Class || attribute.type === angular.BindingType.Style)
     return true;
-  if (attribute.name === 'role' && attribute.type === angular.BindingType.Attribute)
+  if (attribute.type === angular.BindingType.Attribute &&
+      (attribute.name === 'role' || attribute.name.startsWith('aria-')))
     return true;
   if (!tag || !html.hasElement(tag, []))
     return false;
@@ -75,6 +76,22 @@ function literalUse(parent, node, visible)
     return 'assignment';
 }
 
+/** Recognise choices passed to a handler while leaving labels and browser calls alone. */
+function actionArgument(parent, value)
+{
+  if (!(parent instanceof angular.Call || parent instanceof angular.SafeCall))
+    return false;
+  if (!/^[a-z][\w.-]*$/u.test(value))
+    return false;
+  const receiver = parent.receiver;
+  const name = targetName(receiver);
+  if (typeof name !== 'string' || receiver.receiver?.name === 'classList')
+    return false;
+  if (decisionField(name))
+    return true;
+  return /^(?:add|approve|change|choose|decide|reject|save|select|start|submit|toggle)(?:[A-Z]|$)/u.test(name);
+}
+
 /** Report the source line in either a standalone template or the component that owns it. */
 export function inspectTemplate(path, text, firstLine, findings)
 {
@@ -92,7 +109,7 @@ export function inspectTemplate(path, text, firstLine, findings)
   }
 
   /** Angular wraps expressions and shares source spans across related nodes. Visit each once. */
-  function visit(node, parent, tag, visible)
+  function visit(node, parent, tag, visible, handler = false)
   {
     if (!node || typeof node !== 'object' || visited.has(node))
       return;
@@ -100,11 +117,13 @@ export function inspectTemplate(path, text, firstLine, findings)
     if (Array.isArray(node))
     {
       for (const item of node)
-        visit(item, parent, tag, visible);
+        visit(item, parent, tag, visible, handler);
       return;
     }
     if (node instanceof angular.ASTWithSource)
-      return visit(node.ast, parent, tag, visible);
+      return visit(node.ast, parent, tag, visible, handler);
+    if (node instanceof angular.TmplAstBoundEvent)
+      handler = true;
     if (node instanceof angular.TmplAstElement)
       tag = node.name;
     if (node instanceof angular.TmplAstTextAttribute && decisionField(node.name) &&
@@ -112,6 +131,12 @@ export function inspectTemplate(path, text, firstLine, findings)
       add(node, 'assignment', node.sourceSpan.start.offset, node.name);
     if (node instanceof angular.LiteralPrimitive && typeof node.value === 'string')
     {
+      if (handler && actionArgument(parent, node.value))
+      {
+        const span = parent.receiver.sourceSpan;
+        add(node, 'action', node.sourceSpan.start, text.slice(span.start, span.end));
+        return;
+      }
       const kind = literalUse(parent, node, visible);
       if (kind)
         add(node, kind, node.sourceSpan.start, parent.name ?? parent.left?.name);
@@ -121,7 +146,7 @@ export function inspectTemplate(path, text, firstLine, findings)
     {
       if (key === 'span' || key.endsWith('Span'))
         continue;
-      visit(value, node, tag, display);
+      visit(value, node, tag, display, handler);
     }
   }
   visit(template.nodes);

@@ -412,8 +412,12 @@ unvalidated data. Parse it there with the domain validator. A cast cannot
 replace that check.
 
 The literal checks include comparisons, cases, assignments, defaults, schemas
-and Angular bindings. Review the domain meaning of a value and independent
-wire examples in tests. The syntax check in `typescript.mjs` also checks
+and Angular bindings. They follow Angular signal imports, aliases and typed
+store fields to check both initial values and writes. In templates they check
+direct values given to actions such as `chooseTone` and `start`. Inspect
+custom action names, computed values and wrapper functions during review.
+Keep visible labels separate from decisions and use independent wire examples
+in tests. The syntax check in `typescript.mjs` also checks
 named callbacks, control flow and exported types. For both checks a whole
 file can carry existing findings once across an import or JSDoc change.
 An extracted declaration must match verbatim and have a single destination

@@ -61,3 +61,45 @@ function applicationDecisions()
   ]);
 }
 test('keep component inputs, comparisons and assigned domain choices visible', applicationDecisions);
+
+function eventArguments()
+{
+  const findings = inspect([
+    '<button (click)="store.start(\'assistant\')">Start</button>',
+    '<button (click)="survey.choices.chooseTone(\'direct\')">Direct</button>',
+    '<button (click)="survey.choices.toggleTask(\'draft_documents\')">Draft</button>',
+    '<input type="radio" (change)="choose(\'personal\')" />',
+    '<button (click)="store.add(\'member\')">Person</button>',
+    '<button (click)="store?.chooseSource(\'catalogue\')">List</button>',
+    '<button (click)="store.chooseMode(modes.Manual)">Manual</button>',
+  ]);
+  const choices = [];
+  for (const finding of findings)
+    choices.push([finding.line, finding.rule, finding.detail[1]]);
+  expect(choices).toEqual([
+    [1, 'template action', 'assistant'],
+    [2, 'template action', 'direct'],
+    [3, 'template action', 'draft_documents'],
+    [4, 'template action', 'personal'],
+    [5, 'template action', 'member'],
+    [6, 'template action', 'catalogue'],
+  ]);
+}
+
+function ordinaryActions()
+{
+  const findings = inspect([
+    '<button (click)="log(\'ready\')">Open</button>',
+    '<button (click)="button.classList.add(\'active\')">Choose</button>',
+    '<button (click)="button.setAttribute(\'role\', \'tab\')">Choose</button>',
+    '<button (click)="setTitle(\'Choose a member\')">Choose</button>',
+    '<button (click)="store.add($event)">Add</button>',
+    '<span>{{ choose(\'title\') }}</span>',
+    '<button [attr.aria-describedby]="ready ? \'ok\' : \'help\'">Help</button>',
+    '<button (click)="store.start(startMode)">Start</button>',
+  ]);
+  expect(findings).toEqual([]);
+}
+
+test('checks literal choices handed to actions in event handlers', eventArguments);
+test('leaves ordinary calls, DOM updates and visible text alone', ordinaryActions);
