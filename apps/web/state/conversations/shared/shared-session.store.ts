@@ -1,4 +1,5 @@
-import { bothProjectionsCurrent } from '../../projections';
+/** @file Keep the payer and creation receipt together until a shared session opens. */
+
 import { computed, signal } from '@angular/core';
 
 import {
@@ -8,12 +9,14 @@ import {
 } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 
+import { RequestProblem } from '../../connection/reads/request-problem.types';
+import { bothProjectionsCurrent } from '../../projections';
+import { ConversationEvent } from '../conversation-event.types';
+import { ConversationMode } from '../list/conversation-list.types';
 import { assistantListPath, eligibleSessionAssistant } from './session-assistants';
 import { SessionStage, type PendingSession, type SharedSessionControls } from './shared-session.types';
 
 const conversationPath = '/api/conversations';
-const sessionMode = 'agent_session';
-const createdEvent = 'conversation.created';
 
 /** Keep the selected payer and both ids through a lost reply or delayed access. */
 export class SharedSessionStore
@@ -28,16 +31,26 @@ export class SharedSessionStore
   private readonly active = signal<PendingSession | undefined>(undefined);
   private readonly message = signal('');
 
+  /** Offer only assistants for which the server returned a current payer. */
   readonly eligible = this.choices.asReadonly();
+  /** Keep the last checked list visible during later refreshes. */
   readonly loaded = this.hasLoaded.asReadonly();
+  /** Stop offering private choices once access has been lost. */
   readonly accessChanged = this.refused.asReadonly();
+  /** Allow another read after a network error or unreadable list. */
   readonly failed = this.readFailed.asReadonly();
+  /** Show the exact assistant and payer awaiting confirmation. */
   readonly selection = this.selected.asReadonly();
+  /** Reuse the same command and conversation while the result is uncertain. */
   readonly pending = this.active.asReadonly();
+  /** Tell the member which result is known and what to do next. */
   readonly notice = this.message.asReadonly();
-  readonly loading = computed(() => this.reading() && !this.loaded());
-  readonly refreshing = computed(() => this.reading() && this.loaded());
-  readonly blocked = computed(() => this.reading() || !!this.pending() || this.accessChanged());
+  /** Show the initial loading state before there is a usable list. */
+  readonly loading = computed(this.initialRead.bind(this));
+  /** Keep the previous list on screen while checking it again. */
+  readonly refreshing = computed(this.refreshingList.bind(this));
+  /** Prevent a second selection while checking the list, command or access. */
+  readonly blocked = computed(this.selectionBlocked.bind(this));
 
   private readonly controls: SharedSessionControls;
 
@@ -45,6 +58,24 @@ export class SharedSessionStore
   constructor(controls: SharedSessionControls)
   {
     this.controls = controls;
+  }
+
+  /** Distinguish an empty list from one we have yet to receive. */
+  private initialRead(): boolean
+  {
+    return this.reading() && !this.loaded();
+  }
+
+  /** Preserve the last successful result during a refresh. */
+  private refreshingList(): boolean
+  {
+    return this.reading() && this.loaded();
+  }
+
+  /** Accept a choice only while this list can safely start the next session. */
+  private selectionBlocked(): boolean
+  {
+    return this.reading() || !!this.pending() || this.accessChanged();
   }
 
   /** Keep the previous list after a failed refresh unless the member lost access. */
@@ -83,12 +114,14 @@ export class SharedSessionStore
     {
       if (this.request.signal.aborted)
         return;
-      const cause = error instanceof SyntaxError ? 'invalid_json' : 'request_failed';
+      const cause = error instanceof SyntaxError
+        ? RequestProblem.InvalidJson
+        : RequestProblem.RequestFailed;
       console.warn('Shared assistant list unavailable', { cause });
       this.readFailed.set(true);
-      const message = refreshing
-        ? 'Could not refresh the shared assistants. Showing the last list we read.'
-        : 'Could not load shared assistants.';
+      const refreshFailure = 'Could not refresh the shared assistants. Showing the last list we read.';
+      const loadFailure = 'Could not load shared assistants.';
+      const message = refreshing ? refreshFailure : loadFailure;
       this.message.set(message);
     }
     finally
@@ -100,7 +133,10 @@ export class SharedSessionStore
   /** Only a choice on the current list can open the confirmation sheet. */
   select(assistant: SessionAssistant): void
   {
-    if (!this.blocked() && this.choices().includes(assistant))
+    if (this.blocked())
+      return;
+    const choices = this.choices();
+    if (choices.includes(assistant))
       this.selected.set(assistant);
   }
 
@@ -157,7 +193,9 @@ export class SharedSessionStore
     {
       if (this.request.signal.aborted)
         return;
-      const cause = error instanceof SyntaxError ? 'invalid_json' : 'request_failed';
+      const cause = error instanceof SyntaxError
+        ? RequestProblem.InvalidJson
+        : RequestProblem.RequestFailed;
       console.warn('Shared session status unavailable', { cause });
       this.active.set(pending);
       this.message.set('We could not tell whether the session was recorded. ' +
@@ -190,7 +228,7 @@ export class SharedSessionStore
       id: pending.commandId,
       conversationId: pending.conversationId,
       assistantId: pending.assistantId,
-      mode: sessionMode,
+      mode: ConversationMode.Assistant,
       payingGroupId: pending.payingGroupId,
     };
     const options: RequestInit = {
@@ -216,7 +254,9 @@ export class SharedSessionStore
     {
       if (this.request.signal.aborted)
         return;
-      const cause = error instanceof SyntaxError ? 'invalid_json' : 'request_failed';
+      const cause = error instanceof SyntaxError
+        ? RequestProblem.InvalidJson
+        : RequestProblem.RequestFailed;
       console.warn('Shared session receipt unavailable', { cause });
       this.active.set({ ...pending, stage: SessionStage.Unconfirmed });
       this.message.set('We could not tell whether the session was recorded. ' +
@@ -240,10 +280,11 @@ export class SharedSessionStore
       return false;
 
     this.active.set(undefined);
-    const message = status === 403
-      ? 'The server refused this session because its paying group no longer matches the assistant. ' +
-        'Refresh the list before choosing again.'
-      : 'The server refused this session. Refresh the list and choose again.';
+    const payerChanged =
+      'The server refused this session because its paying group no longer matches the assistant. ' +
+      'Refresh the list before choosing again.';
+    const refusal = 'The server refused this session. Refresh the list and choose again.';
+    const message = status === 403 ? payerChanged : refusal;
     this.message.set(message);
     return true;
   }
@@ -267,7 +308,7 @@ export class SharedSessionStore
     if (this.request.signal.aborted)
       return;
     if (change.conversationId !== pending.conversationId ||
-        change.commandId !== pending.commandId || change.type !== createdEvent)
+        change.commandId !== pending.commandId || change.type !== ConversationEvent.Created)
     {
       this.active.set({ ...pending, stage: SessionStage.Unconfirmed });
       this.message.set('We could not confirm this session. Check its status before starting another.');

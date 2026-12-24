@@ -8,7 +8,13 @@ list. The website may read that list again without repeating the command.
 Space out the reads. Stop when the page closes, the deadline expires or
 the caller accepts the reply. Let each feature decide which replies allow another read.
 
+When a reply fails, log only its category. Do not expose a private response or a
+member's connection names.
+
 ## Main files
+
+[Request problems](request-problem.types.ts) give shared chat and My tools the
+same words for unreadable replies and failed requests.
 
 [Read retries](read-retry.ts) use a single deadline across all attempts.
 The same file provides a cancellable wait for features that manage their own reads.
@@ -23,5 +29,6 @@ handles live updates separately.
 
 ## How to run or test it
 
+Run the shared session and My tools tests for failed replies.
 Use the [connection checks](../README.md#how-to-run-or-test-it).
 The [wait tests](read-retry.spec.ts) cover the delay and cancellation.
