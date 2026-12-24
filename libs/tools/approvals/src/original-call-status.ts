@@ -7,19 +7,8 @@ import { history } from '@opencrane/event-store';
 import { invalidatesApproval, readApproval } from '@opencrane/models';
 import { approvalActivity, activityReadOptions, type ActivityReadOptions } from '@opencrane/models';
 import { utcInstant } from '@opencrane/models';
+import type { RetainedCall } from './requests.types.ts';
 
-export interface RetainedCall {
-  approvalId: string;
-  turnId: string;
-  callId: string;
-  conversationId: string;
-  computerId: string;
-  generation: number;
-  serverId: string;
-  connectionId: string;
-  toolName: string;
-  expiresAt: string;
-}
 const permitIdSchema = z.uuid();
 
 type RequestBinding = {

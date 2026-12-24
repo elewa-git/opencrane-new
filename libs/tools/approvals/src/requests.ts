@@ -1,8 +1,8 @@
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
-import { readOriginalCallStatus, type RetainedCall } from './original-call-status.ts';
+import { readOriginalCallStatus } from './original-call-status.ts';
 import { readEvents } from '@opencrane/projections';
-import type { ApprovalRequestOptions } from './requests.types.ts';
+import type { ApprovalRequestOptions, RetainedCall } from './requests.types.ts';
 
 /** Check that the computer still holds the call and that neither record has expired. */
 async function updateLiveStatus(result: Awaited<ReturnType<typeof readOriginalCallStatus>>,
