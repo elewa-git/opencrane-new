@@ -346,6 +346,14 @@ Each app folder has its own count. Guides, data, manifests and build settings
 do not contribute. A library over five goes to review. Split an app folder by
 responsibility. Removing files elsewhere gives neither group more room.
 
+The architecture check prints a separate table after the rule counts. The
+same table goes to `QUALITY_STEP_SUMMARY` when set. It lists each oversized
+group once, largest first, with ties ordered by path. It includes only
+repository-relative app and library paths. It encodes characters that could
+split a Markdown row. `Existing` means the group was at least as large at
+the comparison commit. `Blocking` means new or larger, or any finding in
+strict mode. An empty table is omitted.
+
 The TypeScript parser checks named, wildcard, type and imported re-exports
 in product modules. It also checks library calls to `.listen()`, creation
 of workers or WebSocket servers and replies or subscriptions on Node's

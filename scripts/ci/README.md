@@ -25,7 +25,9 @@ flowchart LR
 
 ## What it is responsible for
 
-- Count files in each library and app folder. Find re-exports and service
+- List libraries and app folders above five files, largest first. Run
+  `nice -n 10 npm run lint:architecture` to see which ones grew.
+  Find re-exports and service
   listeners in libraries. Check which process starts each child and handles
   shutdown signals. Run `nice -n 10 npm run audit:architecture` for
   every path that needs attention.

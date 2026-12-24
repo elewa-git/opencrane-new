@@ -8,7 +8,9 @@ import { declaration, importedBinding, original, propertyName } from './bindings
 import { processRule } from './process-ownership.mjs';
 import { serviceAccess } from './service-access.mjs';
 import { qualityBase } from './baseline.mjs';
-import { priorTree, regressions, reportFindings, workingTree } from './quality-files.mjs';
+import {
+  priorTree, publishTable, regressions, reportFindings, workingTree,
+} from './quality-files.mjs';
 
 const fileLimit = 5;
 const roots = ['apps', 'libs', 'tests/fixtures', 'package.json'];
@@ -350,6 +352,57 @@ export function inspectArchitecture(tree)
   return findings;
 }
 
+const reviewPath = /^(?:apps|libs)\//u;
+const sizeActions = new Map([
+  ['app-folder', 'Split folder'],
+  ['library-review', 'Review library'],
+]);
+
+/** Put the largest groups first. Keep equal file counts in stable path order. */
+function bySize(left, right)
+{
+  if (left.count !== right.count)
+    return right.count - left.count;
+  return left.path.localeCompare(right.path, 'en');
+}
+
+/** Give reviewers a path for every size finding without copying source into the job summary. */
+export function sizeReview(current, blocked)
+{
+  const groups = [];
+  for (const issue of current)
+  {
+    if (sizeActions.has(issue.rule) && reviewPath.test(issue.path) &&
+        !issue.path.split('/').includes('..'))
+      groups.push(issue);
+  }
+  if (!groups.length)
+    return '';
+
+  const blockingPaths = new Set();
+  for (const issue of blocked)
+  {
+    if (sizeActions.has(issue.rule))
+      blockingPaths.add(issue.path);
+  }
+
+  groups.sort(bySize);
+  const rows = [
+    '', '<details>', '<summary>Oversized app folders and libraries</summary>', '',
+    '| Path | Files | Action | Finding |', '| --- | ---: | --- | --- |',
+  ];
+  for (const group of groups)
+  {
+    const action = sizeActions.get(group.rule);
+    const status = blockingPaths.has(group.path) ? 'Blocking' : 'Existing';
+    // A path can contain a backtick, a table separator or even a newline.
+    const path = encodeURI(group.path);
+    rows.push('| `' + path + '` | ' + group.count + ' | ' + action + ' | ' + status + ' |');
+  }
+  rows.push('', '</details>');
+  return rows.join('\n') + '\n\n';
+}
+
 /** Print actionable paths and fail on every outstanding finding in strict mode. */
 function main()
 {
@@ -358,6 +411,7 @@ function main()
   const prior = strict ? [] : inspectArchitecture(priorTree(qualityBase(), selected, roots));
   const blocked = regressions(prior, current);
   reportFindings('Architecture', current, blocked);
+  publishTable(sizeReview(current, blocked));
   for (const issue of blocked)
   {
     const location = issue.line ? issue.path + ':' + issue.line : issue.path;

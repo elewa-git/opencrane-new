@@ -114,7 +114,14 @@ export function findingsTable(title, current, blocked)
 /** Publish the same counts locally and in the Actions job that ran the quality checks. */
 export function reportFindings(title, current, blocked)
 {
-  const table = findingsTable(title, current, blocked);
+  publishTable(findingsTable(title, current, blocked));
+}
+
+/** Keep the terminal and the CI job summary in sync for each non-empty table. */
+export function publishTable(table)
+{
+  if (!table)
+    return;
   console.log(table);
   if (process.env.QUALITY_STEP_SUMMARY)
     appendFileSync(process.env.QUALITY_STEP_SUMMARY, table);

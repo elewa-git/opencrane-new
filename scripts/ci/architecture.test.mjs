@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { inspectArchitecture } from './architecture.mjs';
+import { inspectArchitecture, sizeReview } from './architecture.mjs';
 import { regressions } from './quality-files.mjs';
 
 function files(root, count)
@@ -310,3 +310,40 @@ function childLaunch()
 }
 
 test('require review of child processes without mistaking every command for a service', childLaunch);
+
+function showSizeReviews()
+{
+  const group = { path: 'libs/people/main', count: 8, rule: 'library-review' };
+  const app = { path: 'apps/server/src', count: 12, rule: 'app-folder' };
+  const other = { ...app, path: 'apps/ops/src' };
+  const differentRule = { path: 'libs/people/main/other.ts', rule: 'barrel', detail: 'private' };
+  const external = { ...group, path: '/srv/project' };
+  const outside = { ...app, path: 'apps/../private' };
+  const current = [group, app, differentRule, other, external, outside];
+  const result = sizeReview(current, [app, differentRule]);
+  const rows = result.split('\n');
+  const expected = [
+    '| `apps/ops/src` | 12 | Split folder | Existing |',
+    '| `apps/server/src` | 12 | Split folder | Blocking |',
+    '| `libs/people/main` | 8 | Review library | Existing |',
+  ];
+  const start = rows.indexOf(expected[0]);
+  assert.deepEqual(rows.slice(start, start + expected.length), expected);
+  assert.doesNotMatch(result, /other\.ts|private|srv/u);
+  assert.equal(current[0], group);
+}
+
+test('rank every oversized group by size and distinguish growth from earlier findings',
+  showSizeReviews);
+
+function keepReviewPathsInCells()
+{
+  const app = { path: 'apps/web/`|\n</details>', count: 7, rule: 'app-folder' };
+  const result = sizeReview([app], []);
+  assert.ok(result.includes(encodeURI(app.path)));
+  assert.equal(result.split('</details>').length, 2);
+  const clean = sizeReview([{ rule: 'barrel' }], []);
+  assert.doesNotMatch(clean, /<details>/u);
+}
+
+test('keep unusual paths inside table cells and omit empty review lists', keepReviewPathsInCells);
