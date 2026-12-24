@@ -7,6 +7,7 @@ import {
 import type { SurveyAction, SurveyCommand } from '@opencrane/protocol-agents-survey/types';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { Navigate } from '../../../src/app/core/navigate';
+import { SurveyStep } from '@opencrane/protocol-agents-survey/choices';
 import { emptyDraft } from '../onboarding.types';
 import { ProgressKind } from '../progress/onboarding-progress.types';
 import { SetupAction } from '../requests/onboarding-command.types';
@@ -16,7 +17,7 @@ import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { SurveyChoicesStore, sameStyleAnswers, sameTaskAnswers } from './drafts/survey-choices.store';
 import { SurveyNameStore } from './drafts/survey-name.store';
 import { SurveyWorkStore } from './drafts/survey-work.store';
-import { SaveSubject, SurveyState, SurveyStep, WorkDecision } from './survey.types';
+import { SaveSubject, SurveyState, WorkDecision } from './survey.types';
 
 const confirmedSave = 'confirmed';
 const awaitingReview = 'review';

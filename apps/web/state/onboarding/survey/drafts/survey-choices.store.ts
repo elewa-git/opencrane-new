@@ -5,8 +5,8 @@ import {
 } from '@opencrane/protocol-agents-survey';
 import type { StyleAnswers, TaskAnswers } from '@opencrane/protocol-agents-survey/types';
 import type { Progress } from '@opencrane/protocol-agents-onboarding/progress';
+import { ReplyLength, SurveyStep, SurveyTone } from '@opencrane/protocol-agents-survey/choices';
 import { emptyDraft } from '../../onboarding.types';
-import { ReplyLength, SurveyStep, SurveyTone } from '../survey.types';
 import { checkedWorkDescription } from '../survey-work';
 
 const taskLimit = 16;

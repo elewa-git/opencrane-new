@@ -3,18 +3,6 @@ import type { WorkAnswers } from '@opencrane/protocol-agents-survey/types';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
 import { SetupState } from '../onboarding.types';
 
-/** Keep the page numbers aligned with the saved answer for each step. */
-export const SurveyStep = {
-  /** Ask how to address the member. */
-  Name: 1,
-  /** Record a description and the member’s groups. */
-  Work: 2,
-  /** Ask how the assistant should write. */
-  Style: 3,
-  /** Choose tasks the member hopes to do. */
-  Tasks: 4,
-} as const;
-
 /** Select the form, progress or recovery view for the current answers. */
 export const SurveyState = {
   ...SetupState,
@@ -47,34 +35,6 @@ export const GroupStatus = {
 
 /** Access refusal closes the form, so the group selector has no refused state. */
 export type GroupStatus = Exclude<typeof GroupStatus[keyof typeof GroupStatus], typeof GroupStatus.Refused>;
-
-/** Name the tone requested for assistant replies. */
-export const SurveyTone = {
-  /** Use direct wording by default. */
-  Direct: 'direct',
-  /** Use a friendly tone. */
-  Warm: 'warm',
-  /** Use formal wording. */
-  Formal: 'formal',
-} as const;
-
-/** Choose how much detail to include in a reply. */
-export const ReplyLength = {
-  /** Keep replies concise by default. */
-  Brief: 'brief',
-  /** Ask for a fuller explanation. */
-  Detailed: 'detailed',
-} as const;
-
-/** Offer the same task ids when displaying and changing a selection. */
-export const SuggestedTask = {
-  /** Prepare an initial document. */
-  Draft: 'draft_documents',
-  /** Compare proposals from suppliers. */
-  Compare: 'compare_supplier_proposals',
-  /** Summarise a meeting. */
-  Summarise: 'summarise_meetings',
-} as const;
 
 /** Choose how a survey action appears in the shared status component. */
 export const SurveyNotice = {

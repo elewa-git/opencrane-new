@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/survey.ts",
     "./commands": "./src/survey-commands.ts",
-    "./types": "./src/survey.types.ts"
+    "./types": "./src/survey.types.ts",
+    "./choices": "./src/choices.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

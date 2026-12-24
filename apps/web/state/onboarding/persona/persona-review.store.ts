@@ -7,6 +7,7 @@ import {
 } from '@opencrane/protocol';
 import type { PersonaCommand } from '@opencrane/protocol-agents-survey/types';
 import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
+import { RevisionMode } from '@opencrane/protocol-agents-survey/choices';
 import { emptyDraft, surveyStepCount, WelcomeStatus } from '../onboarding.types';
 import { ProgressKind } from '../progress/onboarding-progress.types';
 import { SetupAction } from '../requests/onboarding-command.types';
@@ -14,7 +15,7 @@ import { postOnboardingCommand } from '../requests/onboarding-command';
 import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { personaEditError } from './persona-edit-text';
-import { pendingStates, PendingKind, ReviewState, RevisionMode } from './persona-review.types';
+import { pendingStates, PendingKind, ReviewState } from './persona-review.types';
 
 /** Keep the reviewed revision, unsaved words and active command together for one visit. */
 export class PersonaReviewStore

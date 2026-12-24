@@ -13,6 +13,7 @@ sending a new one. A restart requires a separate confirmation.
 [The review store](persona-review.store.ts) checks generation, edits,
 approval and restart. The same sender checks access for each action.
 The status check reuses the matching receipt check and sends no edits.
+[Revision modes](../../../../../libs/protocol/agents/survey/src/choices.ts) distinguish a draft from an edit.
 [Review states](persona-review.types.ts) match
 each pending action to its status screen. [Draft checks](persona-edit-text.ts)
 explain invalid text.

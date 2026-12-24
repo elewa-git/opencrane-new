@@ -17,6 +17,7 @@ groups and compares their ids regardless of display order.
 group list together while a member checks changes.
 [Name and choice drafts](drafts/README.md) hold the other answers.
 
+[Survey choices](../../../../../libs/protocol/agents/survey/src/choices.ts) name the steps and answers.
 [The types](survey.types.ts) describe which states and group data the form can display.
 
 ## How it connects

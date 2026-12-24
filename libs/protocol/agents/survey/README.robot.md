@@ -8,6 +8,10 @@ covers revision, approval and restart. Load the stricter
 [command check](src/survey-commands.ts) from
 `@opencrane/protocol-agents-survey/commands`.
 
+Read step numbers, tones, lengths, suggested tasks and revision modes from
+`@opencrane/protocol-agents-survey/choices`. [These values](src/choices.ts) can
+be used by a form without loading the validators.
+
 ## Changing the survey or persona
 
 Require a command ID, a positive survey generation and a non-negative expected
