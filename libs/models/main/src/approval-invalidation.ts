@@ -36,7 +36,7 @@ export function closesDecisionTurn(event: EventEnvelope, turnId: string) {
 }
 
 const turnIdFields = { turnId: z.string() };
-const turnIdSchema = z.object(turnIdFields);
+export const turnIdSchema = z.object(turnIdFields);
 
 export async function approvalInvalidation(store: EventStore, silo: string,
   read: ApprovalInvalidationRead) {

@@ -1,9 +1,9 @@
-import type { EventEnvelope } from '@opencrane/events';
+import { memoryContextRecordedDataSchema, readEventFields, type EventEnvelope }
+  from '@opencrane/events';
 import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
-import { closesDecisionTurn, invalidatesApproval } from './approvals.ts';
+import { closesDecisionTurn, invalidatesApproval, turnIdSchema } from './approval-invalidation.ts';
 import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz';
-import { data } from '@opencrane/events';
 import { managedProviderCallsEnabled } from './admission/providers/provider-turns.ts';
 import { chatModelPolicy, decisionProvider } from './admission/providers/decision-provider.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
@@ -143,24 +143,49 @@ async function readTurnActivity(store: EventStore, silo: string, request: TurnAc
   return { conversation, computer, confirm };
 }
 
+const memoryAction = memoryContextRecordedDataSchema.shape.action;
+const memoryTurn = turnIdSchema.extend({
+  // A pass that forbids new loads still checks this turn when the action is missing.
+  action: memoryAction.optional().catch(undefined),
+});
+
+/** Never coerce another turn's identifier into a match. */
+function savedTurnId(event: EventEnvelope)
+{
+  const turn = readEventFields(event, turnIdSchema);
+  return turn.data?.turnId;
+}
+
+/** Refuse old passes when a recall adds references after their history was read. */
+function memoryChanged(event: EventEnvelope, turnId: string, refuseMemoryLoads: boolean)
+{
+  const saved = readEventFields(event, memoryTurn);
+  if (!saved.success)
+    return false;
+  const { action } = saved.data;
+  const terminal = action === memoryAction.enum.invalidated || action === memoryAction.enum.ended;
+  return (terminal || refuseMemoryLoads) && saved.data.turnId === turnId;
+}
+
+/** Stop a decision when a later event invalidates the facts checked for this turn. */
 export function changesDecisionActivity(event: EventEnvelope, turnId: string, needsApproval: boolean,
-  refuseMemoryLoads = false) {
-  if (event.subject.startsWith('computer-')) {
+  refuseMemoryLoads = false)
+{
+  if (event.subject.startsWith('computer-'))
+  {
     const turnActivity = ['computer.turn_started', 'computer.turn_closed'].includes(event.type);
-    return !turnActivity || data(event)['turnId'] === turnId;
+    return !turnActivity || savedTurnId(event) === turnId;
   }
-  if (event.subject.startsWith('participation-')) {
+  if (event.subject.startsWith('participation-'))
     return event.type === 'conversation.closed';
-  }
-  if (needsApproval && invalidatesApproval(event, turnId)) return true;
-  if (closesDecisionTurn(event, turnId)) return true;
-  if (event.type === 'agent.memory_context_recorded') {
-    const fields = data(event);
-    // Refuse old passes when a recall adds references after their history was read.
-    const terminal = fields['action'] === 'invalidated' || fields['action'] === 'ended';
-    return (terminal || refuseMemoryLoads) && fields['turnId'] === turnId;
-  }
-  if (harmlessConversationTypes.includes(event.type)) return false;
+  if (needsApproval && invalidatesApproval(event, turnId))
+    return true;
+  if (closesDecisionTurn(event, turnId))
+    return true;
+  if (event.type === 'agent.memory_context_recorded')
+    return memoryChanged(event, turnId, refuseMemoryLoads);
+  if (harmlessConversationTypes.includes(event.type))
+    return false;
   const olderTurnEnded = [
     'agent.turn_completed', 'agent.turn_failed', 'agent.turn_stop_requested',
   ].includes(event.type);
@@ -176,10 +201,13 @@ export function decisionHistoryDeadline(managedRoute: boolean, decisionDeadline:
 }
 
 /** Find the original message in the history already loaded for this turn. */
-export function queuedMessage(conversation: StoredEvent[], turn: StoredEvent) {
-  const turnId = data(turn.event)['turnId'];
+export function queuedMessage(conversation: StoredEvent[], turn: StoredEvent)
+{
+  const turnId = savedTurnId(turn.event);
+
   /** Match this turn in the conversation already read before checking access. */
-  function requestedTurn(row: StoredEvent) {
+  function requestedTurn(row: StoredEvent)
+  {
     return row.event.type === 'message.posted' && row.event.id === turnId;
   }
   return conversation.find(requestedTurn);

@@ -1,6 +1,13 @@
 import type { StoredEvent, SummaryKind } from '@opencrane/event-store';
 import { outputReportTypes } from '@opencrane/authz';
-import { data } from '@opencrane/events';
+import { readEventFields } from '@opencrane/events';
+import { z } from 'zod';
+
+// Keep even malformed saved references for the later comparison with the signed payer.
+const messageEvidence = z.object({
+  conversationId: z.json().optional(),
+  chatGptPlanRef: z.json().optional(),
+});
 
 /** Start each conversation with its own collection of decision evidence. */
 function emptyChat(): StoredEvent[] {
@@ -8,13 +15,18 @@ function emptyChat(): StoredEvent[] {
 }
 
 /** Retain payer and approval facts for model decisions without keeping chat text. */
-function addChat(summary: StoredEvent[], row: StoredEvent) {
-  if (outputReportTypes.includes(row.event.type)) return;
-  if (row.event.type === 'message.posted') {
-    const fields = data(row.event);
-    const conversationId = fields['conversationId'];
-    const chatGptPlanRef = fields['chatGptPlanRef'];
-    const saved = chatGptPlanRef === undefined ? { conversationId } : { conversationId, chatGptPlanRef };
+function addChat(summary: StoredEvent[], row: StoredEvent)
+{
+  if (outputReportTypes.includes(row.event.type))
+    return;
+  if (row.event.type === 'message.posted')
+  {
+    const fields = readEventFields(row.event, messageEvidence);
+    if (!fields.success)
+      throw fields.error;
+    const { conversationId, chatGptPlanRef } = fields.data;
+    const saved = chatGptPlanRef === undefined
+      ? { conversationId } : { conversationId, chatGptPlanRef };
     const event = { ...row.event, data: saved };
     const message = { sequence: row.sequence, event };
     summary.push(message);

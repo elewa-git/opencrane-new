@@ -151,6 +151,13 @@ The refused request consumes no approval and dispatches no call. Later confirmat
 Sparse snapshots keep their checked position even when they omit output reports,
 so approval confirmation cannot replay those reports inside the short write check.
 
+The [decision summary](decision-summary.ts) keeps only the conversation id and
+the recorded plan reference from each message. Keep a malformed saved reference
+until the payer check can reject it. Dropping it could change who pays.
+[Activity checks](../decision-activity.ts) compare turn ids without converting
+them. Ending or invalidating Memory stops the current turn's decision. A pass
+that excludes new loads also stops on other Memory changes for that turn.
+
 Approval cards, held-call status and commands use this reader too. `readFirstEvent` shares the saved
 creation position with participation and private-session checks. A lost or changed
 creation still refuses the operation; no private content or access result is cached.
