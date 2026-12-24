@@ -1,72 +1,102 @@
 /** @file Check each group change against current membership and saved group history. */
-import { serverEvent } from '@opencrane/event-store';
-import { GroupAction } from '@opencrane/protocol-people-groups';
+import { z } from 'zod';
+
+import { type Binding, authorityFence } from '@opencrane/authz';
+import { history, serverEvent, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readEventFields } from '@opencrane/events/envelope';
+import { GroupAction, groupReceiptSchema, groupRowSchema } from '@opencrane/protocol-people-groups';
 import { groupCommandSchema } from '@opencrane/protocol-people-groups/commands';
 import type { GroupCommand } from '@opencrane/protocol-people-groups/types';
-import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { type Binding, authorityFence } from '@opencrane/authz';
-import { activeMember, readActiveMember,
-  MemberAccessRefused as GroupRefused } from '../../effective-access/member-authority.ts';
-import { history } from '@opencrane/event-store';
+
+import {
+  activeMember, readActiveMember, MemberAccessRefused as GroupRefused,
+} from '../../effective-access/member-authority.ts';
+import { RequiredMemberPermission } from '../../effective-access/member-authority.types.ts';
 
 export { GroupRefused, activeMember, readActiveMember };
-export class GroupConflict extends Error {}
 
-/** Choose the saved event for this group operation. */
-function eventType(input: GroupCommand) {
-  if (input.action === GroupAction.Create) return 'team.created';
-  if (input.action === GroupAction.Add) return 'team.member_added';
-  return 'team.member_removed';
+/** Refuse an edit that no longer matches the saved group or original command. */
+export class GroupConflict extends Error
+{
 }
+
+/** Match each command to the event used when saving or recovering its receipt. */
+const groupEvents = {
+  /** Start the group's history. */
+  [GroupAction.Create]: 'team.created',
+  /** Record the member joining the group. */
+  [GroupAction.Add]: 'team.member_added',
+  /** Record the member leaving the group. */
+  [GroupAction.Remove]: 'team.member_removed',
+} as const;
+
+/** Look for the last membership change separately from group creation. */
+const membershipEventPrefix = 'team.member_';
+const text = z.string();
+const recordedGroup = z.object({ teamId: text });
+const recordedMember = z.object({ memberId: text });
+const recordedSource = z.object({ membershipSource: text.optional() });
+const sources = groupRowSchema.shape.membershipSource.enum;
+
 /** Record the acting member alongside the group change. */
-function eventData(input: GroupCommand, memberId: string) {
-  if (input.action === GroupAction.Create) {
+function eventData(input: GroupCommand, memberId: string)
+{
+  if (input.action === GroupAction.Create)
     return { teamId: input.groupId, name: input.name, createdBy: memberId };
-  }
-  if (input.action === GroupAction.Add) {
+  if (input.action === GroupAction.Add)
     return { teamId: input.groupId, memberId: input.memberId, addedBy: memberId };
-  }
   return { teamId: input.groupId, memberId: input.memberId, removedBy: memberId };
 }
-/** Check the group and the fields that identify the original request. */
-function sameInput(data: Record<string, unknown>, input: GroupCommand) {
-  if (data['teamId'] !== input.groupId) return false;
-  if (input.action === GroupAction.Create) return data['name'] === input.name;
-  return data['memberId'] === input.memberId;
+
+/** Match only the requested fields and leave extra saved metadata out of the comparison. */
+function sameInput(row: StoredEvent, input: GroupCommand): boolean
+{
+  const teamId = z.literal(input.groupId);
+  if (input.action === GroupAction.Create) {
+    const creation = z.object({ teamId, name: z.literal(input.name) });
+    return readEventFields(row.event, creation).success;
+  }
+  const change = z.object({ teamId, memberId: z.literal(input.memberId) });
+  return readEventFields(row.event, change).success;
 }
+
 /** Reuse a saved result only when the request and actor match. */
-function previous(rows: StoredEvent[], input: GroupCommand, memberId: string) {
+function previous(rows: StoredEvent[], input: GroupCommand, memberId: string)
+{
   /** Find the saved event with this command identifier. */
-  function matchesCommand(row: StoredEvent) {
+  function matchesCommand(row: StoredEvent)
+  {
     return row.event.commandId === input.commandId;
   }
   const row = rows.find(matchesCommand);
-  if (!row) return;
-  const data = z.record(z.string(), z.unknown()).parse(row.event.data);
-  if (row.event.type !== eventType(input) || row.event.principal?.id !== memberId ||
-      !sameInput(data, input)) {
+  if (!row)
+    return;
+  const matches = sameInput(row, input);
+  if (row.event.type !== groupEvents[input.action] || row.event.principal?.id !== memberId || !matches)
     throw new GroupConflict('Command id already used');
-  }
   return {
-    status: 'appended' as const, groupId: input.groupId,
-    sequence: row.sequence, changeId: row.event.id,
+    status: groupReceiptSchema.shape.status.value,
+    groupId: input.groupId,
+    sequence: row.sequence,
+    changeId: row.event.id,
   };
 }
 
-/** One conditional append; retry reconciliation uses the stored command and verified identity. */
+/** Verify the actor, then append once or return the saved result for the same command. */
 export async function groupCommand(
   store: EventStore, binding: Binding, memberId: string, command: GroupCommand,
-) {
+)
+{
   const input = groupCommandSchema.parse(command);
   const subject = `team-${input.groupId}`;
   const subjects = [`member-${memberId}`];
-  if (input.action !== GroupAction.Create) subjects.push(`member-${input.memberId}`);
+  if (input.action !== GroupAction.Create)
+    subjects.push(`member-${input.memberId}`);
   const fresh = await authorityFence(store, performance.now(), subjects);
-  const administratorAuthority = { requiredRole: 'admin' as const, fresh };
+  const administratorAuthority = { requiredRole: RequiredMemberPermission.Admin, fresh };
   await activeMember(store, binding, memberId, administratorAuthority);
   if (input.action !== GroupAction.Create) {
-    const memberAuthority = { requiredRole: 'member' as const, fresh };
+    const memberAuthority = { requiredRole: RequiredMemberPermission.Member, fresh };
     await activeMember(store, binding, input.memberId, memberAuthority);
   }
   const rows = await history(store, subject, binding.silo);
@@ -79,55 +109,68 @@ export async function groupCommand(
   editable(rows, input);
   const event = serverEvent({
     commandId: input.commandId, subject, silo: binding.silo,
-    type: eventType(input), data: eventData(input, memberId),
+    type: groupEvents[input.action], data: eventData(input, memberId),
     principal: { kind: 'human' as const, id: memberId },
   });
   await fresh();
   const expectedSequence = rows.at(-1)?.sequence ?? 0;
   const result = await store.append({ expectedSequence, event });
   if (result.status === 'unavailable') {
-    throw new Error('Group append unavailable', { cause: result.cause });
+    // The failed append already carries the original cause for the error.
+    throw new Error('Group append unavailable', result);
   }
-  if (result.status === 'rejected') throw new Error('Group append rejected');
+  if (result.status === 'rejected')
+    throw new Error('Group append rejected');
   const updatedRows = await history(store, subject, binding.silo);
   const completed = previous(updatedRows, input, memberId);
-  if (completed) return completed;
+  if (completed)
+    return completed;
   throw new GroupConflict('Concurrent group change; reload');
 }
 
 /** Reject history belonging to a different group. */
-function checkHistory(rows: StoredEvent[], groupId: string) {
+function checkHistory(rows: StoredEvent[], groupId: string)
+{
   for (const row of rows) {
-    const data = z.object({ teamId: z.string() }).passthrough().parse(row.event.data);
-    if (data.teamId !== groupId) throw new GroupRefused('Group history mismatch');
+    const data = recordedGroup.parse(row.event.data);
+    if (data.teamId !== groupId)
+      throw new GroupRefused('Group history mismatch');
   }
 }
+
 /** Identify the event that created the group. */
-function isCreated(row: StoredEvent) {
-  return row.event.type === 'team.created';
+function isCreated(row: StoredEvent)
+{
+  return row.event.type === groupEvents[GroupAction.Create];
 }
+
 /** Check group existence and current membership before applying the command. */
-function editable(rows: StoredEvent[], input: GroupCommand) {
+function editable(rows: StoredEvent[], input: GroupCommand)
+{
   const created = rows.find(isCreated);
   if (input.action === GroupAction.Create) {
-    if (rows.length > 0) throw new GroupConflict('Group already exists');
+    if (rows.length > 0)
+      throw new GroupConflict('Group already exists');
     return;
   }
-  if (!created) throw new GroupConflict('Group unavailable');
+  if (!created)
+    throw new GroupConflict('Group unavailable');
   const targetMemberId = input.memberId;
+
   /** Select the membership change for the requested person. */
-  function matchesMember(row: StoredEvent) {
-    if (!row.event.type.startsWith('team.member_')) return false;
-    const data = z.object({ memberId: z.string() }).parse(row.event.data);
+  function matchesMember(row: StoredEvent)
+  {
+    if (!row.event.type.startsWith(membershipEventPrefix))
+      return false;
+    const data = recordedMember.parse(row.event.data);
     return data.memberId === targetMemberId;
   }
   const current = rows.findLast(matchesMember);
   for (const record of [created, current]) {
-    if (!record) continue;
-    const data = z.object({ membershipSource: z.string().optional() });
-    const source = data.passthrough().parse(record.event.data).membershipSource;
-    if (source === 'identity_provider') {
+    if (!record)
+      continue;
+    const source = recordedSource.parse(record.event.data);
+    if (source.membershipSource === sources.identity_provider)
       throw new GroupRefused('Membership is managed by the identity provider');
-    }
   }
 }
