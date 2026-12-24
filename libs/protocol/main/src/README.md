@@ -20,7 +20,7 @@ reader may do now.
   changing the extra details sent by newer servers.
 - [Provider replies](../../models/providers/README.md) cover usage and refused choices.
 - [Chat defaults](../../models/chat-default/README.md) cover setup and the switch to managed calls.
-- [`index.ts`](index.ts) publishes the remaining main package definitions.
+- [Chat subscriptions](chat-context.ts) check which conversation the browser wants to follow.
   Import [assistant messages](../../agents/README.md) directly from their own packages.
 - [Saved receipts](../../record/receipts/src/append-receipt.ts) check chat and tool changes. Import
   `@opencrane/protocol-record-receipts` directly for the position and file checks.
