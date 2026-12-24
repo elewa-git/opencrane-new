@@ -16,6 +16,7 @@ operations the running session can perform.
 - [entrypoint.ts](entrypoint.ts) starts the computer's processes.
 - [Supervisor](supervisor/README.md) tracks protected processes and verifies that work has stopped.
 - [JSON readers](json/README.md) check messages before the bridge reads their fields.
+- [Executor requests](executor/README.md) describe how file operations use the workspace.
 - [Files](files/README.md) receive attachments and return artifacts.
 - [Terminal](terminal/README.md) shows command output on the desktop.
 - [bridge.ts](bridge.ts) starts the [server connection](bridge/README.md).

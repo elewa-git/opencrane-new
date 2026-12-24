@@ -2,6 +2,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { sha256HexOfJson } from '@opencrane/events/digest';
+import { ExecutorMethod, workspaceUrl } from '../../executor/requests.types.ts';
 import { jsonObject } from '../../json/message.ts';
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';
 import type { Binding, Lookup, Registration } from './worker-request.types.ts';
@@ -28,8 +29,6 @@ const gitClone = ['git', 'clone', '--no-checkout'];
 const noInput = '';
 const httpsProtocol = 'https:';
 const npmRegistry = 'registry.npmjs.org';
-const processStart = 'process/start';
-const workspaceUrl = 'file:///workspace';
 const rootPackage = '';
 const newlineByte = 10;
 const npmForm = ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'];
@@ -157,7 +156,7 @@ function startFrame(frame: Buffer)
     throw new Error();
   const request = jsonObject(JSON.parse(frame.toString('utf8')));
   only(request, ['id', 'method', 'params']);
-  if (request['method'] !== processStart || !Number.isSafeInteger(request['id'])) {
+  if (request['method'] !== ExecutorMethod.Start || !Number.isSafeInteger(request['id'])) {
     throw new Error();
   }
   const params = jsonObject(request['params']);

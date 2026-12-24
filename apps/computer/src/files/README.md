@@ -18,6 +18,7 @@ of a requested file.
 
 ## How it connects
 
+[Executor requests](../executor/README.md) describe each command the file client sends.
 The [bridge](../bridge.ts) accepts input and sends results to Server. The [workspace
 probes](../../test/support/probes/README.md) use the same executor as file operations.
 

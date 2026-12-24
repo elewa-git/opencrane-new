@@ -16,6 +16,7 @@ keep the caller and the approval tied to that operation.
 
 ## How it connects
 
+[Executor requests](../../executor/README.md) supply the start method and workspace path.
 [Registration storage](../worker-registrations.ts) owns one-use approval.
 [Input preparation](../worker-input.ts) can claim the checked bytes once.
 The [worker dispatcher](../worker-dispatch.ts) checks readiness before a
