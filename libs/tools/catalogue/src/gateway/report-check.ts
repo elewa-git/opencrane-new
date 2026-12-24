@@ -2,8 +2,9 @@
 
 /** Keep the cause when a client rejects a check without an Error object. */
 export async function checkAndReport(
-  check: () => Promise<void[]>,
+  check: () => Promise<void | void[]>,
   onError: (error: Error) => void,
+  unavailable: string,
 )
 {
   try
@@ -15,6 +16,6 @@ export async function checkAndReport(
     if (cause instanceof Error)
       onError(cause);
     else
-      onError(new Error('Catalogue check unavailable', { cause }));
+      onError(new Error(unavailable, { cause }));
   }
 }

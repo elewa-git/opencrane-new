@@ -360,6 +360,12 @@ uses local definitions. Other supported installations use remote discovery.
 The [watch](src/mcp-catalogue-watch.ts) checks each current server.
 It compares the [declared revision](../../events/main/src/mcp-catalogue.ts) without rounding numbers.
 It keeps a new server unavailable until its first successful check.
+The worker reports every failed scheduled check as an `Error`. If a dependency
+rejects with a different value, the original rejection is available as the cause.
+Do not log its contents. Manual checks still reject directly. `GatewayDeliveryMode`
+in the [delivery module](src/gateway/gateway-delivery.ts) distinguishes live
+delivery from replay.
+
 The [gateway worker](src/gateway/configuration-worker.ts) checks leadership and
 the latest saved request before [delivering the file](src/gateway/gateway-delivery.ts). See the [catalogue timing rules](../../models/main/README.robot.md#catalogue-watch-and-dispatch-holds-48-pr-3b-first-split).
 

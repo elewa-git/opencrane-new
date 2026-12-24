@@ -1,3 +1,4 @@
+/** @file Install a reviewed tool list and confirm that the running gateway loaded it. */
 import { randomUUID } from 'node:crypto';
 import { renameSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
@@ -14,6 +15,14 @@ import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { gatewayConfigurationCurrent, gatewayMemberCurrent } from '@opencrane/models/gateway-generation';
 import type { GatewayDeliveryOptions } from './gateway-delivery.types.ts';
 import { renderGatewayConfiguration } from './gateway-renderer.ts';
+
+/** Decide whether this worker may change the running gateway. */
+export const GatewayDeliveryMode = {
+  /** Install the approved routes and check which revision the process loaded. */
+  Live: 'live',
+  /** Rebuild state without replacing files or acknowledging a running gateway. */
+  Replay: 'replay',
+} as const;
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 const configuration = z.looseObject({
@@ -54,7 +63,8 @@ export function gatewayDelivery(options: GatewayDeliveryOptions) {
 
   /** Replace the running configuration only while the saved publication is still current. */
   async function deliver(input: Configuration) {
-    if (options.mode === 'replay') return;
+    if (options.mode === GatewayDeliveryMode.Replay)
+      return;
     if (writing || !alive()) throw new Error('Gateway delivery unavailable');
     writing = true;
     observation = null;
@@ -114,7 +124,7 @@ export function gatewayDelivery(options: GatewayDeliveryOptions) {
 
   /** Reject an observation from an earlier delivery, a stopped process or replay. */
   function usable(delivered: typeof active) {
-    return options.mode === 'live' && delivered !== null && active === delivered &&
+    return options.mode === GatewayDeliveryMode.Live && delivered !== null && active === delivered &&
       !writing && alive();
   }
 

@@ -4,6 +4,7 @@ import type { ChildProcess } from 'node:child_process';
 import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
 
+import type { GatewayDeliveryMode } from './gateway-delivery.ts';
 import type { GatewayRenderSettings } from './gateway-renderer.ts';
 
 /** Bind route installation to the assigned child and the silo that owns its configuration. */
@@ -24,7 +25,7 @@ export interface GatewayDeliveryOptions
   /** Retain the deployment's model and Memory routes when replacing the tool list. */
   settings: GatewayRenderSettings;
   /** Prevent a replay from touching a live file or recording a fresh acknowledgement. */
-  mode: 'live' | 'replay';
+  mode: typeof GatewayDeliveryMode[keyof typeof GatewayDeliveryMode];
   /** Reject a write when the caller has lost the lease. */
   requireLeader?: () => Promise<void>;
 }

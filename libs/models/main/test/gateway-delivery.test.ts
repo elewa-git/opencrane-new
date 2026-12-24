@@ -11,7 +11,7 @@ import { databases } from '@opencrane/authz/testing';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, pgDb, ProjectionRunner, mcpCatalogue, readPublication }
   from '@opencrane/projections';
-import { expect, it, onTestFinished, vi } from 'vitest';
+import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
@@ -821,6 +821,34 @@ async function refusesOldDelivery() {
 }
 it('refuses an older saved record passed directly to delivery without changing the file',
   refusesOldDelivery);
+
+/** Check scheduled failures without mistaking a rejected lease for an authorised delivery. */
+async function reportsRejectedLease()
+{
+  const setup = await fixture();
+  const refused = new Error('Lease expired');
+  const rejection = 'Lease server unavailable';
+  const requireLeader = vi.fn<() => Promise<void>>();
+  requireLeader.mockRejectedValueOnce(refused);
+  requireLeader.mockRejectedValueOnce(rejection);
+
+  const options = { ...setup.options, requireLeader };
+  const worker = gatewayConfigurationWorker(options);
+  onTestFinished(worker.close);
+  const first = Promise.withResolvers<Error>();
+  worker.tick(first.resolve);
+  const original = await first.promise;
+  assert.strictEqual(original, refused);
+
+  const second = Promise.withResolvers<Error>();
+  worker.tick(second.resolve);
+  const reported = await second.promise;
+  assert.instanceOf(reported, Error);
+  assert.strictEqual(reported.cause, rejection);
+  assert.isNull(worker.acknowledged());
+}
+
+it('reports a rejected lease as an error without dropping the original cause', reportsRejectedLease);
 
 async function reconcilesLatestOnly() {
   const setup = await fixture();

@@ -100,7 +100,7 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     reportError = onError;
     const next = Math.min(nextRead, watch.nextCheckAt());
     if (!lifecycle.signal.aborted && !active && Date.now() >= next) {
-      void checkAndReport(check, onError);
+      void checkAndReport(check, onError, 'Catalogue check unavailable');
     }
     schedule();
   }
