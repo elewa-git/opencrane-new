@@ -560,12 +560,14 @@
       "count": 1
     }
   },
+  "libs/models/main/src/admission/decision-listener.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "libs/models/main/src/decision.ts": {
     "max-lines-per-function": {
       "count": 2
-    },
-    "max-params": {
-      "count": 1
     }
   },
   "libs/models/main/src/admission/descendant-admission.ts": {

@@ -3,7 +3,7 @@ import { JetStreamApiError } from '@nats-io/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
-import { startDecision } from '../src/decision.ts';
+import { startDecision } from '../src/admission/decision-listener.ts';
 import { fixture } from './fixture.ts';
 import { permit, prepare, send } from './support/mcp-dispatch-fixture.ts';
 

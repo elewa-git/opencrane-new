@@ -6,19 +6,16 @@ import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity }
   from './decision-context.ts';
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
-import { createLogger, type Logger } from '@opencrane/observability';
 import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispatch.ts';
 import { decisionFailureSchema, privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable }
   from './admission/decision-refusal.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
-import type { EgressRelayRegistry } from './admission/egress-relay.ts';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';
 import { turnRootBinding } from './budgets/root-budget.ts';
 import { modelPermission } from './admission/providers/decision-provider.ts';
 import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
 import { checkNativeCall } from './native-call-check.ts';
 import { mcpDispatch } from './mcp-dispatch.ts';
-import type { ProviderVerificationOptions } from './admission/providers/provider-verification.ts';
 import { approvalDecision } from './approvals.ts';
 import { readBody, requireConnectedClient } from './admission/decision-request-body.ts';
 import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz';
@@ -36,17 +33,16 @@ import { preparePersonalCall, type PersonalToolContext } from './personal-tool-c
 import type { z as Zod } from 'zod';
 import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { randomUUID } from 'node:crypto';
-import { createServer, type RequestListener, type ServerResponse } from 'node:http';
-import { once } from 'node:events';
+import type { RequestListener, ServerResponse } from 'node:http';
 import { computerCredentials, tokenVerifier } from '@opencrane/auth';
 import type {
-  DecisionHandlerOptions, DecisionServiceIdentity, DispatchOptions, InternalRouteOptions,
+  DecisionHandlerOptions, DecisionServiceIdentity, InternalRouteOptions,
 } from './admission/decision-listener.types.ts';
 import { dispatchRequest, internalRoutes } from './admission/decision-internal.ts';
 import { z } from 'zod';
 import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
 import { envelope, type StoredEvent } from '@opencrane/event-store';
-import { models, priceTableId } from './selection/pricing.ts';
+import { priceTableId } from './selection/pricing.ts';
 import { computerTurnStartedDataSchema, readEventFields, type toolCredentialReleaseSchema }
   from '@opencrane/events';
 
@@ -74,32 +70,6 @@ function activeTurn(turnToken: z.infer<typeof legacyTurnSchema>,
 function linkApprovalAttempt(tool: { logicalRequestId: string }, approvalId: string | undefined) {
   // Keep retries linked when Codex assigns a new call id.
   if (approvalId) tool.logicalRequestId = approvalId;
-}
-
-/** Start one decision service for signed account commands, model requests and gateway checks. */
-export async function startDecision(
-  actor: BudgetActor, identity: DecisionServiceIdentity,
-  binding: Binding, port = 0, providers?: ProviderVerificationOptions,
-  dispatchOptions?: DispatchOptions,
-  egress?: EgressRelayRegistry,
-  logger: Pick<Logger, 'warn'> = createLogger('gateway-decision'),
-) {
-  const options = { providers, dispatchOptions, egress, logger };
-  const handle = decisionHandler(actor, identity, binding, options);
-  const server = createServer(handle);
-  server.listen(port, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Decision listen failed');
-  /** Close active connections before waiting for the listener to stop. */
-  async function close() {
-    if (!server.listening) return;
-    server.closeAllConnections();
-    const closed = Promise.withResolvers<void>();
-    server.close(error => error ? closed.reject(error) : closed.resolve());
-    return closed.promise;
-  }
-  return { url: `http://127.0.0.1:${address.port}`, models, close };
 }
 
 /** Run the same credential, turn and spending checks with or without an HTTP listener. */

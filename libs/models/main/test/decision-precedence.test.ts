@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
-import { startDecision } from '../src/decision.ts';
+import { startDecision } from '../src/admission/decision-listener.ts';
 import { fixture } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

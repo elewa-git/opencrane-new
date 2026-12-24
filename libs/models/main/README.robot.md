@@ -87,8 +87,9 @@ binding, lifecycle public JWKS file, `TOKEN_ISSUER`, state directory and three p
 records `installation-default` as the personal paying group; installation may
 override it with `DEFAULT_PAYING_GROUP_ID`. Replay never replaces a stored default.
 `MODEL_DECISION_URL` and the existing `TOKEN_SIGNING_KEY_FILE`/`TOKEN_ISSUER`
-enable the server configuration route. In development its URL defaults to the
-existing loopback decision listener, `http://127.0.0.1:43001`; the decision process only needs public JWKS.
+enable the server configuration route. In development this route calls the
+[private listener](src/admission/decision-listener.ts) at `http://127.0.0.1:43001`
+by default. The [handler](src/decision.ts) uses the public keys to check the signature.
 `MODEL_UPSTREAM` and `MODEL_KEY_FILE` select the dev-stack stub; the default
 production upstream remains OpenAI. Dev-stack startup always selects the stub. Only the public JWKS
 is read by this process. The issuer's private signing key stays with the issuer.

@@ -12,7 +12,7 @@ import { BudgetActor } from '../../src/budgets/actor.ts';
 import type { ChatGptLink } from '../../src/admission/chatgpt/link.ts';
 import type { ChatGptResponses } from '../../src/admission/chatgpt/responses.ts';
 import type { PersonalPlanOptions } from '../../src/chatgpt/route.ts';
-import { startDecision } from '../../src/decision.ts';
+import { startDecision } from '../../src/admission/decision-listener.ts';
 import type { DecisionServiceIdentity } from '../../src/admission/decision-listener.types.ts';
 import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';
 import { decisionChatSummary } from '../../src/admission/decision-summary.ts';

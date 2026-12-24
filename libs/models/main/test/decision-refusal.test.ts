@@ -8,7 +8,7 @@ import { createEventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { history } from '@opencrane/event-store';
-import { startDecision } from '../src/decision.ts';
+import { startDecision } from '../src/admission/decision-listener.ts';
 import { fixture } from './fixture.ts';
 
 async function resumesWithPrivateDiagnostics() {

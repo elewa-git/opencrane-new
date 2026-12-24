@@ -14,7 +14,7 @@ import { createLogger } from '@opencrane/observability';
 import { gatewayObservationSchema, mcpConfigurationObservationSchema,
   memoryContextRecordedEventSchema } from '@opencrane/events';
 import { publicationDigest } from '../src/publication.ts';
-import { startDecision } from '../src/decision.ts';
+import { startDecision } from '../src/admission/decision-listener.ts';
 import { envelope } from '@opencrane/event-store';
 import { recordAdapterObservation, recordToolObservation, toolObservation } from '../src/tool-dispatch.ts';
 import { gatewayDelivery } from '@opencrane/tools';

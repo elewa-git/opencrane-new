@@ -9,7 +9,7 @@ import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { totals } from '../src/budgets/state.ts';
-import { startDecision } from '../src/decision.ts';
+import { startDecision } from '../src/admission/decision-listener.ts';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { readDecisionGrants } from '@opencrane/authz';
 import { fixture } from './fixture.ts';

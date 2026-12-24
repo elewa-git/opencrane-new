@@ -32,7 +32,12 @@ command reference to check the result.
 
 The [listener settings](decision-listener.types.ts) pair the installation's credentials
 and history reader with the available services.
-The [decision listener](../decision.ts) sends `/dispatch/mcp/` requests to the
+The [listener](decision-listener.ts) binds to `127.0.0.1`. Pass a port to
+`startDecision` or let the operating system choose one. Wait for the returned
+URL before sending requests. Call `close` on shutdown to disconnect active
+requests and wait for the server to stop.
+
+The [request handler](../decision.ts) sends `/dispatch/mcp/` requests to the
 [tool dispatcher](decision-internal.ts) before starting a new decision. A failure
 returns `403` with the refusal header. Only a refusal about previously loaded
 memory can also return its public reason.
@@ -233,7 +238,7 @@ existing provider JWT refusal test.
 
 ## Private gateway refusal diagnostics
 
-The [decision listener](../decision.ts) and [tool dispatcher](../mcp-dispatch.ts)
+The [request handler](../decision.ts) and [tool dispatcher](../mcp-dispatch.ts)
 use the same [private reason codes](decision-refusal.ts).
 The decision service logs `Gateway request refused` at warn level before recording a
 caught refusal. Each line contains its generated `requestId`, route, check stage,

@@ -4,7 +4,7 @@ import { onTestFinished } from 'vitest';
 import { fixture } from './fixture.ts';
 import { providerSecrets } from '@opencrane/secrets';
 import { providerSecretRef } from '../src/selection/providers/providers.ts';
-import { startDecision } from '../src/decision.ts';
+import { startDecision } from '../src/admission/decision-listener.ts';
 import { providerSwitchOn } from '../src/admission/providers/provider-switch-on.ts';
 import { envelope } from '@opencrane/event-store';
 
