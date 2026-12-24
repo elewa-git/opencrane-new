@@ -3,7 +3,7 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, type ElementRef, inject,
   Injector, input, viewChild, type OnInit, type OnDestroy } from '@angular/core';
 import type { AddonRequestRow } from '@opencrane/protocol';
-import { AddonRequestsStore } from '../../../../../../state/tools/register/addon-requests.store';
+import { AddonRequestsStore } from '../../../../../../state/tools/register/requests/addon-requests.store';
 
 /** Show a member’s requests or the administrator’s queue and focus the next form field. */
 @Component({

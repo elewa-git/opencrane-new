@@ -92,7 +92,7 @@ with a plain refusal and a My tools link, without displaying account details.
 [My tools](src/app/features/tools/personal/my-tools.component.ts) opens at
 `/account/tools`. Its [catalogue store](state/tools/personal/my-tools.store.ts)
 lists the organisation's tools and the signed-in person's
-status. The shared add-on panel uses a [store](state/tools/register/addon-requests.store.ts)
+status. The shared add-on panel uses a [store](state/tools/register/requests/addon-requests.store.ts)
 for each visit so members can request tools and read their own outcomes. Owners and admins decide open requests in Integrations. The
 [add-on API](../../docs/api/addon-requests.md) defines the saved fields and refusals.
 Connect opens that tool's [personal account form](src/app/features/tools/personal/README.md).

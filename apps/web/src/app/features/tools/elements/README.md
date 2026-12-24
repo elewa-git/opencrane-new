@@ -25,7 +25,7 @@ can appear beside the name.
 
 The [register](../integrations/README.md) and
 [My tools](../personal/README.md) share the request form.
-The [request store](../../../../../state/tools/register/addon-requests.store.ts)
+The [request store](../../../../../state/tools/register/requests/addon-requests.store.ts)
 keeps each draft with its panel and clears private details on refusal.
 [Server](../../../../../../server/src/integrations/README.md) checks the
 person's access before returning or saving a request.
