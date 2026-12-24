@@ -6,8 +6,9 @@ and the command type from `@opencrane/protocol-tools-permissions/types`.
 ## Settings and approval cards
 
 [PersonalToolChoice](src/tool-permissions.types.ts) comes from the strict
-`personalToolChoiceSchema` that [Events](../../../events/tools/permissions/src/tool-permissions.ts)
-supplies. A command contains only `toolName`, `mode`, `expectedSequence` and
+`personalToolChoiceSchema`. Protocol adds the UUID to the
+[shared choice fields](../../../events/tools/permissions/src/tool-permissions.ts).
+A command contains only `toolName`, `mode`, `expectedSequence` and
 `commandId`. [Server](../../../../apps/server/src/integrations/tool-permissions.ts)
 and [Tools](../../../tools/catalogue/src/policy/tool-permissions.ts) use that same
 schema. The caller must supply a non-negative integer sequence and a UUID.
