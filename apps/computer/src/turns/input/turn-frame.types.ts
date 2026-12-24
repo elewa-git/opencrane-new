@@ -3,6 +3,7 @@
 import type { AssistantKind } from '@opencrane/events-agents/kinds';
 import type { sharedOnly, TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import type { ToolMode } from '@opencrane/events-tools-catalogue/modes';
+import type { JsonValue } from '../../json/message.types.ts';
 
 /** Tool server offered to Codex for this turn. */
 export interface ToolServer {
@@ -60,7 +61,7 @@ export interface Turn {
   /** Task used to select a model. */
   taskKind: string;
   /** Attachment details to check before reading workspace files. */
-  attachments?: unknown;
+  attachments?: JsonValue | undefined;
   /** Number of attachments omitted from the input. */
   omittedAttachments: number;
   /** Available tool servers and their approved operations. */
