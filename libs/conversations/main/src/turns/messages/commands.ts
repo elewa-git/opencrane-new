@@ -4,6 +4,8 @@ import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { isDeepStrictEqual } from 'node:util';
 import { chatInput } from '@opencrane/conversations-commands';
 import type { ChatCommand, ChatSubmission } from '@opencrane/conversations-commands/types';
+import { ChatWriteAction } from '@opencrane/conversations-commands/write-check';
+import type { CheckBeforeChatWrite } from '@opencrane/conversations-commands/write-check.types';
 import { serverEvent } from '@opencrane/event-store';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { readEventAt,
@@ -137,7 +139,7 @@ function comparePosition(first: StoredEvent, second: StoredEvent) {
 /** Load command facts before the short access check, then append one event. */
 export async function chatCommand(
   store: Store, context: Context,
-  value: ChatSubmission, fresh?: (operation: 'retry' | 'append') => Promise<number>,
+  value: ChatSubmission, fresh?: CheckBeforeChatWrite,
 ) {
   const input = chatInput.parse(value);
   const save = saveChatCommand.bind(null, store, context, input, fresh);
@@ -156,7 +158,7 @@ function stoppedTurnId(input: ChatCommand) {
 /** Check access before saving and verify the result in case another request saved the id first. */
 async function saveChatCommand(
   store: Store, context: Context,
-  input: ChatCommand, fresh?: (operation: 'retry' | 'append') => Promise<number>,
+  input: ChatCommand, fresh?: CheckBeforeChatWrite,
 ): Promise<AppendResult>
 {
   const subject = `conversation-${input.conversationId}`;
@@ -167,7 +169,7 @@ async function saveChatCommand(
     const previous = await readEventAt(store, subject, facts.position, performance.now() + 10_000);
     if (!previous) throw new Error('Saved command unavailable');
     verifyRetry(previous, input, context);
-    await fresh?.('retry');
+    await fresh?.(ChatWriteAction.Retry);
     return { status: AppendStatus.Appended, sequence: previous.sequence };
   }
   const closed = await participationClosed(store, context.silo, input.conversationId);
@@ -189,7 +191,7 @@ async function saveChatCommand(
     silo: context.silo,
     principal: { kind: PrincipalKind.Human, id: context.memberId }, data,
   });
-  const deadline = await fresh?.('append');
+  const deadline = await fresh?.(ChatWriteAction.Append);
   const command = { expectedSequence: facts.sequence, historyChecked: true as const,
     event, ...(deadline === undefined ? {} : { deadline }) };
   const result = await store.append(command);

@@ -42,10 +42,12 @@ import { colleagues, chatChange } from '@opencrane/conversations/reads';
 import { chatCommand, ChatConflict } from '@opencrane/conversations/commands';
 import {
   chatCommandFields,
-  chatInput,
   InvalidChatRequest,
   readChatCommand,
 } from '@opencrane/conversations-commands';
+import type { ChatCommand } from '@opencrane/conversations-commands/types';
+import { ChatWriteAction } from '@opencrane/conversations-commands/write-check';
+import type { ChatWriteOperation } from '@opencrane/conversations-commands/write-check.types';
 import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from '@opencrane/conversations';
 import { personalContext } from '@opencrane/conversations/context';
 import { canChoosePersonalPlan } from '@opencrane/conversations/plan-access';
@@ -391,10 +393,11 @@ async function write(
       chatGptPlanRef = await confirmChatGptPlan(options.planVerification, member, input, offerId);
     }
   }
-  async function checkFresh(operation: 'retry' | 'append') {
-    // Check access just before the append; slow history reads have their own time limit.
+  /** Check current access only after the writer has finished reading history. */
+  async function checkFresh(operation: ChatWriteOperation)
+  {
     let snapshot;
-    if (operation === 'append' && 'participantIds' in input) {
+    if (operation === ChatWriteAction.Append && 'participantIds' in input) {
       snapshot = await reviewedGroup(options, memberId, input);
     }
     const request = { memberId, conversationId, relation: 'post' as const };
@@ -407,7 +410,7 @@ async function write(
     let colleagueId = fresh.colleagueId;
     if ('colleagueId' in input) colleagueId = input.colleagueId;
     // Allow retries to report a saved result; require both people for new messages.
-    if (operation === 'append' && colleagueId) {
+    if (operation === ChatWriteAction.Append && colleagueId) {
       try {
         await activeChatMember(options, colleagueId, fresh);
       } catch (error) {
@@ -430,9 +433,10 @@ async function write(
 }
 
 async function groupCreationAuthority(options: ChatOptions,
-  input: z.infer<typeof chatInput>, operation: 'retry' | 'append', fresh: Fresh,
+  input: ChatCommand, operation: ChatWriteOperation, fresh: Fresh,
   snapshot: Awaited<ReturnType<typeof reviewedGroup>>) {
-  if (operation === 'retry' || !('participantIds' in input)) return;
+  if (operation === ChatWriteAction.Retry || !('participantIds' in input))
+    return;
   function activeParticipant(participantId: string) {
     return activeChatMember(options, participantId, fresh);
   }
@@ -459,7 +463,7 @@ async function confirmChatAccess(fresh: Fresh, reviewedSnapshot: boolean) {
 
 async function assistantCreation(
   options: ChatOptions, memberId: string,
-  input: Extract<z.infer<typeof chatInput>, { assistantId: string }>, fresh: Fresh,
+  input: Extract<ChatCommand, { assistantId: string }>, fresh: Fresh,
 ) {
   fresh.include(`assistant-${input.assistantId}`);
   const details = await assistantCreationDetails(options, memberId, input, fresh.deadline);

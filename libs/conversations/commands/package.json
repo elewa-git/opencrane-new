@@ -7,7 +7,9 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/request.ts",
-    "./types": "./src/request.types.ts"
+    "./types": "./src/request.types.ts",
+    "./write-check": "./src/write-check.ts",
+    "./write-check.types": "./src/write-check.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

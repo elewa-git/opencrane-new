@@ -11,7 +11,9 @@ checks to the caller.
 
 [Request checks](request.ts) reject extra fields and separate the plan choice
 from the message. [Request types](request.types.ts) distinguish the submitted
-choices from a checked command.
+choices from a checked command. [Write checks](write-check.ts) identify a
+retry or a new event. [Their types](write-check.types.ts) tell Server when
+to return a deadline.
 
 ## How it connects
 

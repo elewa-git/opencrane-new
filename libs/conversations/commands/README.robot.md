@@ -34,6 +34,14 @@ A submitted mode is still unverified. After `chatInput.parse`, the checked
 command carries only supported choices. The [writer](../main/src/turns/messages/commands.ts)
 checks every command, including ones sent directly by workers.
 
+## Access before writing
+
+Import `ChatWriteAction` from `@opencrane/conversations-commands/write-check`
+and `ChatWriteOperation` and `CheckBeforeChatWrite` from the
+`/write-check.types` subpath. A retry checks permission to recover a saved
+result. A new append also checks the proposed audience. Return the access
+deadline to the writer or throw to refuse the request.
+
 ## Tests
 
 [Request cases](test/request.test.ts) cover the attachment limits, an invalid

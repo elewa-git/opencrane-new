@@ -13,6 +13,8 @@ with no files gives the assistant nothing to work with and is refused.
 and supplies the signed-in member's id. [Conversations](../main/README.md)
 also checks commands from workers before looking up earlier messages.
 These checks run in memory. The caller checks access and saves the event.
+The writer tells Server when it has found an earlier matching command so
+a retry can recover the saved result without starting another write.
 
 ```mermaid
 flowchart LR
