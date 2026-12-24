@@ -253,10 +253,11 @@ member to the authenticated session; the request accepts no member or assistant 
 `memberHeaderSchema`; older replies may omit it. `ChatContext` is the shared reply type. Chat feed and live reply schemas type the computer state
 as ready, starting, recovering or not applicable. They may include the time of
 the latest computer loss. `sessionSlug` formats the first message consistently for
-the server list, rail and header. The browser derives its default mode with
-`sessionDefaults(assistantKind)`, which calls the shared event-library configuration
-with memory disabled. Personal sessions default to memory-free; team sessions
-default to restricted. No authority or turn configuration is accepted from the browser.
+the server list, rail and header. Read `sessionDefaults(assistantKind)` and
+`sessionDefaultsSchema` from `@opencrane/protocol/session-defaults`. The schema
+uses the [saved turn modes](../../events/conversations/turns/src/fields.ts) and accepts
+only `executionMode`. The default is memory-free for personal sessions and restricted
+for team sessions. Only the server can authorise a turn.
 Conversation list status distinguishes `stopped` from
 `done`; both are derived from events, never a separate stored status.
 
