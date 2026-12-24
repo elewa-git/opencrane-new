@@ -41,7 +41,7 @@ export class ModelRegistryStore extends ProviderChecksStore
       if (isCurrent)
       {
         const remainingChanges = without(this.pendingModels(), providerIdValue);
-        this.pendingModelsValue.set(remainingChanges);
+        this.commands.trackModels(remainingChanges);
         const confirmed = without(this.confirmedModels(), providerIdValue);
         if (result.value.revision !== undefined)
         {
@@ -89,7 +89,7 @@ export class ModelRegistryStore extends ProviderChecksStore
     {
       return;
     }
-    this.pendingChecksValue.set(without(this.pendingChecks(), providerIdValue));
+    this.commands.trackChecks(without(this.pendingChecks(), providerIdValue));
     this.clearActionMessage();
     this.feedback.announce('You can check this connection again.');
     if (this.setupOpen())
@@ -122,7 +122,7 @@ export class ModelRegistryStore extends ProviderChecksStore
       commandId: crypto.randomUUID(), expectedRevision: provider.revision, operation: ProviderAction.Models,
     };
     const pendingChanges = { ...this.pendingModels(), [providerIdValue]: pending };
-    this.pendingModelsValue.set(pendingChanges);
+    this.commands.trackModels(pendingChanges);
     this.clearActionMessage();
     this.feedback.report('Sending model choices.', SetupProgress.Applying);
     const body: ProviderCommand = {
@@ -140,7 +140,7 @@ export class ModelRegistryStore extends ProviderChecksStore
       if (mayForgetSetupCommand(result.kind))
       {
         const remainingChanges = without(this.pendingModels(), providerIdValue);
-        this.pendingModelsValue.set(remainingChanges);
+        this.commands.trackModels(remainingChanges);
       }
       await this.showCommandFailure(result.kind, pending.commandId, 'Model selection');
       return;
@@ -305,8 +305,7 @@ export class ModelRegistryStore extends ProviderChecksStore
     {
       return;
     }
-    this.modelTestConsentValue.set(undefined);
-    this.testingAgainValue.set(true);
+    this.commands.beginRetest();
     this.clearActionMessage();
   }
   /** Show the key’s saved time independently of the most recent refresh. */

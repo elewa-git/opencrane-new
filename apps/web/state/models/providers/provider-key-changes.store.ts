@@ -135,7 +135,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     const newId = providerId();
     const pending = { commandId: crypto.randomUUID(), expectedRevision: 0, operation: ProviderAction.Create };
     const pendingChanges = { ...this.pendingCreates(), [newId]: pending };
-    this.pendingCreatesValue.set(pendingChanges);
+    this.commands.trackCreations(pendingChanges);
     this.clearActionMessage();
     this.feedback.report('Sending provider name.', SetupProgress.Applying);
     const body: ProviderCommand = {
@@ -153,7 +153,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       if (mayForgetSetupCommand(result.kind))
       {
         const remainingChanges = without(this.pendingCreates(), newId);
-        this.pendingCreatesValue.set(remainingChanges);
+        this.commands.trackCreations(remainingChanges);
       }
       this.providerIdDraftValue.set(newId);
       await this.showCommandFailure(result.kind, pending.commandId, 'Provider creation');
@@ -186,7 +186,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     {
       const notRecorded = { ...pending, notRecorded: true };
       const changes = { ...this.pendingCreates(), [providerIdValue]: notRecorded };
-      this.pendingCreatesValue.set(changes);
+      this.commands.trackCreations(changes);
       this.feedback.report(
         'This change was not recorded. Start over before sending a new change.',
         SetupProgress.Refused,
@@ -201,7 +201,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       if (current)
       {
         const remainingChanges = without(this.pendingCreates(), providerIdValue);
-        this.pendingCreatesValue.set(remainingChanges);
+        this.commands.trackCreations(remainingChanges);
         await this.refreshOne(providerIdValue);
         this.feedback.report(
           'Provider name saved. Continue to enter its key.',
@@ -250,7 +250,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       commandId: crypto.randomUUID(), expectedRevision: provider.revision, operation: pendingKey,
     };
     const pendingChanges = { ...this.pendingKeys(), [newProviderId]: pending };
-    this.pendingKeysValue.set(pendingChanges);
+    this.commands.trackKeys(pendingChanges);
     await this.sendKey(newProviderId, pending, key, false);
   }
 
@@ -274,7 +274,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       if (mayForgetSetupCommand(result.kind))
       {
         const remainingChanges = without(this.pendingKeys(), newProviderId);
-        this.pendingKeysValue.set(remainingChanges);
+        this.commands.trackKeys(remainingChanges);
       }
       await this.showCommandFailure(result.kind, pending.commandId, 'Key save');
       if (result.kind !== ProviderResult.Failed)
@@ -342,7 +342,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     {
       const notRecorded = { ...pending, notRecorded: true };
       const changes = { ...this.pendingKeys(), [providerIdValue]: notRecorded };
-      this.pendingKeysValue.set(changes);
+      this.commands.trackKeys(changes);
       this.feedback.report(
         'This change was not recorded. Start over before sending a new change.',
         SetupProgress.Refused,
@@ -356,7 +356,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       && changeIsCurrent)
     {
       const remainingChanges = without(this.pendingKeys(), providerIdValue);
-      this.pendingKeysValue.set(remainingChanges);
+      this.commands.trackKeys(remainingChanges);
       this.clearKeyDraft();
       this.keys.discardReplacement();
       this.feedback.track(pending.commandId);
@@ -438,7 +438,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       commandId: crypto.randomUUID(), expectedRevision: provider.revision, operation: pendingKey,
     };
     const pendingChanges = { ...this.pendingKeys(), [provider.providerId]: pending };
-    this.pendingKeysValue.set(pendingChanges);
+    this.commands.trackKeys(pendingChanges);
     await this.sendKey(provider.providerId, pending, key, true);
   }
 
@@ -457,13 +457,13 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     const key = this.pendingKeys()[id];
     if (create?.notRecorded)
     {
-      this.pendingCreatesValue.set(without(this.pendingCreates(), id));
+      this.commands.trackCreations(without(this.pendingCreates(), id));
       this.providerIdDraftValue.set('');
       this.stepValue.set(SetupStep.Provider);
     }
     else if (key?.notRecorded)
     {
-      this.pendingKeysValue.set(without(this.pendingKeys(), id));
+      this.commands.trackKeys(without(this.pendingKeys(), id));
       this.clearKeyDraft();
       this.keys.discardReplacement();
     }

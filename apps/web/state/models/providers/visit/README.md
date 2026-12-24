@@ -14,6 +14,7 @@ loss. Only the actions for a particular part of setup can update its signals.
 
 - [ProviderFeedbackStore](provider-feedback.store.ts) — Report the status and outcome of the current provider change.
 - [ProviderKeyInputStore](provider-key-input.store.ts) — Keep the first provider key separate from a proposed replacement.
+- [ProviderCommandsStore](provider-commands.store.ts) — Keep outstanding provider commands separate from consent to run a paid test.
 
 ## How it connects
 

@@ -3,6 +3,7 @@
 import { signal } from '@angular/core';
 import { ProviderFeedbackStore } from './visit/provider-feedback.store';
 import { ProviderKeyInputStore } from './visit/provider-key-input.store';
+import { ProviderCommandsStore } from './visit/provider-commands.store';
 import { readProvider, readProviderChange, readProviders, readRegistry } from './requests/provider-api';
 import { matchesProvider, replaceProvider, unfinishedCheck } from './setup/provider-list';
 import { formatTime, steps, stepLabels, stepNames } from './setup/provider-display';
@@ -13,8 +14,8 @@ import { CheckAction } from './requests/provider-command.types';
 import { ProviderResult, type ApiResult, type ProviderFailure } from './requests/provider-api.types';
 import {
   SetupStep, LoadState, SetupProgress,
-  type ProviderView, type PendingChange, type PendingChanges,
-  type ProviderDraft, type ModelTestConsent,
+  type ProviderView, type PendingChange,
+  type ProviderDraft,
 } from './setup/provider-setup.types';
 
 /** Distinguish loss of permission from an unsuccessful provider check. */
@@ -27,6 +28,7 @@ export abstract class ProviderPageStore
   readonly stepNames = stepNames;
   protected readonly feedback = new ProviderFeedbackStore();
   protected readonly keys = new ProviderKeyInputStore();
+  protected readonly commands = new ProviderCommandsStore();
   protected readonly providersValue = signal<ProviderRow[]>([]);
   protected readonly registryValue = signal<string[]>([]);
   protected readonly routingValue = signal<TaskRouting>({});
@@ -41,13 +43,7 @@ export abstract class ProviderPageStore
   protected readonly pendingAccessModelsValue = signal<string[]>([]);
   protected readonly providerIdDraftValue = signal('');
   protected readonly priceTableIdValue = signal('');
-  protected readonly modelTestConsentValue = signal<ModelTestConsent | undefined>(undefined);
-  protected readonly testingAgainValue = signal(false);
   // Keep each original command with its provider while another provider is open.
-  protected readonly pendingCreatesValue = signal<PendingChanges>({});
-  protected readonly pendingKeysValue = signal<PendingChanges>({});
-  protected readonly pendingModelsValue = signal<PendingChanges>({});
-  protected readonly pendingChecksValue = signal<PendingChanges>({});
   protected readonly selectedProviderValue = signal<ProviderRow | undefined>(undefined);
 
   /** List the provider connections visible to the current administrator. */
@@ -87,19 +83,19 @@ export abstract class ProviderPageStore
   /** Associate the model test with the prices shown to the member. */
   readonly priceTableId = this.priceTableIdValue.asReadonly();
   /** Check that the member agreed to this model, connection and price table. */
-  readonly modelTestConsent = this.modelTestConsentValue.asReadonly();
+  readonly modelTestConsent = this.commands.modelTestConsent;
   /** Distinguish a repeat test from the first connection check. */
-  readonly testingAgain = this.testingAgainValue.asReadonly();
+  readonly testingAgain = this.commands.testingAgain;
   /** Limit a key replacement to the connection being reviewed. */
   readonly replaceProviderId = this.keys.replaceProviderId;
   /** Check for a saved connection before submitting another creation request. */
-  readonly pendingCreates = this.pendingCreatesValue.asReadonly();
+  readonly pendingCreates = this.commands.pendingCreates;
   /** Retain the change references needed to check pending key updates. */
-  readonly pendingKeys = this.pendingKeysValue.asReadonly();
+  readonly pendingKeys = this.commands.pendingKeys;
   /** Track unconfirmed model selections for each provider. */
-  readonly pendingModels = this.pendingModelsValue.asReadonly();
+  readonly pendingModels = this.commands.pendingModels;
   /** Find the outcome of earlier verification requests. */
-  readonly pendingChecks = this.pendingChecksValue.asReadonly();
+  readonly pendingChecks = this.commands.pendingChecks;
   /** Explain the last confirmed result or why another check is needed. */
   readonly resultText = this.feedback.resultText;
   /** Select the appropriate notice for the latest result. */
@@ -171,7 +167,7 @@ export abstract class ProviderPageStore
     this.restoreUnfinishedChecks(providerResult.value.rows);
     this.registryValue.set(modelResult.value.models);
     this.priceTableIdValue.set(modelResult.value.priceTableId);
-    this.modelTestConsentValue.set(undefined);
+    this.commands.clearConsent();
     this.routingValue.set(modelResult.value.taskRouting);
     this.loadedAtValue.set(providerResult.value.loadedAt);
     this.refreshErrorValue.set(false);
@@ -301,7 +297,7 @@ export abstract class ProviderPageStore
       return;
     }
     this.clearActionMessage();
-    this.modelTestConsentValue.set(undefined);
+    this.commands.clearConsent();
     const index = steps.indexOf(this.step());
     if (index < steps.length - 1)
     {
@@ -318,7 +314,7 @@ export abstract class ProviderPageStore
       return;
     }
     this.clearActionMessage();
-    this.modelTestConsentValue.set(undefined);
+    this.commands.clearConsent();
     const index = steps.indexOf(this.step());
     if (index > 0)
     {
@@ -388,7 +384,7 @@ export abstract class ProviderPageStore
         pending[row.providerId] = original;
       }
     }
-    this.pendingChecksValue.set(pending);
+    this.commands.trackChecks(pending);
   }
 
   /** Choose a safe recovery action for refusals, conflicting edits and uncertain saves. */
@@ -500,8 +496,7 @@ export abstract class ProviderPageStore
   /** Prevent a previous agreement to a paid test from carrying over to another attempt. */
   resetTestConsent(): void
   {
-    this.modelTestConsentValue.set(undefined);
-    this.testingAgainValue.set(false);
+    this.commands.endTest();
   }
 
   /** Discard the secret once setup no longer needs the typed value. */
@@ -520,12 +515,10 @@ export abstract class ProviderPageStore
   clearProtectedData(): void
   {
     this.request.abort();
-    this.pendingCreatesValue.set({});
-    this.pendingKeysValue.set({});
-    this.pendingModelsValue.set({});
+    this.commands.forgetChanges();
     this.confirmedModelsValue.set({});
     this.pendingAccessModelsValue.set([]);
-    this.pendingChecksValue.set({});
+    this.commands.trackChecks({});
     this.draftValue.set({ provider: ProviderKind.openai, name: '' });
     this.keys.explainInitial('');
     this.keys.explainReplacement('');

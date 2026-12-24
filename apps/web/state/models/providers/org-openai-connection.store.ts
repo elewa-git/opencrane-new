@@ -253,7 +253,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     const pending = this.pendingChecks()[id];
     if (pending?.notRecorded && pending.operation === CheckAction.Reachability)
     {
-      this.pendingChecksValue.set(without(this.pendingChecks(), id));
+      this.commands.trackChecks(without(this.pendingChecks(), id));
       this.clearActionMessage();
       return;
     }
@@ -289,7 +289,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     if (row?.reachable?.outcome !== CheckOutcome.Passed || row.status === ProviderStatus.Ready)
       return;
     this.registryValue.set([]);
-    this.modelTestConsentValue.set(undefined);
+    this.commands.clearConsent();
     this.feedback.begin();
     const result = await readRegistry(this.request.signal);
     this.feedback.finish();

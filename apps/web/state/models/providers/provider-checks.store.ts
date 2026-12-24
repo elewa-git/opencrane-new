@@ -32,7 +32,7 @@ export abstract class ProviderChecksStore extends ProviderKeyChangesStore
     if (result.kind === ProviderResult.NotFound && pending.operation !== CheckAction.Test)
     {
       const notRecorded = { ...pending, notRecorded: true };
-      this.pendingChecksValue.set({ ...this.pendingChecks(), [providerIdValue]: notRecorded });
+      this.commands.trackChecks({ ...this.pendingChecks(), [providerIdValue]: notRecorded });
       this.feedback.track(pending.commandId);
       this.feedback.explain('This free check was not recorded. Start over to try again.');
       this.feedback.announce(this.resultText());
@@ -87,11 +87,10 @@ export abstract class ProviderChecksStore extends ProviderKeyChangesStore
       commandId: crypto.randomUUID(), expectedRevision: provider.revision, operation: action,
     };
     const pendingChanges = { ...this.pendingChecks(), [providerIdValue]: pending };
-    this.pendingChecksValue.set(pendingChanges);
+    this.commands.trackChecks(pendingChanges);
     const body = verificationBody(action, pending, consent);
     // Consume consent before sending so a quick second click cannot pay twice.
-    this.modelTestConsentValue.set(undefined);
-    this.testingAgainValue.set(false);
+    this.commands.endTest();
     this.feedback.begin();
     this.feedback.explain('Sending provider check.');
     const url = `/api/org/providers/${encodeURIComponent(providerIdValue)}/verify`;
@@ -107,7 +106,7 @@ export abstract class ProviderChecksStore extends ProviderKeyChangesStore
       if (mayForgetSetupCommand(result.kind))
       {
         const remainingChanges = without(this.pendingChecks(), providerIdValue);
-        this.pendingChecksValue.set(remainingChanges);
+        this.commands.trackChecks(remainingChanges);
       }
       return;
     }
@@ -163,12 +162,12 @@ export abstract class ProviderChecksStore extends ProviderKeyChangesStore
     const model = this.firstEnabledModel(provider);
     if (!checked || !provider || !model)
     {
-      this.modelTestConsentValue.set(undefined);
+      this.commands.clearConsent();
       return;
     }
     const consent = { providerId: provider.providerId, revision: provider.revision,
       model, priceTableId: this.priceTableId() };
-    this.modelTestConsentValue.set(consent);
+    this.commands.recordConsent(consent);
   }
   /** Prefer the provider’s first enabled model and otherwise use the first registry entry. */
   firstEnabledModel(provider: ProviderRow | undefined): string | undefined
@@ -180,9 +179,9 @@ export abstract class ProviderChecksStore extends ProviderKeyChangesStore
   {
     if (isSettledOutcome(outcome, pending.operation))
     {
-      this.pendingChecksValue.set(without(this.pendingChecks(), id));
+      this.commands.trackChecks(without(this.pendingChecks(), id));
     }
-    this.modelTestConsentValue.set(undefined);
+    this.commands.clearConsent();
     this.feedback.track(pending.commandId);
     this.feedback.report(outcomeText(outcome, pending.operation), outcomeKind(outcome));
     this.feedback.announce(this.resultText());
