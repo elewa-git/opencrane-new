@@ -6,7 +6,7 @@ import { createServer, type Server } from 'node:http';
 import { decisionHandler } from '@opencrane/models/decision';
 import type { DecisionListener } from '@opencrane/models/decision-types';
 import { models } from '@opencrane/models-pricing';
-import { createLogger } from '@opencrane/observability/logger';
+import { createLogger } from '@opencrane/observability';
 
 import type { ApproverSettings } from './main.types.ts';
 

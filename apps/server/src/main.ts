@@ -28,7 +28,8 @@ import { connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjec
   memoryProjectionDatabaseUrl } from '@opencrane/projections';
 import { installShutdown } from './shutdown.ts';
 import type { RealtimeOptions } from './realtime.ts';
-import { createLogger, startTelemetry } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import { startTelemetry } from '@opencrane/observability/telemetry';
 import { buildProductionServer } from './server.ts';
 import { attachWebSocketServer, WEBSOCKET_PATH } from './websocket.ts';
 import { startServerProtection } from './service-protection.ts';

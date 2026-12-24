@@ -1,6 +1,6 @@
 /** @file Run the permission setter as a process with its own connections and shutdown signals. */
 import { connectEventStore } from '@opencrane/event-store';
-import { createLogger } from '@opencrane/observability/logger';
+import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, connectProjectionDb } from '@opencrane/projections';
 
 import { startAdminApi } from './permission-setter/listener.ts';

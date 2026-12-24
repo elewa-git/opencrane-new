@@ -9,7 +9,8 @@ import { createEventStore } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { pgDb, connectMemberFeed, members, conversations, computers, ProjectionRunner }
   from '@opencrane/projections';
-import { createLogger, type LogDestination } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import type { LogDestination } from '@opencrane/observability/logger.types';
 import type { LiveViewOptions } from '@opencrane/computers';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from './test-auth-config.ts';

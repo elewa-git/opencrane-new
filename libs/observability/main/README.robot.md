@@ -9,13 +9,21 @@ or guarantee delivery to a collector.
 
 ## Public contract and usage
 
-Import `createLogger` from [the logger](src/logger.ts) at `@opencrane/observability/logger`.
+Import `createLogger` from [the logger](src/logger.ts) at `@opencrane/observability`.
 This lets a listener write diagnostics without starting the tracing service.
 From the repository root:
 
 ```sh
-node --experimental-strip-types --input-type=module -e "import { createLogger } from '@opencrane/observability/logger'; createLogger('example').info({operation: 'startup'}, 'ready')"
+node --experimental-strip-types --input-type=module -e "import { createLogger } from '@opencrane/observability'; createLogger('example').info({operation: 'startup'}, 'ready')"
 ```
+
+The package root loads only the logger and its dependencies. Import the
+[request context](src/context.ts) from `@opencrane/observability/context` and
+the [handler wrapper](src/handler-log.ts) from `@opencrane/observability/handler-log`.
+Only the application that exports traces needs `@opencrane/observability/telemetry`.
+Use `@opencrane/observability/logger.types` for log destinations,
+`@opencrane/observability/sanitize` for causes and
+`@opencrane/observability/redact` for web addresses.
 
 Tests import `memorySink` from `@opencrane/observability/testing`. It collects the
 actual log bytes. Use `text()` to check the complete output for leaks. Use

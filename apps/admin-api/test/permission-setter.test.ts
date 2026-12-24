@@ -11,7 +11,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
 import type { GroupOptions } from '@opencrane/people';
-import { createLogger } from '@opencrane/observability/logger';
+import { createLogger } from '@opencrane/observability';
 import { members, pgDb, ProjectionRunner } from '@opencrane/projections';
 
 import { startAdminApi } from '../src/permission-setter/listener.ts';

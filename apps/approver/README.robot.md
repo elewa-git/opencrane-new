@@ -18,7 +18,7 @@ model list and close function. Binding errors reject startup.
 
 Import the handler from `@opencrane/models/decision`. The listener reads prices
 from `@opencrane/models/pricing` and reports failures through
-`@opencrane/observability/logger`. The shared listener types are available from
+`@opencrane/observability`. The shared listener types are available from
 `@opencrane/models/decision-types`.
 
 [Models](../../libs/models/main/src/admission/README.robot.md#private-listener-routes)

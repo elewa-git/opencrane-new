@@ -58,7 +58,8 @@ nice -n 10 npx vitest run libs/observability/main/test/logger.test.ts
 Attach a request ID to a log line without including the request body.
 
 ```ts
-import { createLogger, runWithContext } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import { runWithContext } from '@opencrane/observability/context';
 
 const log = createLogger('server');
 function recordStart() {

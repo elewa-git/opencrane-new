@@ -40,7 +40,8 @@ import { registerFileRoutes, type FileOptions } from './files/routes.ts';
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance,
   type FastifyRequest, type FastifyReply } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
-import { shutdownTelemetry, type LogDestination } from '@opencrane/observability';
+import { shutdownTelemetry } from '@opencrane/observability/telemetry';
+import type { LogDestination } from '@opencrane/observability/logger.types';
 import { registerAuthRoutes } from './auth/routes.ts';
 import { createServerLogger } from './logging.ts';
 import { registerMemberRoutes, type MembershipOptions } from './members/routes.ts';
