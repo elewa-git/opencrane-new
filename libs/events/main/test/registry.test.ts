@@ -10,6 +10,7 @@ import {
   messagePostedDataSchema,
 } from '../src/index.ts';
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '../src/data.ts';
 import { eventRegistry } from '../src/registry.ts';
 import { getEventDefinition, listEventTypes } from '../src/event-lookup.ts';
 
@@ -99,3 +100,34 @@ function checksViewReasons()
 }
 
 it('keeps desktop session stops distinct from refused views', checksViewReasons);
+
+/** Keep historical revocations readable when only the recipient id was saved. */
+function checksGrantRecipients()
+{
+  const given = getEventDefinition('grant.given');
+  const revoked = getEventDefinition('grant.revoked');
+  assert.strictEqual(given?.dataSchema, grantGivenDataSchema);
+  assert.strictEqual(revoked?.dataSchema, grantRevokedDataSchema);
+
+  const modelResource = 'model';
+  const resource = { resourceType: modelResource, resourceId: 'model_1', granteeId: 'reader_1' };
+  const award = { ...resource, grantedBy: 'admin_1' };
+  const revoke = { ...resource, revokedBy: 'admin_1' };
+  const recipients = ['member', 'team', 'assistant'];
+  for (const granteeKind of recipients) {
+    const issued = { ...award, granteeKind };
+    const cancelled = { ...revoke, granteeKind };
+    assert.deepEqual(grantGivenDataSchema.parse(issued), issued);
+    assert.deepEqual(grantRevokedDataSchema.parse(cancelled), cancelled);
+  }
+
+  const missing = grantGivenDataSchema.safeParse(award);
+  const outsideGrantCategories = 'viewer';
+  const invalid = { ...revoke, granteeKind: outsideGrantCategories };
+  const invalidRecipient = grantRevokedDataSchema.safeParse(invalid);
+  assert.isFalse(missing.success);
+  assert.deepEqual(grantRevokedDataSchema.parse(revoke), revoke);
+  assert.isFalse(invalidRecipient.success);
+}
+
+it('requires a recipient kind on grants and accepts earlier revocations', checksGrantRecipients);
