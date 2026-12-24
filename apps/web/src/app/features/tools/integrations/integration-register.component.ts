@@ -1,3 +1,5 @@
+/** @file List the organisation’s tool connections, add-on requests and web access settings. */
+
 import { AddonRequestsComponent } from '../elements/addon-requests.component';
 import { WebDomainsComponent } from './web-domains.component';
 import {
@@ -11,6 +13,7 @@ import {
   IntegrationRegisterStore, type Tab,
 } from '../../../../../state/tools/integration-register.store';
 
+/** Show the selected integration settings and replace them after a loss of access. */
 @Component({
   selector: 'oc-integration-register',
   imports: [

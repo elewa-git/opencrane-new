@@ -46,6 +46,7 @@ import { AppPageStore } from '../../state/navigation/workspace/app-page.store';
 import { NAVIGATE } from './core/navigate';
 import { organisationName } from './core/organisation-name';
 
+/** Render the permitted page and its navigation after the browser checks this visit. */
 @Component({
   selector: 'oc-app-page',
   imports: [
