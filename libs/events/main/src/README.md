@@ -11,6 +11,7 @@ producers and readers.
 ## Main files
 
 - [Tool catalogue](../../tools/catalogue/README.md) checks tool discovery and hosted runs.
+- [Tool credentials](../../tools/credentials/README.md) checks installation requirements and releases.
 - [Fields](../../fields/README.md) checks values shared by unrelated events.
 
 - [`envelope.ts`](envelope.ts) checks the shared fields wrapped around each change.

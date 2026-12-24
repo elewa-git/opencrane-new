@@ -5,9 +5,9 @@ import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
 import { conversationProseSchema, storageSafeTextSchema } from './conversation-prose.ts';
 import { artifactRefusalSchema } from './file-events.ts';
-import { credentialReleaseSchema } from './credential-release.ts';
+import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import { budgetCallRetrySchema } from './budget-root.ts';
-import { hostedCredentialContractSchema } from './startup-credentials.ts';
+import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import { hostedImageInstallationSchema } from './hosted-image.ts';
 import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
 import { groupConversationSchema, sharedChildConversationSchema,

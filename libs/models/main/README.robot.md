@@ -152,6 +152,9 @@ without that id use the current personal choice.
 
 ## Access timing
 
+Check the [release fields](../../events/tools/credentials/README.robot.md#release-for-one-request)
+before confirming the selected account. Earlier audit records cannot authorise a new call.
+
 The authority, paying-group, ordinary decision, credential-release and credential-send
 checks use `store.clock` for their two-second access limits. The budget actor uses the
 same clock for serial admission and the fallback access deadline. These checks retain

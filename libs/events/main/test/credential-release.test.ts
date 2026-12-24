@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { getEventDefinition, toolCredentialReleaseSchema } from '../src/index.ts';
-import { toolCredentialReleaseExample } from '../src/credential-release.ts';
+import { toolCredentialReleaseExample, toolCredentialReleaseSchema }
+  from '@opencrane/events-tools-credentials/release';
+import { getEventDefinition } from '../src/index.ts';
 
 function normalRelease() {
   const schema = getEventDefinition('credential.released')!.dataSchema;

@@ -33,6 +33,7 @@ NATS JetStream holds the events that decide what was allowed and charged.
 PostgreSQL holds read tables that workers can rebuild. [People](../../people/README.md)
 checks membership and access to shared side chats.
 [Secrets](../../secrets/README.md) keeps provider keys out of the event history.
+[Tool credential records](../../events/tools/credentials/README.md) identify the request and account.
 [Memory](../../memory/main/README.md) checks whether facts already supplied
 to the assistant can still be used for this call. It also checks the signed
 request when Server receives a Memory tool call. Models checks current access.

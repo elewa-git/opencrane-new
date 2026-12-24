@@ -2,8 +2,8 @@ import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { credentialReleaseSchema, decisionRecordedDataSchema,
-  type EventEnvelope } from '@opencrane/events';
+import { decisionRecordedDataSchema, type EventEnvelope } from '@opencrane/events';
+import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';

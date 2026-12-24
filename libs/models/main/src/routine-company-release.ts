@@ -2,7 +2,8 @@ import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { RoutineState, companyCredentialReleaseSchema } from '@opencrane/events';
+import type { RoutineState } from '@opencrane/events';
+import type { companyCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import { approvalDecidedDataSchema, approvalUsedDataSchema,
   toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { z } from 'zod';

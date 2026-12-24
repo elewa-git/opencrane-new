@@ -1,0 +1,41 @@
+# Tool credential contracts
+
+## Hosted installation
+
+Import `@opencrane/events-tools-credentials/startup` to read a saved registration.
+[Startup requirements](src/startup-credentials.ts) describe the requested delivery
+method. Tools compares the image digest with the registration before approval.
+
+Hosted registration data accepts an optional `credentialContract` declaration.
+`hostedCredentialContractSchema` keeps supported and unsupported requirements
+readable for refusal. `startupCredentialContractSchema` and its separate
+`StartupCredentialContract` type accept only short-lived startup material:
+renewable startup capabilities (at most 30 seconds, using a memory provider),
+or OAuth access material (at most 600 seconds, renewed in memory or replaced by
+restart). Both require memory IPC, enforced expiry and binding, five SHA-256 digests
+and an opaque `evidence:` reference. Per-call leases are excluded. No token value,
+refresh token or client secret fits either strict contract. These shapes permit
+review only. Tools checks image binding. The operator must verify the evidence.
+Legacy events still parse, but do not gain hosted execution.
+
+## Release for one request
+
+Import `@opencrane/events-tools-credentials/release` to check a call.
+`toolCredentialReleaseSchema` binds a personal release to the request, permit,
+connection, selected account, tool, computer, turn, policy and lease.
+`companyCredentialReleaseSchema` requires a company owner and adds the routine,
+occurrence, paying group, approval, revisions and destination.
+`credentialReleaseSchema` accepts either current shape.
+
+The [audit registry](../../main/src/audit-events.ts) also accepts
+`legacyCredentialReleaseSchema` for replay. The six earlier fields cannot
+authorise a call. The [broker](../../../models/main/src/credential-broker.ts)
+still checks current access. Only references, revisions and digests belong
+in the release record.
+
+## Verification
+
+The [registry tests](../../main/test/credential-release.test.ts) omit each required
+field, reject raw credentials and distinguish legacy records from current releases.
+The [worker tests](../../../../apps/server/test/startup-mcp.test.ts) exercise startup
+refusals and subsequent discovery. Run the commands in the [package guide](README.md).

@@ -1,7 +1,7 @@
 import type { PreparePersonalOAuth } from './personal-mcp-dispatch.types.ts';
 import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
-import type { toolCredentialReleaseSchema } from '@opencrane/events';
+import type { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { z } from 'zod';
 import type { connectionCustody } from '@opencrane/secrets';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';

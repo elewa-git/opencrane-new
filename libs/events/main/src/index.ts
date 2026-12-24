@@ -81,8 +81,6 @@ export { delegationStartedDataSchema, delegationCompletedDataSchema } from './de
 
 export { egressDestinationSchema, egressRuleSchema, egressCommandSchema,
   egressDestinationDataSchema, type EgressRule } from './egress.ts';
-export { hostedCredentialContractSchema, startupCredentialContractSchema,
-  type StartupCredentialContract } from './startup-credentials.ts';
 
 export { memoryMaintenanceBoundDataSchema } from './memory.ts';
 export { mcpInstanceStartSchema, mcpInstanceStopSchema,
@@ -153,9 +151,6 @@ export { childRetryRequestedDataSchema, childRetryRequestedEventSchema }
   from './child-request.ts';
 
 export { childActivatedDataSchema, childActivatedEventSchema } from './child-activation.ts';
-
-export { toolCredentialReleaseSchema } from './credential-release.ts';
-export { companyCredentialReleaseSchema, credentialReleaseSchema } from './credential-release.ts';
 
 export { artifactListSchema } from './file-events.ts';
 

@@ -31,7 +31,7 @@ flowchart LR
   server["apps/server<br/>member requests"] -.->|checks record identifiers| events
   events -.-> fields["libs/events/fields<br/>shared value checks"]
   events -.-> usage["libs/events/models/usage<br/>token count checks"]
-  events -.-> tools["libs/events/tools/catalogue<br/>tool discovery checks"]
+  events -.-> tools["libs/events/tools<br/>tool discovery and credential checks"]
 ```
 
 ## What it is responsible for
@@ -40,6 +40,7 @@ flowchart LR
 - Match [Computer reports](../conversations/reports/README.md) to their saved conversation fields.
 - Check [model usage](../models/usage/README.md) on reported calls and settled charges.
 - Define which tool list a running gateway has confirmed it loaded.
+- Check [tool credential evidence](../tools/credentials/README.md) during registration and replay.
 - Share record ID checks with the apps and libraries that accept the same format.
 - Keep the original [identifier conversion](src/legacy-identifier.ts) for older access records.
 - Share the short failure reasons that computers report to the server.

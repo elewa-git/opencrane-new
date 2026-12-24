@@ -1,6 +1,6 @@
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
-import type { toolCredentialReleaseSchema } from '@opencrane/events';
+import type { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { MemoryDispatch } from '@opencrane/memory/tool-context';
 import type { ModelCall } from './budgets/state.ts';
 import type { mcpPolicy } from './mcp.ts';

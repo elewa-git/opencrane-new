@@ -712,6 +712,8 @@ Fresh-install lifecycle journeys remain NOT RUN.
 
 `applyToolPolicy` records whether a hosted registration declares a startup contract
 or has a saved startup refusal. Later discovery cannot remove that restriction.
+Read the [startup contract](../../events/tools/credentials/README.robot.md#hosted-installation)
+from the original registration.
 Startup publication stays Pending review rather than Ready. Existing per-call
 connections, including memory records without a startup contract, retain their
 reviewed publication. Rebuilding the catalogue applies the same checks and starts

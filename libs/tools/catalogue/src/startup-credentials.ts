@@ -1,5 +1,5 @@
 import { hostedCredentialContractSchema, startupCredentialContractSchema }
-  from '@opencrane/events';
+  from '@opencrane/events-tools-credentials/startup';
 
 /** Reject lasting secrets and require the reviewed image for a startup credential. */
 export function startupContractRejection(locator: string, raw: unknown) {

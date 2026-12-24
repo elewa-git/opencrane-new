@@ -201,6 +201,10 @@ recall qualification is NOT RUN. No access deadline or event contract changes.
 
 ## Bounded routine presence in member reviews
 
+[Routine outcome checks](src/routine-success.ts) use the
+[company release schema](../../libs/events/tools/credentials/README.robot.md#release-for-one-request)
+for already recorded calls. This check cannot start a new routine.
+
 Member inventory excludes routine references and category aggregation from its member
 index query. It calls `providerRoutinePresence` from `@opencrane/projections`.
 The [routine presence check](../../libs/projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)

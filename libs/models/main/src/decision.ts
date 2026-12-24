@@ -43,8 +43,8 @@ import { z } from 'zod';
 import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
 import { envelope, type StoredEvent } from '@opencrane/event-store';
 import { priceTableId } from './selection/pricing.ts';
-import { computerTurnStartedDataSchema, readEventFields, type toolCredentialReleaseSchema }
-  from '@opencrane/events';
+import { computerTurnStartedDataSchema, readEventFields } from '@opencrane/events';
+import type { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 
 const memoryPayer = z.object({
   payingGroupId: computerTurnStartedDataSchema.options[0].shape.payingGroupId.unwrap(),

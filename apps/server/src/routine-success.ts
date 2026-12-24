@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { agentToolCallFinishedDataSchema, companyCredentialReleaseSchema,
+import { companyCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
+import { agentToolCallFinishedDataSchema,
   decisionRecordedDataSchema, parseEventByType, toolDispatchRecordedDataSchema } from '@opencrane/events';
 import { history } from '@opencrane/event-store';
 

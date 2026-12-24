@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
-import { decisionRecordedDataSchema, toolCredentialReleaseSchema } from '@opencrane/events';
+import { decisionRecordedDataSchema } from '@opencrane/events';
+import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import { history } from '@opencrane/event-store';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';

@@ -1,8 +1,8 @@
 import { isMemoryInstallationReview } from './memory-policy-review.ts';
 import { validateMcpCatalogue, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import {
   getEventDefinition,
-  hostedCredentialContractSchema,
   mcpServerReviewedDataSchema,
   mcpPublicationIntentDataSchema,
   mcpConfigurationObservationSchema,

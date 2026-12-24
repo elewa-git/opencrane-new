@@ -7,7 +7,8 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { getEventDefinition, hostedCredentialContractSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events';
+import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 
 /** Give the same remote address one identity within this silo. */
 export function remoteReference(silo: string, locator: string) {

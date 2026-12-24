@@ -23,6 +23,7 @@ When a member stops a tool, Ops supplies the [Isolation client](../../isolation/
 that stops that particular run in Kubernetes.
 For a hosted tool, [Server](../../../apps/server/src/integrations/routes.ts) also
 sends the administrator’s [registration](src/hosted/hosted-registration.ts).
+[Tool credential records](../../events/tools/credentials/README.md) describe any startup requirements.
 The [image worker](../../../infra/clamav/image-worker.mjs) checks the saved
 installation and claims a scan before preparing the image.
 
@@ -31,7 +32,7 @@ flowchart LR
   server["apps/server<br/>registration and access"] -.-> catalogue["libs/tools/catalogue<br/>discovery and publication"]
   ops["apps/ops<br/>publication and image checks"] -.-> catalogue
   worker["Image worker<br/>scan results"] -.-> catalogue
-  catalogue -.-> store["libs/event-store<br/>saved changes"]
+  catalogue -.-> store["libs/events and libs/event-store<br/>startup requirements and saved changes"]
   catalogue -->|installs settings and checks the response| gateway["Agent Gateway<br/>active tool settings"]
   catalogue -.-> isolation["libs/isolation<br/>remote sites and workloads"]
   catalogue -->|holds the delivery lock| db["PostgreSQL<br/>shared locks"]

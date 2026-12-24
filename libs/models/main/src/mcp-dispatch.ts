@@ -16,7 +16,7 @@ import { requireGatewayAcknowledgement, requireGatewayPosition } from './admissi
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { z } from 'zod';
-import { toolCredentialReleaseSchema } from '@opencrane/events';
+import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import { requireOnlyAdmissions } from '@opencrane/authz';
 import { preparePersonalCredential, type PersonalCredentialDispatch }
   from './personal-mcp-dispatch.ts';
