@@ -12,6 +12,7 @@ offer a status check before the member tries the same request again.
 ## Main files
 
 - [The picker](shared-assistant-picker.component.ts) displays each choice and opens the confirmed session.
+- [Dialog focus](../../../../../state/dialogs/README.md) remembers the selected row and cancels pending focus when the member leaves.
 - [The confirmation](shared-assistant-picker.component.html) names the assistant and paying group.
 
 ## How it connects

@@ -126,7 +126,7 @@
   <oc-modal-sheet [open]="store.setupOpen()" [title]="store.setupTitle()"
     [description]="store.activeProviderName() ? store.activeProviderName() : 'Provider setup'"
     [dismissDisabled]="store.busy() || store.pendingAccessModels().length > 0"
-    [returnFocusTo]="focusedOpener" (closed)="store.setupClosed()">
+    [returnFocusTo]="setupFocus.opener()" (closed)="store.setupClosed()">
     <div class="setup-content">
       <div class="live-status" role="status" aria-live="polite" aria-atomic="true">
         {{ store.resultText() || store.liveStatus() }}
@@ -371,7 +371,7 @@
   <oc-modal-sheet [open]="store.replaceOpen()" [title]="'Replace the key for '
     + (store.selectedProvider()?.name ?? 'provider') + '?'"
     description="The old key is not shown and is not revoked at the provider."
-    [dismissDisabled]="store.busy()" [returnFocusTo]="focusedOpener" (closed)="store.replaceClosed()">
+    [dismissDisabled]="store.busy()" [returnFocusTo]="setupFocus.opener()" (closed)="store.replaceClosed()">
     <div class="replace-content">
       <div class="live-status" role="status" aria-live="polite" aria-atomic="true">
         {{ store.resultText() || store.liveStatus() }}

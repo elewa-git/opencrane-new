@@ -17,6 +17,12 @@ an animation frame.
 
 ## How it connects
 
+[History](../../src/app/features/record/history/README.md) opens the current
+detail in the next browser task. [Provider controls](../../src/app/features/models/providers/elements/README.md)
+wait for that same point before finding the next button. The
+[shared assistant picker](../../src/app/features/conversations/shared/README.md)
+moves focus on the next animation frame when a session enters a waiting state.
+
 The [panel and editor](../../src/app/features/memory/README.md) pass buttons
 to the store. The [shared overlay](../../src/app/elements/dialogs/overlay/overlay.ts)
 checks that the button is still visible before returning focus.

@@ -2,6 +2,7 @@
 
 import { ProviderChatComponent } from './chat/provider-chat.component';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { scheduleControlFocus } from '../../../../../state/dialogs/dialog-focus.store';
 import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
 import { ModelAccessEditorComponent } from './access/model-access-editor.component';
 import { ProviderSetupAccessComponent } from './access/setup/provider-setup-access.component';
@@ -127,7 +128,7 @@ export class ModelRegistryComponent extends ProviderControls
 function focusProviderRowAfterRender(id: string): void
 {
   const focus = focusProviderRow.bind(null, id);
-  globalThis.setTimeout(focus, 0);
+  scheduleControlFocus(focus);
 }
 
 /** Focus the provider action or fall back to the page heading if its row disappeared. */

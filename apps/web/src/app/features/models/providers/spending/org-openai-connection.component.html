@@ -29,7 +29,7 @@
 @if (store.loadState() === loadStates.Ready) {
   <oc-modal-sheet [open]="store.setupOpen()" title="Connect OpenAI" backLabel=""
     description="Use an API key billed to your organisation."
-    [returnFocusTo]="focusedOpener" [dismissDisabled]="store.busy()" (closed)="store.setupClosed()">
+    [returnFocusTo]="setupFocus.opener()" [dismissDisabled]="store.busy()" (closed)="store.setupClosed()">
     @if (store.setupOpen()) {
       <div class="setup">
         <h3 id="provider-step-title" tabindex="-1">Organisation OpenAI</h3>

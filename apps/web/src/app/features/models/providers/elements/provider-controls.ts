@@ -3,6 +3,9 @@
  */
 
 import { Directive, type OnInit, type OnDestroy } from '@angular/core';
+import {
+  DialogFocusStore, scheduleControlFocus,
+} from '../../../../../../state/dialogs/dialog-focus.store';
 import type { ProviderChecksStore } from '../../../../../../state/models/providers/provider-checks.store';
 import { CheckOutcome, LoadState, type ProviderView } from '../../../../../../state/models/providers/setup/provider-setup.types';
 
@@ -27,7 +30,7 @@ function focusProviderStepHeading(): void
 /** Wait for Angular to render the next setup step before returning focus. */
 function focusStep(): void
 {
-  globalThis.setTimeout(focusProviderStepHeading, 0);
+  scheduleControlFocus(focusProviderStepHeading);
 }
 
 /** Return to the chat controls for the provider the admin just connected. */
@@ -60,7 +63,8 @@ export abstract class ProviderControls implements OnInit, OnDestroy
   protected readonly loadStates = LoadState;
   protected readonly checkOutcomes = CheckOutcome;
   protected abstract readonly store: ProviderChecksStore;
-  protected focusedOpener: HTMLElement | undefined;
+  /** Keep the invoking button available while this setup dialog is open. */
+  protected readonly setupFocus = new DialogFocusStore();
   protected readonly view: ProviderView = {
     clearOpener: this.clearOpener.bind(this), requestedId, showProvider, focusStep, focusChat,
   };
@@ -75,18 +79,19 @@ export abstract class ProviderControls implements OnInit, OnDestroy
   ngOnDestroy(): void
   {
     this.store.close();
+    this.setupFocus.release();
   }
 
   /** Save the actual button only when the store accepts the opening action. */
   protected rememberOpener(button: HTMLElement): void
   {
-    this.focusedOpener = button;
+    this.setupFocus.remember(button);
   }
 
   /** Release the reference after the dialog has returned focus. */
   private clearOpener(): void
   {
-    this.focusedOpener = undefined;
+    this.setupFocus.closed();
   }
 
   /** Leave the field empty if the event did not originate from an input. */

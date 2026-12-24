@@ -11,6 +11,7 @@ import {
   outcomes, publication, readProgress, roles, routineStages, sources,
 } from '../../../../../state/record/audit-display';
 import { HistoryDays, LoadState, noFilter } from '../../../../../state/record/audit.types';
+import { DialogFocusStore } from '../../../../../state/dialogs/dialog-focus.store';
 import { AuditStore } from '../../../../../state/record/audit.store';
 
 /** Never offer the internal memory maintenance address as a chat destination. */
@@ -77,10 +78,7 @@ export class AuditComponent implements OnInit, OnDestroy
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('historyDetail');
 
   /** Return focus to the button that opened this particular detail. */
-  private opener: HTMLButtonElement | undefined;
-
-  /** Prevent a discarded detail from taking focus on the next page. */
-  private focusTimer?: ReturnType<typeof globalThis.setTimeout>;
+  private readonly detailFocus = new DialogFocusStore();
 
   /** Send changes to the surrounding menu and the current detail only. */
   private readonly controls = {
@@ -122,18 +120,16 @@ export class AuditComponent implements OnInit, OnDestroy
   /** Wait for Angular to render the selected evidence before moving focus. */
   private showDetail(button: HTMLButtonElement): void
   {
-    this.opener = button;
-    globalThis.clearTimeout(this.focusTimer);
-    this.focusTimer = globalThis.setTimeout(this.focusDetail.bind(this), 0);
+    this.detailFocus.openAfterTask(button, this.focusDetail.bind(this));
   }
 
   /** Avoid returning focus to a row that no longer belongs to the list. */
   private closed(restoreFocus: boolean): void
   {
-    globalThis.clearTimeout(this.focusTimer);
+    const opener = this.detailFocus.opener();
+    this.detailFocus.release();
     if (restoreFocus)
-      this.opener?.focus();
-    this.opener = undefined;
+      opener?.focus();
   }
 
   /** Wait until the dialog exists before focusing the title of the selected record. */
@@ -143,7 +139,8 @@ export class AuditComponent implements OnInit, OnDestroy
     if (!dialog || !this.store.detailId())
       return;
     dialog.showModal();
-    dialog.querySelector<HTMLElement>('h2')?.focus();
+    const heading = dialog.querySelector<HTMLElement>('h2');
+    heading?.focus();
   }
 
   /** Read the latest evidence without resending the command that created it. */

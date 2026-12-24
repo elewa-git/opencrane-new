@@ -7,6 +7,7 @@ import {
 import type { SessionAssistant } from '@opencrane/protocol-agents-shared/types';
 import { ComputerStatus } from '@opencrane/protocol-computers-inventory/status';
 
+import { DialogFocusStore } from '../../../../../state/dialogs/dialog-focus.store';
 import { SharedSessionStore } from '../../../../../state/conversations/shared/shared-session.store';
 import { SessionStage } from '../../../../../state/conversations/shared/shared-session.types';
 import { NAVIGATE } from '../../../core/navigate';
@@ -26,9 +27,9 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
   private readonly navigate = inject(NAVIGATE);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly statusButton = viewChild<ElementRef<HTMLButtonElement>>('statusButton');
-  private focusFrame: number | undefined;
 
-  protected selectionOpener: HTMLButtonElement | undefined;
+  /** Return to the selected assistant when the payer confirmation closes. */
+  protected readonly selectionFocus = new DialogFocusStore();
   protected readonly status = ComputerStatus;
   protected readonly stage = SessionStage;
   protected readonly store = new SharedSessionStore({
@@ -47,8 +48,7 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
   ngOnDestroy(): void
   {
     this.store.close();
-    if (this.focusFrame !== undefined)
-      globalThis.cancelAnimationFrame(this.focusFrame);
+    this.selectionFocus.release();
   }
 
   /** Return focus to the original choice when the member cancels. */
@@ -57,7 +57,7 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
     const target = opener.currentTarget;
     if (target instanceof HTMLButtonElement)
     {
-      this.selectionOpener = target;
+      this.selectionFocus.remember(target);
       this.store.select(assistant);
     }
   }
@@ -113,7 +113,7 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
   /** Wait for Angular to display the next action before moving focus. */
   private scheduleFocus(): void
   {
-    this.focusFrame = globalThis.requestAnimationFrame(this.focusPendingStatus.bind(this));
+    this.selectionFocus.focusOnFrame(this.focusPendingStatus.bind(this));
   }
 
   /** Offer the next status check or return focus to the list. */
