@@ -482,7 +482,7 @@ image walk adds objects to its private proof set. Its checker cannot add an
 object.
 
 The [writer](src/hosted/image-admission-writer.ts) checks the original object
-with [the private image walk](../images/malware/src/image-walk.mjs).
+with [the private image walk](../images/malware/src/image-walk.ts).
 Only the image walk can add objects to its private set.
 
 Append validation refuses any principal other than system/models. The fold keeps

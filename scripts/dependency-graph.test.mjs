@@ -442,11 +442,11 @@ function malwareEntries()
 {
   library('tools/catalogue', '@opencrane/tools-catalogue');
   library('tools/images/malware', '@opencrane/tools-images-malware', {
-    './walk': './src/image-walk.mjs',
+    './walk': './src/image-walk.ts',
     './client': './src/image-client.ts',
   });
   write(malwareFolder + 'image-client.ts', 'export const part = 1;');
-  write(malwareFolder + 'image-walk.mjs', "import './image-client.ts';");
+  write(malwareFolder + 'image-walk.ts', "import './image-client.ts';");
 }
 
 /** Only the private worker and admission check may consult the scanner directly. */
