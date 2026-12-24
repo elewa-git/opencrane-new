@@ -6,6 +6,11 @@ Use `@opencrane/events-budgets/limits`. A global ceiling omits `scopeId`.
 A paying group or assistant ceiling requires it. The period start includes
 a time zone. Only global stops support a daily limit.
 
+Use `budgetStopPeriodSchema` and `budgetStopCauseSchema` for the period and
+cause that may appear in a stop. The saved fields are `kind` and `reason`.
+When checking a complete record use `budgetStopReasonSchema`. It also limits
+groups and assistants to monthly stops.
+
 `budgetExhaustedDataSchema` reads the original scope alone, one to four
 reasons with optional work, or an existing `stopId` with the affected work.
 Work always names both a conversation and a turn. Each detailed reason records
