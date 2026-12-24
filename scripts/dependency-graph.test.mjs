@@ -528,3 +528,46 @@ function _refusesChoiceAndApprovalTestCopies()
 }
 test('refuses personal tool choices and approval requests in copied app tests',
   _refusesChoiceAndApprovalTestCopies);
+
+/** Build the one HTTP caller that checks the viewer before asking for an explanation. */
+function _toolExplanation()
+{
+  const entries = { './explanation': './src/policy/tool-explanation.ts' };
+  library('tools/catalogue', '@opencrane/tools-catalogue', entries);
+  const declaration = 'export const loadExplanation = 1;';
+  write('libs/tools/catalogue/src/policy/tool-explanation.ts', declaration);
+  const statement = "import { loadExplanation } from '@opencrane/tools-catalogue/explanation';";
+  write('apps/server/src/integrations/explanation-routes.ts', statement);
+  return statement;
+}
+
+/** Keep the original caller available to the production and test graphs. */
+function _allowsToolExplanation()
+{
+  _toolExplanation();
+  expect(ruleNames(['libs', 'apps'])).toEqual([]);
+  expect(ruleNames(['apps'], testConfig)).toEqual([]);
+}
+test('allows the tool explanation in its checked route', _allowsToolExplanation);
+
+/** Keep the operation out of other routes, the public index and sibling modules. */
+function _rejectsExplanationCopies()
+{
+  const statement = _toolExplanation();
+  write('apps/server/src/integrations/explanation-routes-copy.ts', statement);
+  write('libs/tools/catalogue/src/index.ts', "export * from './policy/tool-explanation.ts';");
+  write('libs/tools/catalogue/src/policy/other.ts', "import './tool-explanation.ts';");
+  const rule = 'tool-explanation-only-in-checked-route';
+  expect(ruleNames(['libs', 'apps'])).toEqual([rule, rule, rule]);
+}
+test('refuses tool explanation imports from other callers', _rejectsExplanationCopies);
+
+/** Keep a dynamic test import from bypassing the route's viewer check. */
+function _rejectsExplanationTests()
+{
+  _toolExplanation();
+  const statement = "void import('@opencrane/tools-catalogue/explanation');";
+  write('apps/server/test/explanation.test.ts', statement);
+  expect(ruleNames(['apps'], testConfig)).toEqual(['tool-explanation-only-in-checked-route']);
+}
+test('refuses a direct tool explanation import in tests', _rejectsExplanationTests);

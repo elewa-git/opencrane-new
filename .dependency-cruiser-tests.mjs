@@ -7,6 +7,7 @@ function _checksRestrictedOperations(rule)
 {
   return rule.name === 'approval-requests-only-in-chat-route' ||
     rule.name === 'destinations-only-in-settings-route-and-test' ||
+    rule.name === 'tool-explanation-only-in-checked-route' ||
     rule.name === 'personal-tool-choices-only-in-route-and-tests';
 }
 

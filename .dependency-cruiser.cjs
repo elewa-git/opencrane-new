@@ -181,6 +181,12 @@ const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route
     'libs/models/main/test/personal-tool-execution.test.ts',
   ]);
 
+// Only the authenticated route may pass a checked viewer's role to the explanation reader.
+const toolExplanation = _restrictedEntry('tool-explanation-only-in-checked-route',
+  'libs/tools/catalogue/src/policy/tool-explanation.ts', [
+    'apps/server/src/integrations/explanation-routes.ts',
+  ]);
+
 // Keep target checks and the conditional append behind the original grant route.
 const catalogueChanges = _restrictedEntry('catalogue-grant-changes-only-in-route',
   'libs/tools/catalogue/src/policy/access-changes.ts', [
@@ -207,6 +213,7 @@ module.exports = {
     approvalRequests,
     computerDestinations,
     personalToolChoice,
+    toolExplanation,
     catalogueChanges,
     catalogueAccess,
     catalogueFacts,
