@@ -70,11 +70,6 @@
     "max": 750
   },
   {
-    "file": "apps/web/src/app/chat/workspace.spec.ts",
-    "rule": "max-lines",
-    "max": 2999
-  },
-  {
     "file": "apps/web/src/app/chat/workspace.ts",
     "rule": "max-lines",
     "max": 600

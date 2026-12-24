@@ -168,8 +168,15 @@ Browse [all website pages and shared controls](../README.md).
 
 ## How to run or test it
 
-From the repository root, run
+The workspace tests cover [files and screenshots](workspace.spec.ts),
+[activity and stopping a turn](workspace-activity.spec.ts),
+[session recovery and sending](workspace-session.spec.ts) and
+[history and reconnection](workspace-history.spec.ts). They share a
+[test browser](../../../test/support/workspace-capture.ts). Each suite
+restores its own dialogs, timers and network mocks after every case.
+
+Run all chat tests from the repository root.
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/chat/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='app/chat/*.spec.ts'
 ```

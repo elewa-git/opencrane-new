@@ -1323,7 +1323,7 @@ A lost reply keeps the command and assistant ids. Check status only reads. If no
 record is found yet, the page can send the same request again with the same ids.
 A confirmed create clears the name and grants before the next create.
 
-`workspace.spec.ts` covers these states, partial lost output, default/private posts,
+`workspace-session.spec.ts` covers these states, partial lost output, default/private posts,
 personal posts, Enter, healthy refresh and two sends during one visit.
 The visual script captures both the choice and selected memory-free states at three
 widths with both motion settings, after finite animations finish. It checks 44px phone
@@ -1615,8 +1615,8 @@ replies in `docs/process/chat-attachments/`. The file-sharing journey records fr
 The batch cases use Angular signals and run in `state/files/upload-batch.spec.ts` with the
 other Angular tests.
 `composer.spec.ts` checks that chats without Attach have no drop controls.
-`workspace.spec.ts` supplies the dialog methods missing from the test browser and
-restores them after each test. Access-loss checks open the preview before clearing it.
+Each workspace suite uses the [same browser setup](test/support/workspace-capture.ts)
+to install the missing dialog methods and restore them after every test. Access-loss checks open the preview before clearing it.
 `npm run visual:chat-drag-drop` builds the app and captures intercepted API screens.
 Images are in `docs/process/chat-drag-drop/`.
 
@@ -2073,7 +2073,7 @@ prepending a page leaves the visible message in place. An older-page failure kee
 the loaded rows and offers a retry. Access refusal clears protected content.
 Each older read owns its scroll snapshot. A late reply from a previous chat cannot
 clear the snapshot saved for the current chat.
-The page shows a small loading row during an older read. `workspace.spec.ts`
+The page shows a small loading row during an older read. `workspace-history.spec.ts`
 checks both 1280 px and 390 px.
 `npm run visual:chat-tail-window` saves tail and older-page pictures at both
 widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
