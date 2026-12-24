@@ -15,6 +15,7 @@ import type {
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
   toolDispatchPrefix, toolReceiver }
   from './mcp-dispatch-request.ts';
+import { toolGenerationHeader, toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
 import { requireRemoteReply } from '@opencrane/tools-remote/reply';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
@@ -72,7 +73,9 @@ function routeFor(serverId: string, connectionId: string,
   return route;
 }
 
-function requireContract(policy: Policy, options: McpDispatchOptions | undefined) {
+/** Require a published route with a revision check before issuing a permit. */
+function requireContract(policy: Policy, options: McpDispatchOptions | undefined): Route
+{
   // Keep built-in memory on this path. Other hosted images still need image admission.
   const builtInMemory = isBuiltInMemory(policy);
   if (policy.serverKind === 'hosted' && !builtInMemory) {
@@ -96,7 +99,7 @@ function requireContract(policy: Policy, options: McpDispatchOptions | undefined
   requireRemoteRevision(policy.policy.catalogue?.discoverResult);
   return { serverId: policy.policy.serverId!, connectionId: policy.policy.connectionId!,
     upstream: '', locator: policy.locator, generation: String(policy.gatewayBinding.generation),
-    revisionHeader: 'x-opencrane-mcp-revision' as const };
+    revisionHeader: toolRevisionHeader };
 }
 
 /** Limit each permit according to the tool and the credential it needs. */
@@ -455,8 +458,8 @@ function forward(route: Route, permit: Permit, body: string, res: ServerResponse
   const headers = { 'content-type': 'application/json', accept: 'application/json',
     'mcp-protocol-version': '2026-07-28', 'mcp-method': method,
     'mcp-name': toolName, 'x-request-id': permit.requestId,
-    'x-opencrane-mcp-revision': permit.schemaDigest,
-    'x-opencrane-mcp-generation': route.generation!,
+    [toolRevisionHeader]: permit.schemaDigest,
+    [toolGenerationHeader]: route.generation!,
     ...(memoryContext ? { 'x-memory-context': memoryContext } : {}) };
   const transport = { method: 'POST', headers };
   destination.pathname = `/mcp/${route.serverId}/${route.connectionId}`;
@@ -500,7 +503,7 @@ async function forwardRemote(target: RemoteTarget, permit: Permit,
   const headers = { host: target.endpoint.host, 'content-type': 'application/json',
     accept: 'application/json', 'content-length': String(Buffer.byteLength(raw)),
     'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/call',
-    'mcp-name': permit.toolName, 'x-opencrane-mcp-revision': permit.schemaDigest,
+    'mcp-name': permit.toolName, [toolRevisionHeader]: permit.schemaDigest,
     ...(material === undefined ? {} : { authorization: `Bearer ${material}` }) };
   let reply: Awaited<ReturnType<typeof exchangeRemote>> | undefined;
   try {

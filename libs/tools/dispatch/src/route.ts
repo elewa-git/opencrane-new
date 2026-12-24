@@ -3,12 +3,20 @@ import { z } from 'zod';
 
 import { recordIdSchema } from '@opencrane/events/ids';
 
-const identifier = recordIdSchema;
+/** Tell the receiver which reviewed tool definition must still be installed. */
+export const toolRevisionHeader = 'x-opencrane-mcp-revision';
+
+/** Prevent a replacement instance from accepting a call intended for the previous one. */
+export const toolGenerationHeader = 'x-opencrane-mcp-generation';
+
+const address = z.string();
+const revision = z.literal(toolRevisionHeader);
 
 /** Accept a named connection and its optional revision settings. */
 export const mcpDispatchRouteSchema = z.strictObject({
-  serverId: identifier, connectionId: identifier,
-  upstream: z.string().regex(/^[\w.-]+:\d{1,5}$/u),
-  generation: identifier.optional(),
-  revisionHeader: z.literal('x-opencrane-mcp-revision').optional(),
+  serverId: recordIdSchema,
+  connectionId: recordIdSchema,
+  upstream: address.regex(/^[\w.-]+:\d{1,5}$/u),
+  generation: recordIdSchema.optional(),
+  revisionHeader: revision.optional(),
 });

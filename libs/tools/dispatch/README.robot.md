@@ -2,7 +2,10 @@
 
 ## Destination
 
-Import `mcpDispatchRouteSchema` from `@opencrane/tools-dispatch/route`.
+Import `mcpDispatchRouteSchema`, `toolRevisionHeader` and `toolGenerationHeader`
+from `@opencrane/tools-dispatch/route`. The receiving service checks the reviewed
+definition in `x-opencrane-mcp-revision` and the installed instance in
+`x-opencrane-mcp-generation` before executing a local call.
 Require `serverId` and `connectionId` to satisfy the
 [record identifier](../../events/main/src/ids.ts) rules. Require `upstream`
 to contain a host made of word characters, dots or hyphens and a colon
