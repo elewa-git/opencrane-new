@@ -1,6 +1,6 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { centsSchema } from '@opencrane/events-fields';
-import { connectionCreatedDataSchema } from './connections.ts';
+import { secretRefSchema } from '@opencrane/events-connections/secret-reference';
 import { z } from 'zod';
 import { event } from '@opencrane/events-definitions';
 
@@ -14,9 +14,11 @@ const providerCreatedSchema = z.object({
   name: z.string().trim().min(1).max(200), revision, changedBy: id,
 }).strict();
 const base = { providerId: id, revision, changedBy: id };
-export const providerKeySchema = z.object({ ...base,
-  secretRef: connectionCreatedDataSchema.shape.secretRef,
-}).strict();
+/** Accept a reference to the key saved for this provider revision. */
+export const providerKeySchema = z.strictObject({
+  ...base,
+  secretRef: secretRefSchema,
+});
 export const providerModelsSchema = z.object({ ...base,
   models: z.array(modelId).max(11) }).strict();
 export const providerBindingSchema = z.object({ ...base,
