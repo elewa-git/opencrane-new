@@ -18,7 +18,9 @@ time. The two SQL queries have no separate deadline.
 
 ## Read order
 
-Use `readOriginalCallStatus` through `@opencrane/tools`.
+Import `readOriginalCallStatus` from `@opencrane/tools-approvals`.
+The [chat route](../../../apps/server/src/chat/approvals.ts) currently uses the same
+reader through `@opencrane/tools`.
 The [reader](src/original-call-status.ts) accepts a deadline or
 `ActivityReadOptions`, with a ten-second default. It reads the approval,
 then the decision stream for each valid permit id, then the turn activity.
