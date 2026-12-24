@@ -350,20 +350,21 @@ const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
 const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';`;
 const optInId = "import { recordIdSchema as id } from '@opencrane/events-fields/ids';";
 const optInLink = "import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';";
-const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
+const optInCommandImports = `import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 ${optInId}
 import { type Binding, authorityFence } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from '@opencrane/models';
 ${optInLink}`;
@@ -447,7 +448,7 @@ import type { GroupOptions } from '@opencrane/people';`,
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { readEventAt } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { inventoryIndexState, readToolGrantReferences } from '@opencrane/projections';
 import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people';`,

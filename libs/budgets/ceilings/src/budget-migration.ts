@@ -1,10 +1,10 @@
 /** @file Restore a missing default payer without replacing a saved spending limit. */
 
-import { envelope } from '@opencrane/event-store';
-import type { EventStore } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { applyBudget } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
 
 /** Run with budget writers stopped or under the leadership lease; each migration appends once. */

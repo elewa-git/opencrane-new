@@ -366,10 +366,13 @@ function actorMoves(changeDuringMove = false)
     reads,
   ].join('\n');
   write(firstActor, prepared);
-  write('libs/event-store/main/src/index.ts', [
-    "export { history } from './event-history.ts';",
-    "export { envelope } from './model-event.ts';",
-  ].join('\n'));
+  const storePaths = {
+    exports: {
+      './event-history': './src/event-history.ts',
+      './model-event': './src/model-event.ts',
+    },
+  };
+  write('libs/event-store/main/package.json', JSON.stringify(storePaths));
   write('libs/event-store/main/src/event-history.ts', 'export function history() { return []; }');
   write('libs/event-store/main/src/model-event.ts', 'export function envelope() { return {}; }');
   commitBase(repository);
@@ -385,7 +388,13 @@ function actorMoves(changeDuringMove = false)
   write(budgetActor, changeDuringMove ? grouped + operation : grouped);
   record(budgetActor, 9);
   commitBase(repository);
-  write(budgetActor, grouped + operation);
+  const direct = [
+    "import { history } from '@opencrane/event-store/event-history';",
+    "import { envelope } from '@opencrane/event-store/model-event';",
+  ].join('\n');
+  const current = grouped.replace("import { history, envelope } from '@opencrane/event-store';",
+    direct);
+  write(budgetActor, current + operation);
 }
 
 function imageMove(changeDuringMove = false, defect)

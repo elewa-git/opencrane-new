@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { readEventAt } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { inventoryIndexState, readToolGrantReferences } from '@opencrane/projections';
 import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people';

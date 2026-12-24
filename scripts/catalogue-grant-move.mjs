@@ -14,16 +14,16 @@ const handlerNames = new Set([
 const operationNames = new Set([
   'AccessCommand', 'checkOriginal', 'appendGrant', 'prepareTargets', 'activeTarget',
 ]);
-const routeImports = `import { serverEvent } from '@opencrane/event-store';
+const routeImports = `import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerAuthority, ProviderConflict }
   from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
@@ -31,10 +31,11 @@ import { TargetConflict } from '@opencrane/models';`;
 const operationImports = `import { z } from 'zod';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ProviderConflict, ProviderRefused }
   from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';

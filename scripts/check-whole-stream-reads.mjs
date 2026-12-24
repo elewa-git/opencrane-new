@@ -360,11 +360,11 @@ function importsFunctions(source, checker, owner, required)
 /** Require a direct payer import when the budget actor no longer forwards the migration. */
 function importsBudgetReaders(source, checker)
 {
-  const readers = new Map([
-    ['history', eventStore + 'event-history.ts'],
-    ['envelope', eventStore + 'model-event.ts'],
-  ]);
-  if (!importsFunctions(source, checker, '@opencrane/event-store', readers))
+  const history = new Map([['history', eventStore + 'event-history.ts']]);
+  const builder = new Map([['envelope', eventStore + 'model-event.ts']]);
+  if (!importsFunctions(source, checker, '@opencrane/event-store/event-history', history))
+    return false;
+  if (!importsFunctions(source, checker, '@opencrane/event-store/model-event', builder))
     return false;
   if (source.fileName === ceilingMigration || budgetMigrationFile() !== ceilingMigration)
     return true;

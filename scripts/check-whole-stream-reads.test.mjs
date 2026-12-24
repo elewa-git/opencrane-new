@@ -568,8 +568,8 @@ const builder = [
   '}',
 ].join('\n');
 const oldHistory = "import { history } from './event-history.ts';";
-const newHistory = "import { history } from '@opencrane/event-store';";
-const newEnvelope = "import { envelope } from '@opencrane/event-store';";
+const newHistory = "import { history } from '@opencrane/event-store/event-history';";
+const newEnvelope = "import { envelope } from '@opencrane/event-store/model-event';";
 const oldActor = [
   oldHistory,
   "import { envelope, migrateBudgetDefault } from './budget-migration.ts';",
@@ -590,12 +590,16 @@ const migrate = [
   '}',
 ].join('\n');
 
+const storePaths = {
+  exports: {
+    './event-history': './src/event-history.ts',
+    './model-event': './src/model-event.ts',
+  },
+};
+
 /** Give the moved imports real declarations so a same-named substitute cannot pass. */
 function writeEventStore() {
-  writeFile(eventStore + 'index.ts', [
-    "export { history } from './event-history.ts';",
-    "export { envelope } from './model-event.ts';",
-  ].join('\n'));
+  writeFile('libs/event-store/main/package.json', JSON.stringify(storePaths));
   writeFile(eventStore + 'event-history.ts', 'export function history() { return []; }');
   writeFile(eventStore + 'model-event.ts', movedBuilderImports + '\n\n' + builder + '\n');
 }
@@ -630,7 +634,8 @@ function recordedBuilder(change)
   const moved = eventStore + 'model-event.ts';
   const base = moveModels();
   const earlier = [builderImports, '', builder, ''].join('\n');
-  const remainder = [newEnvelope, oldHistory, '', migrate].join('\n');
+  const firstEnvelope = "import { envelope } from '@opencrane/event-store';";
+  const remainder = [firstEnvelope, oldHistory, '', migrate].join('\n');
   const current = readFileSync(join(repository, moved), 'utf8');
   const reader = readFileSync(join(repository, movedMigration), 'utf8');
   rmSync(join(repository, moved));
@@ -825,7 +830,7 @@ const modelsChanges = [
   [eventStore + 'model-event.ts', 'events-envelope/types', 'events/other'],
   [eventStore + 'model-event.ts', 'events-envelope/types', 'events/envelope'],
   [eventStore + 'model-event.ts', 'import type { EventEnvelope', 'import { EventEnvelope'],
-  [eventStore + 'index.ts', './event-history.ts', './wrong.ts'],
+  ['libs/event-store/main/package.json', './src/event-history.ts', './src/wrong.ts'],
 ];
 
 function rejectsEditedModelsMove(file, previous, next) {
@@ -889,18 +894,19 @@ const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
 const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';`;
-const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
+const optInCommandImports = `import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from '@opencrane/models';
 import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
@@ -1342,7 +1348,7 @@ const grantChanges = [
   ['renamed alias', { imports: grantOperationImports.replace('ModelAccessOptions', 'Other') }],
   ['changed order', { body: grantWithoutType + '\n' + grantType }],
   ['different reader', { imports: grantOperationImports.replace(
-    "import { history } from '@opencrane/event-store';", renamedReader) }],
+    "import { history } from '@opencrane/event-store/event-history';", renamedReader) }],
 ];
 
 /** Require the two original reads on each side, including their access checks and deadlines. */

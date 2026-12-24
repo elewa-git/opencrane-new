@@ -11,9 +11,10 @@ import { prepareCeilingChange, readQueuedCeilingReceipt } from '@opencrane/budge
 import { CeilingReceiptRecovery } from '@opencrane/budgets-ceilings/recovery';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import {
-  envelope, history, type EventStore, type StoredEvent,
-} from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { EffectEventType, effectObservedDataSchema } from '@opencrane/events-effects';
 import type { EffectObservedData, EffectUncertainData } from '@opencrane/events-effects/types';
