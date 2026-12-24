@@ -37,6 +37,16 @@ let logs: string;
 let auth: ReturnType<typeof memberAuthorisation>;
 let db: ReturnType<typeof pgDb>;
 
+/** Forward each projection's own row and parameter types while pausing its read. */
+type ProjectionRow = Awaited<ReturnType<typeof db.query>>['rows'][number];
+type QueryArguments = Parameters<typeof db.query>;
+type QueryValues = QueryArguments[1];
+type PausedRead<Values extends QueryValues> = [
+  sql: QueryArguments[0],
+  values?: Values,
+  options?: QueryArguments[2],
+];
+
 async function append(saved: EventEnvelope)
 {
   const expectedSequence = await nats.store.head(saved.subject);
@@ -549,7 +559,9 @@ async function accessAfterLoading(change: 'demotion' | 'removal' | 'slow')
   const heads = vi.spyOn(nats.store, 'head');
   let changed = false;
   let fail = false;
-  async function load<Row extends Record<string, unknown>>(...args: Parameters<typeof db.query>)
+  async function load<Row extends ProjectionRow, Values extends QueryValues>(
+    ...args: PausedRead<Values>
+  )
   {
     if (!changed) {
       changed = true;
@@ -777,7 +789,9 @@ async function accountingLoadAccess(change: 'demotion' | 'removal' | 'unchanged'
   const { anchor, saved } = await accountingFixture();
   const query = db.query.bind(db);
   let changed = false;
-  async function load<Row extends Record<string, unknown>>(...args: Parameters<typeof db.query>)
+  async function load<Row extends ProjectionRow, Values extends QueryValues>(
+    ...args: PausedRead<Values>
+  )
   {
     if (args[0].includes('model_budget_calls') && !changed) {
       changed = true;
@@ -832,7 +846,9 @@ async function expiredAccounting()
   const { anchor } = await accountingFixture();
   const query = db.query.bind(db);
   const deadlines: number[] = [];
-  async function load<Row extends Record<string, unknown>>(...args: Parameters<typeof db.query>)
+  async function load<Row extends ProjectionRow, Values extends QueryValues>(
+    ...args: PausedRead<Values>
+  )
   {
     if (args[0].includes('model_budget_calls')) {
       const deadlineCheck = expect(args[2]?.deadline);
