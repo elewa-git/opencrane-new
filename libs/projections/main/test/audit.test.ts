@@ -1,9 +1,12 @@
+/** @file Check which saved fields the audit projection may show to an operator. */
 import { z } from 'zod';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { eventRegistry } from '@opencrane/events/registry';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AuditFilter, AuditRow } from '@opencrane/protocol-record-history/types';
 import type { Query } from '../src/db.ts';
@@ -12,6 +15,7 @@ import { auditTrail, readAudit, readAuditDetail, rebuildAuditProjection, Project
 import { isAuditEventType } from '../src/audit-filters.ts';
 import { database } from './database.ts';
 
+const streamId = z.string();
 const canary = 'private-approval-bearer-arguments-canary';
 function auditAllowListIncludesSafeFamilies(): void {
   const previousPattern = [
@@ -58,7 +62,8 @@ it('includes every provider and routine event in the safe history', () => {
   }
 });
 
-it('keeps redacted command views out of audit rows', async () => {
+async function omitsRedactedViews()
+{
   const db = await database('pg');
   try {
     await auditTrail.create(db.db);
@@ -66,24 +71,27 @@ it('keeps redacted command views out of audit rows', async () => {
       view: { preview: 'Saved conversation prose' },
     });
     await auditTrail.apply(db.db, event, 1);
-    const result = await db.db.query<{ metadata: Record<string, unknown> }>(
+    const result = await db.db.query<{ metadata: z.core.util.JSONType }>(
       'SELECT metadata FROM audit_entries WHERE event_id = $1', ['command-view']);
-    expect(result.rows[0]?.metadata).not.toHaveProperty('view');
+    const metadata = expect(result.rows[0]?.metadata);
+    metadata.not.toHaveProperty('view');
   } finally {
     await db.close();
   }
-});
+}
 
-function fixture(type: string, id: string, data: Record<string, unknown> = {}, correlated = true): EventEnvelope {
+it('keeps redacted command views out of audit rows', omitsRedactedViews);
+
+function fixture(type: string, id: string, data: EventPayload = {}, correlated = true): EventEnvelope {
   const definition = getEventDefinition(type);
   expect(definition, `typed ${type} contract`).toBeDefined();
-  const eventData = { ...z.record(z.string(), z.unknown()).parse(definition!.example), ...data };
+  const eventData = { ...savedEventFields.parse(definition!.example), ...data };
   let subject = `${definition!.stream}-${id.replaceAll('.', '-')}`;
   if (definition!.stream === 'mcp') {
-    subject = `mcp-${String(eventData['serverId'])}`;
+    subject = `mcp-${streamId.parse(eventData['serverId'])}`;
   }
   if (definition!.stream === 'routine') {
-    subject = `routine-${String(eventData['routineId'])}`;
+    subject = `routine-${streamId.parse(eventData['routineId'])}`;
   }
   let source = 'fixture';
   let principal: EventEnvelope['principal'] = { id: 'fixture', kind: 'system' };
@@ -347,7 +355,7 @@ async function ignoresActorData(): Promise<void> {
   try {
     await auditTrail.create(db.db);
     const base = fixture('budget.ceiling_set', 'actor-data', { setBy: 'alice' }, false);
-    const data = z.record(z.string(), z.unknown()).parse(base.data);
+    const data = savedEventFields.parse(base.data);
     // Exercise the projection directly: typed events reject this extra field.
     // Keep these rows in their own database so replay tests see only saved events.
     const event: EventEnvelope = {
@@ -494,7 +502,7 @@ async function rejectsUnsafeDispatchData(): Promise<void> {
     await auditTrail.create(db.db);
     for (const type of ['tool.dispatch_started', 'tool.dispatch_recorded']) {
       const saved = fixture(type, type);
-      const data = z.record(z.string(), z.unknown()).parse(saved.data);
+      const data = savedEventFields.parse(saved.data);
       for (const field of ['arguments', 'reply', 'credential']) {
         const invalid = { ...saved, data: { ...data, [field]: canary } };
         const applying = auditTrail.apply(db.db, invalid, 1);
@@ -502,7 +510,7 @@ async function rejectsUnsafeDispatchData(): Promise<void> {
       }
     }
     const recorded = fixture('tool.dispatch_recorded', 'invalid-adapter');
-    const data = z.record(z.string(), z.unknown()).parse(recorded.data);
+    const data = savedEventFields.parse(recorded.data);
     const invalid = { ...recorded, data: { ...data,
       evidence: 'adapter_response_received', outcome: 'responded' } };
     await expect(auditTrail.apply(db.db, invalid, 1))
