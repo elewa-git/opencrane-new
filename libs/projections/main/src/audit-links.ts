@@ -1,10 +1,21 @@
-import { sha256Hex } from '@opencrane/events/digest';
+/** @file Select the identifiers that can safely link audit rows to people and related work. */
 import { z } from 'zod';
+import { sha256Hex } from '@opencrane/events/digest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { AuditActorKind } from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { routineOccurrenceKey } from './audit-routines.ts';
 
+/** Accept bounded identifiers without exposing the original request or its arguments. */
 export const auditIdentifier = z.string().regex(/^[\w:.-]{1,300}$/u);
+
+/** Leave an unverified actor out of the index used to search for a person or agent. */
+export function verifiedActorId(actor: AuditRecord['actor']): string | null | undefined
+{
+  if (actor?.kind === AuditActorKind.Unverified)
+    return null;
+  return actor?.id;
+}
 
 export function safeAuditId(value: unknown): string | undefined {
   return auditIdentifier.safeParse(value).data;

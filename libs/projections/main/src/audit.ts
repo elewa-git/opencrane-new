@@ -13,7 +13,8 @@ import { publicationAuditData, publicationMetadata } from './audit-publication.t
 import { createDelegationAuditIndexes, delegationMetadata, delegationPublicId,
   modernDelegationData, saveDelegationStart } from './audit-delegation.ts';
 import { auditIdentifier as identifier, auditLinks, isDispatchEvent,
-  dispatchStatus, safeAuditId as safeId, commandRef, visibleEventId } from './audit-links.ts';
+  dispatchStatus, safeAuditId as safeId, commandRef, verifiedActorId, visibleEventId }
+  from './audit-links.ts';
 import { maintenanceAuditData, maintenanceAnchor, maintenanceMetadata,
   maintenanceStatus } from './audit-maintenance.ts';
 import { maintenanceOutcome, observedOutcome, reportedSettlement } from './audit-outcomes.ts';
@@ -289,7 +290,7 @@ export const auditTrail: Projection = {
       links.conversationId, links.turnId,
       requesterId,
       event.type === 'decision.recorded' ? d['outcome'] : null, digest, JSON.stringify(record),
-      event.time, event.type, record.actor?.kind === 'unverified' ? null : record.actor?.id,
+      event.time, event.type, verifiedActorId(record.actor),
       record.status, publicId].map(value => value ?? null));
     if (anchor || event.type.startsWith('routine.') ||
       ['effect.observed', 'egress.observed', 'budget.settled',
