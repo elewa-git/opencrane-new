@@ -1,23 +1,44 @@
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { setTimeout as delay } from 'node:timers/promises';
-import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
+/** @file Check when the dispatcher may start and stop the connection custody scan. */
 import { fork, type ForkOptions, type Serializable } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
+import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
-import { until, databases } from '@opencrane/authz/testing';
-import { dispatcherExit, missingReadinessFile, workerSigningKey } from './process.ts';
-import { WorkerFault, WorkerSignal } from '../worker-controls.ts';
 
-async function workerWaitsBeforeStartingReactions(scenario: string) {
-  const changed = scenario.includes('changed');
-  const configured = !scenario.includes('missing');
-  const hanging = scenario.includes('hanging');
-  const watcherFailure = scenario === 'hanging watcher failure';
-  const scanFailure = scenario === 'scan failure';
-  let fault = '';
+import { until, databases } from '@opencrane/authz/testing';
+import { natsFixture } from '@opencrane/event-store/testing';
+import { connectionOperationClosedDataSchema } from '@opencrane/events/connections';
+import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
+
+import { WorkerFault, WorkerSignal } from '../worker-controls.ts';
+import { ConnectionRecord } from './connections.ts';
+import { dispatcherExit, missingReadinessFile, workerSigningKey } from './process.ts';
+
+const Scenario = {
+  MissingChange: 'missing changed',
+  ConfiguredChange: 'configured changed',
+  MissingReady: 'missing ready',
+  ConfiguredReady: 'configured ready',
+  Hanging: 'hanging',
+  WatcherFailure: 'hanging watcher failure',
+  ScanFailure: 'scan failure',
+} as const;
+
+type ScenarioName = typeof Scenario[keyof typeof Scenario];
+
+const emptyPath = '';
+const expiredOperation = connectionOperationClosedDataSchema.shape.reason.value;
+
+async function workerWaitsBeforeStartingReactions(scenario: ScenarioName)
+{
+  const changed = scenario === Scenario.MissingChange || scenario === Scenario.ConfiguredChange;
+  const configured = scenario !== Scenario.MissingChange && scenario !== Scenario.MissingReady;
+  const watcherFailure = scenario === Scenario.WatcherFailure;
+  const scanFailure = scenario === Scenario.ScanFailure;
+  const hanging = scenario === Scenario.Hanging || watcherFailure;
+  let fault: typeof WorkerFault[keyof typeof WorkerFault] = WorkerFault.None;
   if (watcherFailure) {
     fault = WorkerFault.Watcher;
   } else if (scanFailure) {
@@ -26,12 +47,16 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
   const held = Promise.withResolvers<void>();
   let lists = 0;
   let listClosed = false;
-  function closed() {
+  function closed()
+  {
     listClosed = true;
   }
-  async function respond(request: IncomingMessage, response: ServerResponse) {
-    expect(request.method).toBe('GET');
-    expect(request.url).toContain('/secrets?');
+  async function respond(request: IncomingMessage, response: ServerResponse)
+  {
+    const method = expect(request.method);
+    method.toBe('GET');
+    const path = expect(request.url);
+    path.toContain('/secrets?');
     lists += 1;
     response.once('close', closed);
     if (hanging) {
@@ -39,14 +64,16 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
     }
     response.end(JSON.stringify({ items: [], metadata: {} }));
   }
-  function listener(request: IncomingMessage, response: ServerResponse) {
+  function listener(request: IncomingMessage, response: ServerResponse)
+  {
     void respond(request, response);
   }
   const server = createServer(listener);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Fixture unavailable');
+  if (!address || typeof address === 'string')
+    throw new Error('Fixture unavailable');
   const storage = await databases();
   const pool = storage.queue;
   const connectionString = pool.options.connectionString;
@@ -65,29 +92,32 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
   }
   const env = { ...process.env, ...nats.env('dispatcher'), ...commandEnv,
     DEV_DISPATCHER_READY_FILE: `${directory}/dispatcher-ready`,
-    DATABASE_URL: connectionString, CONTENT_DATABASE_URL: await storage.postgres(), SILO_ID: 'test', OPENFGA_API_URL: 'http://unused',
+    DATABASE_URL: connectionString, CONTENT_DATABASE_URL: await storage.postgres(),
+    SILO_ID: 'test', OPENFGA_API_URL: 'http://unused',
     OPENFGA_STORE_ID: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
     OPENFGA_MODEL_ID: '01ARZ3NDEKTSV4RRFFQ69G5FAV', KUBECONFIG: '/unused',
     KUBE_NAMESPACE: 'test', TOKEN_SIGNING_KEY_FILE: signingKey,
     TOKEN_ISSUER: 'https://test.example', LOG_LEVEL: 'info',
     CONNECTION_CUSTODY_FILE: `${directory}/custody.json`,
     WORKER_TEST_FAULT: fault,
-    PATH: `${directory}:${process.env['PATH'] ?? ''}` };
+    PATH: `${directory}:${process.env['PATH'] ?? emptyPath}` };
   if (configured) {
+    const bytes = Buffer.alloc(32, 7);
+    const encoded = bytes.toString('base64');
     const config = { apiUrl: `http://127.0.0.1:${address.port}`, namespace: 'custody',
       journalDirectory: `${directory}/journal`, currentKeyId: 'fixture',
-      keys: { fixture: Buffer.alloc(32, 7).toString('base64') } };
+      keys: { fixture: encoded } };
     await writeFile(env.CONNECTION_CUSTODY_FILE, JSON.stringify(config));
   }
   if (changed) {
     await pool.query("INSERT INTO handler_dispatcher VALUES (1, 'test', '[]', 0)");
   }
   await provisionDispatcher(nats.connection);
-  const event = { id: 'scan-startup', type: 'connection.operation_closed', source: 'fixture',
+  const event = { id: 'scan-startup', type: ConnectionRecord.Closed, source: 'fixture',
     silo: 'test', subject: 'connection-member-server-profile', time: new Date().toISOString(),
     correlation: {}, data: { userId: 'member', serverId: 'server', profile: 'profile',
       operationId: 'abandoned', generation: 1, expectedSequence: 0, appendUntil: 1,
-      reason: 'append_deadline_passed' } };
+      reason: expiredOperation } };
   await nats.seed([event]);
   const filename = new URL('../../../src/worker.ts', import.meta.url);
   const execArgv = ['--experimental-strip-types'];
@@ -120,13 +150,15 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
   }
   child.on('message', received);
   let output = '';
-  function collect(chunk: Buffer) {
+  function collect(chunk: Buffer)
+  {
     output += chunk.toString();
   }
   child.stdout?.on('data', collect);
   child.stderr?.on('data', collect);
   try {
-    async function started() {
+    async function started()
+    {
       if (child.exitCode !== null) {
         throw new Error(output);
       }
@@ -141,44 +173,62 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
     if (scanFailure) {
       await scanReady.promise;
       child.send('reject-scan');
-      function stoppedAfterFailure() {
+      function stoppedAfterFailure()
+      {
         return child.exitCode !== null;
       }
       await until(stoppedAfterFailure);
-      expect(child.exitCode).toBe(1);
-      expect(child.signalCode).toBeNull();
-      expect(output).toContain('Connection custody scan failed');
-      expect(output).not.toContain('synthetic-private-scan-response');
-      expect(lists).toBe(0);
+      const failedExit = expect(child.exitCode);
+      failedExit.toBe(1);
+      const failedSignal = expect(child.signalCode);
+      failedSignal.toBeNull();
+      const failureLog = expect(output);
+      failureLog.toContain('Connection custody scan failed');
+      const hiddenResponse = expect(output);
+      hiddenResponse.not.toContain('synthetic-private-scan-response');
+      const noLists = expect(lists);
+      noLists.toBe(0);
       return;
     }
     if (!configured) {
-      expect(output).toContain('Connection cleanup disabled: custody file is missing');
-      expect(output).not.toContain('cleanup-connection');
+      const disabledWarning = expect(output);
+      disabledWarning.toContain('Connection cleanup disabled: custody file is missing');
+      const noCleanupHandler = expect(output);
+      noCleanupHandler.not.toContain('cleanup-connection');
     }
-    expect(output).not.toContain(env.CONNECTION_CUSTODY_FILE);
+    const hiddenFilename = expect(output);
+    hiddenFilename.not.toContain(env.CONNECTION_CUSTODY_FILE);
     if (changed) {
-      expect(output).toContain('prepare-gateway-configuration');
-      expect(output).toContain('drain');
-      expect((await pool.query<{ id: string }>('SELECT * FROM pgboss.job')).rows).toEqual([]);
-      expect((await pool.query<{ event_id: string }>('SELECT * FROM handler_receipts')).rows).toEqual([]);
-      await expect(readFile(`${directory}/calls`)).rejects.toThrow('ENOENT');
+      const gatewayWarning = expect(output);
+      gatewayWarning.toContain('prepare-gateway-configuration');
+      const drainWarning = expect(output);
+      drainWarning.toContain('drain');
+      const pendingJobs = expect((await pool.query<{ id: string }>('SELECT * FROM pgboss.job')).rows);
+      pendingJobs.toEqual([]);
+      const receipts = expect((await pool.query<{ event_id: string }>('SELECT * FROM handler_receipts')).rows);
+      receipts.toEqual([]);
+      const commands = expect(readFile(`${directory}/calls`));
+      await commands.rejects.toThrow('ENOENT');
     }
     if (configured && !changed) {
-      function listed() {
+      function listed()
+      {
         return lists === 1;
       }
       await until(listed);
       if (hanging) {
-        expect(listClosed).toBe(false);
+        const activeScan = expect(listClosed);
+        activeScan.toBe(false);
         if (watcherFailure) {
           await watcherReady.promise;
           child.send('reject-watcher');
-          function watcherFailed() {
+          function watcherFailed()
+          {
             return output.includes('Computer watcher failed');
           }
           await until(watcherFailed);
-          async function readinessWithdrawn() {
+          async function readinessWithdrawn()
+          {
             try {
               await readFile(env.DEV_DISPATCHER_READY_FILE);
               return false;
@@ -190,26 +240,35 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
             }
           }
           await until(readinessWithdrawn);
-          expect(child.exitCode).toBeNull();
+          const running = expect(child.exitCode);
+          running.toBeNull();
         }
         child.kill('SIGTERM');
         // Wait for queue shutdown so it cannot hide a missing wait for the scan.
         await runtimeStopped.promise;
         await delay(500);
-        expect(child.exitCode).toBeNull();
-        expect(child.signalCode).toBeNull();
-        expect(listClosed).toBe(false);
+        const duringDrain = expect(child.exitCode);
+        duringDrain.toBeNull();
+        const graceful = expect(child.signalCode);
+        graceful.toBeNull();
+        const requestPending = expect(listClosed);
+        requestPending.toBe(false);
         // Check storage too: the open HTTP request can keep Node alive after storage closes.
-        expect(storageClosing).toBe(false);
+        const storageOpen = expect(storageClosing);
+        storageOpen.toBe(false);
         held.resolve();
         await exited;
-        expect(child.exitCode).toBe(watcherFailure ? 1 : 0);
-        expect(listClosed).toBe(true);
-        expect(storageClosing).toBe(true);
+        const outcome = expect(child.exitCode);
+        outcome.toBe(watcherFailure ? 1 : 0);
+        const requestCompleted = expect(listClosed);
+        requestCompleted.toBe(true);
+        const closing = expect(storageClosing);
+        closing.toBe(true);
       }
     } else {
       await delay(100);
-      expect(lists).toBe(0);
+      const noRequests = expect(lists);
+      noRequests.toBe(0);
     }
   } finally {
     held.resolve();
@@ -225,9 +284,8 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
     await storage.close();
   }
 }
-it.skipIf(!process.env['PG_TEST_URL']).each([
-  'missing changed', 'configured changed', 'missing ready', 'configured ready', 'hanging',
-  'hanging watcher failure',
-  'scan failure',
-])('worker starts custody scanning only after subscriptions agree: %s',
-  workerWaitsBeforeStartingReactions);
+
+const scenarios = Object.values(Scenario);
+const requiresPostgres = { skip: !process.env['PG_TEST_URL'] };
+it.each(scenarios)('worker starts custody scanning only after subscriptions agree: %s',
+  requiresPostgres, workerWaitsBeforeStartingReactions);

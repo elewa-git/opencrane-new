@@ -2,6 +2,8 @@
 
 /** Select the operation the worker fixture pauses or fails through WORKER_TEST_FAULT. */
 export const WorkerFault = {
+  /** Run the worker normally without a staged failure. */
+  None: '',
   /** Hold the computer watcher until the parent asks it to fail. */
   Watcher: 'watcher',
   /** Fail a connection scan after the parent releases it. */

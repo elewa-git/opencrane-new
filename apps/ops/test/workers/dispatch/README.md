@@ -12,6 +12,7 @@ as the dispatcher.
 
 ## Main files
 
+- [Connection examples](connections.ts) pin the events used by the cleanup tests.
 - [Process helpers](process.ts) write a test key and wait for the worker to stop.
 - [Subscriptions](worker-subscriptions.test.ts) check whether a worker
   may start scanning private connections.
