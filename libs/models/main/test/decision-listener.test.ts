@@ -1,0 +1,50 @@
+import { once } from 'node:events';
+import { request, Server } from 'node:http';
+import { expect, it, onTestFinished, vi } from 'vitest';
+import { BudgetActor, startDecision } from '../src/index.ts';
+import type { DecisionConversationReader } from '../src/admission/decision-conversation.ts';
+import { privateChatHistory } from './support/model-admission.ts';
+
+/** Check the real socket without starting the gateway or using a provider. */
+async function closePrivateListener()
+{
+  const { store, binding } = privateChatHistory();
+  /** Restore the socket and permission spies after closing the listener. */
+  function restoreSpies(): void
+  {
+    vi.restoreAllMocks();
+  }
+  onTestFinished(restoreSpies);
+  const actor = new BudgetActor(store, binding.silo);
+  await actor.start();
+  const conversationHistory = vi.fn<DecisionConversationReader>();
+  const identity = { issuer: 'test', jwks: { keys: [] }, conversationHistory };
+  const listen = vi.spyOn(Server.prototype, 'listen');
+  const listener = await startDecision(actor, identity, binding);
+  onTestFinished(listener.close);
+  expect(listen).toHaveBeenCalledExactlyOnceWith(0, '127.0.0.1');
+  const address = new URL(listener.url);
+  expect(address.hostname).toBe('127.0.0.1');
+  expect(Number(address.port)).toBeGreaterThan(0);
+
+  // Wait until the server has accepted the request, then leave the body unfinished.
+  const headers = { expect: '100-continue', 'content-length': '1' };
+  const pending = request(listener.url + '/budgets', { method: 'POST', headers });
+  const interruption = Promise.withResolvers<Error>();
+  pending.once('error', interruption.resolve);
+  /** Release the client if an assertion fails before the listener is closed. */
+  function discardRequest(): void
+  {
+    pending.destroy();
+  }
+  onTestFinished(discardRequest);
+  pending.flushHeaders();
+  await once(pending, 'continue');
+
+  await listener.close();
+  expect(await interruption.promise).toMatchObject({ code: 'ECONNRESET' });
+  await listener.close();
+  expect(conversationHistory).not.toHaveBeenCalled();
+}
+
+it('binds a private port and closes an unfinished request on shutdown', closePrivateListener);

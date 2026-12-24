@@ -40,6 +40,11 @@ This is test-only support and is not imported by either production entry point.
 
 ## Private listener requests
 
+[Listener shutdown](decision-listener.test.ts) starts the service on an available
+loopback port with a local event store in memory. It leaves a budget request
+unfinished after the server accepts the headers. Closing the service must
+disconnect that request and allow the caller to close the service again.
+
 [Internal route checks](decision-internal.test.ts) use the [local services](#test-dependencies)
 and the real listener. Only the calls to apply computer loss and settle an effect
 are replaced in the event reference test. Check actual replay separately in the
