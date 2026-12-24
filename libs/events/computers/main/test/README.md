@@ -10,7 +10,9 @@ state transitions used to recover a Computer.
 ## Main files
 
 [Lifecycle tests](lifecycle.test.ts) use independent wire examples for
-both the named event check and the stored record check.
+both the named event check and the stored record check. They verify
+token references on a new claim and permit older readiness and resume
+records without a generation.
 
 ## How it connects
 

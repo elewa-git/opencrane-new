@@ -50,11 +50,12 @@ use the same validators at save and replay.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-computers-viewing
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/registry.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/computers/viewing/test libs/events/main/test/registry.test.ts
 ```
 
 ## Where to read more
 
+- [Session examples](test/README.md) cover expiries and refusals.
 - [Source guide](src/README.md) shows where to find the reason codes.
 - [Record formats](README.robot.md) lists the required fields.
 - [Desktop delivery](../../../../apps/server/src/computers/viewing/README.md) explains when Server stops a session.
