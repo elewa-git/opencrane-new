@@ -17,6 +17,15 @@ Both records accept `member`, `team` or `assistant` when the kind is supplied.
 The [registry tests](../main/test/registry.test.ts) exercise each kind,
 a missing kind and an invalid one.
 
+## Receipts and saved grant states
+
+Import `GrantEventType` and `grantEventTypeSchema` from
+`@opencrane/events-grants/changes` for the recorded operation, either
+`grant.given` or `grant.revoked`. Use `GrantState` and `grantStateSchema`
+from the same [module](src/changes.ts) for the latest recorded state,
+either `granted` or `revoked`. The [Protocol examples](../../protocol/main/test/model-access.test.ts)
+cover both sets of values.
+
 ## Permission checks
 
 Validate the record against the expected silo, resource and recipient

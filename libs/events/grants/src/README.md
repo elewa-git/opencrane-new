@@ -14,6 +14,9 @@ earlier revocations can omit the kind of recipient.
 [Recipient checks](recipients.ts) define the three kinds of recipient and
 reject other values.
 
+[Grant changes](changes.ts) name the events confirmed by a receipt and
+the states displayed in Web.
+
 ## How it connects
 
 The [event registry](../../main/src/mcp-events.ts) and access readers use

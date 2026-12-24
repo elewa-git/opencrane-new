@@ -21,6 +21,7 @@ import * as connections from './connections.ts';
 import { hostedImageCheckedSchema, hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema } from './hosted-image.ts';
 import { event } from './definition.ts';
+import { GrantEventType } from '@opencrane/events-grants/changes';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { mcpDispatchAdmittedDataSchema, mcpServerRegisteredDataSchema } from './data.ts';
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
@@ -148,14 +149,14 @@ export const mcpEvents = [
     { serverId: 'mcp_1', previousSchemaDigest: DIGEST_EXAMPLE, newSchemaDigest: DIGEST_EXAMPLE.split('').reverse().join('') },
   ),
   event(
-    'grant.given',
+    GrantEventType.Given,
     'grant',
     'A shared resource was granted to a person, team or assistant.',
     grantGivenDataSchema,
     { resourceType: 'mcp_server', resourceId: 'mcp_1', granteeId: 'team_1', granteeKind: 'team', grantedBy: 'mem_1' },
   ),
   event(
-    'grant.revoked',
+    GrantEventType.Revoked,
     'grant',
     'A grant on a shared resource was revoked.',
     grantRevokedDataSchema,

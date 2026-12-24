@@ -1,5 +1,6 @@
 /** @file Check model grants, recipient searches and access changes sent between Web and Server. */
 import { recordIdSchema } from '@opencrane/events/ids';
+import { grantEventTypeSchema, grantStateSchema } from '@opencrane/events-grants/changes';
 import { granteeKindSchema } from '@opencrane/events-grants/recipients';
 import { z } from 'zod';
 
@@ -16,7 +17,7 @@ export const modelAccessGrantSchema = z.strictObject({
   granteeId: id,
   displayName: z.string().min(1).max(200),
   source: z.enum(['direct', 'group', 'assistant']),
-  state: z.enum(['granted', 'revoked']),
+  state: grantStateSchema,
   eventId: id,
   eventTime: z.iso.datetime(),
   sequence: z.int().positive(),
@@ -82,14 +83,14 @@ export const modelAccessCommandSchema = z.strictObject({
 });
 
 /** Confirm which grant change was recorded and where to find it. */
-export const modelAccessReceiptSchema = z.object({
+export const modelAccessReceiptSchema = z.strictObject({
   status: z.literal('appended'),
   modelId,
   commandId: id,
-  operation: z.enum(['grant.given', 'grant.revoked']),
+  operation: grantEventTypeSchema,
   sequence: z.int().positive(),
   changeId: id,
-}).strict();
+});
 
 // Preserve a refusal's optional reason. Only the strict receipt can supply an operation.
 const failureSchema = z.object({ status: z.string(), reason: z.string().optional() });
