@@ -13,6 +13,7 @@ unattended work.
 - [routine-threads.types.ts](routine-threads.types.ts) describes the isolated child connection.
 - [thread-loads.ts](thread-loads.ts) loads and unloads threads as instructions change.
 - [thread-loads.types.ts](thread-loads.types.ts) binds permissions and tools to a thread.
+- [Load configuration](loading/README.md) matches server permissions with thread instructions.
 - [native-requests.ts](native-requests.ts) answers native requests allowed by the current session.
 
 ## How it connects

@@ -1,6 +1,5 @@
 /** @file Load the right tools and instructions whenever a turn enters a Codex thread. */
 
-import { sha256HexOfJson } from '@opencrane/events/digest';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
 import { record } from '../../codex/http.ts';
@@ -8,8 +7,11 @@ import { privateCatalogue, samePrivateTools } from '../../private/recall/catalog
 import { parseTools } from '../input/turn-frame.ts';
 import type { ToolServer, Turn } from '../input/turn-frame.types.ts';
 import { modelForTask } from '@opencrane/models/routing';
-import { computerSessionConfiguration, computerSessionInstructions } from '../../codex/codex-config.ts';
+import { computerSessionConfiguration, type computerSessionInstructions } from '../../codex/codex-config.ts';
 import type { PrivateThreadBinding, RecallOwner, ThreadLoadDriver } from './thread-loads.types.ts';
+import {
+  instructionToolConfig, threadInstructions, threadToolsConfig,
+} from './loading/configuration.ts';
 
 type PrivateThreadSession = RecallOwner & Pick<PrivateThreadBinding, 'session'>;
 
@@ -72,32 +74,6 @@ function ignorePrivateCleanupFailure() { /* Keep upstream errors out of private 
 const RELOAD_LIMIT_MS = 10_000;
 /** Indicate that Codex could not safely prepare the requested thread. */
 export class ThreadLoadFailed extends Error {}
-
-/** Build the tool configuration for this catalogue and load key. */
-function threadToolsConfig(tools: Turn['tools'], loadKey: string) {
-  const servers: Record<string, unknown> = {};
-  for (const server of tools ?? []) {
-    servers[server.key] = { url: `http://127.0.0.1:8080/mcp/${loadKey}/${server.key}`,
-      bearer_token_env_var: 'PROXY_CALLER_TOKEN', tool_timeout_sec: 1200,
-      startup_timeout_sec: 10 };
-  }
-  return { mcp_servers: servers };
-}
-
-/** Choose the admitted session instructions for the thread. */
-function threadInstructions(driver: ThreadLoadDriver, input: Turn) {
-  const instructions = driver.instructions?.(input) ?? computerSessionInstructions(input);
-  const tools = input.tools ?? [];
-  const fingerprint = sha256HexOfJson({ tools, instructions });
-  return { instructions, fingerprint };
-}
-
-/** Combine approved instructions with the loaded tool configuration. */
-function instructionToolConfig(tools: Turn['tools'], loadKey: string,
-  instructions: ReturnType<typeof computerSessionInstructions>) {
-  const toolConfig = threadToolsConfig(tools, loadKey);
-  return { ...instructions, ...toolConfig };
-}
 
 /** Track which instructions and tool lists belong to each loaded thread. */
 export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<string> = new Set()) {
