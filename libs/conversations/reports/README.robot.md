@@ -8,6 +8,11 @@ Parse the original frame with `reportSchema` from
 checks the conversation, assigned assistant, sequence and turn. A report
 cannot create a binding or authorise a new turn.
 
+Use the [turn contracts](../../events/conversations/turns/README.md) for the execution
+mode, sharing restriction, native completion value and plain text format.
+Only the Computer report reader supplies the default reason for an older
+failure. A saved failure must already have a reason.
+
 Keep the field order of `existingReportSchema`. A replay compares a digest
 with the earlier report, so reordering the parsed fields can invalidate
 a retry. `sequence` is a positive integer. When present, `previousSequence`

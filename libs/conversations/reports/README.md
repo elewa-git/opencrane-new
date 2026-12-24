@@ -21,7 +21,7 @@ flowchart LR
   computer["Computer"] -->|report| server["Server bridge"]
   server -.-> reports["Conversations · Reports"]
   reports -.-> types["Events · report types"]
-  reports -.-> fields["Events · field checks"]
+  reports -.-> fields["Events · turn and field checks"]
   server -->|save after access checks| store["Event Store"]
 ```
 

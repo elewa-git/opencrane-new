@@ -2,8 +2,8 @@
 
 import { z } from 'zod';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-
-import type { existingReportSchema } from './computer-report.schema.ts';
+import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
+import { legacyBridgeInterruption, type existingReportSchema } from './computer-report.schema.ts';
 import type { ComputerReport, TurnStartDetails } from './computer-report.types.ts';
 
 /** Expose a command preview only when the computer supplied one. */
@@ -50,7 +50,7 @@ export function reportData(report: ComputerReport, assistantId: string)
     || report.type === ComputerReportType.PrivateExited) {
     return common;
   } else {
-    return { ...common, messageId: z.string().parse(report.messageId), contentType: 'text',
+    return { ...common, messageId: z.string().parse(report.messageId), contentType: MessageContentType.Text,
       utterance: z.string().parse(report.text) };
   }
 }
@@ -59,7 +59,7 @@ export function reportData(report: ComputerReport, assistantId: string)
 function failedTurnData(report: z.infer<typeof existingReportSchema>)
 {
   const data = { conversationId: report.conversationId, turnId: report.turnId,
-    reason: report.reason ?? 'bridge_interrupted' };
+    reason: report.reason ?? legacyBridgeInterruption };
   if (report.nativeTermination) {
     return { ...data, nativeTermination: report.nativeTermination };
   }

@@ -12,11 +12,18 @@ import { commandActivityLabelSchema } from '@opencrane/events/command-activity';
 import { artifactListSchema } from '@opencrane/events/file-events';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import {
+  turnExecutionModeSchema, turnSharingClassSchema,
+} from '@opencrane/events-conversations-turns/fields';
+import { agentTurnFailedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { turnFailureReasons } from '@opencrane/events/bridge-failure-reason';
 
 /** Apply the same limit to a single report and the combined text of adjacent reports. */
 export const maxReportTextLength = 128_000;
+
+/** Keep the original failure reason when a Computer omits the cause. */
+export const legacyBridgeInterruption = 'bridge_interrupted';
 
 const reportIdentity = {
   sequence: z.int().positive(),
@@ -44,10 +51,10 @@ const existingReportSchema = z.strictObject({
   exitCode: z.int().optional(),
   activityLabel: commandActivityLabelSchema.optional(),
   preview: storageSafeTextSchema.min(1).max(16_384).optional(),
-  executionMode: z.enum(['restricted', 'memory_free']).optional(),
-  sharingClass: z.literal('shared_only').optional(),
-  nativeTermination: z.literal('turn_completed').optional(),
-  reason: z.enum(['bridge_interrupted', ...turnFailureReasons]).optional(),
+  executionMode: turnExecutionModeSchema.optional(),
+  sharingClass: turnSharingClassSchema.optional(),
+  nativeTermination: agentTurnFailedDataSchema.shape.nativeTermination,
+  reason: z.enum([legacyBridgeInterruption, ...turnFailureReasons]).optional(),
   type: z.enum([
     ComputerReportType.OutputLost,
     ComputerReportType.PrivateExited,
