@@ -102,7 +102,7 @@ async function recorded(kind: string) {
 it.each(['modern', 'legacy', 'active', 'retired'])(
   'keeps %s records unsupported before and after effect-free replay', recorded);
 function catalogueRoutine(type: string, id: string): EventEnvelope {
-  const data: unknown = getEventDefinition(type)?.example;
+  const data = getEventDefinition(type)?.example;
   if (!data || typeof data !== 'object') throw new Error('Missing routine example');
   const actor: unknown = Reflect.get(data, 'actorId');
   const principal = { kind: 'system' as 'system' | 'human', id: 'opencrane-server' };
