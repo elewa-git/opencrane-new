@@ -5,7 +5,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { record } from '../codex/http.ts';
-import { wireReport, type BridgeReport } from '../reports/report-journal.ts';
+import type { BridgeReport } from '../reports/report-journal.ts';
 import { parseTurn } from '../turns/input/turn-frame.ts';
 import type { TurnDriver } from '../turns/driver/turn-driver.types.ts';
 import { filePackets } from '../files/files.ts';
@@ -13,6 +13,7 @@ import {
   deliverFile, gateDispatch, interruptTurn, preparePrivate, readRetainedCall,
   replyArtifact, settleApprovalFrame,
 } from './socket/receipts.ts';
+import { reportDelivery } from './socket/replay.ts';
 import type { BridgeSocketState, TurnRunnerPort } from './socket/connection.types.ts';
 
 /** Check the caller's credential before upgrading the connection. */
@@ -217,54 +218,8 @@ export function bridgeSocket(
   replayReports: (since: number, send: (report: BridgeReport) => void) => void,
   approvals?: ReturnType<typeof approvalHolds>,
 ) {
-  const pending = new Map<number, BridgeReport>();
-  const inFlight = new Map<number, { bytes: number; report: BridgeReport }>();
-  let inFlightBytes = 0;
-
-  /** Send queued reports in order while leaving room for stop commands. */
-  function flushReports() {
-    const socket = state.socket;
-    if (!state.resumed || !socket || socket.readyState !== socket.OPEN) return;
-    // Leave room below the server's 64-report limit so Stop can share this connection.
-    for (const [sequence, report] of pending) {
-      if (inFlight.size >= 32) return;
-      if (socket.bufferedAmount > 1_048_576) {
-        socket.close(1013);
-        return;
-      }
-      const frame = JSON.stringify(wireReport(report));
-      const bytes = Buffer.byteLength(frame);
-      if (inFlightBytes + bytes > 524_288 && inFlight.size > 0) return;
-      pending.delete(sequence);
-      inFlight.set(sequence, { bytes, report });
-      inFlightBytes += bytes;
-      socket.send(frame);
-    }
-  }
-
-  /** Queue one report for delivery on the resumed connection. */
-  function send(report: BridgeReport) {
-    if (!state.resumed || inFlight.has(report.sequence)) return;
-    pending.set(report.sequence, report);
-    flushReports();
-  }
-
-  /** Advance delivery only after checking the acknowledgement and its sequence. */
-  function acknowledge(sequence: unknown, value?: Record<string, unknown>) {
-    runner.acknowledge(sequence, value);
-    if (typeof sequence !== 'number') return;
-    const sent = inFlight.get(sequence);
-    inFlightBytes -= sent?.bytes ?? 0;
-    inFlight.delete(sequence);
-    flushReports();
-    if (value?.['retryable'] === true && sent) {
-      // Keep the report and its waiting turn while the server recovers.
-      const report = sent.report;
-      /** Resend the retained report when Server is ready again. */
-      function retry() { send(report); }
-      setTimeout(retry, 1000);
-    }
-  }
+  const delivery = { runner, state, reportCount, replayReports };
+  const { send, acknowledge, resume } = reportDelivery(delivery);
 
   const pacedRunner: TurnRunnerPort = {
     gate: runner.gate,
@@ -277,19 +232,6 @@ export function bridgeSocket(
     connectionLost: runner.connectionLost.bind(runner),
     acknowledge,
   };
-
-  /** Resume journal replay from the position acknowledged by Server. */
-  function resume(since: unknown) {
-    if (typeof since !== 'number' || !Number.isSafeInteger(since) || since < 0
-      || since > reportCount()) {
-      throw new Error('Sequence gap');
-    }
-    pending.clear();
-    inFlight.clear();
-    inFlightBytes = 0;
-    state.resumed = true;
-    replayReports(since, send);
-  }
 
   // Keep the expiry checked at authentication, even if rotation happens during the upgrade.
   const accepted = new WeakMap<IncomingMessage, { value: string; expiresAt: number }>();

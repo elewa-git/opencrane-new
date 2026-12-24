@@ -5,9 +5,6 @@
     }
   },
   "apps/computer/src/bridge/bridge-socket.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "max-params": {
       "count": 5
     }

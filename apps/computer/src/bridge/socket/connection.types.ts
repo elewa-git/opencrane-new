@@ -1,6 +1,7 @@
 /** @file Describe the active Server connection and the work it may ask a Computer to perform. */
 
 import type { WebSocket } from 'ws';
+import type { BridgeReport } from '../../reports/report-journal.ts';
 import type { parseTurn } from '../../turns/input/turn-frame.ts';
 
 /** Connection state shared by the bridge and the active socket. */
@@ -32,4 +33,17 @@ export interface TurnRunnerPort {
   connectionLost(): void;
   /** Apply the acknowledgement to the matching pending report. */
   acknowledge(sequence: unknown, value?: Record<string, unknown>): void;
+}
+
+/** Read the report journal in sequence while the active turn waits for acknowledgements. */
+export interface ReportDeliveryOptions
+{
+  /** Use the connection that authenticated and resumed this journal. */
+  state: BridgeSocketState;
+  /** Apply acknowledgements to the waiting turn before freeing delivery capacity. */
+  runner: TurnRunnerPort;
+  /** Read the current upper bound on a valid resume request. */
+  reportCount: () => number;
+  /** Send reports written after the requested position. */
+  replayReports: (since: number, send: (report: BridgeReport) => void) => void;
 }
