@@ -1,6 +1,6 @@
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
-import { modelUsageSchema } from './model-usage.ts';
+import { modelUsageSchema } from '@opencrane/events-models-usage';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
 import { conversationProseSchema, storageSafeTextSchema } from './conversation-prose.ts';

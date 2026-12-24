@@ -1,4 +1,4 @@
-import { modelUsageSchema } from './model-usage.ts';
+import { modelUsageSchema } from '@opencrane/events-models-usage';
 import { conversationProseSchema } from './conversation-prose.ts';
 // Keep these four example event schemas together. They share the field shapes in data.ts,
 // and each other event type has its own strict schema there too.

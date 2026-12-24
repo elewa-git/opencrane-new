@@ -1,7 +1,6 @@
 export { ComputerReportType } from './computer-report-type.ts';
 export { ConversationEventType, DecisionEventType } from './chat-event-type.ts';
 export { personalToolRequestSchema } from './decision-events.ts';
-export { modelUsageSchema } from './model-usage.ts';
 // unknownEventEnvelopeSchema is deliberately not exported here: it is a
 // test-only building block (see envelope.ts), not part of this library's
 // public surface. Every real event type has its own strict schema.

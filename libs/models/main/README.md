@@ -27,6 +27,7 @@ For a permitted connection to an outside site, the writer supplies the
 forwarding traffic if the assistant loses access.
 [Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for
 the writer to settle, meaning it replaces the amount held with the final charge.
+[Model usage](../../events/models/usage/README.md) checks the token counts on each report.
 
 NATS JetStream holds the events that decide what was allowed and charged.
 PostgreSQL holds read tables that workers can rebuild. [People](../../people/README.md)
@@ -43,7 +44,7 @@ flowchart LR
   owner["apps/server<br/>current budget writer"] -.-> models
   conversations["libs/conversations<br/>turn preparation"] -.-> models
   models -.-> access["libs/authz and libs/people<br/>access and membership"]
-  models -.-> history["libs/event-store and libs/projections<br/>events and views"]
+  models -.-> history["libs/events, libs/event-store and libs/projections<br/>usage, history and views"]
   models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
 

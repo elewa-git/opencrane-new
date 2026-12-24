@@ -15,6 +15,11 @@ record. On a valid record, check `result.success` before using `result.data`.
 Only the supplied schema decides the output fields and any conversions.
 See [the event data tests](test/event-data.test.ts).
 
+## Model usage
+
+Use the [same usage fields](../models/usage/README.robot.md) for `effect.observed`
+and `budget.settled`. Models checks the reported counts against the original price table.
+
 ## Computer reports
 
 Use [ComputerReportType](src/computer-report-type.ts) to select a saved conversation

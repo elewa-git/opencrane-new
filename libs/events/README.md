@@ -10,6 +10,7 @@ rebuilds the chat list must agree on all three.
 ## Where it fits
 
 Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
+Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Fields](fields/README.md) for the shared money, identifier, digest and reason checks.
 Its [main package](main/README.md) defines the fields and checks a record in

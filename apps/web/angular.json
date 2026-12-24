@@ -92,6 +92,7 @@
                 "@opencrane/event-store",
                 "@opencrane/events",
                 "@opencrane/events-fields",
+                "@opencrane/events-models-usage",
                 "@opencrane/events-tools-catalogue",
                 "@opencrane/files",
                 "@opencrane/files-storage",

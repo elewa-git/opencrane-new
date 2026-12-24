@@ -41,7 +41,8 @@ for the rules that apply when adding a dependency.
 | [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `isolation`, `memory`, `models`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events`, `events-tools-catalogue` |
 | [`libs/events/fields`](../../libs/events/fields/README.md) | `events-fields` | None |
-| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-fields`, `events-tools-catalogue` |
+| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-fields`, `events-models-usage`, `events-tools-catalogue` |
+| [`libs/events/models/usage`](../../libs/events/models/usage/README.md) | `events-models-usage` | None |
 | [`libs/events/tools/catalogue`](../../libs/events/tools/catalogue/README.md) | `events-tools-catalogue` | `events-fields` |
 | [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `events`, `files-storage`, `files-submission`, `projections` |
 | [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `auth`, `files-submission` |
@@ -52,7 +53,7 @@ for the rules that apply when adding a dependency.
 | [`libs/memory/history`](../../libs/memory/history/README.md) | `memory-history` | `conversations`, `event-store`, `events`, `memory`, `projections` |
 | [`libs/memory/main`](../../libs/memory/main/README.md) | `memory` | `authz`, `event-store`, `events`, `observability`, `people`, `projections` |
 | [`libs/memory/recall`](../../libs/memory/recall/README.md) | `memory-recall` | `auth`, `authz`, `conversations`, `event-store`, `events`, `isolation`, `memory`, `memory-history`, `models`, `people`, `projections` |
-| [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `events-tools-catalogue`, `handlers`, `isolation`, `memory`, `observability`, `people`, `projections`, `protocol`, `secrets` |
+| [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `events-models-usage`, `events-tools-catalogue`, `handlers`, `isolation`, `memory`, `observability`, `people`, `projections`, `protocol`, `secrets` |
 | [`libs/observability/main`](../../libs/observability/main/README.md) | `observability` | None |
 | [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `handlers`, `projections`, `protocol` |
 | [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `events-tools-catalogue`, `observability`, `protocol` |

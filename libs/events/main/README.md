@@ -30,12 +30,14 @@ flowchart LR
   projections["libs/projections<br/>read tables"] -.-> events
   server["apps/server<br/>member requests"] -.->|checks record identifiers| events
   events -.-> fields["libs/events/fields<br/>shared value checks"]
+  events -.-> usage["libs/events/models/usage<br/>token count checks"]
   events -.-> tools["libs/events/tools/catalogue<br/>tool discovery checks"]
 ```
 
 ## What it is responsible for
 
 - Define each event's type, data and shared details, such as its id and time.
+- Check [model usage](../models/usage/README.md) on reported calls and settled charges.
 - Define which tool list a running gateway has confirmed it loaded.
 - Share record ID checks with the apps and libraries that accept the same format.
 - Keep the original [identifier conversion](src/legacy-identifier.ts) for older access records.
