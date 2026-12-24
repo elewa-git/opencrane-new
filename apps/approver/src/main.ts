@@ -1,7 +1,7 @@
-/** @file Bind the private Decisions API to loopback and close active requests at shutdown. */
+/** @file Own the private HTTP listener that Agent Gateway uses to ask for permission. */
 
 import { once } from 'node:events';
-import { createServer } from 'node:http';
+import { createServer, type Server } from 'node:http';
 
 import { decisionHandler } from '@opencrane/models/decision';
 import type { DecisionListener } from '@opencrane/models/decision-types';
@@ -10,28 +10,50 @@ import { createLogger } from '@opencrane/observability/logger';
 
 import type { ApproverSettings } from './main.types.ts';
 
-/** Start one decision service for signed account commands, model requests and gateway checks. */
-export async function startDecision(
-  actor: ApproverSettings['actor'], identity: ApproverSettings['identity'],
-  binding: ApproverSettings['binding'], port = 0, providers?: ApproverSettings['providers'],
-  dispatchOptions?: ApproverSettings['dispatchOptions'],
-  egress?: ApproverSettings['egress'],
-  logger: NonNullable<ApproverSettings['logger']> = createLogger('gateway-decision'),
-): Promise<DecisionListener> {
+/** Keep the listener private to the local gateway and the installed services. */
+const loopback = '127.0.0.1';
+/** Ask the operating system for an unused port when a caller supplies none. */
+const automaticPort = 0;
+/** Preserve the service name used by operators to find permission failures. */
+const logName = 'gateway-decision';
+
+/** Disconnect stalled requests and wait for the operating system to release the port. */
+async function stopListening(server: Server): Promise<void>
+{
+  if (!server.listening)
+    return;
+
+  server.closeAllConnections();
+  const closed = Promise.withResolvers<void>();
+
+  /** Propagate a failed shutdown to the service owner. */
+  function finished(error?: Error): void
+  {
+    if (error)
+      closed.reject(error);
+    else
+      closed.resolve();
+  }
+
+  server.close(finished);
+  return closed.promise;
+}
+
+/** Bind only to loopback and return the actual address once the service can accept requests. */
+export async function startDecision(settings: ApproverSettings): Promise<DecisionListener>
+{
+  const { actor, identity, binding, providers, dispatchOptions, egress } = settings;
+  const port = settings.port ?? automaticPort;
+  const logger = settings.logger ?? createLogger(logName);
   const options = { providers, dispatchOptions, egress, logger };
   const handle = decisionHandler(actor, identity, binding, options);
   const server = createServer(handle);
-  server.listen(port, '127.0.0.1');
+  server.listen(port, loopback);
   await once(server, 'listening');
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Decision listen failed');
-  /** Close active connections before waiting for the listener to stop. */
-  async function close() {
-    if (!server.listening) return;
-    server.closeAllConnections();
-    const closed = Promise.withResolvers<void>();
-    server.close(error => error ? closed.reject(error) : closed.resolve());
-    return closed.promise;
-  }
-  return { url: `http://127.0.0.1:${address.port}`, models, close };
+  if (!address || typeof address === 'string')
+    throw new Error('Decision listen failed');
+
+  const close = stopListening.bind(undefined, server);
+  return { url: `http://${loopback}:${address.port}`, models, close };
 }

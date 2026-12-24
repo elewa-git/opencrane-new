@@ -560,11 +560,6 @@
       "count": 1
     }
   },
-  "apps/approver/src/main.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/models/main/src/decision.ts": {
     "max-lines-per-function": {
       "count": 2

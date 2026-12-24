@@ -4,7 +4,8 @@
 
 The [shared launcher](../../infra/dev-stack/private-services.ts) passes
 [startDecision](src/main.ts) to the [budget leader](../server/src/models-main.ts).
-Call it only after the silo lease has been acquired. The leader supplies the
+Pass one [settings object](src/main.types.ts) after acquiring the silo lease.
+The leader supplies the
 budget actor, service identity, authorisation binding, verification settings,
 tool dispatch operations and network relays. Keep the same actor during shutdown.
 
