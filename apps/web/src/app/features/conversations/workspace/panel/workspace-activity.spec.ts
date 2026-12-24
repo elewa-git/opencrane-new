@@ -481,15 +481,15 @@ async function checksMaintenanceNotice(sessionKind: typeof wire.personal | typeo
   const message = { id: 'message', position: 1, type: wire.posted,
     time: '2026-10-04T10:00:00Z', data: { text: 'Hello', authorId: 'me' } };
   const assistantKind = sessionKind === wire.team ? wire.team : undefined;
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   const capture = await createCaptureWorkspace(
     [message], [], assistantKind, wire.starting, undefined, false);
   try {
-    const chat = capture.fixture.componentInstance['chat'];
-    chat.waitSeconds.set(14);
+    await vi.advanceTimersByTimeAsync(14_000);
     capture.fixture.detectChanges();
     assert.include(capture.root.querySelector('.connection-strip')?.textContent, 'Starting your computer');
 
-    chat.waitSeconds.set(15);
+    await vi.advanceTimersByTimeAsync(1_000);
     capture.fixture.detectChanges();
     const notice = capture.root.querySelector('.connection-strip');
     assert.include(notice?.textContent, 'The assistant service is waiting for maintenance. Your message is saved and will run afterwards.');
@@ -512,6 +512,7 @@ async function checksMaintenanceNotice(sessionKind: typeof wire.personal | typeo
     assert.isNull(capture.root.querySelector('.connection-strip'));
   } finally {
     capture.fixture.destroy();
+    vi.useRealTimers();
   }
 }
 
