@@ -6,11 +6,14 @@ import {
   initialReviewAudienceSchema,
 } from '@opencrane/protocol-tools-access';
 import type { InitialReviewAudience } from '@opencrane/protocol-tools-access/types';
-
 import { integrationServerUrl } from '../register-address';
+import { ReviewPart } from './initial-review.types';
+
+const missingServerId = '';
 
 /** Tie acknowledgement to the reviewed policy and its saved audience. */
-export class InitialReviewConfirmationStore {
+export class InitialReviewConfirmationStore
+{
   private readonly audienceValue = signal<InitialReviewAudience | undefined>(undefined);
   private readonly audienceMessageValue = signal('Loading saved audience…');
   private readonly factsMessageValue = signal('Checking connection facts…');
@@ -36,7 +39,8 @@ export class InitialReviewConfirmationStore {
 
   /** Confirm only the policy and audience still shown by the current page. */
   constructor(policy: Signal<ToolPolicy>, enabled: Signal<boolean>,
-    confirmed: () => void, accessEnded: (response: Response) => void) {
+    confirmed: () => void, accessEnded: (response: Response) => void)
+  {
     this.policy = policy;
     this.enabled = enabled;
     this.confirmed = confirmed;
@@ -44,34 +48,40 @@ export class InitialReviewConfirmationStore {
   }
 
   /** Keep the check box tied to the current confirmation. */
-  acknowledge(value: boolean): void {
+  acknowledge(value: boolean): void
+  {
     this.acknowledgedValue.set(value);
   }
 
   /** Dismiss the confirmation without publishing. */
-  cancel(): void {
+  cancel(): void
+  {
     this.confirmingValue.set(false);
   }
 
   /** Request the proposed audience and the facts needed to review the first publication. */
-  start(): void {
-    void this.read('access');
-    void this.read('facts');
+  start(): void
+  {
+    void this.read(ReviewPart.Access);
+    void this.read(ReviewPart.Facts);
   }
 
   /** Stop both reads when the confirmation leaves the page. */
-  close(): void {
+  close(): void
+  {
     this.request.abort();
   }
 
   /** Require a fresh acknowledgement each time the review opens. */
-  open(): void {
+  open(): void
+  {
     this.acknowledgedValue.set(false);
     this.confirmingValue.set(true);
   }
 
   /** Submit only an acknowledged review with the required audience information. */
-  confirm(): void {
+  confirm(): void
+  {
     const audienceComplete = this.audience()?.complete === true;
     const canConfirm = this.enabled() && audienceComplete && this.acknowledged();
     if (!canConfirm) {
@@ -82,8 +92,9 @@ export class InitialReviewConfirmationStore {
   }
 
   /** Check the saved access or facts for the server under review. */
-  private async read(kind: 'access' | 'facts'): Promise<void> {
-    const serverId = this.policy().serverId ?? '';
+  private async read(kind: ReviewPart): Promise<void>
+  {
+    const serverId = this.policy().serverId ?? missingServerId;
     try {
       const url = `${integrationServerUrl(serverId)}/${kind}`;
       const options = {
@@ -103,7 +114,7 @@ export class InitialReviewConfirmationStore {
       if (!response.ok) {
         throw new Error('Read unavailable');
       }
-      if (kind === 'facts') {
+      if (kind === ReviewPart.Facts) {
         this.factsMessageValue.set('Review this account mode and connection before publishing.');
         return;
       }
@@ -112,7 +123,7 @@ export class InitialReviewConfirmationStore {
       if (this.request.signal.aborted) {
         return;
       }
-      if (kind === 'access') {
+      if (kind === ReviewPart.Access) {
         this.audienceMessageValue.set('Audience unavailable. Reload before publishing.');
       } else {
         this.factsMessageValue.set('Additional connection facts are unavailable.');
@@ -121,7 +132,8 @@ export class InitialReviewConfirmationStore {
   }
 
   /** Ignore late replies and keep only a checked audience for confirmation. */
-  private async readAudience(response: Response, serverId: string): Promise<void> {
+  private async readAudience(response: Response, serverId: string): Promise<void>
+  {
     const audience = initialReviewAudienceSchema.parse(await response.json());
     if (this.request.signal.aborted) {
       return;

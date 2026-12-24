@@ -11,7 +11,8 @@ access.
 ## Main files
 
 The [confirmation store](initial-review-confirmation.store.ts) checks who can use the
-integration. The [review command](review-command.ts) binds the choices to the exact
+integration. The [review checks](initial-review.types.ts) distinguish the audience
+from the connection facts. The [review command](review-command.ts) binds the choices to the exact
 catalogue. The [saved reference](publication-reference.ts) and [publication
 check](publication-ready.ts) identify which result applies.
 
