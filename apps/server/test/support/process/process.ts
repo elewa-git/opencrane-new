@@ -1,7 +1,12 @@
+/** @file Run Server in a child process so tests can observe startup, requests and shutdown. */
+
 import { spawn } from 'node:child_process';
 import { connect } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { ProcessOutput, type RunningServer, type ServerExit } from './process.types.ts';
+
+/** Give Server a local test identity independent of credentials in the parent environment. */
 export const TEST_OIDC_ENV = {
   OIDC_ISSUER_URL: 'https://issuer.example.test',
   OIDC_CLIENT_ID: 'opencrane-test',
@@ -14,120 +19,252 @@ export const TEST_OIDC_ENV = {
   OIDC_EXPECTED_ORG_ID: '',
 };
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const loopback = '127.0.0.1';
+const startupLimitMs = 25_000;
+const pollIntervalMs = 100;
+const hardKillDelayMs = 3000;
+const testGracePeriod = '1000';
+const notHealthy = 'server never became healthy';
+const listeningPrefix = 'opencrane-server listening on ';
 
 /** Read a snapshot while the process may still be writing the final line. */
 export function parseJsonLines<Output, Input>(
   text: string, validator: z.ZodType<Output, Input>,
-): Output[] {
+): Output[]
+{
   const records: Output[] = [];
   for (const line of text.split('\n')) {
-    if (!line) continue;
+    if (!line)
+      continue;
     try {
       const parsed = validator.safeParse(JSON.parse(line));
-      if (parsed.success) records.push(parsed.data);
+      if (parsed.success)
+        records.push(parsed.data);
     } catch (error) {
-      if (!(error instanceof SyntaxError)) throw error;
+      if (!(error instanceof SyntaxError))
+        throw error;
     }
   }
   return records;
 }
 
-const requestEntry = z.object({ req: z.json().optional() });
-const requestDetails = z.object({ url: z.json().optional() });
+const json = z.json();
+const optionalJson = json.optional();
+const requestEntry = z.object({ req: optionalJson });
+const requestDetails = z.object({ url: optionalJson });
 
 /** The `req.url` of every line that has one. */
-export function loggedUrls(text: string): string[] {
+export function loggedUrls(text: string): string[]
+{
   const urls: string[] = [];
   const entries = parseJsonLines(text, requestEntry);
   for (const entry of entries) {
     const details = requestDetails.parse(entry.req ?? {});
-    if (typeof details.url === 'string') urls.push(details.url);
+    if (typeof details.url === 'string')
+      urls.push(details.url);
   }
   return urls;
 }
 
-/** Send raw bytes and return the reply, so a request line `fetch` would refuse to build can be tested. */
-export async function sendRaw(port: number, request: string): Promise<string> {
-  return new Promise((resolve, reject) => {
+/** Send a request line that the standard HTTP client would refuse to build. */
+export async function sendRaw(port: number, request: string): Promise<string>
+{
+  /** Collect the response until Server closes its side of the connection. */
+  function send(resolve: (response: string) => void, reject: (error: Error) => void)
+  {
     let received = '';
-    const socket = connect(port, '127.0.0.1');
-    socket.on('data', (chunk: Buffer) => (received += chunk.toString('utf8')));
-    socket.on('close', () => resolve(received));
+    const socket = connect(port, loopback);
+
+    /** Preserve each chunk in arrival order. */
+    function receive(chunk: Buffer)
+    {
+      received += chunk.toString('utf8');
+    }
+
+    /** Return only after the last response bytes have arrived. */
+    function closed()
+    {
+      resolve(received);
+    }
+
+    socket.on('data', receive);
+    socket.on('close', closed);
     socket.on('error', reject);
     socket.write(request);
-  });
+  }
+
+  return new Promise<string>(send);
 }
 
-const listeningMessage = z.string().startsWith('opencrane-server listening on ');
+const logText = z.string();
+const listeningMessage = logText.startsWith(listeningPrefix);
 const listeningEntry = z.object({ msg: listeningMessage });
 
-/** Launch main.ts as a child process and wait until /healthz answers. */
-export async function startServer(extraEnv: NodeJS.ProcessEnv = {}): Promise<RunningServer> {
+/** Clear host service settings before applying the caller's temporary test services. */
+function launchServer(extraEnv: NodeJS.ProcessEnv)
+{
+  const args = ['--experimental-strip-types'];
+  if (extraEnv['TEST_PROCESS_FAULTS'])
+    args.push('--import', './apps/server/test/support/process/process-faults.ts');
+  args.push('apps/server/src/main.ts');
+
+  const env = {
+    ...process.env,
+    ...TEST_OIDC_ENV,
+    NATS_URL: '',
+    NATS_CA_FILE: '',
+    NATS_CERT_FILE: '',
+    NATS_KEY_FILE: '',
+    SILO_ID: '',
+    DATABASE_URL: '',
+    SHUTDOWN_GRACE_MS: testGracePeriod,
+    PORT: '0',
+    HOST: loopback,
+    LOG_LEVEL: 'info',
+    // Do not send test telemetry to a collector configured by the parent shell.
+    OTEL_EXPORTER_OTLP_ENDPOINT: '',
+    ...extraEnv,
+  };
+  const stdio: ['ignore', 'pipe', 'pipe'] = ['ignore', 'pipe', 'pipe'];
+  const options = { cwd: process.cwd(), env, stdio };
+  return spawn(process.execPath, args, options);
+}
+
+/** Record the exit immediately, even if the child stops before opening a port. */
+function watchExit(child: RunningServer['child'])
+{
+  /** Observe the first exit event and keep the parent's clock for timing checks. */
+  function observe(resolve: (result: ServerExit) => void)
+  {
+    /** Distinguish an exit code from termination by a signal. */
+    function onExit(code: number | null, signal: NodeJS.Signals | null)
+    {
+      const result = { code, signal, exitedAtMs: Date.now() };
+      resolve(result);
+    }
+    child.once('exit', onExit);
+  }
+  return new Promise<ServerExit>(observe);
+}
+
+/** Return only after the health response body has been consumed. */
+async function healthy(response: Response)
+{
+  await response.arrayBuffer();
+  return response.ok;
+}
+
+/** A connection refusal during startup means the health endpoint is not ready yet. */
+function notListening()
+{
+  return false;
+}
+
+/** Probe the port that Server actually bound on the loopback interface. */
+function healthCheck(port: number)
+{
+  const response = fetch('http://' + loopback + ':' + port + '/healthz');
+  return response.then(healthy, notListening);
+}
+
+/** Prefer an early exit over the startup deadline when both have occurred. */
+function startupFailure(child: RunningServer['child'], deadline: number)
+{
+  if (child.exitCode !== null)
+    return 'server exited early with code ' + String(child.exitCode);
+  if (Date.now() >= deadline)
+    return notHealthy;
+  return undefined;
+}
+
+/** Launch main.ts and return control to the test once the health endpoint answers. */
+export async function startServer(extraEnv: NodeJS.ProcessEnv = {}): Promise<RunningServer>
+{
   let port = 0;
   let stdout = '';
   let stderr = '';
-  const child = spawn(process.execPath, ['--experimental-strip-types', ...(extraEnv['TEST_PROCESS_FAULTS'] ? ['--import', './apps/server/test/support/process/process-faults.ts'] : []), 'apps/server/src/main.ts'], {
-    cwd: process.cwd(),
-    // OTEL_EXPORTER_OTLP_ENDPOINT is blanked so the result never depends on what the host shell exports.
-    // The OIDC settings are made-up test values: main.ts will not start without them, but nothing here
-    // signs anyone in, so the issuer is never contacted.
-    env: { ...process.env, ...TEST_OIDC_ENV, NATS_URL: '', NATS_CA_FILE: '', NATS_CERT_FILE: '', NATS_KEY_FILE: '', SILO_ID: '', DATABASE_URL: '', SHUTDOWN_GRACE_MS: '1000', PORT: '0', HOST: '127.0.0.1', LOG_LEVEL: 'info', OTEL_EXPORTER_OTLP_ENDPOINT: '', ...extraEnv },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  const exited = new Promise<ServerExit>((resolve) => child.once('exit', (code, signal) => resolve({ code, signal, exitedAtMs: Date.now() })));
-  child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString('utf8')));
-  child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString('utf8')));
+  const child = launchServer(extraEnv);
+  const exited = watchExit(child);
 
-  /** Ask the child to stop, hard-kill it after 3 seconds, and resolve only once it has exited. */
-  const stop = async (output?: typeof ProcessOutput.ExitOnly): Promise<void> => {
-    if (child.exitCode !== null || child.signalCode !== null) {
+  /** Keep normal output available for the listening message and test assertions. */
+  function readOutput(chunk: Buffer)
+  {
+    stdout += chunk.toString('utf8');
+  }
+
+  /** Retain startup errors separately so failure reports identify each stream. */
+  function readError(chunk: Buffer)
+  {
+    stderr += chunk.toString('utf8');
+  }
+
+  /** Give the caller an up-to-date snapshot, including output written after startup. */
+  function outputText()
+  {
+    return stdout;
+  }
+
+  child.stdout.on('data', readOutput);
+  child.stderr.on('data', readError);
+
+  /** End a child that does not respond to its normal shutdown signal. */
+  function forceStop()
+  {
+    child.kill('SIGKILL');
+  }
+
+  /** Send the shutdown signal once and check the result before returning. */
+  async function stop(output?: typeof ProcessOutput.ExitOnly): Promise<void>
+  {
+    if (child.exitCode !== null || child.signalCode !== null)
       return;
-    }
     child.kill('SIGTERM');
-    const hardKill = setTimeout(() => child.kill('SIGKILL'), 3000);
+    const hardKill = setTimeout(forceStop, hardKillDelayMs);
     const result = await exited;
     clearTimeout(hardKill);
     if (result.code !== 0 || result.signal) {
-      if (output === ProcessOutput.ExitOnly) {
+      if (output === ProcessOutput.ExitOnly)
         throw safeShutdownError(result, stdout);
-      }
-      throw new Error(`Server did not stop cleanly: ${JSON.stringify(result)}\n${stdout}\n${stderr}`);
+      const status = JSON.stringify(result);
+      throw new Error('Server did not stop cleanly: ' + status + '\\n' + stdout + '\\n' + stderr);
     }
-  };
+  }
 
-  // Poll rather than guess a delay: a cold type-stripping boot can take seconds on a loaded machine.
-  const deadline = Date.now() + 25_000;
+  const deadline = Date.now() + startupLimitMs;
   for (;;) {
-    const failure = child.exitCode !== null ? `server exited early with code ${String(child.exitCode)}` : Date.now() >= deadline ? 'server never became healthy' : undefined;
+    const failure = startupFailure(child, deadline);
     if (failure !== undefined) {
       await stop();
-      throw new Error(`${failure}\nstdout:\n${stdout}\nstderr:\n${stderr}`);
+      throw new Error(failure + '\\nstdout:\\n' + stdout + '\\nstderr:\\n' + stderr);
     }
     const [ready] = parseJsonLines(stdout, listeningEntry);
-    if (ready) port = Number(/http:\/\/127\.0\.0\.1:(\d+)/.exec(ready.msg)?.[1]);
-    if (port && await fetch(`http://127.0.0.1:${port}/healthz`).then(async (response) => {
-      await response.arrayBuffer();
-      return response.ok;
-    }, () => false)) {
-      return { child, exited, port, stdout: () => stdout, stop };
-    }
-    await sleep(100);
+    if (ready)
+      port = Number(/http:\/\/127\.0\.0\.1:(\d+)/.exec(ready.msg)?.[1]);
+    if (port && await healthCheck(port))
+      return { child, exited, port, stdout: outputText, stop };
+    await sleep(pollIntervalMs);
   }
 }
 
-const shutdownStages = z.enum([
-  'server shutdown started', 'server shutdown forced', 'server shutdown timed out',
-  'server shutdown failed',
-]);
+// Keep these expected log messages independent of the Server logger.
+const shutdownMessages = {
+  Started: 'server shutdown started',
+  Forced: 'server shutdown forced',
+  TimedOut: 'server shutdown timed out',
+  Failed: 'server shutdown failed',
+} as const;
+const shutdownStages = z.enum(shutdownMessages);
 const shutdownEntry = z.object({ msg: shutdownStages });
 
 /** Only expose fixed shutdown messages. Other process output may contain private data. */
-function safeShutdownError(result: Awaited<RunningServer['exited']>, stdout: string) {
-  const code = result.code ?? 'none';
-  const signal = result.signal ?? 'none';
+function safeShutdownError(result: ServerExit, stdout: string)
+{
+  const absent = 'none';
+  const code = result.code ?? absent;
+  const signal = result.signal ?? absent;
   const error = new Error(`Server did not stop cleanly (exit code ${code}, signal ${signal})`);
   const entries = parseJsonLines(stdout, shutdownEntry);
   const last = entries.at(-1);
-  return Object.assign(error, { shutdownStage: last?.msg });
+  const details = { shutdownStage: last?.msg };
+  return Object.assign(error, details);
 }
