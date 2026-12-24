@@ -9,9 +9,9 @@ import type { UnverifiedCommand } from '@opencrane/models-decision-request/types
 
 import { readBudgetResource } from './budget-resource.ts';
 import type { ChoiceKind } from './budget-resource.types.ts';
+import { spendingChoiceUnavailable } from './refusal.ts';
 
 const installationDefaultPayer = 'installation-default';
-const spendingChoiceUnavailable = 'Spending choice unavailable';
 const payerHistoryTimeoutMs = 10_000;
 
 /** Collect the resource revisions that must remain current until the budget is saved. */

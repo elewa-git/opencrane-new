@@ -6,6 +6,9 @@ import { z } from 'zod';
 import { CommandAccessRefused } from '@opencrane/auth';
 import { BudgetChoiceRefusal } from '@opencrane/protocol-models-budgets/choices';
 
+/** Report an unavailable payer or assistant without revealing which access check failed. */
+export const spendingChoiceUnavailable = 'Spending choice unavailable';
+
 /** Let an authorised administrator pick another payer when the original choice is unavailable. */
 export class BudgetChoiceRefused extends Error
 {}
