@@ -185,7 +185,8 @@ This keeps cold compilation outside their existing startup deadlines.
 The dev server excludes every `@opencrane/*` workspace package from Vite dependency
 pre-bundling. Angular builds those packages into the application from the current
 source, so an in-place update cannot reuse an old pre-bundled protocol schema.
-`test/dev-server-config.test.ts` checks the list against the workspace manifests.
+`test/dev-server-config.test.ts` checks the list against the npm workspace patterns
+in the [root manifest](../../package.json), including nested library packages.
 
 Personal and shared-assistant sessions derive turn outcomes in
 [conversation state](state/conversations/chat-state.ts).

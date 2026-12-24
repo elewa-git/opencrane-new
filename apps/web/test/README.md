@@ -11,6 +11,8 @@ Individual Angular components keep their specs alongside the component.
 
 ## Main files
 
+- [Dev server checks](dev-server-config.test.ts) keep local workspace packages
+  out of Vite’s dependency cache when a developer edits their source.
 - [Transcript checks](chat-state.test.ts) replay text and stop requests.
   Server recovery tests use the same [transcript](chat-state.ts).
 - [Workspace command checks](workspace-command.test.ts) reject malformed sends,
