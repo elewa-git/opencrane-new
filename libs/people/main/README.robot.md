@@ -100,6 +100,10 @@ and permission binding. Conversations and Memory use these four fields to check
 access to a source message. `GroupOptions` adds the member lookup.
 [Server](../../../apps/server/src/members/group-routes.ts)
 uses these settings for group, ownership and role requests.
+The group route imports `GroupOptions` from `@opencrane/people/group-options`,
+`readActiveMember` from `@opencrane/people/member-authority` and
+`RequiredMemberPermission` from `@opencrane/people/member-permissions`.
+It checks the admin permission after loading the requested details.
 [Member reads](../../../apps/server/src/members/read-routes.ts) pass the wider
 [Tools settings](../../tools/accounts/src/options.ts) to
 [Inventory](../../../apps/server/src/members/inventory-routes.ts) to check tool access.

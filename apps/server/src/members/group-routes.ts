@@ -7,8 +7,12 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { memberAuthorisation } from '@opencrane/authz';
 import { history, type StoredEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events/ids';
-import { readActiveMember, GroupRefused, type GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { groupCommand, GroupConflict } from '@opencrane/people/groups';
+import {
+  readActiveMember, MemberAccessRefused as GroupRefused,
+} from '@opencrane/people/member-authority';
+import { RequiredMemberPermission } from '@opencrane/people/member-permissions';
 import { readGroups } from '@opencrane/projections';
 import { groupChangeSchema } from '@opencrane/protocol-people-groups';
 import { groupRequestSchema } from '@opencrane/protocol-people-groups/commands';
@@ -140,7 +144,7 @@ async function read(
   const result = groupId && commandId
     ? await readChange(options, groupId, commandId, deadline)
     : { rows: await readGroups(options.db, options.silo, groupId) };
-  await readActiveMember(options.store, options.binding, memberId, 'admin');
+  await readActiveMember(options.store, options.binding, memberId, RequiredMemberPermission.Admin);
   const missing = 'status' in result && result.status === groupReply.NotFound;
   reply.code(missing ? 404 : 200);
   return reply.send(result);
