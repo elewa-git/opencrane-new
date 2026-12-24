@@ -1,3 +1,5 @@
+/** @file Explain whether a person and assistant can use a tool together. */
+
 import {
   ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit,
 } from '@angular/core';
@@ -22,6 +24,7 @@ const reasonText: Record<string, string> = {
   inventory_unavailable: "Some access details couldn't be checked.",
 };
 
+/** Present the checked permissions, account and reasons for the selected tool. */
 @Component({
   selector: 'oc-tool-access-explanation',
   templateUrl: './tool-access-explanation.component.html',
@@ -29,6 +32,7 @@ const reasonText: Record<string, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToolAccessExplanationComponent implements OnInit, OnDestroy {
+  /** Identify the integration whose access the administrator is checking. */
   readonly serverId = input.required<string>();
   protected readonly store = new ToolAccessExplanationStore(this.serverId, scheduleFocus);
 

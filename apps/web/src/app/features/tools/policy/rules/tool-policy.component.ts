@@ -1,3 +1,5 @@
+/** @file Present the rules an administrator can set for an integration. */
+
 import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy, Component, inject, input, type OnDestroy, type OnInit,
@@ -11,6 +13,7 @@ import { IntegrationsAccessLostComponent } from '../../elements/integrations-acc
 import { IntegrationDetailComponent } from '../../integrations/details/integration-detail.component';
 import { ToolAudienceComponent } from '../tool-audience.component';
 
+/** Connect each rule to its explanation and restore focus after a save or refusal. */
 @Component({
   selector: 'oc-tool-policy',
   imports: [
@@ -23,6 +26,7 @@ import { ToolAudienceComponent } from '../tool-audience.component';
 })
 export class ToolPolicyComponent implements OnInit, OnDestroy {
   private readonly document = inject(DOCUMENT);
+  /** Identify the integration whose current rules the page should load. */
   readonly serverId = input.required<string>();
   protected readonly modeOptions = TOOL_MODE_OPTIONS;
 

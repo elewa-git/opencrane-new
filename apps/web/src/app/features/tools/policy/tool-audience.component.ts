@@ -1,3 +1,5 @@
+/** @file Show who can use a tool and let an administrator change the grants. */
+
 import {
   ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, output,
   type OnDestroy, type OnInit,
@@ -5,6 +7,7 @@ import {
 import { ToolAudienceStore } from '../../../../../state/tools/access/tool-audience.store';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 
+/** Report unfinished choices and refusals to the surrounding policy review. */
 @Component({
   selector: 'oc-tool-audience', imports: [SharedStateComponent], templateUrl: './tool-audience.component.html',
   styleUrl: '../../../elements/access-editor.css',
@@ -21,12 +24,19 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToolAudienceComponent implements OnInit, OnDestroy {
+  /** Identify the integration that owns these permissions. */
   readonly serverId = input.required<string>();
+  /** Limit the grants to the named tool when the review selects one. */
   readonly toolName = input('');
+  /** Prevent edits when another part of the review is busy. */
   readonly disabled = input(false);
+  /** Distinguish an existing publication from the initial review. */
   readonly published = input(false);
+  /** Tell the review when the audience selection is ready. */
   readonly ready = output<boolean>();
+  /** Tell the review when a grant change still needs confirmation. */
   readonly pendingChange = output<boolean>();
+  /** Pass a refusal to the page so it can clear private details. */
   readonly accessEnded = output<Response>();
   protected readonly labels = { member: 'Person', assistant: 'Assistant', team: 'Group' };
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);

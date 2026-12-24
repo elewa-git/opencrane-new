@@ -1,8 +1,11 @@
+/** @file Connect the tool request form and review list to the current visit. */
+
 import { afterNextRender, ChangeDetectionStrategy, Component, type ElementRef, inject,
   Injector, input, viewChild, type OnInit, type OnDestroy } from '@angular/core';
 import type { AddonRequestRow } from '@opencrane/protocol';
 import { AddonRequestsStore } from '../../../../../../state/tools/register/addon-requests.store';
 
+/** Show a member’s requests or the administrator’s queue and focus the next form field. */
 @Component({
   selector: 'oc-addon-requests',
   templateUrl: './addon-requests.component.html',
@@ -10,6 +13,7 @@ import { AddonRequestsStore } from '../../../../../../state/tools/register/addon
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddonRequestsComponent implements OnInit, OnDestroy {
+  /** Request the organisation queue when the surrounding page is for administrators. */
   readonly admin = input(false);
   private readonly appName = viewChild<ElementRef<HTMLInputElement>>('appName');
   private readonly purpose = viewChild<ElementRef<HTMLTextAreaElement>>('purpose');

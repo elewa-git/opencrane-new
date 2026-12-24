@@ -1,3 +1,5 @@
+/** @file Restore keyboard focus after an integration refresh or a change of access. */
+
 /** Move focus to the refusal after protected details disappear. */
 export function focusAccessHeading(): void {
   globalThis.document.getElementById('integration-access-heading')?.focus();

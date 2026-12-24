@@ -1,7 +1,10 @@
+/** @file Collect the account choice during a review of tool access. */
+
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
 import type { AccountReviewChoice } from '../../../../../../state/tools/policy/tool-policy.types';
 
+/** Offer the available account modes and eligible tools for checking a personal account. */
 @Component({
   selector: 'oc-account-review',
   templateUrl: './account-review.component.html',
@@ -13,8 +16,11 @@ import type { AccountReviewChoice } from '../../../../../../state/tools/policy/t
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountReviewComponent {
+  /** Supply the policy under review, including its available tools. */
   readonly policy = input.required<ToolPolicy>();
+  /** Prevent changes while the surrounding review is busy. */
   readonly disabled = input(false);
+  /** Report the chosen mode or account check to the review page. */
   readonly selected = output<AccountReviewChoice>();
 
   /** Tell the review which account mode the administrator chose. */
