@@ -1,3 +1,4 @@
+/** @file Refresh reviewed remote tools while the silo holds the dispatch lease. */
 import { isMemoryPolicyInstallation, memoryPolicyLocator, personalMemoryCatalogue }
   from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
@@ -7,6 +8,7 @@ import { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import type { RemoteNetwork } from '@opencrane/isolation';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
+import type { InventoryMethod } from '@opencrane/tools-discovery/types';
 import { readCatalogueState } from '@opencrane/models';
 import { z } from 'zod';
 
@@ -14,6 +16,7 @@ const identifier = recordIdSchema;
 const candidateFields = { silo: z.string(), server_id: identifier,
   source_kind: z.literal('remote') };
 const candidate = z.object(candidateFields);
+type CatalogueRow = z.input<typeof candidate>;
 const registrationFields = { serverId: identifier, kind: z.literal('remote'),
   locator: z.string() };
 const registration = z.object(registrationFields);
@@ -135,7 +138,7 @@ async function captureRemoteCatalogue(store: EventStore, silo: string, network: 
     throw new Error('Remote catalogue unavailable');
   }
   /** Check cancellation before sending the next page request. */
-  async function call(method: 'server/discover' | 'tools/list', cursor?: string) {
+  async function call(method: InventoryMethod, cursor?: string) {
     signal.throwIfAborted();
     const reply = await remoteRequest(source.locator, method, cursor, network, signal);
     return reply.resultJson;
@@ -161,7 +164,7 @@ async function readCatalogueRows(db: Query, silo: string, requireLeader: () => P
     if (expired || signal.aborted) {
       throw new Error('Catalogue rows unavailable');
     }
-    return db.query(`SELECT silo, server_id, source_kind FROM mcp_catalogue
+    return db.query<CatalogueRow>(`SELECT silo, server_id, source_kind FROM mcp_catalogue
       WHERE silo = $1 AND source_kind = 'remote' AND tool_count IS NOT NULL
       ORDER BY server_id LIMIT 32`, [silo]);
   }
@@ -177,7 +180,7 @@ async function readCatalogueRows(db: Query, silo: string, requireLeader: () => P
 }
 
 /** Refuse the whole list if it contains another silo’s server. */
-function serverIdsFromRows(rows: Record<string, unknown>[], silo: string, signal: AbortSignal) {
+function serverIdsFromRows(rows: CatalogueRow[], silo: string, signal: AbortSignal) {
   if (signal.aborted) {
     throw new Error('Catalogue rows unavailable');
   }
