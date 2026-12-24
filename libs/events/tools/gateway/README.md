@@ -19,6 +19,7 @@ They start no service and grant no permission.
 ```mermaid
 flowchart LR
   review["Tool catalogue<br/>reviewed entries"] -.-> checks["Events<br/>gateway routes"]
+  checks -.-> fields["Events<br/>identifiers and digests"]
   registry["Registry<br/>saved records"] -.-> checks
   delivery["Gateway delivery<br/>check active routes"] -.-> checks
   process["Agent Gateway<br/>running configuration"] -->|confirms load| delivery

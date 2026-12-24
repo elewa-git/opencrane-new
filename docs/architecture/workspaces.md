@@ -73,7 +73,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/tools/approvals`](../../libs/events/tools/approvals/README.md) | `events-tools-approvals` | `events-fields` |
 | [`libs/events/tools/catalogue`](../../libs/events/tools/catalogue/README.md) | `events-tools-catalogue` | `events-fields` |
 | [`libs/events/tools/credentials`](../../libs/events/tools/credentials/README.md) | `events-tools-credentials` | None |
-| [`libs/events/tools/gateway`](../../libs/events/tools/gateway/README.md) | `events-tools-gateway` | `events-definitions`, `events-tools-catalogue` |
+| [`libs/events/tools/gateway`](../../libs/events/tools/gateway/README.md) | `events-tools-gateway` | `events-definitions`, `events-fields`, `events-tools-catalogue` |
 | [`libs/events/tools/permissions`](../../libs/events/tools/permissions/README.md) | `events-tools-permissions` | `events-fields`, `events-tools-catalogue` |
 | [`libs/events/tools/registration`](../../libs/events/tools/registration/README.md) | `events-tools-registration` | None |
 | [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `events`, `files-storage`, `files-submission`, `projections` |

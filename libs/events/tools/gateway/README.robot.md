@@ -6,7 +6,8 @@ Import the [checks](src/gateway-configuration.ts) from `@opencrane/events-tools-
 `gateway.configuration_requested` carries a positive generation, a change reference,
 renderer version `1`, up to 1,000 members and the record digest. Each member
 needs a reviewed entry, its change reference, a positive source sequence and a
-digest of its rendered fragment. A digest is 64 lower-case hexadecimal characters.
+digest of its rendered fragment. [Shared field checks](../../fields/src/fields.ts) require non-empty
+references and 64 lower-case hexadecimal characters in every digest.
 
 ## Gateway load observations
 
