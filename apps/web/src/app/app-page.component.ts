@@ -19,9 +19,10 @@ import { SharedStateComponent } from './elements/status/shared-state.component';
 import { StateSpecimenComponent } from './elements/status/state-specimen.component';
 import { OrganisationShellComponent } from './features/organisation/shell/organisation-shell.component';
 import { OverviewComponent } from './features/organisation/overview/overview.component';
-import { assistantCreateGroupId, normalisePathname, organisationPage, OrganisationPage,
+import { assistantCreateGroupId, normalisePathname, organisationPage,
   organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId }
   from '../../state/navigation/organisation-pages';
+import { OrganisationPage } from '../../state/navigation/organisation-pages.types';
 import { AccountScreenComponent } from './features/account/account-screen.component';
 import { MyToolsComponent } from './features/tools/personal/my-tools.component';
 import { PersonalSettingsShellComponent } from './features/account/personal-settings-shell.component';
@@ -33,8 +34,9 @@ import { OwnershipScreenComponent } from './features/people/ownership/ownership-
 import { InvitationJoinComponent, invitationLink } from './features/people/invitations/invitation-join.component';
 import { SharedAssistantPickerComponent } from './features/conversations/shared/shared-assistant-picker.component';
 import {
-  accountAddress, personalSettingsPage, PersonalSettingsPage, personalSettingsPageLabel,
+  accountAddress, personalSettingsPage, personalSettingsPageLabel,
 } from '../../state/navigation/personal-pages';
+import { PersonalSettingsPage } from '../../state/navigation/personal-pages.types';
 import { SurveyComponent } from './features/agents/welcome/survey.component';
 import { PersonaReviewComponent } from './features/agents/welcome/persona-review.component';
 import { WelcomeChatComponent } from './features/agents/welcome/welcome-chat.component';

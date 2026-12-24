@@ -1,4 +1,4 @@
-import type { OrganisationPage } from '../navigation/organisation-pages';
+import type { OrganisationPage } from '../navigation/organisation-pages.types';
 
 /** Choose the overview shown to the member during this visit. */
 export const OverviewState = {

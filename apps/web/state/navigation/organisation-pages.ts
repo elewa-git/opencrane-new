@@ -1,8 +1,6 @@
 import { memberHeaderSchema, type OverviewReply } from '@opencrane/protocol';
 import { OrganisationPage } from './organisation-pages.types';
 
-export { OrganisationPage };
-
 /** Use the same address in the menu and in links from invitation tasks. */
 export const peopleAddress = '/org/people';
 

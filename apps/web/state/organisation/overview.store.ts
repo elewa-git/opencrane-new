@@ -3,7 +3,8 @@ import {
   overviewReplySchema, OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
   recordIdPattern, type OverviewReply, type OverviewRow, type OverviewSource,
 } from '@opencrane/protocol';
-import { OrganisationPage, peopleAddress, permittedOrganisationPages } from '../navigation/organisation-pages';
+import { peopleAddress, permittedOrganisationPages } from '../navigation/organisation-pages';
+import { OrganisationPage } from '../navigation/organisation-pages.types';
 import { OverviewState, type OverviewControls } from './overview.types';
 
 // A bad cursor can restart once. A missing session or permission ends the visit.

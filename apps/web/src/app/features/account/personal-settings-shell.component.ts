@@ -5,8 +5,8 @@ import { PaperSurface } from '../../elements/paper';
 import { BrandMarkComponent } from '../../elements/brand-mark.component';
 import {
   personalSettingsPages, personalSettingsPageLabel, toolsConversation, workspaceLink,
-  type PersonalSettingsPage,
 } from '../../../../state/navigation/personal-pages';
+import type { PersonalSettingsPage } from '../../../../state/navigation/personal-pages.types';
 
 @Component({
   selector: 'oc-personal-settings-shell',

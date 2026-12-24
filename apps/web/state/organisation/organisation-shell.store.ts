@@ -1,6 +1,7 @@
 import { computed, effect, type Signal } from '@angular/core';
 import { PhoneMenuStore } from '../navigation/phone-menu.store';
-import { organisationPages, type OrganisationPage } from '../navigation/organisation-pages';
+import { organisationPages } from '../navigation/organisation-pages';
+import type { OrganisationPage } from '../navigation/organisation-pages.types';
 
 /** Keep the phone menu and the desktop links in step as access changes. */
 export class OrganisationShellStore

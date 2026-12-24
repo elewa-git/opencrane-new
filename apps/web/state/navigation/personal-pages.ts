@@ -2,8 +2,6 @@ import { recordIdSchema } from '@opencrane/protocol';
 import { normalisePathname } from './organisation-pages';
 import { PersonalSettingsPage } from './personal-pages.types';
 
-export { PersonalSettingsPage };
-
 /** Include the settings frame on unknown addresses below Account. */
 export const accountAddress = '/account';
 

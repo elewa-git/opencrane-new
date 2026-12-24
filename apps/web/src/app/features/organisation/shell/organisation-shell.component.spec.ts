@@ -3,7 +3,8 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { OrganisationShellComponent } from './organisation-shell.component';
 import { OverviewComponent } from '../overview/overview.component';
-import { organisationPages, type OrganisationPage } from '../../../../../state/navigation/organisation-pages';
+import { organisationPages } from '../../../../../state/navigation/organisation-pages';
+import type { OrganisationPage } from '../../../../../state/navigation/organisation-pages.types';
 
 const capabilityNames = ['people', 'providers', 'spending', 'integrations',
   'routines', 'changeHistory'] as const;

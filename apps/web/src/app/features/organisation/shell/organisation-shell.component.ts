@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import {
-  organisationPageLabel, type OrganisationPage,
+  organisationPageLabel,
 } from '../../../../../state/navigation/organisation-pages';
+import type { OrganisationPage } from '../../../../../state/navigation/organisation-pages.types';
 import { OrganisationShellStore } from '../../../../../state/organisation/organisation-shell.store';
 import { BrandMarkComponent } from '../../../elements/brand-mark.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
