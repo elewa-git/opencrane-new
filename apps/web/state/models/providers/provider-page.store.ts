@@ -322,7 +322,9 @@ export abstract class ProviderPageStore
     {
       return undefined;
     }
-    return this.providers().find(matchesProvider(id));
+    const providers = this.providers();
+    const matches = matchesProvider(id);
+    return providers.find(matches);
   }
 
   /** Resolve the setup draft against the latest list of saved providers. */

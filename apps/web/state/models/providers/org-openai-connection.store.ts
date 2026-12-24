@@ -41,7 +41,8 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
   /** Limit this shortcut to OpenAI while keeping the full provider list available in settings. */
   private openAiRows()
   {
-    return this.providers().filter(currentOpenAi);
+    const rows = this.providers();
+    return rows.filter(currentOpenAi);
   }
 
   /** Link to a specific connection only when there is exactly one to manage. */
@@ -272,7 +273,10 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
   private testModel()
   {
     const target = this.firstEnabledModel(this.activeProvider());
-    if (target && this.registry().includes(target))
+    if (!target)
+      return undefined;
+    const models = this.registry();
+    if (models.includes(target))
       return target;
     return undefined;
   }

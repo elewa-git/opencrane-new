@@ -161,7 +161,9 @@ export class ModelRegistryStore extends ProviderChecksStore
     }
     if (!checked)
     {
-      this.selection.chooseModels(selected.filter(notEqualTo(model)));
+      const keep = notEqualTo(model);
+      const remaining = selected.filter(keep);
+      this.selection.chooseModels(remaining);
     }
   }
 
@@ -219,7 +221,9 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Require a name with at least one visible character before continuing. */
   hasProviderName(): boolean
   {
-    return this.draft().name.trim().length > 0;
+    const draft = this.draft();
+    const name = draft.name.trim();
+    return name.length > 0;
   }
   /** Check whether the key field has content without displaying the key. */
   hasKey(): boolean
@@ -239,14 +243,23 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Prevent removing a saved model or one awaiting an access change. */
   modelSelectionLocked(model: string): boolean
   {
-    return this.activeProvider()?.enabledModels.includes(model) === true
-      || this.pendingAccessModels().includes(model);
+    if (this.enabledOnProvider(model))
+      return true;
+    const pending = this.pendingAccessModels();
+    return pending.includes(model);
   }
   /** Include saved models even when the draft predates a refresh. */
   isModelSelected(model: string): boolean
   {
-    return this.selectedModels().includes(model)
-      || this.activeProvider()?.enabledModels.includes(model) === true;
+    const chosen = this.selectedModels();
+    return chosen.includes(model) || this.enabledOnProvider(model);
+  }
+
+  /** Treat a saved model as selected even if it was missing from the earlier draft. */
+  private enabledOnProvider(model: string): boolean
+  {
+    const provider = this.activeProvider();
+    return provider?.enabledModels.includes(model) === true;
   }
   /** Offer saved connection details only when the current row is present. */
   activeProviderExists(): boolean

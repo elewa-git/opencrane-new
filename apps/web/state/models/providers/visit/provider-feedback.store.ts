@@ -2,11 +2,14 @@
 import { signal } from '@angular/core';
 import { SetupProgress } from '../setup/provider-setup.types';
 
+/** Announce the initial read before the screen can show the saved connections. */
+const loadingProviders = 'Loading providers and models.';
+
 /** Keep action notices distinct from the text announced as the registry refreshes. */
 export class ProviderFeedbackStore
 {
   private readonly busyValue = signal(false);
-  private readonly liveStatusValue = signal('Loading providers and models.');
+  private readonly liveStatusValue = signal(loadingProviders);
   private readonly commandReferenceValue = signal('');
   private readonly resultTextValue = signal('');
   private readonly resultKindValue = signal<SetupProgress>(SetupProgress.Checking);
