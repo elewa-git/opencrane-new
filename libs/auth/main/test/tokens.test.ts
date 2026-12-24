@@ -127,6 +127,15 @@ it('caps ordinary and Remember passes and keeps a shorter caller deadline',
     expect(prepareClaims.exp! - prepareClaims.iat!).toBe(10);
     const shortWrite = await issuer.memoryContext(remember, deadline);
     expect(decodeJwt(shortWrite).exp).toBe(deadline / 1000);
+    // Only the exact Remember operation and a boolean preparation flag extend the lifetime.
+    const invalidFlag = { ...remember, preparing: 'true' };
+    const invalidFlagToken = await issuer.memoryContext(invalidFlag, Date.now() + 60_000);
+    const invalidFlagClaims = decodeJwt(invalidFlagToken);
+    expect(invalidFlagClaims.exp! - invalidFlagClaims.iat!).toBe(5);
+    const invalidOperation = { ...preparation, operation: ['remember'] };
+    const ordinaryToken = await issuer.memoryContext(invalidOperation, Date.now() + 60_000);
+    const ordinaryClaims = decodeJwt(ordinaryToken);
+    expect(ordinaryClaims.exp! - ordinaryClaims.iat!).toBe(2);
   });
 
 async function refusesUnknownContextClass() {
