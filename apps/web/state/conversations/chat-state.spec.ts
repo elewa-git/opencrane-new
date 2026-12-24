@@ -3,13 +3,13 @@ import { isBudgetStop, rejectedScreenshotIds, shouldShowMaintenance, toolKind, t
   uploadedFile } from './chat-state';
 
 it('keeps message text and referenced files in one turn', () => {
-  const rows = [
+  const rows: ChatRow[] = [
     { id: 'upload', position: 1, type: 'file.uploaded', time: '2026-11-09T10:00:00Z',
       data: { conversationId: 'chat', fileId: 'file', uploadedBy: 'me',
         name: 'notes.txt', size: 5, mime: 'text/plain' } },
     { id: 'message', position: 2, type: 'message.posted', time: '2026-11-09T10:01:00Z',
       data: { text: 'Read this', authorId: 'me', attachmentIds: ['file'] } },
-  ] as ChatRow[];
+  ];
   const turns = transcript(rows, 'me');
   expect(turns.filter(turn => turn.author === 'you')).toEqual([
     expect.objectContaining({ id: 'message', text: 'Read this',
@@ -26,14 +26,14 @@ it('shows maintenance only for a starting computer after the usual wait', () => 
 });
 
 it('keeps created and modified workspace files but omits deleted files', () => {
-  const rows = [
+  const rows: ChatRow[] = [
     { id: 'message', position: 1, type: 'message.posted', time: '2026-10-04T10:00:00Z',
       data: { text: 'Update the report', authorId: 'me' } },
     { id: 'created', position: 2, type: 'agent.file_changed', time: '2026-10-04T10:01:00Z',
       data: { turnId: 'message', path: 'report.md', changeType: 'created' } },
     { id: 'deleted', position: 3, type: 'agent.file_changed', time: '2026-10-04T10:02:00Z',
       data: { turnId: 'message', path: 'old-report.md', changeType: 'deleted' } },
-  ] as ChatRow[];
+  ];
 
   const turns = transcript(rows, 'me');
   const agentTurn = turns.find(isAgentTurn);
@@ -42,13 +42,13 @@ it('keeps created and modified workspace files but omits deleted files', () => {
 });
 
 it('renders a rejected screenshot turn without exposing its file name', () => {
-  const rows = [{ id: 'rejected', position: 1, type: 'file.rejected',
+  const rows: ChatRow[] = [{ id: 'rejected', position: 1, type: 'file.rejected',
     time: '2026-10-02T10:42:01Z', data: {
       conversationId: 'chat', fileId: 'screen', uploadedBy: 'me', name: 'secret-name.png',
       size: 421888, sha256: 'hash', reason: 'infected',
       screenshot: { computerId: 'computer', generation: 4,
         capturedAt: '2026-10-02T10:42:00Z', width: 1440, height: 900 },
-    } }] as ChatRow[];
+    } }];
   const turn = transcript(rows, 'me')[0];
   expect(turn?.screenshotRejected).toBe(true);
   expect(turn?.author).toBe('you');
@@ -58,20 +58,20 @@ it('renders a rejected screenshot turn without exposing its file name', () => {
 });
 
 it('ignores rejected ordinary uploads and validates screenshot facts and size', () => {
-  const rejected = [{ id: 'rejected-upload', position: 1, type: 'file.rejected',
+  const rejected: ChatRow[] = [{ id: 'rejected-upload', position: 1, type: 'file.rejected',
     time: '2026-10-02T10:42:00Z', data: {
       conversationId: 'chat', fileId: 'upload', uploadedBy: 'me', name: 'brief.pdf',
       size: 100, sha256: 'hash', reason: 'infected',
-    } }] as ChatRow[];
+    } }];
   expect(transcript(rejected, 'me')).toEqual([]);
   expect(rejectedScreenshotIds(rejected)).toEqual([]);
-  const uploaded = { id: 'screen', position: 2, type: 'file.uploaded',
+  const uploaded: ChatRow = { id: 'screen', position: 2, type: 'file.uploaded',
     time: '2026-10-02T10:42:00Z', data: {
       conversationId: 'chat', fileId: 'screen', uploadedBy: 'me', name: 'screen.png',
       size: 421888, mime: 'image/png',
       screenshot: { computerId: 'computer', generation: 4,
         capturedAt: '2026-10-02T10:42:00Z', width: 1440, height: 900 },
-    } } as ChatRow;
+    } };
   expect(uploadedFile(uploaded)).toMatchObject({ size: 421888,
     screenshot: { width: 1440, height: 900 } });
 });
@@ -138,7 +138,7 @@ it('shows recorded native refusal with its request reference and no tool call', 
 });
 
 it('keeps a completed turn incomplete when the private reply output was lost', () => {
-  const rows = [
+  const rows: ChatRow[] = [
     { id: 'message', position: 1, type: 'message.posted', time: '2026-10-06T10:00:00Z',
       data: { text: 'Review this', authorId: 'me' } },
     { id: 'started', position: 2, type: 'agent.turn_started', time: '2026-10-06T10:00:01Z',
@@ -147,7 +147,7 @@ it('keeps a completed turn incomplete when the private reply output was lost', (
       data: { turnId: 'message' } },
     { id: 'completed', position: 4, type: 'agent.turn_completed', time: '2026-10-06T10:01:01Z',
       data: { turnId: 'message' } },
-  ] as ChatRow[];
+  ];
 
   const agentTurn = transcript(rows, 'me').find(isAgentTurn);
 

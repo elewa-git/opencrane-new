@@ -3,14 +3,14 @@ import { grantResourceLabel, isDuplicateName, newGroupId, useGrants }
   from './group-wording';
 import { recordIdPattern, type GroupRow } from '@opencrane/protocol';
 
-const row = {
+const row: GroupRow = {
   groupId: 'team', name: 'Sales team', membershipSource: 'local', position: 0,
   payingGroupId: 'team', members: [], access: { source: 'group_membership',
     conversationAccess: false, personalMemoryAccess: false, grants: [
       { resourceType: 'model', resourceId: 'gpt', relation: 'use' },
       { resourceType: 'assistant', resourceId: 'helper', relation: 'acts_for' },
     ] },
-} as GroupRow;
+};
 
 function makesValidGroupId() {
   for (const name of ['', '👋', 'X'.repeat(200)]) {
