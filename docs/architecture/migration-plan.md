@@ -302,6 +302,12 @@ active budget writer per silo, including during upgrades and recovery.
 
 ### Separate the current paths
 
+The [Admin API](../../apps/admin-api/README.md) serves model grants, tool grants
+and website permissions on a local listener. The [replica check](../../apps/admin-api/test/permission-setter.test.ts)
+repeats the same command on another port and checks a demotion before OpenFGA
+catches up. The listeners run in one test process. Ingress, gateway permission
+checks and independently deployed replicas still need verification.
+
 The [private launcher](../../infra/dev-stack/private-services.ts) connects
 [Budget](../../apps/budget/README.md), [Agent Gateway](../../apps/agent-gateway/README.md)
 and Approver. Budget holds the lease and starts the writer. The gateway

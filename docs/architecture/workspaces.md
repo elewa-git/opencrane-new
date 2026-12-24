@@ -9,6 +9,7 @@ process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 
 ```mermaid
 flowchart LR
+  admin-api["apps/admin-api"] -.-> admin-apiLibs["admin-permissions, admin-requests, auth<br/>people"]
   agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["models"]
   approver["apps/approver"] -.-> approverLibs["authz, models, observability"]
   budget["apps/budget"] -.-> budgetLibs["models, projections"]
@@ -25,6 +26,7 @@ for the rules that apply when adding a dependency.
 
 | Workspace | Import name | Direct dependencies |
 | --- | --- | --- |
+| [`apps/admin-api`](../../apps/admin-api/README.md) | `admin-api` | `admin-permissions`, `admin-requests`, `auth`, `people` |
 | [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `models` |
 | [`apps/approver`](../../apps/approver/README.md) | `approver` | `authz`, `models`, `observability` |
 | [`apps/budget`](../../apps/budget/README.md) | `budget` | `models`, `projections` |

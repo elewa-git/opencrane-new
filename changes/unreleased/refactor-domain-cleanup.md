@@ -2,6 +2,9 @@
   and the source of every application.
 - Block new HTTP requests in Angular component files. Stores own new calls.
 - Check event writers against the domain map and prevent new exceptions.
+- Serve permission settings on a separate local Admin API listener. Verify that
+  a retry returns the same saved change and a demotion takes effect before
+  the role lookup catches up. Installed traffic still goes to Server.
 - Read full event histories through Event Store. Preserve the original order,
   deadlines and checks that events belong to the same silo.
 - Use the Isolation library for network checks and Kubernetes computer operations.

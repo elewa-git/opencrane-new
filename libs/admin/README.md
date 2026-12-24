@@ -8,15 +8,17 @@ checks the member's permission to manage those settings.
 
 ## Where it fits
 
-[Server](../../apps/server/README.md) hosts the organisation settings routes.
+[Server](../../apps/server/README.md) hosts the installed organisation settings routes.
+[Admin API](../../apps/admin-api/README.md) runs the same operations on a separate local port.
 [The Requests package](requests/README.md) checks the browser session with
-[Auth](../auth/README.md). It uses the membership feed supplied by Server to
+[Auth](../auth/README.md). It uses the membership feed supplied by the host to
 identify the caller. [Permissions](permissions/README.md) supplies the operations for model and tool grants
 and the list of allowed web destinations.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>organisation settings"] -.-> handlers["libs/admin/permissions<br/>settings operations"]
+  api["apps/admin-api<br/>local listener"] -.-> handlers
   handlers -.-> permissions["libs/admin/requests<br/>browser and member checks"]
   permissions -.-> auth["libs/auth<br/>signed-in session"]
   permissions -.-> people["libs/people<br/>membership and access"]

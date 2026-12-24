@@ -9,8 +9,9 @@ Owners and admins can review these settings and change them.
 
 ## Where it fits
 
-This [Admin](../README.md) package runs inside [Server](../../../apps/server/src/server.ts).
-Server supplies a Fastify instance and services for one customer installation.
+This [Admin](../README.md) package runs inside [Server](../../../apps/server/src/server.ts)
+and the independent [Admin API listener](../../../apps/admin-api/README.md).
+Each host supplies a Fastify instance and services for one customer installation.
 [Requests](../requests/README.md) verifies the browser session and passes the current
 member id to the operation for each setting.
 
@@ -21,7 +22,7 @@ saved policy later when an assistant requests a call.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>organisation settings"] -.-> admin["libs/admin/permissions<br/>settings operations"]
+  hosts["Server and Admin API"] -.-> admin["libs/admin/permissions<br/>settings operations"]
   admin -.-> requests["libs/admin/requests<br/>browser identity"]
   admin -.-> people["libs/people<br/>admin access"]
   admin -.-> catalogue["libs/tools/catalogue<br/>tool grants"]

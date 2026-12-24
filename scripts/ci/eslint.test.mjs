@@ -13,6 +13,7 @@ const eventSources = [
 ];
 const otherSources = [
   'apps/web/state/people/members.store.ts',
+  'apps/admin-api/src/permission-setter/listener.ts',
   'apps/agent-gateway/src/main.ts',
   'apps/agent-gateway/src/relay-listener.ts',
   'apps/approver/src/main.ts',

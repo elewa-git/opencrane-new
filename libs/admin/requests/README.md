@@ -9,10 +9,11 @@ the member's current privileges.
 
 ## Where it fits
 
-This [Admin](../README.md) package runs inside the application hosting Fastify,
-the web server. [Permissions](../permissions/src/models/access-routes.ts) currently
-supplies the ten operations. [Server](../../../apps/server/src/server.ts) provides
-the connections for one customer installation.
+This [Admin](../README.md) package checks requests for ten
+[permission operations](../permissions/src/models/access-routes.ts).
+[Server](../../../apps/server/src/server.ts) and the independent
+[Admin API listener](../../../apps/admin-api/README.md) each provide the
+connections for one customer installation.
 [Auth](../../auth/README.md) checks the browser session. The
 [membership feed](../../projections/main/src/pg.ts) looks up the current member
 in PostgreSQL using the sign-in provider and account id.
@@ -20,6 +21,7 @@ in PostgreSQL using the sign-in provider and account id.
 ```mermaid
 flowchart LR
   server["libs/admin/permissions<br/>settings operations"] -.-> permissions["libs/admin/requests<br/>request checks"]
+  hosts["Server and Admin API"] -.-> server
   permissions -.-> auth["libs/auth<br/>session and organisation"]
   permissions -.-> people["libs/people<br/>member access refusals"]
   permissions -.-> models["libs/models<br/>grant conflicts"]
