@@ -37,6 +37,13 @@ The [listener](../../../../../apps/approver/src/main.ts) binds to `127.0.0.1`. P
 URL before sending requests. Call `close` on shutdown to disconnect active
 requests and wait for the server to stop.
 
+The [handler](../decision.ts) creates one dispatcher per listener. A permit still
+has to return to the listener that issued it. For a new request, `verifyTurn`
+checks credentials, loads history and verifies any recorded routine allocation.
+It does not schedule work. `prepareCall` reads the body and any private context
+before starting the final access check. A failed reply uses the same
+[decision audit](../../../decision-audit/README.md) as the original request.
+
 The [request handler](../decision.ts) sends `/dispatch/mcp/` requests to the
 [tool dispatcher](decision-internal.ts) before starting a new decision. A failure
 returns `403` with the refusal header. Only a refusal about previously loaded

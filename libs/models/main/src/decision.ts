@@ -1,55 +1,92 @@
 /** @file Check each request against the active turn before granting a model or tool call. */
 
-import { personalPlanRoute } from './chatgpt/route.ts';
-import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
-import { sendStandInReply } from './chatgpt/stand-in.ts';
-import { egressRequests } from './admission/egress-capability.ts';
-import { sha256HexOfJson } from '@opencrane/events/digest';
-import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity }
-  from './decision-context.ts';
-import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
-import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispatch.ts';
-import { decisionFailureSchema, privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable }
-  from './admission/decision-refusal.ts';
-import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
-import { refuseCallRetry, grantModelCall } from './call-retry.ts';
-import { turnRootBinding } from './budgets/root-budget.ts';
-import { modelPermission } from './admission/providers/decision-provider.ts';
-import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
-import { checkNativeCall } from './native-call-check.ts';
-import { mcpDispatch } from './mcp-dispatch.ts';
-import { approvalDecision } from './approvals.ts';
-import { readBody, requireConnectedClient } from './admission/decision-request-body.ts';
+import { randomUUID } from 'node:crypto';
+import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
+
+import { z } from 'zod';
+
+import { computerCredentials, tokenVerifier } from '@opencrane/auth';
 import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz';
 import { readDecisionGrants, type Binding } from '@opencrane/authz';
-import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
-  queuedPosition, requireActiveConversationTurn }
-  from './decision-activity.ts';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
   from '@opencrane/authz';
-import { legacyTurnSchema, requireManagedTurnClaims, decisionRoute }
-  from './admission/decision-turn-token.ts';
-import { personalToolPolicy } from './tool-permissions.ts';
-import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
-import { preparePersonalCall, type PersonalToolContext } from './personal-tool-context.ts';
-import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
-import { randomUUID } from 'node:crypto';
-import type { RequestListener, ServerResponse } from 'node:http';
-import { computerCredentials, tokenVerifier } from '@opencrane/auth';
-import type {
-  DecisionHandlerOptions, DecisionServiceIdentity, InternalRouteOptions,
-} from './admission/decision-listener.types.ts';
-import { dispatchRequest, internalRoutes } from './admission/decision-internal.ts';
-import { z } from 'zod';
-import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
 import type { StoredEvent } from '@opencrane/event-store';
-import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
-import { DecisionAudit } from '@opencrane/models-decision-audit';
-import { priceTableId } from './selection/pricing.ts';
 import { computerTurnStartedDataSchema, readEventFields } from '@opencrane/events';
+import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { CredentialOwner, maximumReleaseLifetimeMs, toolCallPurpose }
   from '@opencrane/events-tools-credentials/values';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { DecisionAudit } from '@opencrane/models-decision-audit';
+
+import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
+import { dispatchRequest, internalRoutes } from './admission/decision-internal.ts';
+import type {
+  DecisionHandlerOptions, DecisionServiceIdentity, InternalRouteOptions,
+} from './admission/decision-listener.types.ts';
+import { decisionFailureSchema, privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable }
+  from './admission/decision-refusal.ts';
+import { readBody, requireConnectedClient } from './admission/decision-request-body.ts';
+import { legacyTurnSchema, requireManagedTurnClaims, decisionRoute, DecisionPath, DecisionDestination }
+  from './admission/decision-turn-token.ts';
+import { egressRequests } from './admission/egress-capability.ts';
+import { modelPermission } from './admission/providers/decision-provider.ts';
+import { approvalDecision } from './approvals.ts';
+import { type BudgetActor, BudgetRefused } from './budgets/actor.ts';
+import { turnRootBinding } from './budgets/root-budget.ts';
+import { refuseCallRetry, grantModelCall } from './call-retry.ts';
+import { personalPlanRoute } from './chatgpt/route.ts';
+import { sendStandInReply } from './chatgpt/stand-in.ts';
+import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
+  queuedPosition, requireActiveConversationTurn }
+  from './decision-activity.ts';
+import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity }
+  from './decision-context.ts';
+import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
+import { mcpDispatch } from './mcp-dispatch.ts';
+import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
+import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
+import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
+import { checkNativeCall } from './native-call-check.ts';
+import { preparePersonalCall, type PersonalToolContext } from './personal-tool-context.ts';
+import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispatch.ts';
+import { priceTableId } from './selection/pricing.ts';
+import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
+import { personalToolPolicy } from './tool-permissions.ts';
+
+const decisionWindowMs = 2000;
+const loadedMemoryWindowMs = 10_000;
+const toolModel = 'mcp-zero-cost';
+const organisationPayer = 'organisation';
+const toolResource = 'mcp_server';
+const requestIdHeader = 'x-request-id';
+const decisionHeader = 'x-opencrane-decision';
+const refusedMarker = 'refused';
+const budgetExhausted = 'budget_exhausted';
+const requestRefused = 'request_refused';
+const auditUnavailable = '{"error":"Decision audit unavailable"}';
+
+/** Identify the last check reached without putting credentials or request bodies in the log. */
+const Stage = {
+  Credentials: 'credentials',
+  Claims: 'turn_claims',
+  History: 'turn_history',
+  ActiveTurn: 'active_turn',
+  Grants: 'grants',
+  Memory: 'memory',
+  Authority: 'authority',
+  Access: 'access_and_budget',
+} as const;
+
+type RequestStage = typeof Stage[keyof typeof Stage];
+type Destination = NonNullable<ReturnType<typeof decisionRoute>>;
+type Services = ReturnType<typeof decisionServices> & {
+  mcpSender: ReturnType<typeof mcpDispatch>;
+};
+type PendingRequest = ReturnType<typeof beginRequest>;
+type VerifiedTurn = Awaited<ReturnType<typeof verifyTurn>>;
+type PreparedCall = Awaited<ReturnType<typeof prepareCall>>;
+type BoundPolicy = ReturnType<Services['mcpSender']['bindPolicy']>;
 
 const memoryPayer = z.object({
   payingGroupId: computerTurnStartedDataSchema.options[0].shape.payingGroupId.unwrap(),
@@ -64,323 +101,449 @@ function memoryPayingGroup(turn: StoredEvent)
   return payer.data.payingGroupId;
 }
 
+/** Require the current computer and an open turn before reading private context. */
 function activeTurn(turnToken: z.infer<typeof legacyTurnSchema>,
   facts: Awaited<ReturnType<typeof decisionActivity>>['computer'],
-  computerSequence: number) {
-  if (facts.control) throw new Error('Computer control is pending');
+  computerSequence: number)
+{
+  if (facts.control)
+    throw new Error('Computer control is pending');
   requireCurrentComputer(facts.lifecycle, computerSequence);
   return requireRecordedActiveTurn(turnToken, facts.firstStart, facts.firstClose);
 }
 
-function linkApprovalAttempt(tool: { logicalRequestId: string }, approvalId: string | undefined) {
-  // Keep retries linked when Codex assigns a new call id.
-  if (approvalId) tool.logicalRequestId = approvalId;
-}
-
-/** Run the same credential, turn and spending checks with or without an HTTP listener. */
-export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIdentity,
-  binding: Binding, options: DecisionHandlerOptions, confirmation?: ChatGptPlanConfirmation): RequestListener {
+/** Share identity checks and the private routes across calls to this listener. */
+function decisionServices(
+  actor: BudgetActor, identity: DecisionServiceIdentity, binding: Binding,
+  options: DecisionHandlerOptions, confirmation?: ChatGptPlanConfirmation,
+)
+{
   const { providers, dispatchOptions, egress, logger } = options;
-  const mcpSender = mcpDispatch(actor, dispatchOptions);
   const childStart = dispatchOptions?.childStart;
   const maintenancePrepare = dispatchOptions?.maintenancePrepare;
   const routes: InternalRouteOptions = {
     identity, binding, providers, childStart, maintenancePrepare,
   };
-  const credentials = computerCredentials(actor.store, tokenVerifier(identity.jwks, identity.issuer), actor.silo);
+  const verifier = tokenVerifier(identity.jwks, identity.issuer);
+  const credentials = computerCredentials(actor.store, verifier, actor.silo);
   const handleEgress = egressRequests(actor, identity, binding, egress);
-  return (req, res) => {
-    if (handleEgress(req, res)) {
-      return;
-    }
-    if (req.url?.startsWith('/dispatch/mcp/')) {
-      void dispatchRequest(req, res, mcpSender);
-      return;
-    }
-    const started = actor.store.clock.now();
-    let stage = 'credentials';
-    const route = req.url?.startsWith('/authorize/mcp/') ? DecisionRoute.Mcp : DecisionRoute.Model;
-    const audit = new DecisionAudit(actor.store, actor.silo, route);
-    /** Tie the organisation's decision to the request that obtained the reservation. */
-    async function allowModel(reservation: string, originalRequestId: string) {
-      audit.requestId = originalRequestId;
-      return audit.record(DecisionOutcome.Allow, 'model_allowed', reservation);
-    }
-    // Keep every decision outcome on the same audit and refusal path.
-    // eslint-disable-next-line complexity
-    const decision = (async () => {
-      res.setHeader('content-type', 'application/json');
-      if (req.url === '/personal-plan' && req.method === 'POST') {
-        await personalPlanRoute(req, res, actor, identity, binding);
-        return;
-      }
-      if (await internalRoutes(req, res, actor, routes))
-        return;
-      const memoryRoute = req.url === '/authorize/mcp/memory/server';
-      const managedRoute = req.url === '/authorize/models/managed';
-      const destination = decisionRoute(req.url, identity.chatGptGrants, confirmation);
-      if (!destination || req.method !== 'POST') {
-        res.writeHead(404);
-        res.end();
-        return;
-      }
-      const decisionDeadline = started + 2000;
-      const checked = await credentials.check(req.headers, undefined, decisionDeadline);
-      const callIdentity = decisionIdentity(checked);
-      const { computer, turnToken } = callIdentity;
-      stage = 'turn_claims';
-      await checkNativeCall(actor.store, binding, computer, turnToken,
-        checked.sequence, started, decisionDeadline);
-      const managedTurn = requireManagedTurnClaims(checked.turn, managedRoute);
-      // Read managed history before starting the short access check.
-      const routineSession = turnToken.conversation.startsWith('routine-session-');
-      const historyDeadline = decisionHistoryDeadline(
-        managedRoute || memoryRoute, decisionDeadline, routineSession);
-      stage = 'turn_history';
-      const history = { deadline: historyDeadline, conversationHistory: identity.conversationHistory,
-        personalReply: destination.kind === 'personal' ||
-          (route === DecisionRoute.Mcp && turnToken.useChatGptPlan === true) };
-      let activity = await decisionActivity(actor.store, actor.silo, computer.assistant,
-        turnToken.conversation, turnToken.turn, history, managedTurn);
-      stage = 'active_turn';
-      requireManagedTurnClaims(checked.turn, !history.personalReply && activity.managedCallsEnabled);
-      const conversation = activity.conversation;
-      requireActiveConversationTurn(conversation, turnToken.turn);
-      const turn = activeTurn(turnToken, activity.computer, checked.sequence);
-      // Refuse shared tools before preparing any private Memory history or credentials.
-      if (route === DecisionRoute.Mcp) {
-        requireSharedTurnTools(turnToken.sharingClass);
-        activity = await personalToolActivity(callIdentity, activity, turn,
-          identity.chatGptGrants, historyDeadline);
-      }
-      const admittedAt = queuedPosition(conversation, turn);
-      const root = turnRootBinding(actor.state, turnToken.conversation, turnToken.turn);
-      stage = 'grants';
-      const grants = await modelGrantHistory(actor, turnToken.model, route, historyDeadline);
-      const memoryClaims = { silo: actor.silo, requester: turnToken.requester,
-        assistant: computer.assistant, computer: computer.computer, generation: computer.generation,
-        conversation: turnToken.conversation, turn: turnToken.turn, thread: turnToken.thread };
-      const routine = await prepareRoutineDispatch(actor, memoryClaims, conversation, turn);
-      stage = 'memory';
-      const memory = await prepareLoadedMemory(actor.store, binding, memoryClaims,
-        conversation, performance.now() + 10_000);
-      const raw = await readBody(req);
-      let preparedPersonal: PersonalToolContext | undefined;
-      if (route === DecisionRoute.Mcp && !memoryRoute) {
-        const personalRequest = { assistantId: computer.assistant, url: req.url, body: raw,
-          credentials: dispatchOptions?.credentialDispatch };
-        preparedPersonal = await preparePersonalCall(actor.store, binding, turnToken, personalRequest);
-      }
-      const preparedMemory = await prepareMemoryDecision(memoryRoute, actor.store, binding,
-        memoryClaims, raw, req.headers, audit.requestId, dispatchOptions, identity);
-      const { preparation, reads: memoryReads } = preparedMemory;
-      const subjects = [`member-${turnToken.requester}`, `assistant-${computer.assistant}`];
-      const historyPrepared = managedRoute || memory.loaded || routine !== undefined;
-      const accessStarted = preparedPersonal ? actor.store.clock.now() :
-        memoryAccessStarted(historyPrepared, started, preparation, actor.store.clock);
-      stage = 'authority';
-      const authority = await decisionAuthorityFence(actor.store, accessStarted,
-        subjects, turnToken.requester, computer.assistant, grants);
-      /** Recheck any routine before dispatch using the original access deadline. */
-      async function confirmRoutine() {
-        await routine?.confirm(authority.deadline);
-      }
-      let needsApproval = false;
-      /** Check for a saved prohibition before checking the member's current permissions. */
-      async function confirmAccess() {
-        await confirmRoutine();
-        await confirmDecisionAccess(activity, authority, needsApproval, true);
-      }
-      const snapshot = { include: authority.include, head: authority.head,
-        deadline: authority.deadline };
-      const access = Object.assign(confirmAccess, snapshot);
-      const confirmLoadedMemory = memory.confirm.bind(undefined, access);
-      const fresh = Object.assign(confirmLoadedMemory, snapshot);
-      audit.context = { requesterId: turnToken.requester, assistantId: computer.assistant };
-      audit.correlation = { conversationId: turnToken.conversation, turnId: turnToken.turn };
-      audit.contextDigest = sha256HexOfJson([computer, turnToken]);
-      stage = 'request';
-      /** Check spending stops and sign the loaded memory before releasing the read permit. */
-      async function memoryDecision() {
-        const { requestId } = audit;
-        if (!identity.memory) throw new Error('Memory signing unavailable');
-        const memory = await prepareMemoryContext(actor.store, binding, memoryClaims, raw,
-          req.headers, fresh.deadline, requestId, fresh.include, memoryReads);
-        const policy = mcpSender.bindPolicy(memory.policy);
-        audit.contextDigest = memory.contextDigest;
-        audit.callId = memory.callId;
-        const modelCall = { model: 'mcp-zero-cost', priceTableId, requestId,
-          computerId: computer.computer, generation: computer.generation,
-          assistantId: computer.assistant, requesterId: turnToken.requester,
-          conversationId: turnToken.conversation, turnId: turnToken.turn, threadId: turnToken.thread,
-          payingGroupId: memoryPayingGroup(turn), contextDigest: audit.contextDigest };
-        await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
-        const decisionId = await audit.record(DecisionOutcome.Allow, 'memory_read_allowed');
-        const budget = { modelCall, decisionId, admittedAt, ...root, confirmRoutine };
-        await fresh();
-        const preparedPayload = { ...memory.payload, ...preparation };
-        const memorySend = prepareMemorySend(preparedPayload, identity.memory.memoryContext);
-        mcpSender.setPermit(res, DecisionOutcome.Allow, policy, raw, requestId, fresh,
-          fresh.deadline, budget, memorySend);
-        res.setHeader('x-request-id', requestId);
-        res.end('{}');
-      }
-      stage = 'access_and_budget';
-      if (req.url === '/authorize/mcp/memory/server') {
-        await memoryDecision();
-        return;
-      }
-      if (route === DecisionRoute.Mcp) {
-        const { requestId } = audit;
-        const parsed = parseMcpCall(raw);
-        const callId = parsed.call.params._meta.callId;
-        audit.callId = callId;
-        requireMcpThread(parsed.call, turnToken.thread);
-        const match = /^\/authorize\/mcp\/([\w-]+)\/([\w-]+)$/u.exec(req.url ?? '');
-        if (!match) throw new Error('Unknown MCP route');
-        fresh.include(`mcp-${match[1]!}`);
-        const reviewedPolicy = await mcpPolicy(
-          actor.store, actor.silo, match[1]!, match[2]!, parsed, req.headers, fresh.deadline,
-          mcpSender.acknowledged, preparedPersonal);
-        const personalPolicy = await personalToolPolicy(actor, turnToken.requester, reviewedPolicy);
-        const policy = mcpSender.bindPolicy(personalPolicy);
-        const logicalRequestId = sha256HexOfJson([actor.silo, turnToken.conversation,
-          turnToken.turn, turnToken.thread, callId, match[1], match[2],
-          policy.name, policy.args.canonical, policy.revision]);
-        audit.toolFacts = { logicalRequestId, serverId: match[1]!, toolName: policy.name };
-        needsApproval = policy.outcome === DecisionOutcome.Ask;
-        const contextAccess = { resourceType: 'mcp_server', resourceId: match[1]!,
-          fresh, conversation, turn };
-        const call = await decisionContext(actor, binding, callIdentity, contextAccess);
-        audit.contextDigest = sha256HexOfJson([call.contextDigest, policy]);
-        // Check stops before opening or consuming an approval. Zero-cost calls hold no money.
-        const modelCall = { ...call, requestId, model: 'mcp-zero-cost' };
-        await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
-        await fresh();
-        const approvalBinding = {
-          requesterId: turnToken.requester, assistantId: computer.assistant,
-          conversationId: turnToken.conversation, turnId: turnToken.turn,
-          serverId: match[1]!, connectionId: match[2]!,
-        };
-        const { outcome, reason, approvalId } = await approvalDecision(actor.store, actor.silo,
-          approvalBinding, policy, actor.now, fresh, requestId, conversation);
-        linkApprovalAttempt(audit.toolFacts, approvalId);
-        let release: PersonalCredentialRelease | undefined;
-        if (outcome === DecisionOutcome.Allow && policy.personal) {
-          const selected = policy.personal;
-          const issuedAt = Date.now();
-          release = {
-            requestId, permitId: requestId, leaseId: randomUUID(), purpose: toolCallPurpose,
-            userId: turnToken.requester, ownerId: turnToken.requester, ownerKind: CredentialOwner.Personal,
-            assistantId: computer.assistant, computerId: computer.computer,
-            computerGeneration: computer.generation, conversationId: turnToken.conversation,
-            turnId: turnToken.turn, threadId: turnToken.thread, serverId: match[1]!,
-            connectionId: match[2]!, toolName: policy.name,
-            argumentsDigest: sha256HexOfJson(policy.args.canonical),
-            profileId: selected.profileId, profileRevision: selected.profileRevision,
-            selectionRevision: selected.selectionRevision, generation: selected.generation,
-            policyRevision: selected.policyRevision, accountDigest: selected.accountDigest,
-            scopeDigest: selected.scopeDigest, issuedAt,
-            expiresAt: Math.min(issuedAt + maximumReleaseLifetimeMs, selected.expiresAt),
-          };
-        }
-        const permitId = outcome === DecisionOutcome.Allow && (approvalId || release)
-          ? requestId : undefined;
-        const decisionId = await audit.record(outcome, reason, permitId, approvalId, release);
-        const budget = { modelCall, decisionId, admittedAt, ...root, confirmRoutine };
-        const serverId = match[1]!;
-        const toolRequest = { requesterId: turnToken.requester, assistantId: computer.assistant,
-          conversationId: turnToken.conversation, serverId, conversationRows: conversation };
-        let access = toolAccessWithinDeadline(actor.store, binding, toolRequest, fresh);
-        if (policy.personal) {
-          const personalRequest = { ...toolRequest, activity, needsApproval, memory };
-          access = personalToolAccess(actor.store, binding, personalRequest);
-        }
-        await fresh();
-        mcpSender.setPermit(res, outcome, policy, raw, requestId,
-          access, policy.personal ? Infinity : fresh.deadline,
-          budget, undefined, release);
-        res.setHeader('x-request-id', requestId);
-        markRefusedDecision(res, outcome === DecisionOutcome.Allow);
-        res.writeHead(outcome === DecisionOutcome.Allow ? 200 : 403); res.end(JSON.stringify({ reason, requestId, approvalId })); return;
-      }
-      const request = { raw, managedRoute, managedCallsEnabled: activity.managedCallsEnabled,
-        fresh, conversation, turn, grants };
-      const admission = await modelAdmission(actor, binding, callIdentity, request, confirmation);
-      if (destination.kind === 'personal') {
-        requireConnectedClient(req, res);
-        return sendStandInReply(res, admission, destination.grants);
-      }
-      if (admission.payer !== 'organisation') throw new AuthorityRefused('Personal dispatch unavailable');
-      const { call } = admission;
-      audit.contextDigest = call.contextDigest;
-      const { credential, modelCall } = await modelPermission(
-        call, audit.requestId, turnToken, activity, fresh.deadline, providers);
-      requireConnectedClient(req, res);
-      const granted = await grantModelCall(actor, modelCall, raw,
-        fresh, admittedAt, allowModel);
-      await confirmRoutine();
-      const reservation = granted.reservationId;
-      audit.requestId = granted.requestId;
-      res.setHeader('x-request-id', audit.requestId);
-      if (credential !== undefined) res.setHeader('x-provider-key', credential);
-      res.setHeader('x-reservation-id', reservation); res.end('{}');
-    })();
-
-    /** Wait for the same decision before reporting a refusal, including a failed audit. */
-    async function respond()
-    {
-      try
-      {
-        await decision;
-      }
-      catch (failure)
-      {
-        if (refuseCallRetry(failure, res, audit.attempted))
-          return;
-        const { requestId } = audit;
-        const error = decisionFailureSchema.safeParse(failure).data;
-        const capped = error instanceof BudgetRefused;
-        const routineRefused = error instanceof RoutineDispatchRefused;
-        const accessRefused = error instanceof AuthorityRefused;
-        const reason = capped ? 'budget_exhausted' : privateDecisionReason(error);
-        const elapsedMs = Math.round(performance.now() - started);
-        const diagnostic = { requestId, route, stage, reason, elapsedMs };
-        logger.warn(diagnostic, 'Gateway request refused');
-        try {
-          if (!audit.attempted) await audit.record(DecisionOutcome.Deny, capped ? 'budget_exhausted' : 'request_refused');
-          else if (!capped && !(error instanceof LoadedMemoryRefused) && !routineRefused && !accessRefused) {
-            res.writeHead(503);
-            res.end('{"error":"Decision audit unavailable"}');
-            return;
-          }
-        }
-        catch {
-          // Preserve confirmed access and routine refusals when their deny audit cannot be saved.
-          if (!routineRefused && !accessRefused) {
-            res.writeHead(503);
-            res.end('{"error":"Decision audit unavailable"}');
-            return;
-          }
-        }
-        res.setHeader('x-request-id', requestId);
-        if (respondDecisionUnavailable(res, error, requestId)) return;
-        res.setHeader('x-opencrane-decision', 'refused');
-        res.writeHead(capped ? 402 : 403);
-        const refusal = decisionRefusalBody(error, requestId);
-        res.end(JSON.stringify(refusal));
-      }
-    }
-    void respond();
+  return {
+    actor, identity, binding, confirmation, providers, dispatchOptions, logger,
+    routes, credentials, handleEgress,
   };
 }
 
+/** Keep the deadline and audit tied to exactly one incoming request. */
+function beginRequest(services: Services, req: IncomingMessage, res: ServerResponse)
+{
+  const { actor } = services;
+  const started = actor.store.clock.now();
+  const isTool = req.url?.startsWith(DecisionPath.Tool);
+  const route = isTool ? DecisionRoute.Mcp : DecisionRoute.Model;
+  const audit = new DecisionAudit(actor.store, actor.silo, route);
+  const progress: { stage: RequestStage } = { stage: Stage.Credentials };
+  return { services, req, res, started, route, audit, progress };
+}
+
+/** Run the same credential, turn and spending checks with or without an HTTP listener. */
+export function decisionHandler(
+  actor: BudgetActor, identity: DecisionServiceIdentity, binding: Binding,
+  options: DecisionHandlerOptions, confirmation?: ChatGptPlanConfirmation,
+): RequestListener
+{
+  const mcpSender = mcpDispatch(actor, options.dispatchOptions);
+  const checks = decisionServices(actor, identity, binding, options, confirmation);
+  const services = { ...checks, mcpSender };
+
+  /** Keep relay and permit consumption requests out of the new decision path. */
+  function handleRequest(req: IncomingMessage, res: ServerResponse)
+  {
+    if (services.handleEgress(req, res))
+      return;
+    if (req.url?.startsWith(DecisionPath.Dispatch))
+    {
+      void dispatchRequest(req, res, services.mcpSender);
+      return;
+    }
+    const pending = beginRequest(services, req, res);
+    void respond(pending);
+  }
+  return handleRequest;
+}
+
+/** Check the turn and its history before starting the short access check. */
+const verifyTurn = async (pending: PendingRequest, destination: Destination) =>
+{
+  const { services, req, started, route, progress } = pending;
+  const { actor, credentials, identity, binding } = services;
+  const memoryRoute = req.url === DecisionPath.Memory;
+  const managedRoute = req.url === DecisionPath.Managed;
+  const decisionDeadline = started + decisionWindowMs;
+  const checked = await credentials.check(req.headers, undefined, decisionDeadline);
+  const callIdentity = decisionIdentity(checked);
+  const { computer, turnToken } = callIdentity;
+  progress.stage = Stage.Claims;
+  await checkNativeCall(actor.store, binding, computer, turnToken,
+    checked.sequence, started, decisionDeadline);
+  const managedTurn = requireManagedTurnClaims(checked.turn, managedRoute);
+  // Read managed history before starting the short access check.
+  const routineSession = turnToken.conversation.startsWith('routine-session-');
+  const historyDeadline = decisionHistoryDeadline(
+    managedRoute || memoryRoute, decisionDeadline, routineSession);
+  progress.stage = Stage.History;
+  const history = { deadline: historyDeadline, conversationHistory: identity.conversationHistory,
+    personalReply: destination.kind === DecisionDestination.Personal ||
+      (route === DecisionRoute.Mcp && turnToken.useChatGptPlan === true) };
+  let activity = await decisionActivity(actor.store, actor.silo, computer.assistant,
+    turnToken.conversation, turnToken.turn, history, managedTurn);
+  progress.stage = Stage.ActiveTurn;
+  requireManagedTurnClaims(checked.turn, !history.personalReply && activity.managedCallsEnabled);
+  const conversation = activity.conversation;
+  requireActiveConversationTurn(conversation, turnToken.turn);
+  const turn = activeTurn(turnToken, activity.computer, checked.sequence);
+  // Refuse shared tools before preparing any private Memory history or credentials.
+  if (route === DecisionRoute.Mcp) {
+    requireSharedTurnTools(turnToken.sharingClass);
+    activity = await personalToolActivity(callIdentity, activity, turn,
+      identity.chatGptGrants, historyDeadline);
+  }
+  const admittedAt = queuedPosition(conversation, turn);
+  const root = turnRootBinding(actor.state, turnToken.conversation, turnToken.turn);
+  progress.stage = Stage.Grants;
+  const grants = await modelGrantHistory(actor, turnToken.model, route, historyDeadline);
+  const memoryClaims = { silo: actor.silo, requester: turnToken.requester,
+    assistant: computer.assistant, computer: computer.computer, generation: computer.generation,
+    conversation: turnToken.conversation, turn: turnToken.turn, thread: turnToken.thread };
+  const routine = await prepareRoutineDispatch(actor, memoryClaims, conversation, turn);
+  return {
+    activity, callIdentity, computer, turnToken, turn, conversation, grants, memoryClaims,
+    managedRoute, memoryRoute, admittedAt, root, routine,
+  };
+};
+
+/** Prepare private context before checking access. Use one deadline for all final checks. */
+async function prepareCall(pending: PendingRequest, verified: VerifiedTurn)
+{
+  const { services, req, audit, route, started, progress } = pending;
+  const { actor, identity, binding, dispatchOptions } = services;
+  const { memoryClaims, conversation, turnToken, computer, activity, grants,
+    managedRoute, memoryRoute, routine } = verified;
+  const { requestId } = audit;
+  progress.stage = Stage.Memory;
+  const memory = await prepareLoadedMemory(actor.store, binding, memoryClaims,
+    conversation, performance.now() + loadedMemoryWindowMs);
+  const raw = await readBody(req);
+  let preparedPersonal: PersonalToolContext | undefined;
+  if (route === DecisionRoute.Mcp && !memoryRoute) {
+    const personalRequest = { assistantId: computer.assistant, url: req.url, body: raw,
+      credentials: dispatchOptions?.credentialDispatch };
+    preparedPersonal = await preparePersonalCall(actor.store, binding, turnToken, personalRequest);
+  }
+  const preparedMemory = await prepareMemoryDecision(memoryRoute, actor.store, binding,
+    memoryClaims, raw, req.headers, requestId, dispatchOptions, identity);
+  const { preparation, reads: memoryReads } = preparedMemory;
+  const subjects = [`member-${turnToken.requester}`, `assistant-${computer.assistant}`];
+  const historyPrepared = managedRoute || memory.loaded || routine !== undefined;
+  const accessStarted = preparedPersonal ? actor.store.clock.now() :
+    memoryAccessStarted(historyPrepared, started, preparation, actor.store.clock);
+  progress.stage = Stage.Authority;
+  const authority = await decisionAuthorityFence(actor.store, accessStarted,
+    subjects, turnToken.requester, computer.assistant, grants);
+  /** Recheck any routine before dispatch using the original access deadline. */
+  async function confirmRoutine()
+  {
+    await routine?.confirm(authority.deadline);
+  }
+  const approval = { needed: false };
+  /** Check for a saved prohibition before checking the member's current permissions. */
+  async function confirmAccess()
+  {
+    await confirmRoutine();
+    await confirmDecisionAccess(activity, authority, approval.needed, true);
+  }
+  const snapshot = { include: authority.include, head: authority.head,
+    deadline: authority.deadline };
+  const access = Object.assign(confirmAccess, snapshot);
+  const confirmLoadedMemory = memory.confirm.bind(undefined, access);
+  const fresh = Object.assign(confirmLoadedMemory, snapshot);
+  audit.context = { requesterId: turnToken.requester, assistantId: computer.assistant };
+  audit.correlation = { conversationId: turnToken.conversation, turnId: turnToken.turn };
+  audit.contextDigest = sha256HexOfJson([computer, turnToken]);
+  return {
+    ...verified, raw, memory, memoryReads, preparation, preparedPersonal, approval,
+    fresh, confirmRoutine,
+  };
+}
+
+/** Sign the loaded Memory only after checking stops, saving the decision and rechecking access. */
+async function memoryDecision(pending: PendingRequest, prepared: PreparedCall)
+{
+  const { req, res, services, audit } = pending;
+  const { actor, binding, identity, mcpSender } = services;
+  const { requestId } = audit;
+  const { memoryClaims, raw, fresh, memoryReads, computer, turnToken, turn,
+    admittedAt, root, confirmRoutine, preparation } = prepared;
+  if (!identity.memory)
+    throw new Error('Memory signing unavailable');
+  const memory = await prepareMemoryContext(actor.store, binding, memoryClaims, raw,
+    req.headers, fresh.deadline, requestId, fresh.include, memoryReads);
+  const policy = mcpSender.bindPolicy(memory.policy);
+  audit.contextDigest = memory.contextDigest;
+  audit.callId = memory.callId;
+  const modelCall = { model: toolModel, priceTableId, requestId,
+    computerId: computer.computer, generation: computer.generation,
+    assistantId: computer.assistant, requesterId: turnToken.requester,
+    conversationId: turnToken.conversation, turnId: turnToken.turn, threadId: turnToken.thread,
+    payingGroupId: memoryPayingGroup(turn), contextDigest: audit.contextDigest };
+  await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
+  const decisionId = await audit.record(DecisionOutcome.Allow, 'memory_read_allowed');
+  const budget = { modelCall, decisionId, admittedAt, ...root, confirmRoutine };
+  await fresh();
+  const preparedPayload = { ...memory.payload, ...preparation };
+  const memorySend = prepareMemorySend(preparedPayload, identity.memory.memoryContext);
+  mcpSender.setPermit(res, DecisionOutcome.Allow, policy, raw, requestId, fresh,
+    fresh.deadline, budget, memorySend);
+  res.setHeader(requestIdHeader, requestId);
+  res.end('{}');
+}
+
+/** Limit a personal credential release to the shorter of the lease and account lifetimes. */
+function personalRelease(
+  prepared: PreparedCall, policy: BoundPolicy, requestId: string,
+  serverId: string, connectionId: string,
+): PersonalCredentialRelease | undefined
+{
+  if (!policy.personal)
+    return;
+  const { computer, turnToken } = prepared;
+  const selected = policy.personal;
+  const issuedAt = Date.now();
+  return {
+    requestId, permitId: requestId, leaseId: randomUUID(), purpose: toolCallPurpose,
+    userId: turnToken.requester, ownerId: turnToken.requester, ownerKind: CredentialOwner.Personal,
+    assistantId: computer.assistant, computerId: computer.computer,
+    computerGeneration: computer.generation, conversationId: turnToken.conversation,
+    turnId: turnToken.turn, threadId: turnToken.thread, serverId,
+    connectionId, toolName: policy.name,
+    argumentsDigest: sha256HexOfJson(policy.args.canonical),
+    profileId: selected.profileId, profileRevision: selected.profileRevision,
+    selectionRevision: selected.selectionRevision, generation: selected.generation,
+    policyRevision: selected.policyRevision, accountDigest: selected.accountDigest,
+    scopeDigest: selected.scopeDigest, issuedAt,
+    expiresAt: Math.min(issuedAt + maximumReleaseLifetimeMs, selected.expiresAt),
+  };
+}
+
+/** Check the reviewed destination and spending stop before opening or consuming an approval. */
+async function toolDecision(pending: PendingRequest, prepared: PreparedCall)
+{
+  const { req, res, services, audit } = pending;
+  const { actor, binding, mcpSender } = services;
+  const { requestId } = audit;
+  const { raw, fresh, turnToken, preparedPersonal, conversation, turn, computer, root,
+    admittedAt, callIdentity, confirmRoutine, activity, memory, approval } = prepared;
+  const parsed = parseMcpCall(raw);
+  const callId = parsed.call.params._meta.callId;
+  audit.callId = callId;
+  requireMcpThread(parsed.call, turnToken.thread);
+  const toolPath = /^\/authorize\/mcp\/([\w-]+)\/([\w-]+)$/u;
+  const match = req.url ? toolPath.exec(req.url) : null;
+  const serverId = match?.[1];
+  const connectionId = match?.[2];
+  if (!serverId || !connectionId)
+    throw new Error('Unknown MCP route');
+  fresh.include(`mcp-${serverId}`);
+  const reviewedPolicy = await mcpPolicy(
+    actor.store, actor.silo, serverId, connectionId, parsed, req.headers, fresh.deadline,
+    mcpSender.acknowledged, preparedPersonal);
+  const personalPolicy = await personalToolPolicy(actor, turnToken.requester, reviewedPolicy);
+  const policy = mcpSender.bindPolicy(personalPolicy);
+  const logicalRequestId = sha256HexOfJson([actor.silo, turnToken.conversation,
+    turnToken.turn, turnToken.thread, callId, serverId, connectionId,
+    policy.name, policy.args.canonical, policy.revision]);
+  audit.toolFacts = { logicalRequestId, serverId, toolName: policy.name };
+  const needsApproval = policy.outcome === DecisionOutcome.Ask;
+  approval.needed = needsApproval;
+  const contextAccess = { resourceType: toolResource, resourceId: serverId,
+    fresh, conversation, turn };
+  const call = await decisionContext(actor, binding, callIdentity, contextAccess);
+  audit.contextDigest = sha256HexOfJson([call.contextDigest, policy]);
+  // Check stops before opening or consuming an approval. Zero-cost calls hold no money.
+  const modelCall = { ...call, requestId, model: toolModel };
+  await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
+  await fresh();
+  const approvalBinding = {
+    requesterId: turnToken.requester, assistantId: computer.assistant,
+    conversationId: turnToken.conversation, turnId: turnToken.turn,
+    serverId, connectionId,
+  };
+  const { outcome, reason, approvalId } = await approvalDecision(actor.store, actor.silo,
+    approvalBinding, policy, actor.now, fresh, requestId, conversation);
+  // Keep retries linked even when the agent assigns a new tool call ID.
+  if (approvalId)
+    audit.toolFacts.logicalRequestId = approvalId;
+  const allowed = outcome === DecisionOutcome.Allow;
+  const release = allowed
+    ? personalRelease(prepared, policy, requestId, serverId, connectionId)
+    : undefined;
+  const permitId = allowed && (approvalId || release) ? requestId : undefined;
+  const decisionId = await audit.record(outcome, reason, permitId, approvalId, release);
+  const budget = { modelCall, decisionId, admittedAt, ...root, confirmRoutine };
+  const toolRequest = { requesterId: turnToken.requester, assistantId: computer.assistant,
+    conversationId: turnToken.conversation, serverId, conversationRows: conversation };
+  let access = toolAccessWithinDeadline(actor.store, binding, toolRequest, fresh);
+  if (policy.personal) {
+    const personalRequest = { ...toolRequest, activity, needsApproval, memory };
+    access = personalToolAccess(actor.store, binding, personalRequest);
+  }
+  await fresh();
+  mcpSender.setPermit(res, outcome, policy, raw, requestId,
+    access, policy.personal ? Infinity : fresh.deadline,
+    budget, undefined, release);
+  res.setHeader(requestIdHeader, requestId);
+  markRefusedDecision(res, allowed);
+  res.writeHead(allowed ? 200 : 403);
+  const reply = { reason, requestId, approvalId };
+  res.end(JSON.stringify(reply));
+}
+
+/** Reserve paid calls against the request ID that obtained the original reservation. */
+async function modelDecision(
+  pending: PendingRequest, prepared: PreparedCall, destination: Destination,
+)
+{
+  const { req, res, services, audit } = pending;
+  const { actor, binding, providers, confirmation } = services;
+  const { raw, managedRoute, activity, fresh, turn, conversation, grants, callIdentity,
+    turnToken, admittedAt, confirmRoutine } = prepared;
+
+  /** Save the permit under the original request when recovering a reservation. */
+  async function allowModel(reservation: string, originalRequestId: string)
+  {
+    audit.requestId = originalRequestId;
+    return audit.record(DecisionOutcome.Allow, 'model_allowed', reservation);
+  }
+  const request = { raw, managedRoute, managedCallsEnabled: activity.managedCallsEnabled,
+    fresh, conversation, turn, grants };
+  const admission = await modelAdmission(actor, binding, callIdentity, request, confirmation);
+  if (destination.kind === DecisionDestination.Personal) {
+    requireConnectedClient(req, res);
+    return sendStandInReply(res, admission, destination.grants);
+  }
+  if (admission.payer !== organisationPayer)
+    throw new AuthorityRefused('Personal dispatch unavailable');
+  const { call } = admission;
+  audit.contextDigest = call.contextDigest;
+  const { credential, modelCall } = await modelPermission(
+    call, audit.requestId, turnToken, activity, fresh.deadline, providers);
+  requireConnectedClient(req, res);
+  const granted = await grantModelCall(actor, modelCall, raw,
+    fresh, admittedAt, allowModel);
+  await confirmRoutine();
+  const reservation = granted.reservationId;
+  audit.requestId = granted.requestId;
+  res.setHeader(requestIdHeader, audit.requestId);
+  if (credential !== undefined)
+    res.setHeader('x-provider-key', credential);
+  res.setHeader('x-reservation-id', reservation);
+  res.end('{}');
+}
+
+/** Keep personal plans and internal commands separate from per-turn permission checks. */
+async function decide(pending: PendingRequest)
+{
+  const { req, res, services, progress, route } = pending;
+  const { actor, identity, binding, routes, confirmation } = services;
+  res.setHeader('content-type', 'application/json');
+  if (req.url === DecisionPath.PersonalPlan && req.method === 'POST') {
+    await personalPlanRoute(req, res, actor, identity, binding);
+    return;
+  }
+  if (await internalRoutes(req, res, actor, routes))
+    return;
+  const destination = decisionRoute(req.url, identity.chatGptGrants, confirmation);
+  if (!destination || req.method !== 'POST') {
+    res.writeHead(404);
+    res.end();
+    return;
+  }
+  const verified = await verifyTurn(pending, destination);
+  const prepared = await prepareCall(pending, verified);
+  progress.stage = Stage.Access;
+  if (prepared.memoryRoute)
+    return memoryDecision(pending, prepared);
+  if (route === DecisionRoute.Mcp)
+    return toolDecision(pending, prepared);
+  return modelDecision(pending, prepared, destination);
+}
+
+/** Use the same safe response for an uncertain audit and a failed refusal append. */
+function auditFailure(res: ServerResponse)
+{
+  res.writeHead(503);
+  res.end(auditUnavailable);
+}
+
+/** Report the first failure without replacing an uncertain audit or retrying a dispatch. */
+async function respond(pending: PendingRequest)
+{
+  const { res, audit, services, progress, started, route } = pending;
+  try
+  {
+    await decide(pending);
+  }
+  catch (failure)
+  {
+    const { requestId } = audit;
+    if (refuseCallRetry(failure, res, audit.attempted))
+      return;
+    const error = decisionFailureSchema.safeParse(failure).data;
+    const capped = error instanceof BudgetRefused;
+    const routineRefused = error instanceof RoutineDispatchRefused;
+    const accessRefused = error instanceof AuthorityRefused;
+    const reason = capped ? budgetExhausted : privateDecisionReason(error);
+    const elapsedMs = Math.round(performance.now() - started);
+    const diagnostic = { requestId, route, stage: progress.stage, reason, elapsedMs };
+    services.logger.warn(diagnostic, 'Gateway request refused');
+    const preserveRefusal = routineRefused || accessRefused;
+    try
+    {
+      if (!audit.attempted)
+      {
+        const denial = capped ? budgetExhausted : requestRefused;
+        await audit.record(DecisionOutcome.Deny, denial);
+      }
+      else if (!capped && !(error instanceof LoadedMemoryRefused) && !preserveRefusal)
+        return auditFailure(res);
+    }
+    catch
+    {
+      // A confirmed access or routine refusal is still final when its audit cannot be saved.
+      if (!preserveRefusal)
+        return auditFailure(res);
+    }
+    res.setHeader(requestIdHeader, requestId);
+    if (respondDecisionUnavailable(res, error, requestId))
+      return;
+    res.setHeader(decisionHeader, refusedMarker);
+    res.writeHead(capped ? 402 : 403);
+    const refusal = decisionRefusalBody(error, requestId);
+    res.end(JSON.stringify(refusal));
+  }
+}
+
+/** Only model calls need the model's grant history. */
 async function modelGrantHistory(actor: BudgetActor, model: string, route: string,
-  deadline: number) {
-  if (route !== DecisionRoute.Model) return undefined;
+  deadline: number)
+{
+  if (route !== DecisionRoute.Model)
+    return undefined;
   return readDecisionGrants(actor.store, actor.silo, model, deadline);
 }
 
-function markRefusedDecision(response: ServerResponse, allowed: boolean) {
-  if (!allowed) response.setHeader('x-opencrane-decision', 'refused');
+/** Keep the refusal header on denied and pending calls. */
+function markRefusedDecision(response: ServerResponse, allowed: boolean)
+{
+  if (!allowed)
+    response.setHeader(decisionHeader, refusedMarker);
 }
