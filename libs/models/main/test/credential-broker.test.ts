@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { z } from 'zod';
 import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { databases, until } from '@opencrane/authz/testing';
 import { pgDb, type Db } from '@opencrane/projections';
@@ -369,7 +370,7 @@ async function invalidDecision(kind: string) {
         if (row.event.type !== 'connection.created') {
           continue;
         }
-        const activation: Record<string, unknown> = { ...test.saved.activation,
+        const activation: Record<string, EventPayload[string]> = { ...test.saved.activation,
           reason: 'bearer_create', expectedSequence: 0 };
         delete activation['account'];
         delete activation['configurationDigest'];

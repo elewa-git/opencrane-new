@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { delegations } from '@opencrane/projections';
 import { computerTurnStartedDataSchema } from '@opencrane/events';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -450,7 +451,7 @@ function startData(binding: ReturnType<typeof child>, admission: StoredEvent) {
   return { ...fields, version: 1,
     computerAdmission: { eventId: admission.event.id, position: admission.sequence } };
 }
-async function seedStart(context: Context, binding: ReturnType<typeof child>, data: unknown) {
+async function seedStart(context: Context, binding: ReturnType<typeof child>, data: EventPayload) {
   const id = `delegation-start:${binding.delegationId}`;
   const event = { id, commandId: id, subject: `delegation-${binding.delegationId}`,
     type: 'delegation.started', silo: 'test', source: 'opencrane-server',
@@ -466,7 +467,7 @@ async function refusesConflictingStarts() {
     const sample = child('example');
     const sampleAdmission = await seedAdmission(context, sample);
     const example = startData(sample, sampleAdmission);
-    const patches: Record<string, unknown>[] = [];
+    const patches: EventPayload[] = [];
     for (const [field, value] of Object.entries(example)) {
       if (typeof value === 'string') {
         patches.push({ [field]: field === 'dataClass' ? 'shared' : `other-${value}` });
