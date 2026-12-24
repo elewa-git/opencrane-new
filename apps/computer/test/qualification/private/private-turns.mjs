@@ -6,13 +6,13 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { newDumpFiles } from './qualification/faults/private-fault-evidence.mjs';
-import { probeCredential } from './qualification/credential.ts';
+import { newDumpFiles } from '../faults/private-fault-evidence.mjs';
+import { probeCredential } from '../credential.ts';
 import { finishQualification } from './private-result.mjs';
-import { qualificationNode } from './qualification/cluster/target.ts';
-import { command, input, until } from '../../../spikes/s0-3-warm-pool/lab.mjs';
+import { qualificationNode } from '../cluster/target.ts';
+import { command, input, until } from '../../../../../spikes/s0-3-warm-pool/lab.mjs';
 
-process.chdir(new URL('../../..', import.meta.url).pathname);
+process.chdir(new URL('../../../../..', import.meta.url).pathname);
 const namespace = `p414-private-${randomBytes(4).toString('hex')}`;
 const evidencePath = 'docs/process/evidence/p4-14/private-turns.json';
 const fixtureImage = 'k3d-ocn-registry:5000/opencrane/s035@sha256:6fe29bfc4455f19601bbca9e3cffa998fed57632484bb3a624a8da69beecee47';
@@ -508,9 +508,9 @@ try {
   await apply({ apiVersion: 'v1', kind: 'Namespace', metadata: { name: namespace } });
   created = true;
   await apply({ apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'provider' }, data: {
-    'private-provider.mjs': readFileSync('apps/computer/test/private-provider.mjs', 'utf8'),
+    'private-provider.mjs': readFileSync('apps/computer/test/qualification/private/private-provider.mjs', 'utf8'),
     'compaction.mjs': readFileSync('apps/computer/test/qualification/compaction.mjs', 'utf8'),
-    'private-driver.mjs': readFileSync('apps/computer/test/private-driver.mjs', 'utf8'),
+    'private-driver.mjs': readFileSync('apps/computer/test/qualification/private/private-driver.mjs', 'utf8'),
     'private-scanner.mjs': readFileSync('apps/computer/test/qualification/faults/private-scanner.mjs', 'utf8'),
     'private-fault.mjs': readFileSync('apps/computer/test/qualification/faults/private-fault.mjs', 'utf8'),
     'private-inventory.py': readFileSync('apps/computer/test/qualification/faults/private-inventory.py', 'utf8') },

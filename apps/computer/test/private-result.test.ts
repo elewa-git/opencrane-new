@@ -19,7 +19,7 @@ function completed(): Evidence {
 }
 
 function exitStatus(evidence: Evidence) {
-  const source = `import {finishQualification} from './apps/computer/test/private-result.mjs';
+  const source = `import {finishQualification} from './apps/computer/test/qualification/private/private-result.mjs';
     finishQualification(JSON.parse(process.argv[1]), true);`;
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', source,
     JSON.stringify(evidence)], { encoding: 'utf8' });

@@ -105,7 +105,7 @@ path.write_text(json.dumps(template, indent=2) + '\n')
 PYTHON
 run env COMPUTER_TEST_IMAGE=ocn-computer-runtime node --experimental-strip-types test/qualification/image/exec-host.mjs
 run node test/run.mjs
-run node test/private-turns.mjs
+run node test/qualification/private/private-turns.mjs
 docker tag ocn-computer-runtime "$push_registry"/opencrane/computer:p2-1
 run docker push "$push_registry"/opencrane/computer:p2-1
 docker inspect ocn-computer-runtime --format '{{.Size}}' > .state/image-size.txt

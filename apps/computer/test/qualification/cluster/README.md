@@ -15,7 +15,7 @@ name and its own Kubernetes configuration.
 
 ## How it connects
 
-The [image check](../../run.mjs) verifies gVisor. The [private turn check](../../private-turns.mjs)
+The [image check](../../run.mjs) verifies gVisor. The [private turn check](../private/private-turns.mjs)
 inspects the same node for files left by a private session. Both use the context
 reported by `kubectl` and the node name used by Docker.
 

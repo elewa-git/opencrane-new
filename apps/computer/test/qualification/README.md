@@ -28,11 +28,12 @@ in a separate child with its own short-lived permission.
   Memory.
 - [Private process failures](faults/README.md) inspect files left after a test process stops
   unexpectedly.
+- [Private turn checks](private/README.md) run an isolated conversation on the local test cluster.
 
 ## How it connects
 
 [Auth](../../../../libs/auth/main/README.md) issues the pass. The
-[private turn check](../private-turns.mjs) sends it to the installed bridge.
+[private turn check](private/private-turns.mjs) sends it to the installed bridge.
 The [image runner](../run.mjs) starts a real Agent Gateway and a test provider in
 a temporary namespace. The provider asks the Computer to run a command. The test
 then checks the user's permissions inside that command.

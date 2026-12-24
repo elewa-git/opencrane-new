@@ -1142,7 +1142,7 @@ not receive it and cannot resume a former private thread.
 Both configs switch project documents and skill instructions off. Personal
 and memory-free tools otherwise retain their existing persistent home and work.
 No fallback is enabled without a failing pinned-image check. The live canary probe
-and its local provider are `test/private-turns.mjs` and `test/private-provider.mjs`.
+and its local provider are `test/qualification/private/private-turns.mjs` and `test/qualification/private/private-provider.mjs`.
 They run in a new throwaway Kubernetes namespace. The native fault helper reads a
 canary, then writes to a page with no access permission. It uses the same Pod, UID,
 capabilities, core limits, environment and RAM home as a held private Codex turn.
