@@ -16,10 +16,10 @@ paid call from starting.
 - [budget-migration.ts](../../../../budgets/ceilings/src/budget-migration.ts) sets the missing default payer on older installations.
 - [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.
 - [budget-config.ts](budget-config.ts) checks who can change a spending limit.
-- [budget-scope.ts](budget-scope.ts) checks which payer or assistant the limit covers.
+- [budget-scope.ts](../../../../budgets/choices/src/budget-scope.ts) checks which payer or assistant the limit covers.
 - [budget-page.types.ts](../../../../budgets/pages/src/budget-page.types.ts) lists what each page needs from the silo.
-- [budget-choices.ts](budget-choices.ts) lists available groups or assistants and their limits.
-- [budget-resource.ts](budget-resource.ts) checks that the chosen group or assistant is available.
+- [budget-choices.ts](../../../../budgets/choices/src/budget-choices.ts) lists available groups or assistants and their limits.
+- [budget-resource.ts](../../../../budgets/choices/src/budget-resource.ts) checks that the chosen group or assistant is available.
 - [ceiling-command.ts](../../../../budgets/ceilings/src/ceiling-command.ts) checks for a previous limit change on a retry.
 - [pending-budget-stops.ts](pending-budget-stops.ts) finds which unfinished turns need a stop.
 - [root-budget.ts](root-budget.ts) checks which payer belongs to the work.

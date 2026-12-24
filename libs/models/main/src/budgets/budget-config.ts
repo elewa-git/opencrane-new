@@ -7,7 +7,7 @@ import { BudgetActor } from './actor.ts';
 import { currentMembership } from '@opencrane/people';
 import { budgetSummary } from '@opencrane/budgets-replay';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
-import { budgetScope, BudgetChoiceRefused } from './budget-scope.ts';
+import { budgetScope, BudgetChoiceRefused } from '@opencrane/budgets-choices/scope';
 
 /** Apply the signed spending choice only while the member still has admin access. */
 export async function configureBudget(actor: BudgetActor, binding: Binding,

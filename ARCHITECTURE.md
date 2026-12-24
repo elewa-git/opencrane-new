@@ -532,6 +532,10 @@ libs/budgets/ceilings/src/
   budget-migration.ts
   ceiling-command.ts
   ceiling-receipt-recovery.ts
+libs/budgets/choices/src/
+  budget-choices.ts
+  budget-resource.ts
+  budget-scope.ts
 libs/budgets/pages/src/
   budget-page.types.ts
   budget-read.ts
@@ -553,8 +557,6 @@ libs/models/main/src/
   budgets/
     actor.ts
     budget-config.ts
-    budget-scope.ts
-    budget-resource.ts
     budget-writer.ts
     accounting/
     settlement/
@@ -578,7 +580,8 @@ libs/models/main/src/
 
 [BudgetActor](libs/models/main/src/budgets/actor.ts) serialises spending changes
 for the silo. [Spending limits](libs/budgets/ceilings/README.md) checks a retry
-against the original receipt. The [budget page reader](libs/budgets/pages/README.md)
+against the original receipt. The [spending choice reader](libs/budgets/choices/README.md)
+checks the payer or assistant before a limit is saved. The [budget page reader](libs/budgets/pages/README.md)
 reads the projected state and can apply newer events. [Model pricing](libs/models/pricing/src/pricing.ts) supplies
 the tariff for a reservation. A retired model disappears from new choices, but
 its saved tariff must still price a late receipt. Replay uses those same rules.

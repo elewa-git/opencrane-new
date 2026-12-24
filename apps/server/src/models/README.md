@@ -13,7 +13,7 @@ Owners and admins use these routes to review spending, budget choices and call r
 
 | File | What it does |
 | --- | --- |
-| [budget-choices.ts](budget-choices.ts) | Ask [Models](../../../../libs/models/main/src/budgets/budget-choices.ts) which groups and assistants an administrator can give a spending limit. Check access before returning a page. |
+| [budget-choices.ts](budget-choices.ts) | Ask [Budgets](../../../../libs/budgets/choices/src/budget-choices.ts) which groups and assistants an administrator can give a spending limit. Check access before returning a page. |
 | [current-effects.ts](current-effects.ts) | Reads current effect pages and checks finance access. |
 | [spending-effects.ts](spending-effects.ts) | Reads saved effect records and checks current finance access. |
 | [spending.ts](spending.ts) | Reads call spending and checks current finance access. |

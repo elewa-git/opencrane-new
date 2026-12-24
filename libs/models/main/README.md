@@ -66,8 +66,8 @@ flowchart LR
   releasing a tool credential or sending a call.
 - Keep earlier [prices](../pricing/src/pricing.ts) for calls made before a model was retired.
 - Hold money before paid work, count reported usage once and show spending in euro cents.
-- List [groups and assistants](src/budgets/budget-choices.ts) an administrator
-  can give a spending limit. A missing limit and a failed lookup lead to different answers.
+- Ask [Budgets](../../budgets/choices/README.md) whether a chosen group or assistant
+  can still receive a limit before allowing the change.
 - Tell [Server](../../../apps/server/src/chat/bridge-budget-stops.ts) which turns
   still need a [saved spending stop](src/budgets/pending-budget-stops.ts).
 - Check [who may review or resolve a charge](src/budgets/settlement/effect-access.ts).

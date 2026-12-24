@@ -84,7 +84,7 @@
     "libs/authz/main/src/checks/authority.ts": 1,
     "libs/models/main/src/bearer-connections.ts": 4,
     "libs/budgets/ceilings/src/budget-migration.ts": 1,
-    "libs/models/main/src/budgets/budget-scope.ts": 1,
+    "libs/budgets/choices/src/budget-scope.ts": 1,
     "libs/budgets/ceilings/src/budget-change.ts": 1,
     "libs/models/main/src/budgets/budget-stop-handler.ts": 4,
     "libs/budgets/ceilings/src/ceiling-command.ts": 1,

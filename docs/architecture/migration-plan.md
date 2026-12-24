@@ -147,7 +147,7 @@ relevant structure has moved.
 | `members/invitations.ts:244` | Keep the case that needs no projection. |
 | `members/ownership-routes.ts:110` | Preserve the separate confirmation and identity check. |
 
-Leave the multi-table rules in [the budget choice reader](../../libs/models/main/src/budgets/budget-choices.ts), `models/access-routes.ts:227`
+Leave the multi-table rules in [the budget choice reader](../../libs/budgets/choices/src/budget-choices.ts), `models/access-routes.ts:227`
 and `integrations/access-reads.ts:48` intact. Overview, participation and bridge
 answer different questions. Check lost replies and retries by command ID.
 

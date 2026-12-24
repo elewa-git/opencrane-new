@@ -651,7 +651,7 @@ an ordinary field after signing returns `403`. A correctly signed command with a
 unexpected field returns `400`. The request reader rejects reserved JSON keys before
 these checks and the listener returns `503`.
 
-[`configureBudget`](budget-config.ts) calls [budget-scope.ts](budget-scope.ts)
+[`configureBudget`](budget-config.ts) calls [budget-scope.ts](../../../../budgets/choices/src/budget-scope.ts)
 for each new command. It loads the chosen
 team or shared assistant, its owning team and computer, or the newly chosen default
 payer. The shared `readBudgetResource` reader supplies both saving and choice pages.
@@ -673,7 +673,7 @@ It checks refusal positions, exact retries, no substitution and identical replay
 The existing server budget tests now use real groups and a shared assistant.
 
 The [scope choices route](../../../../../apps/server/src/models/budget-choices.ts)
-calls [loadPage](budget-choices.ts) with a silo, store and database.
+calls [loadPage](../../../../budgets/choices/src/budget-choices.ts) with a silo, store and database.
 Read group and model access checkpoints as needed, candidate ids, limits and
 resource summaries within one ten-second deadline. Check the deadline before
 each query and before returning the page. Send the same deadline to the
@@ -702,7 +702,7 @@ Caller membership and OpenFGA permissions are checked before this reply. Lost
 Owner/Admin access still returns 403. A malformed command returns 400. An
 unexpected failure returns 503 even if the actor throws a value that is not
 an Error. [The private route](../admission/decision-internal.ts) preserves a
-Zod validation failure and passes the error to [budget-scope.ts](budget-scope.ts).
+Zod validation failure and passes the error to [budget-scope.ts](../../../../budgets/choices/src/budget-scope.ts).
 Only a stale choice can add a reason to the refusal body.
 
 ## Native request cost and dispatch (P4-11 PR 2g; Part of #93)

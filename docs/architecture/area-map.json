@@ -276,6 +276,7 @@
           "name": "Budget and settlement",
           "paths": [
             "libs/budgets/ceilings/src/",
+            "libs/budgets/choices/src/",
             "libs/budgets/pages/src/",
             "libs/budgets/replay/src/",
             "libs/models/main/src/budgets/",

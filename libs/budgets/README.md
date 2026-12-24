@@ -20,7 +20,9 @@ define the data that can be saved.
 flowchart LR
   writer["Budget writer"] -.-> limits["Spending limits"]
   server["Server"] -.-> limits
-  server -.-> pages["Budget pages"]
+  server -.-> choices["Spending choices"]
+  choices -.-> pages["Budget pages"]
+  server -.-> pages
   pages -.-> replay
   limits -.-> replay["Budget replay"]
   writer -.-> replay
@@ -33,6 +35,8 @@ flowchart LR
 
 [Spending limits](ceilings/README.md) checks retries, restores a missing
 default payer and verifies who can see a saved receipt.
+The [choice reader](choices/README.md) checks which groups and shared
+assistants an administrator can select.
 The [page reader](pages/README.md) reads the saved snapshot and can apply newer
 events before returning the balance.
 [Replay](replay/README.md) checks holds, charges and stops in the order

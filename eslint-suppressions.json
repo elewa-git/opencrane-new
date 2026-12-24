@@ -497,7 +497,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/budgets/budget-resource.ts": {
+  "libs/budgets/choices/src/budget-resource.ts": {
     "max-params": {
       "count": 2
     }

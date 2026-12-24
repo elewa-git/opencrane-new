@@ -37,7 +37,7 @@ and [hosted tools](#hosted-image-admission-receipts).
 - [Spending](src/budgets/README.robot.md) covers limits, reservations and recovery.
   [Access checks](src/budgets/settlement/effect-access.ts) for a saved resolution
   run after the read settles. Only a write needs a final check before saving.
-  Server calls [readBudgetChoices](src/budgets/budget-choices.ts) before it checks
+  Server calls [loadPage](../../budgets/choices/src/budget-choices.ts) before it checks
   current administrator access. The reader does not grant permission to save a limit.
   [Ceiling commands](../../budgets/ceilings/README.robot.md) match receipts to the original change.
   [Budget state](../../budgets/replay/src/state.ts) applies saved events in order.

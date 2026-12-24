@@ -1,3 +1,5 @@
+/** @file Check that a selected payer or assistant can still receive a spending limit. */
+
 import { readStreamSummary, wireSubject, WrongSiloError,
   type EventStore, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema } from '@opencrane/events';

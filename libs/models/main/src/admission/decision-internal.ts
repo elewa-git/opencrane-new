@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
 import type { BudgetActor } from '../budgets/actor.ts';
 import { configureBudget } from '../budgets/budget-config.ts';
-import { respondBudgetRefusal } from '../budgets/budget-scope.ts';
+import { respondBudgetRefusal } from '@opencrane/budgets-choices/scope';
 import { maintenanceOrChildRoute } from './decision-maintenance.ts';
 import type { InternalRouteOptions } from './decision-listener.types.ts';
 import { readBody } from '@opencrane/models-decision-request';
