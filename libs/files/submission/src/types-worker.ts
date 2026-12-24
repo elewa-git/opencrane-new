@@ -1,5 +1,6 @@
 /** @file Check file contents inside the bounded worker that Server supplies. */
 
+import { AttachmentMime } from '@opencrane/events/file-delivery';
 import { InspectionRefusal, inspectionReason } from './inspection-refusal.ts';
 import { z } from 'zod';
 import * as cfb from 'cfb';
@@ -10,7 +11,7 @@ import { fromBuffer, type ZipFile, type Entry } from 'yauzl';
 
 const allowed = new Map([
   ['doc', 'application/msword'], ['xls', 'application/vnd.ms-excel'], ['ppt', 'application/vnd.ms-powerpoint'],
-  ['pdf', 'application/pdf'], ['png', 'image/png'], ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'],
+  ['pdf', AttachmentMime.Pdf], ['png', 'image/png'], ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'],
   ['gif', 'image/gif'], ['webp', 'image/webp'], ['bmp', 'image/bmp'], ['tif', 'image/tiff'], ['tiff', 'image/tiff'],
   ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
   ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
@@ -195,7 +196,7 @@ function inspectPlainText(bytes: Buffer): string {
   if (hasControlCharacters || hasActiveContent) {
     throw new InspectionRefusal('content_mismatch', 'Unsupported file type');
   }
-  return 'text/plain';
+  return AttachmentMime.PlainText;
 }
 
 /** Apply the SVG checks even when the detector reports XML. */

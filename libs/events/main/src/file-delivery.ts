@@ -19,3 +19,11 @@ export const FileDeliveryOutcome = {
   /** Leave the workspace copy untouched when it already exists. */
   KeptExisting: 'kept_existing',
 } as const;
+
+/** Identify uploaded formats that supply text for the assistant's prompt. */
+export const AttachmentMime = {
+  /** Read the converted text from the neighbouring Markdown file. */
+  Pdf: 'application/pdf',
+  /** Read the uploaded bytes directly as text. */
+  PlainText: 'text/plain',
+} as const;
