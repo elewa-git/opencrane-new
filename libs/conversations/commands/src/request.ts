@@ -19,7 +19,10 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 const id = chatIdSchema;
 
 /** Allow an attachment to carry the message when its text is empty. */
-function hasMessageContent(input: { text: string; attachmentIds?: string[] | undefined }): boolean {
+function hasMessageContent(
+  input: { text: string; attachmentIds?: string[] | undefined },
+): boolean
+{
   return Boolean(input.text || input.attachmentIds?.length);
 }
 
@@ -74,7 +77,9 @@ export const chatInput = z.union([
 ]);
 
 /** Tell the route that a valid set of fields cannot be used for this request. */
-export class InvalidChatRequest extends Error {}
+export class InvalidChatRequest extends Error
+{
+}
 
 /** Read the submitted fields before checking the plan choice and the command separately. */
 export const chatCommandFields = z.record(z.string(), messageJsonSchema.optional());

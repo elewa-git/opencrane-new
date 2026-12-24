@@ -28,7 +28,11 @@ const logger = createLogger('chat');
 const appendOperation = 'chat.command_append';
 
 type Context = { silo: string; memberId: string; chatGptPlanRef?: string | undefined };
-export class ChatConflict extends Error {}
+
+/** Refuse a changed retry or a command that no longer matches the conversation. */
+export class ChatConflict extends Error
+{
+}
 
 type Store = Pick<EventStore, 'readStream' | 'append' | 'clock'>;
 
@@ -45,7 +49,8 @@ function commandType(input: ChatCommand)
 /** Reject a reused command id unless the sender and requested change match the saved event. */
 function verifyRetry(
   previous: StoredEvent, input: ChatCommand, context: Context,
-) {
+)
+{
   verifyCommandIdentity(previous, input, context);
   const data = eventFields(previous.event);
   let matches: boolean;
@@ -64,7 +69,8 @@ function verifyRetry(
   } else {
     matches = sameMessageRetry(data, input, context);
   }
-  if (!matches) throw new ChatConflict('Id reused');
+  if (!matches)
+    throw new ChatConflict('Id reused');
 }
 
 /** Check that a repeated send keeps the original content, execution mode and payer. */
@@ -72,7 +78,8 @@ function sameMessageRetry(
   data: StoredEvent['event']['data'],
   input: Extract<ChatCommand, { text: string }>,
   context: Context,
-): boolean {
+): boolean
+{
   const saved = messagePostedDataSchema.parse(data);
   const savedIds = saved.attachmentIds ?? [];
   const requestedIds = input.attachmentIds ?? [];
@@ -82,7 +89,8 @@ function sameMessageRetry(
 }
 
 /** Refuse to reuse an ID for a different kind of change or a different sender. */
-function verifyCommandIdentity(previous: StoredEvent, input: ChatCommand, context: Context) {
+function verifyCommandIdentity(previous: StoredEvent, input: ChatCommand, context: Context)
+{
   const event = previous.event;
   if (event.type !== commandType(input) ||
       !matchesHumanChatCommand(event, input.id, input.conversationId, context)) {
@@ -92,7 +100,8 @@ function verifyCommandIdentity(previous: StoredEvent, input: ChatCommand, contex
 
 /** Match the signed-in sender, silo and conversation before returning a saved command. */
 export function matchesHumanChatCommand(event: StoredEvent['event'], commandId: string,
-  conversationId: string, context: Context): boolean {
+  conversationId: string, context: Context): boolean
+{
   // Stop callers from treating another person's saved command as their own.
   return event.id === commandId && event.silo === context.silo &&
     event.subject === `conversation-${conversationId}` &&
@@ -101,7 +110,8 @@ export function matchesHumanChatCommand(event: StoredEvent['event'], commandId: 
 
 /** Compare the same group snapshot and participants regardless of their order. */
 function sameGroupCreation(data: StoredEvent['event']['data'],
-  input: Extract<ChatCommand, { participantIds: string[] }>, memberId: string) {
+  input: Extract<ChatCommand, { participantIds: string[] }>, memberId: string)
+{
   const created = conversationCreatedDataSchema.parse(data);
   if (created.mode !== ConversationMode.Group)
     return false;
@@ -116,14 +126,17 @@ function sameGroupCreation(data: StoredEvent['event']['data'],
 export async function chatHistory(
   store: Pick<EventStore, 'readStream'>, silo: string, conversation: string,
   deadline = performance.now() + 10_000,
-) {
+)
+{
   const rows: StoredEvent[] = [];
   for await (const row of store.readStream(`conversation-${conversation}`, 1, deadline)) {
-    if (row.event.silo !== silo) throw new Error('Conversation silo mismatch');
+    if (row.event.silo !== silo)
+      throw new Error('Conversation silo mismatch');
     rows.push(row);
   }
   for await (const row of store.readStream(`participation-${conversation}`, 1, deadline)) {
-    if (row.event.silo !== silo) throw new Error('Conversation silo mismatch');
+    if (row.event.silo !== silo)
+      throw new Error('Conversation silo mismatch');
     if (row.event.type === ConversationEventType.Closed)
       rows.push(row);
   }
@@ -132,7 +145,8 @@ export async function chatHistory(
 }
 
 /** Keep the order of events across the conversation and participation streams. */
-function comparePosition(first: StoredEvent, second: StoredEvent) {
+function comparePosition(first: StoredEvent, second: StoredEvent)
+{
   return first.sequence - second.sequence;
 }
 
@@ -140,7 +154,8 @@ function comparePosition(first: StoredEvent, second: StoredEvent) {
 export async function chatCommand(
   store: Store, context: Context,
   value: ChatSubmission, fresh?: CheckBeforeChatWrite,
-) {
+)
+{
   const input = chatInput.parse(value);
   const save = saveChatCommand.bind(null, store, context, input, fresh);
   if ('stopTurnId' in input) {
@@ -150,8 +165,10 @@ export async function chatCommand(
 }
 
 /** Look up the original request only when the caller wants to stop a turn. */
-function stoppedTurnId(input: ChatCommand) {
-  if ('stopTurnId' in input) return input.stopTurnId;
+function stoppedTurnId(input: ChatCommand)
+{
+  if ('stopTurnId' in input)
+    return input.stopTurnId;
   return undefined;
 }
 
@@ -167,13 +184,15 @@ async function saveChatCommand(
     input.id, requestedTurn);
   if (facts.position !== undefined) {
     const previous = await readEventAt(store, subject, facts.position, performance.now() + 10_000);
-    if (!previous) throw new Error('Saved command unavailable');
+    if (!previous)
+      throw new Error('Saved command unavailable');
     verifyRetry(previous, input, context);
     await fresh?.(ChatWriteAction.Retry);
     return { status: AppendStatus.Appended, sequence: previous.sequence };
   }
   const closed = await participationClosed(store, context.silo, input.conversationId);
-  if (closed) throw new ChatConflict('Conversation state conflict');
+  if (closed)
+    throw new ChatConflict('Conversation state conflict');
   validateConversation(facts, input, context);
   await verifyInputAttachments(store, context, input);
   if ('stopTurnId' in input) {
@@ -200,7 +219,8 @@ async function saveChatCommand(
     return result;
   // Verify the saved payload because the adapter may have found a concurrent retry.
   const saved = await readEventAt(store, subject, result.sequence, performance.now() + 10_000);
-  if (!saved) throw new Error('Append outcome unavailable');
+  if (!saved)
+    throw new Error('Append outcome unavailable');
   verifyRetry(saved, input, context);
   return { status: AppendStatus.Appended, sequence: saved.sequence };
 }
@@ -216,13 +236,15 @@ function reportUnavailableAppend(result: AppendResult)
 }
 
 /** Build the event with the sender and any confirmed plan supplied by the server. */
-function commandData(input: ChatCommand, context: Context) {
+function commandData(input: ChatCommand, context: Context)
+{
   const conversationId = input.conversationId;
   if ('assistantId' in input) {
     const data = {
       conversationId, assistantId: input.assistantId, createdBy: context.memberId, mode: input.mode,
     };
-    if (input.payingGroupId) return { ...data, payingGroupId: input.payingGroupId };
+    if (input.payingGroupId)
+      return { ...data, payingGroupId: input.payingGroupId };
     return data;
   }
   if ('colleagueId' in input) {
@@ -248,42 +270,54 @@ function commandData(input: ChatCommand, context: Context) {
     attachmentIds: input.attachmentIds ?? [],
     ...(context.chatGptPlanRef === undefined ? {} : { chatGptPlanRef: context.chatGptPlanRef }),
   };
-  if (input.executionMode) return { ...data, executionMode: input.executionMode };
+  if (input.executionMode)
+    return { ...data, executionMode: input.executionMode };
   return data;
 }
 
 /** Require distinct uploads by the sender in the same conversation. */
 async function verifyAttachments(
   store: Store, context: Context, conversationId: string, attachmentIds: string[],
-): Promise<void> {
+): Promise<void>
+{
   const requested = new Set(attachmentIds);
-  if (requested.size !== attachmentIds.length) throw new ChatConflict('Duplicate attachment');
+  if (requested.size !== attachmentIds.length)
+    throw new ChatConflict('Duplicate attachment');
   const rows = await chatHistory(store, context.silo, conversationId);
   for (const row of rows) {
     if (row.event.type !== FileEventType.Uploaded)
       continue;
     const upload = fileUploadedDataSchema.parse(row.event.data);
     if (upload.conversationId !== conversationId || upload.uploadedBy !== context.memberId
-      || upload.turnId || upload.screenshot) continue;
+      || upload.turnId || upload.screenshot)
+      continue;
     requested.delete(upload.fileId);
   }
-  if (requested.size) throw new ChatConflict('Attachment unavailable');
+  if (requested.size)
+    throw new ChatConflict('Attachment unavailable');
 }
 
 /** Read attachment history only for messages that name uploads. */
-async function verifyInputAttachments(store: Store, context: Context, input: ChatCommand): Promise<void> {
-  if (!('text' in input) || !input.attachmentIds) return;
+async function verifyInputAttachments(
+  store: Store, context: Context, input: ChatCommand,
+): Promise<void>
+{
+  if (!('text' in input) || !input.attachmentIds)
+    return;
   await verifyAttachments(store, context, input.conversationId, input.attachmentIds);
 }
 
 /** Refuse incompatible commands and keep personal plans in the creator's private chat. */
 function validateConversation(facts: { created: StoredEvent | undefined; closed: boolean;
-  position: number | undefined; sequence: number }, input: ChatCommand, context: Context) {
+  position: number | undefined; sequence: number }, input: ChatCommand, context: Context)
+{
   if ('mode' in input) {
-    if (facts.sequence) throw new ChatConflict('Conversation state conflict');
+    if (facts.sequence)
+      throw new ChatConflict('Conversation state conflict');
     return;
   }
-  if (!facts.created || facts.closed) throw new ChatConflict('Conversation state conflict');
+  if (!facts.created || facts.closed)
+    throw new ChatConflict('Conversation state conflict');
   const created = conversationCreatedDataSchema.parse(facts.created.event.data);
   const { memberId, chatGptPlanRef } = context;
   if (chatGptPlanRef !== undefined && (created.mode !== ConversationMode.Assistant ||

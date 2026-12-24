@@ -14,7 +14,8 @@ export const parameters = z.object({
 const publicCommandIds = z.object({ id: publicChatId, conversationId: publicChatId.optional() });
 
 /** Reject internal session ids in a submitted command after checking the caller's access. */
-export function validatePublicCommandIds(request: FastifyRequest) {
+export function validatePublicCommandIds(request: FastifyRequest)
+{
   if (request.method === 'POST') {
     publicCommandIds.parse(request.body);
   }
