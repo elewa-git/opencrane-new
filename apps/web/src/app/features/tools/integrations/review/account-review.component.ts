@@ -2,7 +2,7 @@
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
-import type { AccountReviewChoice } from '../../../../../../state/tools/policy/tool-policy.types';
+import { ToolAccount, type AccountReviewChoice } from '../../../../../../state/tools/policy/tool-policy.types';
 
 /** Offer the available account modes and eligible tools for checking a personal account. */
 @Component({
@@ -15,7 +15,11 @@ import type { AccountReviewChoice } from '../../../../../../state/tools/policy/t
     p { max-width: 65ch; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountReviewComponent {
+export class AccountReviewComponent
+{
+  protected readonly noIdentityTool = '';
+  protected readonly ToolAccount = ToolAccount;
+
   /** Supply the policy under review, including its available tools. */
   readonly policy = input.required<ToolPolicy>();
   /** Prevent changes while the surrounding review is busy. */
@@ -24,13 +28,15 @@ export class AccountReviewComponent {
   readonly selected = output<AccountReviewChoice>();
 
   /** Tell the review which account mode the administrator chose. */
-  protected choose(accountMode: 'none' | 'personal'): void {
+  protected choose(accountMode: AccountReviewChoice['accountMode']): void
+  {
     const choice = { accountMode };
     this.selected.emit(choice);
   }
 
   /** Offer only read-only tools with no cost for checking a personal account. */
-  protected identityTools(): ToolPolicy['tools'] {
+  protected identityTools(): ToolPolicy['tools']
+  {
     const tools: ToolPolicy['tools'] = [];
     for (const tool of this.policy().tools) {
       if (tool.readOnly && tool.costCents === 0) {
@@ -41,12 +47,13 @@ export class AccountReviewComponent {
   }
 
   /** Report the tool selected to confirm a personal account. */
-  protected identityChanged(event: Event): void {
+  protected identityChanged(event: Event): void
+  {
     const target = event.target;
     if (!(target instanceof HTMLSelectElement)) {
       return;
     }
-    const choice: AccountReviewChoice = { accountMode: 'personal', identityTool: target.value };
+    const choice: AccountReviewChoice = { accountMode: ToolAccount.personal, identityTool: target.value };
     this.selected.emit(choice);
   }
 }
