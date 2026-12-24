@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { gatewayObservationSchema, eventEnvelopeSchema, toolApprovalRequestedDataSchema,
-  approvalDecidedDataSchema, approvalUsedDataSchema, decisionRecordedDataSchema,
+  approvalUsedDataSchema, decisionRecordedDataSchema,
   toolDispatchRecordedDataSchema } from '@opencrane/events';
+import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { modelAccessChangeSchema, modelAccessCommandSchema, toolPolicySchema }
   from '@opencrane/protocol';

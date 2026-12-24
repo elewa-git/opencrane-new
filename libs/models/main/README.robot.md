@@ -976,6 +976,10 @@ the watch closed and make gateway preparation refuse the obsolete publication.
 
 ## Approval reply evidence
 
+The [approval record reader](src/approval-record.ts) checks `approval.decided`
+with the [saved decision schema](../../events/tools/approvals/src/approval-decision.ts).
+The decision records a member’s choice independently of a later tool reply.
+
 `readApproval` reads the last dispatch for the last consumed permit using the existing
 read deadline. `toolReplied` is true only for `adapter_response_received` with the
 same approval and request id. It remains false for transport-only, absent or mismatched

@@ -39,18 +39,6 @@ export const messagePostedDataSchema = z
 
 export type MessagePostedData = z.infer<typeof messagePostedDataSchema>;
 
-// approval.decided — a person decided a pending "Ask" tool call.
-export const approvalDecidedDataSchema = z
-  .object({
-    approvalId: z.string().min(1),
-    decision: z.enum(['approved', 'rejected']),
-    decidedBy: z.string().min(1),
-    reason: z.string().min(1).optional(),
-  })
-  .strict();
-
-export type ApprovalDecidedData = z.infer<typeof approvalDecidedDataSchema>;
-
 // effect.observed — the gateway saw a real outbound call complete, and
 // this is trusted evidence (as opposed to a computer's own self-report).
 export const effectObservedDataSchema = z

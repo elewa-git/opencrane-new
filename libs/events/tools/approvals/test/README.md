@@ -1,4 +1,4 @@
-# Cancellation examples
+# Approval examples
 
 Keep saved reasons readable across changes to the approval card.
 
@@ -9,6 +9,8 @@ identifier, extra fields and reasons that belong to other events.
 
 ## Main files
 
+[approval-decision.test.ts](approval-decision.test.ts) checks the saved choice,
+the identity of the member who decided and the optional explanation.
 [approval-cancellation.test.ts](approval-cancellation.test.ts) keeps literal
 examples separate from the schema.
 

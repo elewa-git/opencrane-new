@@ -1,6 +1,14 @@
-# Saved approval cancellations
+# Saved tool approval records
 
-## Record and replay
+## Member decisions
+
+Use [`@opencrane/events-tools-approvals/decision`](src/approval-decision.ts) for
+`approval.decided`. The strict payload requires non-empty strings `approvalId`
+and `decidedBy`. The `decision` is `approved` or `rejected`. If supplied, `reason`
+must be a non-empty string. This record describes a person’s choice. It grants
+no permission to dispatch a tool by itself.
+
+## Cancellations
 
 `@opencrane/events-tools-approvals` exports the [cancellation checks](src/approval-cancellation.ts)
 directly. The [registry](../../main/src/registry.ts) validates the payload of
@@ -17,6 +25,7 @@ applies the same optional reason to the approval card.
 
 ## Verification
 
-The [wire examples](test/approval-cancellation.test.ts) list the twelve saved
+The [decision examples](test/approval-decision.test.ts) check both choices,
+an empty explanation and extra fields. The [wire examples](test/approval-cancellation.test.ts) list the twelve saved
 reasons independently. Run the [package checks](README.md#how-to-run-or-test-it)
 and the [registry tests](../../main/test/registry.test.ts) when changing a field.

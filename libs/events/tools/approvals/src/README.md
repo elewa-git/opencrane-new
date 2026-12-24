@@ -1,14 +1,16 @@
-# Cancellation fields
+# Approval fields
 
-Check a saved tool approval before showing its reason on a card.
+Check a saved decision or cancellation before showing it on a card.
 
 ## What it is responsible for
 
+Check who made each choice and which approval it belongs to.
 Accept a cancellation with a recognised reason or an older record without one.
 Leave the decision to cancel to the caller.
 
 ## Main files
 
+[approval-decision.ts](approval-decision.ts) checks the choice made by a member.
 [approval-cancellation.ts](approval-cancellation.ts) defines the reason values, their check and the
 record that holds it.
 

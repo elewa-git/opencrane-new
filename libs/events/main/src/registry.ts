@@ -54,8 +54,8 @@ import { event, type EventDefinition } from './definition.ts';
 import { bridgeEvents } from './bridge-events.ts';
 import { identityEvents } from './identity-events.ts';
 export type { EventDefinition } from './definition.ts';
+import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import {
-  approvalDecidedDataSchema,
   effectObservedDataSchema,
   messagePostedDataSchema,
 } from './examples.ts';

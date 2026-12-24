@@ -14,11 +14,9 @@ export {
 } from './envelope.ts';
 
 export {
-  approvalDecidedDataSchema,
   effectObservedDataSchema,
   memberJoinedDataSchema,
   messagePostedDataSchema,
-  type ApprovalDecidedData,
   type EffectObservedData,
   type MemberJoinedData,
   type MessagePostedData,

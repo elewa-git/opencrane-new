@@ -36,7 +36,7 @@ PostgreSQL holds read tables that workers can rebuild. [People](../../people/REA
 checks membership and access to shared side chats.
 [Secrets](../../secrets/README.md) keeps provider keys out of the event history.
 [Tool approval records](../../events/tools/approvals/README.md) tell the card reader
-why an approval was cancelled when a reason was saved.
+what a member decided or why the approval was cancelled.
 [Tool credential records](../../events/tools/credentials/README.md) identify the request and account.
 [Memory](../../memory/main/README.md) checks whether facts already supplied
 to the assistant can still be used for this call. It also checks the signed

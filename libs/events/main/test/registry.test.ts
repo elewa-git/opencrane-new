@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import {
-  approvalDecidedDataSchema,
   effectObservedDataSchema,
   eventRegistry,
   getEventDefinition,
