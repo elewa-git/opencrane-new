@@ -35,6 +35,15 @@ const KEY_ID = 'test-key';
 /** How long the ID tokens this provider signs stay valid. */
 export const MOCK_ID_TOKEN_LIFETIME_SECONDS = 300;
 
+/** Omit logout when the provider has no page. Otherwise advertise the configured address. */
+function logoutAddress(options: MockOidcOptions, baseUrl: string)
+{
+  if (options.endSession === false || options.endSessionEndpoint === null)
+    return {};
+  const localLogout = `${baseUrl}/endsession`;
+  return { end_session_endpoint: options.endSessionEndpoint ?? localLogout };
+}
+
 export async function startMockOidcProvider(options: MockOidcOptions = {}): Promise<MockOidcProvider> {
   const clientId = options.clientId ?? 'test-client';
   const user = options.user ?? DEFAULT_MOCK_USER;
@@ -68,7 +77,7 @@ export async function startMockOidcProvider(options: MockOidcOptions = {}): Prom
       authorization_endpoint: `${baseUrl}/authorize`,
       token_endpoint: `${baseUrl}/token`,
       jwks_uri: `${baseUrl}/jwks`,
-      ...(options.endSession === false ? {} : { end_session_endpoint: `${baseUrl}/endsession` }),
+      ...logoutAddress(options, baseUrl),
       response_types_supported: ['code'],
       subject_types_supported: ['public'],
       id_token_signing_alg_values_supported: ['ES256'],
@@ -91,7 +100,14 @@ export async function startMockOidcProvider(options: MockOidcOptions = {}): Prom
       return;
     }
     const code = randomUUID();
-    codes.set(code, { redirectUri, nonce: query['nonce'], codeChallenge, user, used: false });
+    // A remembered session keeps its time until the client explicitly requests a fresh login.
+    let signedInUser = user;
+    if (options.remembersSession && query['prompt'] === 'login' && query['max_age'] === '0') {
+      signedInUser = { ...user, authTime: Math.floor(Date.now() / 1000) };
+    }
+    codes.set(code, {
+      redirectUri, nonce: query['nonce'], codeChallenge, user: signedInUser, used: false,
+    });
     const target = new URL(redirectUri);
     target.searchParams.set('code', code);
     const state = query['state'];

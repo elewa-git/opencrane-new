@@ -262,7 +262,20 @@ describe('completeLogin: client authentication', () => {
   });
 });
 
+async function providerLogoutAddress()
+{
+  const endSessionEndpoint = 'https://identity.example.test/logout/member';
+  const options = { endSessionEndpoint };
+  const { config } = await setup(options);
+  const address = await buildLogoutUrl(config, 'test-id-token');
+  assert.ok(address);
+  const url = new URL(address);
+  expect(url.origin + url.pathname).toBe(endSessionEndpoint);
+}
+
 describe('buildLogoutUrl', () => {
+  it('uses the custom logout address from provider discovery', providerLogoutAddress);
+
   it('does not offer an unbound provider logout for an older session', async () => {
     const { config } = await setup();
     expect(await buildLogoutUrl(config, undefined)).toBeNull();
