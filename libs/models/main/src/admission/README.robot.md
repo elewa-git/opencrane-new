@@ -291,7 +291,11 @@ Only the `computer-egress` JWT audience can reach this route. Model, MCP and pro
 routes retain their separate audiences. Personal Memory-on turns use the same domain
 list, current-access checks and saved egress Activity as ordinary personal turns.
 The saved assistant kind must be personal. Shared, team Memory and routine turns
-keep their existing refusals.
+keep their existing refusals. Both [issuing the pass](egress-capability.ts)
+and [opening a connection](egress-admission.ts) check the saved turn. Even
+a malformed root reference excludes a turn from the personal Memory exception.
+An unsuccessful admission can close only the saved dispatch with the same
+silo, call and decision ids.
 
 HTTP extAuthz copies the incoming method in agentgateway v1.5.0. The control call
 overrides `:method` to POST and passes the CONNECT authority and verified bearer.

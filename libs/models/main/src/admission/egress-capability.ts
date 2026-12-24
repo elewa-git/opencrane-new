@@ -1,6 +1,6 @@
 import type { Binding } from '@opencrane/authz';
 import type { BudgetActor } from '../budgets/actor.ts';
-import { authoriseEgress, requireEgressTurn } from './egress-admission.ts';
+import { authoriseEgress, requireEgressTurn, requireSavedEgressTurn } from './egress-admission.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -11,7 +11,6 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { readFirstEvent, readStreamSummary, type EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from '../decision-context.ts';
-import { data } from '@opencrane/events';
 import { readBody } from './decision-request-body.ts';
 import { readEgressDomains } from '@opencrane/isolation';
 
@@ -48,7 +47,7 @@ async function issueEgressCapability(request: IncomingMessage, response: ServerR
       type: 'assistant.created', deadline };
     const assistant = await readFirstEvent(store, assistantRequest);
     const savedAssistant = sessionAssistantSchema.parse(assistant.event.data);
-    requireEgressTurn(data(started.event), savedAssistant.kind);
+    requireSavedEgressTurn(started.event, savedAssistant.kind);
     const policy = await readEgressDomains(store, silo, performance.now() + 2000);
     const operationId = randomUUID();
     const operationDigest = sha256HexOfJson([destination.host, destination.port, turnToken.turn]);

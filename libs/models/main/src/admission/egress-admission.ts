@@ -4,7 +4,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JSONWebKeySet } from 'jose';
 import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { egressPolicySubject, egressObservationId, legacyMemberRole, sessionAssistantSchema }
+import { assistantSettingsChangedDataSchema, budgetCallDispatchAdmittedDataSchema,
+  egressPolicySubject, egressObservationId, legacyMemberRole, readEventFields,
+  sessionAssistantSchema, type EventEnvelope, type SessionAssistant }
   from '@opencrane/events';
 import { readEgressDomains } from '@opencrane/isolation';
 import { egressHistory } from './egress-history.ts';
@@ -15,9 +17,33 @@ import { takeRefusedAdmission } from '../budgets/budget-writer.ts';
 import { authorityFence, isAuthorityChanged } from '@opencrane/authz';
 import { approvalActivity, requireActiveConversationTurn } from '../decision-activity.ts';
 import { priceTableId } from '../selection/pricing.ts';
-import { data } from '@opencrane/events';
+import { z } from 'zod';
 import { turnRootBinding } from '../budgets/root-budget.ts';
 import { EgressRecheckFailure, type EgressRelayRegistry } from './egress-relay.ts';
+
+const conversationAssistant = z.object({ assistantId: z.string() });
+const computerBinding = conversationAssistant.extend({ computerId: z.string() });
+const readyComputer = computerBinding.extend({ generation: z.number() });
+const savedWork = computerBinding.extend({
+  requesterId: z.string(),
+  conversationId: z.string(),
+  threadId: z.string(),
+  // Check the payer only after checking whether the conversation has closed.
+  payingGroupId: z.string().optional().catch(undefined),
+});
+const savedTurn = z.object({
+  task: z.string().optional(),
+  executionMode: z.string().optional(),
+  sharingClass: z.string().optional(),
+  // Any recorded root, including a malformed one, rules out the personal exception.
+  rootId: z.json().optional(),
+});
+const teamMember = z.object({ memberId: z.string() });
+const activeSetting = assistantSettingsChangedDataSchema.pick({ active: true }).strip();
+const admissionIds = budgetCallDispatchAdmittedDataSchema.pick({
+  callId: true, decisionId: true,
+}).strip();
+const webUnavailable = 'Web access unavailable for this turn';
 
 class Revoked extends Error {}
 class MissingRule extends Revoked {}
@@ -38,66 +64,88 @@ async function requireApplied(auth: ReturnType<typeof memberAuthorisation>, even
 }
 
 /** Match the requested connection to the current computer and active turn. */
-function activeWork(claims: EgressCapability, activity: Activity) {
+function activeWork(claims: EgressCapability, activity: Activity)
+{
   const computer = activity.computer.lifecycle;
   const turn = activity.computer.firstStart;
   if (!computer || computer.event.type !== 'computer.ready' || !turn ||
       turn.event.source !== 'opencrane-server' || activity.computer.firstClose ||
-      activity.computer.control || turn.sequence <= computer.sequence) throw new Error('Egress refused');
-  const ready = data(computer.event);
-  const started = data(turn.event);
-  requireWorkBinding(ready, started, claims);
+      activity.computer.control || turn.sequence <= computer.sequence)
+    throw new Error('Egress refused');
+
+  const started = requireWorkBinding(computer.event, turn.event, claims);
   requireActiveConversationTurn(activity.conversation, claims.turn);
-  for (const row of activity.conversation) {
-    if (row.event.type === 'conversation.closed') {
+  for (const row of activity.conversation)
+  {
+    if (row.event.type === 'conversation.closed')
       throw new Error('Egress refused');
-    }
     if (row.event.type === 'conversation.created' &&
-        data(row.event)['assistantId'] !== claims.assistant) throw new Error('Egress refused');
+        readEventFields(row.event, conversationAssistant).data?.assistantId !== claims.assistant)
+      throw new Error('Egress refused');
   }
-  const payingGroupId = started['payingGroupId'];
-  if (typeof payingGroupId !== 'string') throw new Error('Egress refused');
+  const { payingGroupId } = started;
+  if (payingGroupId === undefined)
+    throw new Error('Egress refused');
   return { payingGroupId, admittedAt: turn.sequence };
 }
 
 /** Require the saved work to match the computer that accepted it. */
-function requireWorkBinding(ready: Record<string, unknown>, started: Record<string, unknown>,
-  claims: EgressCapability) {
-  if (ready['assistantId'] !== claims.assistant || started['assistantId'] !== claims.assistant ||
-      ready['computerId'] !== claims.computer || ready['generation'] !== claims.generation ||
-      started['computerId'] !== claims.computer || started['requesterId'] !== claims.requester ||
-      started['conversationId'] !== claims.conversation || started['threadId'] !== claims.thread) {
+function requireWorkBinding(computer: EventEnvelope, turn: EventEnvelope, claims: EgressCapability)
+{
+  const ready = readEventFields(computer, readyComputer);
+  const started = readEventFields(turn, savedWork);
+  if (!ready.success || !started.success)
     throw new Error('Egress refused');
-  }
+
+  const work = started.data;
+  if (ready.data.assistantId !== claims.assistant || work.assistantId !== claims.assistant ||
+      ready.data.computerId !== claims.computer || ready.data.generation !== claims.generation ||
+      work.computerId !== claims.computer || work.requesterId !== claims.requester ||
+      work.conversationId !== claims.conversation || work.threadId !== claims.thread)
+    throw new Error('Egress refused');
+  return work;
+}
+
+/** Apply the same saved turn checks when issuing a pass and when opening a connection. */
+export function requireSavedEgressTurn(event: EventEnvelope, assistantKind?: string)
+{
+  const started = readEventFields(event, savedTurn);
+  if (!started.success)
+    throw new Error(webUnavailable);
+  requireEgressTurn(started.data, assistantKind);
 }
 
 /** Check whether this kind of assistant turn may use a web connection. */
-export function requireEgressTurn(started: Record<string, unknown>, assistantKind?: string) {
-  const executionMode = started['executionMode'];
+export function requireEgressTurn(started: z.infer<typeof savedTurn>, assistantKind?: string)
+{
+  const { executionMode } = started;
   // Allow personal Memory work through the ordinary domain and Activity checks.
   // Read the assistant kind from saved history; a turn token cannot prove it.
   // Keep turns with a shared spending allowance, including routines, outside this exception.
   const personalMemory = executionMode === 'restricted' && assistantKind === 'personal'
-    && started['rootId'] === undefined;
-  if (started['task'] !== 'chat_turn' || started['sharingClass'] !== undefined
-    || (executionMode !== undefined && executionMode !== 'memory_free' && !personalMemory)) {
-    throw new Error('Web access unavailable for this turn');
-  }
+    && started.rootId === undefined;
+  if (started.task !== 'chat_turn' || started.sharingClass !== undefined
+    || (executionMode !== undefined && executionMode !== 'memory_free' && !personalMemory))
+    throw new Error(webUnavailable);
 }
 
 /** Check the requester's access to the team named by the turn. */
-async function checkTeam(binding: Binding, requester: string, fields: Record<string, unknown>,
-  fresh: Fresh, read: Read) {
-  if (fields['kind'] !== 'team') return;
-  const subject = `team-${String(fields['ownerId'])}`;
+async function checkTeam(binding: Binding, requester: string, assistant: SessionAssistant,
+  fresh: Fresh, read: Read)
+{
+  if (assistant.kind !== 'team')
+    return;
+  const subject = `team-${assistant.ownerId}`;
   fresh.include(subject);
   const team = await read(subject, fresh.deadline);
   const auth = memberAuthorisation(binding);
-  for (const change of team) {
+  for (const change of team)
+  {
     const membershipChange = change.event.type === 'team.member_added' ||
       change.event.type === 'team.member_removed';
     // Ignore other members' membership receipts. Keep all team-wide authority checks.
-    if (membershipChange && data(change.event)['memberId'] !== requester) continue;
+    if (membershipChange && readEventFields(change.event, teamMember).data?.memberId !== requester)
+      continue;
     await requireApplied(auth, change.event.id);
   }
 }
@@ -126,17 +174,19 @@ async function checkAccess(actor: BudgetActor, binding: Binding, claims: EgressC
   const assistants = await read(`assistant-${claims.assistant}`, fresh.deadline);
   let active = false;
   let assistantKind: string | undefined;
-  for (const row of assistants) {
-    const fields = data(row.event);
-    if (row.event.type === 'assistant.created') {
+  for (const row of assistants)
+  {
+    const setting = readEventFields(row.event, activeSetting);
+    if (row.event.type === 'assistant.created')
+    {
       active = true;
-      assistantKind = sessionAssistantSchema.parse(row.event.data).kind;
+      const assistant = sessionAssistantSchema.parse(row.event.data);
+      assistantKind = assistant.kind;
       await requireApplied(auth, row.event.id);
-      await checkTeam(binding, claims.requester, fields, fresh, read);
+      await checkTeam(binding, claims.requester, assistant, fresh, read);
     }
-    if (row.event.type === 'assistant.settings_changed' && typeof fields['active'] === 'boolean') {
-      active = fields['active'];
-    }
+    if (row.event.type === 'assistant.settings_changed' && setting.data?.active !== undefined)
+      active = setting.data.active;
   }
   if (!active) {
     throw new Revoked('Egress refused');
@@ -145,7 +195,7 @@ async function checkAccess(actor: BudgetActor, binding: Binding, claims: EgressC
   if (!started) {
     throw new Revoked('Egress refused');
   }
-  requireEgressTurn(data(started.event), assistantKind);
+  requireSavedEgressTurn(started.event, assistantKind);
   for (const row of activity.conversation) {
     if (['conversation.created', 'participant.added', 'participant.removed'].includes(row.event.type)) {
       await requireApplied(auth, row.event.id);
@@ -192,10 +242,14 @@ async function recordRefusedDispatch(actor: BudgetActor, claims: EgressCapabilit
 
 /** Close only a refused admission saved for this request and decision. */
 async function recordRefusedAdmission(actor: BudgetActor, claims: EgressCapability,
-  decisionId: string, error: unknown) {
-  const saved = takeRefusedAdmission(error);
-  if (saved?.silo !== actor.silo || data(saved)['callId'] !== claims.jti ||
-      data(saved)['decisionId'] !== decisionId) return;
+  decisionId: string, saved: EventEnvelope | undefined)
+{
+  if (saved?.silo !== actor.silo)
+    return;
+  const admission = readEventFields(saved, admissionIds);
+  if (!admission.success || admission.data.callId !== claims.jti ||
+      admission.data.decisionId !== decisionId)
+    return;
   // Close only this invocation's saved admission, before any relay registration.
   await recordRefusedDispatch(actor, claims);
 }
@@ -268,7 +322,8 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
     try {
       await actor.admitDispatch(dispatch, confirm, work.admittedAt, undefined, fresh.deadline);
     } catch (error) {
-      await recordRefusedAdmission(actor, checked, decisionId, error);
+      const saved = takeRefusedAdmission(error);
+      await recordRefusedAdmission(actor, checked, decisionId, saved);
       throw error;
     }
     // Recheck after append retries, within the original deadline. This is the last
