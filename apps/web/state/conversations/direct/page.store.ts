@@ -7,7 +7,7 @@ import { CloseReview } from '../close-review.store';
 import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from '../direct-update.types';
 import { ReadMarker } from '../read-marker.store';
 import type { Colleague } from '../recipient-picker.types';
-import { DirectChatArchive } from './archive.store';
+import { DirectChatArchive } from './archive/archive.store';
 import { fetchChatContext, fetchDirectPageAndRequested } from './requests/chat-api';
 import { ConversationLookup, DirectResult, type DirectFailure } from './requests/chat-api.types';
 import { ChildReview } from './child-review.store';

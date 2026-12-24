@@ -38,7 +38,7 @@ command id when a reply goes missing so the screen can check the result.
   keeps the latest names when a search returns a different page.
 - [Colleague search](participants/colleagues.store.ts) keeps known names and ignores late results.
 - [Participants](participants/participants.store.ts) checks the current group and changes its membership.
-- [Archive choices](archive.store.ts) track the original join and the saved list position.
+- [Archive choices](archive/archive.store.ts) track the original join and the saved list position.
 - [Drafts](draft.store.ts) remember the unsent text for each colleague or
   conversation. Changing the people in a group requires a new audience review.
 - [Sending](sending.store.ts) keeps creation and the first message together

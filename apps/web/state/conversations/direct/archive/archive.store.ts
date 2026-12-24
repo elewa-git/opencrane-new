@@ -1,8 +1,10 @@
+/** @file Check the archive choice for the current membership of a conversation. */
+
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import { changeArchive, checkDirectChange } from './requests/chat-api';
-import { newDirectCommandId } from './requests/command-id';
-import type { ArchiveCommand as ArchiveBody } from './requests/chat-api.types';
+import { changeArchive, checkDirectChange } from '../requests/chat-api';
+import { newDirectCommandId } from '../requests/command-id';
+import type { ArchiveCommand as ArchiveBody } from '../requests/chat-api.types';
 
 type PendingArchive = {
   conversationId: string;
@@ -10,9 +12,13 @@ type PendingArchive = {
   state: 'sending' | 'unknown' | 'applying' | 'not_found';
 };
 
+/** Track one archive change until it is confirmed or dismissed. */
 export class DirectChatArchive {
+  /** Keep the current join and its most recent archive position. */
   readonly row = signal<ChatConversation | undefined>(undefined);
+  /** Explain the archive result or the next check available to the member. */
   readonly notice = signal('');
+  /** Prevent a second status read while the first is pending. */
   readonly checking = signal(false);
   private pending: PendingArchive | undefined;
   private revision = 0;

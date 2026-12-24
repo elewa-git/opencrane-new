@@ -3,8 +3,8 @@ import type { ChatConversation } from '@opencrane/protocol';
 import { DirectChatArchive } from './archive.store';
 import {
   failedChatChangeResponse, readStateCommand, savedChatChangeResponse,
-} from '../../../test/support/conversation-change';
-import { appendedChatResponse } from '../../../test/support/workspace-message';
+} from '../../../../test/support/conversation-change';
+import { appendedChatResponse } from '../../../../test/support/workspace-message';
 
 const recent = {
   conversationId: 'chat', mode: 'group', participantIds: ['me', 'other'],
