@@ -1,6 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
@@ -8,7 +9,7 @@ import { conversations, ProjectionRunner, readConversation, readConversationWind
   type EventSource, type Query } from '../src/index.ts';
 import { database } from './database.ts';
 
-function saved(position: number, type: string, data: unknown): StoredEvent {
+function saved(position: number, type: string, data: EventPayload): StoredEvent {
   const event: EventEnvelope = {
     id: `event-${position}`, commandId: `event-${position}`, type, data,
     subject: 'conversation-chat', silo: 'test', source: 'test', correlation: {},

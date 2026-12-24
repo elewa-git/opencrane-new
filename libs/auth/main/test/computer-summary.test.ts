@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
 import { event, natsFixture } from '@opencrane/event-store/testing';
@@ -12,7 +13,7 @@ afterEach(close);
 const identity = { assistantId: 'assistant', computerId: 'computer', generation: 1 };
 const binding = { assistantId: 'assistant', computerId: 'computer', conversationId: 'chat',
   requesterId: 'alice', threadId: 'thread', task: 'chat_turn' };
-function rowEvent(id: string, type: string, data: Record<string, unknown>) {
+function rowEvent(id: string, type: string, data: EventPayload) {
   return { ...event(id, 'computer-assistant', type), data };
 }
 function take(summary: ComputerSummary) {
@@ -94,9 +95,9 @@ async function checksBeforeChangingFacts() {
 it('leaves the summary unchanged when start fields are invalid', checksBeforeChangingFacts);
 
 function ignoresNativeAuthority() {
-  const example: unknown = getEventDefinition('delegation.started')?.example;
+  const example = getEventDefinition('delegation.started')?.example;
   if (typeof example !== 'object' || example === null) throw new Error('Missing native example');
-  const native: Record<string, unknown> = { ...example, task: 'native_descendant' };
+  const native: Record<string, EventPayload[string]> = { ...example, task: 'native_descendant' };
   delete native['version'];
   delete native['computerAdmission'];
   const summary = computerSummary.empty();

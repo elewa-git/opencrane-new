@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
@@ -16,7 +17,7 @@ function participantId(_unused: unknown, index: number) {
 
 type MemberAuthorisation = ReturnType<typeof memberAuthorisation>;
 
-function record(id: string, subject: string, type: string, data: unknown) {
+function record(id: string, subject: string, type: string, data: EventPayload) {
   return { ...event(id, subject, type), data };
 }
 
