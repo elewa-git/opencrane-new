@@ -20,7 +20,7 @@ import { ReplyClipboard } from '../../../../../state/conversations/markdown/repl
   selector: 'oc-assistant-markdown',
   imports: [NgTemplateOutlet, DogEar, MermaidDiagramComponent],
   templateUrl: './assistant-markdown.component.html',
-  styleUrls: ['./transcript.css', './assistant-markdown.component.css'],
+  styleUrl: './assistant-markdown.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(focusin)': 'focus.remember(volatile())', '(focusout)': 'focus.forget()' },
 })

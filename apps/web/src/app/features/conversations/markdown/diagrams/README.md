@@ -12,7 +12,8 @@ is removed. The conversation decides whether a block is ready to draw.
 
 The [diagram](mermaid-diagram.component.ts) loads the
 [renderer](mermaid-renderer.ts) when needed. The
-[renderer tests](mermaid-renderer.spec.ts) check reuse and interruption.
+[template](mermaid-diagram.component.html) and [styles](mermaid-diagram.component.css)
+show either the picture or its source. The [renderer tests](mermaid-renderer.spec.ts) check reuse and interruption.
 
 ## How it connects
 

@@ -30,35 +30,8 @@ export const MERMAID_RENDERER = new InjectionToken<RenderMermaid>('Mermaid rende
 /** Display a rendered diagram or keep the original text available to copy. */
 @Component({
   selector: 'oc-mermaid-diagram',
-  template: `
-    @if (diagram.imageUrl()) {
-      <figure><img [src]="diagram.imageUrl()" alt="Diagram" /></figure>
-    } @else {
-      <section class="code-block" aria-label="Diagram source">
-        <div class="code-heading"><span>Mermaid</span>
-          <button type="button" (click)="clipboard.copy(code())">Copy code</button>
-        </div>
-        <pre><code>{{ code() }}</code></pre>
-        @if (clipboard.result(); as outcome) {
-          <span role="status">{{ outcome.text }}</span>
-        }
-      </section>
-    }
-  `,
-  styles: [`
-    :host { display: block; min-width: 0; }
-    figure, .code-block { margin: 0 0 12px; }
-    figure { max-width: 100%; overflow-x: auto; }
-    img { display: block; max-width: 100%; height: auto; }
-    .code-block { border: 1px solid #dee3e4; border-radius: 9px; overflow: hidden; }
-    .code-heading { display: flex; align-items: center; justify-content: space-between;
-      background: #eef1f2; padding: 0 12px; font: 11px var(--oc-font-mono); }
-    .code-heading button { min-height: 44px; padding: 8px; flex-shrink: 0;
-      color: var(--oc-accent-dark); }
-    pre { overflow-x: auto; margin: 0; padding: 12px; background: #fbfcfc; }
-    code { font: 12px var(--oc-font-mono); }
-    [role=status] { display: block; padding: 4px 12px; font-size: 12px; }
-  `],
+  templateUrl: './mermaid-diagram.component.html',
+  styleUrl: './mermaid-diagram.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MermaidDiagramComponent implements OnDestroy
