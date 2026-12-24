@@ -7,7 +7,7 @@
     "scripts/private-memory-qualification/*.ts",
     "apps/approver/src", "apps/approver/test",
     "apps/computer/src", "apps/computer/test",
-    "apps/demo-mcp/src", "apps/demo-mcp/test",
+    "tests/fixtures/demo-mcp/src", "tests/fixtures/demo-mcp/test",
     "apps/ops/src", "apps/ops/test",
     "apps/server/src", "apps/server/test",
     "libs/**/src", "libs/**/test"

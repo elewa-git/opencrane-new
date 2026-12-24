@@ -20,7 +20,7 @@ export async function credentialDemo(accounts: CredentialDemoAccounts) {
   await writeFile(file, JSON.stringify(accounts), fileOptions);
   const port = await freePort();
   const env = { PATH: process.env['PATH'], PORT: String(port), DEMO_ACCOUNTS_FILE: file };
-  const args = ['--experimental-strip-types', 'apps/demo-mcp/src/main.ts'];
+  const args = ['--experimental-strip-types', 'tests/fixtures/demo-mcp/src/main.ts'];
   const processOptions = { env, stdio: 'ignore' as const };
   const child = spawn(process.execPath, args, processOptions);
   const exited = once(child, 'exit');

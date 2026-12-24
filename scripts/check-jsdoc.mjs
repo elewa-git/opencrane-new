@@ -7,7 +7,7 @@ import ts from 'typescript';
 
 import { baseCommit, formerLibraryPath } from './ci/baseline.mjs';
 
-const roots = ['apps', 'libs', 'infra', 'tools', 'scripts'];
+const roots = ['apps', 'libs', 'infra', 'tools', 'scripts', 'tests/fixtures'];
 const printer = ts.createPrinter({ removeComments: true });
 
 /** Check these reviewed modules in full, including their unchanged public values. */
@@ -20,7 +20,7 @@ const reviewedModules = [
   'libs/protocol/main/src/tool-definition.ts',
   'libs/protocol/main/src/tool-definition.types.ts',
   'libs/observability/main/src',
-  'apps/demo-mcp/src',
+  'tests/fixtures/demo-mcp/src',
 ];
 
 /** Preserve unusual file names and fail if Git cannot read the requested revision. */
@@ -46,8 +46,10 @@ function isSource(file) {
     !/\/(node_modules|dist|coverage|\.angular|out-tsc)\//.test(file) && existsSync(file);
 }
 
-/** Keep tests and their fixtures in the census but outside the documentation requirement. */
-function isTest(file) {
+/** Check shared fixture source like an app while counting its tests separately. */
+function isTest(path)
+{
+  const file = path.replace(/^tests\/fixtures\//, '');
   return /\/(tests?|__tests__|fixtures|__fixtures__|__snapshots__)\//.test(file) ||
     /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
 }

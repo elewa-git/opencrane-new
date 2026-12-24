@@ -7,6 +7,14 @@ import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+/** Keep the same source rules for a test service when it leaves the product workspaces. */
+const sourceFiles = [
+  'apps/*/src/**/*.ts',
+  'apps/web/state/**/*.ts',
+  'libs/**/src/**/*.ts',
+  'tests/fixtures/*/src/**/*.ts',
+];
+
 const recordIdRestriction = {
   selector: 'Literal[regex.pattern="^[\\\\w-]{1,200}$"][regex.flags="u"], ' +
     'Literal[regex.pattern="^[A-Za-z0-9_-]{1,200}$"][regex.flags="u"]',
@@ -71,7 +79,7 @@ export default tseslint.config(
     extends: [...tseslint.configs.strictTypeChecked],
   },
   {
-    files: ['apps/*/src/**/*.ts', 'apps/web/state/**/*.ts', 'libs/**/src/**/*.ts'],
+    files: sourceFiles,
     ignores: ['**/*.spec.ts'],
     rules: {
       'max-params': ['error', 5],
@@ -82,7 +90,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/*/src/**/*.ts', 'apps/web/state/**/*.ts', 'libs/**/src/**/*.ts'],
+    files: sourceFiles,
     rules: {
       'no-restricted-syntax': ['error', recordIdRestriction, serverSourceRestriction],
     },
@@ -96,7 +104,7 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', recordIdRestriction] },
   },
   {
-    files: ['apps/*/src/**/*.ts', 'apps/web/state/**/*.ts', 'libs/**/src/**/*.ts'],
+    files: sourceFiles,
     ignores: ['**/*.test.ts', '**/*.spec.ts'],
     rules: {
       'no-restricted-imports': ['error', {

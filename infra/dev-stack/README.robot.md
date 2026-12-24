@@ -249,7 +249,7 @@ must retain its launcher and use this corrected shared fixture when rebasing.
 ## Local tools rehearsal checks
 
 The first split of P3-4/P3-5 PR 14a supplies test helpers, not a live journey.
-`test/demo-remote.ts` runs the real `apps/demo-mcp` routes behind the TLS server from
+`test/demo-remote.ts` runs the real `tests/fixtures/demo-mcp` routes behind the TLS server from
 `@opencrane/models/testing/remote-mcp`. It accepts only `https://mcp.example.test/`.
 It checks the public pin, TLS verification, SNI hostname and disabled connection
 pooling before the shared fixture maps the connection to loopback.
@@ -323,7 +323,7 @@ local launch compatible with the private-directory isolation introduced by #646.
 
 Each process uses `test/demo-remote.ts` for the synthetic hostname's public DNS pin,
 SNI, certificate checks and fresh TLS connections. Behind TLS, the adapters forward
-to one Unix socket in the owned stack directory. `apps/demo-mcp` owns that socket
+to one Unix socket in the owned stack directory. `tests/fixtures/demo-mcp` owns that socket
 and the shared fixture state. A missing socket refuses before services start.
 The transport test writes through one adapter and reads the actual effect through
 another. Those direct calls are test coverage, not approval qualification.

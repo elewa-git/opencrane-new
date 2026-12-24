@@ -65,7 +65,7 @@ The default catalogue digest stays
 
 Both TLS paths must be supplied together. With TLS, the listener binds 0.0.0.0; otherwise
 it binds 127.0.0.1 for local checks only. SIGTERM/SIGINT close the listener.
-The [runbook](../../docs/process/demo-tool-server/runbook.md) records deployment blockers and
+The [runbook](../../../docs/process/demo-tool-server/runbook.md) records deployment blockers and
 start, stop and status commands for the transient user systemd unit. Systemd owns the process;
 no shell keeps a numeric PID or signal trap. The unit is collected when the process exits.
 Tests import `discoverInventory` from `@opencrane/tools` to read the advertised catalogue.

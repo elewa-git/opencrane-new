@@ -85,7 +85,7 @@ function reportsEveryMissingFolder() {
 
 test('names every folder missing its README, including parent folders', reportsEveryMissingFolder);
 
-const packageGroups = ['apps', 'libs', 'infra', 'tools'];
+const packageGroups = ['apps', 'libs', 'infra', 'tools', 'tests'];
 
 function requiresPackageReadme(group) {
   const files = { [`${group}/example/code.ts`]: '' };

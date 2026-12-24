@@ -1,3 +1,4 @@
+/** @file Prevent new size exceptions and extra suppressions in checked source. */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import tseslint from 'typescript-eslint';
@@ -17,9 +18,12 @@ function parse(text) {
   return parsed.ast;
 }
 
-function trackedSources() {
+/** Check rule overrides in each tracked source file, including shared test services. */
+function trackedSources()
+{
   const options = { encoding: 'utf8' };
-  const output = execFileSync('git', ['ls-files', '-z', '--', 'apps', 'libs', 'scripts'], options);
+  const roots = ['apps', 'libs', 'scripts', 'tests/fixtures'];
+  const output = execFileSync('git', ['ls-files', '-z', '--', ...roots], options);
   const files = output.split('\0');
   function isSource(file) {
     return /\.[cm]?[jt]sx?$/.test(file);

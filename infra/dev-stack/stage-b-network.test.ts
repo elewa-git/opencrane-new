@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import { prepareRemote, exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { createDemoServer } from '../../apps/demo-mcp/src/server.ts';
-import { catalogue } from '../../apps/demo-mcp/src/tools.ts';
+import { createDemoServer } from '../../tests/fixtures/demo-mcp/src/server.ts';
+import { catalogue } from '../../tests/fixtures/demo-mcp/src/tools.ts';
 import { stageBNetwork } from './test/stage-b-network.ts';
 import { demoLocator } from './test/demo-remote.ts';
 

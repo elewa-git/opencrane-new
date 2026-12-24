@@ -13,8 +13,8 @@ import { readToolPolicy } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { fixture, reviewCatalogue, catalogueEvidence } from '@opencrane/models/testing';
 import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
-import { createDemoServer } from '../apps/demo-mcp/src/server.ts';
-import { catalogue } from '../apps/demo-mcp/src/tools.ts';
+import { createDemoServer } from '../tests/fixtures/demo-mcp/src/server.ts';
+import { catalogue } from '../tests/fixtures/demo-mcp/src/tools.ts';
 
 const execute = promisify(execFile);
 const image = process.env.CODEX_CAPTURE_IMAGE ?? 'ocn-upload-computer:test';

@@ -9,6 +9,8 @@ from pathlib import Path, PurePosixPath
 
 REMOVED_PATHS = (
     "app/node_modules/@opencrane/computer",
+    "app/node_modules/@opencrane/demo-mcp",
+    "app/tests/fixtures",
     "app/node_modules/secure-json-parse/benchmarks",
     "app/node_modules/pino/test",
     "usr/local/lib/node_modules/npm",

@@ -1,9 +1,9 @@
-# apps/demo-mcp
+# Demo MCP test server
 
 ## What this is
 
 A tool server for synthetic demo quotes with optional credential checks.
-It uses [MCP](../../GLOSSARY.md#mcp-server-tool-server), the tool protocol.
+It uses [MCP](../../../GLOSSARY.md#mcp-server-tool-server), the tool protocol.
 It offers a made-up quote and lets a caller change its delivery slot. Its default mode
 needs no credentials. An optional mode checks caller-supplied test keys and account rights.
 Each of its two accounts can be allowed or refused independently.
@@ -12,13 +12,13 @@ Each of its two accounts can be allowed or refused independently.
 
 The [listener](src/main.ts) runs in its own Node process. Developers use it to
 test what an agent can read and change without contacting a supplier. The
-[Tools domain](../../docs/architecture/areas.md#tools-and-accounts) owns which
+[Tools domain](../../../docs/architecture/areas.md#tools-and-accounts) owns which
 tools a member can use. This listener checks the tool definition and, if
 configured, the test account. It makes no outbound calls.
 
-The [development fixture](../../infra/dev-stack/test/demo-remote.ts) checks
+The [development fixture](../../../infra/dev-stack/test/demo-remote.ts) checks
 the local TLS connection. For the agent call path, see the
-[Agent Gateway design](../../ARCHITECTURE.md#agent-gateway-and-approver).
+[Agent Gateway design](../../../ARCHITECTURE.md#agent-gateway-and-approver).
 Public hosting remains untested.
 
 ```mermaid
@@ -59,8 +59,8 @@ change the quote.
 Without TLS settings, startup binds only to the local machine on port 18445.
 
 ```sh
-npm start -w apps/demo-mcp
-nice -n 10 npx vitest run apps/demo-mcp/test --maxWorkers=2
+npm start -w tests/fixtures/demo-mcp
+nice -n 10 npx vitest run tests/fixtures/demo-mcp/test --maxWorkers=2
 ```
 
 ## Folders
@@ -70,6 +70,6 @@ nice -n 10 npx vitest run apps/demo-mcp/test --maxWorkers=2
 
 ## Where to read more
 
-- [Application index](../README.md)
+- [Shared test fixtures](../README.md)
 - [Protocol, settings and limits](README.robot.md)
-- [How to run and host the service](../../docs/process/demo-tool-server/runbook.md)
+- [How to run and host the service](../../../docs/process/demo-tool-server/runbook.md)

@@ -18,14 +18,15 @@ world. Put a rule that several programs must apply in its owning
 | [Approver](approver/README.md) | Trace a private permission request from Agent Gateway. |
 | [Assistant computer](computer/README.md) | Follow the work inside a person's private computer. |
 | [Operations](ops/README.md) | Trace background work or rebuild a view of saved events. |
-| [Demo tool server](demo-mcp/README.md) | Exercise tool calls with synthetic quotes. |
 
 ## How it connects
 
 The website sends requests to the server. The server checks access before
 handing work to an assistant computer. Operations workers handle jobs that
-continue after the request ends. The demo tool server runs separately so
-developers can test a connection without contacting a supplier.
+continue after the request ends.
+
+Developers test connections against a separate
+[demo tool server](../tests/fixtures/demo-mcp/README.md) to avoid contacting a supplier.
 
 See the [project guide](../README.md) for the wider system.
 

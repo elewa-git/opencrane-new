@@ -279,3 +279,18 @@ function requireTargets()
 }
 
 test('fails an explicit check that cannot find its target', requireTargets);
+
+function checkFixtureModules()
+{
+  const source = 'tests/fixtures/demo-mcp/src/tools.ts';
+  write(source, ['export const quota = 1;', 'function read() {}'].join('\n'));
+  write('tests/fixtures/demo-mcp/test/support.ts', 'function setup() {}');
+  const result = check();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(source + ':1 @file');
+  expect(result.stderr).toContain(source + ':1 quota');
+  expect(result.stderr).toContain(source + ':2 read');
+  expect(result.stderr).not.toContain('setup');
+}
+
+test('keeps the demo fixture source documented after its move out of apps', checkFixtureModules);

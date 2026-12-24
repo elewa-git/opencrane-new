@@ -19,7 +19,7 @@ credential. A change to one mode should leave the other mode predictable.
 
 The tests call the [demo implementation](../src/README.md). The
 [demo package](../README.md) describes the behaviour of the service.
-The [Tools inventory parser](../../../libs/tools/main/src/index.ts) checks that the
+The [Tools inventory parser](../../../../libs/tools/main/src/index.ts) checks that the
 product can read the demo tool list.
 
 ## How to run or test it
@@ -27,5 +27,5 @@ product can read the demo tool list.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/demo-mcp/test
+nice -n 10 npx vitest run tests/fixtures/demo-mcp/test
 ```

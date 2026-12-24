@@ -42,7 +42,7 @@ MCP, a shared standard for describing and calling tools.
 | --- | --- | --- |
 | Browser app | [apps/web](apps/web/README.md) | Sign in, chat, watch the assistant's screen and manage organisation settings. |
 | Back end | [apps/server](apps/server/README.md) | Check access, record changes and send work to computers. It also runs the [models process](GLOSSARY.md#models-process), a separate program that checks AI spending and starts [agentgateway](GLOSSARY.md#agentgateway-ai-gateway), the AI gateway. |
-| Tool servers | [apps/demo-mcp](apps/demo-mcp/README.md) | Test reading a sample quote and changing its delivery slot, with optional account checks. |
+| Tool test fixture | [tests/fixtures/demo-mcp](tests/fixtures/demo-mcp/README.md) | Test reading a sample quote and changing its delivery slot, with optional account checks. |
 | Background workers | [apps/ops](apps/ops/README.md) | Keep the read tables and permissions up to date, start and pause computers, and rebuild data from the event log. |
 | Assistant computers | [apps/computer](apps/computer/README.md) | Build each assistant's isolated computer, where [Codex](GLOSSARY.md#codex), the AI agent, does the work. |
 | Event core | [libs/events](libs/events/README.md) | Define each kind of event and the data it carries. |

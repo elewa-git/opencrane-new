@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import type { DemoCredentials } from '../../../apps/demo-mcp/src/credential-tools.ts';
+import type { DemoCredentials } from '../../../tests/fixtures/demo-mcp/src/credential-tools.ts';
 import { credentialPatterns, containsCredentialText }
   from '@opencrane/secrets';
 import { writeFile } from 'node:fs/promises';

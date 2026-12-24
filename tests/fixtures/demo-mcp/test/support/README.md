@@ -21,5 +21,5 @@ The product inventory parser checks the tool definitions inside a catalogue.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/demo-mcp/test
+nice -n 10 npx vitest run tests/fixtures/demo-mcp/test
 ```

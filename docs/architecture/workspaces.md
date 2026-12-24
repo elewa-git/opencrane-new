@@ -11,7 +11,6 @@ process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 flowchart LR
   approver["apps/approver"] -.-> approverLibs["authz, models, observability"]
   computer["apps/computer"] -.-> computerLibs["events, isolation, models"]
-  demo-mcp["apps/demo-mcp"] -.-> demo-mcpLibs["events"]
   ops["apps/ops"] -.-> opsLibs["agents-personal-onboarding, auth, authz<br/>computers, event-store, events<br/>handlers, isolation, memory<br/>memory-changes, models, observability<br/>people, projections, secrets<br/>tools, tools-catalogue"]
   server["apps/server"] -.-> serverLibs["admin-requests, agents-personal-onboarding, agents-shared<br/>auth, authz, computers<br/>computers-destinations, computers-lifecycle, computers-viewing<br/>conversations, event-store, events<br/>files, files-submission, isolation<br/>memory, memory-changes, memory-history<br/>memory-recall, models, observability<br/>people, projections, protocol<br/>secrets, tools, tools-approvals<br/>tools-catalogue"]
   web["apps/web"] -.-> webLibs["protocol"]
@@ -26,7 +25,6 @@ for the rules that apply when adding a dependency.
 | --- | --- | --- |
 | [`apps/approver`](../../apps/approver/README.md) | `approver` | `authz`, `models`, `observability` |
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `isolation`, `models` |
-| [`apps/demo-mcp`](../../apps/demo-mcp/README.md) | `demo-mcp` | `events` |
 | [`apps/ops`](../../apps/ops/README.md) | `ops` | `agents-personal-onboarding`, `auth`, `authz`, `computers`, `event-store`, `events`, `handlers`, `isolation`, `memory`, `memory-changes`, `models`, `observability`, `people`, `projections`, `secrets`, `tools`, `tools-catalogue` |
 | [`apps/server`](../../apps/server/README.md) | `server` | `admin-requests`, `agents-personal-onboarding`, `agents-shared`, `auth`, `authz`, `computers`, `computers-destinations`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `files`, `files-submission`, `isolation`, `memory`, `memory-changes`, `memory-history`, `memory-recall`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools`, `tools-approvals`, `tools-catalogue` |
 | [`apps/web`](../../apps/web/README.md) | `web` | `protocol` |
@@ -62,3 +60,4 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `models`, `projections`, `protocol` |
 | [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-approvals`, `tools-catalogue` |
+| [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events` |

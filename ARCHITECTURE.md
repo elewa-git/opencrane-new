@@ -215,9 +215,12 @@ flowchart LR
   oldOps --> ops["apps/ops · replay, upgrades and operator commands"]
 ```
 
-Keep `apps/web`, `apps/computer` and `apps/demo-mcp` intact. Infrastructure owns installation,
+Keep `apps/web` and `apps/computer` intact. Infrastructure owns installation,
 startup order and deployment settings. Each app can decide how to handle its own workflow.
 Move a decision into its library when another caller needs the same answer.
+
+The [demo MCP server](tests/fixtures/demo-mcp/README.md) runs separately for development
+and tests. The customer image excludes shared test fixtures.
 
 - Apps use libraries through public exports. Libraries never import apps. Apps never
   import another app's source. Product code must not import from `scripts/`.
@@ -251,7 +254,7 @@ flowchart TB
   gateway ---|permission check and answer| approver["Approver replicas"]
   agent -->|model and tool requests| gateway
   gateway -->|permitted model request| providers["Model providers"]
-  gateway -->|permitted tool call| mcp["MCP servers including demo-mcp"]
+  gateway -->|permitted tool call| mcp["MCP servers"]
 ```
 
 Dotted arrows show permission requests. The plain line shows where Approver

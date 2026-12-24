@@ -1,3 +1,4 @@
+/** @file Check that every package and folder explains its role to a new reader. */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, matchesGlob } from 'node:path';
@@ -6,7 +7,7 @@ import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/readme-baseline.json';
 
-const packageGroups = new Set(['apps', 'libs', 'infra', 'tools']);
+const packageGroups = new Set(['apps', 'libs', 'infra', 'tools', 'tests']);
 const excludedFolders = new Set([
   'dist', 'coverage', 'node_modules', '.angular', 'out-tsc',
 ]);

@@ -1,4 +1,4 @@
-import { catalogue } from '../../../apps/demo-mcp/src/tools.ts';
+import { catalogue } from '../../../tests/fixtures/demo-mcp/src/tools.ts';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import type { CorrelationIds } from '@opencrane/events';

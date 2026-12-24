@@ -19,7 +19,7 @@ credential for a test that needs to distinguish callers.
 ## How it connects
 
 The [demo package](../README.md) explains how to run the service.
-The [Tools domain](../../../docs/architecture/areas.md#tools-and-accounts)
+The [Tools domain](../../../../docs/architecture/areas.md#tools-and-accounts)
 owns which tools a member may use. The demo compares the supplied revision
 with a digest of its own tool definitions. A matching revision lets a permitted
 caller change the quote once. A stale one leaves the quote untouched. These
@@ -30,5 +30,5 @@ caller change the quote once. A stale one leaves the quote untouched. These
 From the repository root, run
 
 ```sh
-nice -n 10 npm run typecheck -w apps/demo-mcp
+nice -n 10 npm run typecheck -w tests/fixtures/demo-mcp
 ```

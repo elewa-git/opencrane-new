@@ -245,3 +245,13 @@ function trackPackageCap() {
 }
 
 test('only transfers an existing size cap to its own main package', trackPackageCap);
+
+function refusesFixtureSourceOverride()
+{
+  write('tests/fixtures/example/src/listener.ts', override);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('unlisted size exception');
+}
+
+test('checks size limits inside shared fixture workspaces', refusesFixtureSourceOverride);

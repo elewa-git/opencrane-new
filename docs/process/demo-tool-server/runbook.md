@@ -50,7 +50,7 @@ systemd-run --user --unit=opencrane-demo-mcp --collect --service-type=exec \
   --property=Restart=no --working-directory="$PWD" \
   --setenv="PORT=$PORT" --setenv="TLS_CERT_PATH=$TLS_CERT_PATH" \
   --setenv="TLS_KEY_PATH=$TLS_KEY_PATH" \
-  "$(command -v node)" --experimental-strip-types apps/demo-mcp/src/main.ts
+  "$(command -v node)" --experimental-strip-types tests/fixtures/demo-mcp/src/main.ts
 ```
 
 Starting an existing unit refuses rather than replacing its process. A successful start
