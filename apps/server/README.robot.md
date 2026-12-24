@@ -2694,40 +2694,51 @@ and keeps sending later reports through its open socket.
 
 ## Retained chat summary budget
 
-The server chat kind keeps at most 64 chats and estimates up to 32 MiB across
-them. Each message counts as 256 bytes, each closed turn id as 128, each computer
-report tracker as 256 and each compact report position as 64. The counts are
-updated as events arrive, so checking the budget does not scan old reports.
-These allowances leave room above the UUID measurements below. The shared
-computer kind has a separate 48 MiB estimate. Together they allow 80 MiB, leaving
-176 MiB of the 256 MiB heap cap for other server work and active reads.
+Server keeps up to 64 chat summaries within a shared estimate of 32 MiB.
+The [size calculation](../../libs/conversations/main/src/turns/history/chat-summary.ts)
+counts 256 bytes for a message, 128 for a closed turn id, 256 for a Computer
+report tracker and 64 for a report position. It also counts the first
+position of every event id so a later command cannot reuse that id.
+An event position costs 64 bytes plus twice the id length, with a minimum
+of 256 bytes for creation, posted messages and stop requests. The summary
+updates these counts as events arrive. The separate 48 MiB estimate for
+Computer state brings the combined estimates to 80 MiB.
 
 Older whole summaries are dropped and rebuilt on their next use. A summary larger
 than the whole budget is dropped on its own, leaving other chats warm. Closed
 turns, report repeats and thread ownership checks still use complete facts.
 Reads in progress and caller copies are outside the retained-cache estimate.
 
-`test/conversations/summary/chat-summary-memory.test.ts` checks that 600 replies of 300 chunks each
-stay warm. Recording and repeating the next report use only tail reads. It also
-checks that an oversized map is dropped and still finds its first saved report
-after rebuilding.
+[The long reply test](test/conversations/summary/chat-summary-memory.test.ts)
+checks that 180,000 reports with short ids stay in memory. It also checks
+that an oversized summary can still find its first report after a rebuild.
 
-`test/conversations/summary/chat-summary-memory.ts` measures the real summary with rows created on
-demand. Ids are UUIDs and correlation fields contain request, conversation and
-turn ids. Messages carry 32,000-character placeholders; reply chunks carry 128.
-Node 22.23.3 runs with forced collection and a 256 MiB heap cap. Retained bytes
-compare collected heap before and after releasing the store. Heap is sampled
-every 100 positions and at the end of the build, before the final repeat read.
-The sampled peak can miss shorter peaks and does not measure a live server.
+[The heap measurement](test/conversations/summary/chat-summary-memory.ts)
+uses different data. It creates rows on demand with UUIDs for events,
+requests, conversations and turns. A short message starts each turn.
+Every reply has the requested number of 128-character chunks and one
+additional completion report. With 600 turns and 300 chunks, each chat
+has 180,600 reports. A 36-character UUID costs 136 bytes for its first
+event position plus 64 for its report position. Together those reports
+exceed 32 MiB even before counting messages. The repeat read therefore
+starts at position 1 and the measurement includes rebuilding the summary.
+
+Node runs the measurement with forced collection and a 256 MiB heap cap.
+Retained bytes compare collected heap before and after releasing the store.
+The script samples heap use every 100 positions and at the end of the build,
+before the repeat read. Sampling can miss shorter peaks.
+
+The following measurements predate the current estimate for event ids.
+They describe the earlier workload with 32,000-character message placeholders.
 
 | Shape | Retained cache bytes | Total heap bytes | Sampled peak heap bytes |
 | --- | ---: | ---: | ---: |
 | Two chats, 600 replies each, 300 chunks per reply | 15,073,288 | 30,393,552 | 47,563,336 |
 | 64 chats, 500 turns each, three chunks and a close per turn | 12,993,752 | 28,571,056 | 49,147,824 |
 
-The long-reply shape stays warm and uses about 41 bytes per kept fact. The
-64-chat mix uses about 68 bytes per fact. Report positions keep the smaller
-allowance because messages and closed turns have their own counts.
+Use the current command to measure the present workload. Check
+`lastReadFrom` before interpreting a small retained size as a saving.
+A summary that Server discarded must be rebuilt on the next read.
 
 ```sh
 nice -n 10 npm run measure:chat:memory -w apps/server -- 2 600 300
