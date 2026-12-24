@@ -96,7 +96,7 @@ of JSON `[silo, scopeId, scopeKind, ownerId, memoryId, revision]`. Repeated
 dependency memory-id/revision pairs are refused by the event parser before append.
 Reads still parse unversioned
 memory events so their unknown ownership can stay quarantined during replay.
-`apps/ops/test/memory-correction.test.ts` checks real append refusals for wrong
+`apps/ops/test/memory/memory-correction.test.ts` checks real append refusals for wrong
 owners and key references, unchanged history after refusal, and a valid correction.
 
 `append` returns `appended` with the global sequence, `conflict` for a stale

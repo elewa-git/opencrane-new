@@ -12,6 +12,8 @@ the worker reports a malformed database address without printing credentials.
 
 - [Cleanup](memory-cleanup.test.ts) checks the records and keys left
   after a correction or a request to forget information.
+- [Correction checks](memory-correction.test.ts) verify which revisions can
+  still be read and which keys must be destroyed after a correction.
 - [Restart checks](worker-memory-cleanup.test.ts) run the dispatcher again
   with pending, failed and completed work.
 - [Startup checks](worker-memory-startup.test.ts) run the Memory worker

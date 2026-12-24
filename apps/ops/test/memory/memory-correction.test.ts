@@ -13,9 +13,9 @@ import {
   type MemoryIdentity,
 } from '@opencrane/events/memory';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { database } from '../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections/testing';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
-import { scanNightlyMemory } from '../src/nightly-memory.ts';
+import { scanNightlyMemory } from '../../src/nightly-memory.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof database>>;

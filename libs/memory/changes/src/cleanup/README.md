@@ -28,6 +28,6 @@ and run these checks from the repository root.
 
 ```sh
 nice -n 10 npx vitest run apps/ops/test/memory/memory-cleanup.test.ts
-nice -n 10 npx vitest run apps/ops/test/memory-correction.test.ts
+nice -n 10 npx vitest run apps/ops/test/memory/memory-correction.test.ts
 nice -n 10 npx vitest run apps/ops/test/memory/worker-memory-cleanup.test.ts
 ```
