@@ -14,8 +14,10 @@ keeps its own discovery receipt and deployment checks; ordinary personal threads
 use that exchange.
 
 This folder handles conversations between people and with assistants. It saves messages, sends assistant work to the right computer and returns replies and live updates while checking who may read each chat.
-Personal messages require a completed welcome. An unfinished member gets a plain
-refusal before any assistant work starts.
+[Server](personal-chat-setup.ts) checks that the member has finished their welcome.
+[Conversations](../../../../libs/conversations/main/src/sessions/personal-chat.ts)
+checks which models they may use and who can pay. An unfinished member gets
+a plain refusal before any assistant work starts.
 With a simulated provider a member can test a
 [linked ChatGPT account](../../../../libs/models/main/src/admission/chatgpt/plan-client.ts) in private chat,
 even at the organisation limit. After a successful test, they can choose the plan

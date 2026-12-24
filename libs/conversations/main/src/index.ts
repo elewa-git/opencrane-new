@@ -28,7 +28,7 @@ export { validChatSession } from './turns/session-auth.ts';
 export { chatDisplayData, hasDisplayText } from './turns/messages/display.ts';
 export type { HistoryOptions } from './turns/history/rows.types.ts';
 export type {
-  PersonalModelSettings, PersonalModelOptions, PersonalPlanAccess,
+  PersonalModelSettings,
   Setup as PersonalChatSetup, ModelUse as PersonalModelUse,
 } from './sessions/personal-chat.types.ts';
 export { childOrigin } from './turns/children/origin.ts';

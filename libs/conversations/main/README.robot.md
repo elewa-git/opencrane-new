@@ -110,6 +110,22 @@ personal computer and member in the same silo. If a computer exists, check
 `actsFor` before returning its assistant ID. A refusal clears the ID. This
 read performs no append and starts no turn.
 
+The [personal setup route](../../../apps/server/src/chat/personal-chat-setup.ts)
+uses [`@opencrane/conversations/personal-chat`](src/sessions/personal-chat.ts).
+Server checks restore mode and assignment. It asks for the selected chat
+model before checking the completed welcome. Only then does it check the
+member's and assistant's grants. Check both grants together. An unavailable
+permission service takes precedence over a refusal.
+
+A spending stop blocks both choices. An organisation limit can still allow
+the member's own plan. An untested account gives a trial choice only.
+[The message route](../../../apps/server/src/chat/routes.ts) uses
+[`@opencrane/conversations/plan-access`](src/sessions/plan-access.ts) to
+check the selected model and grants again before confirming the offer.
+Server retains the verification service, final message check and logging.
+See [setup order](../../../apps/server/test/personal-chat-setup.test.ts) and
+[plan selection](../../../apps/server/test/personal-plan-turn.test.ts).
+
 The chat response includes the disabled
 [Memory status](src/sessions/memory-admission.ts). It does not load facts.
 [Assignment tests](../../../apps/server/test/chat-context-live.test.ts) cover

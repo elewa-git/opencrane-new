@@ -53,7 +53,7 @@ flowchart LR
   server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
   chat -.-> store["libs/event-store<br/>turns, reports and reviewed answers"]
   chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
-  chat -.-> models["Memory and Models<br/>turn history and spending limits"]
+  chat -.-> models["Memory and Models<br/>turn history, model choices and spending limits"]
   chat -.-> auth["Auth and Authz<br/>sessions, computer activity and permissions"]
   chat -.-> people["libs/people<br/>initial joins and group membership"]
   chat -.-> isolation["libs/isolation<br/>personal key checks"]
@@ -67,6 +67,7 @@ flowchart LR
 - Load a [page of messages](src/turns/history/rows.ts) from that point.
   [Server](../../../apps/server/src/chat/history.ts) checks access again
   before sharing the text. A new join during the read makes the old page unusable.
+- Check [which models a person can use and who can pay](src/sessions/personal-chat.ts).
 - Check each colleague before listing them as someone to contact.
 - Keep each person's archive and read choices separate for each time they join.
 - Check who can read, stop or continue a private session with a group assistant.

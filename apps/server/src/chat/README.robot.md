@@ -32,8 +32,13 @@ human chats and routine delivery retain their existing rules. The check reads hi
 before the final short write access check and changes no Memory permissions.
 The route uses `@opencrane/conversations/commands` to save the checked message.
 
-The chat context read and initial assignment update check the member's and assistant's
-grants for the current chat model. If the personal model differs, both also need access
+For chat context and assignment updates, [Server](personal-chat-setup.ts)
+checks restore mode, assignment and welcome. It uses
+[`@opencrane/conversations/personal-chat`](../../../../libs/conversations/main/src/sessions/personal-chat.ts)
+to check the member's and assistant's grants for the current chat model.
+On a send, [Server](routes.ts) uses
+[`@opencrane/conversations/plan-access`](../../../../libs/conversations/main/src/sessions/plan-access.ts)
+to check permission before confirming the selected offer with Models. If the personal model differs, both also need access
 to that model before the server asks Models about a plan. Losing only that access leaves
 company chat available. No plan is offered during a drain or pause, without a paying
 group or during an administrative stop. With a simulated provider,

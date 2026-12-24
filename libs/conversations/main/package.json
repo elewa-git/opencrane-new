@@ -27,6 +27,8 @@
     "./memory-admission": "./src/sessions/memory-admission.ts",
     "./participation": "./src/participation/participation.ts",
     "./private-reply": "./src/turns/history/private-reply.ts",
+    "./personal-chat": "./src/sessions/personal-chat.ts",
+    "./plan-access": "./src/sessions/plan-access.ts",
     "./private-session": "./src/sessions/private-session.ts",
     "./session-creation": "./src/sessions/session-creation.ts",
     "./tool-delivery": "./src/turns/tool-delivery.ts",

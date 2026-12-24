@@ -14,6 +14,8 @@ was lost appears as incomplete.
 
 ## Main files
 
+- [Personal chat](personal-chat.ts) checks both model grants before looking up a payment option.
+- [Plan access](plan-access.ts) checks those grants again before Server confirms a personal choice.
 - [Personal chat settings](personal-chat.types.ts) describe the options Server supplies
   when checking which models a member may use.
 - [context.ts](context.ts) looks up a member and checks their assigned assistant.
@@ -35,6 +37,11 @@ they keep access to the assistant. [People](../../../../people/README.md)
 checks membership. [Authz](../../../../authz/README.md) checks permissions
 in OpenFGA.
 
+[Server](../../../../../apps/server/src/chat/personal-chat-setup.ts)
+checks whether the member has finished their welcome. An unavailable
+personal model leaves the organisation's choice intact when its grants
+and spending limit allow a message.
+
 When [Server prepares a turn](../../../../../apps/server/src/chat/turn-credentials.ts),
 it checks the [session settings](../../../../events/main/src/session-configuration.ts)
 and loads the chat through Event Store. The context readers work on the
@@ -52,5 +59,6 @@ uses the [local test services](../../README.robot.md#tests).
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/private-context.test.ts
+nice -n 10 npx vitest run apps/server/test/personal-chat-setup.test.ts
 nice -n 10 npx vitest run apps/server/test/shared-assistant.test.ts
 ```

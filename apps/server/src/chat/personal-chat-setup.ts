@@ -1,68 +1,14 @@
 import type { FastifyBaseLogger } from 'fastify';
 import { memberAuthorisation } from '@opencrane/authz';
-import { chatModelPolicy, modelForTask, personalBudgetStatus } from '@opencrane/models';
+import { chatModel, modelAccess, payerChoices } from '@opencrane/conversations/personal-chat';
 import type { ChatContext } from '@opencrane/protocol';
 import { surveyHistory } from '@opencrane/agents';
 import { admissionChoice } from '@opencrane/agents';
-import { availableChatGptPlan } from '@opencrane/models';
 import type { ChatOptions } from './options.ts';
-import type { PersonalChatSetup as Setup, PersonalModelUse as ModelUse,
-  PersonalModelOptions, PersonalPlanAccess } from '@opencrane/conversations';
+import type { PersonalChatSetup as Setup, PersonalModelUse as ModelUse }
+  from '@opencrane/conversations';
 
 type SetupOptions = Pick<ChatOptions, 'store' | 'silo' | 'managedOnly' | 'readOnly' | 'planVerification'>;
-
-/** A grant for the organisation's model cannot authorise a different personal model. */
-async function modelIssue(use: ModelUse, memberId: string, assistantId: string, model: string) {
-  const member = use('person', memberId, 'model', model);
-  const assistant = use('assistant', assistantId, 'model', model);
-  const [memberGrant, assistantGrant] = await Promise.all([member, assistant]);
-  if (memberGrant.status !== 'ok' || assistantGrant.status !== 'ok') return 'unavailable' as const;
-  if (!memberGrant.allowed || !assistantGrant.allowed) return 'model_access' as const;
-  return undefined;
-}
-
-/** Check model readiness during welcome without looking up the member's plan. */
-async function chatModel(options: PersonalModelOptions, assistantId: string, deadline: number) {
-  const { enabled, model } = await chatModelPolicy(options.store, options.silo, assistantId, deadline);
-  if (options.managedOnly && !enabled) return undefined;
-  return model;
-}
-
-/** Keep a working company option when only the personal model is unavailable. */
-async function modelAccess(use: ModelUse, memberId: string, assistantId: string, model: string) {
-  const issue = await modelIssue(use, memberId, assistantId, model);
-  if (issue) return { issue };
-  const personal = modelForTask('chat_turn');
-  const planAllowed = model === personal || !await modelIssue(use, memberId, assistantId, personal);
-  return { planAllowed, organisationModel: model };
-}
-
-/** Check the saved assistant's current model access before confirming the member's choice. */
-export async function canChoosePersonalPlan(options: PersonalPlanAccess, memberId: string, assistantId: string) {
-  const model = await chatModel(options, assistantId, performance.now() + 10_000);
-  if (!model) return false;
-  const auth = memberAuthorisation(options.binding);
-  const access = await modelAccess(auth.use.bind(auth), memberId, assistantId, model);
-  return access.planAllowed === true;
-}
-
-/** Only a completed test makes a linked account a payer. An administrative stop blocks both. */
-async function payerChoices(options: PersonalModelOptions, memberId: string, assistantId: string,
-  access: { planAllowed: boolean; organisationModel: string }, deadline: number): Promise<Setup> {
-  const { store, silo } = options;
-  const status = await personalBudgetStatus(store, silo, assistantId, deadline);
-  if (status === 'stopped') return { personalChatIssue: 'spending' };
-  const organisationLimitReached = status === 'limit_reached';
-  const service = access.planAllowed ? options.planVerification : undefined;
-  const plan = await availableChatGptPlan(service, { silo, memberId });
-  if (plan) {
-    const { tested, ...account } = plan;
-    const offer = { ...account, organisationLimitReached, organisationModel: access.organisationModel };
-    return tested ? { chatGptPlan: offer } : { chatGptTrial: offer };
-  }
-  if (organisationLimitReached) return { personalChatIssue: 'spending' };
-  return {};
-}
 
 /** Check welcome and both model grants before looking up a private payment option. */
 export async function personalChatSetup(options: SetupOptions, context: ChatContext,
