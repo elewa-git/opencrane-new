@@ -11,7 +11,7 @@ import type { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/bud
 import { applyBudget, budgetStopId, chatGptPlan, emptyBudget, exceededReasons,
   requireDispatchReservation, settledUnits, wholeCents,
   type BudgetState, type ModelCall } from './state.ts';
-import { roundedCents } from '../selection/pricing.ts';
+import { roundedCents } from '@opencrane/models-pricing';
 
 type Append = (type: string, payload: unknown) => Promise<void>;
 type Root = BudgetState['roots'][number];

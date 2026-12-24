@@ -16,7 +16,7 @@ import { until } from '@opencrane/authz/testing';
 import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
 
 import { BudgetActor, budgets, ingestUsage, readBudget, totals } from '../src/index.ts';
-import { costCents, models } from '../src/selection/pricing.ts';
+import { costCents, models } from '@opencrane/models-pricing';
 import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

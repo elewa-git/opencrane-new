@@ -12,7 +12,7 @@ import { grantStream } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { models } from './selection/pricing.ts';
+import { models } from '@opencrane/models-pricing';
 import { data } from '@opencrane/events/envelope';
 
 function defaultGrantee(trigger: EventEnvelope) {

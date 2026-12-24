@@ -22,7 +22,7 @@ import { envelope } from '@opencrane/event-store';
 import { takeRefusedAdmission } from '../budgets/budget-writer.ts';
 import { authorityFence, isAuthorityChanged } from '@opencrane/authz';
 import { approvalActivity, requireActiveConversationTurn } from '../decision-activity.ts';
-import { priceTableId } from '../selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { z } from 'zod';
 import { turnRootBinding } from '../budgets/root-budget.ts';
 import { EgressRecheckFailure, type EgressRelayRegistry } from './egress-relay.ts';

@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { type BudgetActor } from '@opencrane/models';
-import { priceTableId } from '@opencrane/models/pricing';
+import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 
 type Limit = { scope: 'global' } | { scope: 'paying_group' | 'assistant'; scopeId: string };

@@ -7,7 +7,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { foldRoutine, type RoutineState } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { BudgetActor } from '@opencrane/models';
-import { priceTableId } from '@opencrane/models/pricing';
+import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/duplicate-window.ts';

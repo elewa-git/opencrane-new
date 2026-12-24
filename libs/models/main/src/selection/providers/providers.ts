@@ -10,7 +10,7 @@ import type { ProviderChoiceRefusal } from '@opencrane/protocol';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
-import { models } from '../pricing.ts';
+import { models } from '@opencrane/models-pricing';
 
 const id = providerIdSchema;
 const modelId = providerModelIdSchema;

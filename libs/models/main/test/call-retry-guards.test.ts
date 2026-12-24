@@ -3,7 +3,7 @@ import { Socket } from 'node:net';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '../src/index.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { grantModelCall, refuseCallRetry } from '../src/call-retry.ts';
 import { CallRetryRefused, retryReservation } from '../src/budgets/root-budget.ts';

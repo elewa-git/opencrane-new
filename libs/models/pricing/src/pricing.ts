@@ -1,6 +1,10 @@
+/** @file Price model usage with the saved tariff so late receipts keep the original charge. */
+
 // Pinned standard USD prices, 2 October 2026, at the existing EUR 95/100 planning FX.
 // Integer euro cents per billion tokens retain the $0.125 cache-write rate exactly.
+/** Save this tariff ID with new reservations so replay can verify their prices. */
 export const priceTableId = 'openai-2026-10-02-all-eur95';
+/** Use the lower tier up to and including this total input token count. */
 export const shortContextTokens = 272_000;
 const perTokens = 1_000_000_000;
 /** Apply the saved exchange rate once when building the table. */
@@ -9,6 +13,7 @@ function rates(input: number, cached: number | null, writes: number | null, outp
     cacheWriteCents: writes === null ? null : writes * 95, outputCents: output * 95 };
 }
 // USD thousandths per million tokens; this is the only price data to update.
+/** Offer active models for new calls and keep retired prices for unsettled calls. */
 export const models = [
   { id: 'gpt-6-astra', short: rates(10000, 1000, 12500, 50000), long: rates(20000, 2000, 25000, 75000) },
   { id: 'gpt-6.1-sol', short: rates(2000, 100, 2500, 10000), long: rates(4000, 200, 5000, 15000) },
@@ -67,6 +72,7 @@ export function costCents(...usage: Parameters<typeof costUnits>): number {
   return roundedCents(costUnits(...usage));
 }
 
+/** Divide the accumulated charge by this many units to obtain whole euro cents. */
 const unitsPerCent = BigInt(perTokens);
 
 export { costUnits, unitsPerCent };

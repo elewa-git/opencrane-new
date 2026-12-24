@@ -11,7 +11,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { appendProvider, providerAuthority, providerHistory, providerReceipt,
   ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission } from '../../selection/providers/providers.ts';
-import { costCents, isActiveModel, priceTableId } from '../../selection/pricing.ts';
+import { costCents, isActiveModel, priceTableId } from '@opencrane/models-pricing';
 import { data as eventData } from '@opencrane/events/envelope';
 import type { ProviderSecrets } from '@opencrane/secrets';
 

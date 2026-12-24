@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { countReads, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '@opencrane/models';
-import { priceTableId } from '@opencrane/models/pricing';
+import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 
 import { recordReport } from '../src/chat/reports.ts';

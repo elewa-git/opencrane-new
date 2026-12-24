@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { event } from '@opencrane/event-store/testing';
 import { applyBudget, checkedManagedReservation, emptyBudget } from '../src/budgets/state.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 
 const call = {
   model: 'gpt-6-luna', priceTableId, computerId: 'computer', assistantId: 'assistant',

@@ -8,7 +8,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import {
   BudgetActor, budgets, initialiseBudgetProjection, rebuildBudgetProjection,
 } from '@opencrane/models';
-import { priceTableId } from '@opencrane/models/pricing';
+import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { spendingEffectsResponseSchema, currentEffectsResponseSchema }
   from '@opencrane/protocol-models-spending/responses';

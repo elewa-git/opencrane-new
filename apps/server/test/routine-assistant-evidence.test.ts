@@ -7,7 +7,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { routineControlSchema } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { BudgetActor, readRootStopEvidence } from '@opencrane/models';
-import { priceTableId } from '@opencrane/models/pricing';
+import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { rootTotals } from '../../../libs/models/main/src/budgets/root-budget.ts';
 import { applyRoutineStop } from '../src/routine-stop-budget.ts';

@@ -10,7 +10,7 @@ import type { APIResponse, Page } from 'playwright';
 import { loadAuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import { connectEventStore } from '@opencrane/event-store';
-import { models } from '@opencrane/models/pricing';
+import { models } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { connectProjectionDb } from '@opencrane/projections';

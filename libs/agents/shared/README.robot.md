@@ -5,7 +5,8 @@ See [the package guide](README.md) for the administrator’s journey.
 
 ## Shared creation
 
-`createSharedAssistant` accepts the caller’s existing deadline. Check access
+`createSharedAssistant` accepts the caller’s existing deadline.
+Check the active model list from `@opencrane/models-pricing` before saving a new grant. Check access
 before one conditional append of `assistant.created`. A retry returns the original
 sequence and change ID only for the same actor and choices. Ops handles the
 computer claim separately.

@@ -36,7 +36,7 @@ import { grantStream } from '@opencrane/authz';
 import {
   decideApproval, ingestUsage, readApproval, readToolPolicy, setToolPolicy,
 } from '../src/index.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from './fixture.ts';
 import capture from './fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };

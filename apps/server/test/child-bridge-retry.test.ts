@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { grantStream } from '@opencrane/authz';
 import { BudgetActor } from '@opencrane/models';
-import { priceTableId } from '@opencrane/models/pricing';
+import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { childRequestedDataSchema, computerTurnStartedDataSchema } from '@opencrane/events';

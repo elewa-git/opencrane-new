@@ -27,7 +27,7 @@ import {
   reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage,
   settlementHandler,
 } from '../src/index.ts';
-import { models } from '../src/selection/pricing.ts';
+import { models } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';

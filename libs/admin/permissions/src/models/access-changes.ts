@@ -12,7 +12,7 @@ import {
 } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
-import { models } from '@opencrane/models/pricing';
+import { models } from '@opencrane/models-pricing';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';

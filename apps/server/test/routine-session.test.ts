@@ -61,7 +61,7 @@ import { prepareRoutineInput } from '../src/routine-input.ts';
 import { admitRoutineActivation } from '../src/routine-activation.ts';
 import { allocateRoutineRoot } from '../src/routine-root.ts';
 import { BudgetActor, budgets, readBudget, rootTotals } from '@opencrane/models';
-import { priceTableId } from '@opencrane/models/pricing';
+import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
 

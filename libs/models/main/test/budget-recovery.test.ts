@@ -3,7 +3,7 @@ import { jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { EventStore } from '@opencrane/event-store';
 import { natsFixture, TimeoutError } from '@opencrane/event-store/testing';
 import { BudgetActor, totals } from '../src/index.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { applyBudget } from '../src/budgets/state.ts';

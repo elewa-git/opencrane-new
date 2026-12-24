@@ -527,11 +527,12 @@ a personal ChatGPT plan affects model admission. A personal tool account belongs
 to Tools and accounts.
 
 ```text
+libs/models/pricing/src/
+  pricing.ts
 libs/models/main/src/
   index.ts
   selection/
     routing.ts
-    pricing.ts
     providers/
   admission/
     private-callers.ts
@@ -567,7 +568,7 @@ libs/models/main/src/
 | `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the budget migration in Models. |
 
 [BudgetActor](libs/models/main/src/budgets/actor.ts) serialises spending changes
-for the silo. [Model pricing](libs/models/main/src/selection/pricing.ts) supplies
+for the silo. [Model pricing](libs/models/pricing/src/pricing.ts) supplies
 the tariff for a reservation. A retired model disappears from new choices, but
 its saved tariff must still price a late receipt. Replay uses those same rules.
 

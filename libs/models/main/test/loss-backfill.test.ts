@@ -8,7 +8,7 @@ import { createLogger } from '@opencrane/observability';
 import { pgDb } from '@opencrane/projections';
 import { databases } from '@opencrane/authz/testing';
 import { BudgetActor, settlementHandler } from '../src/index.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 

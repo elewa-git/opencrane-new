@@ -15,7 +15,7 @@ import { onTestFinished } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { egressGrantStream } from '@opencrane/projections';
 import { BudgetActor } from '../src/index.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { authorityFence } from '@opencrane/authz';

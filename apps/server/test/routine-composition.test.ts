@@ -12,7 +12,7 @@ import { foldRoutine } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { BudgetActor, rootTotals } from '@opencrane/models';
-import { priceTableId } from '@opencrane/models/pricing';
+import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 
 import { openfga } from '../../../libs/authz/main/test/services.ts';

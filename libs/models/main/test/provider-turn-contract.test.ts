@@ -7,7 +7,7 @@ import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { totals } from '../src/budgets/state.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { managedProviderCallsEnabled } from '../src/admission/providers/provider-turns.ts';
 import { ingestUsage } from '../src/index.ts';
 import { startTestDecision } from './support/test-decision.ts';

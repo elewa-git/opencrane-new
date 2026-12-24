@@ -3,7 +3,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { BudgetActor, listEffects, readEffect, resolveEffect } from '../src/index.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 
 async function listsEffectsWithoutReadingChatHistory() {

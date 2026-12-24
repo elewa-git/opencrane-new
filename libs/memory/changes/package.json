@@ -40,6 +40,7 @@
     "@opencrane/memory-history": "0.1.0",
     "@opencrane/memory-recall": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol": "0.1.0",

@@ -15,7 +15,7 @@ import { applyProvider, retirementBinding, type ProviderState, type Query } from
 import { history } from '@opencrane/event-store';
 import { readActiveMember } from '@opencrane/people';
 import { modelForTask } from '../routing.ts';
-import { models } from '../pricing.ts';
+import { models } from '@opencrane/models-pricing';
 import { providerRoutinePresence } from '@opencrane/projections';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,

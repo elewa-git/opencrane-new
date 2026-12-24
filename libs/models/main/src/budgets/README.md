@@ -29,7 +29,7 @@ paid call from starting.
 ## How it connects
 
 [Model usage](../../../../events/models/usage/README.md) checks the saved token counts.
-[Model pricing](../selection/pricing.ts) supplies the original tariff for each
+[Model pricing](../../../pricing/src/pricing.ts) supplies the original tariff for each
 charge. Replay uses the saved call date to put the cost in the right period.
 
 [Budget](../../../../../apps/budget/src/main.ts) takes the silo lease and starts the

@@ -18,7 +18,7 @@ import type { EventEnvelope } from '@opencrane/events/envelope';
 import { emptyBudget, budgetStopId,
   exceededReasons, checkedManagedReservation, settledUnits, type ReportedUsage,
   type BudgetState, type ModelCall, type ModelUsage } from './state.ts';
-import { models } from '../selection/pricing.ts';
+import { models } from '@opencrane/models-pricing';
 import { data } from '@opencrane/events/envelope';
 
 import { history } from '@opencrane/event-store';

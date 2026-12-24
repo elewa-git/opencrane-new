@@ -7,7 +7,7 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { createLogger } from '@opencrane/observability';
 import { modelAccessCandidatesResponseSchema, modelAccessResponseSchema, modelAccessReceiptSchema } from '@opencrane/protocol';
 import { modelGrantHandler } from '@opencrane/models';
-import { models } from '@opencrane/models/pricing';
+import { models } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { groups, members, modelAccess, pgDb, ProjectionRunner,
   rebuildModelAccessProjection, readGroups } from '@opencrane/projections';

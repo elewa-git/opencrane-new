@@ -6,7 +6,7 @@ import { tokenVerifier } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
 import { BudgetActor, admitDescendant, descendantId } from '../src/index.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

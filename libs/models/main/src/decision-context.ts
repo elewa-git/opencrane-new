@@ -26,7 +26,7 @@ import { modelForTask } from './selection/routing.ts';
 import { requestSchema } from './admission/model-request.ts';
 import { activeMember, groupMembership } from '@opencrane/people';
 import { ModelRequestRefused as RequestRefused, chatGptPlan, type ModelCall } from './budgets/state.ts';
-import { priceTableId } from './selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { messageEvidence } from './admission/decision-summary.ts';
 import type { CheckedDecisionCredentials } from './decision-context.types.ts';
 

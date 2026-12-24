@@ -9,7 +9,7 @@ import { decisionActivity } from './decision-activity.ts';
 import { requireCurrentComputer, requireTurnDelegation } from '@opencrane/authz';
 import type { parseTurnToken } from './admission/decision-turn-token.ts';
 import type { BudgetActor } from './budgets/actor.ts';
-import { priceTableId } from './selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { requestSchema } from './admission/model-request.ts';
 import { grantModelCall } from './call-retry.ts';
 

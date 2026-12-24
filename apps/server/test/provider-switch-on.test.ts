@@ -8,7 +8,7 @@ import {
   BudgetActor, budgets, ingestUsage, managedProviderCallsEnabled, providerCommand,
   providerSecretRef, readBudget, readEffect, resolveEffect, totals,
 } from '@opencrane/models';
-import { priceTableId } from '@opencrane/models/pricing';
+import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { fixture } from '../../../libs/models/main/test/fixture.ts';
 import { buildServer } from '../src/server.ts';

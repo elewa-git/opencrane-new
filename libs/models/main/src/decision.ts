@@ -51,7 +51,7 @@ import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-req
 import { checkNativeCall } from './native-call-check.ts';
 import { preparePersonalCall, type PersonalToolContext } from './personal-tool-context.ts';
 import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispatch.ts';
-import { priceTableId } from './selection/pricing.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
 import { personalToolPolicy } from './tool-permissions.ts';
 

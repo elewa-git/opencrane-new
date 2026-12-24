@@ -11,7 +11,7 @@ import {
   modelGrantRow as publicGrantRow, modelAccessCheckpoint as projectionCheckpoint,
   modelAccessProjectionStatus as projectionStatus,
 } from '@opencrane/models';
-import { models } from '@opencrane/models/pricing';
+import { models } from '@opencrane/models-pricing';
 import { readActiveMember, type GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections';
 import { modelAccessCandidatesQuerySchema,

@@ -4,7 +4,7 @@ import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { applyBudget, emptyBudget, totals } from '../src/budgets/state.ts';
-import { costCents, priceTableId } from '../src/selection/pricing.ts';
+import { costCents, priceTableId } from '@opencrane/models-pricing';
 
 const choice = { providerId: 'primary', bindingSequence: 42 };
 const call = {

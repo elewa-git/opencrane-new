@@ -731,7 +731,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/selection/pricing.ts": {
+  "libs/models/pricing/src/pricing.ts": {
     "max-params": {
       "count": 1
     }
