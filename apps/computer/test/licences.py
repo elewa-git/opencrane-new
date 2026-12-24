@@ -68,6 +68,18 @@ assert result(tool_package, tool_evidence) == 'PASS', 'tool report check uses th
 tool_evidence['notices']['/app/libs/events/LICENSE'] = 'changed licence'
 assert result(tool_package, tool_evidence) == 'FAIL', 'changed tool check licence requires review'
 
+fields_package = dict(tool_package, name='@opencrane/events-fields')
+fields_notice = '/app/libs/events-fields/LICENSE'
+repository_notice = (root.parent.parent / 'LICENSE').read_text()
+fields_evidence = {'notices': {fields_notice: repository_notice}}
+assert result(fields_package, fields_evidence) == 'PASS', 'record identifiers use the repository licence'
+fields_evidence['notices'][fields_notice] = 'changed licence'
+assert result(fields_package, fields_evidence) == 'FAIL', 'a changed identifier licence requires review'
+nested_notices = {'/app/libs/events/LICENSE': repository_notice,
+                  '/app/libs/events/fields/LICENSE': repository_notice}
+installed_events = dict(tool_package, locations=[{'path': '/app/libs/events/package.json'}])
+assert result(installed_events, {'notices': nested_notices}) == 'FAIL', 'a nested notice changes the package'
+
 isolation_package = {'name': '@opencrane/isolation', 'version': '0.1.0', 'type': 'npm',
                      'licenses': [{'value': 'AGPL-3.0-or-later'}]}
 isolation_evidence = {'notices': {'/app/libs/isolation/LICENSE': (root.parent.parent / 'LICENSE').read_text()}}

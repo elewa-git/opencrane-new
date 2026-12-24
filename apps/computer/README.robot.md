@@ -778,6 +778,11 @@ non-free-firmware fail. Debian security's `pool/updates/main` layout is handled.
 KasmVNC is a pinned third-party local deb, so its GPL notice is checked as an
 application; it receives no Debian-main exception.
 
+Install `@opencrane/events` and `@opencrane/events-fields` side by side under
+`/app/libs`. Each workspace has its own copy of the repository licence.
+Nesting one inside the other would make the scanner count the inner notice
+twice. The record identifier check imports Zod from a separate installation.
+
 `check-licences.py` applies these rules:
 
 - Debian main permits DFSG-free notices, including public domain, CC0, Unicode,

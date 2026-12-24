@@ -1,3 +1,5 @@
+/** @file Check the Computer's record identifiers using only the files installed in the image. */
+import { strictEqual } from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile }
   from 'node:fs/promises';
@@ -5,27 +7,34 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { expect, it } from 'vitest';
+import { it } from 'vitest';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const execute = promisify(execFile);
 
-async function copyPackagedEvents(directory: string) {
+async function copyPackagedEvents(directory: string)
+{
   const dockerfile = await readFile(join(root, 'apps/computer/Dockerfile'), 'utf8');
-  const copyPattern = /^COPY --from=project (libs\/events\/\S+) (\/app\/libs\/events\/\S+)$/gmu;
-  for (const match of dockerfile.matchAll(copyPattern)) {
+  const copyPattern = /^COPY --from=project (libs\/events\/\S+|LICENSE) (\/app\/libs\/events\S+)$/gmu;
+  for (const match of dockerfile.matchAll(copyPattern))
+  {
     const source = match[1]!;
     const destination = join(directory, match[2]!.slice('/app/'.length));
     await mkdir(dirname(destination), { recursive: true });
     await copyFile(join(root, source), destination);
   }
+  const linkPattern = /ln -s (\S+) \/app\/node_modules\/@opencrane\/(events\S*)/gu;
+  for (const match of dockerfile.matchAll(linkPattern))
+  {
+    const destination = join(directory, 'node_modules/@opencrane', match[2]!);
+    await symlink(match[1]!, destination);
+  }
 }
 
-async function prepareRuntime(directory: string) {
-  await copyPackagedEvents(directory);
+async function prepareRuntime(directory: string)
+{
   await mkdir(join(directory, 'node_modules/@opencrane'), { recursive: true });
-  await symlink('../../libs/events/fields', join(directory, 'node_modules/@opencrane/events-fields'));
-  await symlink('../../libs/events', join(directory, 'node_modules/@opencrane/events'));
+  await copyPackagedEvents(directory);
   const zod = await realpath(join(root, 'node_modules/zod'));
   await symlink(zod, join(directory, 'node_modules/zod'));
   await mkdir(join(directory, 'src'));
@@ -34,7 +43,8 @@ async function prepareRuntime(directory: string) {
   await writeFile(join(directory, 'package.json'), '{"type":"module"}');
 }
 
-async function checksPackagedRecordIds() {
+async function checksPackagedRecordIds()
+{
   const directory = await mkdtemp(join(tmpdir(), 'computer-record-id-'));
   const code = `
     import assert from 'node:assert/strict';
@@ -49,9 +59,14 @@ async function checksPackagedRecordIds() {
   `;
   try {
     await prepareRuntime(directory);
+    const packages = join(directory, 'node_modules/@opencrane');
+    const events = await realpath(join(packages, 'events/LICENSE'));
+    const fields = await realpath(join(packages, 'events-fields/LICENSE'));
+    const peerLicence = join(dirname(events), '../events-fields/LICENSE');
+    strictEqual(fields, peerLicence);
     const result = await execute(process.execPath,
       ['--experimental-strip-types', '--input-type=module', '-e', code], { cwd: directory });
-    expect(result.stdout.trim()).toBe('PASS packaged record IDs');
+    strictEqual(result.stdout.trim(), 'PASS packaged record IDs');
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

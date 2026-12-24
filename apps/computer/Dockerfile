@@ -104,9 +104,9 @@ COPY --from=project libs/models/main/src/admission/private-callers.ts /app/libs/
 # Share the event checks used by the computer through their separate entry points.
 COPY --from=project libs/events/main/package.json /app/libs/events/package.json
 COPY --from=project LICENSE /app/libs/events/LICENSE
-COPY --from=project libs/events/fields/package.json /app/libs/events/fields/package.json
-COPY --from=project LICENSE /app/libs/events/fields/LICENSE
-COPY --from=project libs/events/fields/src/ids.ts /app/libs/events/fields/src/ids.ts
+COPY --from=project libs/events/fields/package.json /app/libs/events-fields/package.json
+COPY --from=project LICENSE /app/libs/events-fields/LICENSE
+COPY --from=project libs/events/fields/src/ids.ts /app/libs/events-fields/src/ids.ts
 COPY --from=project libs/events/main/src/digest.ts /app/libs/events/src/digest.ts
 COPY --from=project libs/events/main/src/memory-text.ts /app/libs/events/src/memory-text.ts
 COPY --from=project libs/events/main/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
@@ -116,7 +116,7 @@ COPY --from=project libs/events/main/src/command-activity-label.ts /app/libs/eve
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
     ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation && \
-    ln -s ../../libs/events/fields /app/node_modules/@opencrane/events-fields && \
+    ln -s ../../libs/events-fields /app/node_modules/@opencrane/events-fields && \
     ln -s ../../libs/events /app/node_modules/@opencrane/events
 # Codex starts a pipe connector; only the root supervisor starts the native host.
 RUN mkdir -p /usr/local/libexec && \
