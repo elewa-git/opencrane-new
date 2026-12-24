@@ -18,6 +18,9 @@ export const maximumImageBytes = 128 * 1024 * 1024;
 /** Keep the worker and the verifier within the same layer count. */
 export const maximumLayers = 64;
 
+/** Require a manifest for one image when verifying it and when rebuilding the licence scan. */
+export const manifestFormat = 'application/vnd.oci.image.manifest.v1+json';
+
 /** Identify the detached signature when the verifier asks the reader for a file. */
 export const signatureResource = 'signature';
 

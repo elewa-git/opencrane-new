@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { z } from 'zod';
 import { sha256Hex as digest } from '@opencrane/events/digest';
 import { HostedImageVerdict } from '@opencrane/events/hosted-image';
-import { blob, blobPrefix, HostedImageRefusal } from '@opencrane/tools-images-contracts/settings';
+import { blob, blobPrefix, HostedImageRefusal, manifestFormat } from '@opencrane/tools-images-contracts/settings';
 import { currentHostedVerification, verifyHostedImage } from '@opencrane/tools-images-verification';
 import type {
   PublisherRequest, PublisherTrust, RegistryRead,
@@ -52,7 +52,7 @@ async function stageImage(directory: string, blobs: Map<string, Buffer>, imageDi
   }
   const manifest = blobs.get(imageDigest)!;
   const index = { schemaVersion: 2, manifests: [{
-    mediaType: 'application/vnd.oci.image.manifest.v1+json',
+    mediaType: manifestFormat,
     digest: blobPrefix + imageDigest, size: manifest.length,
   }] };
   await writeFile(join(directory, 'index.json'), JSON.stringify(index));
