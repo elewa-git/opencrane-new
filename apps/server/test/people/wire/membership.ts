@@ -18,6 +18,8 @@ export const MemberRecord = {
 
 /** Compare the response with the published values, even when a production constant changes. */
 export const MemberReply = {
+  /** The requested command has no visible result. */
+  NotFound: 'not_found',
   /** Confirm a new event was written. */
   Appended: 'appended',
   /** Report the active record to an authorised reader. */
@@ -26,4 +28,10 @@ export const MemberReply = {
   Refused: 'refused',
   /** Report a missing check without claiming the caller lacks access. */
   Unavailable: 'unavailable',
+} as const;
+
+/** Explain why the HTTP request ended before the server could process it. */
+export const MemberRefusal = {
+  /** Reject fields outside the invitation contract. */
+  InvalidRequest: 'invalid_request',
 } as const;

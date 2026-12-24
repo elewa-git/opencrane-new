@@ -1,14 +1,17 @@
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import { afterEach, expect, it, vi } from 'vitest';
+import { MemberRole } from '@opencrane/events-people-membership';
 import { encodeSession } from '@opencrane/auth';
 import { natsFixture } from '@opencrane/event-store/testing';
+import { MemberRefusal, MemberReply } from '../wire/membership.ts';
 import { registerInvitations } from '../../../src/members/invitation-routes.ts';
 import { registerInvitationEmail } from '../../../src/members/invitation-email.ts';
 import { testAuthConfig } from '../../support/test-auth-config.ts';
 import { firstInvitation, invitationOptions } from '../../support/first-owner.ts';
 
-function routeMockFunctions() {
+function routeMockFunctions()
+{
   return {
     invitationActor: vi.fn(), invitationCommand: vi.fn(), invitationStatus: vi.fn(),
     readActiveMember: vi.fn(),
@@ -19,29 +22,34 @@ const routeMocks = vi.hoisted(routeMockFunctions);
 
 async function accessModule(
   importOriginal: () => Promise<typeof import('@opencrane/people/invitation-access')>,
-) {
+)
+{
   const access = await importOriginal();
   return { ...access, invitationActor: routeMocks.invitationActor };
 }
 async function invitationsModule(
   importOriginal: () => Promise<typeof import('@opencrane/people/invitations')>,
-) {
+)
+{
   const invitations = await importOriginal();
   return { ...invitations, invitationCommand: routeMocks.invitationCommand,
     invitationStatus: routeMocks.invitationStatus };
 }
-function sessionFor() {
+function sessionFor()
+{
   return routeMocks.session;
 }
 async function routesModule(
   importOriginal: () => Promise<typeof import('@opencrane/auth/request-session')>,
-) {
+)
+{
   const routes = await importOriginal();
   return { ...routes, sessionFor };
 }
 async function modelsModule(
   importOriginal: () => Promise<typeof import('@opencrane/people')>,
-) {
+)
+{
   const models = await importOriginal();
   return { ...models, readActiveMember: routeMocks.readActiveMember };
 }
@@ -54,10 +62,12 @@ const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let app: FastifyInstance | undefined;
 let nats: Awaited<ReturnType<typeof natsFixture>> | undefined;
 
-function bootstrapMember() {
+function bootstrapMember()
+{
   return Promise.resolve('bootstrap-owner');
 }
-function requestHeaders() {
+function requestHeaders()
+{
   const session = { ...routeMocks.session, roles: [], authTime: 0, exp: 2_000_000_000 };
   return {
     origin: 'https://app.example.test',
@@ -65,13 +75,16 @@ function requestHeaders() {
   };
 }
 
-async function routeFixture() {
+async function routeFixture()
+{
   nats = await natsFixture();
   app = Fastify();
   const finished = Promise.withResolvers<void>();
-  function observeHandler(route: RouteOptions) {
+  function observeHandler(route: RouteOptions)
+  {
     const original = route.handler;
-    async function handler(this: FastifyInstance, request: FastifyRequest, reply: FastifyReply) {
+    async function handler(this: FastifyInstance, request: FastifyRequest, reply: FastifyReply)
+    {
       try {
         return await original.call(this, request, reply);
       } finally {
@@ -102,12 +115,14 @@ const timeoutCases: TimeoutCase[] = [
     payload: { email: firstInvitation.email } },
 ];
 
-async function keepsTheTimeoutReplyWhenAccessFinishesLate(testCase: TimeoutCase) {
+async function keepsTheTimeoutReplyWhenAccessFinishesLate(testCase: TimeoutCase)
+{
   const fixture = await routeFixture();
   await fixture.server.ready();
   const actor = Promise.withResolvers<string>();
   const started = Promise.withResolvers<void>();
-  function pendingActor() {
+  function pendingActor()
+  {
     started.resolve();
     return actor.promise;
   }
@@ -120,23 +135,29 @@ async function keepsTheTimeoutReplyWhenAccessFinishesLate(testCase: TimeoutCase)
     method: 'POST' as const, url: testCase.url,
     headers: requestHeaders(), payload: testCase.payload,
   };
-  function responseCode(response: Awaited<typeof injection>) {
+  function responseCode(response: Awaited<typeof injection>)
+  {
     return response.statusCode;
   }
   const injection = fixture.server.inject(request);
   const pending = injection.then(responseCode);
   await started.promise;
   await vi.advanceTimersByTimeAsync(testCase.milliseconds);
-  expect(await pending).toBe(503);
+  const timeoutStatus = expect(await pending);
+  timeoutStatus.toBe(503);
   actor.resolve('owner');
   await fixture.finished;
-  expect(routeMocks.invitationCommand).not.toHaveBeenCalled();
-  expect(routeMocks.readActiveMember).not.toHaveBeenCalled();
+  const savedCommand = expect(routeMocks.invitationCommand);
+  savedCommand.not.toHaveBeenCalled();
+  const memberRead = expect(routeMocks.readActiveMember);
+  memberRead.not.toHaveBeenCalled();
 }
 
-async function readsStatusWithoutWaitingOnAValidBody() {
+async function readsStatusWithoutWaitingOnAValidBody()
+{
   const fixture = await routeFixture();
-  function parsedBody(request: FastifyRequest) {
+  function parsedBody(request: FastifyRequest)
+  {
     // Supply parsed input on the GET route to distinguish the method check from body validation.
     request.body = firstInvitation;
     return Promise.resolve();
@@ -144,7 +165,7 @@ async function readsStatusWithoutWaitingOnAValidBody() {
   fixture.server.addHook('preValidation', parsedBody);
   const unavailable = new Error('First-owner access is pending');
   routeMocks.invitationActor.mockRejectedValue(unavailable);
-  const notFound = { status: 'not_found' };
+  const notFound = { status: MemberReply.NotFound };
   routeMocks.invitationStatus.mockResolvedValue(notFound);
   const request = {
     method: 'GET' as const,
@@ -152,28 +173,38 @@ async function readsStatusWithoutWaitingOnAValidBody() {
     headers: requestHeaders(),
   };
   const response = await fixture.server.inject(request);
-  expect(response.statusCode).toBe(404);
-  expect(routeMocks.invitationStatus).toHaveBeenCalledTimes(1);
-  expect(routeMocks.invitationActor).not.toHaveBeenCalled();
-  expect(routeMocks.invitationCommand).not.toHaveBeenCalled();
+  const statusCode = expect(response.statusCode);
+  statusCode.toBe(404);
+  const statusRead = expect(routeMocks.invitationStatus);
+  statusRead.toHaveBeenCalledTimes(1);
+  const actorRead = expect(routeMocks.invitationActor);
+  actorRead.not.toHaveBeenCalled();
+  const savedCommand = expect(routeMocks.invitationCommand);
+  savedCommand.not.toHaveBeenCalled();
 }
 
-async function rejectsAnInvalidBodyWithoutWaitingOnFirstOwner() {
+async function rejectsAnInvalidBodyWithoutWaitingOnFirstOwner()
+{
   const fixture = await routeFixture();
   const unavailable = new Error('First-owner access is pending');
   routeMocks.invitationActor.mockRejectedValue(unavailable);
-  const payload = { ...firstInvitation, role: 'owner' };
+  const payload = { ...firstInvitation, role: MemberRole.Owner };
   const request = {
     method: 'POST' as const, url: '/api/invitations', headers: requestHeaders(), payload,
   };
   const response = await fixture.server.inject(request);
-  expect(response.statusCode).toBe(400);
-  expect(response.json()).toEqual({ status: 'refused', reason: 'invalid_request' });
-  expect(routeMocks.invitationActor).not.toHaveBeenCalled();
-  expect(routeMocks.invitationCommand).not.toHaveBeenCalled();
+  const statusCode = expect(response.statusCode);
+  statusCode.toBe(400);
+  const refusal = expect(response.json());
+  refusal.toEqual({ status: MemberReply.Refused, reason: MemberRefusal.InvalidRequest });
+  const actorRead = expect(routeMocks.invitationActor);
+  actorRead.not.toHaveBeenCalled();
+  const savedCommand = expect(routeMocks.invitationCommand);
+  savedCommand.not.toHaveBeenCalled();
 }
 
-async function closeFixture() {
+async function closeFixture()
+{
   vi.useRealTimers();
   await app?.close();
   app = undefined;
