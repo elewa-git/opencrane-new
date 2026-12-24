@@ -1,7 +1,7 @@
 /** @file Distinguish ownership replies that permit a fresh review from lost access. */
 
 import type {
-  OwnershipChange, OwnershipOwner,
+  OwnershipChange, OwnershipCommand, OwnershipOwner,
 } from '@opencrane/protocol-people-ownership/types';
 
 /** Keep focus changes and wording in the ownership screen. */
@@ -59,3 +59,17 @@ export type OwnershipOutcome<T> =
     /** Retain an explanation when the service supplies one. */
     reason?: string
   };
+
+/** Keep the command and reviewed sequence until the service confirms the change. */
+export type PendingOwnershipChange = {
+  /** Look up this command after a lost reply. */
+  commandId: string;
+  /** Distinguish an appointment from a step-down. */
+  action: OwnershipCommand['action'];
+  /** Supply the active member selected for an appointment. */
+  successorId: string | undefined;
+  /** Submit against the list the caller reviewed. */
+  expectedSequence: number;
+  /** Distinguish an accepted request from one with no confirmed result yet. */
+  receiptSeen: boolean;
+};

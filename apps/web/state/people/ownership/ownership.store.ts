@@ -8,18 +8,10 @@ import type {
   OwnershipCommand, OwnershipChange, OwnershipOwner, OwnershipResponse,
 } from '@opencrane/protocol-people-ownership/types';
 import { fetchOwnership, fetchOwnershipChange, sendOwnershipCommand } from './ownership-api';
-import { OwnershipResult, type OwnershipView } from './ownership.types';
+import { OwnershipResult, type OwnershipView, type PendingOwnershipChange } from './ownership.types';
 
 type ScreenState = 'loading' | 'ready' | 'failed' | 'access';
 type ReviewKind = 'transfer_entry' | 'transfer_review' | 'step_down' | undefined;
-type PendingOwnershipChange = {
-  commandId: string;
-  action: OwnershipCommand['action'];
-  successorId: string | undefined;
-  expectedSequence: number;
-  receiptSeen: boolean;
-};
-
 /** Keep the selected successor and the last checked owners during a review. */
 export class OwnershipStore {
   private readonly view: OwnershipView;
