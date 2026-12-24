@@ -4,6 +4,8 @@ import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
+import { declaration, importedBinding, original, propertyName } from './bindings.mjs';
+import { serviceAccess } from './service-access.mjs';
 import { qualityBase } from './baseline.mjs';
 import { priorTree, regressions, workingTree } from './quality-files.mjs';
 
@@ -63,68 +65,6 @@ function sourceProgram(tree, paths)
 
   host.getSourceFile = readSource;
   return ts.createProgram(paths, options, host);
-}
-
-/** Follow the local side of an export and respect shadowed names in nested functions. */
-function declaration(name, checker)
-{
-  if (!ts.isIdentifier(name))
-    return;
-  const symbol = ts.isExportSpecifier(name.parent)
-    ? checker.getExportSpecifierLocalTargetSymbol(name.parent)
-    : checker.getSymbolAtLocation(name);
-  return symbol?.declarations?.[0];
-}
-
-/** Resolve only direct constant aliases, never the result of a call or a mutable binding. */
-function original(expression, checker)
-{
-  const seen = new Set();
-  let value = ts.skipOuterExpressions(expression);
-  while (ts.isIdentifier(value))
-  {
-    const source = declaration(value, checker);
-    if (!source || seen.has(source) || !ts.isVariableDeclaration(source) ||
-      !(source.parent.flags & ts.NodeFlags.Const) || !source.initializer)
-      break;
-    seen.add(source);
-    value = ts.skipOuterExpressions(source.initializer);
-  }
-  return value;
-}
-
-/** Read a literal property name without confusing an unrelated variable called listen with a key. */
-function propertyName(value, checker)
-{
-  if (ts.isPropertyAccessExpression(value))
-    return value.name.text;
-  if (ts.isElementAccessExpression(value))
-  {
-    const key = original(value.argumentExpression, checker);
-    if (ts.isStringLiteralLike(key))
-      return key.text;
-  }
-}
-
-/** Retain the original package and symbol when a caller renames an import. */
-function importedBinding(expression, checker)
-{
-  const value = original(expression, checker);
-  const property = propertyName(value, checker);
-  const base = property ? value.expression : value;
-  const source = declaration(base, checker);
-  if (!source)
-    return;
-  const owner = ts.findAncestor(source, ts.isImportDeclaration);
-  if (!owner)
-    return;
-  const path = owner.moduleSpecifier.text;
-  if (ts.isNamespaceImport(source))
-    return { path, name: property ?? '*' };
-  if (ts.isImportClause(source))
-    return { path, name: property ?? 'default' };
-  if (!property && ts.isImportSpecifier(source))
-    return { path, name: (source.propertyName ?? source.name).text };
 }
 
 /** Recognise a type passed straight through, leaving derived and parameterised types alone. */
@@ -240,15 +180,16 @@ function inspectModule(file, checker, findings)
   /** A helper can start a service even if its module only exports a function. */
   function visit(node)
   {
-    if (launchesService(node, checker))
+    checkAccess(node);
+    if (library && launchesService(node, checker))
       add('service-entry', node, node.expression.getText());
     ts.forEachChild(node, visit);
   }
 
   for (const statement of file.statements)
     checkExports(statement, checker, add);
-  if (library)
-    visit(file);
+  const checkAccess = serviceAccess(file, checker, add);
+  visit(file);
 }
 
 /** Split common npm command chains without treating quoted paths or messages as commands. */

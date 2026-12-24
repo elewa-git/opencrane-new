@@ -346,9 +346,21 @@ responsibility. Removing files elsewhere gives neither group more room.
 
 The TypeScript parser checks named, wildcard, type and imported re-exports
 in product modules. It also checks library calls to `.listen()` and creation
-of workers or WebSocket servers. A reviewer still needs to trace wrappers,
+of workers or WebSocket servers. The manifest check follows common static
+npm launch commands and executable paths into library source. It never runs
+the commands. A reviewer still needs to trace wrappers,
 dynamic service startup and the actual domain boundary. A test may open a
 socket. The dependency check blocks product imports of test fixtures.
+
+[Service access](service-access.mjs) checks known Models operations, including
+renamed imports. Budget owns the writer, Approver owns the permission handler
+and Agent Gateway owns gateway startup and tool dispatch. Calls to the parked
+Routine dispatcher still need review. Only the gateway should know the private
+permission address. The check flags uses of `MODEL_DECISION_URL` and fetches
+through known private URL names outside it. It also flags requests with method
+`tools/call` outside the gateway and agent computer. Receiving that method is
+allowed. These checks cannot prove a network destination, a caller's identity
+or independent deployment. Test the actual Pod routes and refusals separately.
 
 Run `nice -n 10 npm run audit:architecture` to print each outstanding location.
 It exits unsuccessfully while any remain. Use the applicable revision of the
