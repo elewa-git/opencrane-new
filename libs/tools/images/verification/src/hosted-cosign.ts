@@ -1,3 +1,4 @@
+/** @file Verify the publisher signature offline with the checked copy of Cosign. */
 import { sha256Hex } from '@opencrane/events/digest';
 import { execFile } from 'node:child_process';
 import { copyFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';

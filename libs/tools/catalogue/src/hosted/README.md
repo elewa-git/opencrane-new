@@ -19,8 +19,7 @@ For catalogue discovery, recheck the approved run before saving its list.
 - [Private history](hosted-admission.ts) reads the stream and checks the dates, claims and saved fields.
 - [The worker entry point](image-admission-writer.ts) lets the scanner claim and finish a check.
 - [Scan evidence](image-scan-evidence.ts) checks that the image scanner issued the proof.
-- [hosted-verification.ts](hosted-verification.ts) checks the image and its platform.
-- [hosted-cosign.ts](hosted-cosign.ts) verifies the publisher’s signature.
+- [Publisher verification](../../../images/verification/README.md) checks the image, platform and signature.
 - [hosted-licences.ts](hosted-licences.ts) and [the Python checker](hosted-licences.py)
   compare the installed files and packages with the operator’s review.
 - [hosted-vulnerabilities.ts](hosted-vulnerabilities.ts) checks the same packages with Grype.

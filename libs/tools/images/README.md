@@ -12,7 +12,9 @@ check and the settings to use. Leave the decision to run a tool to the
 ## Main files
 
 Use the [scan contract](contracts/README.md) to describe the worker callback
-and the information it requests for one attempt.
+and the information it requests for one attempt. Use
+[publisher verification](verification/README.md) to inspect the signature
+and make sure the image files match the signed digest.
 
 ## How it connects
 
@@ -28,5 +30,5 @@ See [Tools](../README.md) for the full registration process.
 Run the type check from the repository root.
 
 ```sh
-nice -n 10 npm run typecheck -w libs/tools/images/contracts
+nice -n 10 npm run typecheck -w libs/tools/images/contracts -w libs/tools/images/verification
 ```

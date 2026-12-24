@@ -1,3 +1,4 @@
+/** @file Check real offline signatures and altered publisher, image and tool inputs. */
 import { createHash, generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -8,8 +9,8 @@ import { promisify } from 'node:util';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
-import { verifyHostedImage, currentHostedVerification } from '../src/hosted/hosted-verification.ts';
-import { verifyPublisherSignature } from '../src/hosted/hosted-cosign.ts';
+import { verifyHostedImage, currentHostedVerification } from '../src/hosted-verification.ts';
+import { verifyPublisherSignature } from '../src/hosted-cosign.ts';
 
 const repository = 'registry.example/publisher/tool';
 const cosign = `${process.cwd()}/.tools/cosign`;

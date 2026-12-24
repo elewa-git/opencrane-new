@@ -1,3 +1,4 @@
+/** @file Check that the approved publisher signed this repository, digest and platform. */
 import { sha256Hex as hash } from '@opencrane/events/digest';
 import { createPublicKey } from 'node:crypto';
 import { z } from 'zod';

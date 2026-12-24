@@ -11,7 +11,7 @@ import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
-import { verifyHostedImage } from '@opencrane/tools-catalogue/hosted-verification';
+import { verifyHostedImage } from '@opencrane/tools-images-verification';
 import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
 import { databases, until } from '@opencrane/authz/testing';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
@@ -41,14 +41,14 @@ async function mockLicences(
 vi.mock('@opencrane/tools-catalogue/hosted-licences', mockLicences);
 
 async function mockVerification(
-  importOriginal: () => Promise<typeof import('@opencrane/tools-catalogue/hosted-verification')>,
+  importOriginal: () => Promise<typeof import('@opencrane/tools-images-verification')>,
 )
 {
   const original = await importOriginal();
   const replacement = vi.fn<typeof original.verifyHostedImage>();
   return { ...original, verifyHostedImage: replacement };
 }
-vi.mock('@opencrane/tools-catalogue/hosted-verification', mockVerification);
+vi.mock('@opencrane/tools-images-verification', mockVerification);
 
 async function mockVulnerabilities(
   importOriginal: () => Promise<typeof import('@opencrane/tools-catalogue/hosted-vulnerabilities')>,

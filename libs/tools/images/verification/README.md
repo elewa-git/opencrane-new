@@ -1,0 +1,62 @@
+# Publisher verification
+
+## What this is
+
+Check that a trusted publisher signed the image a tool wants to run.
+A signature for another repository, image or platform does not qualify.
+
+## Where it fits
+
+The [Ops worker](../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
+provides the operator's public key and the local image files. The
+[Catalogue licence checker](../../catalogue/src/hosted/hosted-licences.ts)
+checks the signature again on the bytes it inspects. This package runs
+[Cosign](src/hosted-cosign.ts) offline and checks the manifest, settings
+and layers against their recorded digests.
+
+```mermaid
+flowchart LR
+  ops["Ops"] -->|checks the publisher| verify["Publisher verification"]
+  licences["Licence check"] -->|checks its copy of the image| verify
+  verify -->|verifies the signature offline| cosign["Cosign"]
+  verify -->|reads signed files| files["Local image bundle"]
+```
+
+## What it is responsible for
+
+Verify the supplied signature and match the requested repository, digest and
+[supported platform](../../../events/tools/registration/src/platform.ts).
+Check whether the operator still trusts the publisher after reading the files.
+The [image worker](../../../../infra/clamav/image-worker.mjs) combines this
+result with the licence, vulnerability and malware checks.
+
+## Processes it handles
+
+A failed signature produces a refusal. A missing or changed verifier leaves
+the result unavailable. When verification succeeds, the caller receives the
+image identity and a summary of the trust settings. Recheck that summary if
+the operator might have replaced or revoked a key.
+
+## How to run or test it
+
+Use the public functions for a new check and for checking earlier evidence.
+
+```ts
+import { currentHostedVerification, verifyHostedImage } from '@opencrane/tools-images-verification';
+
+const result = await verifyHostedImage(request, trust, read, cosignPath);
+if (result.verdict === 'pass')
+  currentHostedVerification(result.evidence, request, trust);
+```
+
+Run these checks from the repository root on Linux with `strace` installed.
+
+```sh
+nice -n 10 npm run typecheck -w libs/tools/images/verification
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/images/verification/test
+```
+
+## Where to read more
+
+See [hosted images](../README.md), the [source](src/README.md),
+[tests](test/README.md) and [exact verification rules](README.robot.md).

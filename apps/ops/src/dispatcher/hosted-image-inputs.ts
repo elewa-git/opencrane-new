@@ -7,7 +7,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
-import { verifyHostedImage } from '@opencrane/tools-catalogue/hosted-verification';
+import { verifyHostedImage } from '@opencrane/tools-images-verification';
 import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
 import type { Inputs } from '@opencrane/tools-images-contracts/scan';
 import {

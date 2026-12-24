@@ -40,6 +40,7 @@
     "@opencrane/tools": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
     "@opencrane/tools-images-contracts": "0.1.0",
+    "@opencrane/tools-images-verification": "0.1.0",
     "zod": "4.6.6",
     "@opencrane/memory": "0.1.0"
   },

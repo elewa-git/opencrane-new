@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/tools-images-verification",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check that a trusted publisher signed the image a tool wants to run.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/hosted-verification.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { z } from 'zod';
-import { currentHostedVerification, verifyHostedImage } from './hosted-verification.ts';
+import { currentHostedVerification, verifyHostedImage } from '@opencrane/tools-images-verification';
 
 const execute = promisify(execFile);
 const privateFile = { mode: 0o600 };
