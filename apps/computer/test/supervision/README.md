@@ -12,6 +12,7 @@ have outlived their parent.
 - [Supervisor identity](supervisor-identity.test.ts)
 - [Supervisor restart](supervisor-restart.test.ts)
 - [Supervisor stop](supervisor-stop.test.ts)
+- [Bridge examples](bridge-examples.ts) name the expected messages and stop results.
 
 Local helpers include [pause-bridge-codex.ts](pause-bridge-codex.ts).
 

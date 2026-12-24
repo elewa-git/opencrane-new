@@ -2,14 +2,26 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { WebSocket } from 'ws';
 import { expect, it } from 'vitest';
+import { z } from 'zod';
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';
+import { jsonObject, parseJson } from '../../src/json/message.ts';
+import { BridgeExample, QuietProof, restrictedExecution, sequencedReport } from './bridge-examples.ts';
 import { pauseBridgeCodex } from './pause-bridge-codex.ts';
 
 type Computer = Awaited<ReturnType<typeof uploadComputer>>;
+const identitySchema = z.tuple([z.string(), z.string()]);
+const desktopIdentities = z.array(identitySchema);
 const attempt = {
   generation: 1, podUid: 'fixture', takeoverId: 'stop-test',
   affectedTurnIds: ['blocked-turn'],
 };
+
+function stopReceipt(reply: string)
+{
+  const bodyStart = reply.indexOf('\n') + 1;
+  const body = reply.slice(bodyStart);
+  return jsonObject(parseJson(body));
+}
 
 async function control(computer: Computer, input = attempt, uid = 0) {
   await pauseBridgeCodex(computer);
@@ -230,7 +242,7 @@ child.unref();
     expect(result).toBe('400\n{"error":"Stop proof unavailable","controlEnabled":false}');
     expect(await inventory(computer)).not.toBe('[]');
     const saved = await computer.read('/home/agent/supervisor/stopped.json');
-    expect(JSON.parse(saved)).toMatchObject(attempt);
+    expect(parseJson(saved)).toMatchObject(attempt);
   } finally {
     await computer.close();
   }
@@ -281,21 +293,22 @@ path.chmod(0o555)
     });
     await once(socket, 'open');
     function acknowledge(bytes: Buffer) {
-      const report: unknown = JSON.parse(bytes.toString());
-      if (!report || typeof report !== 'object' || !('sequence' in report)) return;
-      const acknowledgement = { type: 'ack', sequence: report.sequence,
+      const report = sequencedReport.safeParse(parseJson(bytes.toString()));
+      if (!report.success)
+        return;
+      const acknowledgement = { type: BridgeExample.Acknowledge, sequence: report.data.sequence,
         token: 'test-turn', expiresAt: Date.now() + 120_000 };
       socket?.send(JSON.stringify(acknowledgement));
     }
     socket.on('message', acknowledge);
-    socket.send(JSON.stringify({ type: 'resume', since: 0 }));
-    const turn = { type: 'turn', id: 'blocked-turn', conversationId: 'conversation',
+    socket.send(JSON.stringify({ type: BridgeExample.Resume, since: 0 }));
+    const turn = { type: BridgeExample.Turn, id: 'blocked-turn', conversationId: 'conversation',
       assistantId: 'assistant', text: 'UPLOAD_PDF_PROOF Read /workspace/uploads/conversation/pdf/project.pdf.md',
       token: 'test-turn', expiresAt: Date.now() + 120_000 };
     socket.send(JSON.stringify(turn));
     await waitForFile(computer, '/workspace/detached.pid');
-    const privateTurn = { type: 'turn', id: 'private-stop', conversationId: 'private-stop',
-      assistantId: 'assistant', executionMode: 'restricted', text: 'Say hello again.',
+    const privateTurn = { type: BridgeExample.Turn, id: 'private-stop', conversationId: 'private-stop',
+      assistantId: 'assistant', executionMode: restrictedExecution, text: 'Say hello again.',
       token: 'pending', expiresAt: Date.now() + 120_000 };
     socket.send(JSON.stringify(privateTurn));
     const restrictedStarted = `
@@ -381,8 +394,8 @@ async function refusesForgeryAndRecovers() {
     await computer.restart();
     const restored = await control(computer);
     expect(restored).toContain('"controlEnabled":false');
-    const firstReceipt = JSON.parse(first.slice(first.indexOf('\n') + 1)) as unknown;
-    const restoredReceipt = JSON.parse(restored.slice(restored.indexOf('\n') + 1)) as unknown;
+    const firstReceipt = stopReceipt(first);
+    const restoredReceipt = stopReceipt(restored);
     expect(restoredReceipt).toEqual(firstReceipt);
     const lateLaunch = `
 import { connect } from 'node:net';
@@ -482,9 +495,10 @@ for (const pid of readdirSync('/proc')) {
 console.log(JSON.stringify(found));
 `;
     const before = await computer.exec('node', '--input-type=module', '-e', identities);
-    expect(JSON.parse(before)).toHaveLength(4);
+    const observed = desktopIdentities.parse(parseJson(before));
+    expect(observed).toHaveLength(4);
     const result = await control(computer);
-    const quietProof = child ? 'unavailable' : 'complete';
+    const quietProof = child ? QuietProof.Unavailable : QuietProof.Complete;
     expect(result).toContain(`"quietProof":"${quietProof}"`);
     expect(await computer.exec('node', '--input-type=module', '-e', identities)).toBe(before);
     await expectAdmissionClosed(computer);
