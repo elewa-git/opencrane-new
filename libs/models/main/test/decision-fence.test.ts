@@ -1,12 +1,24 @@
+/** @file Verify that a competing access change prevents decision and dispatch. */
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { setTimeout as delay } from 'node:timers/promises';
 import { decideApproval, readApproval } from '../src/index.ts';
 import { reviewCatalogue, catalogueEvidence, fixture, toolEvidence } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
-interface Injection { label: string; subject: string; type: string; data: Record<string, unknown> }
+/** Describe the competing change saved while a decision is in progress. */
+interface Injection {
+  /** Identify the test case when a decision is refused. */
+  label: string;
+  /** Select the stream that supplies the competing change. */
+  subject: string;
+  /** Select the event definition used to validate its fields. */
+  type: string;
+  /** Supply the fields checked by that definition. */
+  data: EventPayload;
+}
 
 const appendedEventSchema = z.object({ type: z.string(), data: z.unknown() });
 const otherTurn = {
@@ -665,7 +677,7 @@ async function refusesTeamGrantChange(route: 'model' | 'mcp', change: TeamGrantC
   try {
     await prepareRoute(setup, route);
     await prepareTeamGrant(setup, route, change);
-    const fields: Record<string, unknown> = {
+    const fields: Record<string, string> = {
       resourceType: 'model', resourceId: 'gpt-6-luna', granteeId: change.teamId,
     };
     if (change.type === 'grant.given') {
