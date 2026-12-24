@@ -26,7 +26,8 @@ The [command and receipt types](src/ownership.types.ts) preserve these distincti
 [Receipt tests](test/ownership.test.ts) reject a transfer paired with step-down
 data or a missing member.
 
-A saved reply has status `appended`. The optional `projection` field
+Use the [same progress checks](../../record/receipts/README.robot.md#following-a-change)
+as a group change. A saved reply has status `appended`. The optional `projection` field
 reports whether the owner list (`content`) and permissions (`iam`) have
 caught up. Neither flag confirms a pending appointment. If a reply is
 lost, Web checks `GET /api/ownership/changes/:commandId` before deciding

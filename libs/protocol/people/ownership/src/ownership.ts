@@ -1,12 +1,16 @@
 /** @file Validate the owner list, proposed changes and saved receipts for People. */
 import { z } from 'zod';
 
+import { MemberRole } from '@opencrane/events-people-membership';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import {
   OwnershipEventType,
   ownershipSteppedDownSchema,
   ownershipTransferredSchema,
 } from '@opencrane/events-people-ownership';
+import {
+  appendStatusSchema, projectionProgressSchema, projectionState,
+} from '@opencrane/protocol-record-receipts/progress';
 
 const memberId = recordIdSchema;
 const text = z.string();
@@ -31,15 +35,18 @@ export const OwnershipAction = {
 export const ownershipOwnerSchema = z.object({
   memberId,
   displayName: text,
-  role: z.literal('owner'),
+  role: z.literal(MemberRole.Owner),
 });
+
+const viewerRoles = [MemberRole.Owner, MemberRole.Admin] as const;
+const viewer = z.object({ memberId, role: z.enum(viewerRoles) });
 
 /** Keep the list position and readiness flag Web needs before offering a change. */
 export const ownershipResponseSchema = z.object({
-  status: z.literal('current'),
+  status: z.literal(projectionState.enum.current),
   owners: z.array(ownershipOwnerSchema),
   sequence,
-  viewer: z.object({ memberId, role: z.enum(['owner', 'admin']) }),
+  viewer,
   ready: z.boolean(),
 });
 
@@ -58,18 +65,15 @@ const stepDown = z.strictObject({
 /** Reject extra fields and require a successor only when appointing a new owner. */
 export const ownershipCommandSchema = z.discriminatedUnion('action', [transfer, stepDown]);
 
-const projectionState = z.enum(['current', 'applying']);
-const projection = z.object({ content: projectionState, iam: projectionState });
-
 /** A receipt can precede both the list update and the permission check. */
 const receipt = z.object({
-  status: z.literal('appended'),
+  status: appendStatusSchema,
   commandId: memberId,
   changeId,
   sequence,
   recordedAt,
   actorId: memberId.optional(),
-  projection: projection.optional(),
+  projection: projectionProgressSchema.optional(),
 });
 
 /** Read each receipt with the same data checks used when recording its event. */

@@ -9,11 +9,14 @@ It cannot prove that a later publication has taken effect.
 
 ## Following a change
 
-Import `saved` and `projectionState` from
+Import `appendStatusSchema`, `projectionState` and `projectionProgressSchema` from
 [`@opencrane/protocol-record-receipts/progress`](src/progress.ts).
 The status `appended` confirms that the change was saved. The group directory
 and the permission service can each be `current` or `applying`. Checking one
-does not establish that the other has caught up.
+does not establish that the other has caught up. A group change requires both
+fields. An earlier ownership receipt can omit the complete progress object.
+Both accept a sequence of zero, so use only the status check from this module
+instead of the positive stream position required by a file upload.
 
 ## Files and screenshots
 

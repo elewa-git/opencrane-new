@@ -12,13 +12,18 @@ website needs to know which step the reply describes.
 of [Protocol](../../README.md) to check commands before sending them and
 to read replies. [Server](../../../../apps/server/src/members/ownership-routes.ts)
 asks [People](../../../people/README.md) to authorise the change and save
-it in the event log. These message checks run in Web and require no database.
+it in the event log. [Membership records](../../../events/people/membership/README.md)
+define the roles. [Record receipts](../../record/receipts/README.md) checks how
+far the list and permissions have caught up. These checks run in Web and require
+no database.
 
 ```mermaid
 flowchart LR
   web["Web<br/>ownership requests"] -->|submits a change or checks its status| server["Server<br/>ownership routes"]
   server -.-> people["People<br/>permission and recording"]
   web -.-> checks["Protocol<br/>ownership messages"]
+  checks -.-> roles["Membership<br/>owner and admin roles"]
+  checks -.-> progress["Record receipts<br/>list and permission updates"]
   checks -.-> events["Events<br/>saved appointment fields"]
 ```
 

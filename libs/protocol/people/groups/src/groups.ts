@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { hasNoNul } from '@opencrane/events-fields';
 import { membershipSourceSchema } from '@opencrane/events-people-membership';
-import { projectionState, saved } from '@opencrane/protocol-record-receipts/progress';
+import {
+  appendStatusSchema, projectionProgressSchema,
+} from '@opencrane/protocol-record-receipts/progress';
 
 /** Bound a group name after removing leading and trailing whitespace. */
 const maximumNameLength = 200;
@@ -60,7 +62,7 @@ export const groupsResponseSchema = z.object({ rows: z.array(groupRowSchema) });
 
 /** Identify the saved group change even while access is still updating. */
 export const groupReceiptSchema = z.object({
-  status: z.literal(saved),
+  status: appendStatusSchema,
   groupId: recordIdSchema,
   sequence: position,
   changeId: nonEmpty,
@@ -68,7 +70,7 @@ export const groupReceiptSchema = z.object({
 
 /** Check directory and permission updates independently for the same change. */
 export const groupChangeSchema = groupReceiptSchema.extend({
-  projection: z.object({ content: projectionState, iam: projectionState }),
+  projection: projectionProgressSchema,
 });
 
 const trimmed = text.trim();
