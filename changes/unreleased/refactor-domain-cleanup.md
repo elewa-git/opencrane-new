@@ -62,3 +62,5 @@
   repeated or missing steps before opening the next screen.
 - Return the original survey receipt when a saved answer has the same
   fields in a different order. A changed answer still raises a conflict.
+- Keep the original decision when a recovered model request cannot return
+  its reply. A failed reply no longer records a second decision under a new ID.

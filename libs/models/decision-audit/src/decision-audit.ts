@@ -26,13 +26,30 @@ export class DecisionAudit
   /** Keep an unverified digest until the caller has proved its identity. */
   contextDigest = unverifiedDigest;
   /** Include the member and assistant only after confirming access to the active turn. */
-  context?: { requesterId: string; assistantId: string };
+  context?: {
+    /** Identify the member who requested the turn. */
+    requesterId: string;
+    /** Identify the assistant running on the verified computer. */
+    assistantId: string;
+  };
   /** Link a checked decision to its conversation and turn. */
-  correlation?: { conversationId: string; turnId: string };
+  correlation?: {
+    /** Locate the conversation whose history was checked. */
+    conversationId: string;
+    /** Identify the active turn within that conversation. */
+    turnId: string;
+  };
   /** Keep the caller's tool identifier separate from the logical request used for retries. */
   callId?: string;
   /** Bind an approval to the same tool even if a retry uses a new call identifier. */
-  toolFacts?: { logicalRequestId: string; serverId: string; toolName: string };
+  toolFacts?: {
+    /** Link retries to the same request or to its saved approval. */
+    logicalRequestId: string;
+    /** Identify the approved MCP server that provides the tool. */
+    serverId: string;
+    /** Identify the tool selected from that server's catalogue. */
+    toolName: string;
+  };
   private started = false;
 
   /** Limit the writer to one silo and the event store's conditional append. */
