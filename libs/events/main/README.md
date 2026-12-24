@@ -15,6 +15,10 @@ In the [Record domain](../../../docs/architecture/areas.md#record), this
 package checks data in memory. [Event Store](../../event-store/main/src/contract.ts)
 uses those checks when it saves and reads changes.
 
+Choose the [reader for the record](README.robot.md#choose-the-event-reader) you handle.
+For example, a worker claiming a scan uses `@opencrane/events/hosted-image`.
+The event store uses the registry because it must recognise every event type.
+
 Use [Definitions](../definitions/README.md) to describe the records that this package collects.
 Use [Assistant records](../agents/README.md) to check creation, grants and settings.
 Use [Conversation checks](../conversations/main/README.md) for participants and preferences.

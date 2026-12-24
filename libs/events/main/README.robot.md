@@ -5,6 +5,22 @@ Import common money, digest, reason, text and identifier checks from
 
 ## Choose the event reader
 
+Use a path from the [package manifest](package.json) to load just the reader a caller needs.
+Use [the registry](src/registry.ts) when the event type is only known at runtime.
+
+- [`/addon-requests`](src/addon-requests.ts) checks a member's request and the admin's decision.
+- [`/child-request`](src/child-request.ts), [`/child-activation`](src/child-activation.ts)
+  and [`/child-publication`](src/child-publication.ts) follow delegated work from request to result.
+- [`/command-activity`](src/command-activity.ts) checks commands run by an agent.
+  [`/native-request`](src/native-request.ts) describes a refused request.
+- [`/data`](src/data.ts) checks conversation, turn and tool records.
+  [`/decision-events`](src/decision-events.ts) includes personal tool requests.
+- [`/mcp-events`](src/mcp-events.ts) includes sign-in settings.
+  [`/hosted-image`](src/hosted-image.ts) covers scan requests and claims.
+  [`/mcp-instance`](src/mcp-instance.ts) covers starting, observing and stopping a tool server.
+- [`/routines`](src/routines.ts) checks saved definitions and controls.
+  [`/routine-fold`](src/routine-fold.ts) reconstructs a routine from those records.
+
 - Import assistant creation, grant and settings checks from
   [`@opencrane/events-agents`](../agents/README.robot.md).
 - Import lifecycle, message and stop request checks from the
@@ -109,7 +125,7 @@ Omit the warning on other uploads. A later refresh cannot change a saved scan.
 
 ## Saved Memory turns
 
-Import `readRecordedContext` from `@opencrane/events`. Give it the saved
+Import `readRecordedContext` from `@opencrane/events/memory-context`. Give it the saved
 JSON for one `agent.memory_context_recorded` event. It checks the full
 event with `memoryContextRecordedEventSchema`, including the writer and
 conversation. It returns the validated record with its defaults. A broken
@@ -285,8 +301,8 @@ and `sha256HexOfJson(value: unknown): string`. The first hashes UTF-8 strings or
 the exact supplied bytes with Node crypto and returns lowercase hexadecimal.
 The second hashes `JSON.stringify(value)` without sorting keys or normalising text.
 It preserves stringify errors and rejects values whose stringify result is undefined.
-Neither helper changes the format of existing stored digests. This entrypoint is
-absent from `index.ts`, so browser contracts do not load Node crypto.
+Both helpers preserve the format of existing stored digests. Keep Node crypto
+out of browser contracts by importing these helpers only in backend code.
 
 ## Tool discovery
 

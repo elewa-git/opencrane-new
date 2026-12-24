@@ -33,7 +33,20 @@
     "./survey": "./src/survey.ts",
     "./routine-schedule": "./src/routine-schedule.ts",
     "./session-configuration": "./src/session-configuration.ts",
-    "./bridge-failure-reason": "./src/bridge-failure-reason.ts"
+    "./bridge-failure-reason": "./src/bridge-failure-reason.ts",
+    "./decision-events": "./src/decision-events.ts",
+    "./data": "./src/data.ts",
+    "./mcp-events": "./src/mcp-events.ts",
+    "./command-activity": "./src/command-activity.ts",
+    "./mcp-instance": "./src/mcp-instance.ts",
+    "./routines": "./src/routines.ts",
+    "./routine-fold": "./src/routine-fold.ts",
+    "./hosted-image": "./src/hosted-image.ts",
+    "./child-request": "./src/child-request.ts",
+    "./child-publication": "./src/child-publication.ts",
+    "./native-request": "./src/native-request.ts",
+    "./child-activation": "./src/child-activation.ts",
+    "./addon-requests": "./src/addon-requests.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
