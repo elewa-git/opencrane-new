@@ -1,16 +1,30 @@
-import { readEventAt } from '@opencrane/event-store';
+/** @file Verify a Memory citation against the saved message and the reader's current access. */
 import { chatAccess } from '@opencrane/conversations/access';
+import { readEventAt } from '@opencrane/event-store';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
+
+const sourceLookupMs = 1_000;
+
+/** Refuse a malformed assistant report before comparing the cited message identifier. */
+function matchesMessage<Fields>(fields: Fields, messageId: string)
+{
+  if (typeof fields !== 'object' || fields === null || !('messageId' in fields))
+    return false;
+  return fields.messageId === messageId;
+}
 
 /** Check the current conversation membership and the saved message behind a source. */
 export async function messageAccess(options: MemoryOptions, requester: string,
-  source: { conversationId: string; messageId: string }) {
+  source: { conversationId: string; messageId: string })
+{
   if (!options.chat) {
     throw new Error('Source access unavailable');
   }
   const request = { memberId: requester, conversationId: source.conversationId };
   const access = await chatAccess(options.chat, request);
-  const deadline = performance.now() + 1000;
+  const deadline = performance.now() + sourceLookupMs;
   const subject = `conversation-${source.conversationId}`;
   const position = await options.store.head(subject, deadline);
   const checkpoint = await options.chat.db.query<{ sequence: string }>(
@@ -34,11 +48,11 @@ export async function messageAccess(options: MemoryOptions, requester: string,
     throw new Error('Source message unavailable');
   }
   const event = row.event;
-  if (event.type === 'message.posted' && event.id === source.messageId) {
+  if (event.type === ConversationEventType.MessagePosted && event.id === source.messageId) {
     return;
   }
-  if (event.type === 'agent.message_completed' && typeof event.data === 'object' &&
-      event.data !== null && 'messageId' in event.data && event.data.messageId === source.messageId) {
+  if (event.type === ComputerReportType.MessageCompleted &&
+      matchesMessage(event.data, source.messageId)) {
     return;
   }
   throw new MemoryRefused();

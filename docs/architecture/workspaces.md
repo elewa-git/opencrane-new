@@ -87,7 +87,7 @@ for the rules that apply when adding a dependency.
 | [`libs/handlers/main`](../../libs/handlers/main/README.md) | `handlers` | `event-store`, `events`, `events-envelope`, `observability`, `projections` |
 | [`libs/isolation/main`](../../libs/isolation/main/README.md) | `isolation` | `auth`, `event-store`, `events`, `events-egress`, `projections` |
 | [`libs/memory/changes`](../../libs/memory/changes/README.md) | `memory-changes` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-budgets`, `events-envelope`, `events-fields`, `handlers`, `isolation`, `memory`, `memory-history`, `memory-recall`, `models`, `models-pricing`, `people`, `projections`, `protocol-memory-changes`, `protocol-memory-save`, `secrets` |
-| [`libs/memory/history`](../../libs/memory/history/README.md) | `memory-history` | `conversations`, `event-store`, `events`, `events-fields`, `memory`, `projections` |
+| [`libs/memory/history`](../../libs/memory/history/README.md) | `memory-history` | `conversations`, `event-store`, `events`, `events-conversations-reports`, `events-fields`, `memory`, `projections` |
 | [`libs/memory/main`](../../libs/memory/main/README.md) | `memory` | `authz`, `event-store`, `events`, `events-agents`, `events-envelope`, `events-fields`, `events-grants`, `observability`, `people`, `projections` |
 | [`libs/memory/recall`](../../libs/memory/recall/README.md) | `memory-recall` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-agents`, `events-fields`, `isolation`, `memory`, `memory-history`, `models`, `people`, `projections` |
 | [`libs/models/decision-audit`](../../libs/models/decision-audit/README.md) | `models-decision-audit` | `event-store`, `events`, `events-decisions`, `events-tools-credentials` |

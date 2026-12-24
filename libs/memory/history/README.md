@@ -24,6 +24,7 @@ flowchart LR
   recall["libs/memory/recall<br/>assistant requests"] -.-> history
   history -.-> access
   history -.-> events["libs/event-store<br/>saved messages"]
+  history -.-> reports["libs/events/conversations/reports<br/>assistant message names"]
   history -.-> chat["libs/conversations<br/>conversation membership"]
   history -.-> search["libs/projections<br/>search terms"]
   history -->|reads facts and message positions| pg["PostgreSQL<br/>rebuilt read tables"]
