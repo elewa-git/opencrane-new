@@ -2,7 +2,7 @@
 import { afterRenderEffect, afterNextRender, ChangeDetectionStrategy, Component,
   ElementRef, viewChild, type OnDestroy }
   from '@angular/core';
-import { ChatSetupComponent } from '../../../../elements/chat-setup.component';
+import { ChatSetupComponent } from '../../../../elements/chat/chat-setup.component';
 import { BrandMarkComponent } from '../../../../elements/brand-mark.component';
 import { DatePipe } from '@angular/common';
 import { NavigationMenuComponent } from '../../../../elements/dialogs/navigation-menu.component';

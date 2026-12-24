@@ -1,6 +1,6 @@
 import { ProviderChatComponent } from './provider-chat.component';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { IntegrationFactsComponent } from '../../../elements/integration-facts.component';
+import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
 import { ModelAccessEditorComponent } from './model-access-editor.component';
 import { ProviderSetupAccessComponent } from './provider-setup-access.component';
 import { ModelTableComponent } from './model-table.component';

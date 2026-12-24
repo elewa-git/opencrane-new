@@ -56,7 +56,7 @@ same grants shown on a person's profile. The
 requires a fresh acknowledgement each time the first review opens.
 [Add an integration](../installation/README.md) registers servers; [Tools & access](../policy/README.md)
 sets tool rules and initial permissions. [Models](../../models/providers/README.md) uses the same
-[fact cards](../../../elements/integration-facts.component.ts).
+[fact cards](../../../elements/integrations/integration-facts.component.ts).
 [The server](../../../../../../server/README.md) supplies all saved facts and performs publication.
 
 Browse [all website pages and shared controls](../../../README.md).

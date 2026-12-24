@@ -49,7 +49,7 @@ import {
 } from '../../../../../state/conversations/chat-state';
 import { TurnAuthor, type ToolActivityRecord } from '../../../../../state/conversations/chat-state.types';
 import { ChatComposerComponent, composerReason } from '../elements/chat-composer.component';
-import { ChatSetupComponent } from '../../../elements/chat-setup.component';
+import { ChatSetupComponent } from '../../../elements/chat/chat-setup.component';
 import { DraftWelcomeComponent } from './draft-welcome.component';
 import { CloseReview } from '../../../../../state/conversations/close-review.store';
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';

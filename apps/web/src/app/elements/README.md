@@ -16,14 +16,14 @@ the same action or form layout.
 [Dialogs and menus](dialogs/README.md) keep keyboard focus in the active panel.
 [Status controls](status/README.md) explain whether an action has finished or needs a check.
 
-[Chat setup](chat-setup.component.ts) shows the steps available to the current role.
+[Chat setup](chat/README.md) shows the steps available to the current role.
 Both the workspace and the welcome page use it. The [brand mark](brand-mark.component.ts),
 [paper effects](paper.ts) and [shell styles](shell.css) give pages a common appearance.
 [Conversations and tool approvals share icons](chat-icon.component.ts).
 [Control styles](controls.css) give buttons in dialogs and chat attachments a minimum
 44 × 44 pixel target.
 
-[Fact cards](integration-facts.component.ts) display the facts supplied by the
+[Fact cards](integrations/README.md) display the facts supplied by the
 [register](../features/tools/integrations/README.md) and [Models](../features/models/providers/README.md).
 They make no requests of their own.
 
