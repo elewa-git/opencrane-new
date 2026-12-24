@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -25,10 +24,6 @@ function mockScannerProof() {
   return { hasAuthenticatedImageEvidence: hasTestProof };
 }
 vi.mock('@opencrane/tools-images-malware/walk', mockScannerProof);
-
-function testProof(value: AuthenticatedImageEvidence): AuthenticatedImageEvidence {
-  return value;
-}
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 async function setup() {
@@ -57,9 +52,9 @@ async function writeTestAdmission(store: typeof nats.store, silo: string, raw: S
   const fallback = hostedImageCheckedSchema.parse(result('fallback'));
   const checked = parsed.success ? parsed.data : fallback;
   const malware = checked.checks.malware;
-  const scanEvidence = testProof({ silo,
+  const scanEvidence: AuthenticatedImageEvidence = { silo,
     serverId: checked.serverId, attemptId: checked.attemptId,
-    imageDigest: checked.imageDigest, platform: checked.platform, malware });
+    imageDigest: checked.imageDigest, platform: checked.platform, malware };
   function evidence() {
     return Promise.resolve({ verdict: 'clean' as const, malware });
   }
@@ -90,9 +85,9 @@ async function refusesIncompleteEvidence() {
   const serverId = await installed();
   const invented = hostedImageCheckedSchema.parse(result(serverId));
   const wrongMalware = { ...invented.checks.malware, reportDigest: 'b'.repeat(64) };
-  const scanEvidence = testProof({ silo: 'test',
+  const scanEvidence: AuthenticatedImageEvidence = { silo: 'test',
     serverId, attemptId: 1, imageDigest: digest, platform: 'linux/amd64',
-    malware: invented.checks.malware });
+    malware: invented.checks.malware };
   function mismatchedEvidence() {
     return Promise.resolve({ verdict: 'clean' as const, malware: wrongMalware });
   }
@@ -106,9 +101,9 @@ it('refuses validation of a different malware result', refusesIncompleteEvidence
 async function acceptsMatchingEvidence() {
   const serverId = await installed();
   const checked = hostedImageCheckedSchema.parse(result(serverId));
-  const scanEvidence = testProof({ silo: 'test',
+  const scanEvidence: AuthenticatedImageEvidence = { silo: 'test',
     serverId, attemptId: 1, imageDigest: digest, platform: 'linux/amd64',
-    malware: checked.checks.malware });
+    malware: checked.checks.malware };
   function matchingEvidence() {
     return Promise.resolve({ verdict: 'clean' as const, malware: checked.checks.malware });
   }
@@ -145,8 +140,8 @@ async function refusesProofFromAnotherAttempt() {
     return Promise.resolve({ verdict: 'clean' as const, malware: checked.checks.malware });
   }
   for (const change of changes) {
-    const scanEvidence = testProof({ ...binding, ...change,
-      malware: checked.checks.malware });
+    const scanEvidence: AuthenticatedImageEvidence = { ...binding, ...change,
+      malware: checked.checks.malware };
     const proof = { scanEvidence, validateEvidence: matchingEvidence };
     const outcome = await exportedWriter(nats.store, 'test', checked, now, proof);
     expect(outcome.status).toBe('conflict');
@@ -156,26 +151,35 @@ async function refusesProofFromAnotherAttempt() {
 it('refuses scanner proof from another silo, server, attempt, image or platform',
   refusesProofFromAnotherAttempt);
 
-async function refusesMalwareBoundary(kind: string) {
+const MalwareBoundary = {
+  Verdict: 'verdict',
+  Expiry: 'expiry',
+  DatabaseAge: 'database age',
+} as const;
+type MalwareBoundary = (typeof MalwareBoundary)[keyof typeof MalwareBoundary];
+
+/** Change just one field or a failure with its matching reason in an otherwise valid receipt. */
+function invalidReceipt(kind: MalwareBoundary, original: AuthenticatedImageEvidence['malware'])
+{
+  if (kind === MalwareBoundary.Verdict)
+    return { ...original, verdict: 'fail', reasonCodes: ['infected'] };
+  if (kind === MalwareBoundary.Expiry)
+    return { ...original, expiresAt: new Date(Date.now() - 1_000).toISOString() };
+
+  const databaseUpdatedAt = new Date(Date.now() - 86_401_000).toISOString();
+  return { ...original, databaseUpdatedAt };
+}
+
+async function refusesMalwareBoundary(kind: MalwareBoundary) {
   const serverId = await installed();
   const eventTime = new Date(Date.now() - 5_000);
   const payload = hostedImageCheckedSchema.parse(result(serverId));
-  const malware: Record<string, unknown> = { ...payload.checks.malware };
-  if (kind === 'verdict') {
-    malware['verdict'] = 'fail';
-    malware['reasonCodes'] = ['infected'];
-  }
-  if (kind === 'expiry') {
-    malware['expiresAt'] = new Date(Date.now() - 1_000).toISOString();
-  }
-  if (kind === 'database age') {
-    malware['databaseUpdatedAt'] = new Date(Date.now() - 86_401_000).toISOString();
-  }
+  const malware = invalidReceipt(kind, payload.checks.malware);
   const edited = { ...payload, checks: { ...payload.checks, malware } };
   const checked = hostedImageCheckedSchema.parse(edited);
-  const scanEvidence = testProof({ silo: 'test',
+  const scanEvidence: AuthenticatedImageEvidence = { silo: 'test',
     serverId, attemptId: 1, imageDigest: digest, platform: 'linux/amd64',
-    malware: checked.checks.malware });
+    malware: checked.checks.malware };
   function evidence() {
     return Promise.resolve({ verdict: 'clean' as const, malware: checked.checks.malware });
   }
@@ -184,7 +188,7 @@ async function refusesMalwareBoundary(kind: string) {
   expect(written.status).toBe('conflict');
   expect(await registrations()).toHaveLength(1);
 }
-it.each(['verdict', 'expiry', 'database age'])(
+it.each(Object.values(MalwareBoundary))(
   'refuses the %s malware boundary even with a matching validator',
   refusesMalwareBoundary);
 
@@ -197,8 +201,8 @@ async function rechecksOtherDatabaseAgeAfterValidation() {
   const candidate = { ...base, checks: { ...base.checks, vulnerability } };
   const checked = hostedImageCheckedSchema.parse(candidate);
   const malware = checked.checks.malware;
-  const scanEvidence = testProof({ silo: 'test', serverId,
-    attemptId: 1, imageDigest: digest, platform: 'linux/amd64', malware });
+  const scanEvidence: AuthenticatedImageEvidence = { silo: 'test', serverId,
+    attemptId: 1, imageDigest: digest, platform: 'linux/amd64', malware };
   async function evidence() {
     await delay(500);
     return { verdict: 'clean' as const, malware };
@@ -263,10 +267,12 @@ async function onlyOneSimultaneousCallerClaimsScan() {
       return outcome;
     }
 
-    function get(target: EventStore, property: keyof EventStore) {
-      if (property === 'readStream') return readStream;
-      if (property === 'append') return append;
-      return Reflect.get(target, property, target) as unknown;
+    const overrides: Partial<EventStore> = { readStream, append };
+    function get(target: EventStore, property: keyof EventStore)
+    {
+      if (Object.hasOwn(overrides, property))
+        return overrides[property];
+      return Reflect.get(target, property, target);
     }
 
     return new Proxy(nats.store, { get });
@@ -352,8 +358,7 @@ const invalid = [
 async function refusesResult(patch: (typeof invalid)[number]) {
   const serverId = await installed();
   const valid = result(serverId);
-  const checkPatch = z.record(z.string(), z.unknown()).parse(patch['checks'] ?? {});
-  const checks = { ...valid.checks, ...checkPatch };
+  const checks = { ...valid.checks, ...patch.checks };
   const payload = { ...valid, ...patch, checks };
   expect((await writeTestAdmission(nats.store, 'test', payload, now)).status).toBe('conflict');
   const rows = await history(nats.store, `mcp-${serverId}`, 'test');
