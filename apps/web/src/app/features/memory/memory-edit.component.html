@@ -27,7 +27,7 @@
   } @else if (store.state() === EditState.Unconfirmed) {
     <p role="status">Outcome unknown</p>
   } @else if (store.state() === EditState.Missing) {
-    @if (store.missingReason() === 'forgotten') {
+    @if (store.missingReason() === MemoryReadReason.Forgotten) {
       <p role="status">This fact was forgotten. Your edit wasn’t applied.</p>
     } @else {
       <p role="status">This fact’s text is no longer available. Your edit wasn’t applied.</p>

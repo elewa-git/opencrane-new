@@ -1,11 +1,13 @@
 /** @file Update the visible list and pending reviews when a fact becomes unreadable. */
 import type { MemoryPageFact as PageFact } from '@opencrane/protocol-memory-reads/types';
+import { MemoryReadReason } from '@opencrane/protocol-memory-reads/values';
+
 import type { ForgetReview } from './memory-panel.types';
 
 /** Remove forgotten rows and clear any text that can no longer be shown. */
 export function withoutHiddenFactText(memoryId: string, facts: PageFact[],
   reason: string): PageFact[] {
-  if (reason === 'forgotten') {
+  if (reason === MemoryReadReason.Forgotten) {
     return facts.filter(hasDifferentMemoryId.bind(null, memoryId));
   }
   return facts.map(clearFactText.bind(null, memoryId));

@@ -1,4 +1,9 @@
 /** @file Describe the confirmation and cleanup of a single Memory removal. */
+import {
+  MemoryChangeOutcome,
+  MemoryCleanupStatus,
+} from '@opencrane/protocol-memory-receipts/values';
+
 import type { MemoryRevision } from '../requests/memory-change.types';
 
 /** The review is tied to a single fact, even when another fact opens in the panel. */
@@ -19,13 +24,13 @@ export const ForgetState = {
   /** Check the original command because its outcome is uncertain. */
   Unconfirmed: 'unconfirmed',
   /** Show the updated fact before requesting a new decision. */
-  Conflict: 'conflict',
+  Conflict: MemoryChangeOutcome.Conflict,
   /** The fact is hidden while cleanup continues. */
-  Pending: 'pending',
+  Pending: MemoryCleanupStatus.Pending,
   /** The service has confirmed that cleanup finished. */
-  Forgotten: 'forgotten',
+  Forgotten: MemoryCleanupStatus.Forgotten,
   /** The fact stays hidden even though cleanup could not be confirmed. */
-  Unavailable: 'unavailable',
+  Unavailable: MemoryCleanupStatus.Unavailable,
 } as const;
 
 /** Limit the review to the supported removal and cleanup states. */

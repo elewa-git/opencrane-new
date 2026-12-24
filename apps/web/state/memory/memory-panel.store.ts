@@ -7,7 +7,7 @@ import type {
   MemoryScope as Scope,
   MemorySource as Source,
 } from '@opencrane/protocol-memory-reads/types';
-import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
+import { MemoryReadReason, MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 import { canReadScope } from './memory-panel-data';
 import { factIndex, withoutForgetTarget, withoutHiddenFactText } from './memory-panel-forget';
 import {
@@ -30,6 +30,13 @@ import {
   type MemoryContext,
 } from './memory-panel.types';
 import { MemorySaveStore } from './memory-save.store';
+
+/** Clear the last readable text whenever Server withdraws that revision. */
+const hiddenReasons = new Set<string>([
+  MemoryReadReason.Forgotten,
+  MemoryReadReason.Quarantined,
+  MemoryReadReason.Destroyed,
+]);
 
 /** Keep private facts and their pending requests within one visit to Memory. */
 export class MemoryPanelStore<Opener>
@@ -346,7 +353,7 @@ export class MemoryPanelStore<Opener>
   private markMissing(reason: string): void
   {
     const fact = this.selectedFact();
-    if (fact && ['forgotten', 'quarantined', 'destroyed'].includes(reason))
+    if (fact && hiddenReasons.has(reason))
     {
       this.hideFactText(fact.memoryId, reason);
       this.fact.set({ ...fact, text: '' });
@@ -377,7 +384,7 @@ export class MemoryPanelStore<Opener>
     if (!this.isCurrentForget(target))
       return undefined;
     const index = factIndex(target.memoryId, this.facts());
-    this.hideFactText(target.memoryId, 'forgotten');
+    this.hideFactText(target.memoryId, MemoryReadReason.Forgotten);
     this.closeDetail();
     return index;
   }

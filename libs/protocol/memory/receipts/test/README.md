@@ -11,6 +11,8 @@ Reject evidence for the wrong operation.
 
 [Receipt tests](memory-changes.test.ts) cover save, correction, removal and
 a busy service. A completed removal must have a time.
+[Wire examples](receipt-values.test.ts) check unconfirmed results,
+conflicts and the two different cleanup outcomes.
 
 ## How it connects
 

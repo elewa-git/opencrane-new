@@ -4,6 +4,12 @@ Use `@opencrane/protocol-memory-receipts` for the [validators](src/receipts.ts).
 Import the [inferred types](src/receipts.types.ts) from
 `@opencrane/protocol-memory-receipts/types`.
 
+Import [the wire values](src/receipt-values.ts) from
+`@opencrane/protocol-memory-receipts/values`. `MemoryChangeOutcome.Unconfirmed`
+preserves the server's `unknown` reply. The browser keeps its own waiting
+state until the command can be checked. The [wire tests](test/receipt-values.test.ts)
+distinguish completed correction cleanup from a completed removal.
+
 ## Commands and status checks
 
 Both the original POST and the status GET use the same result schema for

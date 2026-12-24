@@ -1,5 +1,6 @@
 /** @file Keep a new Memory fact tied to its original collection and save request. */
 import type { MemorySaveCommand } from '@opencrane/protocol';
+import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';
 import type { MemoryScope, MemorySource } from '@opencrane/protocol-memory-reads/types';
 
 /** An unconfirmed save can be checked but cannot be sent again. */
@@ -9,9 +10,9 @@ export const SaveState = {
   /** Wait for a reply before sending another request. */
   Saving: 'saving',
   /** The service confirmed a save in the requested collection. */
-  Saved: 'saved',
+  Saved: MemoryChangeOutcome.Saved,
   /** The draft was rejected and may be corrected. */
-  Failed: 'failed',
+  Failed: MemoryChangeOutcome.Failed,
   /** Wait before retrying the existing command. */
   Busy: 'busy',
   /** Recover the result by id without resending the draft. */

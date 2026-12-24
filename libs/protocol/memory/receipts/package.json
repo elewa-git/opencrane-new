@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/receipts.ts",
-    "./types": "./src/receipts.types.ts"
+    "./types": "./src/receipts.types.ts",
+    "./values": "./src/receipt-values.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

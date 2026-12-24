@@ -25,6 +25,7 @@ flowchart LR
 ## What it is responsible for
 
 - Require the collection, fact and revision before confirming a saved fact.
+- Share [named results](src/receipt-values.ts) with the stores that display each change.
 - Distinguish a correction from a removal, even for the same revision.
 - Require confirmation that a forgotten fact is hidden.
 - Recognise when the service asks the website to retry a busy save.

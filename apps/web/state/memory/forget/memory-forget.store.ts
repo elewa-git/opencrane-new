@@ -3,6 +3,7 @@ import { computed, signal } from '@angular/core';
 import type { MemoryForgetCommand } from '@opencrane/protocol';
 import { memoryForgetResultSchema } from '@opencrane/protocol-memory-receipts';
 import type { MemoryForgetResult } from '@opencrane/protocol-memory-receipts/types';
+import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';
 import { changeUrl, followsReview, requestChange } from '../requests/memory-change';
 import { ChangeStatus, type ChangeResponse, type MemoryRevision } from '../requests/memory-change.types';
 import { ForgetState, type ForgetActions, type ForgetReview } from './memory-forget.types';
@@ -94,7 +95,7 @@ export class MemoryForgetStore
     if (reply.status === ChangeStatus.Checked)
     {
       const result = reply.body;
-      if (result.outcome === 'accepted' && followsReview(target, result))
+      if (result.outcome === MemoryChangeOutcome.Accepted && followsReview(target, result))
       {
         this.accept(result);
         return;
@@ -104,14 +105,16 @@ export class MemoryForgetStore
     if (this.acceptedOnce)
       return;
     if (reply.status === ChangeStatus.Conflict ||
-        (reply.status === ChangeStatus.Checked && reply.body.outcome === 'conflict'))
+        (reply.status === ChangeStatus.Checked && reply.body.outcome === MemoryChangeOutcome.Conflict))
       this.stateValue.set(ForgetState.Conflict);
     else
       this.stateValue.set(ForgetState.Unconfirmed);
   }
 
   /** Keep terminal cleanup evidence if a delayed status read still says pending. */
-  private accept(result: Extract<MemoryForgetResult, { outcome: 'accepted' }>): void
+  private accept(
+    result: Extract<MemoryForgetResult, { outcome: typeof MemoryChangeOutcome.Accepted }>,
+  ): void
   {
     const state = this.state();
     if (state === ForgetState.Forgotten || state === ForgetState.Unavailable)

@@ -11,6 +11,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { fromEvent, map, of } from 'rxjs';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
+import { MemoryReadReason } from '@opencrane/protocol-memory-reads/values';
 import { MemoryEditStore } from '../../../../state/memory/memory-edit.store';
 import { EditState, type EditorContext } from '../../../../state/memory/memory-edit.types';
 import type { DetailRead } from '../../../../state/memory/requests/memory-panel-reads.types';
@@ -65,6 +66,7 @@ export class MemoryEditComponent implements OnDestroy
   };
   protected readonly store = new MemoryEditStore(this.context);
   protected readonly EditState = EditState;
+  protected readonly MemoryReadReason = MemoryReadReason;
   protected readonly viewportHeight = observeHeight();
   protected opener: HTMLElement | undefined;
 

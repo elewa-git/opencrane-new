@@ -2,6 +2,7 @@
 import { computed, signal } from '@angular/core';
 import { memorySaveResultSchema } from '@opencrane/protocol-memory-receipts';
 import type { MemorySaveResult } from '@opencrane/protocol-memory-receipts/types';
+import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';
 import type { MemoryFact, MemorySourceReference } from '@opencrane/protocol-memory-reads/types';
 import { MemoryFactKind } from '@opencrane/protocol-memory-reads/values';
 import { changeUrl, requestChange } from './requests/memory-change';
@@ -14,6 +15,8 @@ import {
   storeValidation,
 } from './memory-panel-store-input';
 import { SaveState, type PendingSave, type SaveContext } from './memory-save.types';
+
+const noCommandId = '';
 
 /** Hold the private draft and one save command only for the current visit. */
 export class MemorySaveStore
@@ -123,7 +126,7 @@ export class MemorySaveStore
   /** Show the id needed to check the original request. */
   private currentCommandId(): string
   {
-    return this.commandValue()?.payload.commandId ?? '';
+    return this.commandValue()?.payload.commandId ?? noCommandId;
   }
 
   /** Count UTF-8 bytes, including multi-byte characters. */
@@ -235,9 +238,9 @@ export class MemorySaveStore
   /** A receipt from another scope must never confirm this save. */
   private applyResult(result: MemorySaveResult, command: PendingSave): void
   {
-    if (result.outcome === 'failed')
+    if (result.outcome === MemoryChangeOutcome.Failed)
       this.rejectDraft();
-    else if (result.outcome === 'saved' && result.scopeId === command.scopeId)
+    else if (result.outcome === MemoryChangeOutcome.Saved && result.scopeId === command.scopeId)
       this.stateValue.set(SaveState.Saved);
     else
       this.stateValue.set(SaveState.Unconfirmed);

@@ -10,7 +10,8 @@ A hidden fact may still be waiting for cleanup.
 ## Main files
 
 [Validators](receipts.ts) check each response. [Types](receipts.types.ts)
-derive the fields available after the check.
+derive the fields available after the check. [Result values](receipt-values.ts)
+keep the checks and Web in agreement about every accepted reply.
 
 ## How it connects
 

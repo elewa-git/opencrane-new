@@ -1436,6 +1436,8 @@ can be replaced and restored. The model-registry spec checks replacement on an e
 `/api/memory/:scopeId/facts`. It checks both the write and the status reply with
 [the save validator](../../libs/protocol/memory/receipts/src/receipts.ts).
 A receipt for another scope leaves the command unconfirmed.
+Save, Edit and Forget use the [same outcomes](../../libs/protocol/memory/receipts/src/receipt-values.ts)
+as the validators. An accepted removal hides the fact before cleanup finishes.
 The store counts UTF-8 bytes
 and applies the server's text rules before enabling Store. Preference is available
 only in person memory. Trusted source references come only from an authorised fact

@@ -12,7 +12,9 @@ that a changed value fails even if every caller imports it.
 [Read checks](src/reads.ts) require a non-empty scope id and a count
 matching the returned rows. A row with reason `page_limit` retains only its
 id and revision. A detail with status `unavailable` must carry a reason and
-cannot return text. Keep a source reference only for `available`. Refused
+cannot return text. Web removes a `forgotten` row and clears the text
+of a `quarantined` or `destroyed` revision. Other reasons can describe
+a temporary failure and must not remove the last readable row. Keep a source reference only for `available`. Refused
 and unavailable sources retain their status alone. Only an HTTP 503 with
 `status: unavailable` and `reason: permissions_applying` tells Web to wait
 for access to take effect. [Tests](test/memory-reads.test.ts) cover malformed

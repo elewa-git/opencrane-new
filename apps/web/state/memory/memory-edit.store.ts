@@ -3,6 +3,7 @@ import { computed, signal } from '@angular/core';
 import type { MemoryCorrectionCommand } from '@opencrane/protocol';
 import { memoryCorrectionResultSchema } from '@opencrane/protocol-memory-receipts';
 import type { MemoryCorrectionResult } from '@opencrane/protocol-memory-receipts/types';
+import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 import { changeUrl, followsReview, requestChange } from './requests/memory-change';
@@ -12,6 +13,7 @@ import { detailUrl, readDetail, waitForRetry } from './requests/memory-panel-rea
 import { ReadOutcome, type DetailRead } from './requests/memory-panel-reads.types';
 import { storeValidation } from './memory-panel-store-input';
 
+const emptyMessage = '';
 const revisionWaitMs = 5_000;
 const revisionRetrySeconds = 0.25;
 
@@ -20,11 +22,11 @@ export class MemoryEditStore
 {
   private readonly stateValue = signal<EditState>(EditState.Closed);
   private readonly draftValue = signal('');
-  private readonly errorValue = signal('');
+  private readonly errorValue = signal(emptyMessage);
   private readonly receiptValue = signal<CorrectionReceipt | undefined>(undefined);
   private readonly refreshingValue = signal(false);
   private readonly awaitingRevision = signal(false);
-  private readonly missingReasonValue = signal('');
+  private readonly missingReasonValue = signal(emptyMessage);
   private readonly revisionValue = signal<MemoryFact | undefined>(undefined);
   private readonly context: EditorContext;
   private commandId = '';
@@ -80,7 +82,7 @@ export class MemoryEditStore
     const fact = this.context.fact();
     this.revisionValue.set(fact);
     this.draftValue.set(fact.text);
-    this.errorValue.set('');
+    this.errorValue.set(emptyMessage);
     this.receiptValue.set(undefined);
     this.stateValue.set(EditState.Editing);
     return true;
@@ -175,14 +177,14 @@ export class MemoryEditStore
   {
     if (this.receipt())
       return;
-    if (body.outcome === 'conflict')
+    if (body.outcome === MemoryChangeOutcome.Conflict)
     {
       this.stateValue.set(EditState.Conflict);
       return;
     }
 
     const fact = this.revision();
-    if (!fact || body.outcome !== 'accepted')
+    if (!fact || body.outcome !== MemoryChangeOutcome.Accepted)
     {
       this.stateValue.set(EditState.Unconfirmed);
       return;
@@ -218,7 +220,7 @@ export class MemoryEditStore
     const controller = new AbortController();
     this.refreshController = controller;
     this.refreshingValue.set(true);
-    this.errorValue.set('');
+    this.errorValue.set(emptyMessage);
     const abort = controller.abort.bind(controller);
     const timeout = window.setTimeout(abort, revisionWaitMs);
     const result = await this.readRevision(controller.signal);

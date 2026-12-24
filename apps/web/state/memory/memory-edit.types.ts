@@ -1,6 +1,7 @@
 /** @file Define how an editor follows one correction from review to a checked detail. */
 import type { Signal } from '@angular/core';
 import type { MemoryCorrectionResult } from '@opencrane/protocol-memory-receipts/types';
+import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import type { DetailRead } from './requests/memory-panel-reads.types';
 
@@ -15,11 +16,11 @@ export const EditState = {
   /** Check the existing command instead of sending another correction. */
   Unconfirmed: 'unconfirmed',
   /** Keep the draft until the person reviews the latest revision. */
-  Conflict: 'conflict',
+  Conflict: MemoryChangeOutcome.Conflict,
   /** Wait for the latest version after a conflict. */
   Reading: 'reading',
   /** The change is confirmed. Its new detail may still be loading. */
-  Accepted: 'accepted',
+  Accepted: MemoryChangeOutcome.Accepted,
   /** The selected fact can no longer be edited. */
   Missing: 'missing',
 } as const;
@@ -29,7 +30,7 @@ export type EditState = typeof EditState[keyof typeof EditState];
 /** Only a confirmed correction carries the revision the panel should wait for. */
 export type CorrectionReceipt = Extract<MemoryCorrectionResult, {
   /** Exclude conflicts and replies without a confirmed change. */
-  outcome: 'accepted'
+  outcome: typeof MemoryChangeOutcome.Accepted
 }>;
 
 /** Keep the review within the lifetime of the selected fact. */

@@ -28,10 +28,16 @@ export const MemoryReadStatus = {
   Unavailable: 'unavailable',
 } as const;
 
-/** Identify the two conditions that change how Web handles a read reply. */
+/** Identify the reasons that require special handling when Web reads a fact. */
 export const MemoryReadReason = {
   /** Keep only the id and revision when the row exceeds the page limit. */
   PageLimit: 'page_limit',
   /** Allow a bounded retry while newly granted access takes effect. */
   PermissionsApplying: 'permissions_applying',
+  /** Remove the fact from the current page and close any editor for its old text. */
+  Forgotten: 'forgotten',
+  /** Keep the row but clear its text while access to that version is suspended. */
+  Quarantined: 'quarantined',
+  /** The contents of the old revision are gone. Discard any copy still on the page. */
+  Destroyed: 'destroyed',
 } as const;
