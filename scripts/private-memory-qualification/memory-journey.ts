@@ -4,10 +4,9 @@ import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import {
   memoryContextRecordedEventSchema,
-  memoryWrittenDataSchema,
   type MemoryContextRecord,
-  type MemoryIdentity,
-} from '@opencrane/events';
+} from '@opencrane/events/memory-context';
+import { memoryWrittenDataSchema, type MemoryIdentity } from '@opencrane/events/memory';
 import { parseEventByType } from '@opencrane/events/parse';
 import { history } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
