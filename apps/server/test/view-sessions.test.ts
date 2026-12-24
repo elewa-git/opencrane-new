@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ViewSessions } from '../src/computers/view-sessions.ts';
-import { LiveViewSession } from '../src/computers/view-session.ts';
+import { ViewSessions } from '../src/computers/viewing/view-sessions.ts';
+import { LiveViewSession } from '../src/computers/viewing/view-session.ts';
 
 function useFakeClock() {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] });

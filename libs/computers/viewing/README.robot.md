@@ -108,7 +108,7 @@ or failure. A failure reaches the caller unchanged. Server chooses the log
 level, fields and session ID for each operation.
 
 Use [`@opencrane/computers-viewing/lease`](src/view-lease.ts) to describe a
-check to the [Server logger](../../../apps/server/src/computers/view-timing.ts).
+check to the [Server logger](../../../apps/server/src/computers/viewing/view-timing.ts).
 `relativeLeaseExpiry` returns `validUntil` in milliseconds since the session
 started. It omits the field if either time is missing. `leaseCheckDetails`
 includes the phase and the time of the check. These values do not renew access.

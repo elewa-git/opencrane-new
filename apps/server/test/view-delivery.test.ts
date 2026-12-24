@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ViewDelivery } from '../src/computers/view-delivery.ts';
+import { ViewDelivery } from '../src/computers/viewing/view-delivery.ts';
 import { ViewLease } from '@opencrane/computers-viewing/lease';
 import { ViewCheckUnavailable } from '@opencrane/computers-viewing/access';
 

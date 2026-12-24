@@ -57,7 +57,7 @@ connection. It joins partial messages and forwards display requests.
 A keyboard message is refused even if it arrives in several pieces.
 
 **A permission check takes too long.** Viewing pauses delivery if the last
-permission expires. [Server](../../../apps/server/src/computers/view-timing.ts)
+permission expires. [Server](../../../apps/server/src/computers/viewing/view-timing.ts)
 logs the delay without recording desktop contents. An explicit refusal ends the view.
 
 **A member saves a screenshot.** Viewing requests one picture and returns

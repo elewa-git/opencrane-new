@@ -5,10 +5,10 @@ import type {
   ViewStopReason as StopReason,
 } from '@opencrane/events-computers/views.types';
 import { ViewCloseCode } from '@opencrane/protocol-computers-viewing/values';
-import { ViewSessions, type ViewTicket as Ticket } from './view-sessions.ts';
-import { LiveViewSession } from './view-session.ts';
-import { hasRoom } from './view-delivery.ts';
-import { viewTiming } from './view-timing.ts';
+import { ViewSessions, type ViewTicket as Ticket } from './viewing/view-sessions.ts';
+import { LiveViewSession } from './viewing/view-session.ts';
+import { hasRoom } from './viewing/view-delivery.ts';
+import { viewTiming } from './viewing/view-timing.ts';
 import {
   checkFailureDetails, checkOutcome, leaseCheckDetails,
 } from '@opencrane/computers-viewing/lease';
