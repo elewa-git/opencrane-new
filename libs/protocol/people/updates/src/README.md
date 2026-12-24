@@ -11,6 +11,7 @@ allow member details only in a member update.
 
 [`realtime.ts`](realtime.ts) checks the request, member details and four reply formats.
 [`realtime.types.ts`](realtime.types.ts) derives the reply type from the same check.
+[`member-feed.ts`](member-feed.ts) names the version, topic and messages.
 
 ## How it connects
 

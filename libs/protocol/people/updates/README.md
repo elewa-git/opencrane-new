@@ -49,8 +49,10 @@ Start with the first available change.
 
 ```ts
 import { subscribeSchema } from '@opencrane/protocol-people-updates';
+import { MemberFeed } from '@opencrane/protocol-people-updates/values';
 
-const request = subscribeSchema.parse({ type: 'subscribe', topic: 'members', since: 0 });
+const first = { type: MemberFeed.Subscribe, topic: MemberFeed.Topic, since: 0 };
+const request = subscribeSchema.parse(first);
 ```
 
 ## Where to read more

@@ -3,6 +3,8 @@
 Read the [package guide](README.md) first. Import `subscribeSchema`,
 `memberStateSchema` and `realtimeMessageSchema` from `@opencrane/protocol-people-updates`.
 Import `RealtimeMessage` as a type from `@opencrane/protocol-people-updates/types`.
+Import `MemberFeed` from `@opencrane/protocol-people-updates/values` for the
+message names and version without loading Zod.
 
 ## Version and cursor
 
@@ -17,7 +19,8 @@ The generation identifies the current version of the projected directory.
 - `member` carries the member ID, email, nullable display name, role and status.
   Roles are `owner`, `admin` and `member`. Statuses are `invited`, `joined` and `removed`.
 - `ready` says that the reader has caught up.
-- `resync` asks the reader to reconnect from position zero after a repair.
+- `resync` asks the reader to reconnect. Resume from the last received position
+  after a slow connection. Restart from zero if the generation changed.
 - `refused` ends delivery when access is denied.
 
 All shapes reject extra fields. A client cannot choose a silo in the subscription.
