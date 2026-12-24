@@ -8,6 +8,9 @@ import { ConversationReadFailure } from '../../conversation-list.types';
 import type { HistoryPage } from '../../chat-history.types';
 import type { PendingChatMessage } from '../../pending-message.types';
 
+/** Begin a colleague search before the server has returned a cursor. */
+export const firstColleaguePage = '';
+
 /** Report the outcome without exposing a rejected response to the screen. */
 export const DirectResult = {
   /** The reply matched this operation's contract. */

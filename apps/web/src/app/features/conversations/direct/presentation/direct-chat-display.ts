@@ -1,9 +1,9 @@
 /** @file Name messages and participants and guide keyboard focus in human conversations. */
 
-import { DialogKey } from '../../../../elements/dialogs/overlay/dialog-key';
-import { DirectMode, DirectEvent } from '../../../../../../state/conversations/direct/requests/chat-api.types';
 import type { ElementRef } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import { DialogKey } from '../../../../elements/dialogs/overlay/dialog-key';
+import { DirectMode, DirectEvent } from '../../../../../../state/conversations/direct/requests/chat-api.types';
 import {
   directColleagueById, otherParticipant,
 } from '../../../../../../state/conversations/direct/participants/colleague-lookup';
@@ -16,15 +16,18 @@ const unnamedMember = 'Group member';
 const emptyMessage = '';
 
 /** Find the currently focused control before wrapping keyboard navigation. */
-function isFocusedControl(activeElement: Element | null, control: HTMLElement): boolean {
+function isFocusedControl(activeElement: Element | null, control: HTMLElement): boolean
+{
   return control === activeElement;
 }
 
 /** Keep Tab and Shift+Tab inside the participant panel when it acts as a dialog. */
 export function trapDirectDialogFocus(
   panel: HTMLElement, event: KeyboardEvent, enabled: boolean,
-): void {
-  if (!enabled || event.key !== DialogKey.Tab) return;
+): void
+{
+  if (!enabled || event.key !== DialogKey.Tab)
+    return;
   const controls = panel.querySelectorAll<HTMLElement>(
     'a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]',
   );
@@ -51,8 +54,10 @@ export function trapDirectDialogFocus(
 export function directReceivedMessageNotice(
   row: ChatRow, memberId: string, conversation: ChatConversation | undefined,
   colleague: Colleague | undefined, colleagues: Colleague[],
-): string | undefined {
-  if (row.type !== DirectEvent.Posted || directIsOwnMessage(row, memberId)) return undefined;
+): string | undefined
+{
+  if (row.type !== DirectEvent.Posted || directIsOwnMessage(row, memberId))
+    return undefined;
   const authorName = conversation?.mode === DirectMode.Group
     ? groupAuthorName(row, memberId, colleagues)
     : directRecipientName(colleague);
@@ -60,27 +65,34 @@ export function directReceivedMessageNotice(
 }
 
 /** Display text only from saved human messages with readable text. */
-export function directMessageText(row: ChatRow): string {
-  if (row.type !== DirectEvent.Posted) return '';
+export function directMessageText(row: ChatRow): string
+{
+  if (row.type !== DirectEvent.Posted)
+    return '';
   return typeof row.data['text'] === 'string' ? row.data['text'] : emptyMessage;
 }
 
 /** Compare the stored author with the member signed in to this visit. */
-export function directIsOwnMessage(row: ChatRow, memberId: string): boolean {
+export function directIsOwnMessage(row: ChatRow, memberId: string): boolean
+{
   return row.type === DirectEvent.Posted && row.data['authorId'] === memberId;
 }
 
 /** Label the current member separately from their colleague. */
-export function directAuthorName(row: ChatRow, memberId: string, recipientName: string): string {
-  if (directIsOwnMessage(row, memberId)) return 'You';
+export function directAuthorName(row: ChatRow, memberId: string, recipientName: string): string
+{
+  if (directIsOwnMessage(row, memberId))
+    return 'You';
   return recipientName;
 }
 
 /** Show the selected name and fall back to the member id when it is missing. */
 export function directRecipientName(
   colleague: { memberId: string; displayName: string | null } | undefined,
-): string {
-  if (!colleague) return '';
+): string
+{
+  if (!colleague)
+    return '';
   return colleague.displayName?.trim() || colleague.memberId;
 }
 
@@ -89,8 +101,10 @@ export function directConversationHeaderTitle(
   conversation: ChatConversation | undefined, memberId: string,
   colleagues: { memberId: string; displayName: string | null }[],
   recipient: { memberId: string; displayName: string | null } | undefined,
-): string {
-  if (!conversation) return directRecipientName(recipient);
+): string
+{
+  if (!conversation)
+    return directRecipientName(recipient);
   if (conversation.mode === DirectMode.Group && conversation.title?.trim()) {
     return conversation.title.trim();
   }
@@ -100,17 +114,21 @@ export function directConversationHeaderTitle(
 /** Explain which pending change needs attention before leaving the chat. */
 export function directPendingNavigationTitle(
   archiveCommandId: string, participantChangeUnsettled: boolean, composerBusy: boolean,
-): string | null {
-  if (archiveCommandId) return 'Check the archive change before leaving this chat.';
+): string | null
+{
+  if (archiveCommandId)
+    return 'Check the archive change before leaving this chat.';
   if (participantChangeUnsettled) {
     return 'Check the participant change before leaving this chat.';
   }
-  if (composerBusy) return 'Wait until this message is confirmed.';
+  if (composerBusy)
+    return 'Wait until this message is confirmed.';
   return null;
 }
 
 /** Let the member read older messages without pulling the view down. */
-export function isDirectTranscriptNearNewest(transcript: HTMLElement): boolean {
+export function isDirectTranscriptNearNewest(transcript: HTMLElement): boolean
+{
   const remaining = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight;
   return remaining < 80;
 }
@@ -124,12 +142,15 @@ export function phoneParticipantPicker(): boolean
 /** Focus the participant heading on entry and the opener on return after the next render. */
 export function focusParticipantControl(control: () => ElementRef<HTMLElement> | undefined): void
 {
-  control()?.nativeElement.focus();
+  const element = control()?.nativeElement;
+  element?.focus();
 }
 
 /** Focus the message input only while the composer is still present. */
-export function focusDirectComposer(host: HTMLElement | undefined): void {
-  if (!host) return;
+export function focusDirectComposer(host: HTMLElement | undefined): void
+{
+  if (!host)
+    return;
   const field = host.querySelector('textarea');
   if (field instanceof HTMLTextAreaElement) field.focus();
 }
@@ -138,33 +159,41 @@ export function focusDirectComposer(host: HTMLElement | undefined): void {
 export function groupAuthorName(
   row: ChatRow, memberId: string,
   colleagues: { memberId: string; displayName: string | null }[],
-): string {
-  if (row.type !== DirectEvent.Posted) return '';
-  if (row.data['authorId'] === memberId) return 'You';
+): string
+{
+  if (row.type !== DirectEvent.Posted)
+    return '';
+  if (row.data['authorId'] === memberId)
+    return 'You';
   const authorId = row.data['authorId'];
-  if (typeof authorId !== 'string') return 'Unknown person';
+  if (typeof authorId !== 'string')
+    return 'Unknown person';
   const author = directColleagueById(colleagues, authorId);
   return author?.displayName?.trim() || authorId;
 }
 
 /** Show valid message times in UTC and leave an invalid time blank. */
-export function formatDirectTime(value: string): string {
+export function formatDirectTime(value: string): string
+{
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
+  if (Number.isNaN(date.getTime()))
+    return '';
   return new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
   }).format(date);
 }
 
 /** Take one initial from each of the first two words of a name. */
-export function directInitials(value: string): string {
+export function directInitials(value: string): string
+{
   const trimmed = value.trim();
   const words = trimmed.split(/\s+/u);
   const letters: string[] = [];
   const firstWords = words.slice(0, 2);
   for (const word of firstWords) {
     const first = word[0];
-    if (first) letters.push(first.toUpperCase());
+    if (first)
+      letters.push(first.toUpperCase());
   }
   return letters.join('');
 }
@@ -173,19 +202,23 @@ export function directInitials(value: string): string {
 export function directConversationTitle(
   conversation: ChatConversation, memberId: string,
   colleagues: { memberId: string; displayName: string | null }[],
-): string {
+): string
+{
   if (conversation.mode === DirectMode.Group) {
     const names: string[] = [];
     for (const participantId of conversation.participantIds) {
-      if (participantId === memberId) continue;
+      if (participantId === memberId)
+        continue;
       const colleague = directColleagueById(colleagues, participantId);
       names.push(colleague?.displayName?.trim() || unnamedMember);
     }
     return names.join(', ') || groupTitle;
   }
-  if (conversation.mode !== DirectMode.Colleague) return '';
+  if (conversation.mode !== DirectMode.Colleague)
+    return '';
   const otherId = otherParticipant(conversation.participantIds, memberId);
-  if (!otherId) return directTitle;
+  if (!otherId)
+    return directTitle;
   const colleague = directColleagueById(colleagues, otherId);
   return colleague?.displayName?.trim() || conversation.title || directTitle;
 }
@@ -193,7 +226,8 @@ export function directConversationTitle(
 /** Wait for the text to settle and check the selection again before scrolling. */
 export async function scrollDirectTranscript(
   transcript: HTMLElement, shouldScroll: () => boolean,
-): Promise<void> {
+): Promise<void>
+{
   try {
     // Wait for the fonts and the next frame, because they can change message heights.
     await document.fonts?.ready;
@@ -205,9 +239,11 @@ export async function scrollDirectTranscript(
 }
 
 /** Let the browser update the transcript height before scrolling. */
-function nextFrame(): Promise<void> {
+function nextFrame(): Promise<void>
+{
   /** Wait for the next animation frame without changing the document. */
-  function requestFrame(resolve: () => void): void {
+  function requestFrame(resolve: () => void): void
+  {
     requestAnimationFrame(resolve);
   }
   return new Promise<void>(requestFrame);

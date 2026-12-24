@@ -1,9 +1,8 @@
 /** @file Remember unsent text and the reviewed recipients while a member changes chats. */
 
-import { DirectMode } from '../requests/chat-api.types';
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-
+import { DirectMode } from '../requests/chat-api.types';
 import type { Colleague, RecipientSelection, ReviewedSnapshot } from '../../recipient-picker.types';
 import { newDirectCommandId } from '../requests/command-id';
 import { DirectChatSendingStore } from './sending.store';

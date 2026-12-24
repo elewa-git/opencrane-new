@@ -10,7 +10,7 @@ import { retryRead } from '../../../connection/reads/read-retry';
 import type { HistoryPage } from '../../chat-history.types';
 import { findConversation } from '../../conversation-list.store';
 import {
-  ConversationLookup, DirectResult, HistoryAction, type ArchiveCommand, type CloseConversation,
+  ConversationLookup, DirectResult, firstColleaguePage, HistoryAction, type ArchiveCommand, type CloseConversation,
   type ConversationPage,
   type CreateConversation, type DirectCommand, type DirectHistory, type DirectOutcome, type DirectWrite,
   type ParticipantCommand, type ReadCommand, type SendMessage,
@@ -64,8 +64,6 @@ export async function fetchDirectPageAndRequested(
   }
   return { kind: DirectResult.Ok, value: { ...page.value, requested, lookupFailure: false } };
 }
-
-const firstColleaguePage = '';
 
 /** Read at most one page of colleagues for the current query. */
 export async function searchColleagues(query: string, signal: AbortSignal, after = firstColleaguePage)

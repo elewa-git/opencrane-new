@@ -1,6 +1,5 @@
 /** @file Review who can see an assistant’s reply to a message in a group chat. */
 
-import { DirectMode, DirectEvent } from '../requests/chat-api.types';
 import { signal } from '@angular/core';
 import { z } from 'zod';
 import {
@@ -8,6 +7,7 @@ import {
   sessionAssistantListSchema, staleChildReviewSchema,
   type ChatConversation, type ChatRow, type SessionAssistant,
 } from '@opencrane/protocol';
+import { DirectMode, DirectEvent } from '../requests/chat-api.types';
 import { ParticipantEvent } from '../../direct-update.types';
 import { directColleagueById } from '../participants/colleague-lookup';
 import type { Colleague } from '../../recipient-picker.types';

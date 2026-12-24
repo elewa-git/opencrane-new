@@ -8,26 +8,33 @@ import {
 
 /** Keep live rows only when they advanced beyond a snapshot of the same visible history. */
 export function hasNewerLiveMessages(feed: DirectHistory,
-  rows: ChatRow[], generation: number, previousPosition: number): boolean {
-  if (feed.visibilityChanged || feed.generation !== generation) return false;
-  if (feed.position < previousPosition) return false;
+  rows: ChatRow[], generation: number, previousPosition: number): boolean
+  {
+  if (feed.visibilityChanged || feed.generation !== generation)
+    return false;
+  if (feed.position < previousPosition)
+    return false;
   // A new join can hide earlier messages even without rebuilding the projection.
-  if (previousPosition > 0 && rows[0]?.id !== feed.rows[0]?.id) return false;
+  if (previousPosition > 0 && rows[0]?.id !== feed.rows[0]?.id)
+    return false;
   const latest = rows.at(-1);
   return latest !== undefined && latest.position > feed.position;
 }
 
 /** Keep colleague conversations separate from private assistant sessions. */
-export function directConversations(rows: ChatConversation[]): ChatConversation[] {
+export function directConversations(rows: ChatConversation[]): ChatConversation[]
+{
   const direct: ChatConversation[] = [];
   for (const row of rows) {
-    if (row.mode === 'direct' || row.mode === 'group') direct.push(row);
+    if (row.mode === 'direct' || row.mode === 'group')
+      direct.push(row);
   }
   return direct;
 }
 
 /** Remove a previous entry before adding the same participant once. */
-function isDifferentParticipant(participantId: string, candidateId: string): boolean {
+function isDifferentParticipant(participantId: string, candidateId: string): boolean
+{
   return candidateId !== participantId;
 }
 
@@ -54,7 +61,8 @@ export function directConversationsAfterParticipantEvent(
 /** Find a saved conversation only among direct and group rows. */
 export function directConversationById(
   rows: ChatConversation[], conversationId: string,
-): ChatConversation | undefined {
+): ChatConversation | undefined
+{
   for (const row of rows) {
     if ((row.mode === 'direct' || row.mode === 'group')
       && row.conversationId === conversationId) return row;
@@ -65,26 +73,33 @@ export function directConversationById(
 /** Allow the sender to continue a direct or group conversation. */
 export function directConversationMode(conversation: ChatConversation | undefined)
   : 'direct' | 'group' | undefined {
-  if (!conversation || conversation.mode === 'agent_session') return undefined;
+  if (!conversation || conversation.mode === 'agent_session')
+    return undefined;
   return conversation.mode;
 }
 
 /** Stop waiting for a recorded message once it appears in the transcript. */
-export function hasDirectMessage(rows: ChatRow[], messageId: string): boolean {
-  if (!messageId) return false;
+export function hasDirectMessage(rows: ChatRow[], messageId: string): boolean
+{
+  if (!messageId)
+    return false;
   for (const row of rows) {
-    if (row.id === messageId) return true;
+    if (row.id === messageId)
+      return true;
   }
   return false;
 }
 
 /** Keep a draft with the saved conversation or its intended recipient. */
-export function directDraftKey(conversationId: string, colleagueId: string | undefined): string {
-  if (conversationId) return `conversation:${conversationId}`;
+export function directDraftKey(conversationId: string, colleagueId: string | undefined): string
+{
+  if (conversationId)
+    return `conversation:${conversationId}`;
   return `recipient:${colleagueId ?? ''}`;
 }
 
 /** Return a new list when a checked live row extends the transcript. */
-export function appendDirectMessage(rows: ChatRow[], newRow: ChatRow): ChatRow[] {
+export function appendDirectMessage(rows: ChatRow[], newRow: ChatRow): ChatRow[]
+{
   return [...rows, newRow];
 }

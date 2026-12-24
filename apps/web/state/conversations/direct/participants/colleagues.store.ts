@@ -1,8 +1,8 @@
 /** @file Keep colleagues already seen when a new page of search results arrives. */
 
-import { DirectMode, DirectResult } from '../requests/chat-api.types';
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
+import { DirectMode, DirectResult } from '../requests/chat-api.types';
 import { ReadState } from '../../read-state.types';
 import type { Colleague } from '../../recipient-picker.types';
 import { searchColleagues } from '../requests/chat-api';
