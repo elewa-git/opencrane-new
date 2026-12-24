@@ -6,13 +6,13 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { privateCatalogue, privateToolOffer, checkPrivateTurnTools }
-  from '../../server/test/support/private-catalogue.ts';
-import { threadLoads } from '../src/turns/threads/thread-loads.ts';
-import { parseTurn } from '../src/turns/input/turn-frame.ts';
-import { approvalHolds } from '../src/turns/approval-holds.ts';
-import { privateConfig, privateEnvironments } from '../src/codex/codex-config.ts';
-import { codexConnection } from '../src/codex/codex-connection.ts';
-import { mcpProxy } from '../src/gateway/mcp-proxy.ts';
+  from '../../../../server/test/support/private-catalogue.ts';
+import { threadLoads } from '../../../src/turns/threads/thread-loads.ts';
+import { parseTurn } from '../../../src/turns/input/turn-frame.ts';
+import { approvalHolds } from '../../../src/turns/approval-holds.ts';
+import { privateConfig, privateEnvironments } from '../../../src/codex/codex-config.ts';
+import { codexConnection } from '../../../src/codex/codex-connection.ts';
+import { mcpProxy } from '../../../src/gateway/mcp-proxy.ts';
 
 const home = await mkdtemp(`${tmpdir()}/private-config-`);
 const grants = new Map();

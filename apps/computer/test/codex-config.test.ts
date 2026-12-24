@@ -22,7 +22,7 @@ async function usesNativePrivateProtocol() {
   const execute = promisify(execFile);
   const image = process.env['COMPUTER_TEST_IMAGE'] ?? 'ocn-upload-computer:test';
   const source = resolve('apps/computer/src');
-  const fixture = resolve('apps/computer/test/private-config-native.mjs');
+  const fixture = resolve('apps/computer/test/qualification/discovery/private-config-native.mjs');
   const argumentsList = ['run', '--rm', '--network=none', '--cap-drop=ALL',
     '--security-opt=no-new-privileges', '--entrypoint=nice',
     '-v', `${source}:/app/src:ro`, '-v', `${fixture}:/app/test/private-config-native.mjs:ro`,
@@ -45,7 +45,7 @@ async function loadsNativePrivateCatalogue(name: 'recall' | 'remember' | 'correc
   const argumentsList = ['run', '--rm', '--network=none', '--cap-drop=ALL',
     '--security-opt=no-new-privileges', '--entrypoint=nice',
     '-v', `${source}:/repo:ro`, image, '-n', '10', 'node', '--experimental-strip-types',
-    '/repo/apps/computer/test/private-thread-load-native.mjs', name];
+    '/repo/apps/computer/test/qualification/discovery/private-thread-load-native.mjs', name];
   const result = await execute('docker', argumentsList, { timeout: 25_000 });
   const observed = record(JSON.parse(result.stdout));
   expect(observed['version']).toBe('codex-cli 0.159.2');

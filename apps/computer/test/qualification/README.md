@@ -22,6 +22,8 @@ in a separate child with its own short-lived permission.
   workspace after a restart.
 - [Codex protocol checks](codex/README.md) capture how the installed client loads tools and asks
   for permission.
+- [Tool discovery in private sessions](discovery/README.md) checks what a fresh Codex thread can
+  see before the first private request.
 
 ## How it connects
 
