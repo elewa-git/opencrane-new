@@ -21,9 +21,10 @@ import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { retryChildRequest } from '@opencrane/conversations/children';
 import { startServer, parseJsonLines } from './support/process.ts';
 import { summonFixture } from './support/child-summon.ts';
+import { savedEventFields } from './support/events/saved-fields.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
-const eventSchema = eventEnvelopeSchema(z.json());
+const eventSchema = eventEnvelopeSchema(savedEventFields);
 const logger = createLogger('child-recovery-test');
 async function setup() {
   const nats = await shortDuplicateWindowFixture();

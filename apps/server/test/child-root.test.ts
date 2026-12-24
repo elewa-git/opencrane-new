@@ -1,7 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { childRequestedDataSchema, childStartFailedEventSchema } from '@opencrane/events';
-import { z } from 'zod';
 import { conversations } from '@opencrane/projections';
 import { BudgetActor, budgets, rootTotals } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
@@ -13,6 +12,7 @@ import { addChildFirstInput, createRequestedChild, requestChild, retryChildReque
 import { summonFixture } from './support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
+import { savedEventFields } from './support/events/saved-fields.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 let actor: BudgetActor;
@@ -118,7 +118,7 @@ async function concurrentAndLostReply() {
   await actor.start();
   const afterRestart = await context.nats.store.head();
   const recovered = await allocateChildRoot(context.options, actor, 'alice', lost.input, 1, selected);
-  const recordedBinding = z.record(z.string(), z.unknown()).parse(recorded.event.data);
+  const recordedBinding = savedEventFields.parse(recorded.event.data);
   expect(recovered).toMatchObject(recordedBinding);
   expect(recovered.allowanceCents).toBe(777);
   await context.runner.initialise(budgets);
@@ -187,7 +187,7 @@ async function forgedActivation(field: string) {
         yield row;
         continue;
       }
-      const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+      const data = savedEventFields.parse(row.event.data);
       yield { ...row, event: { ...row.event, data: { ...data, [field]: 'forged' } } };
     }
   }

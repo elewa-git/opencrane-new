@@ -20,8 +20,9 @@ import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { summonFixture } from './support/child-summon.ts';
+import { savedEventFields } from './support/events/saved-fields.ts';
 
-const eventSchema = eventEnvelopeSchema(z.unknown());
+const eventSchema = eventEnvelopeSchema(savedEventFields);
 let context: Awaited<ReturnType<typeof summonFixture>>;
 async function initialise() {
   context = await summonFixture();

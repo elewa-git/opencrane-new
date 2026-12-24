@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { until } from '@opencrane/authz/testing';
@@ -16,8 +15,8 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import { summonFixture } from './support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
+import { savedEventFields } from './support/events/saved-fields.ts';
 
-const eventData = z.record(z.string(), z.unknown());
 let context: Awaited<ReturnType<typeof summonFixture>>;
 async function initialise() {
   const nats = await shortDuplicateWindowFixture();
@@ -146,14 +145,16 @@ async function refusesStoredChange(kind: string) {
         if (kind === 'silo') altered = { ...altered, silo: 'foreign' };
         if (kind === 'input') {
           const encrypted = ({ utterance: 'changed' });
-          altered = { ...altered, data: { ...eventData.parse(row.event.data), ...encrypted } };
+          const fields = savedEventFields.parse(row.event.data);
+          altered = { ...altered, data: { ...fields, ...encrypted } };
         }
       }
       if (row.event.id === saved.input.sourceMessageId && kind === 'source author') {
         altered = { ...altered, principal: { kind: 'human', id: 'bob' } };
       }
       if (row.event.id === saved.creation!.event.id && kind === 'creation') {
-        altered = { ...altered, data: { ...eventData.parse(row.event.data), payingGroupId: 'other' } };
+        const fields = savedEventFields.parse(row.event.data);
+        altered = { ...altered, data: { ...fields, payingGroupId: 'other' } };
       }
       yield { ...row, event: altered };
     }
@@ -328,7 +329,7 @@ async function refusesChangedActivation(field: string) {
     for await (const row of read(...args)) {
       if (row.event.id !== activation.event.id) yield row;
       else {
-        const data = { ...eventData.parse(row.event.data), [field]: 'changed' };
+        const data = { ...savedEventFields.parse(row.event.data), [field]: 'changed' };
         yield { ...row, event: { ...row.event, data } };
       }
     }
