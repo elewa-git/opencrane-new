@@ -12,8 +12,9 @@ out of the event log so it cannot interrupt a later replay.
 
 - [Chat commands](chat.test.ts) check conversation names, request fields
   and saved changes.
-- [Posted fields](posted-fields.test.ts) check the attachment count and which
-  messages count as requests when a conversation closes.
+- [Posted fields](posted-fields.test.ts) check which messages count as requests
+  when a conversation closes. [Command tests](../../../../../libs/conversations/commands/test/README.md)
+  cover attachment counts and plan choices.
 - [HTTP requests](chat-http.test.ts) check the response and what the
   signed-in member can read next.
 - [Stored text](chat-storage-text.test.ts) checks unsupported input before

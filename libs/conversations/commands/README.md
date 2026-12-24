@@ -41,7 +41,7 @@ Run from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/conversations-commands
-nice -n 10 npx vitest run apps/server/test/conversations/messages/posted-fields.test.ts
+nice -n 10 npx vitest run libs/conversations/commands/test/
 ```
 
 To read a message sent to an existing chat, supply the chat id from the route.
@@ -57,4 +57,4 @@ const message = readChatCommand(fields, 'member_1', 'chat_1');
 ## Where to read more
 
 See [Conversations](../README.md), [request checks](src/README.md), [field rules](README.robot.md)
-and [how messages are saved](../main/src/turns/messages/README.md).
+[tests](test/README.md) and [how messages are saved](../main/src/turns/messages/README.md).

@@ -33,3 +33,9 @@ Use `ChatSubmission` and `ChatCommand` from `@opencrane/conversations-commands/t
 A submitted mode is still unverified. After `chatInput.parse`, the checked
 command carries only supported choices. The [writer](../main/src/turns/messages/commands.ts)
 checks every command, including ones sent directly by workers.
+
+## Tests
+
+[Request cases](test/request.test.ts) cover the attachment limits, an invalid
+offer, a choice on a stop request and a second conversation id in a post.
+Run them without Server, NATS, PostgreSQL or a Computer.
