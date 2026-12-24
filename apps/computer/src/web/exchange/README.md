@@ -10,6 +10,7 @@ requests and leave enough space to explain why a request failed.
 
 ## Main files
 
+- [contract.ts](contract.ts) checks which request fields the shell may send.
 - [web-requests.ts](web-requests.ts) watches for complete request files and limits active work.
 - [web-responses.ts](web-responses.ts) measures stored replies and publishes each one by renaming it.
 

@@ -1,15 +1,12 @@
 /** @file Collect complete Web requests and send one response for each accepted file. */
 
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { constants, watch } from 'node:fs';
 import { open, readdir, unlink } from 'node:fs/promises';
-import { z } from 'zod';
+import type { z } from 'zod';
+import { inputSchema } from './contract.ts';
 import type { WebFetchResult } from '../web-fetch.ts';
 import { webResponses, type WebReply } from './web-responses.ts';
 
-const inputSchema = z.strictObject({
-  conversation: recordIdSchema, url: z.string().max(4096),
-});
 const requestName = /^[a-f0-9-]{36}\.json$/u;
 interface FailureDetails {
   name: string;
