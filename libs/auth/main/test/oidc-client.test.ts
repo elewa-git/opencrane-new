@@ -36,7 +36,9 @@ async function signIn(config: AuthConfig) {
   return (await completeLogin(config, callback, flow)).session;
 }
 
-async function expectLoginRejected(attempt: Promise<unknown>, message: string) {
+type LoginAttempt = ReturnType<typeof signIn> | ReturnType<typeof completeLogin>;
+
+async function expectLoginRejected(attempt: LoginAttempt, message: string) {
   const error = await attempt.then(() => undefined, (err: unknown) => err);
   assert(error instanceof OidcLoginError);
   expect(error.message).toContain(message);
