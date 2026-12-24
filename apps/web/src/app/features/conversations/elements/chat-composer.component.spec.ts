@@ -123,3 +123,41 @@ it('sends a ready file without text and lets a refused file be removed', async (
   root.querySelector<HTMLButtonElement>('[aria-label="Remove unsafe.pdf"]')!.click();
   expect(removed).toEqual(['refused']);
 });
+
+/** Keep the notice local to the composer even after closing the attachment menu. */
+async function dismissAttachmentMenu(): Promise<void>
+{
+  const fixture = TestBed.createComponent(ChatComposerComponent);
+  await fixture.whenStable();
+  const root = fixtureElement(fixture);
+  const trigger = root.querySelector<HTMLButtonElement>('#attach-toggle');
+  if (!trigger)
+    throw new Error('Missing attachment toggle');
+
+  trigger.click();
+  await fixture.whenStable();
+  expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  const files = root.querySelector<HTMLButtonElement>('#attach-menu button:last-of-type');
+  if (!files)
+    throw new Error('Missing workspace files button');
+
+  files.focus();
+  files.click();
+  await fixture.whenStable();
+  const message = 'Workspace file attachments are not available yet.';
+  expect(root.querySelector('[role="status"].notice')?.textContent).toBe(message);
+  const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+  files.dispatchEvent(escape);
+  await fixture.whenStable();
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  expect(root.querySelector('#attach-menu')).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+  expect(root.querySelector('[role="status"].notice')?.textContent).toBe(message);
+
+  fixture.destroy();
+  const next = TestBed.createComponent(ChatComposerComponent);
+  await next.whenStable();
+  expect(fixtureElement(next).querySelector('[role="status"].notice')).toBeNull();
+}
+
+it('returns to Attach on Escape and keeps the notice in this composer', dismissAttachmentMenu);

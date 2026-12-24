@@ -368,3 +368,78 @@ async function checkSignOut(selector: string): Promise<void> {
 it.each(['.rail-footer', 'oc-navigation-menu .rail-footer'])(
   'ends the browser session through the native Sign out form in %s', checkSignOut,
 );
+
+/** Keep the same spending feed alive for the ring after the person dismisses the dialog. */
+async function retainUsageRing(): Promise<void>
+{
+  const fixture = await mountedWorkspace(1280);
+  const root = fixtureElement(fixture);
+  const toggle = button(root, '.rail oc-usage-toggle [aria-haspopup="dialog"]');
+  const dialog = root.querySelector<HTMLDialogElement>('.rail dialog[aria-label="AI usage"]');
+  if (!dialog)
+    throw new Error('Missing usage dialog');
+
+  expect(dialog.querySelector('oc-account-budget')).toBeNull();
+  toggle.click();
+  await fixture.whenStable();
+  expect(dialog.open).toBe(true);
+  const feed = dialog.querySelector('oc-account-budget');
+  expect(feed).not.toBeNull();
+  button(dialog, '[aria-label="Close usage"]').click();
+  await fixture.whenStable();
+  expect(dialog.open).toBe(false);
+  expect(dialog.querySelector('oc-account-budget')).toBe(feed);
+  toggle.click();
+  await fixture.whenStable();
+  expect(dialog.open).toBe(true);
+  expect(dialog.querySelector('oc-account-budget')).toBe(feed);
+}
+
+it('loads the budget on the first opening and retains the same live card', retainUsageRing);
+
+/** Keep desktop preferences independent of the temporary drawers at smaller widths. */
+async function resizeWorkspace(): Promise<void>
+{
+  const fixture = await mountedWorkspace(1100);
+  const root = fixtureElement(fixture);
+  const panel = button(root, '#panel-toggle');
+  const rail = button(root, '#navigation-toggle');
+
+  /** Deliver a real window event so the breakpoint checks run in their usual order. */
+  async function resize(width: number): Promise<void>
+  {
+    vi.stubGlobal('innerWidth', width);
+    globalThis.dispatchEvent(new Event('resize'));
+    await fixture.whenStable();
+  }
+
+  expect(panel.getAttribute('aria-expanded')).toBe('true');
+  panel.click();
+  await fixture.whenStable();
+  expect(panel.getAttribute('aria-expanded')).toBe('false');
+
+  await resize(390);
+  rail.click();
+  await fixture.whenStable();
+  await resize(700);
+  expect(rail.getAttribute('aria-expanded')).toBe('true');
+  await resize(701);
+  expect(rail.getAttribute('aria-expanded')).toBe('false');
+
+  await resize(1099);
+  const drawer = root.querySelector('oc-hinge-drawer dialog');
+  if (!(drawer instanceof HTMLDialogElement))
+    throw new Error('Missing session drawer');
+  installDialogMethods(drawer);
+  panel.click();
+  await fixture.whenStable();
+  expect(panel.getAttribute('aria-expanded')).toBe('true');
+  await resize(1100);
+  expect(panel.getAttribute('aria-expanded')).toBe('false');
+  expect(root.querySelector('.desktop-panel')).toBeNull();
+  await resize(1099);
+  expect(panel.getAttribute('aria-expanded')).toBe('false');
+}
+
+it('closes each phone drawer at its own breakpoint and remembers the desktop choice',
+  resizeWorkspace);

@@ -421,6 +421,7 @@ async function refusesOversizedMermaid() {
   root.querySelector('button')?.click();
   await settleDiagram(fixture);
   expect(writeText).toHaveBeenCalledWith(source);
+  expect(root.querySelector('[role=status]')?.textContent).toBe('Copied');
 }
 
 async function refusesWarningImage() {
@@ -523,3 +524,56 @@ async function cancelsPrivateDiagramWhenRemoved(): Promise<void> {
 }
 it('cancels a private diagram and ignores its completion after removal',
   cancelsPrivateDiagramWhenRemoved);
+
+/** A browser can deny clipboard access before returning a promise. */
+async function clipboardUnavailable(source: string): Promise<void>
+{
+  vi.stubGlobal('navigator', {});
+  const { root, fixture } = mount(source);
+  await settleDiagram(fixture);
+  const button = root.querySelector('button');
+  if (!button)
+    throw new Error('Missing copy button');
+
+  button.click();
+  await settleDiagram(fixture);
+  expect(root.querySelector('[role=status]')?.textContent).toBe('Could not copy. Try again.');
+  expect(button.disabled).toBe(false);
+}
+
+it.each(['```js\nexample\n```', '```mermaid\nthis is not a diagram\n```'])(
+  'offers another try when the browser has no clipboard for %s', clipboardUnavailable,
+);
+
+/** Keep private text out of the next diagram after an outstanding copy finishes. */
+async function closePrivateDiagramDuringCopy(): Promise<void>
+{
+  let copied!: () => void;
+  function holdCopy(resolve: () => void): void
+  {
+    copied = resolve;
+  }
+  const pending = new Promise<void>(holdCopy);
+  const writeText = vi.fn<Clipboard['writeText']>();
+  writeText.mockReturnValueOnce(pending);
+  const clipboard = { writeText };
+  vi.stubGlobal('navigator', { clipboard });
+
+  const { fixture, root } = mount('```mermaid\nprivate source');
+  fixture.componentRef.setInput('volatile', true);
+  await settleDiagram(fixture);
+  root.querySelector('button')?.click();
+  expect(writeText).toHaveBeenCalledExactlyOnceWith('private source');
+  fixture.componentRef.setInput('text', '');
+  fixture.detectChanges();
+  expect(root.querySelector('oc-mermaid-diagram')).toBeNull();
+  fixture.componentRef.setInput('text', '```mermaid\nnew source');
+  fixture.detectChanges();
+  copied();
+  await settleDiagram(fixture);
+  expect(root.querySelector('pre code')?.textContent).toBe('new source');
+  expect(root.querySelector('[role=status]')).toBeNull();
+  expect(root.textContent).not.toContain('private source');
+}
+
+it('discards a delayed copy result when the private diagram leaves', closePrivateDiagramDuringCopy);

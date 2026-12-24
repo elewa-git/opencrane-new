@@ -1,4 +1,4 @@
-import type { ApprovalCard } from '@opencrane/protocol';
+import { chatRowSchema, type ApprovalCard } from '@opencrane/protocol';
 import type { WorkspacePost } from '../../../../../test/support/workspace-capture.types';
 import { closePanelDialog, openPanelDialog } from '../../../../../test/support/dialog-fixture';
 import { appendedChatResponse } from '../../../../../test/support/workspace-message';
@@ -827,3 +827,60 @@ it('does not announce a reconnect that started in the conversation being left', 
   expect(capture.fixture.componentInstance['chat'].reconnectedAt()).toBe('');
   expect(capture.fixture.componentInstance['chat'].announcement()).toBe('');
 });
+
+/** A delayed detail check must not restore the request or query after losing access. */
+async function revokeDuringDetailRefresh(): Promise<void>
+{
+  const message = chatRowSchema.parse({
+    id: 'message', position: 1, type: 'message.posted',
+    time: '2026-10-16T10:00:00Z', data: { text: 'Help', authorId: 'me' },
+  });
+  const refusal = chatRowSchema.parse({
+    id: 'refused', position: 2, type: 'agent.native_consent_refused',
+    time: '2026-10-16T10:00:01Z', data: {
+      turnId: 'message', conversationId: 'chat', serverName: 'Files server',
+      nativeRequestId: 'native-private', reason: 'unsupported_native_consent',
+    },
+  });
+  const rows = [message, refusal];
+  const { fixture, root, socket } = await createCaptureWorkspace(rows);
+  const workspace = fixture.componentInstance;
+  let complete!: (success: boolean) => void;
+
+  /** Hold the history response while the member is signed out. */
+  function hold(resolve: typeof complete): void
+  {
+    complete = resolve;
+  }
+
+  const pending = new Promise<boolean>(hold);
+  const refresh = vi.spyOn(workspace['chat'], 'refresh');
+  refresh.mockReturnValueOnce(pending);
+  const input = root.querySelector<HTMLInputElement>('#session-search');
+  const line = root.querySelector<HTMLButtonElement>('.tool-line');
+  if (!input || !line)
+    throw new Error('Expected session search and a native refusal');
+
+  input.value = 'private query';
+  input.dispatchEvent(new Event('input'));
+  line.click();
+  fixture.detectChanges();
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(root.textContent).toContain('Checking saved details');
+  expect(root.textContent).toContain('native-private');
+  expect(input.value).toBe('private query');
+
+  socket.onclose?.(new CloseEvent('close', { code: 1008 }));
+  fixture.detectChanges();
+  expect(workspace['chat'].denied()).toBe(true);
+  expect(workspace['toolDetails']()).toBeUndefined();
+  expect(input.value).toBe('');
+  complete(false);
+  await pending;
+  await fixture.whenStable();
+  expect(workspace['nativeDetailState']()).toBe('ready');
+  expect(root.textContent).not.toContain('native-private');
+  expect(root.textContent).not.toContain('Saved details could not be refreshed');
+}
+
+it('clears native details and session search before a late refusal', revokeDuringDetailRefresh);
