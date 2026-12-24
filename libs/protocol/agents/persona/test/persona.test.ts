@@ -1,10 +1,22 @@
-import { assert, expect, it } from 'vitest';
+/** @file Check when a saved draft matches the reviewed generation and can be approved. */
+
+import { assert, it } from 'vitest';
 import {
   personaProgressSchema, personaDetailSchema, personaRevisionListSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
   welcomeAvailabilitySchema,
 } from '@opencrane/protocol-agents-persona';
 import { matchesCurrentRevision } from '@opencrane/protocol-agents-persona/review';
+
+// Keep the examples independent of the production validators.
+const wire = {
+  Saved: 'confirmed',
+  Edited: 'onboarding.persona_revised',
+  Approved: 'onboarding.persona_approved',
+  Restarted: 'onboarding.survey_restarted',
+  NotStarted: 'not_started',
+  Active: 'welcome_active',
+} as const;
 
 const survey = { generation: 2, position: 7, steps: [
     { answers: { step: 1 } }, { answers: { step: 2 } },
@@ -15,55 +27,63 @@ const detail = { ...revision, generation: 2, current: true, replacement: 'Privat
 const reply = { currentRevision: 2, survey };
 const approval = { ...revision, time: '2026-10-26T16:12:00Z' };
 
-function progressForReview() {
-  expect(personaProgressSchema.parse(reply)).toEqual(reply);
+function progressForReview(): void
+{
+  assert.deepEqual(personaProgressSchema.parse(reply), reply);
   const withApproval = { ...reply, approval };
-  expect(personaProgressSchema.parse(withApproval)).toEqual(withApproval);
+  assert.deepEqual(personaProgressSchema.parse(withApproval), withApproval);
   const missingTime = { ...reply, approval: revision };
-  expect(personaProgressSchema.safeParse(missingTime).success).toBe(false);
-  expect(personaProgressSchema.safeParse({ survey }).success).toBe(false);
+  assert.isFalse(personaProgressSchema.safeParse(missingTime).success);
+  const missingRevision = { survey };
+  assert.isFalse(personaProgressSchema.safeParse(missingRevision).success);
 }
 
-function revisionAddresses() {
+function revisionAddresses(): void
+{
   const list = { currentRevision: 2, revisions: [revision] };
-  expect(personaRevisionListSchema.parse(list)).toEqual(list);
+  assert.deepEqual(personaRevisionListSchema.parse(list), list);
   const other = { revision: 2, revisionId: '../another' };
   const invalidList = { ...list, revisions: [other] };
-  expect(personaRevisionListSchema.safeParse(invalidList).success).toBe(false);
-  expect(personaDetailSchema.safeParse({ ...detail, ...other }).success).toBe(false);
+  assert.isFalse(personaRevisionListSchema.safeParse(invalidList).success);
+  const invalidDetail = { ...detail, ...other };
+  assert.isFalse(personaDetailSchema.safeParse(invalidDetail).success);
 }
 
-function currentRevision() {
+function currentRevision(): void
+{
   const checked = personaDetailSchema.parse(detail);
   const progress = personaProgressSchema.parse(reply);
-  expect(matchesCurrentRevision(checked, revision.revisionId, progress)).toBe(true);
-  expect(matchesCurrentRevision(checked, 'another-id', progress)).toBe(false);
+  assert.isTrue(matchesCurrentRevision(checked, revision.revisionId, progress));
+  assert.isFalse(matchesCurrentRevision(checked, 'another-id', progress));
   const old = { ...checked, generation: 1 };
-  expect(matchesCurrentRevision(old, revision.revisionId, progress)).toBe(false);
+  assert.isFalse(matchesCurrentRevision(old, revision.revisionId, progress));
   const replaced = { ...checked, current: false };
-  expect(matchesCurrentRevision(replaced, revision.revisionId, progress)).toBe(false);
+  assert.isFalse(matchesCurrentRevision(replaced, revision.revisionId, progress));
   const newer = { ...progress, currentRevision: 3 };
-  expect(matchesCurrentRevision(checked, revision.revisionId, newer)).toBe(false);
+  assert.isFalse(matchesCurrentRevision(checked, revision.revisionId, newer));
 }
 
-function distinctReceipts() {
-  const confirmed = { status: 'confirmed', commandId: 'command-one' };
-  const saved = { ...confirmed, ...revision, operation: 'onboarding.persona_revised' };
-  const approved = { ...confirmed, ...approval, operation: 'onboarding.persona_approved' };
-  const restarted = { ...confirmed, operation: 'onboarding.survey_restarted' };
-  expect(personaRevisionReceiptSchema.parse(saved)).toEqual(saved);
-  expect(personaApprovalReceiptSchema.parse(approved)).toEqual(approved);
-  expect(surveyRestartReceiptSchema.parse(restarted)).toEqual(restarted);
-  expect(personaApprovalReceiptSchema.safeParse(saved).success).toBe(false);
-  expect(personaRevisionReceiptSchema.safeParse(approved).success).toBe(false);
-  expect(surveyRestartReceiptSchema.safeParse(saved).success).toBe(false);
+function distinctReceipts(): void
+{
+  const confirmed = { status: wire.Saved, commandId: 'command-one' };
+  const saved = { ...confirmed, ...revision, operation: wire.Edited };
+  const approved = { ...confirmed, ...approval, operation: wire.Approved };
+  const restarted = { ...confirmed, operation: wire.Restarted };
+  assert.deepEqual(personaRevisionReceiptSchema.parse(saved), saved);
+  assert.deepEqual(personaApprovalReceiptSchema.parse(approved), approved);
+  assert.deepEqual(surveyRestartReceiptSchema.parse(restarted), restarted);
+  assert.isFalse(personaApprovalReceiptSchema.safeParse(saved).success);
+  assert.isFalse(personaRevisionReceiptSchema.safeParse(approved).success);
+  assert.isFalse(surveyRestartReceiptSchema.safeParse(saved).success);
 }
 
-function checkAssignment() {
-  const availability = { status: 'not_started', assistantAssigned: false };
-  expect(welcomeAvailabilitySchema.parse(availability)).toEqual(availability);
-  const active = { status: 'welcome_active', question: 'Private question' };
-  expect(welcomeAvailabilitySchema.parse(active)).toEqual({ status: 'welcome_active' });
+function checkAssignment(): void
+{
+  const availability = { status: wire.NotStarted, assistantAssigned: false };
+  assert.deepEqual(welcomeAvailabilitySchema.parse(availability), availability);
+  const active = { status: wire.Active, question: 'Private question' };
+  const expected = { status: wire.Active };
+  assert.deepEqual(welcomeAvailabilitySchema.parse(active), expected);
 }
 
 it('checks the progress fields required to review a persona', progressForReview);
@@ -77,8 +97,10 @@ function removesAnswersFromReview(): void
 {
   const answers = { step: 1, preferredName: 'Private name', pronouns: null };
   const partial = { ...survey, steps: [{ answers }] };
-  const progress = personaProgressSchema.parse({ ...reply, survey: partial });
-  expect(progress.survey.steps).toEqual([{ answers: { step: 1 } }]);
+  const response = { ...reply, survey: partial };
+  const progress = personaProgressSchema.parse(response);
+  const expected = [{ answers: { step: 1 } }];
+  assert.deepEqual(progress.survey.steps, expected);
 }
 
 it('keeps private answers out of the persona progress summary', removesAnswersFromReview);
