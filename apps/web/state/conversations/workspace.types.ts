@@ -16,3 +16,20 @@ export interface ToolDetails
 {
   record: ToolActivityRecord;
 }
+
+/** Limit panel decisions to the session and its saved link checks. */
+export type PanelSession = Pick<ChatSession,
+  'selected' | 'denied' | 'requestedUnavailable' | 'requestedLookupFailed' | 'conversations'
+>;
+
+/** Keep the same tab selected when the person switches between a side panel and a drawer. */
+export const WorkspaceTab = {
+  /** Show the conversation's files and screenshots. */
+  Files: 'files',
+  /** Show the latest tool action first. */
+  Activity: 'activity',
+  /** Review saved information available to the selected assistant. */
+  Memory: 'memory',
+} as const;
+
+export type WorkspaceTab = typeof WorkspaceTab[keyof typeof WorkspaceTab];

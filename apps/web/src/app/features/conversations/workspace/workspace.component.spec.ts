@@ -187,8 +187,8 @@ async function checksOnlyOnce()
   expect(refresh).toHaveBeenCalledOnce();
   expect(screen['fileView'].captureBusy()).toBe(false);
   expect(screen['fileView'].captureCanStart()).toBe(true);
-  expect(screen['panelTab']()).toBe('files');
-  expect(screen['panel']()).toBe(true);
+  expect(screen['view'].tab()).toBe('files');
+  expect(screen['view'].panel()).toBe(true);
   context.fixture.destroy();
 }
 
@@ -314,7 +314,7 @@ it('moves between session tabs with the arrow keys', async () => {
   context.fixture.detectChanges();
   expect(arrow.defaultPrevented).toBe(true);
   expect(document.activeElement).toBe(memoryTab);
-  expect(context.fixture.componentInstance['panelTab']()).toBe('memory');
+  expect(context.fixture.componentInstance['view'].tab()).toBe('memory');
   context.fixture.destroy();
 });
 
@@ -323,7 +323,7 @@ it('clears the preview, screenshot rows and counts when access is denied', async
   const context = await createCaptureWorkspace([screenshotRow(1)]);
   context.setReply(503);
   await context.fixture.componentInstance['capture'].start('chat', []);
-  context.fixture.componentInstance['preview'].set('uploads/chat/screen/screen.png');
+  context.fixture.componentInstance['view'].previewFile('uploads/chat/screen/screen.png');
   const closeReview = context.fixture.componentInstance['closeReview'];
   const selected = context.fixture.componentInstance['chat'].selectedConversation();
   if (!selected) throw new Error('Expected a selected session');
@@ -338,7 +338,7 @@ it('clears the preview, screenshot rows and counts when access is denied', async
   context.fixture.detectChanges();
   expect(closeReview.pendingId()).toBe('');
   expect(context.fixture.componentInstance['capture'].state()).toEqual({ phase: 'idle' });
-  expect(context.fixture.componentInstance['preview']()).toBe('');
+  expect(context.fixture.componentInstance['view'].preview()).toBe('');
   expect(context.root.textContent).toContain('Files unavailable');
   expect(context.root.querySelectorAll('.tab-count').length).toBe(2);
   expect([...context.root.querySelectorAll('.tab-count')]
@@ -350,7 +350,7 @@ it('clears the preview, screenshot rows and counts when access is denied', async
 
 it('clears an open session after a bare policy close without another socket', async () => {
   const context = await createCaptureWorkspace([screenshotRow(1)]);
-  context.fixture.componentInstance['draft'].set('Private draft');
+  context.fixture.componentInstance['chat'].drafts.edit('Private draft');
   context.fixture.detectChanges();
   const transcript = context.root.querySelector<HTMLElement>('.transcript');
   if (!transcript) throw new Error('Expected a transcript');

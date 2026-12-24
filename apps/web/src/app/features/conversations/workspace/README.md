@@ -61,6 +61,10 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 | [Uploads and screenshots](../../../../../state/files/README.md), [file cards](../../files/README.md), [capture status](../../computers/capture-status.component.ts) | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | [Shared assistant picker](../shared/README.md), [recovery](recovery-notice.component.ts) and [Memory notices](memory-free-notice.component.ts), [spending stop](../../models/spending/budget-stop-notice.component.ts) | Explain shared sessions, recovery, privacy choices and spending stops. |
 
+The [session panel](../../../../../state/conversations/workspace-panel.store.ts)
+keeps its desktop preference separate from the temporary drawer on a phone.
+The workspace reports window changes and restores focus when the drawer closes.
+
 The [activity panel](../../../../../state/conversations/activity-panel.store.ts) tracks the expanded action for this
 session. The workspace keeps the original button for focus. The panel only
 uses the latest detail check while that request is still open.

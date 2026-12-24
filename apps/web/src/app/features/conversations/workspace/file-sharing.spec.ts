@@ -117,13 +117,13 @@ it('asks the assistant to share a fresh copy with one click, without inventing a
 async function protectsDraftAndAttachments() {
   const context = await mountWorkspace();
   const workspace = context.fixture.componentInstance;
-  workspace['draft'].set('My unfinished question');
+  workspace['chat'].drafts.edit('My unfinished question');
   context.fixture.detectChanges();
   expect(context.share.disabled).toBe(true);
   context.share.click();
   expect(context.posted).toHaveLength(0);
   expect(workspace['draft']()).toBe('My unfinished question');
-  workspace['draft'].set('');
+  workspace['chat'].drafts.edit('');
   const batch = workspace['chat'].uploadBatch;
   batch.start(new File(['Notes'], 'notes.txt'), 'chat', 'upload');
   batch.confirmed('file');

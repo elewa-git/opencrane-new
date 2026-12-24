@@ -21,6 +21,11 @@ attachment menu keeps the composer notice. Expanding one tool leaves the
 other rows alone. Opening AI usage starts the budget feed for that button.
 The ring keeps updating after the dialog closes.
 
+The [workspace panel](workspace-panel.store.ts) remembers the desktop choice
+when a narrow screen needs a temporary drawer. It holds each session search,
+preview path and current tab. A change of chat discards the path. Losing
+access also clears the search and closes the phone controls.
+
 [Session drafts](session-drafts.ts) keep text and attachments with the right
 conversation. [Assistant assignment](personal-assignment.ts) watches for a
 personal assistant when starting a draft. [Session search](session-search.ts)

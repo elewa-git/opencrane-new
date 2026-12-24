@@ -238,7 +238,7 @@ async function removeRestoredFile() {
 async function searchAndIdentify() {
   const view = await mountDrafts();
   try {
-    view.workspace['desktop'].set(true);
+    view.workspace['view'].resized(1100);
     await view.chat.select('sales');
     view.fixture.detectChanges();
     expect(view.root.querySelector('.panel-scope')?.textContent).toContain('Shared assistant');

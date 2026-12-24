@@ -1,5 +1,5 @@
 <!-- Copied from OpenCrane 1; commit 10abd0ef6. -->
-<div class="workspace" [class.panel-open]="panelExpanded()">
+<div class="workspace" [class.panel-open]="view.expanded()">
   <nav class="rail" aria-label="Sessions">
     <div class="brand"><oc-brand-mark /><strong>Open<span>Crane</span></strong><button type="button" aria-label="Find a session" (click)="searchDialog.showModal()"><kbd>⌘K</kbd></button></div>
     <span class="sr-only" role="status" aria-live="polite">{{ chat.railLoading() ? 'Loading sessions' : chat.railUnavailable() ? 'Sessions unavailable' : 'Sessions loaded' }}</span>
@@ -8,7 +8,7 @@
       @if (isOwnerOrAdmin(chat.role())) {
         <a href="/org/integrations"><oc-icon name="settings" /> Settings</a>
       }
-      @if (!rail()) { <ng-container [ngTemplateOutlet]="accountEntry" /> }
+      @if (!view.navigation.open()) { <ng-container [ngTemplateOutlet]="accountEntry" /> }
       <oc-sign-out />
     </footer>
   </nav>
@@ -16,7 +16,7 @@
     <header class="workspace-header">
       <button #navigationOpener class="navigation-toggle" type="button" id="navigation-toggle"
         aria-label="Open session navigation" aria-controls="workspace-navigation"
-        [attr.aria-expanded]="rail()" (click)="rail.set(!rail())"><oc-icon name="menu" /></button>
+        [attr.aria-expanded]="view.navigation.open()" (click)="view.navigation.toggle()"><oc-icon name="menu" /></button>
       <div class="header-title">
         <div class="header-main">
           @if (chat.selected()) { <span class="hash" aria-hidden="true">#</span> }
@@ -24,11 +24,11 @@
             {{ title() }}
           </h1>
         </div>
-        <span class="header-status" [class.waiting-status]="approvalWaiting() && chat.selected() && !chat.denied()"
+        <span class="header-status" [class.waiting-status]="view.approvalWaiting() && chat.selected() && !chat.denied()"
           aria-live="polite">
           @if (isClosedConversation()) {
             🔒 Closed
-          } @else if (approvalWaiting() && chat.selected() && !chat.denied()) {
+          } @else if (view.approvalWaiting() && chat.selected() && !chat.denied()) {
             <span aria-hidden="true"><span class="approval-dot"></span> Waiting on you</span>
           } @else if (chat.active()?.state === 'stopping') {
             <oc-icon name="agent" /> Agent stopping
@@ -50,7 +50,7 @@
       }
       <button id="panel-toggle" type="button" aria-label="Session panel"
         [disabled]="chat.requestedUnavailable() || chat.requestedLookupFailed()"
-        [attr.aria-expanded]="panelExpanded()" (click)="togglePanel()">
+        [attr.aria-expanded]="view.expanded()" (click)="view.toggle()">
         <oc-icon name="panel" />
       </button>
     </header>
@@ -141,9 +141,9 @@
             <oc-chat-setup [issue]="issue" [role]="chat.role()" [checking]="chat.assignment.checking()"
               (retry)="checkSetup()" />
           } @else {
-            <oc-draft-welcome [assigned]="!!chat.assistantId()" [recipient]="recipient()"
+            <oc-draft-welcome [assigned]="!!chat.assistantId()" [recipient]="view.recipient()"
               [canSuggest]="!reason() && !draft() && !chat.queued() && !chat.busy()"
-              (recipientChange)="recipient.set($event)" (starter)="useStarter($event)" />
+              (recipientChange)="view.chooseRecipient($event)" (starter)="useStarter($event)" />
           }
         }
         @if (chat.selected() && !chat.loading() && !chat.error() && !chat.denied()
@@ -203,7 +203,7 @@
                     [availableFiles]="fileView.readableFiles()" [sharingAllowed]="true"
                     [sharingBlocked]="!!reason() || !canShareFile()"
                     (fileShareRequested)="shareFile($event)"
-                    (citationOpened)="preview.set($event)" (fileOpened)="preview.set($event)" />
+                    (citationOpened)="view.previewFile($event)" (fileOpened)="view.previewFile($event)" />
                   @if (turn.state === 'working' && !isClosedConversation()) {
                     <span class="caret" aria-hidden="true"></span>
                   }
@@ -213,7 +213,7 @@
                 <div class="prose">
                   <oc-assistant-markdown [text]="turn.text" [inlineOnly]="true"
                     [conversationId]="chat.selected()" [availableFiles]="fileView.readableFiles()"
-                    (citationOpened)="preview.set($event)" (fileOpened)="preview.set($event)" />
+                    (citationOpened)="view.previewFile($event)" (fileOpened)="view.previewFile($event)" />
                 </div>
               }
               @if (turn.author === authors.You) { <time class="own-time">{{ time(turn.time) }}</time> }
@@ -239,7 +239,7 @@
                   [downloadAllowed]="fileView.canDownload(file)"
                   [screenshot]="screenshotFacts(saved)" [scanWarning]="savedScanWarning(saved)"
                   [thumbnailUrl]="imageThumbnailUrl(chat.selected(), file, fileView.canDownloadPreview(file))"
-                  (opened)="preview.set($event)" (filesOpened)="showFiles()" />
+                  (opened)="view.previewFile($event)" (filesOpened)="view.showFiles()" />
               }
               @if (turn.screenshotRejected) {
                 <oc-shared-state kind="refused" message="Screenshot rejected"
@@ -277,11 +277,11 @@
         @if (!chat.denied() && !isClosedConversation()
           && (!teamSession() || chat.executionMode() === 'memory_free')) {
           <div class="capture-line" [class.sr-only]="fileView.captureLineVisuallyHidden()"
-            [attr.role]="panelExpanded() || chat.loading() ? null : 'status'"
-            [attr.aria-live]="panelExpanded() || chat.loading() ? null : 'polite'">
+            [attr.role]="view.expanded() || chat.loading() ? null : 'status'"
+            [attr.aria-live]="view.expanded() || chat.loading() ? null : 'polite'">
             @if (fileView.showCaptureLine()) {
               <oc-capture-status [capture]="fileView.captureViewModel()" [busy]="fileView.captureBusy()"
-                [checking]="fileView.statusChecking()" [announce]="!panelExpanded() && !chat.loading()"
+                [checking]="fileView.statusChecking()" [announce]="!view.expanded() && !chat.loading()"
                 (action)="fileView.captureAction()" (repeated)="fileView.repeatCapture()" />
             }
           </div>
@@ -305,7 +305,7 @@
         @if (chat.selected() && !chat.denied() && !isClosedConversation()) {
           <oc-approval-cards [conversationId]="chat.selected()" [viewerId]="chat.memberId()"
             [stoppedTurnIds]="stoppedTurnIds()"
-            (waitingOnViewer)="approvalWaiting.set($event)" />
+            (waitingOnViewer)="view.showApproval($event)" />
         }
       </div>
     </section>
@@ -451,7 +451,7 @@
           && reason() === chat.assignment.paymentIssue()"
         [teamSession]="teamSession()" [memoryFree]="chat.executionMode() === 'memory_free'"
         (memoryFreeSelected)="selectMemoryFree()" (privateSelected)="chat.choosePrivate()"
-        (draftChange)="draft.set($event)" (submitted)="send($event)"
+        (draftChange)="chat.drafts.edit($event)" (submitted)="send($event)"
         (stopped)="chat.stop()" />
       <p class="composer-footnote" [class.team-footnote]="teamSession()">
         @if (teamSession()) {
@@ -469,14 +469,14 @@
     }
     </div>
   </main>
-  @if (desktop() && panelExpanded()) {
+  @if (view.desktop() && view.expanded()) {
     <aside class="session-panel desktop-panel" aria-label="Session panel">
       <ng-container [ngTemplateOutlet]="panelContent" />
     </aside>
   }
-  <oc-navigation-menu id="workspace-navigation" [open]="rail()" label="Sessions"
-    [returnFocusTo]="navigationOpener" (closed)="rail.set(false)">
-    @if (rail()) {
+  <oc-navigation-menu id="workspace-navigation" [open]="view.navigation.open()" label="Sessions"
+    [returnFocusTo]="navigationOpener" (closed)="view.navigation.close()">
+    @if (view.navigation.open()) {
       <ng-container [ngTemplateOutlet]="sessionNavigation" />
       <footer class="rail-footer">
         @if (isOwnerOrAdmin(chat.role())) {
@@ -487,8 +487,8 @@
       </footer>
     }
   </oc-navigation-menu>
-  @if (!desktop()) {
-    <oc-hinge-drawer [open]="panelExpanded()" title="Session"
+  @if (!view.desktop()) {
+    <oc-hinge-drawer [open]="view.expanded()" title="Session"
       (closed)="sessionPanelClosed()">
       <ng-container [ngTemplateOutlet]="panelContent" />
     </oc-hinge-drawer>
@@ -629,7 +629,7 @@
     }
   </ng-template>
   <ng-template #panelContent>
-    @if (desktop()) {
+    @if (view.desktop()) {
       <header class="panel-header">
         <strong>Session</strong>
         <span class="panel-scope">
@@ -640,18 +640,18 @@
     }
     <div class="panel-tabs" role="tablist" aria-label="Session views"
       (keydown)="panelTabKeydown($event)">
-      <button type="button" role="tab" [attr.aria-selected]="panelTab() === 'files'"
-        (click)="panelTab.set('files')">
+      <button type="button" role="tab" [attr.aria-selected]="view.tab() === tabs.Files"
+        (click)="view.select(tabs.Files)">
         Files<small class="tab-count">@if (chat.denied()) { –<span class="sr-only"> unavailable</span> } @else { {{ fileView.files().length + chat.attachments().length }} }</small>
       </button>
-      <button type="button" role="tab" [attr.aria-selected]="panelTab() === 'activity'"
-        (click)="panelTab.set('activity')">
+      <button type="button" role="tab" [attr.aria-selected]="view.tab() === tabs.Activity"
+        (click)="view.select(tabs.Activity)">
         Activity<small class="tab-count">@if (chat.denied()) { –<span class="sr-only"> unavailable</span> } @else { {{ activity().length }} }</small>
       </button>
-      <button type="button" role="tab" [attr.aria-selected]="panelTab() === 'memory'"
-        (click)="panelTab.set('memory')">Memory</button>
+      <button type="button" role="tab" [attr.aria-selected]="view.tab() === tabs.Memory"
+        (click)="view.select(tabs.Memory)">Memory</button>
     </div>
-    @if (panelTab() !== 'memory' && chat.selected() && !chat.denied()
+    @if (view.tab() !== tabs.Memory && chat.selected() && !chat.denied()
       && !isClosedConversation()) {
       <oc-live-view [conversationId]="chat.selected()" [capture]="fileView.captureViewModel()"
         [captureBusy]="fileView.captureBusy()" [captureChecking]="fileView.statusChecking()"
@@ -659,17 +659,17 @@
         (captureRequested)="fileView.startCapture()"
         (captureRepeated)="fileView.repeatCapture()" (captureStatusChecked)="fileView.checkCaptureStatus()" />
     }
-    @if (panelTab() !== 'memory' && chat.selected()) {
+    @if (view.tab() !== tabs.Memory && chat.selected()) {
       <a class="audit-link" [href]="'/history/' + chat.selected()">Action history</a>
     }
-    @if (panelTab() === 'files') {
+    @if (view.tab() === tabs.Files) {
       <section class="panel-section" role="tabpanel" aria-label="Files">
         @if (chat.denied()) {
           <oc-shared-state kind="access_changed" message="Files unavailable" [showAction]="false" />
         } @else {
         @if (fileView.uploads().length) { <h2>Attached by you · {{ fileView.uploads().length }}</h2> }
         @for (file of fileView.uploads(); track file.fileId) {
-          <button type="button" class="panel-file" (click)="preview.set(file.path)">
+          <button type="button" class="panel-file" (click)="view.previewFile(file.path)">
             <span class="file-type" [attr.data-type]="type(file.name)">{{ type(file.name) }}</span>
             <span class="file-name">
               {{ file.name }}
@@ -689,7 +689,7 @@
         }
         @for (file of fileView.screenshots(); track file.fileId) {
           <button type="button" class="panel-file screenshot-panel-file"
-            (click)="preview.set(file.path)">
+            (click)="view.previewFile(file.path)">
             <img class="screenshot-thumbnail" [src]="fileUrl(chat.selected(), file.path, true)" alt=""
               loading="lazy" (error)="hideBrokenThumbnail($event)">
             <span class="file-type screenshot-type" hidden>{{ type(file.name) }}</span>
@@ -701,7 +701,7 @@
         }
         @if (fileView.files().length) { <h2>Created by assistant · {{ fileView.files().length }}</h2> }
         @for (file of fileView.files(); track file) {
-          <button type="button" class="panel-file created" (click)="preview.set(file)">
+          <button type="button" class="panel-file created" (click)="view.previewFile(file)">
             <span class="panel-file-paper" [ocDogEar]="true">
               <span class="file-type" [attr.data-type]="type(file)">{{ type(file) }}</span>
               <span class="file-name">{{ name(file) }}</span>
@@ -714,7 +714,7 @@
       @if (!chat.denied()) {
         <footer class="panel-footnote">Saved files remain in the transcript after retries and session close.</footer>
       }
-    } @else if (panelTab() === 'activity') {
+    } @else if (view.tab() === tabs.Activity) {
       <section class="panel-section" role="tabpanel" aria-label="Activity">
         @for (tool of activity(); track tool.id) {
           <button type="button" class="activity-row" (click)="showActivity(tool)"
@@ -748,8 +748,8 @@
     </form>
     <label for="session-search">Find a session</label>
     <input #query id="session-search" type="search" placeholder="Title or session ID"
-      [value]="search()" (input)="search.set(query.value)" />
-    @for (conversation of matchingSessions(); track conversation.conversationId) {
+      [value]="view.search()" (input)="view.searchFor(query.value)" />
+    @for (conversation of view.matches(); track conversation.conversationId) {
       <button type="button" (click)="select(conversation.conversationId)">
         {{ conversation.title || 'New session' }} ·
         {{ isTeamConversation(conversation) ? 'Shared assistant' : 'Personal assistant' }}
@@ -759,8 +759,8 @@
     }
     <a href="/workspace/conversations" target="_blank" rel="noopener">Search all conversations in a new tab</a>
   </dialog>
-  @if (preview()) { <oc-file-preview [path]="preview()" [conversationId]="chat.selected()"
-    [screenshot]="screenshotFacts(fileView.attachment(preview()))" [createdBy]="fileView.screenshotCreator(preview())"
-    [conversationTitle]="title()" [downloadAllowed]="fileView.canDownloadPreview(preview())"
-    (accessCheckRequested)="chat.refresh()" (closed)="preview.set('')" /> }
+  @if (view.preview()) { <oc-file-preview [path]="view.preview()" [conversationId]="chat.selected()"
+    [screenshot]="screenshotFacts(fileView.attachment(view.preview()))" [createdBy]="fileView.screenshotCreator(view.preview())"
+    [conversationTitle]="title()" [downloadAllowed]="fileView.canDownloadPreview(view.preview())"
+    (accessCheckRequested)="chat.refresh()" (closed)="view.closePreview()" /> }
 </div>

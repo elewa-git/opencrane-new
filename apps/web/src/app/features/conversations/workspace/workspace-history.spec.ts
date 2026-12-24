@@ -24,7 +24,7 @@ async function retainsRateLimitedSession(viewportWidth: number): Promise<void> {
   context.setMessageStatus(0);
   expect(await chat.send('An uncertain message')).toBe(false);
   context.setMessageStatus(200);
-  context.fixture.componentInstance['draft'].set('Keep my draft');
+  context.fixture.componentInstance['chat'].drafts.edit('Keep my draft');
   context.socket.onopen?.(new Event('open'));
   const toolHistory = runningToolRows();
   const message = { ...toolHistory[0], position: 2 };
@@ -83,8 +83,8 @@ async function purgesRevokedReconnect(refusal: string, viewportWidth: number): P
   vi.stubGlobal('innerWidth', viewportWidth);
   const context = await createCaptureWorkspace([screenshotRow(1)]);
   const chat = context.fixture.componentInstance['chat'];
-  context.fixture.componentInstance['draft'].set('Private waiting draft');
-  context.fixture.componentInstance['preview'].set('uploads/chat/screen/screen.png');
+  context.fixture.componentInstance['chat'].drafts.edit('Private waiting draft');
+  context.fixture.componentInstance['view'].previewFile('uploads/chat/screen/screen.png');
   context.setReply(503);
   await context.fixture.componentInstance['capture'].start('chat', []);
   context.setMessageStatus(0);
@@ -138,7 +138,7 @@ async function purgesRevokedReconnect(refusal: string, viewportWidth: number): P
   expect(chat['history']['position']).toBe(0);
   expect(chat['pending']).toBeUndefined();
   expect(context.fixture.componentInstance['draft']()).toBe('');
-  expect(context.fixture.componentInstance['preview']()).toBe('');
+  expect(context.fixture.componentInstance['view'].preview()).toBe('');
   expect(context.fixture.componentInstance['capture'].state()).toEqual({ phase: 'idle' });
   expect(location.search).toBe('');
   expect(context.socketFactory).toHaveBeenCalledTimes(2);
@@ -160,7 +160,7 @@ async function cancelsReconnectAfterRefusedRead(viewportWidth: number): Promise<
   vi.stubGlobal('innerWidth', viewportWidth);
   const context = await createCaptureWorkspace([screenshotRow(1)]);
   const chat = context.fixture.componentInstance['chat'];
-  context.fixture.componentInstance['draft'].set('Private draft during the wait');
+  context.fixture.componentInstance['chat'].drafts.edit('Private draft during the wait');
   context.socket.onopen?.(new Event('open'));
   const oldReceive = context.socket.onmessage;
   vi.useFakeTimers();
@@ -719,7 +719,7 @@ async function opensPublishedImageLink() {
   expect(capture.root.textContent).not.toContain('/workspace/artifacts/');
   reply?.querySelector<HTMLButtonElement>('.workspace-file-link')?.click();
   capture.fixture.detectChanges();
-  expect(capture.fixture.componentInstance['preview']())
+  expect(capture.fixture.componentInstance['view'].preview())
     .toBe('uploads/chat/drawing/drawing.svg');
   capture.fixture.destroy();
 }

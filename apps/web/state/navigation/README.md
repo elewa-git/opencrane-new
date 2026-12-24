@@ -20,8 +20,8 @@ destroy the previous page and create a new one.
 organisation menu. Leaving that page cancels the check. A reply that arrives
 later cannot redirect the new page.
 
-Personal settings, organisation settings and the conversation list have
-separate [phone menus](phone-menu.store.ts). Both settings menus close when
+Personal settings, organisation settings, the assistant workspace and the conversation list have
+separate [phone menus](phone-menu.store.ts). The settings and workspace menus close when
 the sidebar becomes visible above 700 pixels. The list closes its menu when
 the person chooses another section. Only the
 [organisation menu](../organisation/organisation-shell.store.ts) needs to

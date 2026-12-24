@@ -16,6 +16,12 @@ export class SessionDrafts {
   private readonly saved = new Map<string, { text: string; choice: PaymentChoice }>();
   private creationId = '';
 
+  /** Keep an edit or a suggested prompt in the current draft without sending it. */
+  edit(text: string): void
+  {
+    this.text.set(text);
+  }
+
   // Only explicit navigation switches drafts. The first send or upload gives
   // the open draft an id without moving its text to another conversation.
   /** Keep the payer with the draft and start a fresh submission attempt on navigation. */

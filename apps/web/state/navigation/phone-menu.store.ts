@@ -15,6 +15,12 @@ export class PhoneMenuStore
     this.openValue.set(true);
   }
 
+  /** A second press of the menu button closes an open drawer. */
+  toggle(): void
+  {
+    this.openValue.set(!this.openValue());
+  }
+
   /** Restore the menu button after the person dismisses the menu. */
   close(): void
   {
@@ -22,9 +28,9 @@ export class PhoneMenuStore
   }
 
   /** Keep a phone menu open only while the sidebar is hidden. */
-  resized(): void
+  resized(width = globalThis.innerWidth): void
   {
-    if (globalThis.innerWidth > phoneMaxWidth)
+    if (width > phoneMaxWidth)
       this.close();
   }
 }

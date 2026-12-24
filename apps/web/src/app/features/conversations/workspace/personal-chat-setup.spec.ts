@@ -792,7 +792,7 @@ async function teamOnly() {
     }
     await vi.waitFor(loaded);
     chat.newSession();
-    screen.fixture.componentInstance['desktop'].set(true);
+    screen.fixture.componentInstance['view'].resized(1100);
     screen.fixture.detectChanges();
     expect(screen.root.textContent).toContain('set up for team conversations');
     expect(screen.root.textContent).not.toContain('Setting up your assistant');

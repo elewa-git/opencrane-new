@@ -23,13 +23,13 @@ import { MemoryPanelComponent } from '../../memory/memory-panel.component';
 import { movePanelTab } from './panel-tab-keyboard';
 import {
   ChangeDetectionStrategy, Component, ElementRef, HostListener, afterEveryRender,
-  computed, effect, inject, signal,
+  computed, effect, inject,
   viewChild, type OnInit,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { BrandMarkComponent } from '../../../elements/brand-mark.component';
-import { findSessions, personalSessions, teamSessions } from '../../../../../state/conversations/session-search';
+import { personalSessions, teamSessions } from '../../../../../state/conversations/session-search';
 import { isTeamConversation, workspaceTitle } from '../../../../../state/conversations/conversations-data';
 import { AiUsage } from '../../../../../state/conversations/ai-usage';
 import { UsageRecoveryComponent } from './usage-recovery.component';
@@ -39,6 +39,8 @@ import { canShareFile, requestFileShare } from '../../../../../state/conversatio
 import { turnLabel } from '../../../../../state/conversations/chat-announcement';
 import { PayingGroupName } from '../../../../../state/conversations/paying-group-name';
 import { ScreenshotCapture } from '../../../../../state/files/screenshot-capture';
+import { WorkspacePanelStore } from '../../../../../state/conversations/workspace-panel.store';
+import { WorkspaceTab } from '../../../../../state/conversations/workspace.types';
 import { WorkspaceFilesStore } from '../../../../../state/files/workspace-files.store';
 import {
   budgetStoppedTurnIds, isAgentTurn,
@@ -98,42 +100,31 @@ export class WorkspaceComponent implements OnInit
   protected readonly closeReview = new CloseReview(
     this.chat.load.bind(this.chat), this.chat.clearAfterAccessChange.bind(this.chat));
   protected readonly capture = inject(ScreenshotCapture);
-  protected readonly draft = this.chat.drafts.text;
-  protected readonly recipient = signal(true);
+  protected readonly draft = this.chat.drafts.text.asReadonly();
+  protected readonly view = new WorkspacePanelStore(this.chat, globalThis.innerWidth);
+  protected readonly tabs = WorkspaceTab;
   protected readonly organisation = organisationName() || 'Your organisation';
   protected readonly initials = computed(() => this.chat.displayName().split(/\s+/).map(word => word[0]).slice(0, 2).join('').toUpperCase());
-  protected readonly rail = signal(false);
-  protected readonly panelTab = signal<'files' | 'activity' | 'memory'>('files');
-  protected readonly approvalWaiting = signal(false);
   protected readonly activityPanel = new ActivityPanelStore(this.chat);
   protected readonly activity = this.activityPanel.activity;
   protected readonly readState = ReadState;
   protected readonly toolKind = getToolKind;
-  protected readonly desktop = signal(globalThis.innerWidth >= 1100);
-  private readonly panel = signal<boolean | undefined>(undefined);
-  protected readonly panelExpanded = computed(this.isPanelExpanded.bind(this));
-  protected readonly preview = signal('');
-  protected readonly search = signal('');
-  protected readonly matchingSessions = computed(
-    findSessions.bind(null, this.chat.conversations, this.search));
   protected readonly transcriptElement = viewChild<ElementRef<HTMLElement>>('transcript');
   private olderScroll: { height: number; top: number; conversationId: string } | undefined;
   protected readonly toolDetails = this.activityPanel.details;
   protected readonly nativeDetailState = this.activityPanel.detailState;
   protected toolOpener: HTMLElement | undefined;
-  protected readonly panelOverlay = signal(false);
   protected readonly searchDialog = viewChild<ElementRef<HTMLDialogElement>>('searchDialog');
   protected readonly authors = TurnAuthor;
   protected readonly turnLabel = turnLabel;
   protected readonly fileView = new WorkspaceFilesStore(
-    this.chat, this.capture, this.isClosedConversation.bind(this), this.showFiles.bind(this));
+    this.chat, this.capture, this.isClosedConversation.bind(this), this.view.showFiles.bind(this.view));
   protected readonly title = computed(this.currentTitle.bind(this));
   protected readonly payingGroup = new PayingGroupName(
     this.chat.clearAfterAccessChange.bind(this.chat));
   protected readonly teamConversations = computed(teamSessions.bind(null, this.chat.conversations));
   protected readonly personalConversations = computed(personalSessions.bind(null, this.chat.conversations));
-  protected readonly reason = computed(() =>
-    composerReason(this.chat, this.isClosedConversation(), this.recipient()));
+  protected readonly reason = computed(this.composerRestriction.bind(this));
   protected readonly lastConfirmedTurnAt = this.chat.lastConfirmedTurnAt;
   protected readonly teamSession = this.chat.teamSession;
   protected readonly composerPlaceholder = computed(this.messagePlaceholder.bind(this));
@@ -178,10 +169,16 @@ export class WorkspaceComponent implements OnInit
     this.chat.chooseMemoryFree();
     this.focusComposer();
   }
+  /** Explain why this session or recipient cannot currently receive a message. */
+  private composerRestriction(): string
+  {
+    return composerReason(this.chat, this.isClosedConversation(), this.view.recipient());
+  }
+
   /** Offer a starter only in an empty new session and leave sending to the member. */
   protected useStarter(prompt: string): void {
     if (this.draft() || this.reason() || this.chat.selected() || this.chat.busy() || this.chat.queued()) return;
-    this.draft.set(prompt);
+    this.chat.drafts.edit(prompt);
     this.focusComposer();
   }
   protected readonly panelTabKeydown = movePanelTab;
@@ -213,15 +210,14 @@ export class WorkspaceComponent implements OnInit
   /** Close navigation and focus the new draft after the session list has loaded. */
   protected newSession(): void {
     if (!this.canOpenDraft()) return;
-    this.focusComposerAfterNavigation = this.rail();
+    this.focusComposerAfterNavigation = this.view.navigation.open();
     this.chat.newSession();
-    this.recipient.set(true);
-    this.rail.set(false);
+    this.view.newDraft();
     if (!this.focusComposerAfterNavigation) this.focusComposer();
   }
   /** Wait for navigation and open dialogs to finish before moving focus to the composer. */
   private focusPendingComposer(): void {
-    if (!this.focusComposerAfterNavigation || this.rail() || this.chat.loading()) {
+    if (!this.focusComposerAfterNavigation || this.view.navigation.open() || this.chat.loading()) {
       return;
     }
     if (document.querySelector('dialog[open]')) {
@@ -235,24 +231,15 @@ export class WorkspaceComponent implements OnInit
   protected select(id: string): void {
     this.focusComposerAfterNavigation = true;
     void this.chat.select(id);
-    this.rail.set(false);
+    this.view.navigation.close();
     this.searchDialog()?.nativeElement.close();
-  }
-  /** Open an overlay on small screens without changing the desktop panel preference. */
-  protected togglePanel(): void {
-    if (this.chat.requestedUnavailable() || this.chat.requestedLookupFailed()) return;
-    if (!this.desktop()) {
-      this.panelOverlay.set(true);
-    } else {
-      this.panel.set(!this.panelExpanded());
-    }
   }
   /** Close the activity drawer before moving focus into the transcript. */
   protected jumpToTool(id: string): void {
-    if (this.panelOverlay()) {
+    if (this.view.overlay()) {
       // Keep the transcript inactive until the drawer has closed.
       this.pendingToolFocus = id;
-      this.panelOverlay.set(false);
+      this.view.closeDrawer();
     } else {
       this.focusTool(id);
     }
@@ -267,7 +254,7 @@ export class WorkspaceComponent implements OnInit
   }
   /** Return focus to the requested tool when the phone drawer finishes closing. */
   protected sessionPanelClosed(): void {
-    this.panelOverlay.set(false);
+    this.view.closeDrawer();
     const targetId = this.pendingToolFocus;
     this.pendingToolFocus = '';
     if (targetId) this.focusTool(targetId);
@@ -319,15 +306,6 @@ export class WorkspaceComponent implements OnInit
   private focusTranscript(): void {
     this.transcriptElement()?.nativeElement.focus();
   }
-  /** Show Files in the phone drawer or the desktop panel. */
-  protected showFiles(): void {
-    this.panelTab.set('files');
-    if (!this.desktop()) {
-      this.panelOverlay.set(true);
-    } else {
-      this.panel.set(true);
-    }
-  }
   protected readonly hasScreenshotFile = hasScreenshotFile;
   protected readonly screenshotFacts = screenshotFacts;
   protected readonly savedScanWarning = savedScanWarning;
@@ -339,11 +317,10 @@ export class WorkspaceComponent implements OnInit
     if (fallback instanceof HTMLElement) fallback.hidden = false;
     image.hidden = true;
   }
-  /** Close phone controls when the corresponding desktop controls become available. */
-  protected resized(): void {
-    this.desktop.set(globalThis.innerWidth >= 1100);
-    if (this.desktop()) this.panelOverlay.set(false);
-    if (globalThis.innerWidth > 700) this.rail.set(false);
+  /** Let the workspace decide which controls still fit on screen. */
+  protected resized(): void
+  {
+    this.view.resized(globalThis.innerWidth);
   }
   /**
    * Discard screenshots on a conversation change and clear private search and tool details on
@@ -356,16 +333,14 @@ export class WorkspaceComponent implements OnInit
     const accessWasRevoked = !this.previousCaptureDenied && denied;
     if (conversationChanged || accessWasRevoked) {
       this.capture.reset();
-      this.preview.set('');
+      this.view.closePreview();
     }
     if (accessWasRevoked) {
       this.focusAccess = true;
-      this.search.set('');
+      this.view.searchFor('');
       this.activityPanel.clearAccess();
       this.toolOpener = undefined;
-      this.approvalWaiting.set(false);
-      this.panelOverlay.set(false);
-      this.rail.set(false);
+      this.view.closeAfterAccessLoss();
     }
     this.previousCaptureConversation = conversationId;
     this.previousCaptureDenied = denied;
@@ -479,12 +454,6 @@ export class WorkspaceComponent implements OnInit
   protected retryOlder(): void {
     const element = this.transcriptElement()?.nativeElement;
     if (element) void this.loadOlder(element);
-  }
-  /** Keep the side panel closed while the requested conversation cannot be shown. */
-  private isPanelExpanded(): boolean {
-    if (this.chat.requestedUnavailable() || this.chat.requestedLookupFailed()) return false;
-    if (this.desktop()) return this.panel() ?? (!!this.chat.selected() || this.chat.denied());
-    return this.panelOverlay();
   }
   /** Avoid exposing a title after access loss or a failed saved link. */
   private currentTitle(): string {
