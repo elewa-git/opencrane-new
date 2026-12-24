@@ -2,7 +2,8 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { connectionAccount } from '@opencrane/models';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionCreatedDataSchema, connectionRevokedDataSchema,
   personalConnectionCreation } from '@opencrane/events/connections';
 import { foldConnection } from '@opencrane/models';
@@ -10,7 +11,7 @@ import {
   personalProfileMetadataSchema as metadataSchema,
 } from '@opencrane/protocol/personal-connections';
 import { connectionServer } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { readActiveMember } from '@opencrane/people';
 
 const id = recordIdSchema;

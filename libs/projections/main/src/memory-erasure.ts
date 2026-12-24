@@ -1,7 +1,7 @@
 import { memoryForgottenEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryIdentity, memoryScopeId } from './memory-keys.ts';
 
 type ScopeHistory = { hidden: Set<string>; children: Map<string, Set<string>>;

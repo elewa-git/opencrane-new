@@ -1,11 +1,11 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { mcpInstanceStopSchema } from '@opencrane/events/mcp-instance';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
 import type { McpKubernetes } from '@opencrane/isolation';
 

@@ -2,7 +2,8 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz';
 import { hostedImageInstallationSchema } from '@opencrane/events-tools-registration/installation';
 import { egressDestinationSchema } from '@opencrane/events-egress';
@@ -13,7 +14,7 @@ import {
 } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
 
 const commandIdSchema = recordIdSchema;

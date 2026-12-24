@@ -1,11 +1,11 @@
 import type { Db, Query } from '@opencrane/projections';
 import { isDeepStrictEqual } from 'node:util';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler, type HandlerAttempt } from '@opencrane/handlers';
 import { prepareGatewayConfiguration, PublicationUnavailable } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 
 /** Prepare gateway settings only for a publication confirmed in the event log. */
 export function prepareGatewayConfigurationHandler(store: EventStore, silo: string, db: Db) {

@@ -3,7 +3,7 @@ import {
   gatewayConfigurationEvent,
   gatewayConfigurationSchema,
 } from '@opencrane/events-tools-gateway';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { gatewayConfigurationCurrent } from '@opencrane/models/gateway-generation';
 
 import { gatewayDelivery } from './gateway-delivery.ts';

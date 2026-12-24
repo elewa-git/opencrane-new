@@ -10,7 +10,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ProjectionRunner, type EventSource, type Projection } from './runner.ts';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Logger } from '@opencrane/observability';
 import type { Db, Query } from './db.ts';
 import { createConversationListState, applyConversationPreference }

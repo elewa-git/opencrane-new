@@ -1,8 +1,8 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/models';
 import { connectionServer } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';

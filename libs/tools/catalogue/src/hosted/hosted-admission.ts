@@ -2,7 +2,8 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { randomUUID } from 'node:crypto';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   readHostedInstallation,
   ToolRegistrationEventType,
@@ -16,7 +17,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import { z } from 'zod';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import type { Binding } from '@opencrane/authz';
 import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
 import { hasAuthenticatedImageEvidence } from './image-scan-evidence.ts';

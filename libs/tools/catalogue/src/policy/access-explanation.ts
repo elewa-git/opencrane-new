@@ -1,5 +1,5 @@
 /** @file Explain how saved grants and policy checks affect a member’s access to a tool. */
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memberAuthorisation } from '@opencrane/authz';
 import { MemberAccessRefused } from '@opencrane/people';

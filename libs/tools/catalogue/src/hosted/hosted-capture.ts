@@ -1,5 +1,6 @@
 import { sha256Hex } from '@opencrane/events/digest';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import {
@@ -9,8 +10,8 @@ import {
 } from '@opencrane/events-tools-catalogue';
 import { foldHostedAdmission } from './hosted-admission.ts';
 import { toolPolicyFromRows } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 

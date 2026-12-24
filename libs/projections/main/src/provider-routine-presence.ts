@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Query } from './db.ts';
 
 const progressSchema = z.object({

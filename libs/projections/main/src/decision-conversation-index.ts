@@ -1,4 +1,4 @@
-import { matchesConversationRead } from '@opencrane/event-store';
+import { matchesConversationRead } from '@opencrane/event-store/contract';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from './db.ts';

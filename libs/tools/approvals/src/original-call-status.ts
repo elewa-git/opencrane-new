@@ -1,7 +1,9 @@
 /** @file Check the original decision, dispatch and live computer before offering a retry. */
 import { z } from 'zod';
 
-import { history, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { EventSource } from '@opencrane/events-envelope';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';

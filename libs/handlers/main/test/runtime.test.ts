@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { event } from "@opencrane/event-store/testing";
-import { createEventStore } from "@opencrane/event-store";
+import { createEventStore } from "@opencrane/event-store/jetstream";
 import { members, ProjectionRunner, type EventSource } from "@opencrane/projections";
 import { createLogger } from "@opencrane/observability";
 import { HandlerRuntime, registerHandler } from "../src/index.ts";

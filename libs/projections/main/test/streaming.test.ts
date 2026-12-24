@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { createLogger } from '@opencrane/observability';
 import { conversations, ProjectionRunner, readConversation, readConversationWindow, pgliteDb, type Db,
   type EventSource, type Query } from '../src/index.ts';
