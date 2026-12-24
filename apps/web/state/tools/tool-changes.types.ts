@@ -44,8 +44,15 @@ export interface ToolChangeRow {
 export interface ToolComparison {
   /** Include each named tool once, even when its revision is unchanged. */
   rows: ToolChangeRow[];
-  /** Count both schema and detail updates as changed tools. */
-  counts: { added: number; removed: number; changed: number };
+  /** Count changes by tool so a single tool never increases two totals. */
+  counts: {
+    /** Count names found only in the current catalogue. */
+    added: number;
+    /** Count names found only in the previous catalogue. */
+    removed: number;
+    /** Count both schema and detail updates to existing tools. */
+    changed: number;
+  };
   /** Allow review only when the list has entries and all listed definitions are available. */
   reviewable: boolean;
 }
