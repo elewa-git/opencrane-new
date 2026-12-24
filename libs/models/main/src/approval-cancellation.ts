@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { z } from 'zod';
-import { readComputerControl } from '@opencrane/auth';
+import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { history } from '@opencrane/event-store/event-history';
 
 type Request = z.infer<typeof toolApprovalRequestedDataSchema>;

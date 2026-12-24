@@ -1,4 +1,4 @@
-import type { ComputerControl } from '@opencrane/auth';
+import type { ComputerControl } from '@opencrane/auth/computer-summary';
 import type { takeoverPausingDataSchema, takeoverPausedDataSchema,
   takeoverFailedDataSchema } from '@opencrane/events-computers-viewing/control';
 import type { z } from 'zod';

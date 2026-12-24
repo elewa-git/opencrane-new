@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { readComputerControl, type ComputerControl } from '@opencrane/auth';
+import { readComputerControl, type ComputerControl } from '@opencrane/auth/computer-summary';
 import type { Logger } from '@opencrane/observability';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { pauseTimeRemaining, forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';

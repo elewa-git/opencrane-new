@@ -2,7 +2,7 @@ import type { routineBridge } from '../routine-bridge.ts';
 import type { memoryBridge } from '../memory/turns/bridge.ts';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
-import { readComputerControl } from '@opencrane/auth';
+import { readComputerControl } from '@opencrane/auth/computer-summary';
 import type { bridgeControl } from './bridge-control.ts';
 import { watchTakeoverDeadline } from './bridge-deadline.ts';
 import { forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';

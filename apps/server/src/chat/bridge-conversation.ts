@@ -12,7 +12,7 @@ import { childRequestHeld } from '@opencrane/conversations/children/hold';
 import { pendingBudgetStops } from '@opencrane/models';
 import { sendBudgetStops } from './bridge-budget-stops.ts';
 import { chatMembership } from '@opencrane/conversations/participation';
-import { readComputerControl } from '@opencrane/auth';
+import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';

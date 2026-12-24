@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from '
 import * as crypto from 'node:crypto';
 import * as processes from 'node:child_process';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { TurnSummary } from '@opencrane/auth';
+import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';

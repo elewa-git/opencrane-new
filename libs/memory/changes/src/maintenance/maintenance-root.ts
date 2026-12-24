@@ -2,7 +2,7 @@ import { sha256HexOfJson as digestIdentity } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { memberAuthorisation, grantStream, authorityFence } from '@opencrane/authz';
-import { computerSummary } from '@opencrane/auth';
+import { computerSummary } from '@opencrane/auth/computer-summary';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema }

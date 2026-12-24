@@ -2,7 +2,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';

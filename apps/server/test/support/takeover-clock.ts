@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, vi } from 'vitest';
-import { readComputerControl } from '@opencrane/auth';
+import { readComputerControl } from '@opencrane/auth/computer-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 
 export function takeoverClock(requestedAt: string) {

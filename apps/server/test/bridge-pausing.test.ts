@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { readComputerControl } from '@opencrane/auth';
+import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { envelope } from '@opencrane/event-store/model-event';
 import { savePausing, savePaused, saveFailed } from '@opencrane/computers-viewing/pausing';
 

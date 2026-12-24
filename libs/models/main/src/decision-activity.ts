@@ -4,7 +4,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';
 import { invalidatesApproval } from './approval-invalidation.ts';
 import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz';

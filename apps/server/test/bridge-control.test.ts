@@ -6,7 +6,7 @@ import { takeoverClock, waitForControl, trackPauseObservations }
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { savePausing } from '@opencrane/computers-viewing/pausing';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { readComputerControl } from '@opencrane/auth';
+import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';

@@ -7,7 +7,7 @@ import * as reads from '@opencrane/memory-history';
 import * as delivery from '@opencrane/memory-recall/delivery';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import type { TurnSummary } from '@opencrane/auth';
+import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { privateCallers } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';

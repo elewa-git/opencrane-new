@@ -2,7 +2,8 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { computerSummary, type ComputerSummary, type tokenVerifier } from '@opencrane/auth';
+import type { tokenVerifier } from '@opencrane/auth/tokens';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { type Binding, decisionAuthorityFence, currentAuthority } from '@opencrane/authz';
 import {
   computerTurnStartedDataSchema,

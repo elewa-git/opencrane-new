@@ -1,7 +1,7 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import type { TurnToolServer } from '@opencrane/conversations/tool-delivery';
-import type { TurnSummary } from '@opencrane/auth';
+import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { createLogger } from '@opencrane/observability';
 import { losslessJson } from '@opencrane/events/lossless-json';
