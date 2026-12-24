@@ -168,7 +168,7 @@ export {
 } from './tool-installation.ts';
 export { hostedAdmissionSchema } from './integrations.ts';
 export { childReviewInputSchema, childReviewResponseSchema, staleChildReviewSchema,
-  childStartInputSchema, childRequestStatusSchema,
+  childStartInputSchema, ChildRequestState, childRequestStatusSchema,
   childRetryInputSchema }
   from './child-requests.ts';
 export { spendingCallsQuerySchema, spendingCallsResponseSchema,

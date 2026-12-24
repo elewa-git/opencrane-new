@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { z } from 'zod';
 import {
-  chatGroupSnapshotSchema, childRequestStatusSchema, childReviewResponseSchema,
+  chatGroupSnapshotSchema, ChildRequestState, childRequestStatusSchema, childReviewResponseSchema,
   sessionAssistantListSchema, staleChildReviewSchema,
   type ChatConversation, type ChatRow, type SessionAssistant,
 } from '@opencrane/protocol';
@@ -9,7 +9,7 @@ import { ParticipantEvent } from '../direct-update.types';
 import { directColleagueById } from './colleague-lookup';
 import type { Colleague } from '../recipient-picker.types';
 import {
-  ChildRequestState, ChildAssistantState, type PendingChild, type ReviewedChild,
+  ChildAssistantState, type PendingChild, type ReviewedChild,
 } from './child-review.types';
 import {
   assistantListPath, eligibleSessionAssistant,

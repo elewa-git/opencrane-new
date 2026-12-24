@@ -678,6 +678,9 @@ published entry fields before decrypting text for HTTP and sockets.
 `childReviewInputSchema`, `childStartInputSchema`, `childRetryInputSchema` and
 `childRequestStatusSchema` check
 the [child request API](../../../docs/api/group-chats.md#reviewed-child-requests).
+`ChildRequestState.Unconfirmed` sends only `{ "state": "unknown" }` if the
+requester cannot see a matching request. This gives no assurance that a lost
+request failed. Only a queued or failed reply identifies the request.
 The input defaults a missing allowance to 1,000 cents. The reply must include
 the reviewed amount. `childReviewResponseSchema` checks that amount, the
 source and assistant, audience, payer, signed review and expiry in milliseconds.

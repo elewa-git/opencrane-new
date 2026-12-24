@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { FastifyError, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { chatIdSchema, childRequestedDataSchema, type ChildRequest } from '@opencrane/events';
-import { childReviewInputSchema, childStartInputSchema, childRequestStatusSchema }
+import { ChildRequestState, childReviewInputSchema, childStartInputSchema, childRequestStatusSchema }
   from '@opencrane/protocol';
 import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
@@ -103,7 +103,7 @@ async function start<Body>(options: ChatOptions, memberId: string, conversationI
   const receipt = childRequestedDataSchema.parse(intent.event.data);
   await retryStage(createRequestedChild, options, memberId, fields);
   await retryStage(addChildFirstInput, options, memberId, fields);
-  return { requestId: receipt.requestId, state: 'queued' as const };
+  return { requestId: receipt.requestId, state: ChildRequestState.Queued };
 }
 /** Reuse the reviewed fields and original intent if the first write lost a race. */
 async function retryRequest(options: ChatOptions, memberId: string, fields: ChildRequestInput,
@@ -124,6 +124,7 @@ async function retryStage(operation: typeof createRequestedChild, options: ChatO
     return operation(options, memberId, fields);
   }
 }
+/** Return a saved result only to the original requester while the message is still visible. */
 async function status(options: ChatOptions, memberId: string, conversationId: string,
   requestId: string) {
   const rows = await chatHistory(options.store, options.silo, conversationId);
@@ -136,10 +137,12 @@ async function status(options: ChatOptions, memberId: string, conversationId: st
     const failed = childStartFailure(rows, row.event.id);
     if (failed) {
       const { stage, reason, attempt } = failed.data;
-      return childRequestStatusSchema.parse({ state: 'failed', requestId,
+      return childRequestStatusSchema.parse({ state: ChildRequestState.Failed, requestId,
         stage, reason, attempt, failureEventId: failed.id });
     }
-    const response: z.infer<typeof childRequestStatusSchema> = { requestId, state: 'queued' };
+    const response: z.output<typeof childRequestStatusSchema> = {
+      requestId, state: ChildRequestState.Queued,
+    };
     for await (const child of options.store.readStream(`conversation-${data.childConversationId}`,
       1, performance.now() + 10_000)) {
       if (child.event.silo !== options.silo || child.event.type !== 'conversation.created') {
@@ -150,7 +153,7 @@ async function status(options: ChatOptions, memberId: string, conversationId: st
     }
     return childRequestStatusSchema.parse(response);
   }
-  return childRequestStatusSchema.parse({ state: 'unknown' });
+  return childRequestStatusSchema.parse({ state: ChildRequestState.Unconfirmed });
 }
 /** Require a member session and a group conversation before checking the requested operation. */
 export function registerChildRoutes(app: FastifyInstance, config: AuthConfig, options?: ChatOptions) {

@@ -21,12 +21,22 @@ export const childReviewResponseSchema = childReviewInputSchema.extend({
 /** Only this conflict tells the member to request a new review after an access change. */
 export const staleChildReviewSchema = z.object({ status: z.literal('review_stale') });
 
+/** Describe only what the requester may see about a side conversation. */
+export const ChildRequestState = {
+  /** No matching request is visible. A lost reply may still have reached the server. */
+  Unconfirmed: 'unknown',
+  /** Server recorded why the assistant could not start. */
+  Failed: 'failed',
+  /** Server accepted the request. The conversation may still be waiting for creation. */
+  Queued: 'queued',
+} as const;
+
 export const childRequestStatusSchema = z.union([
-  z.strictObject({ state: z.literal('unknown') }),
-  z.strictObject({ state: z.literal('failed'), requestId: chatIdSchema,
+  z.strictObject({ state: z.literal(ChildRequestState.Unconfirmed) }),
+  z.strictObject({ state: z.literal(ChildRequestState.Failed), requestId: chatIdSchema,
     stage: childStartFailedDataSchema.shape.stage, reason: childStartFailedDataSchema.shape.reason,
     attempt: childStartFailedDataSchema.shape.attempt, failureEventId: chatIdSchema }),
-  z.strictObject({ state: z.literal('queued'), requestId: chatIdSchema,
+  z.strictObject({ state: z.literal(ChildRequestState.Queued), requestId: chatIdSchema,
     childConversationId: chatIdSchema.optional() }),
 ]);
 
