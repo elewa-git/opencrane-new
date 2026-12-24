@@ -1,4 +1,4 @@
-import { completedSteps } from '../../../test/support/completed-survey';
+import { completedSteps } from '../../../test/support/onboarding/completed-survey';
 import { isSignal } from '@angular/core';
 import { welcomeCommandSchema } from '@opencrane/protocol';
 import { afterEach, expect, it, vi } from 'vitest';

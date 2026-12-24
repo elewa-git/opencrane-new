@@ -23,7 +23,7 @@ arrives.
   their types from Protocol.
 - [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket
   connections. Its empty approvals page lets a scenario start with no pending decisions.
-- [welcome-workspace.ts](welcome-workspace.ts) checks submitted sessions and messages
+- [welcome-workspace.ts](onboarding/welcome-workspace.ts) checks submitted sessions and messages
   before simulating plan changes, a refused offer or a lost connection.
 - [conversation-change.ts](conversation-change.ts) checks archive and read commands and their status.
 - [workspace-message.ts](workspace-message.ts) checks outgoing messages and supplies saved message and file receipts.

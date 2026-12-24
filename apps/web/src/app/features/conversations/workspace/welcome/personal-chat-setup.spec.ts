@@ -2,7 +2,7 @@ import { assert } from 'vitest';
 import type { ChatContext } from '@opencrane/protocol';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { chooseModel, fixturePlanOfferId, fixtureTrialOfferId, mountWelcomeWorkspace,
-  sendAfterDisconnect, sendPlanTrial } from '../../../../../../test/support/welcome-workspace';
+  sendAfterDisconnect, sendPlanTrial } from '../../../../../../test/support/onboarding/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../../../../test/support/workspace-message';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 

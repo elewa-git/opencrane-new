@@ -1,5 +1,5 @@
 import { assert } from 'vitest';
-import { mountWelcomeWorkspace } from '../../../../../../test/support/welcome-workspace';
+import { mountWelcomeWorkspace } from '../../../../../../test/support/onboarding/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../../../../test/support/workspace-message';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 
