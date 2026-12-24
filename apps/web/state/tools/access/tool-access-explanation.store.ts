@@ -8,16 +8,17 @@ import {
 import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 
-type PageState = 'loading' | 'ready' | 'failed' | 'incomplete' | 'refused' | 'sign-in';
+import { AccessCheck, unnamedRequester } from './tool-access.types';
 
 /** Keep the latest permission check for a tool, person and assistant. */
-export class ToolAccessExplanationStore {
-  private readonly stateValue = signal<PageState>('loading');
+export class ToolAccessExplanationStore
+{
+  private readonly stateValue = signal<AccessCheck>(AccessCheck.Loading);
   private readonly explanationValue = signal<ToolAccessExplanation | undefined>(undefined);
   private readonly refreshingValue = signal(false);
   private readonly failedRefreshValue = signal(false);
   private readonly toolNameValue = signal('');
-  private readonly requesterNameValue = signal('This person');
+  private readonly requesterNameValue = signal(unnamedRequester);
   private readonly assistantNameValue = signal('Personal assistant');
 
   /** Tell the page whether it can show an explanation or must ask for another check. */
@@ -45,13 +46,15 @@ export class ToolAccessExplanationStore {
   private readonly focusRefusal: () => void;
 
   /** Match each explanation to the current server and let the page handle lost access. */
-  constructor(serverId: Signal<string>, focusRefusal: () => void) {
+  constructor(serverId: Signal<string>, focusRefusal: () => void)
+  {
     this.serverId = serverId;
     this.focusRefusal = focusRefusal;
   }
 
   /** Check all values in the address before requesting an access explanation. */
-  start(search: string): void {
+  start(search: string): void
+  {
     const query = new URLSearchParams(search);
     const requesterId = query.get('requester');
     const assistantId = query.get('assistant');
@@ -61,7 +64,7 @@ export class ToolAccessExplanationStore {
         !isRecordId(assistantId) || !toolExplanationNamePattern.test(toolName) ||
         query.getAll('requester').length !== 1 ||
         query.getAll('assistant').length !== 1 || query.getAll('tool').length !== 1) {
-      this.stateValue.set('incomplete');
+      this.stateValue.set(AccessCheck.Incomplete);
       return;
     }
     this.requesterId = requesterId;
@@ -71,21 +74,25 @@ export class ToolAccessExplanationStore {
   }
 
   /** Invalidate pending reads so this page cannot show results after closing. */
-  close(): void {
+  close(): void
+  {
     this.destroyed = true;
     this.abortReads();
   }
 
   /** Check access again without overlapping another refresh. */
-  retry(): void {
-    if (this.refreshing() || this.accessLost) return;
+  retry(): void
+  {
+    if (this.refreshing() || this.accessLost)
+      return;
     this.refreshingValue.set(true);
     this.failedRefreshValue.set(false);
     void this.read();
   }
 
   /** Use the latest explanation for this request and keep its check time. */
-  private async read(): Promise<void> {
+  private async read(): Promise<void>
+  {
     const generation = ++this.generation;
     const request = new AbortController();
     this.requests.add(request);
@@ -103,44 +110,52 @@ export class ToolAccessExplanationStore {
         this.loseAccess(response.status);
         return;
       }
-      if (this.ignore(generation)) return;
+      if (this.ignore(generation))
+        return;
       if (response.status === 400) {
         this.explanationValue.set(undefined);
         this.toolNameValue.set('');
-        this.stateValue.set('incomplete');
+        this.stateValue.set(AccessCheck.Incomplete);
         return;
       }
-      if (!response.ok) throw new Error('Explanation read failed');
+      if (!response.ok)
+        throw new Error('Explanation read failed');
       const parsed = toolAccessExplanationSchema.parse(await response.json());
-      if (this.ignore(generation)) return;
+      if (this.ignore(generation))
+        return;
       if (parsed.serverId !== this.serverId() || parsed.requesterId !== this.requesterId ||
           parsed.assistantId !== this.assistantId || parsed.toolName !== this.toolName()) {
         throw new Error('Explanation context changed');
       }
       this.explanationValue.set(parsed);
       this.failedRefreshValue.set(false);
-      this.stateValue.set('ready');
+      this.stateValue.set(AccessCheck.Ready);
     } catch {
-      if (this.ignore(generation)) return;
+      if (this.ignore(generation))
+        return;
       if (this.explanation()) {
         this.failedRefreshValue.set(true);
       } else {
-        this.stateValue.set('failed');
+        this.stateValue.set(AccessCheck.Failed);
       }
     } finally {
       this.requests.delete(request);
-      if (!this.ignore(generation)) this.refreshingValue.set(false);
+      if (!this.ignore(generation))
+        this.refreshingValue.set(false);
     }
   }
 
   /** Discard replies after navigation, a refusal or a more recent request. */
-  private ignore(generation: number): boolean {
+  private ignore(generation: number): boolean
+  {
     return this.destroyed || this.accessLost || generation !== this.generation;
   }
 
   /** Remove the protected explanation and prevent pending reads from restoring it. */
-  private loseAccess(status: number): void {
-    if (this.accessLost || this.destroyed) return;
+  private loseAccess(status: number): void
+  {
+    if (this.accessLost || this.destroyed)
+      return;
     this.accessLost = true;
     this.generation += 1;
     this.abortReads();
@@ -150,13 +165,15 @@ export class ToolAccessExplanationStore {
     this.assistantNameValue.set('');
     this.failedRefreshValue.set(false);
     this.refreshingValue.set(false);
-    this.stateValue.set(status === 401 ? 'sign-in' : 'refused');
+    this.stateValue.set(status === 401 ? AccessCheck.SignIn : AccessCheck.Refused);
     this.focusRefusal();
   }
 
   /** Stop each outstanding request when the explanation closes. */
-  private abortReads(): void {
-    for (const request of this.requests) request.abort();
+  private abortReads(): void
+  {
+    for (const request of this.requests)
+      request.abort();
     this.requests.clear();
   }
 }
