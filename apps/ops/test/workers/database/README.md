@@ -12,6 +12,7 @@ open in each worker slot and check that queue queries still finish.
 
 - [Connection count](connection-budget.test.ts) measures the pools the
   services open and checks the total against the packaged database limit.
+- [Pool shutdown](pool-shutdown.test.ts) checks concurrent shutdown and both error causes.
 - [Queue capacity](worker-pool.test.ts) starts the dispatcher and checks
   that occupied reaction slots cannot exhaust the queue pool.
 
