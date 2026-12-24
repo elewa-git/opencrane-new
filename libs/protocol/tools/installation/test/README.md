@@ -1,6 +1,6 @@
 # Installation examples
 
-Use independent replies to check search limits and older server details.
+Use independent requests and replies to check search limits and older server details.
 
 ## What it is responsible for
 
@@ -9,6 +9,8 @@ available for older tools visible without claiming a complete definition.
 
 ## Main files
 
+[`registry-query.test.ts`](registry-query.test.ts) checks trimmed names,
+ambiguous parameters and hidden characters before any public request.
 [`tool-installation.test.ts`](tool-installation.test.ts) exercises registry
 search, discovery, remote registration and hosted changes.
 
