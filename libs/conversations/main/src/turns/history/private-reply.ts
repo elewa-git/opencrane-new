@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { memoryContextRecordedEventSchema, recordIdSchema as identifier } from '@opencrane/events';
+import { readRecordedContext, recordIdSchema as identifier } from '@opencrane/events';
 import { approvalActivity } from '@opencrane/models';
 
 import type { TurnHistoryOptions } from '../admission.ts';
@@ -23,8 +23,7 @@ async function savedBinding(options: TurnHistoryOptions, computer: { computerId:
   }
   const events = chat.memoryContext.events.values();
   const first = events.next().value;
-  const decoded: unknown = JSON.parse(first ?? 'null');
-  const binding = memoryContextRecordedEventSchema.parse(decoded).data;
+  const binding = readRecordedContext(first ?? 'null').data;
   const expected = { ...reply, ...computer, requesterId: saved.requesterId };
   const fields = ['inputGeneration', 'generation', 'threadId', 'requesterId',
     'computerId', 'assistantId', 'conversationId', 'turnId'] as const;
