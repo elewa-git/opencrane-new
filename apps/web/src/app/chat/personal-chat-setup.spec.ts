@@ -1,3 +1,4 @@
+import type { ChatContext } from '@opencrane/protocol';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { chooseModel, fixturePlanOfferId, fixtureTrialOfferId, mountWelcomeWorkspace,
   sendAfterDisconnect, sendPlanTrial } from '../../../test/support/welcome-workspace';
@@ -7,7 +8,7 @@ import { ChatSession } from './chat-session';
 it('checks setup once when the private test finishes and requires a fresh choice', async () => {
   const account = { email: 'fixture@example.com', organisationLimitReached: true,
     offerId: fixtureTrialOfferId };
-  const context: Record<string, unknown> = { chatGptTrial: account };
+  const context: Partial<ChatContext> = { chatGptTrial: account };
   const screen = await mountWelcomeWorkspace(context);
   const { fixture, root, sent, receive, setup } = screen;
   try {
@@ -704,7 +705,7 @@ it('keeps the chosen payer and message id on a manual retry after a plan outage'
 });
 
 async function personalSetup() {
-  const context = { personalChatIssue: 'welcome', role: 'member' };
+  const context: Partial<ChatContext> = { personalChatIssue: 'welcome', role: 'member' };
   const screen = await mountWelcomeWorkspace(context);
   try {
     const chat = screen.fixture.debugElement.injector.get(ChatSession);
@@ -747,7 +748,7 @@ async function personalSetup() {
 it('explains skipped setup before Send or upload, then rechecks without posting', personalSetup);
 
 async function retainsUnsentDraft() {
-  const context: { personalChatIssue?: string } = {};
+  const context: Partial<ChatContext> = {};
   const screen = await mountWelcomeWorkspace(context);
   try {
     const chat = screen.fixture.debugElement.injector.get(ChatSession);

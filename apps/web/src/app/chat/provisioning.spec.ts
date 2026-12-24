@@ -1,3 +1,4 @@
+import type { WorkspaceReadReply } from '../../../test/support/workspace-capture.types';
 import { emptyApprovalPage } from '../../../test/support/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
@@ -34,7 +35,7 @@ function fetchFixture(input: RequestInfo | URL): Promise<Response> {
   requests.push(path);
   if (path.endsWith('/approvals'))
     return Promise.resolve(emptyApprovalPage());
-  let body: unknown = { rows: [] };
+  let body: WorkspaceReadReply = { rows: [] };
   if (path === '/api/chat') body = { memberId: 'me', assistantId: null, role: 'owner' };
   if (path === '/auth/me') body = identity;
   return Promise.resolve(new Response(JSON.stringify(body)));
@@ -51,7 +52,7 @@ async function setup(): Promise<void> {
 }
 
 function assignment(memberId = 'me'): void {
-  const message = { type: 'context', topic: 'chat-context',
+  const message: ServerMessage = { type: 'context', topic: 'chat-context',
     data: { memberId, assistantId: 'personal', role: 'owner' } };
   socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(message) }));
   TestBed.tick();

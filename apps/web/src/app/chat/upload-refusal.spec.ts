@@ -1,3 +1,4 @@
+import type { WorkspaceReadReply } from '../../../test/support/workspace-capture.types';
 import { emptyApprovalPage } from '../../../test/support/workspace-fixture';
 import { TestBed } from '@angular/core/testing';
 import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
@@ -24,7 +25,7 @@ function fetchWorkspace(input: RequestInfo | URL) {
   const path = input instanceof Request ? input.url : String(input);
   if (path.endsWith('/approvals'))
     return Promise.resolve(emptyApprovalPage());
-  let body: object;
+  let body: WorkspaceReadReply;
   if (path === '/auth/me') {
     body = { authenticated: true, user: { name: 'Alex' } };
   } else if (path === '/api/chat') {

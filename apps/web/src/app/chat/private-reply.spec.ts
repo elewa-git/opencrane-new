@@ -1,18 +1,20 @@
+import type { PrivateReplyFixtureResponse } from '../../../test/support/workspace-capture.types';
 import { savedFileReceipt } from '../../../test/support/workspace-message';
 import { TestBed } from '@angular/core/testing';
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { ChatSession } from './chat-session';
+import type { PrivateFrame, PrivateReply } from '../../../state/connection/websocket.types';
 import { WebSocketService } from '../../../state/connection/websocket.service';
 import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 
 const identity = { version: 1, topic: 'conversation', conversationId: 'chat',
-  turnId: 'turn', threadId: 'thread', generation: 7, inputGeneration: 'input' };
-const reply = { ...identity, type: 'private_reply', data: { text: 'Synthetic reply', turnId: 'turn' } };
+  turnId: 'turn', threadId: 'thread', generation: 7, inputGeneration: 'input' } as const;
+const reply: PrivateReply = { ...identity, type: 'private_reply', data: { text: 'Synthetic reply', turnId: 'turn' } };
 const nextTurn = { turnId: 'next' };
 const nextReply = { ...reply, turnId: 'next', inputGeneration: 'next-input',
   data: { turnId: 'next', text: 'Next synthetic reply' } };
 const duplicateReply = { ...reply, data: { text: 'Duplicate', turnId: 'turn' } };
-const clearance = { ...identity, type: 'private_output_cleared' };
+const clearance = { ...identity, type: 'private_output_cleared' } satisfies PrivateFrame;
 let sockets: SocketLike[];
 let chat: ChatSession;
 let service: WebSocketService;
@@ -24,7 +26,7 @@ let heldFeed: Promise<Response> | undefined;
 let authenticated: boolean;
 let heldAuthentication: Promise<Response> | undefined;
 
-function response(body: unknown): Promise<Response> {
+function response(body: PrivateReplyFixtureResponse): Promise<Response> {
   const options = { status };
   return Promise.resolve(new Response(JSON.stringify(body), options));
 }
@@ -32,7 +34,7 @@ function fetchFixture(input: RequestInfo | URL, options?: RequestInit): Promise<
   const path = input instanceof Request ? input.url : String(input);
   if (options?.method === 'POST') {
     posts += 1;
-    const receipt = { status: 'appended' };
+    const receipt = { status: 'appended' } as const;
     return response(receipt);
   }
   if (path === '/api/chat') {
@@ -46,12 +48,12 @@ function fetchFixture(input: RequestInfo | URL, options?: RequestInit): Promise<
   }
   if (path === '/api/conversations') {
     const conversation = { conversationId: 'chat', assistantId: 'assistant',
-      mode: 'agent_session', createdBy: 'me', createdAt: '2026-11-05T00:00:00Z' };
+      mode: 'agent_session', createdBy: 'me', createdAt: '2026-11-05T00:00:00Z' } as const;
     const list = { rows: [conversation] };
     return response(list);
   }
   if (heldFeed) return heldFeed;
-  const feed = { rows: feedRows, position, generation: 2, computerState: 'ready' };
+  const feed = { rows: feedRows, position, generation: 2, computerState: 'ready' } as const;
   return response(feed);
 }
 function createSocket(): SocketLike {
@@ -60,7 +62,7 @@ function createSocket(): SocketLike {
   sockets.push(socket);
   return socket;
 }
-function send(frame: unknown): void {
+function send(frame: ServerMessage): void {
   const options = { data: JSON.stringify(frame) };
   sockets.at(-1)?.onmessage?.(new MessageEvent('message', options));
 }
@@ -70,7 +72,7 @@ function row(type: string, data: ChatRow['data'] = { turnId: 'turn' }): ChatRow 
 }
 function event(type: string, data?: ChatRow['data']): void {
   const saved = row(type, data);
-  const frame = { version: 1, topic: 'conversation', conversationId: 'chat', type: 'event',
+  const frame: ServerMessage = { version: 1, topic: 'conversation', conversationId: 'chat', type: 'event',
     position, generation: 2, row: saved };
   send(frame);
 }
@@ -94,7 +96,7 @@ async function setup(): Promise<void> {
   await chat.load();
   sockets.at(-1)?.onopen?.(new Event('open'));
   TestBed.tick();
-  const ready = { version: 1, topic: 'conversation', conversationId: 'chat', type: 'ready',
+  const ready: ServerMessage = { version: 1, topic: 'conversation', conversationId: 'chat', type: 'ready',
     position, generation: 2 };
   send(ready);
   event('agent.turn_started');
@@ -149,7 +151,7 @@ function deliverOnce(): void {
 }
 it('delivers once outside history, rows, titles, announcements and browser storage', deliverOnce);
 
-function refuseFrame(change: Record<string, unknown>): void {
+function refuseFrame(change: (typeof invalidFrames)[number]): void {
   const changedReply = { ...reply, ...change };
   send(changedReply);
   expect(chat.privateReply()).toBeNull();
@@ -159,7 +161,7 @@ const invalidFrames = [{ conversationId: 'other' }, { turnId: 'other' }, { gener
   { inputGeneration: '' }, { threadId: '' }];
 it.each(invalidFrames)('refuses invalid or unrelated frames %j', refuseFrame);
 
-function preserveForOtherClearance(change: Record<string, unknown>): void {
+function preserveForOtherClearance(change: (typeof otherClearances)[number]): void {
   send(reply);
   const changedClearance = { ...clearance, ...change };
   send(changedClearance);
@@ -225,7 +227,7 @@ async function clearOnLifecycle(action: string): Promise<void> {
   if (action === 'navigation') chat.newSession();
   if (action === 'destroy') chat.ngOnDestroy();
   if (action === 'resync') {
-    const resync = { version: 1, topic: 'conversation', conversationId: 'chat', type: 'resync',
+    const resync: ServerMessage = { version: 1, topic: 'conversation', conversationId: 'chat', type: 'resync',
       position, generation: 3 };
     send(resync);
   }
@@ -426,7 +428,7 @@ function startDuringCatchUp(): void {
   sockets.at(-1)?.onopen?.(new Event('open'));
   TestBed.tick();
   event('agent.turn_started', nextTurn);
-  const ready = { version: 1, topic: 'conversation', conversationId: 'chat', type: 'ready',
+  const ready: ServerMessage = { version: 1, topic: 'conversation', conversationId: 'chat', type: 'ready',
     position, generation: 2 };
   send(ready);
   send(nextReply);

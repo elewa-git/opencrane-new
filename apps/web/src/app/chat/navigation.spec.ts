@@ -1,3 +1,4 @@
+import type { WorkspaceReadReply } from '../../../test/support/workspace-capture.types';
 import { emptyApprovalPage } from '../../../test/support/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { BrowserSession } from '../../../state/identity/browser-session';
@@ -43,7 +44,7 @@ const sharedMessage = {
 
 function navigationReply(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const path = input instanceof Request ? input.url : String(input);
-  let body: object;
+  let body: WorkspaceReadReply;
   if (init?.method === 'POST') {
     return Promise.resolve(new Response('{}', { status: 503 }));
   }

@@ -1,9 +1,11 @@
+import type { WorkspaceReadReply } from '../../../test/support/workspace-capture.types';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import { savedFileReceipt } from '../../../test/support/workspace-message';
 import { emptyApprovalPage, mountWorkspaceFixture } from '../../../test/support/workspace-fixture';
 
 const requests: { request: XMLHttpRequest; file: File }[] = [];
 const uploadKeys: string[] = [];
-const conversation = {
+const conversation: ChatConversation = {
   conversationId: 'chat', createdBy: 'me', assistantId: 'assistant',
   createdAt: '2026-10-04T10:00:00Z', mode: 'agent_session',
 };
@@ -16,11 +18,11 @@ afterEach(function restoreBrowser() {
   history.replaceState({}, '', '/');
 });
 
-function fetchWorkspace(rows: object[], input: RequestInfo | URL) {
+function fetchWorkspace(rows: ChatRow[], input: RequestInfo | URL) {
   const path = input instanceof Request ? input.url : String(input);
   if (path.endsWith('/approvals'))
     return Promise.resolve(emptyApprovalPage());
-  let body: object = {};
+  let body: WorkspaceReadReply | Record<string, never> = {};
   if (path === '/auth/me') body = { authenticated: true, user: { name: 'Alex' } };
   if (path === '/api/chat') body = { memberId: 'me', assistantId: 'assistant' };
   if (path === '/api/conversations') body = { rows: [conversation] };
@@ -30,7 +32,7 @@ function fetchWorkspace(rows: object[], input: RequestInfo | URL) {
   return Promise.resolve(new Response(JSON.stringify(body)));
 }
 
-async function renderWorkspace(width = 1280, rows: object[] = []) {
+async function renderWorkspace(width = 1280, rows: ChatRow[] = []) {
   vi.stubGlobal('innerWidth', width);
   function ignoreRequest() {}
   function captureRequest(this: XMLHttpRequest, file: Parameters<XMLHttpRequest['send']>[0])
@@ -58,7 +60,7 @@ async function showsSavedWarning(width: number) {
   const data = {
     conversationId: 'chat', uploadedBy: 'me', name: 'minutes.txt', size: 8, mime: 'text/plain',
   };
-  const rows = [
+  const rows: ChatRow[] = [
     { id: 'first', position: 1, type: 'file.uploaded', time,
       data: { ...data, fileId: 'first', scanWarning: 'outdated' } },
     { id: 'second', position: 2, type: 'file.uploaded', time,

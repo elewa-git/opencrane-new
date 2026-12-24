@@ -1,6 +1,6 @@
 import { fixtureElement } from './fixture-element';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
-import type { ApprovalCard, ChatRow } from '@opencrane/protocol';
+import type { ApprovalCard, ChatRow, ServerMessage } from '@opencrane/protocol';
 import { readWorkspacePost } from './workspace-command.validator';
 import type { CaptureWorkspace, WorkspacePost } from './workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
@@ -270,7 +270,7 @@ function sendConversationRow(
   conversationId = 'chat',
 ): void {
   const position = Number(row['position']);
-  const message = {
+  const message: ServerMessage = {
     version: 1,
     topic: 'conversation',
     conversationId,
@@ -287,7 +287,7 @@ function sendConversationReady(
   conversationId = 'chat',
   position = 2,
 ): void {
-  const message = {
+  const message: ServerMessage = {
     version: 1,
     topic: 'conversation',
     conversationId,

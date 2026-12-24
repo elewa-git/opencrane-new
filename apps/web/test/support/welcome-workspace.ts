@@ -1,5 +1,6 @@
+import type { WelcomeWorkspaceReply } from './workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
-import { chatContextSchema, type ChatRow } from '@opencrane/protocol';
+import { chatContextSchema, type ChatContext, type ChatRow, type ServerMessage } from '@opencrane/protocol';
 import { z } from 'zod';
 import { expect, vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';
@@ -37,7 +38,7 @@ function messageBody(options: RequestInit): unknown {
   return JSON.parse(options.body) as unknown;
 }
 
-export async function mountWelcomeWorkspace(context: Record<string, unknown> = {}) {
+export async function mountWelcomeWorkspace(context: Partial<ChatContext> = {}) {
   const original = { conversationId: 'chat', assistantId: 'assistant',
     assistantKind: 'personal' as const, createdBy: 'me', createdAt: '2026-12-07T10:00:00Z',
     mode: 'agent_session' as const, title: 'Personal chat', status: 'open' as const };
@@ -63,7 +64,7 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
   function fetchWorkspace(input: RequestInfo | URL, options?: RequestInit) {
     const address = input instanceof Request ? input.url : input.toString();
     const path = new URL(address, location.origin).pathname;
-    let result: unknown = {};
+    let result: WelcomeWorkspaceReply = {};
     if (path === '/auth/me') result = { authenticated: true, user: { name: 'Alex' } };
     if (path === '/api/chat') return setup();
     if (path === '/api/conversations') {
@@ -117,7 +118,7 @@ export async function mountWelcomeWorkspace(context: Record<string, unknown> = {
   }
   /** Deliver saved rows through the workspace's normal conversation feed. */
   function receive(row: ChatRow, conversationId = original.conversationId) {
-    const event = { type: 'event', version: 1, topic: 'conversation', conversationId,
+    const event: ServerMessage = { type: 'event', version: 1, topic: 'conversation', conversationId,
       generation: 1, position: row.position, row };
     const options = { data: JSON.stringify(event) };
     socket.onmessage?.(new MessageEvent('message', options));
@@ -166,7 +167,7 @@ export async function sendAfterDisconnect(historyStatus = 200, memberId = 'me', 
   reconnect = false) {
   const account = { email: 'fixture@example.com', organisationLimitReached: atLimit,
     offerId: fixturePlanOfferId };
-  const context: Record<string, unknown> = { chatGptPlan: account };
+  const context: Partial<ChatContext> = { chatGptPlan: account };
   const screen = await mountWelcomeWorkspace(context);
   const { fixture, root } = screen;
   const chat = fixture.debugElement.injector.get(ChatSession);

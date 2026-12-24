@@ -1,3 +1,4 @@
+import type { ChatGptUsage } from '@opencrane/protocol';
 import { chooseModel, fixturePlanOfferId, mountWelcomeWorkspace } from '../../../test/support/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
 import { ChatSession } from './chat-session';
@@ -12,7 +13,7 @@ const metered = {
   manualResets: { availableCount: 2, expiresAt: [now + 86400] },
 };
 
-async function personalUsage(usage: unknown, organisationLimitReached = false) {
+async function personalUsage(usage: ChatGptUsage | undefined, organisationLimitReached = false) {
   const chatGptPlan = { organisationLimitReached, offerId: fixturePlanOfferId,
     organisationModel: 'company-model', personalModel: 'personal-model', usage };
   const screen = await mountWelcomeWorkspace({ chatGptPlan });
@@ -100,11 +101,11 @@ it('shows a shared organisation limit even when the member has not spent anythin
   }
 });
 
-it.each([
+it.each<[string, ChatGptUsage | undefined]>([
   ['unknown', undefined], ['stale', { ...metered, checkedAt: now - 301 }],
   ['zero resets', { ...metered, manualResets: { availableCount: 0, expiresAt: [] } }],
   ['expired reset', { ...metered, manualResets: { availableCount: 1, expiresAt: [now - 2] } }],
-] as const)('does not promise an unavailable reset or unusable company model with %s', async (_, usage) => {
+])('does not promise an unavailable reset or unusable company model with %s', async (_, usage) => {
   const { fixture, root, sent } = await personalUsage(usage, true);
   try {
     expect(root.textContent).not.toContain('Use reset in ChatGPT');

@@ -1,5 +1,9 @@
 import type { ComponentFixture } from '@angular/core/testing';
-import type { ChatRow } from '@opencrane/protocol';
+import type {
+  ApprovalPage, chatAppendReceiptSchema, chatFeedSchema, chatGroupSnapshotSchema,
+  chatListSchema, ChatContext, ChatRow, sessionIdentitySchema,
+} from '@opencrane/protocol';
+import type { z } from 'zod';
 import type { Mock } from 'vitest';
 import type { Workspace } from '../../src/app/chat/workspace';
 import type { SocketLike } from '../../state/connection/socket-factory';
@@ -30,3 +34,23 @@ export interface DownloadScenario {
   expectedVisible: boolean;
   rows: ChatRow[];
 }
+
+/** Accept only the identities, setup, sessions, group and history replies used in chat tests. */
+export type WorkspaceReadReply =
+  | z.output<typeof sessionIdentitySchema>
+  | ChatContext
+  | z.output<typeof chatListSchema>
+  | z.output<typeof chatGroupSnapshotSchema>
+  | z.output<typeof chatFeedSchema>;
+
+/** Include successful writes and empty fallbacks for the welcome and plan fixtures. */
+export type WelcomeWorkspaceReply =
+  | WorkspaceReadReply
+  | ApprovalPage
+  | z.output<typeof chatAppendReceiptSchema>
+  | Record<string, never>;
+
+/** Keep the original status-only reply distinct from a confirmed write. */
+export type PrivateReplyFixtureResponse =
+  | WorkspaceReadReply
+  | Pick<z.output<typeof chatAppendReceiptSchema>, 'status'>;
