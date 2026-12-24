@@ -11,8 +11,6 @@ import {
   budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
 
-import type { BudgetState } from './state.types.ts';
-
 const position = z.int();
 const savedPosition = position.nonnegative();
 const payerKinds = [BudgetScope.PayingGroup, BudgetScope.Assistant] as const;
@@ -62,7 +60,7 @@ export const stateSchema = z.object({
 });
 
 /** Start replay with no spending authority until a saved limit grants it. */
-export function emptyBudget(): BudgetState
+export function emptyBudget(): z.infer<typeof stateSchema>
 {
   return {
     dailyCeilingCents: 0,
