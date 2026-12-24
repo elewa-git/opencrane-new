@@ -6,7 +6,7 @@ import { DirectAction, type ReadCommand as ReadBody } from '../direct/requests/c
 
 type PendingRead = { conversationId: string; body: ReadBody; uncertain: boolean };
 
-export class ReadMarker {
+export class ReadMarkerStore {
   private row: ChatConversation | undefined;
   private pending: PendingRead | undefined;
   private newest: ChatRow | undefined;

@@ -2081,7 +2081,7 @@ those rows by server position. A socket
 `ready` frame says the server has finished replaying rows; the website announces
 catch-up only after both the frame and the history pages have been applied. A failed
 history read keeps already loaded messages and files. Its retry reads the same chat;
-it sends no message. The workspace uses the existing `ReadMarker` for assistant
+it sends no message. The workspace uses the existing `ReadMarkerStore` for assistant
 sessions. It sends the newest eligible rendered message only when the tab is visible,
 the transcript is near its end, and catch-up is complete. A changed join uses its own
 saved read position. A refused read or socket policy close clears the chat and pending

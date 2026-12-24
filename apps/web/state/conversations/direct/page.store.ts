@@ -7,7 +7,7 @@ import type { ChatConversation, ServerMessage } from '@opencrane/protocol';
 import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
 import { CloseReviewStore } from '../controls/close-review.store';
 import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from './updates/direct-update.types';
-import { ReadMarker } from '../history/read-marker.store';
+import { ReadMarkerStore } from '../history/read-marker.store';
 import type { Colleague } from './recipients/recipient-picker.types';
 import { DirectChatArchiveStore } from './archive/archive.store';
 import { fetchChatContext, fetchDirectPageAndRequested } from './requests/chat-api';
@@ -90,7 +90,7 @@ export class DirectPageStore
   readonly closeReview = new CloseReviewStore(
     this.load.bind(this), this.clearAfterAccessChange.bind(this));
   /** Mark only messages that the screen has shown to the member. */
-  private readonly readMarker = new ReadMarker(
+  private readonly readMarker = new ReadMarkerStore(
     this.selectedConversationId, this.canReadPage.bind(this),
     this.list.reloadArchiveRow.bind(this.list), this.clearAfterAccessChange.bind(this));
 

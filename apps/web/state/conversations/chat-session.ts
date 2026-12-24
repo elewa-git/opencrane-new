@@ -1,6 +1,6 @@
 import { SessionDrafts } from './session-drafts';
 import { PersonalAssignment } from './personal/personal-assignment';
-import { PrivateReplyState } from './personal/private-reply';
+import { PrivateReplyStore } from './personal/private-reply';
 import { canStartUpload, uploadWaitReason } from './files/chat-session-upload';
 import { UploadBatchStore } from '../files/uploads/upload-batch.store';
 import { ChatHistoryStore } from './history/chat-history.store';
@@ -14,11 +14,11 @@ import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
   from './turns/chat-state';
 import { ChatSendFailure, type SendFailure } from './requests/chat-session-http.types';
-import { ChatSessionStop, type StopScreen } from './progress/chat-session-stop';
+import { ChatSessionStopStore, type StopScreen } from './progress/chat-session-stop';
 import { sessionWaiting } from './progress/chat-session-status';
 import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
   failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from './requests/chat-session-http';
-import { ReadMarker } from './history/read-marker.store';
+import { ReadMarkerStore } from './history/read-marker.store';
 import type { PendingChatMessage } from './requests/pending-message.types';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
   resumeAgentSession, selectedSessionPayingGroupId,
@@ -30,9 +30,9 @@ export class ChatSession implements OnDestroy {
   private readonly socket = inject(WebSocketService);
   readonly conversations = signal<ChatConversation[]>([]);
   readonly rows = signal<ChatRow[]>([]);
-  private readonly privateState = new PrivateReplyState(this);
+  private readonly privateState = new PrivateReplyStore(this);
   readonly privateReply = this.privateState.reply;
-  readonly unavailablePrivateTurnId = this.privateState.unavailableTurnId.asReadonly();
+  readonly unavailablePrivateTurnId = this.privateState.unavailableTurnId;
   readonly selected = signal('');
   readonly memberId = signal('');
   readonly displayName = signal('You');
@@ -81,7 +81,7 @@ export class ChatSession implements OnDestroy {
   readonly lastConfirmedTurnAt = computed(() => lastConfirmedTurnAt(this.turns()));
   readonly active = computed(() => this.turns().filter(isActiveTurn).at(-1));
   // Create Stop after its active turn signal exists.
-  private readonly stopState: ChatSessionStop = new ChatSessionStop(this.stopScreen());
+  private readonly stopState: ChatSessionStopStore = new ChatSessionStopStore(this.stopScreen());
   readonly attachments = computed(() => this.rows().flatMap(row => { const file = uploadedFile(row); return file ? [file] : []; }));
   readonly uploadBatch = new UploadBatchStore(
     this.upload.bind(this), this.currentRevision.bind(this), this.rows);
@@ -97,12 +97,12 @@ export class ChatSession implements OnDestroy {
   private loadAttempt = 0;
   private readonly history = new ChatHistoryStore(
     this, this.socket, this.privateState, this.stopState, this.fail.bind(this));
-  readonly caughtUp = this.history.caughtUp.asReadonly();
-  readonly historyFailure = this.history.historyFailure.asReadonly();
-  readonly olderBefore = this.history.olderBefore.asReadonly();
-  readonly olderLoading = this.history.olderLoading.asReadonly();
-  readonly olderFailure = this.history.olderFailure.asReadonly();
-  private readonly readMarker = new ReadMarker(
+  readonly caughtUp = this.history.caughtUp;
+  readonly historyFailure = this.history.historyFailure;
+  readonly olderBefore = this.history.olderBefore;
+  readonly olderLoading = this.history.olderLoading;
+  readonly olderFailure = this.history.olderFailure;
+  private readonly readMarker = new ReadMarkerStore(
     this.selected.bind(this), this.readAllowed.bind(this),
     this.reloadReadRow.bind(this), this.clearDenied.bind(this));
   private pending: PendingChatMessage | undefined;

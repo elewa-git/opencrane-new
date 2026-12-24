@@ -1,3 +1,5 @@
+/** @file Combine authorised chat history with messages received during the read. */
+
 import { signal } from '@angular/core';
 import {
   chatFeedSchema, chatSubscribeSchema, chatUpdateKind, type ChatRow, type ServerMessage,
@@ -11,11 +13,11 @@ import type { ChatHistorySession, HistoryPage } from './chat-history.types';
 import { chatError, isChatAccessFailure, readChatTail, ReadFailure, requestChat }
   from '../requests/chat-session-http';
 import { applyComputerMessage, updateComputerStatus } from '../progress/chat-session-status';
-import type { ChatSessionStop } from '../progress/chat-session-stop';
+import type { ChatSessionStopStore } from '../progress/chat-session-stop';
 import { shouldAnnounceBudgetStop } from '../turns/chat-state';
 import { updateSessionSummaries } from '../conversations-data';
 import { conversationSubscription } from '../direct/updates/direct-update';
-import type { PrivateReplyState } from '../personal/private-reply';
+import type { PrivateReplyStore } from '../personal/private-reply';
 
 // Ask for the same number of messages on the first read and when scrolling up.
 const historyPageSize = 50;
@@ -40,20 +42,25 @@ export class ChatHistoryStore
 {
   private readonly chat: ChatHistorySession;
   private readonly socket: WebSocketService;
-  private readonly privateState: PrivateReplyState;
-  private readonly stopState: ChatSessionStop;
+  private readonly privateState: PrivateReplyStore;
+  private readonly stopState: ChatSessionStopStore;
   private readonly fail: (error: Error) => void;
 
+  private readonly caughtUpValue = signal(false);
   /** True after the current history read and live subscription have both completed. */
-  readonly caughtUp = signal(false);
+  readonly caughtUp = this.caughtUpValue.asReadonly();
+  private readonly historyFailureValue = signal(false);
   /** Buffer live rows until a failed history read succeeds. */
-  readonly historyFailure = signal(false);
+  readonly historyFailure = this.historyFailureValue.asReadonly();
+  private readonly olderBeforeValue = signal<number | null>(null);
   /** Use the oldest position on screen when requesting earlier messages. */
-  readonly olderBefore = signal<number | null>(null);
+  readonly olderBefore = this.olderBeforeValue.asReadonly();
+  private readonly olderLoadingValue = signal(false);
   /** Allow only one earlier page to load at a time. */
-  readonly olderLoading = signal(false);
+  readonly olderLoading = this.olderLoadingValue.asReadonly();
+  private readonly olderFailureValue = signal(false);
   /** Offer Retry when the reader still has access but an earlier page could not load. */
-  readonly olderFailure = signal(false);
+  readonly olderFailure = this.olderFailureValue.asReadonly();
   /** Discard previous positions when Server rebuilds the conversation. */
   private generation = 0;
   /** Resume the feed after the latest saved position. */
@@ -70,8 +77,8 @@ export class ChatHistoryStore
   constructor(
     chat: ChatHistorySession,
     socket: WebSocketService,
-    privateState: PrivateReplyState,
-    stopState: ChatSessionStop,
+    privateState: PrivateReplyStore,
+    stopState: ChatSessionStopStore,
     fail: (error: Error) => void,
   )
   {
@@ -108,12 +115,12 @@ export class ChatHistoryStore
     this.historyRun += 1;
     this.historyLoading = false;
     this.needsReplacement = false;
-    this.olderBefore.set(null);
-    this.olderLoading.set(false);
-    this.olderFailure.set(false);
+    this.olderBeforeValue.set(null);
+    this.olderLoadingValue.set(false);
+    this.olderFailureValue.set(false);
     this.bufferedRows = [];
-    this.caughtUp.set(false);
-    this.historyFailure.set(false);
+    this.caughtUpValue.set(false);
+    this.historyFailureValue.set(false);
   }
 
   /** Disable live row handling before disconnecting a denied session. */
@@ -132,8 +139,8 @@ export class ChatHistoryStore
     const revision = this.chat.currentRevision();
     const conversationId = this.chat.selected();
     const generation = this.generation;
-    this.olderLoading.set(true);
-    this.olderFailure.set(false);
+    this.olderLoadingValue.set(true);
+    this.olderFailureValue.set(false);
     try
     {
       const query = `before=${before}&limit=${historyPageSize}`;
@@ -153,7 +160,7 @@ export class ChatHistoryStore
         return [...feed.rows, ...rows];
       }
       this.chat.rows.update(prependPage);
-      this.olderBefore.set(feed.before ?? null);
+      this.olderBeforeValue.set(feed.before ?? null);
       return true;
     }
     catch (error)
@@ -166,7 +173,7 @@ export class ChatHistoryStore
         }
         else
         {
-          this.olderFailure.set(true);
+          this.olderFailureValue.set(true);
         }
       }
       return false;
@@ -174,7 +181,7 @@ export class ChatHistoryStore
     finally
     {
       if (revision === this.chat.currentRevision())
-        this.olderLoading.set(false);
+        this.olderLoadingValue.set(false);
     }
   }
 
@@ -190,14 +197,14 @@ export class ChatHistoryStore
   /** Discard an outstanding read and any live rows waiting for it. */
   private resetHistoryRead(): void
   {
-    this.caughtUp.set(false);
+    this.caughtUpValue.set(false);
     this.conversationReady = false;
     this.historyRun += 1;
     this.historyLoading = false;
-    this.historyFailure.set(false);
-    this.olderBefore.set(null);
-    this.olderLoading.set(false);
-    this.olderFailure.set(false);
+    this.historyFailureValue.set(false);
+    this.olderBeforeValue.set(null);
+    this.olderLoadingValue.set(false);
+    this.olderFailureValue.set(false);
     this.bufferedRows = [];
   }
 
@@ -205,7 +212,7 @@ export class ChatHistoryStore
   socketClosed(): void
   {
     this.conversationReady = false;
-    this.caughtUp.set(false);
+    this.caughtUpValue.set(false);
     this.chat.reconnectedAt.set('');
     if (this.chat.announcement().includes(reconnectConfirmation))
       this.chat.announcement.set('');
@@ -222,7 +229,7 @@ export class ChatHistoryStore
     if (state === ConnectionState.Reconnecting || state === ConnectionState.Connecting)
     {
       this.conversationReady = false;
-      this.caughtUp.set(false);
+      this.caughtUpValue.set(false);
     }
     if (state !== ConnectionState.Open)
       return;
@@ -236,7 +243,7 @@ export class ChatHistoryStore
   {
     const run = ++this.historyRun;
     this.historyLoading = true;
-    this.caughtUp.set(false);
+    this.caughtUpValue.set(false);
     try
     {
       if (this.needsReplacement || this.position === 0)
@@ -268,12 +275,12 @@ export class ChatHistoryStore
           more = feed.rows.length > 0 && this.position < feed.position;
         }
       }
-      this.historyFailure.set(false);
+      this.historyFailureValue.set(false);
     }
     catch (error)
     {
       if (this.isCurrentHistoryRun(revision, run))
-        this.historyFailure.set(true);
+        this.historyFailureValue.set(true);
       throw error;
     }
     finally
@@ -298,7 +305,7 @@ export class ChatHistoryStore
     this.chat.rows.set(feed.rows);
     this.position = feed.position;
     this.generation = feed.generation;
-    this.olderBefore.set(feed.before ?? null);
+    this.olderBeforeValue.set(feed.before ?? null);
     this.updateComputer(feed);
     this.needsReplacement = false;
     for (const row of feed.rows)
@@ -344,7 +351,7 @@ export class ChatHistoryStore
     this.position = 0;
     this.chat.rows.set([]);
     this.bufferedRows = [];
-    this.olderBefore.set(null);
+    this.olderBeforeValue.set(null);
     return true;
   }
 
@@ -357,7 +364,7 @@ export class ChatHistoryStore
       this.apply(row);
     if (!this.conversationReady || !this.chat.connected())
       return;
-    this.caughtUp.set(true);
+    this.caughtUpValue.set(true);
     if (!this.sawReconnecting)
       return;
     this.sawReconnecting = false;
@@ -382,7 +389,7 @@ export class ChatHistoryStore
     if (message.type === chatUpdateKind.resync)
     {
       this.conversationReady = false;
-      this.caughtUp.set(false);
+      this.caughtUpValue.set(false);
       // Keep the checked transcript until every replacement page has arrived.
       this.needsReplacement = true;
       this.bufferedRows = [];

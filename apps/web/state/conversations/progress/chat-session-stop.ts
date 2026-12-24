@@ -1,3 +1,5 @@
+/** @file Check the Stop command against the active assistant turn. */
+
 import { signal, type WritableSignal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import { chatError } from '../requests/chat-session-http';
@@ -16,8 +18,11 @@ export type StopScreen = {
   fail(error: Error): void;
 };
 
-export class ChatSessionStop {
-  readonly stoppingTurnId = signal('');
+/** Keep Stop available after an unconfirmed request without reopening a completed turn. */
+export class ChatSessionStopStore {
+  private readonly stoppingTurnIdValue = signal('');
+  /** Disable a second Stop request while this turn awaits confirmation. */
+  readonly stoppingTurnId = this.stoppingTurnIdValue.asReadonly();
   private readonly notConfirmedTurnId = signal('');
   private timer: ReturnType<typeof setTimeout> | undefined;
   private attempt = 0;
@@ -34,7 +39,7 @@ export class ChatSessionStop {
     const attempt = ++this.attempt;
     const commandId = `stop-${turn.id}-${crypto.randomUUID()}`;
     this.clearTimer();
-    this.stoppingTurnId.set(turn.id);
+    this.stoppingTurnIdValue.set(turn.id);
     this.notConfirmedTurnId.set('');
     this.screen.busy.set(true);
     this.screen.error.set('');
@@ -92,7 +97,7 @@ export class ChatSessionStop {
   reset(): void {
     this.attempt += 1;
     this.clearTimer();
-    this.stoppingTurnId.set('');
+    this.stoppingTurnIdValue.set('');
     this.notConfirmedTurnId.set('');
   }
 
@@ -107,7 +112,7 @@ export class ChatSessionStop {
   /** Keep the turn available for a retry after confirmation fails. */
   private markNotConfirmed(turnId: string): void {
     this.clearTimer();
-    this.stoppingTurnId.set('');
+    this.stoppingTurnIdValue.set('');
     this.notConfirmedTurnId.set(turnId);
   }
 

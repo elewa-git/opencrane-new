@@ -1,3 +1,5 @@
+/** @file Limit private assistant output to the selected conversation and current visit. */
+
 import { inject, signal } from '@angular/core';
 import { privateOutputClearedSchema, type ServerMessage, type ChatRow, type ChatConversation } from '@opencrane/protocol';
 
@@ -18,14 +20,18 @@ function sameIdentity(first: PrivateFrame, second: PrivateFrame): boolean {
     && first.inputGeneration === second.inputGeneration;
 }
 
-export class PrivateReplyState {
+/** Withdraw private content as soon as the session, permission or connection changes. */
+export class PrivateReplyStore {
   private readonly socket = inject(WebSocketService);
   private readonly privateSubscription = this.socket.privateReceived.subscribe(this.receive.bind(this));
   private readonly closeSubscription = this.socket.connectionClosed.subscribe(this.disconnected.bind(this));
   private readonly feedSubscription = this.socket.received.subscribe(this.feedMessage.bind(this));
   private readonly value = signal<PrivateReply | null>(null);
+  /** Show only the current private reply while the member retains access. */
   readonly reply = this.value.asReadonly();
-  readonly unavailableTurnId = signal('');
+  private readonly unavailableTurnIdValue = signal('');
+  /** Identify the turn whose private output can no longer be displayed. */
+  readonly unavailableTurnId = this.unavailableTurnIdValue.asReadonly();
   private turnId = '';
   private ready = false;
   private projectionGeneration: number | undefined;
@@ -88,7 +94,7 @@ export class PrivateReplyState {
     if (this.identity && !sameIdentity(this.identity, frame)) return;
     if (frame.type === privateOutputClearedSchema.shape.type.value)
     {
-      this.unavailableTurnId.set(frame.turnId);
+      this.unavailableTurnIdValue.set(frame.turnId);
       this.clear();
       return;
     }
@@ -119,7 +125,7 @@ export class PrivateReplyState {
   /** Remove the text and remember which turn can no longer show its private reply. */
   clear(): void {
     const reply = this.value();
-    if (reply) this.unavailableTurnId.set(reply.turnId);
+    if (reply) this.unavailableTurnIdValue.set(reply.turnId);
     this.value.set(null);
     this.identity = null;
     this.accepting = false;

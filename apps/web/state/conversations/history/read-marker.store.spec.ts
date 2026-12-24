@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import { ReadMarker } from './read-marker.store';
+import { ReadMarkerStore } from './read-marker.store';
 import {
   failedChatChangeResponse, readStateCommand, savedChatChangeResponse,
 } from '../../../test/support/conversation-change';
@@ -36,7 +36,7 @@ function fixture() {
   }
   const reload = vi.fn(() => Promise.resolve(row));
   const accessChanged = vi.fn();
-  const marker = new ReadMarker(() => selected, () => true, reload, accessChanged,
+  const marker = new ReadMarkerStore(() => selected, () => true, reload, accessChanged,
     fetcher);
   marker.setRow(row);
   return { marker, requests, reload, accessChanged,
@@ -122,7 +122,7 @@ it('sends one later command when a newer row appears during the first POST', asy
     if (bodies.length === 1) return held;
     return Promise.resolve(appendedChatResponse(4));
   }
-  const marker = new ReadMarker(() => 'chat', () => true, () => Promise.resolve(row),
+  const marker = new ReadMarkerStore(() => 'chat', () => true, () => Promise.resolve(row),
     vi.fn(), fetcher);
   marker.setRow(row);
   const first = marker.rendered([message(3)], true, true, true);
@@ -156,7 +156,7 @@ it('aborts an in-flight read when the selected chat changes', async () => {
     return held;
   }
   let selected = 'chat';
-  const marker = new ReadMarker(() => selected, () => true, () => Promise.resolve(row),
+  const marker = new ReadMarkerStore(() => selected, () => true, () => Promise.resolve(row),
     vi.fn(), fetcher);
   marker.setRow(row);
   const first = marker.rendered([message(3)], true, true, true);
