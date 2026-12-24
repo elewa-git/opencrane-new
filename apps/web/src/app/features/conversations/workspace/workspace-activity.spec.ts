@@ -1,4 +1,6 @@
+import { assert } from 'vitest';
 import { chatRowSchema, type ApprovalCard } from '@opencrane/protocol';
+import { ChatSession } from '../../../../../state/conversations/chat-session';
 import type { WorkspacePost } from '../../../../../test/support/workspace-capture.types';
 import { closePanelDialog, openPanelDialog } from '../../../../../test/support/dialog-fixture';
 import { appendedChatResponse } from '../../../../../test/support/workspace-message';
@@ -621,17 +623,41 @@ it('does not send a message while an uploaded file awaits delivery', async () =>
   capture.fixture.destroy();
 });
 
-it('does not send a message between files in an upload batch', async () => {
+async function waitsForUploadBatch()
+{
+  const upload = vi.spyOn(ChatSession.prototype, 'upload');
+  upload.mockResolvedValue(undefined);
   const capture = await createCaptureWorkspace();
   const chat = capture.fixture.componentInstance['chat'];
-  chat.uploadBatch.batchRunning.set(true);
+  const batch = chat.uploadBatch;
+  try
+  {
+    const selected = [new File(['contents'], 'selected.txt')];
+    const sending = batch.send(selected);
+    const chips = batch.chips();
+    const first = chips[0];
+    if (!first)
+      throw new Error('Expected a queued attachment');
+    batch.remove(first.key);
+    const queued = batch.hasQueued();
+    const running = batch.batchRunning();
+    assert.isFalse(queued);
+    assert.isTrue(running);
+    const sent = await chat.send('Wait for the whole batch');
+    await sending;
 
-  const sent = await chat.send('Wait for the whole batch');
+    const messages = capture.postBodies.filter(isMessageBody);
+    assert.isFalse(sent);
+    assert.isEmpty(messages);
+  }
+  finally
+  {
+    upload.mockRestore();
+    capture.fixture.destroy();
+  }
+}
 
-  expect(sent).toBe(false);
-  expect(capture.postBodies.filter(isMessageBody)).toEqual([]);
-  capture.fixture.destroy();
-});
+it('does not send a message between files in an upload batch', waitsForUploadBatch);
 
 it('announces each live tool transition once and stays quiet during history replay', async () => {
   const rows = [

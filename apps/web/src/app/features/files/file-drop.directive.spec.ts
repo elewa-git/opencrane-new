@@ -1,3 +1,4 @@
+import { assert } from 'vitest';
 import type { WorkspaceReadReply } from '../../../../test/support/workspace-capture.types';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import { savedFileReceipt } from '../../../../test/support/workspace-message';
@@ -300,3 +301,36 @@ async function keepsPhoneAttachments() {
   expect(root.querySelector('[aria-label="Attach"]')).not.toBeNull();
 }
 it('keeps Attach on phone layouts without accepting file drops', keepsPhoneAttachments);
+
+async function cancelsDragWhenLayoutChanges()
+{
+  const { fixture, root } = await renderWorkspace(701);
+  const composer = root.querySelector('.composer');
+  if (!composer)
+    throw new Error('Missing composer');
+  const files = [new File([''], 'notes.txt')];
+  drag(composer, 'dragenter', files);
+  await fixture.whenStable();
+  const highlighted = composer.classList.contains('file-drag');
+  assert.isTrue(highlighted);
+
+  vi.stubGlobal('innerWidth', 700);
+  window.dispatchEvent(new Event('resize'));
+  await fixture.whenStable();
+  const cancelled = composer.classList.contains('file-drag');
+  assert.isFalse(cancelled);
+  drag(composer, 'drop', files);
+  await fixture.whenStable();
+  assert.isEmpty(requests);
+
+  vi.stubGlobal('innerWidth', 701);
+  window.dispatchEvent(new Event('resize'));
+  drag(composer, 'dragenter', files);
+  window.dispatchEvent(new Event('blur'));
+  await fixture.whenStable();
+  const afterBlur = composer.classList.contains('file-drag');
+  assert.isFalse(afterBlur);
+}
+
+it('cancels a desktop drag on blur or when the layout reaches phone width',
+  cancelsDragWhenLayoutChanges);

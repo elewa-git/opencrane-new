@@ -20,6 +20,7 @@ function requestUrl(input: RequestInfo | URL): string {
 }
 
 afterEach(function resetCaptureTests() {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   TestBed.resetTestingModule();
 });
@@ -155,20 +156,35 @@ it('keeps the command reference on a lost reply and blocks a new capture until c
     expect(view?.detail).toContain('Check its status before sending again');
   });
 
-it('checks only the unknown command that the status read began for', async () => {
-  stubFetch([new TypeError('Network lost')]);
+async function ignoresPreviousStatusCheck()
+{
+  const toFake: ['Date'] = ['Date'];
+  const clock = { toFake };
+  vi.useFakeTimers(clock);
+  vi.setSystemTime(new Date('2026-10-15T09:00:00Z'));
+  const lost = [new TypeError('First reply lost'), new TypeError('Next reply lost')];
+  stubFetch(lost);
   const capture = createCapture();
   await capture.start('chat', []);
   const original = capture.state();
-  if (original.phase !== 'unknown') throw new Error('Expected an unknown capture');
-  capture.state.set({ phase: 'unknown', commandId: 'new-command', startedAt: 'later' });
+  if (original.phase !== 'unknown')
+    throw new Error('Expected an uncertain capture');
+
+  capture.reset();
+  vi.setSystemTime(new Date('2026-10-15T09:00:01Z'));
+  await capture.start('other-chat', []);
+  const current = capture.state();
+  if (current.phase !== 'unknown')
+    throw new Error('Expected a second uncertain capture');
+  assert.notEqual(current.commandId, original.commandId);
 
   capture.markChecked(original.startedAt);
+  const retained = capture.state();
+  assert.deepEqual(retained, current);
+  assert.isUndefined(current.checkedAt);
+}
 
-  expect(capture.state()).toEqual({
-    phase: 'unknown', commandId: 'new-command', startedAt: 'later',
-  });
-});
+it('checks only the capture that the status read began for', ignoresPreviousStatusCheck);
 
 it('aborts on reset and ignores the late reply', async () => {
   let finish!: (response: Response) => void;
