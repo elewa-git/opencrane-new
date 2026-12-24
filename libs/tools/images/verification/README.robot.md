@@ -22,7 +22,8 @@ an operator-owned local bundle. It does not fetch candidate bytes from a registr
 Reviewed HTTPS destinations, address pinning, credentials and bounded streaming
 remain prerequisites for connecting a real registry.
 The signature can use up to 64 KiB. The manifest and configuration can each use 1 MiB.
-The limit is 32 MiB per layer, 64 layers and 128 MiB total.
+The [scan contract](../contracts/README.robot.md#file-limits-and-refusals)
+limits each layer to 32 MiB, the count to 64 and the total to 128 MiB.
 The subprocess has a ten-second deadline and 64 KiB output limit. Its temporary files
 are private, its environment excludes inherited credentials, and its output is discarded.
 The verifier copies the configured Cosign binary into that private directory, checks

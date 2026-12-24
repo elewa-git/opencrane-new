@@ -1,4 +1,4 @@
-import { sha256Hex as digest } from '@opencrane/events/digest';
+/** @file Check the verified local image against the operator's package and licence review. */
 import { execFile } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -6,6 +6,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { z } from 'zod';
+import { sha256Hex as digest } from '@opencrane/events/digest';
+import { HostedImageVerdict } from '@opencrane/events/hosted-image';
+import { blob, blobPrefix, HostedImageRefusal } from '@opencrane/tools-images-contracts/settings';
 import { currentHostedVerification, verifyHostedImage } from '@opencrane/tools-images-verification';
 
 const execute = promisify(execFile);
@@ -48,7 +51,7 @@ async function stageImage(directory: string, blobs: Map<string, Buffer>, imageDi
   const manifest = blobs.get(imageDigest)!;
   const index = { schemaVersion: 2, manifests: [{
     mediaType: 'application/vnd.oci.image.manifest.v1+json',
-    digest: `sha256:${imageDigest}`, size: manifest.length,
+    digest: blobPrefix + imageDigest, size: manifest.length,
   }] };
   await writeFile(join(directory, 'index.json'), JSON.stringify(index));
   await writeFile(join(directory, 'oci-layout'), '{"imageLayoutVersion":"1.0.0"}');
@@ -78,13 +81,13 @@ export async function inspectHostedLicences<Extra = never>(request: unknown, tru
     const received = await read(repository, resource, signal);
     const bytes = Buffer.from(received);
     // Retain the same copy the verifier reads; never fetch candidate bytes a second time.
-    if (/^sha256:[a-f0-9]{64}$/u.test(resource)) {
-      blobs.set(resource.slice(7), bytes);
+    if (blob.test(resource)) {
+      blobs.set(resource.slice(blobPrefix.length), bytes);
     }
     return bytes;
   }
   const verification = await verifyHostedImage(request, trust, capture, options.cosign);
-  if (verification.verdict !== 'pass') {
+  if (verification.verdict !== HostedImageVerdict.Pass) {
     return verification;
   }
   let directory: string | undefined;
@@ -94,7 +97,7 @@ export async function inspectHostedLicences<Extra = never>(request: unknown, tru
     await stageImage(imageDirectory, blobs, verification.evidence.imageDigest);
     const review = await readReview(options.reviewPath);
     if (!review) {
-      return { verdict: 'fail', reasonCode: 'licence_refused' } as const;
+      return { verdict: HostedImageVerdict.Fail, reasonCode: HostedImageRefusal.Licence } as const;
     }
     const reviewPath = join(directory, 'review.json');
     await writeFile(reviewPath, review, privateFile);
@@ -107,8 +110,8 @@ export async function inspectHostedLicences<Extra = never>(request: unknown, tru
     // Read notices without extracting or executing any candidate file before invoking Syft.
     const gateArguments = [gatePath, imageDirectory, reviewPath, options.osiPath];
     const preflight = await execute('python3', gateArguments, processOptions);
-    if (preflight.stdout.trim() !== 'pass') {
-      return { verdict: 'fail', reasonCode: 'licence_refused' } as const;
+    if (preflight.stdout.trim() !== HostedImageVerdict.Pass) {
+      return { verdict: HostedImageVerdict.Fail, reasonCode: HostedImageRefusal.Licence } as const;
     }
     const scannerPath = await stagePinnedScanner(options.syft, directory);
     const scannerArguments = ['scan', `oci-dir:${imageDirectory}`, '--scope', 'all-layers',
@@ -118,32 +121,32 @@ export async function inspectHostedLicences<Extra = never>(request: unknown, tru
     await writeFile(sbomPath, scanned.stdout, privateFile);
     const checkedArguments = [...gateArguments, sbomPath];
     const result = await execute('python3', checkedArguments, processOptions);
-    if (result.stdout.trim() !== 'pass') {
-      return { verdict: 'fail', reasonCode: 'licence_refused' } as const;
+    if (result.stdout.trim() !== HostedImageVerdict.Pass) {
+      return { verdict: HostedImageVerdict.Fail, reasonCode: HostedImageRefusal.Licence } as const;
     }
     if (!currentHostedVerification(verification.evidence, request, trust)) {
-      return { verdict: 'fail', reasonCode: 'signature_refused' } as const;
+      return { verdict: HostedImageVerdict.Fail, reasonCode: HostedImageRefusal.Signature } as const;
     }
     const evidence = { ...verification.evidence, sbomDigest: digest(scanned.stdout),
       reviewDigest: digest(review) };
     if (onSbom) {
       // Syft's SBOM is the scanner input. Refuse reviewed packages absent from that input.
       if (hasSupplementaryPackages(review)) {
-        return { verdict: 'fail', reasonCode: 'licence_refused' } as const;
+        return { verdict: HostedImageVerdict.Fail, reasonCode: HostedImageRefusal.Licence } as const;
       }
       const document = z.object({ artifacts: z.array(z.unknown()) }).parse(
         JSON.parse(scanned.stdout));
       const packageCount = document.artifacts.length;
       const checked = await onSbom(Buffer.from(scanned.stdout), { ...evidence, packageCount });
       if (!currentHostedVerification(verification.evidence, request, trust)) {
-        return { verdict: 'fail', reasonCode: 'signature_refused' } as const;
+        return { verdict: HostedImageVerdict.Fail, reasonCode: HostedImageRefusal.Signature } as const;
       }
       return checked;
     }
-    return { verdict: 'pass', evidence } as const;
+    return { verdict: HostedImageVerdict.Pass, evidence } as const;
   } catch {
     // Keep subprocess output and package data out of errors, logs and receipts.
-    return { verdict: 'unavailable', reasonCode: 'scanner_unavailable' } as const;
+    return { verdict: HostedImageVerdict.Unavailable, reasonCode: 'scanner_unavailable' } as const;
   } finally {
     if (directory) await rm(directory, cleanupOptions);
   }

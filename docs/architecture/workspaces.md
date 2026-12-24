@@ -157,7 +157,7 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/dispatch`](../../libs/tools/dispatch/README.md) | `tools-dispatch` | `events`, `events-fields` |
 | [`libs/tools/images/contracts`](../../libs/tools/images/contracts/README.md) | `tools-images-contracts` | `event-store`, `event-store-receipts`, `events`, `events-tools-registration` |
 | [`libs/tools/images/inputs`](../../libs/tools/images/inputs/README.md) | `tools-images-inputs` | `events`, `events-fields`, `tools-catalogue`, `tools-images-contracts`, `tools-images-verification` |
-| [`libs/tools/images/verification`](../../libs/tools/images/verification/README.md) | `tools-images-verification` | `events`, `events-tools-registration` |
+| [`libs/tools/images/verification`](../../libs/tools/images/verification/README.md) | `tools-images-verification` | `events`, `events-tools-registration`, `tools-images-contracts` |
 | [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-catalogue` |
 | [`libs/tools/remote`](../../libs/tools/remote/README.md) | `tools-remote` | `events`, `protocol-tools-requests`, `secrets` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events` |

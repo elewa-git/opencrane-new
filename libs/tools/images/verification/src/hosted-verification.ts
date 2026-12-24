@@ -1,11 +1,17 @@
 /** @file Check that the approved publisher signed this repository, digest and platform. */
-import { sha256Hex as hash } from '@opencrane/events/digest';
 import { createPublicKey } from 'node:crypto';
 import { z } from 'zod';
+import { sha256Hex as hash } from '@opencrane/events/digest';
+import { HostedImageVerdict } from '@opencrane/events/hosted-image';
 import { hostedImagePlatformSchema } from '@opencrane/events-tools-registration/platform';
+import {
+  blob, blobPrefix, digest as imageDigestPattern, HostedImageRefusal, maximumDescriptorBytes,
+  maximumImageBytes, maximumLayerBytes, maximumLayers, maximumSignatureBytes, signatureResource,
+} from '@opencrane/tools-images-contracts/settings';
+
 import { verifyPublisherSignature } from './hosted-cosign.ts';
 
-const digest = z.string().regex(/^[a-f0-9]{64}$/u);
+const digest = z.string().regex(imageDigestPattern);
 const requestSchema = z.strictObject({
   repository: z.string().regex(/^[a-z0-9.-]+(?::[0-9]+)?\/[a-z0-9._/-]+$/u).max(512),
   imageDigest: digest, platform: hostedImagePlatformSchema,
@@ -20,23 +26,23 @@ const claimsSchema = z.object({ critical: z.strictObject({
   identity: z.strictObject({ 'docker-reference': z.string() }),
   image: z.strictObject({ 'docker-manifest-digest': z.string() }),
 }) });
-const descriptor = z.object({ digest: z.string().regex(/^sha256:[a-f0-9]{64}$/u),
-  size: z.number().int().nonnegative().max(32 * 1024 * 1024), mediaType: z.string() });
+const descriptor = z.object({ digest: z.string().regex(blob),
+  size: z.number().int().nonnegative().max(maximumLayerBytes), mediaType: z.string() });
 const manifestSchema = z.object({ schemaVersion: z.literal(2),
   mediaType: z.literal('application/vnd.oci.image.manifest.v1+json'),
   config: descriptor.extend({ mediaType: z.literal('application/vnd.oci.image.config.v1+json') }),
   layers: z.array(descriptor.extend({ mediaType: z.enum([
     'application/vnd.oci.image.layer.v1.tar', 'application/vnd.oci.image.layer.v1.tar+gzip',
     'application/vnd.oci.image.layer.v1.tar+zstd',
-  ]) })).max(64),
+  ]) })).max(maximumLayers),
 });
 const configSchema = z.object({ os: z.literal('linux'), architecture: z.enum(['amd64', 'arm64']) });
 type Request = z.infer<typeof requestSchema>;
 type Trust = z.infer<typeof trustSchema>;
 type Evidence = { imageDigest: string; platform: string; trustVersion: number;
   trustDigest: string; signerDigest: string };
-type Verification = { verdict: 'pass'; evidence: Evidence } |
-  { verdict: 'fail' | 'unavailable'; reasonCode: string };
+type Verification = { verdict: typeof HostedImageVerdict.Pass; evidence: Evidence } |
+  { verdict: typeof HostedImageVerdict.Fail | typeof HostedImageVerdict.Unavailable; reasonCode: string };
 // Keep registry access outside this verifier. The worker supplies the checked image bytes.
 type RegistryRead = (repository: string, resource: string, signal: AbortSignal) => Promise<Uint8Array>;
 
@@ -100,16 +106,16 @@ async function readBytes(read: RegistryRead, request: Request, resource: string,
 async function readHashed(read: RegistryRead, request: Request, resource: string,
   maximum: number, size?: number) {
   const value = await readBytes(read, request, resource, maximum);
-  if (`sha256:${hash(value)}` !== resource || (size !== undefined && value.length !== size)) {
+  if (blobPrefix + hash(value) !== resource || (size !== undefined && value.length !== size)) {
     throw new ImageRefused();
   }
   return value;
 }
 /** Verify the requested platform and each layer listed in the manifest. */
 async function checkImage(read: RegistryRead, request: Request) {
-  const manifestBytes = await readHashed(read, request, `sha256:${request.imageDigest}`, 1024 * 1024);
+  const manifestBytes = await readHashed(read, request, blobPrefix + request.imageDigest, maximumDescriptorBytes);
   const manifest = manifestSchema.parse(JSON.parse(manifestBytes.toString()));
-  const configBytes = await readHashed(read, request, manifest.config.digest, 1024 * 1024,
+  const configBytes = await readHashed(read, request, manifest.config.digest, maximumDescriptorBytes,
     manifest.config.size);
   const config = configSchema.parse(JSON.parse(configBytes.toString()));
   if (`${config.os}/${config.architecture}` !== request.platform) {
@@ -118,17 +124,18 @@ async function checkImage(read: RegistryRead, request: Request) {
   let total = manifestBytes.length + configBytes.length;
   for (const layer of manifest.layers) {
     total += layer.size;
-    if (total > 128 * 1024 * 1024) {
+    if (total > maximumImageBytes) {
       throw new ImageRefused();
     }
-    await readHashed(read, request, layer.digest, 32 * 1024 * 1024, layer.size);
+    await readHashed(read, request, layer.digest, maximumLayerBytes, layer.size);
   }
 }
 
 /** Require a trusted publisher and verified image before reporting success. */
 export async function verifyHostedImage(rawRequest: unknown, rawTrust: unknown,
   read: RegistryRead, binary: string): Promise<Verification> {
-  let reasonCode = 'signature_refused';
+  let reasonCode: typeof HostedImageRefusal.Signature | typeof HostedImageRefusal.Image =
+    HostedImageRefusal.Signature;
   try {
     const request = requestSchema.parse(rawRequest);
     // Trust comes from the operator, separately from the installer's request.
@@ -137,33 +144,33 @@ export async function verifyHostedImage(rawRequest: unknown, rawTrust: unknown,
       throw new ImageRefused();
     }
     const pinned = trustEvidence(trust);
-    const signatureBytes = await readBytes(read, request, 'signature', 64 * 1024);
+    const signatureBytes = await readBytes(read, request, signatureResource, maximumSignatureBytes);
     const signed = signatureSchema.parse(JSON.parse(signatureBytes.toString()));
     const signature = await verifyPublisherSignature(binary, trust.publicKey,
       signed.payload, signed.signature);
-    if (signature === 'unavailable') {
-      return { verdict: 'unavailable', reasonCode: 'verifier_unavailable' };
+    if (signature === HostedImageVerdict.Unavailable) {
+      return { verdict: HostedImageVerdict.Unavailable, reasonCode: 'verifier_unavailable' };
     }
-    if (signature !== 'pass') {
+    if (signature !== HostedImageVerdict.Pass) {
       throw new ImageRefused();
     }
     const claims = claimsSchema.parse(JSON.parse(signed.payload));
     if (claims.critical.identity['docker-reference'] !== request.repository ||
-        claims.critical.image['docker-manifest-digest'] !== `sha256:${request.imageDigest}`) {
+        claims.critical.image['docker-manifest-digest'] !== blobPrefix + request.imageDigest) {
       throw new ImageRefused();
     }
-    reasonCode = 'image_refused';
+    reasonCode = HostedImageRefusal.Image;
     await checkImage(read, request);
     // Recheck operator state after slow reads so rotation during inspection cannot pass.
     const evidence = { imageDigest: request.imageDigest, platform: request.platform, ...pinned };
     if (!currentHostedVerification(evidence, request, rawTrust)) {
-      return { verdict: 'fail', reasonCode: 'signature_refused' };
+      return { verdict: HostedImageVerdict.Fail, reasonCode: HostedImageRefusal.Signature };
     }
-    return { verdict: 'pass', evidence };
+    return { verdict: HostedImageVerdict.Pass, evidence };
   } catch (error) {
     if (error instanceof RegistryUnavailable) {
-      return { verdict: 'unavailable', reasonCode: 'registry_unavailable' };
+      return { verdict: HostedImageVerdict.Unavailable, reasonCode: 'registry_unavailable' };
     }
-    return { verdict: 'fail', reasonCode };
+    return { verdict: HostedImageVerdict.Fail, reasonCode };
   }
 }
