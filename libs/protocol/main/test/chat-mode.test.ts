@@ -1,5 +1,6 @@
 import { assert, expect, it } from 'vitest';
 import { eventRegistry } from '@opencrane/events/registry';
+import { chatContextSchema } from '../src/chat.ts';
 import { sessionDefaults, sessionDefaultsSchema } from '../src/session-defaults.ts';
 import { chatRowSchema, chatMessageSchema, chatFeedSchema, type ChatRow } from '../src/index.ts';
 
@@ -131,3 +132,22 @@ function checksDefaultModes(): void
   assert.isFalse(other.success);
 }
 it('offers only the recognised composer modes without any permission fields', checksDefaultModes);
+
+function contextRoles()
+{
+  const context = { memberId: 'alice', assistantId: null };
+  const legacy = chatContextSchema.parse(context);
+  assert.isUndefined(legacy.role);
+  const expected = ['owner', 'admin', 'member'] as const;
+  for (const role of expected)
+  {
+    const reply = { ...context, role };
+    const parsed = chatContextSchema.parse(reply);
+    assert.strictEqual(parsed.role, role);
+  }
+  const unsupported = { ...context, role: 'administrator' };
+  const result = chatContextSchema.safeParse(unsupported);
+  assert.isFalse(result.success);
+}
+
+it('accepts the three member roles and older chat contexts without a role', contextRoles);

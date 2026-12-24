@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import { overviewReplySchema } from '../src/overview.ts';
 
 /** Require both menu fields while allowing an empty set of destinations. */
@@ -99,3 +99,18 @@ function _checkMenuInputs()
 }
 
 it('keeps valid links independent of missing or malformed flags', _checkMenuInputs);
+
+function viewerRoles()
+{
+  const page = { rows: [], next: null, sources: [], capabilities: null };
+  const expected = ['owner', 'admin', 'member'] as const;
+  for (const role of expected)
+  {
+    const viewer = { role };
+    const reply = { ...page, viewer };
+    const parsed = overviewReplySchema.parse(reply);
+    assert.strictEqual(parsed.viewer?.role, role);
+  }
+}
+
+it('retains the three supported roles in the checked menu', viewerRoles);
