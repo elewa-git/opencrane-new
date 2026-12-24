@@ -18,7 +18,8 @@ separate.
 
 The [creation form](../../../src/app/features/people/shared-assistants/README.md) supplies
 the group ID. [Group requests](../groups/requests/README.md) supply the owner and possible
-payers.
+payers. [Shared assistant messages](../../../../../libs/protocol/agents/shared/README.md)
+checks the replies before the store updates the screen.
 
 ## How to run or test it
 

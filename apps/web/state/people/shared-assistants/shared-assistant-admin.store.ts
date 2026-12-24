@@ -5,7 +5,7 @@ import { signal, type Signal } from '@angular/core';
 import {
   sharedAssistantReceiptSchema, sharedAssistantChangeSchema, type SharedAssistantRow,
   type SharedAssistantGrant, type SharedAssistantCreateCommand,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-agents-shared';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { classifyStatus } from '../groups/requests/groups-api';
 import { GroupReply } from '../groups/requests/groups.types';

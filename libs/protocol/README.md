@@ -15,7 +15,9 @@ Protocol supports the [business and platform domains](../../docs/architecture/ar
 The [JSON validator](json/README.md) keeps extra details intact for the receiving message check.
 The [main package](main/README.md) publishes checks for messages across the
 product. [Messages about assistants](agents/README.md) include the four
-answers people can reopen during setup. [Memory messages](memory/README.md)
+answers people can reopen during setup. [Shared assistants](agents/shared/README.md)
+checks the choices for a private session and the replies to a group administrator.
+[Memory messages](memory/README.md)
 include [read checks](memory/reads/README.md) for facts and links Web may show
 and [receipt checks](memory/receipts/README.md) to confirm a change. These
 packages run in the caller’s memory. They need no separate service or database.

@@ -65,14 +65,6 @@ export {
   isReadyPublication, toolPublicationStatusSchema, toolPublicationCommandSchema,
 } from './tool-publication.ts';
 
-export {
-  sessionAssistantListSchema,
-  sharedAssistantListSchema, sharedAssistantModelsSchema,
-  sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
-  type SharedAssistantRow, type SharedAssistantGrant, type SharedAssistantCreateCommand,
-} from './shared-assistants.ts';
-export type { SessionAssistant } from './session-assistant.types.ts';
-
 export { accountResponseSchema, memberGroupLimit, type AccountResponse } from './members.ts';
 export { memberPageQuerySchema, memberHeaderSchema, memberDirectoryRowSchema,
   memberDetailSchema, memberDirectorySchema } from './members.ts';

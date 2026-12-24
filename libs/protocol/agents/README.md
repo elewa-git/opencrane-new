@@ -1,18 +1,23 @@
 # Messages about assistants
 
 This part of [Protocol](../README.md) describes the answers a person can
-reopen when setting up their assistant. The checks run in the browser.
+reopen during setup and the assistants they can choose for a session.
+The checks run in the browser.
 [Agents](../../agents/personal/onboarding/README.md) decides which answers
 are current and when the member can move on to persona review.
 
 ## What it is responsible for
 
+- Distinguish the choices a member sees from the grants shown to an administrator.
 - Check progress and distinguish the four kinds of saved survey answer.
 - Check that a persona matches the current survey before offering approval.
 - Recognise a saved welcome chat and the result of an archive choice.
 - Keep these checks independent of how the website presents a question.
 
 ## Main files
+
+[Shared assistants](shared/README.md) checks model choices and the receipt
+for a new assistant. The session picker reads a smaller set of fields.
 
 [Onboarding](onboarding/README.md) checks the name, work, writing preferences
 and tasks. It also checks revisions, approvals and welcome replies. Its
@@ -32,8 +37,10 @@ business libraries and the libraries supporting them fit together.
 
 ## How to run or test it
 
-Run the [answer tests](../main/test/survey.test.ts) from the repository root.
+Run the [answer tests](../main/test/survey.test.ts) and
+[assistant list tests](shared/test/README.md) from the repository root.
 
 ```sh
-nice -n 10 npx vitest run libs/protocol/main/test/{survey,persona,welcome}.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/main/test/{survey,persona,welcome}.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/shared/test
 ```

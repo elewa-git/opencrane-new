@@ -26,8 +26,8 @@ reader may do now.
   It also checks the file id and optional scan warning for uploads and screenshots.
 - [Session defaults](session-defaults.ts) give the browser the initial Memory choice for an assistant.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
-- [`shared-assistants.ts`](shared-assistants.ts) checks the group assistant list, model choices and changes.
-  The [member's view](session-assistant.types.ts) leaves out administrative grants.
+- [Shared assistants](../../agents/shared/README.md) checks the group assistant list,
+  model choices and changes. A member's view leaves out administrative grants.
 - [`overview.ts`](overview.ts) checks organisation tasks and the page cursor.
   [Values](overview-values.types.ts) name the allowed replies. [Types](overview.types.ts)
   describe each part of a checked page.

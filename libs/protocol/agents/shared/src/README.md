@@ -1,0 +1,22 @@
+# Assistant administration and session replies
+
+Choose which fields the current screen can keep after reading an assistant list.
+
+## What it is responsible for
+
+Validate list rows and receipts, with a smaller set of fields for someone
+starting a session.
+
+## Main files
+
+- [Shared assistant checks](shared-assistants.ts) read lists, model choices and saved changes.
+- [Session type](shared-assistants.types.ts) describes a member’s choice without grants.
+
+## How it connects
+
+Reuse the [Computer status](../../../computers/inventory/src/status-schema.ts)
+and [extra JSON field](../../../json/README.md) checks in the browser.
+
+## How to run or test it
+
+Run `nice -n 10 npm run typecheck -w @opencrane/protocol-agents-shared` at the root.

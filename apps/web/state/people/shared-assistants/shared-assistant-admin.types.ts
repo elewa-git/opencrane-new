@@ -4,7 +4,7 @@ import { z } from 'zod';
 import {
   sharedAssistantListSchema, sharedAssistantModelsSchema, type SharedAssistantCreateCommand,
   type SharedAssistantRow,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-agents-shared';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 
 /** Keep HTTP failures distinct from checked lists even if a reply contains both fields. */

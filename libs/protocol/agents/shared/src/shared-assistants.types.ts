@@ -1,3 +1,4 @@
+/** @file Describe the assistant choice available to a member starting a session. */
 import type { z } from 'zod';
 
 import type { sessionAssistantListSchema } from './shared-assistants.ts';

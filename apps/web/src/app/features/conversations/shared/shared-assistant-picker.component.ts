@@ -4,7 +4,7 @@ import {
   type OnDestroy, type OnInit,
 } from '@angular/core';
 
-import type { SessionAssistant } from '@opencrane/protocol';
+import type { SessionAssistant } from '@opencrane/protocol-agents-shared/types';
 import { ComputerStatus } from '@opencrane/protocol-computers-inventory/status';
 
 import { SharedSessionStore } from '../../../../../state/conversations/shared/shared-session.store';

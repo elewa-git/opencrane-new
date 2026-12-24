@@ -4,9 +4,10 @@ import { signal } from '@angular/core';
 import { z } from 'zod';
 import {
   chatGroupSnapshotSchema, ChildRequestState, childRequestStatusSchema, childReviewResponseSchema,
-  sessionAssistantListSchema, staleChildReviewSchema,
-  type ChatConversation, type ChatRow, type SessionAssistant,
+  staleChildReviewSchema, type ChatConversation, type ChatRow,
 } from '@opencrane/protocol';
+import { sessionAssistantListSchema } from '@opencrane/protocol-agents-shared';
+import type { SessionAssistant } from '@opencrane/protocol-agents-shared/types';
 import { currentMemberName } from '../../../presentation';
 import { ConversationMode } from '../../list/conversation-list.types';
 import { ConversationEvent } from '../../conversation-event.types';

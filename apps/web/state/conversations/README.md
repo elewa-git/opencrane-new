@@ -151,7 +151,7 @@ Server checks the group position again before saving the first message.
 
 The [assistant picker](../../src/app/features/conversations/shared/README.md)
 shows the group that pays. The store reads the
-[assistant list](../../../../libs/protocol/main/src/shared-assistants.ts)
+[assistant list](../../../../libs/protocol/agents/shared/src/shared-assistants.ts)
 and checks the saved command through Server's [chat routes](../../../server/src/chat/README.md).
 The picker opens the workspace once both content and access are current.
 

@@ -4,7 +4,7 @@ import {
   sharedAssistantListSchema, sharedAssistantModelsSchema,
   sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
   type SharedAssistantCreateCommand,
-} from '../src/index.ts';
+} from '@opencrane/protocol-agents-shared';
 
 const command: SharedAssistantCreateCommand = {
   commandId: 'test-command', assistantId: 'team-assistant', groupId: 'sales',

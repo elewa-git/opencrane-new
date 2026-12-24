@@ -112,23 +112,8 @@ the welcome. [Welcome tests](test/welcome.test.ts) use these exports.
 
 ## Shared assistant administration
 
-[The shared assistant contracts](src/shared-assistants.ts) check four replies.
-`sharedAssistantListSchema` accepts team assistants with lifecycle state,
-computer details and availability. `sharedAssistantModelsSchema` keeps each
-model ID and optional retirement flag. Both preserve extra row fields.
-
-The member picker uses `sessionAssistantListSchema` on the same assistant list.
-It checks the team, computer status, payer when present and permission to start.
-It discards grants and extra fields. [SessionAssistant](src/session-assistant.types.ts)
-comes from the checked fields. The picker reads `ComputerStatus` from
-[Computer inventory](../computers/inventory/src/status.ts). Both lists share
-[the status check](../computers/inventory/src/status-schema.ts).
-
-`SharedAssistantCreateCommand` carries the name, owning and paying groups,
-grants and original assistant and command IDs. `sharedAssistantReceiptSchema`
-requires an appended result. `sharedAssistantChangeSchema` also requires the
-content and permission progress. Both must be current before Web clears the
-pending choice. [Public tests](test/shared-assistants.test.ts) cover both replies.
+Use [Shared assistant messages](../agents/shared/README.robot.md) to check
+lists, model choices and creation receipts.
 
 ## Personal tool sign-in
 

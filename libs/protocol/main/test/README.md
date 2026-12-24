@@ -36,7 +36,7 @@ optional fields appear.
 - [`members.test.ts`](members.test.ts) checks pending access, conflicts and removal receipts.
 - [`onboarding-entry.test.ts`](onboarding-entry.test.ts) checks which setup page to open.
 - [`invitation-join.test.ts`](invitation-join.test.ts) checks session and acceptance replies.
-- [`shared-assistants.test.ts`](shared-assistants.test.ts) checks assistant choices and results.
+- [Shared assistant tests](../../agents/shared/test/README.md) check choices and results.
 - [`persona.test.ts`](persona.test.ts) checks revision identity, approval and restart replies.
 - [`welcome.test.ts`](welcome.test.ts) checks saved welcome, progress and archive replies.
 - [`survey.test.ts`](survey.test.ts) checks the four saved answers through the public exports.

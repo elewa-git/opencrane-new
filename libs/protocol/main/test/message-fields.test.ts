@@ -2,10 +2,11 @@ import { expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
 import {
+  sharedAssistantListSchema, sharedAssistantModelsSchema,
+} from '@opencrane/protocol-agents-shared';
+import {
   chatRowSchema,
   type ChatRow,
-  sharedAssistantListSchema,
-  sharedAssistantModelsSchema,
   validateEventMessageSchema,
 } from '../src/index.ts';
 import {
