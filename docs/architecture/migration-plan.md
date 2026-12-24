@@ -539,6 +539,39 @@ owner reopens them. Do not create an empty package. Supply the missing facts at
 Test invalidation, isolation, search results and restart. When scheduling resumes,
 also test budget stops and idempotent recovery.
 
+## 9. Personal identity
+
+Owner decision, 24 December 2026. Start this after the other clean-up work in
+this plan. Until then, leave the persona files where they are. Create
+`libs/agents/personal/identity` as a peer of
+[personal onboarding](../../libs/agents/personal/onboarding/README.md).
+The approved persona stays in use after onboarding ends, while onboarding also
+covers the welcome chat.
+
+| Owner | Responsibility |
+| --- | --- |
+| `libs/agents/personal/identity` | Persona revisions, approval, encryption and size checks. Read the approved persona when a turn starts. |
+| `libs/agents/personal/onboarding` | The survey, the first draft made from its answers, and the welcome. It imports Identity, never the reverse. |
+| `apps/computer` | The [base soul](../../apps/computer/src/prompts/soul.md) and the [session file](../../apps/computer/src/assistant-brief.ts) that combines it with the approved persona. |
+
+The [persona reader](../../libs/agents/personal/onboarding/src/persona/approved-persona.ts)
+uses the [survey history](../../libs/agents/personal/onboarding/src/survey/history.ts).
+Moving the persona folder alone would make the two packages import each other.
+
+1. Pin approval, stale revisions, retries, a survey restart and removal of the
+   member during a read. An earlier approval must survive a restart.
+2. Give Identity its own history of revisions and approvals from the member's
+   personal stream. Keep the existing time limits and add no whole-stream read.
+3. Move the persona code and its commands. Onboarding still checks that the four
+   survey steps are complete. Keep one conditional append to the personal stream
+   and the same position check, so a survey change still refuses a stale approval.
+4. Update the callers in Server, the package guides, the
+   [package graph](workspaces.md) and the [area map](area-map.json). Review the
+   access checks separately.
+
+Keep the event names, API routes, saved data and screens unchanged. Editing a
+persona without completing the survey is a separate product decision.
+
 ## Web changes alongside features
 
 The Angular build, both TypeScript projects and test discovery include
