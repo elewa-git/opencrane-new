@@ -8,7 +8,8 @@ import { McpInstanceRefused, mcpInstanceStatus, mcpInstanceChange, mcpInstanceCo
   mcpAdminInstanceStop, mcpAdminInstanceChange } from '@opencrane/tools';
 import { MemberAccessRefused } from '@opencrane/people';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
-import { requireMember, MemberRefusal } from '../members/guard.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
 import type { McpInstanceOptions } from './instance.types.ts';
 
 export type { McpInstanceOptions };

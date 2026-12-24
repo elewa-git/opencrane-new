@@ -9,7 +9,8 @@ import { ChildRequestState, childReviewInputSchema, childStartInputSchema, child
   from '@opencrane/protocol';
 import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
-import { requireMember, MemberRefusal } from '../members/guard.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
 import { chatAccess, ChatAccessApplying, isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { chatHistory } from '@opencrane/conversations/commands';

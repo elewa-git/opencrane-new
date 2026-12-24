@@ -33,7 +33,8 @@ import {
   updateLiveStatus,
 } from '@opencrane/tools-approvals/requests';
 
-import { requireMember, MemberRefusal, sameOrigin } from '../members/guard.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember, sameOrigin } from '../members/guard.ts';
 import type { ChatOptions } from './options.ts';
 
 const approvalReadTimeoutMs = 10_000;

@@ -1563,7 +1563,7 @@ const welcomeTransfer = {
   reader: 'libs/agents/personal/onboarding/src/welcome/welcome.ts',
   count: 1,
   previousImport: "import { idSchema, MemberRefusal } from '../members/guard.ts';",
-  commandImport: `import { MemberRefusal } from '@opencrane/people';
+  commandImport: `import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
   type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-onboarding';`,
   folder: 'libs/protocol/agents/onboarding/src',
@@ -1619,6 +1619,9 @@ test.each([welcomeTransfer, removalTransfer])('shares the command schema for $re
   acceptsCommandTransfer);
 
 const changedCommands = [
+  ['the old member refusal export', {
+    commandImport: welcomeTransfer.commandImport.replace('people/member-refusal', 'people'),
+  }],
   ['changed read', { reads: "history(store, 'other');\n" }],
   ['another path', { target: destination }],
   ['original reader left in place', { keepPrevious: true }],

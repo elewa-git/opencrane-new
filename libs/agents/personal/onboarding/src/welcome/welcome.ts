@@ -21,7 +21,7 @@ import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
-import { MemberRefusal } from '@opencrane/people';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
   type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-onboarding';
 import { sameAccount, type MemberAccount } from '@opencrane/people';

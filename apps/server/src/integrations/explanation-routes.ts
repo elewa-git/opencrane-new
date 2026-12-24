@@ -5,7 +5,8 @@ import { toolAccessExplanationSchema } from '@opencrane/protocol-people-inventor
 import { z } from 'zod';
 import { integrationFailureSchema } from './integration-failure.ts';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
-import { MemberRefusal, requireMember, sameOrigin } from '../members/guard.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember, sameOrigin } from '../members/guard.ts';
 import type { GroupOptions } from '@opencrane/tools';
 import { explanationViewerIsAdmin, loadExplanation } from '@opencrane/tools-catalogue/explanation';
 

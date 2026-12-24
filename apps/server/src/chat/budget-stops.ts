@@ -9,7 +9,8 @@ import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
 import { z } from 'zod';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
-import { requireMember, MemberRefusal } from '../members/guard.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import type { ChatOptions } from './routes.ts';
 

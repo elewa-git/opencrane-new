@@ -881,9 +881,9 @@ no computer and spend nothing. The sign-in progress read checks membership witho
 opening any answer. The first survey save can create a key for an existing member.
 See [onboarding route contracts](src/onboarding/README.robot.md).
 
-`src/members/guard.ts` supplies `requireMember` and `sameOrigin`. It re-exports
-`MemberRefusal` from `@opencrane/people`. Account, chat, approval,
-file and personal tool-instance routes use it. Other member routes, screenshots,
+`src/members/guard.ts` supplies `requireMember` and `sameOrigin`.
+Account, chat, approval, file and personal tool routes import
+`MemberRefusal` directly from `@opencrane/people/member-refusal`. Other member routes, screenshots,
 live view and integrations keep their existing checks pending migration in #121.
 
 The HTTP guard supplies the session and the result of the Origin check to

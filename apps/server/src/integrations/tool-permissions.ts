@@ -8,7 +8,8 @@ import { personalToolChoiceSchema, personalToolPermissionsSchema,
   type PersonalToolPermission } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { requireMember, MemberRefusal } from '../members/guard.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
 import type { GroupOptions } from '@opencrane/tools';
 import type { IntegrationOptions } from './routes.ts';
 import { invalidBody } from './instance-routes.ts';

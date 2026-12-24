@@ -22,6 +22,7 @@
     "./member-permissions": "./src/effective-access/member-authority.types.ts",
     "./inventory": "./src/membership/inventory/inventory.ts",
     "./read-counts": "./src/membership/inventory/read-counts.ts",
+    "./member-refusal": "./src/membership/guard.ts",
     "./roles": "./src/membership/roles.ts",
     "./departure": "./src/membership/departure/cleanup.ts",
     "./removal": "./src/membership/removal.ts"

@@ -7,7 +7,7 @@ import { chatGptAccountSchema, chatGptResultSchema, chatGptUsageSchema,
   currentChatGptUsage, chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema,
   type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
 import { z } from 'zod';
-import { MemberRefusal } from '@opencrane/people';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
 import type { PersonalPlanClientOptions } from './verification-options.types.ts';
 
 type Member = { silo: string; memberId: string };

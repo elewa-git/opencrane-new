@@ -61,7 +61,7 @@ the cookie. `memberCandidate` checks the configured organisation, silo and write
 origin before resolving the member ID. A candidate alone grants no chat access.
 `requireMemberSession` also calls `chatAccess` with the requested conversation,
 read or post permission and the caller’s choice about pending updates. Both use
-`MemberRefusal` from People. A missing session returns 401, a denial 403, an
+`MemberRefusal` from `@opencrane/people/member-refusal`. A missing session returns 401, a denial 403, an
 update still in progress 425 and an unavailable check 503.
 
 Run `nice -n 10 npx vitest run apps/server/test/member-guard-http.test.ts`

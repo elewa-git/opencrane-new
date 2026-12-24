@@ -1,7 +1,8 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readConversation } from '@opencrane/projections';
-import { requireMember, MemberRefusal } from '../members/guard.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { ChatRefused } from '@opencrane/conversations/access';
 import { displayHistory, historyQuery, loadHistory } from '@opencrane/conversations/history-rows';

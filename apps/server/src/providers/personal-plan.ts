@@ -6,7 +6,8 @@ import { AuthorityApplying } from '@opencrane/people';
 import { chatGptCommandSchema, currentChatGptUsage, type ChatGptResult } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { MemberRefusal, sameOrigin } from '../members/guard.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { sameOrigin } from '../members/guard.ts';
 import type { ProviderOptions } from './routes.ts';
 
 const path = '/api/me/chatgpt';

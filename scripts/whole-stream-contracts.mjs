@@ -10,7 +10,7 @@ const welcome = {
   names: ['common', 'start', 'answer', 'inputSchema'],
   original: "import { idSchema, MemberRefusal } from '../members/guard.ts';",
   replacement: [
-    "import { MemberRefusal } from '@opencrane/people';",
+    "import { MemberRefusal } from '@opencrane/people/member-refusal';",
     `import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
   type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-onboarding';`,
   ],
