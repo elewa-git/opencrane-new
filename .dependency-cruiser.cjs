@@ -166,6 +166,14 @@ const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route'
     'apps/server/src/chat/approvals.ts',
   ]);
 
+// Only the authenticated route and two direct tests submit a personal tool choice.
+const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route-and-tests',
+  'libs/tools/catalogue/src/policy/tool-permissions.ts', [
+    'apps/server/src/integrations/tool-permissions.ts',
+    'apps/server/test/approval-tool-choices.test.ts',
+    'libs/models/main/test/personal-tool-execution.test.ts',
+  ]);
+
 // Keep target checks and the conditional append behind the original grant route.
 const catalogueChanges = _restrictedEntry('catalogue-grant-changes-only-in-route',
   'libs/tools/catalogue/src/policy/access-changes.ts', [
@@ -190,6 +198,7 @@ module.exports = {
     hostedAdmission,
     registrationReview,
     approvalRequests,
+    personalToolChoice,
     catalogueChanges,
     catalogueAccess,
     catalogueFacts,

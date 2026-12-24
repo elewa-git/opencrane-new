@@ -431,3 +431,56 @@ function _refusesApprovalRequests()
   expect(ruleNames(['libs', 'apps/server/src'])).toEqual([rule, rule, rule]);
 }
 test('refuses approval requests outside the checked chat route', _refusesApprovalRequests);
+
+const personalToolChoice =
+  "import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';";
+
+/** Use the personal tool route and the tests that submit a command directly. */
+function _personalToolPermissions()
+{
+  library('tools/catalogue', '@opencrane/tools-catalogue', {
+    './tool-permissions': './src/policy/tool-permissions.ts',
+  });
+  write('libs/tools/catalogue/src/policy/tool-permissions.ts', 'export const setPersonalToolChoice = 1;');
+  write('apps/server/src/integrations/tool-permissions.ts', personalToolChoice);
+  write('apps/server/test/approval-tool-choices.test.ts', personalToolChoice);
+  write('libs/models/main/test/personal-tool-execution.test.ts', personalToolChoice);
+}
+
+/** Allow the same callers when checking app tests separately from production. */
+function _allowsPersonalToolChoice()
+{
+  _personalToolPermissions();
+  expect(ruleNames(['libs', 'apps'])).toEqual([]);
+  expect(ruleNames(['apps'], testConfig)).toEqual([]);
+}
+test('allows personal tool choices in the route and both direct tests', _allowsPersonalToolChoice);
+
+/** Refuse copies, internal imports and re-exports through Catalogue. */
+function _refusesPersonalToolChoice()
+{
+  _personalToolPermissions();
+  write('apps/server/src/integrations/tool-permissions-copy.ts', personalToolChoice);
+  write('libs/models/main/test/personal-tool-execution-copy.test.ts', personalToolChoice);
+  write('libs/tools/catalogue/src/policy/other.ts', "import './tool-permissions.ts';");
+  write('libs/tools/catalogue/src/index.ts', "export * from './policy/tool-permissions.ts';");
+  const rule = 'personal-tool-choices-only-in-route-and-tests';
+  expect(ruleNames(['libs', 'apps'])).toEqual([rule, rule, rule, rule]);
+}
+test('refuses personal tool choices from other callers', _refusesPersonalToolChoice);
+
+/** Check the app test roots that the production scan does not visit. */
+function _refusesChoiceAndApprovalTestCopies()
+{
+  _personalToolPermissions();
+  _approvalRequests();
+  write('apps/server/test/approval-tool-choices-copy.test.ts', personalToolChoice);
+  write('apps/server/test/approvals-copy.test.ts', approvalRequestImport);
+  const rules = ruleNames(['apps'], testConfig);
+  expect(rules.sort()).toEqual([
+    'approval-requests-only-in-chat-route',
+    'personal-tool-choices-only-in-route-and-tests',
+  ]);
+}
+test('refuses personal tool choices and approval requests in copied app tests',
+  _refusesChoiceAndApprovalTestCopies);
