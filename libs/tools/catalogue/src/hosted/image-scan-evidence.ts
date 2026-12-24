@@ -1,17 +1,10 @@
+/** @file Verify that the private image walk issued the submitted evidence. */
+import type { AuthenticatedImageEvidence } from '@opencrane/tools-images-contracts/scan';
 import { hasAuthenticatedImageEvidence as issuedByImageWalk }
   from '@opencrane/tools-images-malware/walk';
 
-export type AuthenticatedImageEvidence = {
-  silo: string;
-  serverId: string;
-  attemptId: number;
-  imageDigest: string;
-  platform: string;
-  malware: object;
-};
-
 /** Accept evidence only from the scanner that examined the image in this process. */
-export function hasAuthenticatedImageEvidence(value: unknown):
+export function hasAuthenticatedImageEvidence(value: AuthenticatedImageEvidence | undefined):
   value is AuthenticatedImageEvidence {
   return issuedByImageWalk(value);
 }

@@ -3,9 +3,8 @@ import type { z } from 'zod';
 
 import type { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import type { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
+import type { AuthenticatedImageEvidence } from '@opencrane/tools-images-contracts/scan';
 import type { MalwareVerdict } from '@opencrane/tools-images-contracts/settings';
-
-import type { AuthenticatedImageEvidence } from './image-scan-evidence.ts';
 
 /** Describe a checked result before deciding whether it still applies. */
 type Result = z.infer<typeof hostedImageCheckedSchema>;

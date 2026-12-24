@@ -14,6 +14,14 @@ supply signature, licence and vulnerability receipts. The worker decides
 whether to write a result using those receipts and its own malware verdict.
 `ScanResult.status` is `appended` or `unavailable`.
 
+## Private image evidence
+
+`AuthenticatedImageEvidence` identifies the installation, tool, attempt,
+platform, manifest digest and malware receipt. Matching fields alone do not
+establish origin. The [private image walk](../malware/README.md) records
+the exact object in its own process only after a clean scan. Catalogue
+checks that identity before consulting any field.
+
 ## Scanner processes
 
 Use `scannerTimeoutMs` for the one-minute deadline of each Syft, licence

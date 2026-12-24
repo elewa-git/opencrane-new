@@ -11,6 +11,22 @@ type ImageChecks = z.output<typeof hostedImageCheckedSchema>['checks'];
 type IndependentChecks = Pick<ImageChecks, 'signature' | 'licence' | 'vulnerability'>;
 type ScannerSettings = Configuration['scanner'] & Pick<Configuration, 'silo'>;
 
+/** Identify a scan result whose origin the private image walk must still verify. */
+export type AuthenticatedImageEvidence = {
+  /** Keep the proof inside the installation that requested the check. */
+  silo: string;
+  /** Identify the registered tool whose image was checked. */
+  serverId: string;
+  /** Reject a proof issued before a retry. */
+  attemptId: number;
+  /** Match the manifest that the scanner opened. */
+  imageDigest: string;
+  /** Identify the Linux architecture of the checked image. */
+  platform: string;
+  /** Retain the exact malware receipt for comparison at the time of writing. */
+  malware: object;
+};
+
 type ImageLayer = {
   bytes: Buffer;
   digest: string;
