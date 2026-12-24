@@ -22,7 +22,7 @@ export function declarationName(node)
 }
 
 /** Mark duplicate names as ambiguous even when both declarations have the same text. */
-export function recordDeclarations(source, path, registry)
+export function recordDeclarations(source, path, registry, options)
 {
   const domain = /^libs\/([^/]+)\/(?:[^/]+\/)*src\//u.exec(path)?.[1];
   if (!domain || /\/(?:tests?|fixtures)\/|\.(?:test|spec|d)\.[cm]?tsx?$/u.test(path))
@@ -32,7 +32,10 @@ export function recordDeclarations(source, path, registry)
     const name = declarationName(statement);
     if (!name)
       continue;
-    const key = domain + '/' + name;
+    // A direct export and an unrelated file-local constant cannot be the same statement.
+    const exported = ts.getCombinedModifierFlags(statement) & ts.ModifierFlags.Export;
+    const scope = options?.distinguishExports && exported ? '/exported/' : '/';
+    const key = domain + scope + name;
     if (registry.has(key))
       registry.set(key, null);
     else
