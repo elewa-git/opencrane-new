@@ -19,10 +19,11 @@ for the member's personal assistant.
 
 The [private launcher](../../../infra/dev-stack/private-services.ts) runs
 [Approver](../../../apps/approver/README.md) alongside the
-[budget writer](../../../apps/server/src/models-main.ts). The writer starts
+[budget writer](../../../apps/budget/README.md). The
+[models process](../../../apps/server/src/models-main.ts) starts
 [AgentGateway](../../../GLOSSARY.md#agentgateway-ai-gateway), which asks that
 service for permission before forwarding an assistant's request.
-For a permitted connection to an outside site, the writer supplies the
+For a permitted connection to an outside site, the process supplies the
 [local listener](../../../apps/agent-gateway/src/README.md). Models stops
 forwarding traffic if the assistant loses access.
 [Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for

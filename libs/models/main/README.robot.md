@@ -96,8 +96,9 @@ With `PG_TEST_URL` set to a disposable test database, run the focused accounting
 nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts --maxWorkers=1
 ```
 
-The [private launcher](../../../infra/dev-stack/private-services.ts) supplies Approver
-to the [budget leader](../../../apps/server/src/models-main.ts). The development stack supplies its NATS command credentials, projection database, silo/OpenFGA
+The [private launcher](../../../infra/dev-stack/private-services.ts) supplies
+Approver and [Budget](../../../apps/budget/src/main.ts) to the
+[models process](../../../apps/server/src/models-main.ts). The development stack supplies its NATS command credentials, projection database, silo/OpenFGA
 binding, lifecycle public JWKS file, `TOKEN_ISSUER`, state directory and three ports. On a fresh stream, the model process explicitly
 records `installation-default` as the personal paying group; installation may
 override it with `DEFAULT_PAYING_GROUP_ID`. Replay never replaces a stored default.

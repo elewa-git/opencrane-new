@@ -17,7 +17,8 @@ and reported usage. The request handlers stay grouped by the work people do.
 - [service-protection.ts](service-protection.ts) opens a local socket so the collector
   can check the process that delivers private data.
 - [websocket.ts](websocket.ts) and [realtime.ts](realtime.ts) handle live connections.
-- [models-main.ts](models-main.ts) holds the budget lease. The
+- [models-main.ts](models-main.ts) runs the private services while
+  [Budget](../../budget/src/main.ts) holds the writer lease. The
   [private launcher](../../../infra/dev-stack/private-services.ts) supplies
   [Approver](../../approver/src/main.ts), which accepts permission requests.
   The [gateway listener](../../agent-gateway/src/README.md) opens one private port per permitted

@@ -10,9 +10,11 @@ checks the permit and connects to the site.
 ## Where it fits
 
 The [private launcher](../../infra/dev-stack/private-services.ts) supplies the
-gateway and relay listener to the [budget leader](../server/src/models-main.ts).
-After the leader starts Approver, [this app](src/main.ts) starts the reviewed
-gateway program as a child process. The leader stops both when it loses its lease. The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
+gateway and relay listener to the [models process](../server/src/models-main.ts).
+After [Budget](../budget/README.md) starts the writer and the process starts
+Approver, [this app](src/main.ts) starts the reviewed gateway program as a child
+process. The process stops both before Budget releases its lease.
+The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
 describes the remaining work to run the gateway in a separate Pod.
 
 ```mermaid

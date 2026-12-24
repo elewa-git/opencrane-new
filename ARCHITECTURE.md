@@ -50,11 +50,13 @@ Follow the [survey store](apps/web/state/onboarding/survey/survey.store.ts),
 [desktop route](apps/server/src/computers/view.ts) or
 [worker](apps/ops/src/worker.ts) to see how each request starts.
 
-The [private launcher](infra/dev-stack/private-services.ts) supplies Approver and
-[Agent Gateway](apps/agent-gateway/README.md) to the
-[budget leader](apps/server/src/models-main.ts). Once the leader holds the lease,
-[Agent Gateway](apps/agent-gateway/src/main.ts) starts the reviewed binary.
-For an approved connection to an outside site, the leader supplies
+The [private launcher](infra/dev-stack/private-services.ts) supplies
+[Budget](apps/budget/README.md), Approver and [Agent Gateway](apps/agent-gateway/README.md)
+to the [models process](apps/server/src/models-main.ts). Budget takes the silo
+lease and starts one writer. The process keeps the same locked connection
+through shutdown. [Agent Gateway](apps/agent-gateway/src/main.ts) starts the reviewed
+binary after the writer and listener are ready.
+For an approved connection to an outside site, the process supplies
 a [local TCP listener](apps/agent-gateway/src/README.md) to the
 [relay registry](libs/models/main/src/admission/egress-relay.ts).
 The [Approver listener](apps/approver/src/main.ts)

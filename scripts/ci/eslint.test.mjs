@@ -16,6 +16,7 @@ const otherSources = [
   'apps/agent-gateway/src/main.ts',
   'apps/agent-gateway/src/relay-listener.ts',
   'apps/approver/src/main.ts',
+  'apps/budget/src/main.ts',
   'tests/fixtures/demo-mcp/src/main.ts',
 ];
 

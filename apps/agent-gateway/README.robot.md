@@ -5,8 +5,8 @@
 The [launcher](../../infra/dev-stack/private-services.ts) passes
 `createRelayListener` as the `createListener` field of the
 [relay host](../../libs/models/main/src/admission/egress-relay.types.ts).
-The [budget leader](../server/src/models-main.ts) passes this host to
-`startEgress` after obtaining the silo lease. There is no public route or
+The [models process](../server/src/models-main.ts) passes this host to
+`startEgress` once [Budget](../budget/src/main.ts) holds the silo lease. There is no public route or
 separate Kubernetes Service for these sockets.
 
 ## Gateway process

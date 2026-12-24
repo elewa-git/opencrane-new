@@ -17,6 +17,7 @@ world. Put a rule that several programs must apply in its owning
 | [Server](server/README.md) | Check who can make a request or how a change is recorded. |
 | [Agent Gateway](agent-gateway/README.md) | Follow a permitted connection from a computer to an outside site. |
 | [Approver](approver/README.md) | Trace a private permission request from Agent Gateway. |
+| [Budget](budget/README.md) | See how one writer starts and keeps the right to record spending. |
 | [Assistant computer](computer/README.md) | Follow the work inside a person's private computer. |
 | [Operations](ops/README.md) | Trace background work or rebuild a view of saved events. |
 

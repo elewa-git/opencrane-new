@@ -32,7 +32,7 @@ paid call from starting.
 [Model pricing](../selection/pricing.ts) supplies the original tariff for each
 charge. Replay uses the saved call date to put the cost in the right period.
 
-The [models process](../../../../../apps/server/src/models-main.ts) starts the
+[Budget](../../../../../apps/budget/src/main.ts) takes the silo lease and starts the
 [budget actor](actor.ts), which handles spending requests one at a time.
 The [decision service](../decision.ts) asks it to reserve money. The
 [event store](../../../../event-store/README.md) keeps the saved changes for replay.

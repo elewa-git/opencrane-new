@@ -1,9 +1,9 @@
 /**
  * @file Run the current private services under one budget lease. The deployment supplies
- * the gateway, its relay host and Approver so Server need not import another application.
+ * Budget, Agent Gateway and Approver so Server need not import another application.
  */
 
-import type { ApproverServices, StartApprover } from './models-main.types.ts';
+import type { ApproverServices, BudgetLease, RunBudget, StartApprover } from './models-main.types.ts';
 import type { Binding } from '@opencrane/authz';
 import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
 import { memoryModelRoute } from './models-memory.ts';
@@ -22,7 +22,8 @@ import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-sto
 import { connectProjectionDb, type Db } from '@opencrane/projections';
 import { gatewayConfigurationWorker, oauthConfigurationFromFile } from '@opencrane/tools';
 import { personalOAuthRefresh } from '@opencrane/tools';
-import { BudgetActor, ingestUsage,
+import type { BudgetActor } from '@opencrane/models/budget-actor';
+import { ingestUsage,
   managedProviderCallsEnabled, decisionConversationReader, type ChildStartRequest }
   from '@opencrane/models';
 import { startEgress } from '@opencrane/models/egress';
@@ -110,13 +111,12 @@ async function openServices()
 
 /** Run the gateway and recovery tasks only while this connection holds the silo lease. */
 async function runAsLeader(
-  locked: Db, resources: Awaited<ReturnType<typeof openServices>>, startDecision: StartApprover,
+  lease: BudgetLease, resources: Awaited<ReturnType<typeof openServices>>, startDecision: StartApprover,
   relayHost: RelayHost, startGateway: StartGateway,
 )
 {
   const { db, personalDb, events, silo, directory, jwks, memoryRoute, mcpRoutes } = resources;
-  const actor = new BudgetActor(events.store, silo);
-  await actor.start(2000, 20000, process.env['DEFAULT_PAYING_GROUP_ID'] ?? 'installation-default');
+  const { locked, actor } = lease;
   const issuer = required('TOKEN_ISSUER');
   const signingFile = process.env['TOKEN_SIGNING_KEY_FILE'];
   let memory: Awaited<ReturnType<typeof tokenIssuer>> | undefined;
@@ -291,20 +291,22 @@ async function runAsLeader(
 /** Release the shared resources after the current leader and all its services have stopped. */
 export async function runPrivateServices(
   startDecision: StartApprover, relayHost: RelayHost, startGateway: StartGateway,
+  runBudget: RunBudget,
 ): Promise<void>
 {
   const resources = await openServices();
   const { db, personalDb, events, silo } = resources;
 
-  /** Keep the lock open for the full lifetime of the private services. */
-  async function lead(locked: Db)
+  /** Finish shutting down the private services before Budget releases the lease. */
+  async function serve(locked: Db, actor: BudgetActor)
   {
-    await runAsLeader(locked, resources, startDecision, relayHost, startGateway);
+    const lease = { locked, actor };
+    await runAsLeader(lease, resources, startDecision, relayHost, startGateway);
   }
 
   try
   {
-    await db.db.lock!(`budget-leader:${silo}`, lead);
+    await runBudget(db.db, events.store, silo, serve);
   }
   catch (error)
   {

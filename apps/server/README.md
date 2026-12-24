@@ -7,7 +7,7 @@ It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-e
 and passes assistant work to the right computer.
 Welcome checks for a usable model before opening assistant chat.
 After welcome, the server checks model permissions and available payment options.
-A separate program here checks AI calls against spending limits and tool rules.
+A separate program checks spending pages and enforces the tool rules with Approver.
 A failed personal tool renewal leaves other chat tools available.
 Chat and My tools flag apps that need an admin to finish sign-in setup.
 Renewal releases its database connection while the tool provider replies.
@@ -73,7 +73,7 @@ flowchart LR
 - Return permitted history, saved results, memory facts and routine details.
 - Ask [Projections](../../libs/projections/README.md) about saved routines before removing a member.
 - Deliver the member’s reviewed Memory tools in personal assistant chats.
-- Run the budget leader with [Approver](../approver/README.md) and check spending pages.
+- Run [Approver](../approver/README.md) while [Budget](../budget/README.md) holds the writer lease.
 
 Not built yet:
 

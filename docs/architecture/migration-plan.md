@@ -302,10 +302,12 @@ active budget writer per silo, including during upgrades and recovery.
 
 ### Separate the current paths
 
-The [private launcher](../../infra/dev-stack/private-services.ts) connects the budget leader
-to [Agent Gateway](../../apps/agent-gateway/README.md) and Approver. The gateway
+The [private launcher](../../infra/dev-stack/private-services.ts) connects
+[Budget](../../apps/budget/README.md), [Agent Gateway](../../apps/agent-gateway/README.md)
+and Approver. Budget holds the lease and starts the writer. The gateway
 app owns the local relay listener and [starts the binary](../../apps/agent-gateway/src/main.ts).
-The leader still controls when the gateway starts and stops.
+The [models process](../../apps/server/src/models-main.ts) still controls
+when the gateway starts and stops.
 The [Approver listener](../../apps/approver/src/main.ts)
 opens a loopback socket. Its [test](../../apps/approver/test/decision-listener.test.ts)
 checks that shutdown closes unfinished requests. The

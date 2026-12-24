@@ -171,7 +171,7 @@ the mode through worker reloads. Dev-stack custody wiring remains for PR 5d.
 No stack or paid provider call proves this route yet.
 
 - `BudgetActor` loads the NATS budget stream and serialises reserve/settle
-  commands. Each command does one conditional append. The process entrypoint
+  commands. Each command does one conditional append. [Budget](../../../../../apps/budget/src/main.ts)
   uses the existing PostgreSQL session lease adapter to elect one actor;
   an append on acquisition excludes the previous writer. Unknown append outcomes
   block money decisions until recovery resolves them. SQL holds no budget rules or authoritative state.
