@@ -1,3 +1,5 @@
+/** @file Keep computer waits in sync with saved approvals and deliver stops before settlements. */
+import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { pendingBudgetStops } from '@opencrane/models';
 import { sendBudgetStops } from './bridge-budget-stops.ts';
 import type { EventStore } from '@opencrane/event-store';
@@ -10,14 +12,17 @@ import { matchesRequest, isSavedRetry, shouldRead,
 import { history } from '@opencrane/event-store';
 import { WebSocket } from 'ws';
 
+/** Send saved decisions to this computer only while its connection and turn remain current. */
 export function bridgeApprovals(store: EventStore, silo: string, assistantId: string,
   socket: Pick<WebSocket, 'readyState' | 'send'>, sentStops = new Map<string, number>(),
   beforeSettlement?: () => Promise<void>) {
   const waiting = new Map<string, Waiting>();
 
-  function receive(value: unknown) {
-    if (typeof value !== 'object' || value === null || !('type' in value)
-      || value.type !== 'approval_waiting') return false;
+  /** Store the identity of a wait only after checking every field supplied by the computer. */
+  function receive<Frame extends ComputerFrame>(value: Frame): boolean
+  {
+    if (!value || value.type !== waitingSchema.shape.type.value)
+      return false;
     const parsed = waitingSchema.safeParse(value);
     // Treat a signal as a hint to read events. It cannot supply an approval decision.
     if (!parsed.success || waiting.has(parsed.data.approvalId)) return true;
@@ -35,7 +40,10 @@ export function bridgeApprovals(store: EventStore, silo: string, assistantId: st
     socket.send(JSON.stringify(signal));
   }
 
-  async function keepUncertain(entry: Waiting, deadline: number, positions: CheckedApprovalPositions, expiresAt: string) {
+  /** Deliver uncertainty once and watch until the original approval expires. */
+  async function keepUncertain(
+    entry: Waiting, deadline: number, positions: CheckedApprovalPositions, expiresAt: string,
+  ) {
     if (!entry.outcomeSent) {
       await sendSavedStop(entry, deadline);
       sendSettlement(entry.approvalId, 'outcome_unknown');
