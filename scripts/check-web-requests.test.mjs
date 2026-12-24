@@ -234,7 +234,7 @@ test.each([
   "import { requestChat } from '../../state/conversations/chat-session-http'",
   "export * as api from '../../state/conversations/direct/chat-api'",
   "import { postChat as post } from '../../state/conversations/chat-session-http.ts'",
-  "import { postOnboardingCommand as send } from '../../state/onboarding/onboarding-command'",
+  "import { postOnboardingCommand as send } from '../../state/onboarding/requests/onboarding-command'",
   "import { requestChange } from '../../state/memory/requests/memory-change'",
   "import * as api from '../../state/models/providers/provider-api'",
   "export { fetchConversationRead as read } from '../../state/conversations/direct/chat-api'",
@@ -263,7 +263,7 @@ test.each([
   "export function start() { return fetch('/members') }",
   "import { requestChat as send } from '../../../../state/conversations/chat-session-http';"
     + "export function load() { send(path) }",
-  "export { postOnboardingCommand } from '../../../../state/onboarding/onboarding-command'",
+  "export { postOnboardingCommand } from '../../../../state/onboarding/requests/onboarding-command'",
 ])('checks a helper in a feature even without a decorator via %s', checksFeatureHelper);
 
 function permitsPureImports()

@@ -46,7 +46,7 @@ flowchart LR
   isolation -->|manage the Pod| computer
 ```
 
-Follow the [survey store](apps/web/state/onboarding/survey.store.ts),
+Follow the [survey store](apps/web/state/onboarding/survey/survey.store.ts),
 [desktop route](apps/server/src/computers/view.ts) or
 [worker](apps/ops/src/worker.ts) to see how each request starts.
 
@@ -559,7 +559,7 @@ own changes without loading the budget writer to obtain those helpers.
 
 ### Following a welcome answer
 
-When welcome is enabled, [the store](apps/web/state/onboarding/welcome-chat.store.ts)
+When welcome is enabled, [the store](apps/web/state/onboarding/chat/welcome-chat.store.ts)
 sends the answer to [Server](apps/server/src/onboarding/routes.ts). The store checks the
 reply against [Protocol](libs/protocol/agents/onboarding/src/welcome.ts).
 A saved answer can remain pending until the worker records completion.
@@ -669,7 +669,10 @@ apps/web/
 │       │       ├── members.component.html
 │       │       ├── members.component.css
 │       │       └── members.component.spec.ts
-│       ├── agents/welcome/           Survey, persona and welcome screens
+│       ├── agents/welcome/
+│       │   ├── survey/               Survey form and screen tests
+│       │   ├── persona/              Review and confirmation dialogs
+│       │   └── chat/                 Saved welcome or assistant setup
 │       ├── conversations/            Workspace, direct chat and history
 │       ├── computers/                Live view and screenshots
 │       ├── tools/                    Integrations, accounts and approvals
@@ -683,11 +686,14 @@ apps/web/
     ├── people/
     │   └── members.store.ts
     └── onboarding/
-        ├── onboarding-progress.store.ts
-        ├── onboarding-progress.store.spec.ts
-        ├── survey.store.ts
-        ├── persona-review.store.ts
-        └── welcome-chat.store.ts
+        ├── entry.ts                  Next page after sign-in
+        ├── requests/                 Shared sender and reply reader
+        ├── progress/                 Checked answers for one visit
+        ├── survey/
+        │   ├── survey.store.ts
+        │   └── drafts/               Name, style and task choices
+        ├── persona/                  Current revision and changes
+        └── chat/                     Answer and archive choice
 ```
 
 ### How a screen gets its data

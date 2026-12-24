@@ -4,9 +4,9 @@ import {
   surveyCommandSchema, type chatGroupsSchema, type surveyReceiptSchema, type Progress,
 } from '@opencrane/protocol';
 import type { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { NAVIGATE, type Navigate } from '../../../core/navigate';
-import { SurveyComponent } from './survey.component';
+import { fixtureElement } from '../../../../../../../test/support/fixture-element';
+import { NAVIGATE, type Navigate } from '../../../../../core/navigate';
+import { SurveyComponent } from '../survey.component';
 
 const emptyProgress: Progress = {
   state: 'not_started',

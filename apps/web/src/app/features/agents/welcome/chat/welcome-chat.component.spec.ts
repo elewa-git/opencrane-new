@@ -4,8 +4,8 @@ import {
   welcomeCommandSchema, type ChatContext, type SavedWelcome, type chatListWithWelcomeSchema,
   type welcomeReceiptSchema, type unknownSurveyStatusSchema,
 } from '@opencrane/protocol';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
+import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { WelcomeChatComponent } from './welcome-chat.component';
 
 const active = { status: 'welcome_active', welcomeId: 'welcome-one',

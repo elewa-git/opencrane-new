@@ -4,8 +4,8 @@ import {
   surveyCommandSchema, type chatGroupsSchema, type surveyReceiptSchema, type Progress,
 } from '@opencrane/protocol';
 import type { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { SurveyComponent } from './survey.component';
+import { fixtureElement } from '../../../../../../../test/support/fixture-element';
+import { SurveyComponent } from '../survey.component';
 
 const name: Progress['survey']['steps'][number] = { time: '2026-10-14T09:30:00.000Z',
   answers: { step: 1, preferredName: 'Alex', pronouns: null } };

@@ -1,6 +1,6 @@
 /** @file Connect the persona editor and its confirmation dialogs to the review store. */
 import { afterNextRender, ChangeDetectionStrategy, Component, type OnDestroy } from '@angular/core';
-import { PersonaReviewStore } from '../../../../../state/onboarding/persona-review.store';
+import { PersonaReviewStore } from '../../../../../../state/onboarding/persona/persona-review.store';
 import { focusById, focusEdit, focusRestart, keepFocusInDialog } from './persona-review-focus';
 
 /** Show the current revision and forward edit, approval and restart choices. */

@@ -1,8 +1,8 @@
-import { completedSteps } from '../../test/support/completed-survey';
+import { completedSteps } from '../../../test/support/completed-survey';
 import { isSignal } from '@angular/core';
 import { welcomeCommandSchema } from '@opencrane/protocol';
 import { afterEach, expect, it, vi } from 'vitest';
-import { deferredReply } from '../../test/support/deferred-reply';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { WelcomeChatStore } from './welcome-chat.store';
 
 const saved = {

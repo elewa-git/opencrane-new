@@ -4,9 +4,9 @@ import {
   chatContextSchema, savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
   unknownSurveyStatusSchema, type ChatContext, type SavedWelcome, type WelcomeCommand,
 } from '@opencrane/protocol';
-import { postOnboardingCommand } from './onboarding-command';
-import { readOnboardingReply } from './onboarding-reply';
-import { OnboardingProgressStore } from './onboarding-progress.store';
+import { postOnboardingCommand } from '../requests/onboarding-command';
+import { readOnboardingReply } from '../requests/onboarding-reply';
+import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { WelcomeArchiveStore } from './welcome-archive.store';
 
 type ScreenState = 'loading' | 'checking_chat' | 'chat_setup' | 'start' | 'survey' | 'persona'

@@ -37,9 +37,9 @@ import {
   accountAddress, personalSettingsPage, personalSettingsPageLabel,
 } from '../../state/navigation/personal-pages';
 import { PersonalSettingsPage } from '../../state/navigation/personal-pages.types';
-import { SurveyComponent } from './features/agents/welcome/survey.component';
-import { PersonaReviewComponent } from './features/agents/welcome/persona-review.component';
-import { WelcomeChatComponent } from './features/agents/welcome/welcome-chat.component';
+import { SurveyComponent } from './features/agents/welcome/survey/survey.component';
+import { PersonaReviewComponent } from './features/agents/welcome/persona/persona-review.component';
+import { WelcomeChatComponent } from './features/agents/welcome/chat/welcome-chat.component';
 import { WorkspaceEntry } from '../../state/navigation/workspace/workspace-entry.types';
 import { entryPaths } from '../../state/onboarding/entry';
 import { AppPageStore } from '../../state/navigation/workspace/app-page.store';

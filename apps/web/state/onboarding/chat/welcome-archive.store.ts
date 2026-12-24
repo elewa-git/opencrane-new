@@ -4,7 +4,7 @@ import {
   chatListWithWelcomeSchema, welcomeArchiveReceiptSchema,
   type WelcomeListRow, type WelcomeArchiveCommand,
 } from '@opencrane/protocol';
-import { postOnboardingCommand } from './onboarding-command';
+import { postOnboardingCommand } from '../requests/onboarding-command';
 
 type ArchiveState = 'loading' | 'ready' | 'saving' | 'unknown' | 'changed' | 'unavailable';
 

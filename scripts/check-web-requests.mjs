@@ -87,8 +87,8 @@ const requestModules = new Map([
   ]],
   ['state/people/shared-assistant-choices', ['readAdminChoices']],
   ['state/onboarding/entry', ['onboardingEntry']],
-  ['state/onboarding/survey-work', ['readCurrentGroups']],
-  ['state/onboarding/onboarding-command', ['postOnboardingCommand']],
+  ['state/onboarding/survey/survey-work', ['readCurrentGroups']],
+  ['state/onboarding/requests/onboarding-command', ['postOnboardingCommand']],
   ['state/models/providers/provider-api', [
     'readJson', 'readProvider', 'readProviders', 'readProviderChange', 'readRegistry',
     'sendProviderCommand',

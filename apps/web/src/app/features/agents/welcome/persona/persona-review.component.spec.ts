@@ -5,8 +5,8 @@ import {
   type personaApprovalReceiptSchema, type personaRevisionReceiptSchema,
   type surveyRestartReceiptSchema, type unknownSurveyStatusSchema,
 } from '@opencrane/protocol';
-import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { deferredReply } from '../../../../../../test/support/deferred-reply';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { PersonaReviewComponent } from './persona-review.component';
 
 /** Show how many questions were answered without including any private answers. */

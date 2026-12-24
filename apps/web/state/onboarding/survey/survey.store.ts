@@ -6,12 +6,12 @@ import {
   type WorkAnswers,
 } from '@opencrane/protocol';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
-import type { Navigate } from '../../src/app/core/navigate';
-import { postOnboardingCommand } from './onboarding-command';
-import { readOnboardingReply } from './onboarding-reply';
-import { OnboardingProgressStore } from './onboarding-progress.store';
-import { SurveyChoices, sameStyleAnswers, sameTaskAnswers } from './survey-choices.store';
-import { SurveyName } from './survey-name.store';
+import type { Navigate } from '../../../src/app/core/navigate';
+import { postOnboardingCommand } from '../requests/onboarding-command';
+import { readOnboardingReply } from '../requests/onboarding-reply';
+import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
+import { SurveyChoices, sameStyleAnswers, sameTaskAnswers } from './drafts/survey-choices.store';
+import { SurveyName } from './drafts/survey-name.store';
 import { checkedWorkDescription, groupIdFromRow, readCurrentGroups, sameGroupIds,
   sameWorkAnswers, type GroupRow } from './survey-work';
 

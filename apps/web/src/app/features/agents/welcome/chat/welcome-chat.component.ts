@@ -2,11 +2,11 @@
 import { afterRenderEffect, afterNextRender, ChangeDetectionStrategy, Component,
   ElementRef, viewChild, type OnDestroy }
   from '@angular/core';
-import { ChatSetupComponent } from '../../../elements/chat-setup.component';
-import { BrandMarkComponent } from '../../../elements/brand-mark.component';
+import { ChatSetupComponent } from '../../../../elements/chat-setup.component';
+import { BrandMarkComponent } from '../../../../elements/brand-mark.component';
 import { DatePipe } from '@angular/common';
-import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
-import { WelcomeChatStore } from '../../../../../state/onboarding/welcome-chat.store';
+import { NavigationMenuComponent } from '../../../../elements/dialogs/navigation-menu.component';
+import { WelcomeChatStore } from '../../../../../../state/onboarding/chat/welcome-chat.store';
 
 /** Forward one answer at a time and release the visit when the page closes. */
 @Component({

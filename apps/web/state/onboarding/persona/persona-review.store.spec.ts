@@ -1,7 +1,7 @@
-import { completedSteps } from '../../test/support/completed-survey';
+import { completedSteps } from '../../../test/support/completed-survey';
 import { isSignal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
-import { deferredReply } from '../../test/support/deferred-reply';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { PersonaReviewStore } from './persona-review.store';
 
 function restore() {

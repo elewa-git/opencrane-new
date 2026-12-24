@@ -99,7 +99,7 @@ Keep the [local build settings](../../tsconfig.base.json) and the agreed store b
    with the validator for that operation, including successful HTTP replies.
    When several operations share a reader, pass the validator and infer the
    result from it. A validator can change the input, so return the checked value.
-   See the [onboarding reader](../../apps/web/state/onboarding/onboarding-reply.ts).
+   See the [onboarding reader](../../apps/web/state/onboarding/requests/onboarding-reply.ts).
    Once the input is checked, keep its value type through collections as in
    [the tool comparison](../../apps/web/state/tools/tool-changes.ts).
    Inspect uninitialised variables at their use sites and fix missing imports
@@ -590,7 +590,7 @@ approved spec first.
 
 The Angular build, both TypeScript projects and test discovery include
 `apps/web/state/`. Survey, persona review and welcome chat share the
-[progress request](../../apps/web/state/onboarding/onboarding-progress.store.ts).
+[progress request](../../apps/web/state/onboarding/progress/onboarding-progress.store.ts).
 Each store supplies its own [reply check](../../libs/protocol/agents/onboarding/README.md).
 Persona review keeps editing, approval, restart and status recovery together so
 that a missing reply cannot lose the pending command.

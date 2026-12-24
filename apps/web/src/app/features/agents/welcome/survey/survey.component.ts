@@ -3,9 +3,9 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, viewChild,
   type OnDestroy,
 } from '@angular/core';
-import { NAVIGATE } from '../../../core/navigate';
-import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { SurveyStore } from '../../../../../state/onboarding/survey.store';
+import { NAVIGATE } from '../../../../core/navigate';
+import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+import { SurveyStore } from '../../../../../../state/onboarding/survey/survey.store';
 
 /** Give each survey visit a fresh draft and move focus as the member changes steps. */
 @Component({

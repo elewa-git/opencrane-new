@@ -24,13 +24,13 @@ as well as the earlier survey states. Reopening those saved answers reads progre
 without sending a command. A recovery installation still refuses writes at the server.
 
 The stores import the [welcome contracts](../../../../../../../libs/protocol/agents/onboarding/README.robot.md)
-through `@opencrane/protocol`. [OnboardingProgressStore](../../../../../state/onboarding/onboarding-progress.store.ts)
+through `@opencrane/protocol`. [OnboardingProgressStore](../../../../../state/onboarding/progress/onboarding-progress.store.ts)
 reads and checks progress. SurveyStore reads that signal and keeps the draft
 separate so a conflict can be reviewed without losing an edit.
 
-[SurveyStore](../../../../../state/onboarding/survey.store.ts) also checks `GET /auth/me` and reads the result of a pending
+[SurveyStore](../../../../../state/onboarding/survey/survey.store.ts) also checks `GET /auth/me` and reads the result of a pending
 command at `GET /api/personal/changes/:commandId`. The work step calls
-[`readCurrentGroups`](../../../../../state/onboarding/survey-work.ts)
+[`readCurrentGroups`](../../../../../state/onboarding/survey/survey-work.ts)
 for `GET /api/chat/groups?limit=16`.
 A delayed refusal clears protected answers even after the person leaves that step.
 
@@ -48,7 +48,7 @@ of competing edits and browser checks. The tests in `survey.component.spec.ts`,
 
 ## Persona review
 
-[PersonaReviewStore](../../../../../state/onboarding/persona-review.store.ts)
+[PersonaReviewStore](../../../../../state/onboarding/persona/persona-review.store.ts)
 uses the same progress reader with the
 [review contract](../../../../../../../libs/protocol/agents/onboarding/README.robot.md#persona-review).
 The component reads its signals, forwards text with `edit(text)` and handles
@@ -101,7 +101,7 @@ Run `npm run visual:screen-p4-19-edit` for edit, restart and problem captures.
 
 ## Welcome chat
 
-[WelcomeChatStore](../../../../../state/onboarding/welcome-chat.store.ts)
+[WelcomeChatStore](../../../../../state/onboarding/chat/welcome-chat.store.ts)
 reads the saved question and uses the shared progress reader with the
 [welcome contract](../../../../../../../libs/protocol/agents/onboarding/README.robot.md#welcome-chat).
 An active question that already includes its survey generation needs no

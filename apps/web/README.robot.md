@@ -732,7 +732,7 @@ nice -n 10 npm test -- apps/web/test
 Root lint checks both explicit and inferred `any` and `unknown` in Web. It loads
 the Web compiler for the app, Angular tests, Node tests and live view fixtures.
 At a network boundary, pass the operation's validator to the reader and return
-its checked output. See the [onboarding reader](state/onboarding/onboarding-reply.ts).
+its checked output. See the [onboarding reader](state/onboarding/requests/onboarding-reply.ts).
 
 The Angular suite covers components, messages and reconnect timing; the root suite
 checks theme contracts and drives Chromium through the dev proxy into the real server,

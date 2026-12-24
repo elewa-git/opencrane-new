@@ -6,11 +6,11 @@ import {
   welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
   unknownSurveyStatusSchema, type PersonaCommand,
 } from '@opencrane/protocol';
-import { postOnboardingCommand } from './onboarding-command';
-import { readOnboardingReply } from './onboarding-reply';
-import { OnboardingProgressStore } from './onboarding-progress.store';
+import { postOnboardingCommand } from '../requests/onboarding-command';
+import { readOnboardingReply } from '../requests/onboarding-reply';
+import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { personaEditError } from './persona-edit-text';
-import { pendingStates, type PendingKind, type ReviewState } from './persona-review-state';
+import { pendingStates, type PendingKind, type ReviewState } from './persona-review.types';
 
 /** Keep the reviewed revision, unsaved words and active command together for one visit. */
 export class PersonaReviewStore {

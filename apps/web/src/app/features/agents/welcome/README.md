@@ -31,17 +31,20 @@ the survey. The final step introduces the workspace.
 
 ## Main files
 
+The [survey](survey/README.md), [persona review](persona/README.md)
+and [welcome chat](chat/README.md) follow the same saved setup.
+
 | File | What it does |
 | --- | --- |
-| [survey.component.ts](survey.component.ts) | Shows the current step, forwards form values and moves keyboard focus. |
-| [survey.component.html](survey.component.html) and [survey.component.css](survey.component.css) | Show the form and its messages. |
+| [survey.component.ts](survey/survey.component.ts) | Shows the current step, forwards form values and moves keyboard focus. |
+| [survey.component.html](survey/survey.component.html) and [survey.component.css](survey/survey.component.css) | Show the form and its messages. |
 | [Survey store](../../../../../state/onboarding/README.md) | Reads progress and groups, keeps drafts and checks save results. |
-| [Persona review](persona-review.component.ts) | Shows the current text, approval, editor and restart review. |
-| [Review store](../../../../../state/onboarding/persona-review.store.ts) | Reads the current persona and handles edits, approval and restart. |
-| [Dialog focus](persona-review-focus.ts) | Keeps keyboard focus inside an open review and returns it on close. |
-| [Welcome chat](welcome-chat.component.ts) | Displays the saved question, focuses the answer and shows completion. |
-| [Chat store](../../../../../state/onboarding/welcome-chat.store.ts) | Checks chat access, saves an answer and follows its outcome. |
-| [Archive requests](../../../../../state/onboarding/welcome-archive.store.ts) | Follows one archive or restore choice until the list reflects it. |
+| [Persona review](persona/persona-review.component.ts) | Shows the current text, approval, editor and restart review. |
+| [Review store](../../../../../state/onboarding/persona/persona-review.store.ts) | Reads the current persona and handles edits, approval and restart. |
+| [Dialog focus](persona/persona-review-focus.ts) | Keeps keyboard focus inside an open review and returns it on close. |
+| [Welcome chat](chat/welcome-chat.component.ts) | Displays the saved question, focuses the answer and shows completion. |
+| [Chat store](../../../../../state/onboarding/chat/welcome-chat.store.ts) | Checks chat access, saves an answer and follows its outcome. |
+| [Archive requests](../../../../../state/onboarding/chat/welcome-archive.store.ts) | Follows one archive or restore choice until the list reflects it. |
 
 ## How it connects
 
@@ -102,6 +105,6 @@ saved archive choices and the entry decision.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
-  --include='src/app/features/agents/welcome/*.spec.ts' \
-  --include='../state/onboarding/*.spec.ts'
+  --include='src/app/features/agents/welcome/**/*.spec.ts' \
+  --include='../state/onboarding/**/*.spec.ts'
 ```

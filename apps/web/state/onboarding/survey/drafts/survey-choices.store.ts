@@ -1,7 +1,7 @@
 /** @file Hold writing preferences and tasks until the member confirms them. */
 import { signal } from '@angular/core';
 import { savedStyle, savedTasks, type Progress, type StyleAnswers, type TaskAnswers } from '@opencrane/protocol';
-import { checkedWorkDescription } from './survey-work';
+import { checkedWorkDescription } from '../survey-work';
 
 /** Compare all writing preferences before deciding whether to save again. */
 export function sameStyleAnswers(saved: StyleAnswers, current: StyleAnswers): boolean {
