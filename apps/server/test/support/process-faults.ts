@@ -1,5 +1,7 @@
 // Test-only faults surround the real NATS adapter; main.ts and the HTTP path stay unchanged.
 import { registerHooks } from 'node:module';
+import { natsHookTargets } from './process/nats-hooks.ts';
+
 registerHooks({
   load(url, context, nextLoad) {
     const loaded = nextLoad(url, context);
@@ -38,9 +40,7 @@ registerHooks({
         if (process.env['TEST_TELEMETRY'] === 'fail') throw new Error('injected telemetry failure');
       `) };
     }
-    const close = 'close: () => connection.close()';
-    const append = 'async append(command: AppendCommand): Promise<AppendResult> {';
-    if (!source.includes(close) || !source.includes(append)) throw new Error('Fault hook no longer matches adapter');
+    const { close, append } = natsHookTargets(source);
     return { ...loaded, source: source.replace(close, `close: async () => {
       process.stdout.write(JSON.stringify({ msg: 'test NATS close called' }) + '\\n');
       if (process.env['TEST_CLOSE'] === 'fail') throw new Error('injected close failure');

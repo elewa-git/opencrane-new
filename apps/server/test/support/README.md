@@ -43,6 +43,7 @@ conditions, keeping each expected result with its scenario.
 - [socket-inbox.ts](socket-inbox.ts) checks each message with the validator
   for that connection. Tests inspect the checked fields in arrival order.
 - [socket-close.ts](socket-close.ts) checks the code and reason when a WebSocket closes.
+- [Shutdown hooks](process/README.md) check the NATS adapter before adding test faults.
 - [process.ts](process.ts) starts Server and reads its output. Pass a validator to
   `parseJsonLines` to collect only the checked fields needed by a test.
 - [memory-dispatch-changes.ts](memory-dispatch-changes.ts) saves Memory changes during
