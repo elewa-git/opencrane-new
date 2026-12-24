@@ -4,7 +4,8 @@ import type { tokenIssuer } from '@opencrane/auth';
 import type { Logger } from '@opencrane/observability';
 
 import type { PersonalPlanOptions } from '../chatgpt/route.ts';
-import type { mcpDispatch, McpDispatchOptions } from '../mcp-dispatch.ts';
+import type { mcpDispatch } from '../mcp-dispatch.ts';
+import type { McpDispatchOptions } from '../mcp-dispatch.types.ts';
 import type { models } from '../selection/pricing.ts';
 import type { DecisionConversationReader } from './decision-conversation.ts';
 import type { ChildStartHandler, MaintenancePrepare } from './decision-operations.types.ts';

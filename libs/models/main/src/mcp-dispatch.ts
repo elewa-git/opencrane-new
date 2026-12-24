@@ -7,11 +7,13 @@ import {
   ToolDispatchOutcome,
 } from '@opencrane/events/tool-dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
-import type { BudgetBinding, McpAccessCheck, MemorySend, Permit, Route }
-  from './mcp-dispatch-contract.ts';
+import type {
+  BudgetBinding, McpAccessCheck, McpDispatchOptions, MemorySend, Permit,
+  PersonalDispatchRequest, RemoteTarget, Route,
+}
+  from './mcp-dispatch.types.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEvidence,
-  toolDispatchPrefix, toolReceiver,
-  type PersonalDispatchRequest, type RemoteTarget }
+  toolDispatchPrefix, toolReceiver }
   from './mcp-dispatch-request.ts';
 import { requireRemoteReply } from '@opencrane/tools-remote/reply';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
@@ -20,27 +22,18 @@ import { createLogger } from '@opencrane/observability';
 import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
 import { exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { recordAdapterObservation, recordToolObservation } from './tool-dispatch.ts';
-import type { GatewayAcknowledgement } from '@opencrane/events';
 import { requireGatewayAcknowledgement, requireGatewayPosition } from './admission/gateway-admission.ts';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
 import { requireOnlyAdmissions } from '@opencrane/authz';
-import { preparePersonalCredential, type PersonalCredentialDispatch }
+import { preparePersonalCredential }
   from './personal-mcp-dispatch.ts';
 import type { mcpPolicy } from './mcp.ts';
 import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 
-export interface McpDispatchOptions {
-  routes: Route[];
-  remoteNetwork?: RemoteNetwork;
-  acknowledged?: () => GatewayAcknowledgement | null;
-  requireLeader: () => Promise<void>;
-  requireCatalogue?: (serverId: string) => void;
-  credentialDispatch?: PersonalCredentialDispatch;
-}
 type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
 /** Allow one outcome for the start saved by this dispatch. */
 type RemoteObserver = (outcome: Parameters<typeof remoteEvidence>[0],

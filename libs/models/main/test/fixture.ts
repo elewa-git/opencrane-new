@@ -2,7 +2,7 @@ export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts
 import type { DecisionConversationRead } from '../src/admission/decision-conversation.ts';
 import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
 import { freePort } from '@opencrane/event-store/testing';
-import type { McpDispatchOptions } from '../src/mcp-dispatch.ts';
+import type { McpDispatchOptions } from '../src/mcp-dispatch.types.ts';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
 import { spawn, type ChildProcess } from 'node:child_process';
