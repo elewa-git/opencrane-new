@@ -2,10 +2,11 @@
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { pendingBudgetStops } from '@opencrane/models';
 import { sendBudgetStops } from './bridge-budget-stops.ts';
-import type { EventStore } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { readApproval } from '@opencrane/models';
-import type { CheckedApprovalPositions, Waiting } from '@opencrane/tools-approvals/types';
+import type {
+  ApprovalHistory, CheckedApprovalPositions, Waiting,
+} from '@opencrane/tools-approvals/types';
 import { waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';
 import { matchesRequest, isSavedRetry, shouldRead,
   rememberPositions, hasSavedNonDispatch } from '@opencrane/tools-approvals/waiting';
@@ -13,9 +14,15 @@ import { history } from '@opencrane/event-store';
 import { WebSocket } from 'ws';
 
 /** Send saved decisions to this computer only while its connection and turn remain current. */
-export function bridgeApprovals(store: EventStore, silo: string, assistantId: string,
-  socket: Pick<WebSocket, 'readyState' | 'send'>, sentStops = new Map<string, number>(),
-  beforeSettlement?: () => Promise<void>) {
+export function bridgeApprovals(
+  source: ApprovalHistory,
+  assistantId: string,
+  socket: Pick<WebSocket, 'readyState' | 'send'>,
+  sentStops = new Map<string, number>(),
+  beforeSettlement?: () => Promise<void>,
+)
+{
+  const { store, silo } = source;
   const waiting = new Map<string, Waiting>();
 
   /** Store the identity of a wait only after checking every field supplied by the computer. */

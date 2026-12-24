@@ -65,7 +65,8 @@ function watcher(assistantId = 'assistant') {
   const socket: { readyState: WebSocket['readyState']; send: typeof send } = {
     readyState: WebSocket.OPEN, send,
   };
-  const approvals = bridgeApprovals(nats.store, 'test', assistantId, socket);
+  const source = { store: nats.store, silo: 'test' };
+  const approvals = bridgeApprovals(source, assistantId, socket);
   return { approvals, send, socket };
 }
 async function poll(approvals: ReturnType<typeof bridgeApprovals>) {
