@@ -1,10 +1,12 @@
 import {
   memoryAgentCorrectionCommandSchema as agentInputSchema,
-  type MemoryChangeTarget,
-  memoryCorrectionCommandSchema as inputSchema,
-  type MemoryAgentCorrectionCommand,
-  type MemoryCorrectionCommand as Input,
-} from '@opencrane/protocol';
+  inputSchema,
+} from '@opencrane/protocol-memory-changes/correct';
+import type {
+  MemoryChangeTarget,
+  MemoryAgentCorrectionCommand,
+  MemoryCorrectionCommand as Input,
+} from '@opencrane/protocol-memory-changes/types';
 import { readChangeTarget, readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';
 import { serverEvent } from '@opencrane/event-store';

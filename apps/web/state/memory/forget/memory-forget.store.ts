@@ -1,6 +1,6 @@
 /** @file Follow one request to forget a fact until its cleanup result is known. */
 import { computed, signal } from '@angular/core';
-import type { MemoryForgetCommand } from '@opencrane/protocol';
+import type { MemoryForgetCommand } from '@opencrane/protocol-memory-changes/types';
 import { memoryForgetResultSchema } from '@opencrane/protocol-memory-receipts';
 import type { MemoryForgetResult } from '@opencrane/protocol-memory-receipts/types';
 import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';

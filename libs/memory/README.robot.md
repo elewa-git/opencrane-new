@@ -34,6 +34,6 @@ search. No package here enables semantic search or schedules maintenance.
 ## Checks
 
 Run the [package checks](main/README.robot.md) for scope changes. For changes to
-the request or reply shape, check [Protocol](../protocol/main/src/memory/README.md)
+the request or reply shape, check [Protocol](../protocol/memory/README.md)
 and the Web tests too. The [current workspace graph](../../docs/architecture/workspaces.md)
 lists direct package dependencies.

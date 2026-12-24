@@ -1,8 +1,8 @@
-import {
-  type MemoryChangeTarget,
-  memoryForgetCommandSchema as forgetInput,
-  type MemoryForgetCommand as Input,
-} from '@opencrane/protocol';
+import { forgetInput } from '@opencrane/protocol-memory-changes/forget';
+import type {
+  MemoryChangeTarget,
+  MemoryForgetCommand as Input,
+} from '@opencrane/protocol-memory-changes/types';
 import { readChangeTarget, readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';
 import { serverEvent } from '@opencrane/event-store';

@@ -14,8 +14,10 @@ Web and from an assistant's tools. It checks the request and the member’s
 [access to the scope](../main/README.md). A scope holds the facts for one
 person, group or assistant. Server calls this package in the same process.
 
-[Save checks](../../protocol/memory/save/README.md) validate the request after
-the service confirms access using [current membership](../../people/README.md).
+[Save checks](../../protocol/memory/save/README.md) cover new facts.
+[Change checks](../../protocol/memory/changes/README.md) cover corrections
+and requests to forget a fact. The service checks the member's
+[current access](../../people/README.md) before reading the request body.
 
 [Ops](../../../apps/ops/README.md) also runs the [cleanup job](src/cleanup/README.md).
 It checks the saved change and removes old keys. It records completion only

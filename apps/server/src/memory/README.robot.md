@@ -4,7 +4,7 @@ Use [Memory access](../../../../libs/memory/main/README.robot.md) for scope
 resolution, rights and the shared refusal type. Server supplies the authenticated
 requester. Check conversation membership separately before showing a source.
 
-[Protocol](../../../../libs/protocol/main/src/memory/README.md) checks the bodies
+[Protocol](../../../../libs/protocol/memory/README.md) checks the bodies
 for saving, correcting and forgetting a fact. These checks establish the command
 shape only. Use [Memory changes](../../../../libs/memory/changes/README.robot.md)
 to save, correct or forget a fact and recover the outcome. It owns the database

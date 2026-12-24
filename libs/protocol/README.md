@@ -20,6 +20,7 @@ answers people can reopen during setup. [Shared assistants](agents/shared/README
 checks the choices for a private session and the replies to a group administrator.
 [Memory messages](memory/README.md)
 include [save checks](memory/save/README.md) for new facts,
+[change checks](memory/changes/README.md) for corrections and removals,
 [read checks](memory/reads/README.md) for facts and links Web may show,
 and [receipt checks](memory/receipts/README.md) to confirm a change. These
 packages run in the caller’s memory. They need no separate service or database.

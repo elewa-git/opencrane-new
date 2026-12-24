@@ -1,6 +1,6 @@
 /** @file Derive Memory change inputs from the same validators Server uses. */
 import type { z } from 'zod';
-import type { memoryChangeTargetSchema } from './changes.ts';
+import type { memoryChangeTargetSchema } from './target.ts';
 import type { inputSchema, memoryAgentCorrectionCommandSchema } from './correct.ts';
 import type { forgetInput } from './forget.ts';
 

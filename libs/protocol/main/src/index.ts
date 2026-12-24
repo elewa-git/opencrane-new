@@ -107,16 +107,3 @@ export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGp
   currentChatGptUsage,
   CHATGPT_USAGE_MAX_AGE_SECONDS, type ChatGptCommand, type ChatGptResult, type ChatGptUsage }
   from './chatgpt.ts';
-
-export { memoryChangeTargetSchema } from './memory/changes.ts';
-export type {
-  MemoryAgentCorrectionCommand,
-  MemoryChangeTarget,
-  MemoryCorrectionCommand,
-  MemoryForgetCommand,
-} from './memory/changes.types.ts';
-export {
-  inputSchema as memoryCorrectionCommandSchema,
-  memoryAgentCorrectionCommandSchema,
-} from './memory/correct.ts';
-export { forgetInput as memoryForgetCommandSchema } from './memory/forget.ts';

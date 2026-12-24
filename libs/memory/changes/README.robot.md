@@ -82,7 +82,7 @@ the whole request including its references before recording a change.
 ## Corrections and deletions
 
 Use `/correct` and `/forget` for both HTTP requests and private tools. The
-[Protocol](../../protocol/main/src/memory/README.md) schemas check the fact
+[Protocol](../../protocol/memory/changes/README.md) schemas check the fact
 path and command. Use the assistant correction schema only for a checked agent
 request. A human correction keeps the previous dependencies.
 Confirm the caller can use the scope before looking for the fact in PostgreSQL.

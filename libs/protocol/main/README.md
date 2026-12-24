@@ -7,7 +7,7 @@ Use the checks from `@opencrane/protocol` before relying on a reply.
 [Tool approvals](../tools/approvals/src/approvals.ts) cover the card, a person's decision and the saved reply.
 A cancelled card can show a [reason](../../events/tools/approvals/README.md).
 [Call status](../tools/call-status/README.md) describes the saved attempts for one call.
-[Memory commands](src/memory/README.md) check the scope, fact ids and text for Web and Server.
+[Memory commands](../memory/README.md) check the scope, fact ids and text for Web and Server.
 [Memory reads](../memory/reads/README.md) cover the facts and links a member may see.
 [Memory receipts](../memory/receipts/README.md) check the result of each change.
 [Desktop viewing](../computers/viewing/README.md) defines the ticket that opens a view and
@@ -27,7 +27,6 @@ directly. Server controls access to the records.
 flowchart LR
   web["apps/web<br/>browser app"] -.-> protocol["libs/protocol/main<br/>public message checks"]
   server["apps/server<br/>HTTP and live replies"] -.-> protocol
-  changes["libs/memory/changes<br/>fact commands"] -.-> protocol
   projections["libs/projections<br/>read tables"] -.-> protocol
   protocol -.-> json["JSON fields<br/>preserve extra details"]
   protocol -.-> events["libs/events<br/>record IDs, roles and cancellation reasons"]
