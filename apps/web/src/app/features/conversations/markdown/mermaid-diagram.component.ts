@@ -1,8 +1,10 @@
 import {
-  ChangeDetectionStrategy, Component, effect, inject, InjectionToken, input, signal,
+  ChangeDetectionStrategy, Component, inject, InjectionToken, input,
   type OnDestroy,
 } from '@angular/core';
-import { renderDiagram } from '../../../../../state/conversations/diagram.store';
+import { writeClipboardText } from '../../../core/clipboard';
+import { ReplyClipboard } from '../../../../../state/conversations/reply-clipboard.store';
+import { DiagramStore } from '../../../../../state/conversations/diagram.store';
 import type { RenderMermaid } from '../../../../../state/conversations/reply-display.types';
 import { untilAborted } from '../../../../../state/conversations/until-aborted';
 
@@ -25,16 +27,16 @@ export const MERMAID_RENDERER = new InjectionToken<RenderMermaid>('Mermaid rende
 @Component({
   selector: 'oc-mermaid-diagram',
   template: `
-    @if (imageUrl()) {
-      <figure><img [src]="imageUrl()" alt="Diagram" /></figure>
+    @if (diagram.imageUrl()) {
+      <figure><img [src]="diagram.imageUrl()" alt="Diagram" /></figure>
     } @else {
       <section class="code-block" aria-label="Diagram source">
         <div class="code-heading"><span>Mermaid</span>
-          <button type="button" (click)="copySource()">Copy code</button>
+          <button type="button" (click)="clipboard.copy(code())">Copy code</button>
         </div>
         <pre><code>{{ code() }}</code></pre>
-        @if (copyStatus()) {
-          <span role="status">{{ copyStatus() }}</span>
+        @if (clipboard.result(); as outcome) {
+          <span role="status">{{ outcome.text }}</span>
         }
       </section>
     }
@@ -55,84 +57,19 @@ export const MERMAID_RENDERER = new InjectionToken<RenderMermaid>('Mermaid rende
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MermaidDiagramComponent implements OnDestroy {
-  private readonly lifetime = new AbortController();
+export class MermaidDiagramComponent implements OnDestroy
+{
+  protected readonly clipboard = new ReplyClipboard(writeClipboardText);
   readonly code = input.required<string>();
   readonly closed = input.required<boolean>();
   readonly volatile = input(false);
-  protected readonly imageUrl = signal<string | null>(null);
-  protected readonly copyStatus = signal('');
-  private readonly render = inject(MERMAID_RENDERER);
-  private renderVersion = 0;
-
-  /** Redraw when the code or the closing marker changes. */
-  constructor() {
-    effect(this.renderCurrentCode.bind(this));
-  }
+  protected readonly diagram = new DiagramStore(
+    this.code, this.closed, this.volatile, inject(MERMAID_RENDERER), this.clipboard,
+  );
 
   /** Stop waiting for outstanding copies when the component is destroyed. */
-  ngOnDestroy(): void {
-    this.lifetime.abort();
-    this.copyStatus.set('');
-  }
-
-  /** Clear the previous image before scheduling a complete drawing. */
-  private renderCurrentCode(onCleanup: (cleanup: () => void) => void): void {
-    const code = this.code();
-    const closed = this.closed();
-    this.imageUrl.set(null);
-    this.copyStatus.set('');
-    this.renderVersion += 1;
-    const version = this.renderVersion;
-    const controller = new AbortController();
-    const volatile = this.volatile();
-    const cancel = this.cancelRender.bind(this, controller);
-    onCleanup(cancel);
-    if (!closed || code.length > 50_000) {
-      return;
-    }
-    void this.showDiagram(code, version, controller.signal, volatile);
-  }
-
-  /** Stop waiting for a drawing once its inputs change. */
-  private cancelRender(controller: AbortController): void {
-    this.renderVersion += 1;
-    controller.abort();
-    this.imageUrl.set(null);
-    this.copyStatus.set('');
-  }
-
-  /** Show only the latest drawing and keep its source available if drawing fails. */
-  private async showDiagram(
-    code: string, version: number, signal: AbortSignal, volatile: boolean,
-  ): Promise<void> {
-    try {
-      const imageUrl = await renderDiagram(code, this.render, signal, volatile);
-      if (version === this.renderVersion) {
-        this.imageUrl.set(imageUrl);
-      }
-    } catch {
-      // Keep the source visible when Mermaid cannot parse or draw the reply.
-      if (version === this.renderVersion) {
-        this.imageUrl.set(null);
-      }
-    }
-  }
-
-  /** Report the clipboard result only while this diagram is still present. */
-  protected async copySource(): Promise<void> {
-    try {
-      const copying = navigator.clipboard.writeText(this.code());
-      await untilAborted(copying, this.lifetime.signal);
-      if (this.lifetime.signal.aborted) {
-        return;
-      }
-      this.copyStatus.set('Copied');
-    } catch {
-      if (this.lifetime.signal.aborted) {
-        return;
-      }
-      this.copyStatus.set('Could not copy. Try again.');
-    }
+  ngOnDestroy(): void
+  {
+    this.clipboard.destroy();
   }
 }

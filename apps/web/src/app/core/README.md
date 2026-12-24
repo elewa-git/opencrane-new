@@ -9,12 +9,16 @@ browser operations out of the decisions about people and conversations.
 
 ## Main files
 
+- [Copy text](clipboard.ts) passes a button request to the browser. The caller handles
+  permission failure and decides whether to offer keyboard selection.
 - [Organisation name](organisation-name.ts) reads the public name supplied by the installation.
 - [Navigation](navigate.ts) supplies browser navigation and links that change the chat address
   without reloading.
 
 ## How it connects
 
+[Invitations](../features/people/elements/invite-panel.component.ts) and
+[code in messages](../features/conversations/markdown/README.md) use the same clipboard.
 [Sign-in](../features/identity/sign-in/README.md) uses navigation.
 [Connection state](../../../state/connection/README.md) handles live updates
 and lets a page cancel a delayed read.

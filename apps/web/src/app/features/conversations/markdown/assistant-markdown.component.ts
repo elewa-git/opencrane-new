@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, signal,
+  ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output,
   type OnDestroy,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -9,8 +9,8 @@ import { parseMarkdown, type MarkdownBlock } from './markdown-parser';
 import { fileName } from '../../../../../state/files/file-presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 import { navigateInApp } from '../../../core/navigate';
-import type { BlockFeedback } from '../../../../../state/conversations/reply-display.types';
-import { untilAborted } from '../../../../../state/conversations/until-aborted';
+import { writeClipboardText } from '../../../core/clipboard';
+import { ReplyClipboard } from '../../../../../state/conversations/reply-clipboard.store';
 
 @Component({
   selector: 'oc-assistant-markdown',
@@ -20,9 +20,10 @@ import { untilAborted } from '../../../../../state/conversations/until-aborted';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(focusin)': 'rememberFocus()', '(focusout)': 'forgetFocus()' },
 })
-export class AssistantMarkdownComponent implements OnDestroy {
+export class AssistantMarkdownComponent implements OnDestroy
+{
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly lifetime = new AbortController();
+  protected readonly clipboard = new ReplyClipboard(writeClipboardText);
   private returnFocus: HTMLElement | null = null;
   readonly text = input.required<string>();
   readonly conversationId = input('');
@@ -36,7 +37,6 @@ export class AssistantMarkdownComponent implements OnDestroy {
   readonly sharingBlocked = input(false);
   readonly fileShareRequested = output<string>();
   protected readonly blocks = computed(this.parseReply.bind(this));
-  protected readonly copyStatus = signal<BlockFeedback | null>(null);
 
   /** Prepare only the Markdown blocks allowed for this reply. */
   private parseReply(): MarkdownBlock[] {
@@ -116,9 +116,9 @@ export class AssistantMarkdownComponent implements OnDestroy {
   }
 
   /** Ignore pending copies and return focus when the reply disappears. */
-  ngOnDestroy(): void {
-    this.lifetime.abort();
-    this.copyStatus.set(null);
+  ngOnDestroy(): void
+  {
+    this.clipboard.destroy();
     this.returnFocus?.focus();
     this.returnFocus = null;
   }
@@ -141,23 +141,6 @@ export class AssistantMarkdownComponent implements OnDestroy {
   private checkFocus(): void {
     if (!this.element.nativeElement.contains(document.activeElement)) {
       this.returnFocus = null;
-    }
-  }
-
-  /** Report clipboard success or failure only while the reply remains visible. */
-  protected async copyCode(block: MarkdownBlock, blockIndex: number): Promise<void> {
-    try {
-      const copying = navigator.clipboard.writeText(block.text);
-      await untilAborted(copying, this.lifetime.signal);
-      if (this.lifetime.signal.aborted) {
-        return;
-      }
-      this.copyStatus.set({ blockIndex, code: block.text, text: 'Copied' });
-    } catch {
-      if (this.lifetime.signal.aborted) {
-        return;
-      }
-      this.copyStatus.set({ blockIndex, code: block.text, text: 'Could not copy. Try again.' });
     }
   }
 }

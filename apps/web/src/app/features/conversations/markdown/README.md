@@ -29,7 +29,10 @@ The [parser](markdown-parser.ts) describes formatting for the
 [message component](assistant-markdown.component.ts) checks file names
 against the files available to this conversation. The
 [diagram component](mermaid-diagram.component.ts) keeps the source available
-if the drawing fails. The [image conversion](../../../../../state/conversations/diagram.store.ts)
+if the drawing fails. The [clipboard helper](../../../core/clipboard.ts) asks
+the browser to copy code. [Feedback](../../../../../state/conversations/reply-clipboard.store.ts)
+stays beside the matching code. Closing a private reply clears its feedback.
+The [image conversion](../../../../../state/conversations/diagram.store.ts)
 rejects text limit warnings before encoding the image.
 
 ## How it connects

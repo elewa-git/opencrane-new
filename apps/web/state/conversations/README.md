@@ -50,8 +50,10 @@ keep the conversation and the saved request together.
 
 The [reply display types](reply-display.types.ts) describe the diagram
 renderer and keep copy feedback with the original code block.
-[Diagram images](diagram.store.ts) keep the drawing out of the main page's
-HTML. A warning about the text limit leaves the source visible.
+[Clipboard feedback](reply-clipboard.store.ts) applies only to the same block
+and source text. Each [diagram](diagram.store.ts) starts drawing once its
+closing marker arrives. A warning about the text limit leaves the source
+visible. An old drawing cannot replace a newer one.
 [Cancellation](until-aborted.ts) releases the page when a reply disappears while
 the browser is copying its text or drawing a diagram.
 

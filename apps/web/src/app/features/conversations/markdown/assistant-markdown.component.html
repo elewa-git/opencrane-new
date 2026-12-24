@@ -6,11 +6,11 @@
       } @else {
         <section class="code-block" aria-label="Code block">
           <div class="code-heading"><span>{{ block.language || 'Code' }}</span>
-            <button type="button" (click)="copyCode(block, $index)">Copy code</button>
+            <button type="button" (click)="clipboard.copy(block.text, $index)">Copy code</button>
           </div>
           <pre><code>{{ block.text }}</code></pre>
-          @if (copyStatus()?.blockIndex === $index && copyStatus()?.code === block.text) {
-            <span role="status">{{ copyStatus()?.text }}</span>
+          @if (clipboard.result()?.blockIndex === $index && clipboard.result()?.code === block.text) {
+            <span role="status">{{ clipboard.result()?.text }}</span>
           }
         </section>
       }

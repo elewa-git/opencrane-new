@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, input, output, type OnDestroy,
 } from '@angular/core';
+import { writeClipboardText } from '../../../core/clipboard';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { InviteStage } from '../../../../../state/people/invite.types';
@@ -91,13 +92,7 @@ export class InvitePanelComponent implements OnDestroy
   /** Keep clipboard permissions and keyboard selection with the visible form. */
   protected copy(): Promise<void>
   {
-    return this.invitation.copy(this.writeLink.bind(this), this.selectForCopy.bind(this));
-  }
-
-  /** Use the browser clipboard for an explicit copy action. */
-  private writeLink(value: string): Promise<void>
-  {
-    return navigator.clipboard.writeText(value);
+    return this.invitation.copy(writeClipboardText, this.selectForCopy.bind(this));
   }
 
   /** Leave the link ready to copy by hand when clipboard access fails. */
