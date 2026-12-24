@@ -30,7 +30,8 @@ export class TurnReports
 
   /** Record a report and arrange for delivery to Server. */
   appendReport(input: Turn | BridgeReport, type: string,
-    extra: Partial<BridgeReport> = {}) {
+    extra: Partial<BridgeReport> = {})
+  {
     const report = this.journal.append(input, type, extra);
     this.send(report);
     if (type === ComputerReportType.TurnCompleted || type === ComputerReportType.TurnFailed) {
@@ -40,9 +41,11 @@ export class TurnReports
   }
 
   /** Check whether this turn already has a terminal report. */
-  isFinished(turnId: string) {
+  isFinished(turnId: string)
+  {
     /** Match a report that ends the selected turn. */
-    function reportFinishesTurn(report: BridgeReport) {
+    function reportFinishesTurn(report: BridgeReport)
+    {
       return report.turnId === turnId
         && (report.type === ComputerReportType.TurnCompleted || report.type === ComputerReportType.TurnFailed);
     }
@@ -50,21 +53,25 @@ export class TurnReports
   }
 
   /** Check for evidence that prevents repeating an earlier execution. */
-  private mayHaveExecuted(report: BridgeReport) {
+  private mayHaveExecuted(report: BridgeReport)
+  {
     // A prepared turn has no execution marker and can safely wait for a fresh delivery.
     // Older journals lack that marker, so their started turns are uncertain and must fail.
     return this.journal.executions.has(report.turnId) || report.previousSequence === undefined;
   }
 
   /** Check whether this turn already reported its start. */
-  private isStarted(report: BridgeReport) {
+  private isStarted(report: BridgeReport)
+  {
     return report.type === ComputerReportType.TurnStarted;
   }
 
   /** Find the most recent report that names a thread. */
-  lastThreadReport(input: Turn) {
+  lastThreadReport(input: Turn)
+  {
     /** Select a report that identifies the requested thread. */
-    function reportHasThread(report: BridgeReport) {
+    function reportHasThread(report: BridgeReport)
+    {
       return report.conversationId === input.conversationId
         && report.requesterId === input.requesterId && Boolean(report.threadId)
         && computerSessionConfiguration(report).process !== SessionProcess.Isolated;
@@ -73,16 +80,19 @@ export class TurnReports
   }
 
   /** Locate the start report for this turn. */
-  lastStartedReport(turnId: string) {
+  lastStartedReport(turnId: string)
+  {
     /** Match the event that recorded this turn's start. */
-    function reportStartedTurn(report: BridgeReport) {
+    function reportStartedTurn(report: BridgeReport)
+    {
       return report.turnId === turnId && report.type === ComputerReportType.TurnStarted;
     }
     return this.journal.findLast(reportStartedTurn);
   }
 
   /** Recover recorded work without running an attempted turn twice. */
-  recover() {
+  recover()
+  {
     for (const report of [...this.journal.reports]) {
       const configuration = computerSessionConfiguration(report);
       // Fail unfinished work because its old process died with the bridge.
