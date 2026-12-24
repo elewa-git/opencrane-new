@@ -1,3 +1,4 @@
+/** @file Check the first owner claim, retries and access to the assigned assistant. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -8,9 +9,10 @@ import * as crypto from 'node:crypto';
 import { encodeSession, type SessionData } from '@opencrane/auth';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { createEventStore, type EventStore } from '@opencrane/event-store';
+import { createEventStore, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { appendEvent, manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { lifecycleHandlers } from '@opencrane/computers';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { BudgetActor, modelGrantHandler } from '@opencrane/models';
 import { models } from '@opencrane/models-pricing';
 import { ownershipSeedHandler } from '@opencrane/people';
@@ -58,7 +60,7 @@ it('claims the first owner with one durable event and no token in history', asyn
   const response = await claim();
   expect(response.statusCode).toBe(201);
   expect(response.json()).toMatchObject({ status: 'claimed', memberId: 'bootstrap-owner' });
-  const rows = [];
+  const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream('member-*')) rows.push(row);
   expect(rows).toHaveLength(1);
   expect(rows[0]?.event).toMatchObject({ type: 'silo.owner_bootstrapped', subject: 'member-bootstrap-owner', silo: 'test',
@@ -278,7 +280,7 @@ it.each(['alice', 'bob'])('refuses a claim by %s when a member binds after the h
   expect(response.statusCode).toBe(409);
   expect(response.json()).toEqual({ status: 'refused', reason: 'concurrent_claim' });
   expect(await nats.store.head()).toBe(2);
-  const bootstrap = [];
+  const bootstrap: StoredEvent[] = [];
   for await (const row of nats.store.readStream('member-bootstrap-owner')) bootstrap.push(row);
   expect(bootstrap).toEqual([]);
   expect((await claim()).json()).toEqual({ status: 'refused', reason: 'members_exist' });
@@ -383,7 +385,7 @@ async function replaysOwnerGrants()
     await runner.initialise(members);
     const response = await claim();
     assert.equal(response.statusCode, 201);
-    const rows = [];
+    const rows: StoredEvent[] = [];
     for await (const row of nats.store.readStream('member-bootstrap-owner')) rows.push(row);
     const trigger = rows[0]!.event;
     await runner.run(members);
@@ -407,7 +409,7 @@ async function replaysOwnerGrants()
     const seed = ownershipSeedHandler(nats.store);
     await seed.handle(trigger, db);
     await seed.handle(trigger, db);
-    const ownership = [];
+    const ownership: StoredEvent[] = [];
     for await (const row of nats.store.readStream('ownership-test')) {
       ownership.push(row);
       await auth.handler.handle(row.event, db);
@@ -417,7 +419,7 @@ async function replaysOwnerGrants()
     await runner.run(members);
     await runner.rebuild(members);
     assert.equal(await feed.memberId('test', config.issuerUrl, 'alice'), owner);
-    const assistants = [];
+    const assistants: EventEnvelope[] = [];
     for await (const { event } of nats.store.readStream('assistant-*')) {
       assistants.push(event);
       await auth.handler.handle(event, db);
