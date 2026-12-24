@@ -24,7 +24,7 @@ import {
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { startEgress } from '@opencrane/models/egress';
 import type { RelayHost } from '@opencrane/models/egress-types';
-import type { RunningGateway, StartGateway } from '@opencrane/models/gateway-types';
+import type { RunningGateway } from '@opencrane/models/gateway-types';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, type Db } from '@opencrane/projections';
@@ -35,7 +35,7 @@ import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/w
 import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
 
 import type {
-  ApproverServices, BudgetLease, PrivateListeners, RunBudget, StartListeners,
+  ApproverServices, BudgetLease, GatewayServices, PrivateListeners, RunBudget, StartListeners,
 } from './models-main.types.ts';
 import { memoryModelRoute } from './models-memory.ts';
 import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
@@ -147,7 +147,7 @@ async function openServices()
 /** Run the gateway and recovery tasks only while this connection holds the silo lease. */
 async function runAsLeader(
   lease: BudgetLease, resources: Awaited<ReturnType<typeof openServices>>, startListeners: StartListeners,
-  relayHost: RelayHost, startGateway: StartGateway,
+  relayHost: RelayHost, startGateway: GatewayServices['startGateway'],
 )
 {
   const { db, personalDb, events, silo, directory, jwks, memoryRoute, mcpRoutes } = resources;
@@ -378,7 +378,7 @@ async function runAsLeader(
 
 /** Release the shared resources after the current leader and all its services have stopped. */
 export async function runPrivateServices(
-  startListeners: StartListeners, relayHost: RelayHost, startGateway: StartGateway,
+  startListeners: StartListeners, relayHost: RelayHost, startGateway: GatewayServices['startGateway'],
   runBudget: RunBudget,
 ): Promise<void>
 {
