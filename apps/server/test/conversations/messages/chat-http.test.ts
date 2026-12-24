@@ -20,7 +20,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { buildServer } from '../../../src/server.ts';
 
-import { appendWelcomeExample, completeChatWelcome } from '../../support/completed-welcome.ts';
+import { appendWelcomeExample, completeChatWelcome } from '../../support/onboarding/completed-welcome.ts';
 
 import { testAuthConfig } from '../../support/test-auth-config.ts';
 

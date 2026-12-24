@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { providerSecretRef } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
-import { completeWelcome, appendWelcomeExample } from './support/completed-welcome.ts';
+import { completeWelcome, appendWelcomeExample } from './support/onboarding/completed-welcome.ts';
 import { personalChatSetup } from '../src/chat/personal-chat-setup.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

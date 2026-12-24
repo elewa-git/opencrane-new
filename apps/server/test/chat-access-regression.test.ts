@@ -32,7 +32,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import { chatCommand } from '@opencrane/conversations/commands';
-import { completeChatWelcome } from './support/completed-welcome.ts';
+import { completeChatWelcome } from './support/onboarding/completed-welcome.ts';
 import { reviewedRemoval } from './support/people/reviewed-removal.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';

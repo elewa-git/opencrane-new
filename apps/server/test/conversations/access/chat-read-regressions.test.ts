@@ -25,7 +25,7 @@ import {
 } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 
-import { completeWelcome } from '../../support/completed-welcome.ts';
+import { completeWelcome } from '../../support/onboarding/completed-welcome.ts';
 import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '../../support/test-auth-config.ts';

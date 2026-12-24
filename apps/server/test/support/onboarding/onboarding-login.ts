@@ -1,3 +1,5 @@
+/** @file Follow a test sign-in and return the location that Server chose after welcome. */
+
 import { expect } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';

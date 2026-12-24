@@ -1,3 +1,5 @@
+/** @file Save a completed personal welcome before exercising chat and Memory routes. */
+
 import { personalSettings, type ProjectionRunner } from '@opencrane/projections';
 import { surveyHistory } from '@opencrane/agents-personal-onboarding/survey/history';
 import { z } from 'zod';
