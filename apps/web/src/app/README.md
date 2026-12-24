@@ -14,9 +14,10 @@ This folder brings together the pages people see in OpenCrane. It chooses the pa
 
 | File | What it does |
 | --- | --- |
-| `app.component.ts`, `app.component.html` | Match the browser address to a page and its surrounding menu. |
-| `app.config.ts` | Sets up Angular, the framework that draws and updates the website. |
-| `app.component.css` | Sets the outer page layout. |
+| [Application root](app.component.ts) | Replace the current page when the person follows a link or uses the browser's Back button. |
+| [Current page](app-page.component.ts) | Check setup for the current address and stop that check when the person leaves. |
+| [Page template](app-page.component.html) and [styles](app-page.component.css) | Display the requested screen with its menu and page layout. |
+| [Application settings](app.config.ts) | Set up Angular, the framework that draws and updates the website. |
 
 ## How it connects
 
@@ -42,5 +43,6 @@ Use the [package guide](../../README.md#folders) for the website as a whole.
 From the repository root, run
 
 ```sh
+nice -n 10 npm test -w apps/web -- --watch=false --include=app/app-navigation.spec.ts
 nice -n 10 npm run build -w apps/web
 ```

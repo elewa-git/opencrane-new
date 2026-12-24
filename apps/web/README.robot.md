@@ -218,9 +218,10 @@ confirmed invitation or a direct workspace visit. It returns only a destination.
 An invitation can finish before its membership read is ready, so the page waits
 for the workers without resending acceptance. It gives the membership worker up
 to ten seconds to apply the change.
-The [navigation store](state/navigation/navigation.store.ts) changes the
-page key on `popstate`. Angular replaces the page, ending its private reads
-and sockets. The [page store](state/navigation/app-page.store.ts) checks
+The [application root](src/app/app.component.ts) asks the
+[navigation store](state/navigation/navigation.store.ts) to change the page
+key on `popstate`. Angular replaces the [current page](src/app/app-page.component.ts),
+ending its private reads and sockets. The [page store](state/navigation/app-page.store.ts) checks
 progress before drawing `/workspace` or any page under it, including
 on reload. A saved completion or skip keeps the address and its query as requested.
 When only `/welcome` remains, `/workspace/direct` also stays open so that someone waiting
