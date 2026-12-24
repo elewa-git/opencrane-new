@@ -3,7 +3,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
-import { hostedImageInstallationSchema } from '@opencrane/events';
+import { hostedImageInstallationSchema } from '@opencrane/events-tools-registration/installation';
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { losslessJson } from '@opencrane/events/lossless-json';

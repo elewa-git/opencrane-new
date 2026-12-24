@@ -17,6 +17,7 @@ uses it when showing the server to an administrator. Both use this small
 flowchart LR
   events["Events registry"] -.-> registration["Tool server registration"]
   view["Catalogue projection"] -.-> registration
+  registration -.-> egress["Egress<br/>public host and port"]
   registration -.-> zod["Zod address checks"]
   view -->|Show address or image| settings["Organisation settings"]
 ```
@@ -25,6 +26,8 @@ flowchart LR
 
 Check a remote address before the URL parser can remove whitespace. For a hosted
 image, require the registry and a digest that identifies the exact image.
+The [first installation](src/installation.ts) also checks the platform and
+the [public destination](../../egress/README.md) requested by the administrator.
 Leave contact with the service and image inspection to [Tools](../../../tools/catalogue/README.md).
 The [catalogue contracts](../catalogue/README.md) describe the tools found later.
 

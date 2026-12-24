@@ -78,7 +78,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/tools/credentials`](../../libs/events/tools/credentials/README.md) | `events-tools-credentials` | `events-fields` |
 | [`libs/events/tools/gateway`](../../libs/events/tools/gateway/README.md) | `events-tools-gateway` | `events-definitions`, `events-fields`, `events-tools-catalogue` |
 | [`libs/events/tools/permissions`](../../libs/events/tools/permissions/README.md) | `events-tools-permissions` | `events-fields`, `events-tools-catalogue` |
-| [`libs/events/tools/registration`](../../libs/events/tools/registration/README.md) | `events-tools-registration` | None |
+| [`libs/events/tools/registration`](../../libs/events/tools/registration/README.md) | `events-tools-registration` | `events-egress` |
 | [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `events`, `files-storage`, `files-submission`, `projections` |
 | [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `auth`, `files-submission` |
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `auth`, `conversations`, `event-store`, `events`, `events-agents` |
@@ -135,7 +135,7 @@ for the rules that apply when adding a dependency.
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `event-store`, `events`, `events-envelope`, `events-people-membership`, `handlers`, `people`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-envelope`, `events-fields`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools-catalogue` |
 | [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `events-decisions`, `events-envelope`, `events-tools-approvals`, `models`, `projections`, `protocol-tools-approvals`, `protocol-tools-call-status` |
-| [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-definitions`, `events-egress`, `events-envelope`, `events-fields`, `events-grants`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-gateway`, `events-tools-permissions`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-models-access`, `protocol-people-inventory`, `protocol-tools-permissions` |
+| [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-definitions`, `events-egress`, `events-envelope`, `events-fields`, `events-grants`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-gateway`, `events-tools-permissions`, `events-tools-registration`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-models-access`, `protocol-people-inventory`, `protocol-tools-permissions` |
 | [`libs/tools/dispatch`](../../libs/tools/dispatch/README.md) | `tools-dispatch` | `events`, `events-fields` |
 | [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-catalogue` |
 | [`libs/tools/remote`](../../libs/tools/remote/README.md) | `tools-remote` | `events`, `protocol-tools-requests`, `secrets` |

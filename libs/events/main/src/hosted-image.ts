@@ -1,13 +1,6 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { egressDestinationDataSchema } from '@opencrane/events-egress';
-
-// Keep the whole request together so older registrations cannot look newly queued.
-export const hostedImageInstallationSchema = z.strictObject({
-  attemptId: z.literal(1),
-  platform: z.enum(['linux/amd64', 'linux/arm64']),
-  upstream: egressDestinationDataSchema.pick({ host: true, port: true }),
-});
+import { hostedImageInstallationSchema } from '@opencrane/events-tools-registration/installation';
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);
 const dated = z.strictObject({

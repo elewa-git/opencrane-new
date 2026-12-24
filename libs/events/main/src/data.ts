@@ -6,7 +6,7 @@ import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { artifactRefusalSchema } from './file-events.ts';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
-import { hostedImageInstallationSchema } from './hosted-image.ts';
+import { hostedImageInstallationSchema } from '@opencrane/events-tools-registration/installation';
 import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
 import {
   groupConversationSchema,

@@ -50,7 +50,7 @@ export { foldRoutine, type RoutineState } from './routine-fold.ts';
 
 export { readRecordedContext } from './recorded-context.ts';
 
-export { hostedImageInstallationSchema, hostedImageCheckedSchema,
+export { hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema, hostedImageScanClaimedSchema } from './hosted-image.ts';
 export { departureCleanupCompletedSchema } from './identity-events.ts';
 export { childRequestedDataSchema, childRequestedEventSchema, type ChildRequest }

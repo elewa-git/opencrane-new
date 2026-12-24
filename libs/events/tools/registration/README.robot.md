@@ -10,6 +10,13 @@ addresses and `hostedLocatorSchema` for images.
 A remote locator is an HTTP or HTTPS URL. A hosted locator is an image pinned by
 its SHA-256 digest. A valid locator alone grants no permission to contact it.
 
+## Hosted installation
+
+Use `hostedImageInstallationSchema` from `@opencrane/events-tools-registration/installation`
+for the initial attempt. The platform is `linux/amd64` or `linux/arm64`.
+[Destination checks](../../egress/src/egress.ts) require a saved public host
+and port. The installation object must be complete.
+
 ## Replay
 
 The [projection](../../../projections/main/src/mcp-catalogue.ts) uses the same

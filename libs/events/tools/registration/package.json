@@ -6,6 +6,7 @@
   "description": "Identify a tool server by a remote address or a pinned image.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./installation": "./src/installation.ts",
     "./locators": "./src/locators.ts",
     "./source": "./src/source.types.ts"
   },
@@ -13,6 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/events-egress": "0.1.0",
     "zod": "4.6.6"
   }
 }
