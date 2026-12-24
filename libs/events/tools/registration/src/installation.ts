@@ -3,10 +3,19 @@ import { z } from 'zod';
 
 import { egressDestinationDataSchema } from '@opencrane/events-egress';
 
-// Keep the whole request together so older registrations cannot look newly queued.
+/** Name the platforms that a hosted tool image can target inside the silo. */
+export const HostedImagePlatform = {
+  /** Run a 64-bit x86 Linux image. */
+  LinuxAmd64: 'linux/amd64',
+  /** Run a 64-bit Arm Linux image. */
+  LinuxArm64: 'linux/arm64',
+} as const;
+
+const supportedPlatforms = Object.values(HostedImagePlatform);
+
 /** Require the first attempt to name the platform and the exact upstream host and port. */
 export const hostedImageInstallationSchema = z.strictObject({
   attemptId: z.literal(1),
-  platform: z.enum(['linux/amd64', 'linux/arm64']),
+  platform: z.enum(supportedPlatforms),
   upstream: egressDestinationDataSchema.pick({ host: true, port: true }),
 });
