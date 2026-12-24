@@ -3,22 +3,9 @@ import { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
-import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
 
 import type { ApprovalPositions, CheckedApprovalPositions, Waiting } from './requests.types.ts';
 import { provedUnsent, readOriginalCallStatus } from './original-call-status.ts';
-
-const maximumIdLength = 200;
-const request = toolApprovalRequestedDataSchema.shape;
-const approvalId = originalCallStatusSchema.shape.approvalId;
-
-/** Admit only the original approval, chat and turn sent by the computer. */
-const waitingSchema = z.strictObject({
-  type: z.literal('approval_waiting'),
-  approvalId,
-  conversationId: request.conversationId.max(maximumIdLength),
-  turnId: request.turnId.max(maximumIdLength),
-});
 
 /** Check whose call is waiting before a read can expire or cancel the approval. */
 function matchesRequest(request: z.infer<typeof toolApprovalRequestedDataSchema>,
@@ -72,5 +59,5 @@ async function hasSavedNonDispatch(store: EventStore, silo: string,
     provedUnsent(attempt);
 }
 
-export { waitingSchema, matchesRequest, isSavedRetry, shouldRead,
+export { matchesRequest, isSavedRetry, shouldRead,
   rememberPositions, hasSavedNonDispatch };

@@ -12,20 +12,23 @@ another attempt would be safe.
 This [Tools](../README.md) contract describes what the
 [approval reader](../../../tools/approvals/src/original-call-status.ts)
 can return to a participant. [Server](../../../../apps/server/src/chat/approvals.ts)
-checks the participant's current access. The contract runs in memory, with
+checks the participant's current access. The [computer connection](../../../../apps/server/src/chat/bridge-approvals.ts)
+checks which approval is waiting before asking Tools to read its history.
+The contract runs in memory, with
 no direct connection to an agent, tool or event store.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat requests"] -.-> reader["Tools Approvals<br/>saved attempts"]
   reader -.-> status["Protocol Tools<br/>call status"]
-  server -.->|checks the retry result| status
+  server -.->|checks waiting calls and retry results| status
   status -.-> zod["Zod<br/>field checks"]
   status -.-> dispatch["Events<br/>dispatch outcomes and evidence"]
 ```
 
 ## What it is responsible for
 
+- Check a waiting call before Server looks up its approval history.
 - Keep the original request, approval, requester and turn together.
 - Preserve the dates and evidence recorded for each attempt.
 - Exclude arguments, results and credentials from the status.

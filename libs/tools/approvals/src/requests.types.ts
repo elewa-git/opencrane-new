@@ -4,8 +4,7 @@ import type { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import type { ActivityReadOptions } from '@opencrane/models';
 import type { Query } from '@opencrane/projections';
-
-import type { waitingSchema } from './waiting.ts';
+import type { waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';
 
 /** Describe a call the original computer confirms it still holds. */
 export interface RetainedCall {

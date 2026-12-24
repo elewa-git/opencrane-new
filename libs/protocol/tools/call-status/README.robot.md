@@ -7,6 +7,13 @@ The [approval route](../../../../apps/server/src/chat/approvals.ts) checks acces
 after loading the result. The [reader](../../../tools/approvals/README.robot.md)
 owns the decision about a retry.
 
+## Waiting calls
+
+Import `waitingSchema` from `@opencrane/protocol-tools-call-status/waiting`.
+Accept only `approval_waiting` with the approval id and non-empty conversation
+and turn ids up to 200 characters. A computer can report that it is waiting.
+[Tools Approvals](../../../tools/approvals/README.robot.md) checks the actual decision.
+
 ## Saved fields
 
 `originalCallStatusSchema` checks the participant status reply for one original Ask

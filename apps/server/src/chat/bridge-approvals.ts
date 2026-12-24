@@ -4,7 +4,8 @@ import type { EventStore } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { readApproval } from '@opencrane/models';
 import type { CheckedApprovalPositions, Waiting } from '@opencrane/tools-approvals/types';
-import { waitingSchema, matchesRequest, isSavedRetry, shouldRead,
+import { waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';
+import { matchesRequest, isSavedRetry, shouldRead,
   rememberPositions, hasSavedNonDispatch } from '@opencrane/tools-approvals/waiting';
 import { history } from '@opencrane/event-store';
 import { WebSocket } from 'ws';
