@@ -6,12 +6,11 @@ import * as threads from 'node:worker_threads';
 
 import { afterEach, beforeEach, it, vi } from 'vitest';
 
-let current: TestWorker;
-
 type WorkerEvents = { message: [string | Error]; error: [Error]; exit: [number] };
 
 class TestWorker extends EventEmitter<WorkerEvents>
 {
+  static current: TestWorker;
   readonly file: URL;
   readonly options: threads.WorkerOptions;
   readonly stopped = Promise.withResolvers<number>();
@@ -22,7 +21,7 @@ class TestWorker extends EventEmitter<WorkerEvents>
     super();
     this.file = file;
     this.options = options;
-    current = this;
+    TestWorker.current = this;
   }
 
   terminate()
@@ -57,6 +56,7 @@ async function stopsDuringStartup()
 {
   const bytes = Buffer.from('Meeting at ten.');
   const inspection = inspectFile('notes.txt', bytes);
+  const current = TestWorker.current;
   const expected = {
     workerData: { name: 'notes.txt', bytes },
     execArgv: ['--experimental-strip-types'],
@@ -76,6 +76,7 @@ it('stops a worker that has not loaded the parser after five seconds', stopsDuri
 async function startsInspectionClockWhenReady()
 {
   const inspection = inspectFile('notes.txt', Buffer.from('hello'));
+  const current = TestWorker.current;
   vi.advanceTimersByTime(4900);
   current.emit('message', 'ready');
   vi.advanceTimersByTime(1499);
@@ -92,6 +93,7 @@ it('allows 1.5 seconds after readiness and rejects a late result', startsInspect
 async function waitsForShutdown()
 {
   const inspection = inspectFile('notes.txt', Buffer.from('hello'));
+  const current = TestWorker.current;
   current.emit('message', 'ready');
   current.emit('message', 'text/plain');
   current.emit('exit', 1);
@@ -99,7 +101,8 @@ async function waitsForShutdown()
   assert.equal(current.terminations, 1);
   const pending = 'waiting for worker';
   await Promise.resolve();
-  const result = await Promise.race([inspection, pending]);
+  const marker = Promise.resolve(pending);
+  const result = await Promise.race([inspection, marker]);
   assert.equal(result, pending);
   current.stopped.resolve(0);
   assert.equal(await inspection, 'text/plain');
@@ -111,6 +114,7 @@ it('waits for termination and keeps the first result', waitsForShutdown);
 async function hidesPrivateErrors()
 {
   const inspection = inspectFile('notes.txt', Buffer.from('hello'));
+  const current = TestWorker.current;
   current.emit('message', 'ready');
   current.emit('message', new Error('private filename and parser details'));
   current.stopped.resolve(1);
