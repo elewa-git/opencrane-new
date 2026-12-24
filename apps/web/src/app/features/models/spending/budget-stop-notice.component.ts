@@ -5,11 +5,11 @@ import {
   BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy,
 } from '@opencrane/protocol-models-spending/values';
 
-import { BudgetScope } from '../../../../../state/models/spending/budget-limit.types';
-import { BudgetStopStore } from '../../../../../state/models/spending/budget-stop.store';
+import { BudgetScope } from '../../../../../state/models/spending/limits/budget-limit.types';
+import { BudgetStopStore } from '../../../../../state/models/spending/stops/budget-stop.store';
 import type {
   StopReason, StoppedCall, StoppedExecution,
-} from '../../../../../state/models/spending/budget-stop.types';
+} from '../../../../../state/models/spending/stops/budget-stop.types';
 import { money } from '../../../../../state/models/spending-money';
 
 /** Show recorded charges separately from unresolved calls that may still be billed. */

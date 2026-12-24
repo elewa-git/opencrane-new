@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import {
   budgetScopeSchema, type budgetChoicesResponseSchema, type budgetCommandSchema,
 } from '@opencrane/protocol-models-budgets';
-import type { SpendingReadState } from './spending.types';
+import type { SpendingReadState } from '../spending.types';
 
 /** Offer the same payer choices that a limit change accepts. */
 export const BudgetScope = budgetScopeSchema.enum;

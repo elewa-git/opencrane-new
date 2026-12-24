@@ -1,7 +1,7 @@
 import { isSignal, signal } from '@angular/core';
 import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 import { afterEach, expect, it, vi } from 'vitest';
-import { deferredReply } from '../../../test/support/deferred-reply';
+import { deferredReply } from '../../../../test/support/deferred-reply';
 import type { BudgetEditorLoadState, BudgetEditorSaveState } from './budget-limit.types';
 import { BudgetLimitStore } from './budget-limit.store';
 

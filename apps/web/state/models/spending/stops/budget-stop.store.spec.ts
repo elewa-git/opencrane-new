@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { deferredReply } from '../../../test/support/deferred-reply';
+import { deferredReply } from '../../../../test/support/deferred-reply';
 import { BudgetStopStore } from './budget-stop.store';
 
 function openNotice()

@@ -7,7 +7,7 @@ import {
 } from '@opencrane/protocol-models-effects';
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects/types';
 import type { z } from 'zod';
-import { BudgetEditorSaveState } from './budget-limit.types';
+import { BudgetEditorSaveState } from './limits/budget-limit.types';
 import { ReadStatus, type ReadResult } from './spending.types';
 
 /** Fetch the budget separately so call review can remain available if totals fail to load. */

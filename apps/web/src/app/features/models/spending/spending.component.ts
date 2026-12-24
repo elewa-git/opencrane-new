@@ -3,7 +3,7 @@
 import {
   ChangeDetectionStrategy, Component, viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
-import { BudgetScope } from '../../../../../state/models/spending/budget-limit.types';
+import { BudgetScope } from '../../../../../state/models/spending/limits/budget-limit.types';
 import { SpendingReadState } from '../../../../../state/models/spending/spending.types';
 import { SpendingStore } from '../../../../../state/models/spending/spending.store';
 import {

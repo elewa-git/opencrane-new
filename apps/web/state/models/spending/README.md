@@ -11,13 +11,13 @@ final amount is still missing. A failed read cannot stand in for a zero charge.
 
 ## Main files
 
-The [stop notice store](budget-stop.store.ts) checks one conversation and turn on
+The [stop notice store](stops/budget-stop.store.ts) checks one conversation and turn on
 opening, reconnection or the end of a turn. It also checks on request. It keeps
 the last saved details if Server is unavailable. A different turn or a loss of
 access clears those details before any late reply can restore them. The
-[inputs](budget-stop.types.ts) tell it which turn the person can still see.
+[inputs](stops/budget-stop.types.ts) tell it which turn the person can still see.
 
-The [limit editor](budget-limit.store.ts) keeps a draft for this visit. A usage report
+The [limit editor](limits/budget-limit.store.ts) keeps a draft for this visit. A usage report
 can advance the budget version while the person is typing. The store replaces an
 amount only if that saved limit changed. It cancels the previous group or assistant
 lookup before starting another and clears choices if access ends.
@@ -40,7 +40,7 @@ The [page store](spending.store.ts) follows pending decisions by call ID.
 The page sees the call ID and reminder text. Its copy contains no submitted
 evidence or request controller. The store keeps the original command until
 the latest evidence confirms its outcome.
-The [budget store](budget.store.ts) keeps the saved limits and change reference.
+The [budget store](limits/budget.store.ts) keeps the saved limits and change reference.
 Both use the same access check. A refusal on one request clears both sections
 and prevents a late reply from restoring the previous data.
 [Page status](spending-view.ts) combines the latest reads for an announcement.
@@ -68,12 +68,12 @@ The [review tests](effect-resolution.store.spec.ts) check that a reported cost
 prevents release, that a zero charge is valid and that a pending save cannot repeat.
 The [page tests](spending.store.spec.ts) hold a request open while access changes.
 They also check that the store can follow an uncertain change without posting twice.
-The [draft tests](budget-limit.store.spec.ts) cover updates while typing, cancellation,
+The [draft tests](limits/budget-limit.store.spec.ts) cover updates while typing, cancellation,
 loss of access and limits of zero.
 The [save checks](spending-reads.spec.ts) exercise refusals and amounts,
 and the [call tests](effect-rules.spec.ts) compare a reply with the submitted evidence.
 Run both from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='../state/models/spending/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='../state/models/spending/**/*.spec.ts'
 ```

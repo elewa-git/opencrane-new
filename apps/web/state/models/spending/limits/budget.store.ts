@@ -2,10 +2,10 @@ import { signal } from '@angular/core';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 import { BudgetEditorSaveState, type BudgetCommand } from './budget-limit.types';
-import { monthPeriod } from './effect-rules';
-import { readBudgetSave, readBudget } from './spending-reads';
-import { ReadStatus, SpendingReadState } from './spending.types';
-import { readStateFor, staleRead } from './spending-view';
+import { monthPeriod } from '../effect-rules';
+import { readBudgetSave, readBudget } from '../spending-reads';
+import { ReadStatus, SpendingReadState } from '../spending.types';
+import { readStateFor, staleRead } from '../spending-view';
 
 /** Keep the saved budget independent of charge reviews while sharing this visit's access checks. */
 export class BudgetStore
