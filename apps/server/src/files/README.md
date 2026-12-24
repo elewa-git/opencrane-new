@@ -37,7 +37,13 @@ Screenshots and assistant publications still need an up-to-date list.
 
 File lists use the saved read tables before checking newer events. They return a waiting response while the file table catches up with a saved upload. The website checks again before showing the upload as Ready. Other chat activity does not hold up the list, and old messages do not need to be replayed.
 
-Delivery sends each file once per computer connection and waits for its receipt, meaning confirmation of arrival. Reconnection can try delivery again. Waiting for a receipt leaves spending stops and approval checks available. Saved control intent holds files that have not started transmission; one already being sent can finish.
+Delivery sends one 64 KiB block at a time and waits for the computer to
+confirm the file id and digest. The computer can keep a copy the member has
+edited. If the transfer fails, a late reply cannot restart it. Reconnecting
+can try delivery again. The chat can still stop work for a spending limit
+or check approvals while it waits for the receipt. When the server records a
+request to take control of the computer, the current file can finish.
+Other files wait.
 
 Storage requests have a time limit. Backup callers can cancel an active request,
 including one waiting for headers. Every reply except an expected file download has a size
@@ -58,7 +64,7 @@ reason the file could not be shared.
 | [Submission](../../../../libs/files/submission/src/upload.ts) | Checks retries, scans the bytes and saves a clean upload. |
 | [Storage](../../../../libs/files/storage/src/README.md) | Connects to file storage with short-lived credentials. |
 | [artifacts.ts](artifacts.ts) | Retrieves assistant files and records the list and each result in the chat. |
-| [delivery.ts](delivery.ts) | Sends file bytes and their details to the computer. |
+| [Delivery](delivery.ts) and [file messages](delivery.types.ts) | Send file bytes and check the computer's receipt. |
 
 ## How it connects
 

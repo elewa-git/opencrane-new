@@ -18,6 +18,8 @@ progress. Other cases exercise the server's connection to a computer.
   reviewed tools, private replies and rebuilding the queue.
 - [Integration refusals](integration-refusals.test.ts) check that failed lookups
   cannot supply their own reason or disclose details of a tool run.
+- [File delivery](file-delivery.test.ts) checks the order of file blocks,
+  receipts and cleanup after a timeout, disconnection or write failure.
 - [auth-flow.test.ts](auth-flow.test.ts) follows sign-in.
 - [account-http.test.ts](account-http.test.ts) checks the current member’s Account read.
 - [chat-http.test.ts](chat-http.test.ts) checks conversation requests.

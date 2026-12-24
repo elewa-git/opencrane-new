@@ -4286,8 +4286,17 @@ An ordinary delivery pass skips a chat while its Stop check is unfinished and
 retries it on a later poll. Other chats continue even after a file receipt arrives.
 It reuses the chat list until events or projection catch-up change it, and leaves
 unchanged finished chats unread.
-The existing transfer queue still sends one file at a time and records its receipt
-before delivering that chat's turn. Shutdown closes sockets before awaiting the pass
+
+The transfer queue sends one file at a time. [Delivery](src/files/delivery.ts)
+waits for each 64 KiB block to flush before sending the next. The whole transfer
+has 90 seconds. Its receipt must match the file id and digest. A missing outcome
+means `saved`. The computer can also report `kept_existing` after a member's edit.
+Bad JSON closes the socket with code 1008. A mismatched digest fails delivery.
+The [socket tests](test/file-delivery.test.ts) hold send callbacks on a
+local connection. A failed send, disconnection or timeout releases this
+transfer's listeners and timer. A callback arriving after that failure
+cannot send more data. The chat waits for the recorded receipt
+before delivering its next turn. Shutdown closes sockets before awaiting the pass
 and every unfinished Stop check.
 The signed bridge gate still precedes resume on every connection.
 
