@@ -1171,7 +1171,7 @@ change of requester, group, assistant or access. A denied visit clears private
 state and sends no request, including on initial render. Changing scope cancels
 pending reads and discards the draft, its source, the search and review targets.
 The component connects native controls and session inputs.
-A separate [focus store](state/memory/focus/memory-focus.store.ts) per
+A separate [focus store](state/dialogs/dialog-focus.store.ts) per
 dialog remembers the button to refocus. A confirmed removal moves focus
 after the rows update. A new visit cancels any pending focus change.
 

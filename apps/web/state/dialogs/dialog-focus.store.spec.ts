@@ -2,7 +2,7 @@
 import { TestBed } from '@angular/core/testing';
 import { assert, it, vi } from 'vitest';
 
-import { MemoryFocusStore } from './memory-focus.store';
+import { MemoryFocusStore } from './dialog-focus.store';
 
 function createStore()
 {

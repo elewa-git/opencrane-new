@@ -13,6 +13,9 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
+[Dialog focus](dialogs/README.md) remembers which button should receive focus when
+a nested dialog closes. Each dialog has its own store.
+
 Use [the same browser checks](viewport.ts) for phone widths and page visibility.
 Menus, participant selection and file drops follow the same breakpoint.
 A hidden workspace cannot mark messages as read.

@@ -18,7 +18,7 @@ import {
   scopeName,
   sourceLink,
 } from '../../../../state/memory/requests/memory-panel-reads';
-import { MemoryFocusStore } from '../../../../state/memory/focus/memory-focus.store';
+import { MemoryFocusStore } from '../../../../state/dialogs/dialog-focus.store';
 import { MemoryPanelStore } from '../../../../state/memory/memory-panel.store';
 import { DetailState, ListState, ScopeState } from '../../../../state/memory/memory-panel.types';
 import { SaveState } from '../../../../state/memory/save/memory-save.types';
