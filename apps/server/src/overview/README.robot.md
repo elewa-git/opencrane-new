@@ -2,6 +2,9 @@
 
 For people, read [README.md](README.md) first.
 
+[Read fields](routes.types.ts) describes each projection row. Check stored policy
+and audit JSON for the selected source before using it to produce a task.
+
 `routes.ts` registers `GET /api/org/overview`. The query accepts an optional
 `limit` from 1 to 50 (default 20) and an optional cursor. Each source query reads
 at most 51 records under one two-second data deadline. The extra record makes

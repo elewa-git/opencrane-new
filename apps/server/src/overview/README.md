@@ -32,7 +32,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Reads small pages of saved organisation facts.
+- Reads the [saved fields](routes.types.ts) needed for each task in small pages.
 - Uses [Admin Overview](../../../../libs/admin/overview/README.md) to order the rows.
 - Asks for a fresh first page if a changed result moves rows between pages.
 - Checks current owner or admin access before sending rows.

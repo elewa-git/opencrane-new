@@ -13,31 +13,29 @@ import type { OverviewRow, OverviewSource } from '@opencrane/admin-overview/type
 import type {
   OverviewPriority, OverviewSourceName as OverviewName,
 } from '@opencrane/protocol-organisation-overview/values';
+import type {
+  AuditRecord, AvailableName, IntegrationRecord, MemberRecord, ProviderRecord,
+  ReadOptions, RoutineRecord, SavedProvider, SpendingRecord,
+} from './routes.types.ts';
 
 const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional(),
   cursor: z.string().min(1).max(1000).optional(),
 }).strict();
 
-type ReadOptions = GroupOptions & { modelDb: Query | undefined };
-type AvailableName = Exclude<OverviewName, typeof OverviewName.Publication>;
 const checkpointNames: Record<AvailableName, string> = {
   people: 'members', providers: 'providers', integrations: 'mcp catalogue',
   spending: 'model-budgets',
   memory: 'audit',
   routines: 'audit',
 };
-type SavedProvider = { providerId: string; revision: number; position: number;
-  reachable?: { outcome: string; time: string; changeId: string; revision: number };
-  modelAnswer?: { outcome: string; time: string; changeId: string; revision: number } };
-
 function overviewRow(source: OverviewName, id: string, sourceId: string,
   priority: OverviewPriority, eventAt: string | null, revision: number,
   action: OverviewRow['action'], href: string): OverviewRow {
   return { source, id, sourceId, priority, eventAt, revision, action, href };
 }
 
-function peopleRow(record: { member_id: string; status: string }): OverviewRow | null {
+function peopleRow(record: MemberRecord): OverviewRow | null {
   if (record.status !== 'invited') return null;
   return overviewRow('people', record.member_id, `member:${record.member_id}`,
     'needs_input', null, 0, 'view_invitation_links', '/org/people');
@@ -60,7 +58,7 @@ function isFailedProviderOutcome(outcome: string): boolean {
 }
 
 function currentProviderIssue(fact: SavedProvider['reachable'],
-  revision: number): 'unknown' | 'failure' | null {
+  revision: number): typeof OverviewPriority.Unknown | typeof OverviewPriority.Failure | null {
   if (!fact || fact.revision !== revision) return null;
   if (isUnknownProviderOutcome(fact.outcome)) return 'unknown';
   if (isFailedProviderOutcome(fact.outcome)) return 'failure';
@@ -82,7 +80,7 @@ function providerPriority(provider: SavedProvider): OverviewPriority {
   return 'needs_input';
 }
 
-export function providerRow(record: { state: SavedProvider }): OverviewRow {
+export function providerRow(record: ProviderRecord): OverviewRow {
   const provider = record.state;
   const latest = latestProviderFact(provider);
   const priority = providerPriority(provider);
@@ -92,8 +90,7 @@ export function providerRow(record: { state: SavedProvider }): OverviewRow {
     `/org/providers/${encodeURIComponent(provider.providerId)}`);
 }
 
-function integrationRow(record: { server_id: string; lifecycle: string;
-  changed_at: string; position: string; policy: unknown }): OverviewRow {
+function integrationRow(record: IntegrationRecord): OverviewRow {
   const parsed = toolPolicySchema.safeParse(record.policy);
   let priority: OverviewPriority = 'needs_input';
   let eventAt = record.changed_at;
@@ -110,16 +107,14 @@ function integrationRow(record: { server_id: string; lifecycle: string;
     `/org/integrations/${encodeURIComponent(record.server_id)}`);
 }
 
-function spendingRow(record: { permit_id: string; position: string;
-  data: { reservedAt: string; state: string } }): OverviewRow | null {
+function spendingRow(record: SpendingRecord): OverviewRow | null {
   if (record.data.state === 'settled' || record.data.state === 'released') return null;
   return overviewRow('spending', record.permit_id, `effect:${record.permit_id}`,
     'unknown', record.data.reservedAt, Number(record.position), 'view_evidence',
     `/api/org/effects/${encodeURIComponent(record.permit_id)}`);
 }
 
-export function memoryRow(record: { public_id: string | null; position: string;
-  recorded_at: string | Date; metadata: unknown }): OverviewRow | null {
+export function memoryRow(record: AuditRecord): OverviewRow | null {
   const metadata = z.object({ maintenanceReference: z.string().regex(/^[a-f0-9]{32}$/u),
     maintenanceAction: z.enum([
     'due', 'prepared', 'refused', 'missed', 'no_changes',
@@ -136,10 +131,7 @@ export function memoryRow(record: { public_id: string | null; position: string;
     `/api/org/history/${encodeURIComponent(record.public_id)}`);
 }
 
-export function routineRow(record: { public_id: string | null; position: string;
-  recorded_at: string | Date; latest_at?: string | Date | null;
-  outcome: string | null; finished_at: string | Date | null;
-  metadata: unknown }): OverviewRow | null {
+export function routineRow(record: RoutineRecord): OverviewRow | null {
   const reference = z.string().regex(/^[a-f0-9]{32}$/u).safeParse(record.public_id);
   const metadata = z.object({ routineState: z.enum([
     'due', 'skipped', 'missed', 'admitted', 'prepared', 'send_uncertain',
@@ -167,7 +159,7 @@ export function routineRow(record: { public_id: string | null; position: string;
     `/api/org/history/${reference.data}`);
 }
 
-export async function loadSource<T extends Record<string, unknown>>(name: AvailableName, db: Query,
+export async function loadSource<T extends Record<string, Date | z.core.util.JSONType>>(name: AvailableName, db: Query,
   silo: string, head: number, deadline: number, sql: string,
   convert: (record: T) => OverviewRow | null): Promise<OverviewSource> {
   const checkedAt = new Date().toISOString();
