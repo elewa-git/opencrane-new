@@ -1,5 +1,5 @@
 import { computerSessionConfiguration } from './codex-config.ts';
-import type { MemoryContext } from '@opencrane/memory/tool-context';
+import type { ThreadIdentity as MemoryIdentity } from '@opencrane/memory/tool-context';
 import { parseTools, type Turn } from './turn-frame.ts';
 import { workspaceProcess } from './files.ts';
 import { isSafeFileName, isSafeId } from './file-rules.ts';
@@ -175,9 +175,6 @@ function privateContextInput(context: unknown, sharingClass?: 'shared_only') {
   }
   return input;
 }
-
-type MemoryIdentity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
-  'generation' | 'conversation' | 'turn' | 'thread'>;
 
 // Render only a live internal delivery. This function grants no permission to start a turn.
 export function initialMemoryInput(turn: Turn, context: unknown, block: string,

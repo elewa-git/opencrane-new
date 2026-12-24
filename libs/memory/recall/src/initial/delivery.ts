@@ -21,7 +21,8 @@ import { memorySnapshot } from '@opencrane/memory-history';
 import { turnMemoryPreview } from './preview.ts';
 import { logInitialMemoryRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 
-import type { ContextRecord, InitialIdentity, InitialSelection } from './initial.types.ts';
+import type { ThreadIdentity as InitialIdentity } from '@opencrane/memory/tool-context';
+import type { ContextRecord, InitialSelection } from './initial.types.ts';
 
 const initialMemoryStepMs = 10_000;
 
