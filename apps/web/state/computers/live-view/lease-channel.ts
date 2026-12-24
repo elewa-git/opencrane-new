@@ -6,6 +6,8 @@ import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 import { ViewLeaseStatus } from '@opencrane/protocol-computers-viewing/values';
 import type { ChannelEvents, LeaseSocket, ViewerFrame } from './lease-channel.types';
 
+/** Receive desktop frames as bytes that can be inspected and replayed without a Blob read. */
+const desktopFrames: BinaryType = 'arraybuffer';
 const HANDSHAKE_REPLY_BYTES = 14;
 const HANDSHAKE_FRAMES = 4;
 
@@ -46,7 +48,7 @@ export class LeaseChannel
   {
     this.socket = socket;
     this.events = events;
-    socket.binaryType = 'arraybuffer';
+    socket.binaryType = desktopFrames;
     socket.addEventListener('message', this.receive.bind(this));
     socket.addEventListener('open', this.opened.bind(this));
     socket.addEventListener('error', this.failed.bind(this));
