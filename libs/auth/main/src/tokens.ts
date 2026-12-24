@@ -1,3 +1,5 @@
+/** @file Sign and verify short-lived passes for computers, turns and service requests. */
+import { algorithm } from '@opencrane/auth-workloads/public-keys';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
@@ -17,7 +19,6 @@ const turnClaimsSchema = optionalProviderTurnBindingSchema.safeExtend({
 });
 export type PersonalTurnSelection = NonNullable<z.infer<typeof turnClaimsSchema>['personalSelections']>[number];
 
-const algorithm = 'ES256';
 export const computerTokenAudience = 'agentgateway';
 export const turnTokenAudience = 'decision-service';
 export const scannerTokenAudience = 'scanner';

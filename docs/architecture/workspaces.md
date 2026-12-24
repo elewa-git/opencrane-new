@@ -39,7 +39,8 @@ for the rules that apply when adding a dependency.
 | [`libs/admin/requests`](../../libs/admin/requests/README.md) | `admin-requests` | `auth`, `models`, `people` |
 | [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `events-agents`, `events-definitions`, `events-envelope`, `events-people-membership`, `handlers`, `people`, `projections`, `protocol-agents-survey`, `protocol-agents-welcome` |
 | [`libs/agents/shared`](../../libs/agents/shared/README.md) | `agents-shared` | `authz`, `conversations`, `event-store`, `events-agents`, `events-fields`, `models-pricing`, `people`, `projections` |
-| [`libs/auth/main`](../../libs/auth/main/README.md) | `auth` | `event-store`, `events`, `events-computers`, `events-computers-viewing`, `events-definitions`, `events-egress`, `events-fields` |
+| [`libs/auth/main`](../../libs/auth/main/README.md) | `auth` | `auth-workloads`, `event-store`, `events`, `events-computers`, `events-computers-viewing`, `events-definitions`, `events-egress`, `events-fields` |
+| [`libs/auth/workloads`](../../libs/auth/workloads/README.md) | `auth-workloads` | None |
 | [`libs/authz/main`](../../libs/authz/main/README.md) | `authz` | `event-store`, `events`, `events-definitions`, `events-envelope`, `events-grants`, `events-people-membership`, `events-people-ownership`, `handlers`, `observability`, `projections`, `protocol` |
 | [`libs/budgets/ceilings`](../../libs/budgets/ceilings/README.md) | `budgets-ceilings` | `authz`, `budgets-replay`, `event-store`, `events-budgets`, `events-envelope`, `people` |
 | [`libs/budgets/choices`](../../libs/budgets/choices/README.md) | `budgets-choices` | `auth`, `budgets-pages`, `event-store`, `events-agents`, `events-budgets`, `events-computers`, `events-fields`, `events-people-membership`, `models-decision-request`, `people`, `projections`, `protocol-models-budgets` |

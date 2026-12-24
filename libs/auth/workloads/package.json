@@ -1,0 +1,14 @@
+{
+  "name": "@opencrane/auth-workloads",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Identify the public keys used to verify short-lived service and computer tokens.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./public-keys": "./src/public-keys.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}
