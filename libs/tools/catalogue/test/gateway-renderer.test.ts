@@ -1,3 +1,4 @@
+/** @file Check that replay produces the same routes and refuses invalid tool publications. */
 /** @file Check how a reviewed publication becomes a fixed set of gateway routes. */
 import { deepStrictEqual } from 'node:assert';
 import { createHash } from 'node:crypto';
@@ -6,12 +7,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import type { GatewayRenderSettings } from '../src/gateway/gateway-delivery.types.ts';
 import { renderGatewayConfiguration } from '../src/gateway/gateway-renderer.ts';
 import { publicationDigest } from '@opencrane/models/publication';
-import { gatewayConfig } from '@opencrane/models/gateway';
-import { gatewayUsage } from '@opencrane/models';
+import { gatewayConfig, gatewayUsage } from '@opencrane/models/gateway';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type Entry = Configuration['members'][number]['entry'];
@@ -24,8 +25,9 @@ const settings = {
   dispatchUrl: 'http://127.0.0.1:3105',
   memoryRoute: { serverId: 'memory', connectionId: 'internal', upstream: 'unused' },
 } satisfies GatewayRenderSettings;
-const routeSchema = z.looseObject({ name: z.string() });
-const configSchema = z.looseObject({ routes: z.array(routeSchema) });
+const routeFields = z.object({ name: z.string() });
+const routeSchema = routeFields.catchall(z.json());
+const configSchema = z.object({ routes: z.array(routeSchema) });
 
 function entry(serverId: string): Entry {
   return { serverId, connectionId: 'installed', accountMode: 'none',
@@ -46,8 +48,9 @@ function record(entries = [entry('alpha'), entry('bravo')]): Configuration {
 }
 function routes(value: Configuration, fixed = settings) {
   const rendered = renderGatewayConfiguration(value, fixed);
-  const parsed: unknown = JSON.parse(rendered.configBytes.toString('utf8'));
-  return configSchema.parse(parsed).routes;
+  const json = rendered.configBytes.toString('utf8');
+  const parsed = configSchema.parse(JSON.parse(json));
+  return parsed.routes;
 }
 function route(value: Configuration, name: string) {
   function named(candidate: z.infer<typeof routeSchema>) {
@@ -55,7 +58,7 @@ function route(value: Configuration, name: string) {
   }
   return routes(value).find(named)!;
 }
-function refuses(value: unknown, fixed = settings) {
+function refuses(value: EventPayload, fixed = settings) {
   function render() {
     return renderGatewayConfiguration(value, fixed);
   }
@@ -70,7 +73,8 @@ function refuses(value: unknown, fixed = settings) {
 function deterministicReplay() {
   const saved = record();
   const before = structuredClone(saved);
-  const replayed: unknown = JSON.parse(JSON.stringify(saved));
+  const wire = JSON.stringify(saved);
+  const replayed = gatewayConfigurationSchema.parse(JSON.parse(wire));
   const first = renderGatewayConfiguration(saved, settings);
   const second = renderGatewayConfiguration(replayed, settings);
   expect(Buffer.isBuffer(first.configBytes)).toBe(true);
@@ -370,7 +374,7 @@ function fixedRoutesStayUnchanged() {
   const { memoryRoute: _memory, ...withoutMemory } = settings;
   const configurations: GatewayRenderSettings[] = [fixed, settings, withoutMemory];
   for (const options of configurations) {
-    const memoryRoutes = [];
+    const memoryRoutes: NonNullable<GatewayRenderSettings['memoryRoute']>[] = [];
     if (options.memoryRoute) {
       memoryRoutes.push(options.memoryRoute);
     }
