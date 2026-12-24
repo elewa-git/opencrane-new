@@ -225,7 +225,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     if (this.busy())
       return;
     const id = this.providerIdDraft();
-    this.keyErrorValue.set('');
+    this.keys.explainInitial('');
     if (this.pendingCreates()[id])
     {
       await this.checkCreateStatus(id);

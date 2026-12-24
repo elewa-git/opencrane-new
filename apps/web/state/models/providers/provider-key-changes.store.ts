@@ -41,8 +41,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     this.feedback.track('');
     this.selectedProviderValue.set(undefined);
     this.selectedModelsValue.set([]);
-    this.keyDraftValue.set('');
-    this.keyErrorValue.set('');
+    this.keys.enterInitial('');
     this.feedback.report('', SetupProgress.Checking);
     this.setupOpenValue.set(true);
   }
@@ -112,8 +111,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
   /** Clear the previous key error when the admin edits the draft. */
   keyChanged(value: string): void
   {
-    this.keyDraftValue.set(value);
-    this.keyErrorValue.set('');
+    this.keys.enterInitial(value);
   }
 
   /** Record the connection before asking the admin to supply its first key. */
@@ -240,12 +238,12 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     // Keep the original save locked until its status is known.
     if (this.pendingKeys()[newProviderId])
     {
-      this.keyErrorValue.set('Check this save before sending it again.');
+      this.keys.explainInitial('Check this save before sending it again.');
       return;
     }
     if (!key)
     {
-      this.keyErrorValue.set('Enter a key before saving.');
+      this.keys.explainInitial('Enter a key before saving.');
       return;
     }
     const pending = {
@@ -296,27 +294,29 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
         }
         if (replacing)
         {
-          this.replaceKeyErrorValue.set(message);
+          this.keys.explainReplacement(message);
         }
         else
         {
-          this.keyErrorValue.set(message);
+          this.keys.explainInitial(message);
         }
       }
       else if (replacing)
       {
-        this.replaceKeyErrorValue.set('The key outcome is unknown. Check status before sending again.');
+        this.keys.explainReplacement(
+          'The key outcome is unknown. Check status before sending again.',
+        );
       }
       else
       {
-        this.keyErrorValue.set('The key outcome is unknown. Check status before sending again.');
+        this.keys.explainInitial('The key outcome is unknown. Check status before sending again.');
       }
       return;
     }
     this.feedback.track(result.value.changeId ?? pending.commandId);
     // Clear the write-only fields only after the server's 200 receipt.
     this.clearKeyDraft();
-    this.replaceKeyDraftValue.set('');
+    this.keys.discardReplacement();
     this.feedback.report(
       'Key save received. Checking the provider record before continuing.',
       SetupProgress.Applying,
@@ -358,7 +358,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       const remainingChanges = without(this.pendingKeys(), providerIdValue);
       this.pendingKeysValue.set(remainingChanges);
       this.clearKeyDraft();
-      this.replaceKeyDraftValue.set('');
+      this.keys.discardReplacement();
       this.feedback.track(pending.commandId);
       this.feedback.report(
         'Key save confirmed. The input has been cleared.',
@@ -368,7 +368,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       await this.refreshOne(providerIdValue);
       if (replacing)
       {
-        this.replaceOpenValue.set(false);
+        this.keys.hideReplacement();
       }
       else if (this.setupOpen())
       {
@@ -402,18 +402,15 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     }
     this.clearActionMessage();
     this.selectedProviderValue.set(provider);
-    this.replaceProviderIdValue.set(provider.providerId);
-    this.replaceKeyDraftValue.set('');
-    this.replaceKeyErrorValue.set('');
+    this.keys.prepareReplacement(provider.providerId);
     rememberOpener();
-    this.replaceOpenValue.set(true);
+    this.keys.showReplacement();
   }
 
   /** Keep replacement input and validation separate from the initial setup form. */
   replacementKeyChanged(value: string): void
   {
-    this.replaceKeyDraftValue.set(value);
-    this.replaceKeyErrorValue.set('');
+    this.keys.enterReplacement(value);
   }
 
   /** Resolve any earlier key change before submitting a replacement. */
@@ -426,14 +423,14 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     const key = this.replaceKeyDraft();
     if (providerIdValue && this.pendingKeys()[providerIdValue])
     {
-      this.replaceKeyErrorValue.set('Check this save before sending it again.');
+      this.keys.explainReplacement('Check this save before sending it again.');
       return;
     }
     if (!provider || this.busy() || !key)
     {
       if (!key)
       {
-        this.replaceKeyErrorValue.set('Enter a key before saving.');
+        this.keys.explainReplacement('Enter a key before saving.');
       }
       return;
     }
@@ -448,10 +445,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
   /** Discard the replacement secret and the selected connection on dismissal. */
   replaceClosed(): void
   {
-    this.replaceOpenValue.set(false);
-    this.replaceKeyDraftValue.set('');
-    this.replaceKeyErrorValue.set('');
-    this.replaceProviderIdValue.set(undefined);
+    this.keys.finishReplacement();
     this.selectedProviderValue.set(undefined);
   }
 
@@ -471,7 +465,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     {
       this.pendingKeysValue.set(without(this.pendingKeys(), id));
       this.clearKeyDraft();
-      this.replaceKeyDraftValue.set('');
+      this.keys.discardReplacement();
     }
     else
     {

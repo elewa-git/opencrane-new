@@ -2,6 +2,7 @@
 
 import { signal } from '@angular/core';
 import { ProviderFeedbackStore } from './visit/provider-feedback.store';
+import { ProviderKeyInputStore } from './visit/provider-key-input.store';
 import { readProvider, readProviderChange, readProviders, readRegistry } from './requests/provider-api';
 import { matchesProvider, replaceProvider, unfinishedCheck } from './setup/provider-list';
 import { formatTime, steps, stepLabels, stepNames } from './setup/provider-display';
@@ -25,6 +26,7 @@ export abstract class ProviderPageStore
   /** Show the same step labels in navigation and the current form. */
   readonly stepNames = stepNames;
   protected readonly feedback = new ProviderFeedbackStore();
+  protected readonly keys = new ProviderKeyInputStore();
   protected readonly providersValue = signal<ProviderRow[]>([]);
   protected readonly registryValue = signal<string[]>([]);
   protected readonly routingValue = signal<TaskRouting>({});
@@ -38,21 +40,15 @@ export abstract class ProviderPageStore
   protected readonly confirmedModelsValue = signal<Record<string, number>>({});
   protected readonly pendingAccessModelsValue = signal<string[]>([]);
   protected readonly providerIdDraftValue = signal('');
-  protected readonly keyDraftValue = signal('');
-  protected readonly keyErrorValue = signal('');
   protected readonly priceTableIdValue = signal('');
   protected readonly modelTestConsentValue = signal<ModelTestConsent | undefined>(undefined);
   protected readonly testingAgainValue = signal(false);
-  protected readonly replaceProviderIdValue = signal<string | undefined>(undefined);
   // Keep each original command with its provider while another provider is open.
   protected readonly pendingCreatesValue = signal<PendingChanges>({});
   protected readonly pendingKeysValue = signal<PendingChanges>({});
   protected readonly pendingModelsValue = signal<PendingChanges>({});
   protected readonly pendingChecksValue = signal<PendingChanges>({});
   protected readonly selectedProviderValue = signal<ProviderRow | undefined>(undefined);
-  protected readonly replaceOpenValue = signal(false);
-  protected readonly replaceKeyDraftValue = signal('');
-  protected readonly replaceKeyErrorValue = signal('');
 
   /** List the provider connections visible to the current administrator. */
   readonly providers = this.providersValue.asReadonly();
@@ -83,9 +79,9 @@ export abstract class ProviderPageStore
   /** Identify the connection being configured before the next saved read. */
   readonly providerIdDraft = this.providerIdDraftValue.asReadonly();
   /** Keep the initial key in the setup form only until it can be submitted. */
-  readonly keyDraft = this.keyDraftValue.asReadonly();
+  readonly keyDraft = this.keys.keyDraft;
   /** Explain why the initial key needs attention without displaying it. */
-  readonly keyError = this.keyErrorValue.asReadonly();
+  readonly keyError = this.keys.keyError;
   /** Block overlapping requests while a change is being submitted. */
   readonly busy = this.feedback.busy;
   /** Associate the model test with the prices shown to the member. */
@@ -95,7 +91,7 @@ export abstract class ProviderPageStore
   /** Distinguish a repeat test from the first connection check. */
   readonly testingAgain = this.testingAgainValue.asReadonly();
   /** Limit a key replacement to the connection being reviewed. */
-  readonly replaceProviderId = this.replaceProviderIdValue.asReadonly();
+  readonly replaceProviderId = this.keys.replaceProviderId;
   /** Check for a saved connection before submitting another creation request. */
   readonly pendingCreates = this.pendingCreatesValue.asReadonly();
   /** Retain the change references needed to check pending key updates. */
@@ -113,11 +109,11 @@ export abstract class ProviderPageStore
   /** Show the saved connection selected for review. */
   readonly selectedProvider = this.selectedProviderValue.asReadonly();
   /** Display the replacement form separately from setup. */
-  readonly replaceOpen = this.replaceOpenValue.asReadonly();
+  readonly replaceOpen = this.keys.replaceOpen;
   /** Keep the proposed replacement out of the initial key field. */
-  readonly replaceKeyDraft = this.replaceKeyDraftValue.asReadonly();
+  readonly replaceKeyDraft = this.keys.replaceKeyDraft;
   /** Explain a replacement failure without disclosing the proposed key. */
-  readonly replaceKeyError = this.replaceKeyErrorValue.asReadonly();
+  readonly replaceKeyError = this.keys.replaceKeyError;
 
   protected readonly view: ProviderView;
 
@@ -511,7 +507,7 @@ export abstract class ProviderPageStore
   /** Discard the secret once setup no longer needs the typed value. */
   clearKeyDraft(): void
   {
-    this.keyDraftValue.set('');
+    this.keys.discardInitial();
   }
 
   /** Wait for Angular to display the next step before moving focus to its title. */
@@ -531,14 +527,14 @@ export abstract class ProviderPageStore
     this.pendingAccessModelsValue.set([]);
     this.pendingChecksValue.set({});
     this.draftValue.set({ provider: ProviderKind.openai, name: '' });
-    this.keyErrorValue.set('');
-    this.replaceKeyErrorValue.set('');
+    this.keys.explainInitial('');
+    this.keys.explainReplacement('');
     this.feedback.finish();
     this.refreshErrorValue.set(false);
     this.selectedProviderValue.set(undefined);
     this.selectedModelsValue.set([]);
     this.providerIdDraftValue.set('');
-    this.replaceProviderIdValue.set(undefined);
+    this.keys.forgetProvider();
     this.resetTestConsent();
     this.feedback.clear();
     this.providersValue.set([]);
@@ -548,9 +544,9 @@ export abstract class ProviderPageStore
     this.loadedAtValue.set(undefined);
     this.loadStateValue.set(LoadState.Access);
     this.setupOpenValue.set(false);
-    this.replaceOpenValue.set(false);
+    this.keys.hideReplacement();
     this.clearKeyDraft();
-    this.replaceKeyDraftValue.set('');
+    this.keys.discardReplacement();
     this.feedback.announce('Access changed. Provider data was cleared. Ask an Owner or Admin.');
   }
 

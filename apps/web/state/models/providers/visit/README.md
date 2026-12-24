@@ -13,6 +13,7 @@ loss. Only the actions for a particular part of setup can update its signals.
 ## Main files
 
 - [ProviderFeedbackStore](provider-feedback.store.ts) — Report the status and outcome of the current provider change.
+- [ProviderKeyInputStore](provider-key-input.store.ts) — Keep the first provider key separate from a proposed replacement.
 
 ## How it connects
 
