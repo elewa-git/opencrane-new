@@ -119,4 +119,6 @@ function modeOption(value: ToolPolicyMode)
 }
 
 const supportedModes = Object.values(ToolMode);
+
+/** Pair the access labels shown in the policy editor with the values the server accepts. */
 export const TOOL_MODE_OPTIONS = supportedModes.map(modeOption);
