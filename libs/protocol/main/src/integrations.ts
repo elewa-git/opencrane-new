@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events';
 import { hostedImageCheckedSchema, mcpConfigurationObservationSchema,
   mcpPublicationIntentDataSchema } from '@opencrane/events';
-import { mcpServerDiscoveredDataSchema } from '@opencrane/events';
+import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { z } from 'zod';
 import { appendReceiptSchema } from './append-receipt.ts';
 

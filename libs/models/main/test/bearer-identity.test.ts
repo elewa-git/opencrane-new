@@ -1,5 +1,5 @@
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
-import { mcpServerDiscoveredDataSchema } from '@opencrane/events';
+import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { emptyToolPolicy } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { verifyBearerIdentity } from '../src/bearer-identity.ts';

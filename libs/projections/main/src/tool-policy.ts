@@ -1,9 +1,17 @@
 import { isMemoryInstallationReview } from './memory-policy-review.ts';
 import { validateMcpCatalogue, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { getEventDefinition, hostedCredentialContractSchema, mcpServerDiscoveredDataSchema,
-  mcpServerReviewedDataSchema, mcpPublicationIntentDataSchema, mcpConfigurationObservationSchema,
+import {
+  getEventDefinition,
+  hostedCredentialContractSchema,
+  mcpServerReviewedDataSchema,
+  mcpPublicationIntentDataSchema,
+  mcpConfigurationObservationSchema,
+  type EventEnvelope,
+} from '@opencrane/events';
+import {
+  mcpServerDiscoveredDataSchema,
   mcpHostedStartObservedSchema,
-  type EventEnvelope } from '@opencrane/events';
+} from '@opencrane/events-tools-catalogue';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
 import { z } from 'zod';
 

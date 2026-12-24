@@ -211,6 +211,12 @@ It preserves stringify errors and rejects values whose stringify result is undef
 Neither helper changes the format of existing stored digests. This entrypoint is
 absent from `index.ts`, so browser contracts do not load Node crypto.
 
+## Tool discovery
+
+Use [the discovery contract](../tools/catalogue/README.robot.md) for fields in
+discovery and inspection records. The registry imports those schemas directly.
+It still binds the event subject to the server id.
+
 ## JSON catalogue digests
 
 The Node entrypoints `@opencrane/events/lossless-json` and

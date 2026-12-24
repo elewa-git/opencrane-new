@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 
-import { mcpServerDiscoveredDataSchema } from '@opencrane/events';
+import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 
 /** Reuse the event's declaration rules when checking new definitions. */
 const discoveredTool = mcpServerDiscoveredDataSchema.shape.tools.unwrap().element;

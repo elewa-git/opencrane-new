@@ -1,3 +1,8 @@
+import {
+  mcpHostedStartObservedSchema,
+  mcpServerDiscoveredDataSchema,
+  mcpCatalogueCheckedDataSchema,
+} from '@opencrane/events-tools-catalogue';
 import { personalToolChoiceDataSchema } from './tool-permissions.ts';
 import { recordIdSchema } from './ids.ts';
 import { z } from 'zod';
@@ -51,7 +56,7 @@ export const mcpEvents = [
         vulnerability: scanReceipt, malware: scanReceipt } }),
   event('mcp.hosted_start_observed', 'mcp',
     'Models recorded the exact hosted workload before capturing its tools.',
-    data.mcpHostedStartObservedSchema, { serverId: 'mcp_1', imageDigest: DIGEST_EXAMPLE,
+    mcpHostedStartObservedSchema, { serverId: 'mcp_1', imageDigest: DIGEST_EXAMPLE,
       platform: 'linux/amd64', podUid: 'pod_1', workloadSpecDigest: DIGEST_EXAMPLE,
       runGeneration: 1, admissionExpiresAt: '2026-10-10T12:05:00.000Z' }),
   // MCP catalogue, grants and connections
@@ -67,14 +72,14 @@ export const mcpEvents = [
     'mcp.server_discovered',
     'mcp',
     "Discovery read the server's tool list and schema digests.",
-    data.mcpServerDiscoveredDataSchema,
+    mcpServerDiscoveredDataSchema,
     { serverId: 'mcp_1', toolCount: 3, schemaDigest: DIGEST_EXAMPLE,
       serverInfo: { name: 'Odoo', version: '1.4.2' } },
   ),
   event(
     'mcp.catalogue_checked', 'mcp',
     'A tool catalogue check recorded fresh unchanged evidence or a failure.',
-    data.mcpCatalogueCheckedDataSchema,
+    mcpCatalogueCheckedDataSchema,
     { serverId: 'mcp_1', outcome: 'unchanged', schemaDigest: DIGEST_EXAMPLE,
       checkedAt: '2026-10-10T12:00:00.000Z', expiresAt: '2026-10-10T12:05:00.000Z' },
   ),

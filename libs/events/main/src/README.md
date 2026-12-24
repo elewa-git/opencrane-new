@@ -10,6 +10,7 @@ producers and readers.
 
 ## Main files
 
+- [Tool catalogue](../../tools/catalogue/README.md) checks tool discovery and hosted runs.
 - [Fields](../../fields/README.md) checks values shared by unrelated events.
 
 - [`envelope.ts`](envelope.ts) checks the shared fields wrapped around each change.

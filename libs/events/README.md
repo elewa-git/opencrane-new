@@ -10,6 +10,7 @@ rebuilds the chat list must agree on all three.
 ## Where it fits
 
 Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
+Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Fields](fields/README.md) for the shared money, identifier, digest and reason checks.
 Its [main package](main/README.md) defines the fields and checks a record in
 memory. Each business domain decides when a change is allowed.

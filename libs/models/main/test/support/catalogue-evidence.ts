@@ -1,6 +1,6 @@
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import type { mcpServerDiscoveredDataSchema } from '@opencrane/events';
+import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 
 type CatalogueTool = NonNullable<ReturnType<typeof mcpServerDiscoveredDataSchema.parse>['tools']>[number];
 

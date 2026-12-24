@@ -1,4 +1,4 @@
-import type { mcpServerDiscoveredDataSchema } from './data.ts';
+import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { losslessJson, type JsonValue } from './lossless-json.ts';
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;

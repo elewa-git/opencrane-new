@@ -6,8 +6,8 @@ import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
-import { connectionCreatedDataSchema, connectionSelectedDataSchema,
-  mcpServerDiscoveredDataSchema } from '@opencrane/events';
+import { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events';
+import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createStore, grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
