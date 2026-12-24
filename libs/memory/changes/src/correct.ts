@@ -9,14 +9,14 @@ import type {
 } from '@opencrane/protocol-memory-changes/types';
 import { readChangeTarget, readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memoryReferences } from '@opencrane/memory/references';
 import { readActiveMember } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
 import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';

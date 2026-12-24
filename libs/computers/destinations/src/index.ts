@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
 import {
   egressDomainsCommandSchema,

@@ -4,7 +4,7 @@ import { readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';
 import type { AgentWrite } from './commands.types.ts';
 import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { rmSync } from 'node:fs';
@@ -17,7 +17,7 @@ import { readActiveMember } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
   type Scope } from '@opencrane/memory';
 import { bindingReceipt } from './maintenance/binding.ts';

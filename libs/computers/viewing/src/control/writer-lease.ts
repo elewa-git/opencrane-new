@@ -6,11 +6,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { computerSummary, type ComputerControl, type ComputerSummary } from '@opencrane/auth';
-import { readEventAt, readStreamSummary, type EventStore } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { takeoverStartedLeaseDataSchema, takeoverRenewedDataSchema,
   takeoverReturnRequestedDataSchema, takeoverEndedWithProofDataSchema,
   takeoverClosureUnknownDataSchema, takeoverEndReasonSchema } from '@opencrane/events-computers-viewing/control';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 
 const id = recordIdSchema;
 const readyIdentity = z.object({ assistantId: id, computerId: id,

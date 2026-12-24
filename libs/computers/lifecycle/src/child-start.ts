@@ -8,7 +8,8 @@ import {
   computerTurnStartedDataSchema,
   conversationCreatedDataSchema,
 } from '@opencrane/events/data';
-import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerTurnAdmission, requireRootStartCapacity,
   type BudgetActor } from '@opencrane/models';
 import { currentAuthority } from '@opencrane/authz';

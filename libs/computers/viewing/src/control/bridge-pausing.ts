@@ -1,6 +1,8 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { envelope, readEventAt, type EventStore } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { pauseDeadline } from './bridge-pause-time.ts';

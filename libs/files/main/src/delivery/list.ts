@@ -1,7 +1,7 @@
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { listFiles } from '@opencrane/projections';
 import { FileRefusal } from '@opencrane/files-submission';
-import { WrongSiloError } from '@opencrane/event-store';
+import { WrongSiloError } from '@opencrane/event-store/stream-summary';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 
 export type FileListOptions = Pick<ChatOptions, 'store' | 'db' | 'silo'>;

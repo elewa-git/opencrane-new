@@ -1,6 +1,7 @@
 import { measureMemoryStep, memoryHistoryStep } from './memory-timing.ts';
-import { readStreamSummary, type EventStore, type StoredEvent,
-  type SummaryKind } from '@opencrane/event-store';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 type History = { rows: StoredEvent[]; bytes: number };
 

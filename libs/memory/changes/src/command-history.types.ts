@@ -1,4 +1,4 @@
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 
 /** A retry can only look up a command within the same silo. */
 export type CommandSource = {

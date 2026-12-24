@@ -1,4 +1,5 @@
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readRecordedContext } from '@opencrane/events/memory-context';
 import type { MemoryContextState } from '@opencrane/memory/turn-context';
 import { memoryScopeId } from '@opencrane/projections';

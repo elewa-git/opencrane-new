@@ -1,4 +1,4 @@
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { PausePhase, type Control, type ObservedDeadline } from './pause.types.ts';
 
 /** A clock rollback must never keep the request alive beyond this first observation. */
