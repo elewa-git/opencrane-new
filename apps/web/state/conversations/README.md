@@ -35,7 +35,7 @@ pick the assistant, payer and title.
 The [assistant session](chat-session.ts) loads the member and their chats.
 It owns the draft, access checks and socket for one workspace. On access loss it
 clears private content and ignores late replies. [AI usage](ai-usage.ts) follows
-the chosen plan. [File sharing](file-sharing.ts) asks the assistant for a new
+the chosen plan. [File sharing](files/file-sharing.ts) asks the assistant for a new
 copy through the usual message flow without overwriting an existing draft.
 
 [Assistant history](chat-history.store.ts) loads the newest page first. It keeps
@@ -68,7 +68,7 @@ the browser is copying its text or drawing a diagram.
 
 A [private reply](private-reply.ts) belongs to one live turn in the member's
 personal session. Closing the conversation or losing the connection clears it.
-[Upload availability](chat-session-upload.ts) tells the composer when it can
+[Upload availability](files/chat-session-upload.ts) tells the composer when it can
 offer another file. [Computer status](chat-session-status.ts) tells the person
 when sending can resume. If several [reasons for waiting](chat-session-status.types.ts)
 apply, the queued message comes first, then startup, then reconnection.

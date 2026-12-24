@@ -36,7 +36,7 @@ import { AiUsage } from '../../../../../state/conversations/ai-usage';
 import { UsageRecoveryComponent } from './usage/usage-recovery.component';
 import { UsageToggleComponent } from './usage/usage-toggle.component';
 import { ChatSession } from '../../../../../state/conversations/chat-session';
-import { canShareFile, requestFileShare } from '../../../../../state/conversations/file-sharing';
+import { canShareFile, requestFileShare } from '../../../../../state/conversations/files/file-sharing';
 import { turnLabel } from '../../../../../state/conversations/chat-announcement';
 import { PayingGroupName } from '../../../../../state/conversations/paying-group-name';
 import { ScreenshotCaptureStore } from '../../../../../state/files/screenshots/screenshot-capture.store';

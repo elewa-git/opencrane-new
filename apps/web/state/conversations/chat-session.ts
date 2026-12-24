@@ -1,7 +1,7 @@
 import { SessionDrafts } from './session-drafts';
 import { PersonalAssignment } from './personal-assignment';
 import { PrivateReplyState } from './private-reply';
-import { canStartUpload, uploadWaitReason } from './chat-session-upload';
+import { canStartUpload, uploadWaitReason } from './files/chat-session-upload';
 import { UploadBatchStore } from '../files/uploads/upload-batch.store';
 import { ChatHistoryStore } from './chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';

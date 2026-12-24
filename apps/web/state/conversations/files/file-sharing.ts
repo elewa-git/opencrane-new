@@ -1,4 +1,4 @@
-import type { ChatSession } from './chat-session';
+import type { ChatSession } from '../chat-session';
 
 /** Require an empty composer so a share request cannot overwrite text or send unrelated files. */
 export function canShareFile(chat: ChatSession): boolean {
