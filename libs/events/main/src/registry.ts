@@ -53,7 +53,8 @@ import { budgetEvents } from './budget-events.ts';
 // - a strict zod schema for its `data`;
 // - `example`: one valid `data` value, used by the generated tests in
 //   test/generated-examples.test.ts.
-import { event, type EventDefinition } from '@opencrane/events-definitions';
+import { event } from '@opencrane/events-definitions';
+import type { EventDefinition } from '@opencrane/events-definitions/types';
 import { bridgeEvents, computerEvents } from './bridge-events.ts';
 import { identityEvents } from './identity-events.ts';
 import {

@@ -9,7 +9,8 @@ Keep the example for each event tied to its data check.
 ## Main files
 
 [definition.ts](definition.ts) pairs the stream and event names with their
-description, schema and example.
+description, schema and example. [definition.types.ts](definition.types.ts)
+describes the fields shared by every entry.
 
 ## How it connects
 

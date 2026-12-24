@@ -4,7 +4,8 @@ import { bytesToHex } from '@noble/hashes/utils.js';
 import { z } from 'zod';
 import { chatIdSchema } from './conversation.ts';
 import { ciphertextSchema } from './data.ts';
-import { event, type EventDefinition } from '@opencrane/events-definitions';
+import { event } from '@opencrane/events-definitions';
+import type { EventDefinition } from '@opencrane/events-definitions/types';
 import { memoryTextSchema } from './memory-text.ts';
 import type { EventEnvelope } from './envelope.ts';
 

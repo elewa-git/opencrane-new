@@ -6,7 +6,8 @@
   "description": "Pair each event name and stream with its data check and a working example.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/definition.ts"
+    ".": "./src/definition.ts",
+    "./types": "./src/definition.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

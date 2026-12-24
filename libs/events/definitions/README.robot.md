@@ -2,7 +2,8 @@
 
 ## Inputs and output
 
-Import `event` and the type `EventDefinition` from `@opencrane/events-definitions`.
+Import `event` from `@opencrane/events-definitions`. Import the
+[`EventDefinition` type](src/definition.types.ts) from `@opencrane/events-definitions/types`.
 Pass the event type, stream prefix, description, Zod data schema and example in order.
 The [builder](src/definition.ts) returns those five values under `type`, `stream`,
 `description`, `dataSchema` and `example`. The example has the schema's output type.
