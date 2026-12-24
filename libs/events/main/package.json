@@ -39,6 +39,7 @@
     "./mcp-events": "./src/mcp-events.ts",
     "./command-activity": "./src/command-activity.ts",
     "./mcp-instance": "./src/mcp-instance.ts",
+    "./recall-receipt": "./src/recall-receipt.ts",
     "./routines": "./src/routines.ts",
     "./routine-fold": "./src/routine-fold.ts",
     "./hosted-image": "./src/hosted-image.ts",

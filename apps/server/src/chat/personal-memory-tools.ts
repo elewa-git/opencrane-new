@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { recallReceipt } from '@opencrane/events/recall-receipt';
 import { z } from 'zod';
 import { memoryScopeId } from '@opencrane/projections';
 import { readDeploymentQualification } from '../qualification/reader.ts';
@@ -189,13 +189,6 @@ async function confirmPositions(input: Input, positions: ReadonlyMap<string, num
 }
 
 const stopIdentity = z.object({ turnId: z.string() });
-const receiptId = recordIdSchema;
-export const recallReceipt = z.strictObject({
-  type: z.enum(['recall_pending', 'recall_loaded']), loadId: z.uuid(),
-  silo: receiptId, requesterId: receiptId, assistantId: receiptId, computerId: receiptId,
-  conversationId: receiptId, turnId: receiptId, threadId: receiptId,
-  generation: z.int().positive(), inputGeneration: z.int().positive(), expiresAt: z.int().positive(),
-});
 
 type RecallLoadInput = Pick<Input, 'store' | 'binding' | 'silo' | 'requesterId' |
   'assistantId' | 'baseMessageBytes' | 'caller' | 'callers' | 'grant'>;

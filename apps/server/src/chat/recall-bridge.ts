@@ -2,7 +2,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';
 import { LoadedMemoryRefused, privateCallers } from '@opencrane/models';
-import { preparePersonalRecallLoad, recallReceipt } from './personal-memory-tools.ts';
+import { recallReceipt } from '@opencrane/events/recall-receipt';
+import { preparePersonalRecallLoad } from './personal-memory-tools.ts';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 

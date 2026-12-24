@@ -20,6 +20,8 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
   Import `HostedImageEventType` and `HostedImageVerdict` from that module for
   the saved event names and the outcomes of the four checks.
   [`/mcp-instance`](src/mcp-instance.ts) covers starting, observing and stopping a tool server.
+- [`/recall-receipt`](src/recall-receipt.ts) checks the private thread and owner in a
+  Computer receipt. Server verifies that it matches the pending request before loading tools.
 - [`/routines`](src/routines.ts) checks saved definitions and controls.
   [`/routine-fold`](src/routine-fold.ts) reconstructs a routine from those records.
 
