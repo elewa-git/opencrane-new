@@ -117,7 +117,8 @@ async function refusesQuietReceipt(changes: Record<string, unknown>) {
   expect(await test.store.head('computer-assistant')).toBe(position);
 }
 it.each([{ epoch: 'other' }, { podUid: 'other' }, { generation: 2 }, { takeoverId: 'other' },
-  { affectedTurnIds: ['second', 'first'] }, { extra: true }, { executionInventory: ['process'] },
+  { affectedTurnIds: ['second', 'first'] }, { extra: true }, { ['__proto__']: 'unexpected' },
+  { executionInventory: ['process'] },
   { desktopInventory: 'unavailable' }, { desktopInventory: ['browser'] },
   { quietProof: 'unavailable' }])('refuses incomplete or misbound quiet proof %j',
   refusesQuietReceipt);

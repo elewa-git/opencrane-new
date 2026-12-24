@@ -17,6 +17,13 @@ function finish() {
   if (mode === 'timeout') { setInterval(() => {}, 1000); return; }
   if (mode === 'large') { process.stdout.write(JSON.stringify('x'.repeat(16385))); return; }
   if (mode === 'failed') { process.exit(1); }
+  if (mode === 'overflow') { process.stdout.write('1e400'); return; }
+  if (mode === 'malformed') { process.stdout.write('{'); return; }
+  if (mode === 'unexpected') {
+    const fields = { ['__proto__']: 'unexpected' };
+    process.stdout.write(JSON.stringify(fields));
+    return;
+  }
   const request = JSON.parse(input);
   process.stdout.write(JSON.stringify({ request, args: process.argv.slice(2) }));
 }
@@ -27,6 +34,17 @@ function finish() {
     takeoverId: 'takeover', affectedTurnIds: ['protected-turn'] };
   try {
     const stop = executorStop('/fixture/config', 'test');
+    if (mode === 'overflow') {
+      // Leave malformed receipts to the writer after checking the connection and time limit.
+      expect(await stop(input)).toBe(Number.POSITIVE_INFINITY);
+      return;
+    }
+    if (mode === 'unexpected') {
+      // The receipt validator needs the original keys to reject extra fields.
+      const fields = { ['__proto__']: 'unexpected' };
+      expect(await stop(input)).toEqual(fields);
+      return;
+    }
     if (mode !== 'success') {
       await expect(stop(input)).rejects.toThrow(/^Stop unavailable$/u);
       return;
@@ -41,5 +59,5 @@ function finish() {
     await rm(directory, { recursive: true, force: true });
   }
 }
-it.each(['success', 'failed', 'large', 'timeout'])(
+it.each(['success', 'failed', 'malformed', 'unexpected', 'overflow', 'large', 'timeout'])(
   'bounds the authenticated root stop transport and hides process errors: %s', boundedTransport);
