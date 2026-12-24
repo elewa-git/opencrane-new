@@ -11,7 +11,7 @@ import * as modelAuthority from '@opencrane/authz';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { watchBridges } from '../src/chat/bridge.ts';
-import { SandboxClient } from '../../ops/test/server.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import { once } from 'node:events';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -31,7 +31,7 @@ import {
   ProjectionRunner, readEvents, readGroups,
 } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { lifecycleHandlers } from '../../ops/test/server.ts';
+import { lifecycleHandlers } from '@opencrane/computers';
 import { buildServer } from '../src/server.ts';
 
 import * as privateHistory from '@opencrane/conversations';

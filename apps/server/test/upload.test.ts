@@ -314,7 +314,7 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
       await link.deliver(conflictFile, conflictBytes);
       expect(await computer.read(conflictPath)).toBe('Member notes kept on first delivery');
       link.socket.terminate(); await once(link.socket, 'close'); await link.settled();
-      const { suspendComputer, resumeComputer } = await import('../../ops/test/server.ts');
+      const { suspendComputer, resumeComputer } = await import('@opencrane/computers');
       const latest = (await history(nats.store, 'computer-assistant', 'test')).at(-1)!.event;
       expect((await suspendComputer(nats.store, { computerId: 'computer', assistantId: 'assistant', latest })).type).toBe('computer.suspended');
       await computer.pause(); await computer.resume(); await computer.restart();

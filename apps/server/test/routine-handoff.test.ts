@@ -39,7 +39,7 @@ import { stopUnconfirmedRoutine } from '../src/routine-delivery-stop.ts';
 import { createRoutineComposition, createRoutineDelivery } from '../src/routine-composition.ts';
 import { bindRoutineBudgetOwner } from '../src/routine-delivery-owner.ts';
 import { createRoutineWake } from '../src/chat/routine-wake.ts';
-import { resumeComputer } from '../../ops/test/server.ts';
+import { resumeComputer } from '@opencrane/computers';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let storage: Awaited<ReturnType<typeof database>>;

@@ -11,7 +11,7 @@ import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { bridgeChannel } from '../../computer/test/server.ts';
-import { history } from '../../ops/test/server.ts';
+import { history } from '@opencrane/computers';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { reportPosition } from '../src/chat/reports.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';

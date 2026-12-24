@@ -43,7 +43,10 @@ progress. Other cases exercise the server's connection to a computer.
 ## How it connects
 
 The [server implementation](../src/README.md) owns the request and its
-access checks. [Website tests](../../web/test/README.md) check how a person
+access checks. The bridge tests use [Computers](../../../libs/computers/main/README.md)
+to pause and resume a computer. They use [Isolation](../../../libs/isolation/main/README.md)
+for the same Kubernetes client as the running bridge.
+[Website tests](../../web/test/README.md) check how a person
 sees the result. See the [server guide](../README.md) for the test services.
 
 ## How to run or test it

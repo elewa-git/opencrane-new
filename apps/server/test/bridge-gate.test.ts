@@ -13,7 +13,7 @@ import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { fixture as computerFixture } from '../../computer/test/bridge-gate-fixture.ts';
 import { requireBridgeGateAuthority } from '../../computer/test/server.ts';
-import { SandboxClient } from '../../ops/test/server.ts';
+import { SandboxClient } from '@opencrane/isolation';
 import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
 import { takeoverClock, waitForControl } from './support/takeover-clock.ts';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';

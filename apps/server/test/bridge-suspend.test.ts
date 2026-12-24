@@ -10,7 +10,7 @@ import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
 import { bridgeChannel } from '../../computer/test/server.ts';
-import { suspendComputer } from '../../ops/test/server.ts';
+import { suspendComputer } from '@opencrane/computers';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
 import { computerFrameSchema } from '@opencrane/conversations';

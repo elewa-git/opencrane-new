@@ -71,8 +71,17 @@ is a fixture, and hosted execution remains closed.
 
 ## Test dependencies
 
-The test helper exposes the Kubernetes client, lifecycle functions and memory cleanup
-to server integration tests. It runs no worker and changes no production start file.
+[Server tests](../server/test/README.md) import `SandboxClient` from
+`@opencrane/isolation` and the lifecycle handlers, computer history, suspend and
+resume functions from `@opencrane/computers`. They use
+[`@opencrane/memory-changes/cleanup`](../../libs/memory/changes/README.md)
+for memory cleanup.
+
+The remaining shared fixtures control a [routine clock](test/support/routine-clock.ts),
+[claim due work](test/support/routine-claim.ts) or exercise
+[scheduler handover](test/support/routine-handoff.ts).
+The replay tests also start the Ops command with
+[checks for unexpected live work](test/support/routine-effects.ts).
 
 ## Delegated task worker
 
