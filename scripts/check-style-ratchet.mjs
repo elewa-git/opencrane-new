@@ -8,7 +8,7 @@ import { declarationName, recordDeclarations, transferredDeclarations } from './
 import { priorTree, regressions, reportFindings, workingTree } from './ci/quality-files.mjs';
 import { requireWebCoverage, styleProgram } from './style-sources.mjs';
 import { inspectTemplate } from './template-decisions.mjs';
-import { sameImplementation } from './whole-stream-moves.mjs';
+import { sameImplementation } from './ci/module-moves.mjs';
 
 const roots = [
   'apps', 'libs', 'tests', 'infra', 'tools', 'scripts',

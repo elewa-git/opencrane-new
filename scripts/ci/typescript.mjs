@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
-import { sameImplementation } from '../whole-stream-moves.mjs';
+import { sameImplementation } from './module-moves.mjs';
 import { qualityBase } from './baseline.mjs';
 import {
   declarationName, recordDeclarations, transferredDeclarations,

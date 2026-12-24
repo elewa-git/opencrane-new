@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { sameImplementation } from './whole-stream-moves.mjs';
+import { sameImplementation } from './ci/module-moves.mjs';
 
 // Retire these two comparisons when both handlers are in the base revision.
 const welcome = {

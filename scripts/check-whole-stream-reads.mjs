@@ -2,8 +2,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
+import { sameImplementation } from './ci/module-moves.mjs';
 import {
-  sameImplementation, sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
+  sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
   budgetMigrationFile, ceilingMigration, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
 import { consumesCommittedMove } from './whole-stream-history.mjs';

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { sameImplementation } from '../whole-stream-moves.mjs';
+import { sameImplementation } from './module-moves.mjs';
 
 const bindings = "import { read as load, type Member } from './previous.ts';";
 const split = "import { read as load } from './loader.ts';\nimport type { Member } from './types.ts';";

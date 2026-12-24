@@ -6,7 +6,8 @@ import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
 
 import { baseCommit } from './ci/baseline.mjs';
-import { sameImplementation, sameMovedModule } from './whole-stream-moves.mjs';
+import { sameImplementation } from './ci/module-moves.mjs';
+import { sameMovedModule } from './whole-stream-moves.mjs';
 
 const ledgers = new Map();
 

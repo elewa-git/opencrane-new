@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
 import { baseCommit, readAtBase } from './ci/baseline.mjs';
-import { sameImplementation } from './whole-stream-moves.mjs';
+import { sameImplementation } from './ci/module-moves.mjs';
 
 const baselinePath = 'scripts/web-component-requests.json';
 
