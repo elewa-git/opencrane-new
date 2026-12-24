@@ -17,25 +17,32 @@ function routeMockFunctions() {
 }
 const routeMocks = vi.hoisted(routeMockFunctions);
 
-type ImportOriginal = <T>() => Promise<T>;
-async function accessModule(importOriginal: ImportOriginal) {
-  const access = await importOriginal<typeof import('@opencrane/people/invitation-access')>();
+async function accessModule(
+  importOriginal: () => Promise<typeof import('@opencrane/people/invitation-access')>,
+) {
+  const access = await importOriginal();
   return { ...access, invitationActor: routeMocks.invitationActor };
 }
-async function invitationsModule(importOriginal: ImportOriginal) {
-  const invitations = await importOriginal<typeof import('@opencrane/people/invitations')>();
+async function invitationsModule(
+  importOriginal: () => Promise<typeof import('@opencrane/people/invitations')>,
+) {
+  const invitations = await importOriginal();
   return { ...invitations, invitationCommand: routeMocks.invitationCommand,
     invitationStatus: routeMocks.invitationStatus };
 }
 function sessionFor() {
   return routeMocks.session;
 }
-async function routesModule(importOriginal: ImportOriginal) {
-  const routes = await importOriginal<typeof import('@opencrane/auth/request-session')>();
+async function routesModule(
+  importOriginal: () => Promise<typeof import('@opencrane/auth/request-session')>,
+) {
+  const routes = await importOriginal();
   return { ...routes, sessionFor };
 }
-async function modelsModule(importOriginal: ImportOriginal) {
-  const models = await importOriginal<typeof import('@opencrane/people')>();
+async function modelsModule(
+  importOriginal: () => Promise<typeof import('@opencrane/people')>,
+) {
+  const models = await importOriginal();
   return { ...models, readActiveMember: routeMocks.readActiveMember };
 }
 vi.mock('@opencrane/people/invitation-access', accessModule);
@@ -113,7 +120,7 @@ async function keepsTheTimeoutReplyWhenAccessFinishesLate(testCase: TimeoutCase)
     method: 'POST' as const, url: testCase.url,
     headers: requestHeaders(), payload: testCase.payload,
   };
-  function responseCode(response: { statusCode: number }) {
+  function responseCode(response: Awaited<typeof injection>) {
     return response.statusCode;
   }
   const injection = fixture.server.inject(request);
