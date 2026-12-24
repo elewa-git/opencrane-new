@@ -1,12 +1,14 @@
 # Reading a call outcome
 
+A completed call and a charge that needs review use different records.
+
 ## What it is responsible for
 
 Check evidence from a gateway or a person before replay uses the cost.
 
 ## Main files
 
-[effects.ts](effects.ts) checks observed, uncertain and resolved calls.
+[effects.ts](effects.ts) names and checks observed, uncertain and resolved calls.
 [effects.types.ts](effects.types.ts) describes the checked gateway receipt.
 
 ## How it connects

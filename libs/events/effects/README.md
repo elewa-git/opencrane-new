@@ -2,7 +2,8 @@
 
 ## What this is
 
-An effect is an external call made on an assistant's behalf. The gateway may
+Check what happened to an external call and how an uncertain charge was resolved.
+An effect is a call made on an assistant's behalf. The gateway may
 see a completed call or lose contact before learning what it cost. This
 [Events](../README.md) package checks the records for both cases and the
 evidence a person supplies to settle an uncertain charge.

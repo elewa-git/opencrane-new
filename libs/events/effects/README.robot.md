@@ -2,6 +2,8 @@
 
 ## Gateway reports
 
+Use `EffectEventType.Observed`, `EffectEventType.Uncertain` and
+`EffectEventType.Resolved` to identify the three records.
 Import the [validators](src/effects.ts) from `@opencrane/events-effects`
 and [EffectObservedData](src/effects.types.ts) from `@opencrane/events-effects/types`.
 The [registry](../main/src/registry.ts) associates these records with the effect stream.

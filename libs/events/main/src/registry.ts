@@ -64,6 +64,7 @@ import {
   approvalUsedDataSchema,
 } from '@opencrane/events-tools-approvals/decision';
 import {
+  EffectEventType,
   effectObservedDataSchema,
   effectResolvedDataSchema,
   effectUncertainDataSchema,
@@ -356,7 +357,7 @@ export const eventRegistry: readonly EventDefinition[] = [
     { approvalId: 'appr_1', permitId: 'permit_1' },
   ),
   event(
-    'effect.observed',
+    EffectEventType.Observed,
     'effect',
     'The gateway observed an external call (model, tool or web) complete.',
     effectObservedDataSchema,
@@ -370,14 +371,14 @@ export const eventRegistry: readonly EventDefinition[] = [
     },
   ),
   event(
-    'effect.uncertain',
+    EffectEventType.Uncertain,
     'effect',
     "An effect's outcome is unknown after a settle timeout or a lost computer.",
     effectUncertainDataSchema,
     { permitId: 'permit_1', computerId: 'computer_1', reason: 'settle_timeout' },
   ),
   event(
-    'effect.resolved',
+    EffectEventType.Resolved,
     'effect',
     'A person resolved an uncertain effect.',
     effectResolvedDataSchema,

@@ -5,8 +5,16 @@ import { centsSchema, digestSchema, id } from '@opencrane/events-fields';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
 
-// effect.observed — the gateway saw a real outbound call complete, and
-// this is trusted evidence (as opposed to a computer's own self-report).
+/** Identify the records that explain the cost of a permitted external call. */
+export const EffectEventType = {
+  /** Record a result the gateway saw when the call completed. */
+  Observed: 'effect.observed',
+  /** Report that the final charge is still in doubt. */
+  Uncertain: 'effect.uncertain',
+  /** Save the decision and evidence that settle or release the reservation. */
+  Resolved: 'effect.resolved',
+} as const;
+
 /** Check the result and whole-cent cost observed by the gateway for a permitted call. */
 export const effectObservedDataSchema = z
   .object({
