@@ -1,11 +1,11 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 import { parseTools, type Turn } from './turn-frame.ts';
 import type { privateCallers } from '@opencrane/models/private-callers';
 import { modelForTask } from '@opencrane/models/routing';
-import { computerSessionConfiguration, computerSessionInstructions } from './codex-config.ts';
+import { computerSessionConfiguration, computerSessionInstructions } from './codex/codex-config.ts';
 
 export interface ThreadLoadDriver {
   instructions?(turn: Turn): ReturnType<typeof computerSessionInstructions>;

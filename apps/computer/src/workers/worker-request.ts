@@ -1,5 +1,5 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { record } from '../http.ts';
+import { record } from '../codex/http.ts';
 
 export type Binding = Readonly<{
   executorId: string;

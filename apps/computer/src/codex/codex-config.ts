@@ -1,5 +1,5 @@
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import type { Turn } from './turn-frame.ts';
+import type { Turn } from '../turn-frame.ts';
 import { briefTemplate, defaultSoulFile } from './assistant-brief.ts';
 
 export type ComputerSessionFacts = {

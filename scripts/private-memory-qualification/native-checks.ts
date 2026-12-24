@@ -23,24 +23,24 @@ const nativeToolItems = new Set([
 
 function runtimeModule(name: string): string {
   if (existsSync('/app/src/entrypoint.ts')) {
-    return `/app/src/${name}.ts`;
+    return `/app/src/codex/${name}.ts`;
   }
-  return `../../apps/computer/src/${name}.ts`;
+  return `../../apps/computer/src/codex/${name}.ts`;
 }
 
-function isPrivateLaunch(value: unknown): value is typeof import('../../apps/computer/src/private-codex.ts').privateCodexLaunch {
+function isPrivateLaunch(value: unknown): value is typeof import('../../apps/computer/src/codex/private-codex.ts').privateCodexLaunch {
   return typeof value === 'function';
 }
 
-function isCodexConnection(value: unknown): value is typeof import('../../apps/computer/src/codex-connection.ts').codexConnection {
+function isCodexConnection(value: unknown): value is typeof import('../../apps/computer/src/codex/codex-connection.ts').codexConnection {
   return typeof value === 'function';
 }
 
-function isPrivateConfig(value: unknown): value is typeof import('../../apps/computer/src/codex-config.ts').privateConfig {
+function isPrivateConfig(value: unknown): value is typeof import('../../apps/computer/src/codex/codex-config.ts').privateConfig {
   return typeof value === 'function';
 }
 
-function isPrivateEnvironments(value: unknown): value is typeof import('../../apps/computer/src/codex-config.ts').privateEnvironments {
+function isPrivateEnvironments(value: unknown): value is typeof import('../../apps/computer/src/codex/codex-config.ts').privateEnvironments {
   return typeof value === 'function';
 }
 
@@ -144,7 +144,7 @@ function checkThread(value: unknown): string {
 
 function prepareHome(
   home: string,
-  configuration: Pick<typeof import('../../apps/computer/src/codex-config.ts'),
+  configuration: Pick<typeof import('../../apps/computer/src/codex/codex-config.ts'),
     'privateConfig' | 'privateEnvironments'>,
   modelPort = 8080,
 ): void {
@@ -167,7 +167,7 @@ function prepareHome(
 
 function superviseChild(
   child: ChildProcessByStdio<Writable, Readable, null>,
-  codexConnection: typeof import('../../apps/computer/src/codex-connection.ts').codexConnection,
+  codexConnection: typeof import('../../apps/computer/src/codex/codex-connection.ts').codexConnection,
   home: string,
   childId: string,
   challengeId: string,
@@ -677,9 +677,9 @@ export async function checkNative(challengeId: string): Promise<void> {
   // Keep the supervisor's lock and scratch files off persistent storage.
   assert.equal(statfsSync('/run').type, 0x01021994);
   // Load only shipped production helpers, after refusing a missing or replaced executable.
-  const { privateCodexLaunch } = await import('../../apps/computer/src/private-codex.ts');
-  const configuration = await import('../../apps/computer/src/codex-config.ts');
-  const { codexConnection } = await import('../../apps/computer/src/codex-connection.ts');
+  const { privateCodexLaunch } = await import('../../apps/computer/src/codex/private-codex.ts');
+  const configuration = await import('../../apps/computer/src/codex/codex-config.ts');
+  const { codexConnection } = await import('../../apps/computer/src/codex/codex-connection.ts');
   assert.equal(statfsSync('/home/private').type, 0x01021994);
   const children: SupervisedChild[] = [];
   const homes: string[] = [];
@@ -777,16 +777,16 @@ export async function startPersistenceNative(challengeId: string) {
   const configModule: unknown = await import(runtimeModule('codex-config'));
   const connectionModule: unknown = await import(runtimeModule('codex-connection'));
   const launch = z.object({ privateCodexLaunch:
-    z.custom<typeof import('../../apps/computer/src/private-codex.ts').privateCodexLaunch>(
+    z.custom<typeof import('../../apps/computer/src/codex/private-codex.ts').privateCodexLaunch>(
       isPrivateLaunch) }).parse(launchModule);
   const configuration = z.object({ privateConfig:
-    z.custom<typeof import('../../apps/computer/src/codex-config.ts').privateConfig>(
+    z.custom<typeof import('../../apps/computer/src/codex/codex-config.ts').privateConfig>(
       isPrivateConfig),
     privateEnvironments:
-      z.custom<typeof import('../../apps/computer/src/codex-config.ts').privateEnvironments>(
+      z.custom<typeof import('../../apps/computer/src/codex/codex-config.ts').privateEnvironments>(
         isPrivateEnvironments) }).parse(configModule);
   const connection = z.object({ codexConnection:
-    z.custom<typeof import('../../apps/computer/src/codex-connection.ts').codexConnection>(
+    z.custom<typeof import('../../apps/computer/src/codex/codex-connection.ts').codexConnection>(
       isCodexConnection) })
     .parse(connectionModule);
   const childId = randomUUID();

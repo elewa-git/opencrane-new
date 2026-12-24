@@ -1,4 +1,4 @@
-import { computerSessionConfiguration } from './codex-config.ts';
+import { computerSessionConfiguration } from './codex/codex-config.ts';
 import type { ThreadLoadDriver } from './thread-loads.ts';
 import type { WorkspaceFile } from './files.ts';
 import type { BridgeReport } from './report-journal.ts';

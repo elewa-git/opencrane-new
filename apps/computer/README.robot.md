@@ -889,7 +889,7 @@ Its Windows-only Visual C++ paragraph does not describe this Linux bundle.
 
 ## Processes and storage
 
-The bridge derives session settings in `src/codex-config.ts` with
+The bridge derives session settings in `src/codex/codex-config.ts` with
 `sessionConfiguration` from `@opencrane/events/session-configuration`. It uses
 the same shared settings as server admission and the browser defaults.
 

@@ -1,12 +1,12 @@
 import type { BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn-outcome.ts';
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
-import { computerSessionConfiguration } from './codex-config.ts';
+import { computerSessionConfiguration } from './codex/codex-config.ts';
 import { privateRecall } from './private/private-recall.ts';
 import { BridgeGate } from './bridge-gate.ts';
 import type { approvalHolds } from './approval-holds.ts';
 import { modelForTask } from '@opencrane/models/routing';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 import { reportJournal, type BridgeReport } from './report-journal.ts';
 import { requiredString, type Turn } from './turn-frame.ts';
 export { parseTurn } from './turn-frame.ts';

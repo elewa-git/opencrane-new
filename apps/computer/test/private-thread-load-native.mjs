@@ -10,8 +10,8 @@ import { privateCatalogue, privateToolOffer, checkPrivateTurnTools }
 import { threadLoads } from '../src/thread-loads.ts';
 import { parseTurn } from '../src/turn-frame.ts';
 import { approvalHolds } from '../src/approval-holds.ts';
-import { privateConfig, privateEnvironments } from '../src/codex-config.ts';
-import { codexConnection } from '../src/codex-connection.ts';
+import { privateConfig, privateEnvironments } from '../src/codex/codex-config.ts';
+import { codexConnection } from '../src/codex/codex-connection.ts';
 import { mcpProxy } from '../src/mcp-proxy.ts';
 
 const home = await mkdtemp(`${tmpdir()}/private-config-`);

@@ -7,7 +7,7 @@ import { privateCatalogue, privateToolOffer, checkPrivateTurnTools, buildPrivate
 import { privateCallers } from '@opencrane/models/private-callers';
 import { approvalHolds } from '../src/approval-holds.ts';
 import { mcpProxy, type ProxyGrant } from '../src/mcp-proxy.ts';
-import { record } from '../src/http.ts';
+import { record } from '../src/codex/http.ts';
 import { parseTurn, type ToolServer } from '../src/turn-frame.ts';
 import { threadLoads, type PrivateThreadBinding } from '../src/thread-loads.ts';
 

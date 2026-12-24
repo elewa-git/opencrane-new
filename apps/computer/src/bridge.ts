@@ -12,16 +12,16 @@ import { spawn } from 'node:child_process';
 import { createServer as netServer, connect, Socket } from 'node:net';
 import { createServer } from 'node:http';
 import { writeFileSync, chmodSync, readFileSync } from 'node:fs';
-import { codexConnection } from './codex-connection.ts';
+import { codexConnection } from './codex/codex-connection.ts';
 import { computerSessionInstructions, memoryFreeConfig, memoryFreeEnvironments }
-  from './codex-config.ts';
-import { writeSessionSoul } from './assistant-brief.ts';
+  from './codex/codex-config.ts';
+import { writeSessionSoul } from './codex/assistant-brief.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { Turn } from './turn-frame.ts';
 import { bridgeChannel } from './channel.ts';
 import { proxy } from './proxy.ts';
 import { proxyControl, proxyGrants } from './proxy-control.ts';
-import { json, record } from './http.ts';
+import { json, record } from './codex/http.ts';
 import type { GateIdentity } from './bridge-gate-authority.ts';
 import { startBridgeProtection, startProxyProtection } from './supervisor/service-protection.ts';
 function stopped(error: unknown) {

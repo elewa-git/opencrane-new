@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { openComputerBridge } from '../../../tests/fixtures/computer/src/computer-bridge.ts';
 import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
-import { record } from '../src/http.ts';
+import { record } from '../src/codex/http.ts';
 
 async function mirrorsNativeCommandOutput(maskSecrets = false) {
   const environment = { SESSION_SECRET: terminalSessionSecret };

@@ -1,12 +1,12 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it } from 'vitest';
-import { writeSessionSoul } from '../src/assistant-brief.ts';
-import { computerSessionInstructions } from '../src/codex-config.ts';
+import { writeSessionSoul } from '../src/codex/assistant-brief.ts';
+import { computerSessionInstructions } from '../src/codex/codex-config.ts';
 import { threadLoads } from '../src/thread-loads.ts';
 import { startPrivateThread } from '../src/routine-threads.ts';
 import type { Turn } from '../src/turn-frame.ts';
-import { record } from '../src/http.ts';
+import { record } from '../src/codex/http.ts';
 
 async function sendsMemoryFreeInstructions(kind: 'personal' | 'team') {
   const directory = mkdtempSync(`${tmpdir()}/assistant-session-`);

@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { basename, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
-import { record } from '../src/http.ts';
+import { record } from '../src/codex/http.ts';
 
 async function provesNativeWriteCalls() {
   const execute = promisify(execFile);

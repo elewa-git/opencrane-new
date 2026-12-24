@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
-import { record } from '../src/http.ts';
+import { record } from '../src/codex/http.ts';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';

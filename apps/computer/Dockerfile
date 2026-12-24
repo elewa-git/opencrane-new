@@ -68,8 +68,8 @@ COPY --from=project scripts/private-memory-qualification/native-checks.ts \
   /scripts/private-memory-qualification/native-checks.ts
 COPY --from=project scripts/private-memory-qualification/native-persistence.ts \
   /scripts/private-memory-qualification/native-persistence.ts
-COPY --from=project apps/computer/src/private-codex.ts \
-  /apps/computer/src/private-codex.ts
+COPY --from=project apps/computer/src/codex/private-codex.ts \
+  /apps/computer/src/codex/private-codex.ts
 COPY --from=process-protection-build /runner-protection.node \
   /app/libs/isolation/src/protection/runner-protection.node
 RUN ln -s /app/libs/isolation/src/protection/runner-protection.node \

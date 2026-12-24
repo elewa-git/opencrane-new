@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { renderSoul } from '../src/assistant-brief.ts';
-import { memoryFreeConfig, privateConfig } from '../src/codex-config.ts';
+import { renderSoul } from '../src/codex/assistant-brief.ts';
+import { memoryFreeConfig, privateConfig } from '../src/codex/codex-config.ts';
 
 function usesApprovedPersona() {
   const persona = 'Your name is Willow. Speak warmly and briefly. Value careful, honest work.';

@@ -272,7 +272,7 @@ COPY preload.mjs /fixture/preload.mjs
 FROM with_native AS missing_native
 RUN rm -f /usr/local/bin/codex
 FROM with_native AS missing_helper
-RUN rm -f /app/apps/computer/src/codex-connection.ts
+RUN rm -f /app/apps/computer/src/codex/codex-connection.ts
 FROM with_native AS changed_launcher
 RUN rm -f /usr/local/bin/codex && ln -s /fixture/preload.mjs /usr/local/bin/codex
 FROM with_native

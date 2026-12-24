@@ -2,7 +2,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { connect } from 'node:net';
 import { createInterface } from 'node:readline';
 import { isSafeFileName, isSafeId, MAX_UPLOAD_BYTES } from './file-rules.ts';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 
 export interface WorkspaceFile {
   conversationId: string;

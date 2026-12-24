@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { afterEach, expect, it, vi } from 'vitest';
 import { workerRegistrations } from '../src/workers/worker-registrations.ts';
 import { dispatchWorker } from '../src/workers/worker-dispatch.ts';
-import { record } from '../src/http.ts';
+import { record } from '../src/codex/http.ts';
 
 const npmArgs = ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'];
 const gitArgs = ['git', 'clone', '--no-checkout', 'https://github.com/example/demo.git'];

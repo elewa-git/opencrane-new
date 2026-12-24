@@ -7,7 +7,7 @@ import { bridgeSocket, type BridgeSocketState } from '../src/bridge-socket.ts';
 import { approvalHolds } from '../src/approval-holds.ts';
 import type { BridgeReport } from '../src/report-journal.ts';
 import type { TurnDriver } from '../src/turn-runner.ts';
-import { record } from '../src/http.ts';
+import { record } from '../src/codex/http.ts';
 
 function report(sequence: number, text = 'partial'): BridgeReport {
   return { sequence, conversationId: 'chat', turnId: 'turn', assistantId: 'assistant',

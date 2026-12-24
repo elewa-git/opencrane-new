@@ -1,4 +1,4 @@
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 import { workspaceProcess } from './files.ts';
 
 export async function artifactSnapshot() {

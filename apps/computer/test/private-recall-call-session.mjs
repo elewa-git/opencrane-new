@@ -4,8 +4,8 @@ import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { privateCatalogue, privateToolOffer, checkPrivateTurnTools }
   from '../../server/test/support/private-catalogue.ts';
-import { privateConfig, privateEnvironments } from '../src/codex-config.ts';
-import { codexConnection } from '../src/codex-connection.ts';
+import { privateConfig, privateEnvironments } from '../src/codex/codex-config.ts';
+import { codexConnection } from '../src/codex/codex-connection.ts';
 import { parseTurn } from '../src/turn-frame.ts';
 
 export async function recallSession(name, authority, loads, canary) {

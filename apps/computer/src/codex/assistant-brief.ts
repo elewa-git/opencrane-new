@@ -2,12 +2,12 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { sha256Hex } from '@opencrane/events/digest';
 
 export function briefTemplate(name: string) {
-  const path = new URL(`./prompts/${name}.md`, import.meta.url);
+  const path = new URL(`../prompts/${name}.md`, import.meta.url);
   const template = readFileSync(path, 'utf8');
   return template.trim();
 }
 
-export const defaultSoulFile = new URL('./prompts/soul.md', import.meta.url).pathname;
+export const defaultSoulFile = new URL('../prompts/soul.md', import.meta.url).pathname;
 
 export function renderSoul(persona?: string) {
   const soul = briefTemplate('soul');

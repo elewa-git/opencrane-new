@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { request, type IncomingMessage } from 'node:http';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 
 async function boundedJson(stream: AsyncIterable<unknown>): Promise<unknown> {
   const chunks: Buffer[] = [];

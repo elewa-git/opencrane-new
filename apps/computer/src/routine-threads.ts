@@ -1,6 +1,6 @@
 import type { RecallOwner } from './private/private-recall.ts';
 import { modelForTask } from '@opencrane/models/routing';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 import { requiredString, type Turn } from './turn-frame.ts';
 
 export interface PrivateSession {

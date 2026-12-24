@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { until } from '@opencrane/authz/testing';
-import { record } from '../src/http.ts';
+import { record } from '../src/codex/http.ts';
 import { fixture } from './bridge-gate-fixture.ts';
 
 async function stopsWhileReplayingAStreamingReply(piece: string) {

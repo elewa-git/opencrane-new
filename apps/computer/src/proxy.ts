@@ -3,7 +3,7 @@ import { webAccess } from './web-access.ts';
 import { createServer, request } from 'node:http';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { body, json, record } from './http.ts';
+import { body, json, record } from './codex/http.ts';
 import { approvalHolds } from './approval-holds.ts';
 import { mcpProxy, type ProxyGrant } from './mcp-proxy.ts';
 import { proxyRequests } from './proxy-requests.ts';

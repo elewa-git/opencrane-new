@@ -2,9 +2,9 @@ import { connect } from 'node:net';
 import { once } from 'node:events';
 import { privateLaunchContext } from './private-launch-context.ts';
 import { requestPrivateLaunch } from './private-launch.ts';
-import { codexConnection } from '../codex-connection.ts';
+import { codexConnection } from '../codex/codex-connection.ts';
 import { nativeRequests } from '../native-requests.ts';
-import { record } from '../http.ts';
+import { record } from '../codex/http.ts';
 import type { proxy } from '../proxy.ts';
 
 type SessionOptions = {

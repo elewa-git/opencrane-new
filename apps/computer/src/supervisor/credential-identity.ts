@@ -1,5 +1,5 @@
 import { createPublicKey, verify } from 'node:crypto';
-import { record } from '../http.ts';
+import { record } from '../codex/http.ts';
 
 function publicVerifier(value: unknown) {
   const jwk = record(value);

@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { createHmac, randomBytes } from 'node:crypto';
 import { acceptPrivateLaunch, launchLine, requestPrivateLaunch } from '../src/private/private-launch.ts';
 import { expect, it } from 'vitest';
-import { privateCodexLaunch } from '../src/private-codex.ts';
+import { privateCodexLaunch } from '../src/codex/private-codex.ts';
 
 function launchesPinnedCodexWithDebuggingDisabled() {
   const launch = privateCodexLaunch('/home/private/turn-4', 'caller-token');

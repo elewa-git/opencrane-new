@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { WebSocket } from '/app/node_modules/ws/wrapper.mjs';
-import { codexConnection } from '/app/src/codex-connection.ts';
+import { codexConnection } from '/app/src/codex/codex-connection.ts';
 
 let socket;
 let since = Number(process.env.P414_SINCE ?? 0);

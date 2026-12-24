@@ -1,10 +1,10 @@
 import { isBridgeFailureReason,
   type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
-import { computerSessionConfiguration, type ComputerSessionFacts } from './codex-config.ts';
+import { computerSessionConfiguration, type ComputerSessionFacts } from './codex/codex-config.ts';
 import { readAssistantKind } from './turn-frame.ts';
 import { parseArtifacts, type Artifact } from './artifacts.ts';
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 import { isCommandActivityLabel,
   type CommandActivityLabel } from '@opencrane/events/command-activity-label';
 

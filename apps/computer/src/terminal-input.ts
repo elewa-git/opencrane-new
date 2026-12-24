@@ -1,6 +1,6 @@
 import { Socket } from 'node:net';
 import { createInterface } from 'node:readline';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 import { terminalCommandLimit } from './terminal-output.ts';
 
 export function terminalInput(descriptor: number, notify: (event: unknown) => void): void {

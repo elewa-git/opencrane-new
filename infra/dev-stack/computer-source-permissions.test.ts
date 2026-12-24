@@ -14,7 +14,7 @@ async function sourceRemainsReadableAfterPrivateExtraction() {
   const tag = `opencrane-computer-permissions:${randomUUID()}`;
   const files = ['app/src/example.ts', 'app/src/opencrane-web.py', 'app/src/prompts/example.md',
     'app/libs/events/src/example.ts', 'app/package.json', 'app/package-lock.json', 'app/LICENSE',
-    'scripts/private-memory-qualification/example.ts', 'apps/computer/src/private-codex.ts',
+    'scripts/private-memory-qualification/example.ts', 'apps/computer/src/codex/private-codex.ts',
     'usr/local/bin/tool-user'];
   try {
     for (const file of files) {

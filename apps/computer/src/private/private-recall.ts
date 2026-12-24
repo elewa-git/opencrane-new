@@ -1,7 +1,7 @@
-import { computerSessionConfiguration } from '../codex-config.ts';
+import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { randomUUID } from 'node:crypto';
 import type { GateIdentity } from '../bridge-gate-authority.ts';
-import { record } from '../http.ts';
+import { record } from '../codex/http.ts';
 import { parseTools, type Turn } from '../turn-frame.ts';
 import type { PrivateThreadBinding, threadLoads } from '../thread-loads.ts';
 

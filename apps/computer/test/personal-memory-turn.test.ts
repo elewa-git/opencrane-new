@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { computerSessionConfiguration } from '../src/codex-config.ts';
+import { computerSessionConfiguration } from '../src/codex/codex-config.ts';
 import { threadLoads } from '../src/thread-loads.ts';
 import { parseTurn } from '../src/turn-frame.ts';
 import { grantedTurnInput } from '../src/turn-input.ts';

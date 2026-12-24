@@ -620,7 +620,7 @@ try {
   }
   const modelPort = await listen(model);
   if (wireMode) {
-    const { memoryFreeConfig } = await import('../src/codex-config.ts');
+    const { memoryFreeConfig } = await import('../src/codex/codex-config.ts');
     const { threadLoads } = await import('../src/thread-loads.ts');
     const proxyModule = await import('../src/proxy.ts');
     const controlModule = await import('../src/proxy-control.ts');
@@ -669,7 +669,7 @@ plugins = false
 `;
   if (wireMode) config = productionConfig('probe-model');
   if (onRequest) {
-    const { memoryFreeConfig } = await import('../src/codex-config.ts');
+    const { memoryFreeConfig } = await import('../src/codex/codex-config.ts');
     config = memoryFreeConfig('gpt-6.1-sol');
     capture.model = 'gpt-6.1-sol';
     capture.modelCatalogue = 'https://github.com/openai/codex/blob/rust-v0.159.2/' +
@@ -1088,7 +1088,7 @@ async function captureNativeRequests(config, configPath) {
   }
   await activeClient.close();
   stage = 'private';
-  const { privateConfig } = await import('../src/codex-config.ts');
+  const { privateConfig } = await import('../src/codex/codex-config.ts');
   writeFileSync(configPath, privateConfig('gpt-6.1-sol'));
   activeClient = startClient();
   await activeClient.initialise();

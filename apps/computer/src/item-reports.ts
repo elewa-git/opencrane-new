@@ -1,8 +1,8 @@
 import { sha256Hex } from '@opencrane/events/digest';
-import { computerSessionConfiguration } from './codex-config.ts';
+import { computerSessionConfiguration } from './codex/codex-config.ts';
 import { nativeRefusal } from './native-requests.ts';
 import { isToolCallText } from '@opencrane/events/tool-call';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 import { commandActivityLabel } from './command-label.ts';
 import type { BridgeReport } from './report-journal.ts';
 import type { Turn } from './turn-frame.ts';

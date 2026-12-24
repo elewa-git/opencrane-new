@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { WebSocket } from 'ws';
 import { tokenIssuer } from '@opencrane/auth';
 import { bridgeChannel } from '../src/channel.ts';
-import { record } from '../src/http.ts';
+import { record } from '../src/codex/http.ts';
 import type { PrivateSession, TurnDriver } from '../src/turn-runner.ts';
 
 export async function fixture(savedKey = true, privateLifetime?: Promise<void>,

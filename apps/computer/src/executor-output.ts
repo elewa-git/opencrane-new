@@ -1,6 +1,6 @@
 import { terminalOutputFilter } from './terminal-output-filter.ts';
 import { StringDecoder } from 'node:string_decoder';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 import { outputTail, terminalCommandLimit, type ExecutorCommandOutput,
   type ExecutorOutputBatch } from './terminal-output.ts';
 

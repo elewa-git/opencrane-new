@@ -8,7 +8,7 @@ import type { Socket } from 'node:net';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
-import { body, json, record } from '../http.ts';
+import { body, json, record } from '../codex/http.ts';
 import { EXECUTION_UIDS, hasLiveExecutionTasks, desktopInventory } from './execution-inventory.ts';
 
 const execute = promisify(execFile);

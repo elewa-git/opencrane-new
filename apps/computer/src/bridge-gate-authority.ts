@@ -1,6 +1,6 @@
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { createPublicKey, verify } from 'node:crypto';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 
 export interface GateIdentity {
   verifier: unknown;

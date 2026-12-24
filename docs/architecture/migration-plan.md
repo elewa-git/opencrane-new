@@ -570,7 +570,7 @@ reshape it at any time, while onboarding happens once.
 | --- | --- |
 | `libs/agents/identity` | The survey, the draft made from its answers, persona revisions, approval, encryption and size checks. Read the approved persona when a turn starts. |
 | `libs/agents/personal/onboarding` | The choice to skip setup, the next step after sign-in and the welcome with its recovery. It imports Identity, never the reverse. |
-| `apps/computer` | The [base soul](../../apps/computer/src/prompts/soul.md) and the [session file](../../apps/computer/src/assistant-brief.ts) that combines it with the approved persona. |
+| `apps/computer` | The [base soul](../../apps/computer/src/prompts/soul.md) and the [session file](../../apps/computer/src/codex/assistant-brief.ts) that combines it with the approved persona. |
 
 The [saved history](../../libs/agents/personal/onboarding/src/survey/history.ts)
 combines survey, persona, skip and welcome events. A survey change also clears an

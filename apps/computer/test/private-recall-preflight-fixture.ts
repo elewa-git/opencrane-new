@@ -16,7 +16,7 @@ import { randomUUID } from 'node:crypto';
 import { mcpProxy, type ProxyGrant } from '../src/mcp-proxy.ts';
 import { threadLoads } from '../src/thread-loads.ts';
 import { parseTurn, type ToolServer } from '../src/turn-frame.ts';
-import { record } from '../src/http.ts';
+import { record } from '../src/codex/http.ts';
 
 function createProxyFixture(gateway: string) {
   const grants = new Map<string, ProxyGrant>();

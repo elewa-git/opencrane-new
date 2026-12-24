@@ -63,11 +63,11 @@ COPY --from=native-codex /native/node_modules/@openai/codex-linux-x64/package.js
   /opt/native/node_modules/@openai/codex-linux-x64/package.json
 COPY --from=native-codex /native/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex \
   /opt/native/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex
-COPY --from=build /app/apps/computer/src/private-codex.ts /app/apps/computer/src/private-codex.ts
-COPY --from=build /app/apps/computer/src/codex-config.ts /app/apps/computer/src/codex-config.ts
-COPY --from=build /app/apps/computer/src/codex-connection.ts /app/apps/computer/src/codex-connection.ts
-COPY --from=build /app/apps/computer/src/http.ts /app/apps/computer/src/http.ts
-COPY --from=build /app/apps/computer/src/assistant-brief.ts /app/apps/computer/src/assistant-brief.ts
+COPY --from=build /app/apps/computer/src/codex/private-codex.ts /app/apps/computer/src/codex/private-codex.ts
+COPY --from=build /app/apps/computer/src/codex/codex-config.ts /app/apps/computer/src/codex/codex-config.ts
+COPY --from=build /app/apps/computer/src/codex/codex-connection.ts /app/apps/computer/src/codex/codex-connection.ts
+COPY --from=build /app/apps/computer/src/codex/http.ts /app/apps/computer/src/codex/http.ts
+COPY --from=build /app/apps/computer/src/codex/assistant-brief.ts /app/apps/computer/src/codex/assistant-brief.ts
 COPY --from=build /app/apps/computer/src/prompts/soul.md /app/apps/computer/src/prompts/soul.md
 COPY --from=build /app/apps/computer/src/prompts/persona.md /app/apps/computer/src/prompts/persona.md
 COPY --from=build /app/apps/computer/src/prompts/agent-personal.md /app/apps/computer/src/prompts/agent-personal.md

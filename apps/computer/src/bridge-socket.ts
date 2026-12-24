@@ -3,7 +3,7 @@ import type { approvalHolds } from './approval-holds.ts';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { record } from './http.ts';
+import { record } from './codex/http.ts';
 import { wireReport, type BridgeReport } from './report-journal.ts';
 import { parseTurn, type TurnDriver } from './turn-runner.ts';
 import { filePackets } from './files.ts';

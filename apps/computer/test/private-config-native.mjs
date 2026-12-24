@@ -4,8 +4,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { approvalHolds } from '../src/approval-holds.ts';
-import { privateConfig, privateEnvironments } from '../src/codex-config.ts';
-import { codexConnection } from '../src/codex-connection.ts';
+import { privateConfig, privateEnvironments } from '../src/codex/codex-config.ts';
+import { codexConnection } from '../src/codex/codex-connection.ts';
 import { mcpProxy } from '../src/mcp-proxy.ts';
 
 const home = await mkdtemp(`${tmpdir()}/private-config-`);

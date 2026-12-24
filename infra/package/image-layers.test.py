@@ -81,7 +81,7 @@ class SourceReviewTests(unittest.TestCase):
 
     def test_instruction_files_have_reviewed_hashes(self):
         review = json.loads(Path("infra/package/native-runtime-inventory.json").read_text())
-        required = ["app/apps/computer/src/assistant-brief.ts"]
+        required = ["app/apps/computer/src/codex/assistant-brief.ts"]
         for name in NATIVE_PROMPTS:
             required.append("app/apps/computer/src/prompts/" + name)
         for path in required:
@@ -478,17 +478,17 @@ class ImageLayerTests(unittest.TestCase):
                 for (const facts of sessions) {
                     config.computerSessionInstructions(facts);
                 }
-                return import('/app/apps/computer/src/assistant-brief.ts');
+                return import('/app/apps/computer/src/codex/assistant-brief.ts');
             }
             function renderAssistantBrief(brief) {
                 brief.renderSoul('Approved identity');
                 process.stdout.write('ready');
             }
             const helpers = Promise.all([
-                import('/app/apps/computer/src/private-codex.ts'),
-                import('/app/apps/computer/src/codex-config.ts'),
-                import('/app/apps/computer/src/codex-connection.ts'),
-                import('/app/apps/computer/src/http.ts'),
+                import('/app/apps/computer/src/codex/private-codex.ts'),
+                import('/app/apps/computer/src/codex/codex-config.ts'),
+                import('/app/apps/computer/src/codex/codex-connection.ts'),
+                import('/app/apps/computer/src/codex/http.ts'),
             ]);
             const assistantBrief = helpers.then(loadAssistantBrief);
             assistantBrief.then(renderAssistantBrief);
