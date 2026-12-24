@@ -89,6 +89,8 @@ const cases: ConfigurationCase[] = [
     expected: { ...child, payerMatchesAssistant: false, assistantPayerRequired: false, uploads: true } },
   { name: 'routine run', input: { ...teamInput,
     conversation: { payingGroupId: 'group', routinePreparation } }, expected: routine },
+  { name: 'routine run identified by the Computer', input: { ...teamInput,
+    conversation: { payingGroupId: 'group', routinePreparation: {} } }, expected: routine },
   { name: 'shared assistant with a different payer', input: { ...teamInput,
     conversation: { payingGroupId: 'other' } },
     expected: { ...teamPrivate, payerMatchesAssistant: false } },
