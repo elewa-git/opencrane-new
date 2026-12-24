@@ -1,3 +1,5 @@
+/** @file Match browser addresses and access decisions to organisation menu entries. */
+
 import { memberHeaderSchema, type OverviewReply } from '@opencrane/protocol';
 import { OrganisationPage } from './organisation-pages.types';
 

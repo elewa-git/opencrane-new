@@ -21,8 +21,8 @@ import { OrganisationShellComponent } from './features/organisation/shell/organi
 import { OverviewComponent } from './features/organisation/overview/overview.component';
 import { assistantCreateGroupId, normalisePathname, organisationPage,
   organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId }
-  from '../../state/navigation/organisation-pages';
-import { OrganisationPage } from '../../state/navigation/organisation-pages.types';
+  from '../../state/navigation/organisation/organisation-pages';
+import { OrganisationPage } from '../../state/navigation/organisation/organisation-pages.types';
 import { AccountScreenComponent } from './features/account/account-screen.component';
 import { MyToolsComponent } from './features/tools/personal/my-tools.component';
 import { PersonalSettingsShellComponent } from './features/account/personal-settings-shell.component';

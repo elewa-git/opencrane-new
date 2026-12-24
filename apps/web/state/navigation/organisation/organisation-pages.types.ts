@@ -1,3 +1,5 @@
+/** @file Keep organisation page identifiers stable across the menu and route checks. */
+
 /** Use one page ID for route selection, menu highlighting and permission checks. */
 export const OrganisationPage = {
   /** Show tasks and recent checks available to this administrator. */

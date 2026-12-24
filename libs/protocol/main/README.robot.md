@@ -69,7 +69,7 @@ source, action and status. Missing source dates fail the read. Dates supplied
 as strings still need a valid time before Web can show a check as current.
 A missing or invalid read flag grants no links. The menu uses `readOwn`
 for routines, `read` for other destinations and ignores management flags.
-[Navigation](../../../apps/web/state/navigation/organisation-pages.ts) decides
+[Navigation](../../../apps/web/state/navigation/organisation/organisation-pages.ts) decides
 which links to show from the viewer and capabilities. The server still
 checks each destination. [Reply tests](test/overview.test.ts) cover missing
 menu fields, invalid cursors and unsupported task values.

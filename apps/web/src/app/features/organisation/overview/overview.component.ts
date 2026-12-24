@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, output, type OnDestroy, type OnInit,
 } from '@angular/core';
 import { OverviewPriority, OverviewSourceName } from '@opencrane/protocol';
-import type { OrganisationPage } from '../../../../../state/navigation/organisation-pages.types';
+import type { OrganisationPage } from '../../../../../state/navigation/organisation/organisation-pages.types';
 import { OverviewStore } from '../../../../../state/organisation/overview.store';
 import { OverviewState } from '../../../../../state/organisation/overview.types';
 

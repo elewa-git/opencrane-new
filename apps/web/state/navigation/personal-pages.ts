@@ -1,5 +1,5 @@
 import { recordIdSchema } from '@opencrane/protocol';
-import { normalisePathname } from './organisation-pages';
+import { normalisePathname } from './organisation/organisation-pages';
 import { PersonalSettingsPage } from './personal-pages.types';
 
 /** Include the settings frame on unknown addresses below Account. */

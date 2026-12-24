@@ -4,7 +4,7 @@ import { signal, type Signal, type WritableSignal } from '@angular/core';
 import type { Navigate } from '../../../src/app/core/navigate';
 import { entryPaths, onboardingEntry, reportEntryFailure } from '../../onboarding/entry';
 import { EntryKind, EntryPage } from '../../onboarding/entry.types';
-import type { OrganisationPage } from '../organisation-pages.types';
+import type { OrganisationPage } from '../organisation/organisation-pages.types';
 import { WorkspaceEntry } from './workspace-entry.types';
 
 /** Keep access to the current page separate from earlier navigation requests. */
