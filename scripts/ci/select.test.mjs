@@ -99,7 +99,7 @@ test('uses base rules and refuses renamed code or a broken diff', usesBaseRulesA
 function documentationCommands() {
   const path = new URL('../../.github/workflows/ci.yml', import.meta.url);
   const workflow = readFileSync(path, 'utf8');
-  const stepHeader = '- name: Check documentation\\n';
+  const stepHeader = '- name: Check documentation\\n +id: documentation\\n';
   const condition = " +if: needs\\.select\\.outputs\\.mode == 'docs'\\n";
   const environment = '(?: +env:\\n(?: +.*\\n)+)?';
   const commandBlock = ' +run: \\|\\n((?:          .*\\n)+)';
@@ -121,7 +121,7 @@ if (script === 'lint:readmes') {
   const result = spawnSync(process.execPath, [process.env.README_CHECKER], execution);
   process.exit(result.status ?? 1);
 }
-const otherChecks = ['lint:docs', 'lint:links', 'lint:changelog'];
+const otherChecks = ['lint:docs', 'lint:guides', 'lint:links', 'lint:changelog'];
 if (!otherChecks.includes(script)) throw new Error('Unexpected documentation check: ' + script);
 `;
   try {

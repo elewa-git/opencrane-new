@@ -5,6 +5,10 @@ test runs.
 
 ## What it is responsible for
 
+Start with [the CI checks](ci/README.md). Run `nice -n 10 npm run quality` to
+check source and contracts. Use `nice -n 10 npm run quality:strict` to find
+outstanding work across the repository, including pre-existing exceptions.
+
 Use `npm run lint:readmes` to check folder guides. Run `npm run lint:jsdoc` to find new or
 changed named functions that lack a description outside tests. It also checks file
 introductions and public values in reviewed modules. Use `npm run audit:functions`

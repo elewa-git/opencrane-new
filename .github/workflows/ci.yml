@@ -81,6 +81,7 @@ jobs:
           retention-days: 7
 
       - name: Check shipped npm dependencies
+        id: audit
         if: needs.select.outputs.mode != 'docs'
         timeout-minutes: 5
         run: |
@@ -95,19 +96,23 @@ jobs:
         run: sh scripts/fetch-lychee.sh && .tools/lychee --version
 
       - name: Lint
+        id: lint
         if: needs.select.outputs.mode != 'docs'
         # Public runners have 16 GB of memory.
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          QUALITY_BASE_SHA: ${{ github.event.before }}
           NODE_OPTIONS: --max-old-space-size=8192
         run: /usr/bin/time -v nice -n 10 npm run lint
 
       - name: Typecheck
-        if: needs.select.outputs.mode != 'docs'
+        id: types
+        if: ${{ !cancelled() && needs.select.outputs.mode != 'docs' }}
         run: nice -n 10 npm run typecheck
 
       - name: Check the event catalogue matches the registry
-        if: needs.select.outputs.mode != 'docs'
+        id: events
+        if: ${{ !cancelled() && needs.select.outputs.mode != 'docs' }}
         run: npm run check:events
 
       - name: Read Chromium package cache versions
@@ -130,6 +135,7 @@ jobs:
         run: bash scripts/ci/install-chromium.sh
 
       - name: Check CI test grouping
+        id: tools
         if: needs.select.outputs.mode != 'docs'
         run: nice -n 10 node --test scripts/ci/*.test.mjs
 
@@ -140,10 +146,12 @@ jobs:
         run: node scripts/ci/size-report.mjs
 
       - name: Check local provider setup and model stub
+        id: stack
         if: needs.select.outputs.mode != 'docs'
         run: >-
           nice -n 10 node --experimental-strip-types --test
           infra/dev-stack/computer-admission.test.mjs
+          infra/dev-stack/owner-subject.test.ts
           infra/dev-stack/model-stub.test.ts infra/dev-stack/models-environment.test.ts
           infra/dev-stack/memory-generation.test.ts
           infra/dev-stack/memory-proxy.test.ts infra/dev-stack/memory-tool-model.test.ts
@@ -206,12 +214,14 @@ jobs:
           infra/vm/bootstrap.test.mjs
 
       - name: Check image approvals and digest publication
+        id: images
         run: |
           nice -n 10 python3 infra/package/image-layers.test.py SourceReviewTests
           nice -n 10 python3 infra/package/check-application.test.py
           nice -n 10 python3 infra/package/publish-image.test.py
 
       - name: Check the budget editor and ownership controls in Chromium
+        id: browser
         if: needs.select.outputs.mode != 'docs'
         run: >-
           nice -n 10 node --experimental-strip-types --test --test-concurrency=1
@@ -220,26 +230,52 @@ jobs:
 
       # apps/web builds and tests through the Angular CLI, so it needs its own steps.
       - name: Build apps/web
+        id: web_build
         if: needs.select.outputs.mode != 'docs'
         run: nice -n 10 npm run build -w apps/web
 
       - name: Test apps/web
+        id: web_test
         if: needs.select.outputs.mode != 'docs'
         run: nice -n 10 npm run test -w apps/web
 
       - name: Check documentation
+        id: documentation
         if: needs.select.outputs.mode == 'docs'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           nice -n 10 npm run lint:docs
           nice -n 10 npm run lint:readmes
+          nice -n 10 npm run lint:guides
           nice -n 10 npm run lint:links
           nice -n 10 npm run lint:changelog
 
       - name: Keep event security rules checked on docs-only pull requests
+        id: security
         if: ${{ !cancelled() && needs.select.outputs.mode == 'docs' }}
         run: nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts --maxWorkers=2
+
+      - name: Summarise the checks that ran
+        if: always()
+        run: |
+          {
+            echo '## Build and verification'
+            echo '| Check | Outcome |'
+            echo '| --- | --- |'
+            echo '| Shipped dependencies | ${{ steps.audit.outcome }} |'
+            echo '| Lint and quality rules | ${{ steps.lint.outcome }} |'
+            echo '| TypeScript | ${{ steps.types.outcome }} |'
+            echo '| Event catalogue | ${{ steps.events.outcome }} |'
+            echo '| CI tools | ${{ steps.tools.outcome }} |'
+            echo '| Development stack | ${{ steps.stack.outcome }} |'
+            echo '| Image approval | ${{ steps.images.outcome }} |'
+            echo '| Browser checks | ${{ steps.browser.outcome }} |'
+            echo '| Angular build | ${{ steps.web_build.outcome }} |'
+            echo '| Angular tests | ${{ steps.web_test.outcome }} |'
+            echo '| Documentation-only guides | ${{ steps.documentation.outcome }} |'
+            echo '| Documentation-only event checks | ${{ steps.security.outcome }} |'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   test:
     needs: select
@@ -545,4 +581,16 @@ jobs:
           TEST_RESULT: ${{ needs.test.result }}
           IMAGE_RESULT: ${{ needs.fixtures-image.result }}
           BROWSER_RESULT: ${{ needs.fixtures-browser.result }}
-        run: node scripts/ci/select.mjs gate
+        run: |
+          {
+            echo '## CI jobs'
+            echo "| Job | Outcome |"
+            echo "| --- | --- |"
+            echo "| Repository checks | $CHECKS_RESULT |"
+            echo "| Root tests | $TEST_RESULT |"
+            echo "| Computer image | $IMAGE_RESULT |"
+            echo "| Browser fixtures | $BROWSER_RESULT |"
+            echo
+            echo 'Independent review and fresh installation qualification require separate evidence.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/select.mjs gate

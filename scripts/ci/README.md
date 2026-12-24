@@ -98,6 +98,21 @@ to each total and how the report handles a package move.
 
 ## How to run or test it
 
+Run these from the repository root. The [quality runner](quality.mjs) prints
+each result, continues after a failure and returns a failed status if any
+check failed. A strict audit includes the remaining work on existing code.
+
+| Command | What it checks |
+| --- | --- |
+| `nice -n 10 npm run quality` | All lint commands, source types, event catalogue and CI tools |
+| `nice -n 10 npm run quality:strict` | The complete inventory for checks being introduced gradually |
+| `nice -n 10 npm run quality:full` | Source checks, Angular build and tests, then the root test suite |
+
+Run the full suite only when no live-view qualification batch is running.
+GitHub Actions distributes these tests across jobs and also checks the built
+images, infrastructure and shipped dependencies. Verify a fresh installation
+and review the domain decisions separately.
+
 ```sh
 nice -n 10 node --test scripts/ci/*.test.mjs
 nice -n 10 node scripts/ci/run-tests.mjs fixtures-image
