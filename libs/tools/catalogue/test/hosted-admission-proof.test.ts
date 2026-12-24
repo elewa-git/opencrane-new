@@ -33,12 +33,14 @@ async function refusesInventedEvidenceWithWriterStore() {
     imageDigest: digest, platform: 'linux/amd64',
     checks: { signature: receipt, licence: receipt,
       vulnerability: scanReceipt, malware: scanReceipt } });
-  const registration = { serverId, registeredBy: 'alice', kind: 'hosted',
+  const hosted = 'hosted';
+  const member = 'human';
+  const registration = { serverId, registeredBy: 'alice', kind: hosted,
     locator: `ghcr.io/elewa/test@sha256:${digest}`,
     installation: { attemptId: 1, platform: 'linux/amd64',
       upstream: { host: 'api.github.com', port: 443 } } };
   const event = envelope(silo, `mcp-${serverId}`, 'mcp.server_registered', registration);
-  event.principal = { kind: 'human', id: 'alice' };
+  event.principal = { kind: member, id: 'alice' };
   expect((await nats.store.append({ event, expectedSequence: 0 })).status).toBe('appended');
 
   const inventedProof = { silo, serverId, attemptId: 1, imageDigest: digest,

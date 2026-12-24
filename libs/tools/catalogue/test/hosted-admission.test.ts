@@ -17,6 +17,22 @@ import { writeHostedAdmission as rawWriter, claimHostedImageScan }
 import { writeHostedAdmission as exportedWriter } from
   '@opencrane/tools-catalogue/image-admission-writer';
 
+// Pin the independent examples supplied to the writer and read back from the stream.
+const RegistrationKind = { Hosted: 'hosted', Remote: 'remote' } as const;
+const PrincipalKind = { Human: 'human', System: 'system' } as const;
+const SavedStatus = { Appended: 'appended', Conflict: 'conflict' } as const;
+const ImageStatus = {
+  Checking: 'checking',
+  Admitted: 'admitted',
+  Rejected: 'rejected',
+  Expired: 'expired',
+  Unavailable: 'unavailable',
+} as const;
+const FailedCheck = { Fail: 'fail', Unavailable: 'unavailable' } as const;
+type FailedCheck = (typeof FailedCheck)[keyof typeof FailedCheck];
+const imageChecked = 'mcp.image_checked';
+const missingReceipt = 'missing';
+
 function mockScannerProof() {
   function hasTestProof(value: AuthenticatedImageEvidence | undefined) {
     return typeof value === 'object' && value !== null;
@@ -162,7 +178,7 @@ type MalwareBoundary = (typeof MalwareBoundary)[keyof typeof MalwareBoundary];
 function invalidReceipt(kind: MalwareBoundary, original: AuthenticatedImageEvidence['malware'])
 {
   if (kind === MalwareBoundary.Verdict)
-    return { ...original, verdict: 'fail', reasonCodes: ['infected'] };
+    return { ...original, verdict: FailedCheck.Fail, reasonCodes: ['infected'] };
   if (kind === MalwareBoundary.Expiry)
     return { ...original, expiresAt: new Date(Date.now() - 1_000).toISOString() };
 
@@ -217,12 +233,12 @@ it('rechecks the separate scan database age after malware validation',
 
 async function installed() {
   const serverId = 'hosted-test';
-  const data = { serverId, registeredBy: 'alice', kind: 'hosted',
+  const data = { serverId, registeredBy: 'alice', kind: RegistrationKind.Hosted,
     locator: `ghcr.io/elewa/test@sha256:${digest}`,
     installation: { attemptId: 1, platform: 'linux/amd64',
       upstream: { host: 'api.github.com', port: 443 } } };
   const event = envelope('test', `mcp-${serverId}`, 'mcp.server_registered', data);
-  event.principal = { kind: 'human', id: 'alice' };
+  event.principal = { kind: PrincipalKind.Human, id: 'alice' };
   const outcome = await nats.store.append({ event, expectedSequence: 0 });
   expect(outcome.status).toBe('appended');
   return serverId;
@@ -263,7 +279,7 @@ async function onlyOneSimultaneousCallerClaimsScan() {
       if (appendCount === 2) releaseAppends();
       await bothAppending;
       const outcome = await nats.store.append(...args);
-      appendKinds.push(outcome.outcome?.kind ?? 'missing');
+      appendKinds.push(outcome.outcome?.kind ?? missingReceipt);
       return outcome;
     }
 
@@ -308,7 +324,7 @@ async function readsOnlyTheCurrentCheckingAttempt() {
   const serverId = await installed();
   const attempt = await readHostedImageScanAttempt(nats.store, 'test', serverId);
   expect(attempt).toEqual({ silo: 'test', serverId, attemptId: 1,
-    imageDigest: digest, platform: 'linux/amd64', status: 'checking' });
+    imageDigest: digest, platform: 'linux/amd64', status: ImageStatus.Checking });
   expect(await readHostedImageScanAttempt(nats.store, 'other', serverId)).toBeUndefined();
   const saved = await writeTestAdmission(nats.store, 'test', result(serverId), now);
   expect(saved.status).toBe('appended');
@@ -332,10 +348,10 @@ async function recoversResult() {
   expect((await writeTestAdmission(nats.store, 'test', changed, now)).status).toBe('conflict');
   const saved = await registrations();
   expect(saved).toHaveLength(2);
-  expect(saved[1]?.event).toMatchObject({ type: 'mcp.image_checked', source: 'models',
-    principal: { kind: 'system', id: 'models' }, data: payload });
+  expect(saved[1]?.event).toMatchObject({ type: imageChecked, source: 'models',
+    principal: { kind: PrincipalKind.System, id: 'models' }, data: payload });
   const admission = await readHostedAdmission(nats.store, 'test', serverId, now);
-  expect(admission).toMatchObject({ status: 'admitted' });
+  expect(admission).toMatchObject({ status: ImageStatus.Admitted });
 }
 it('recovers one saved models result after a lost reply and refuses changed retries', recoversResult);
 
@@ -348,7 +364,7 @@ const invalid = [
   { checks: { malware: { ...scanned,
     databaseUpdatedAt: new Date(now.getTime() - 86_400_001).toISOString() } } },
   { checks: { signature: { verdict: 'not_run' } } },
-  { checks: { signature: { ...dated, verdict: 'fail' } } },
+  { checks: { signature: { ...dated, verdict: FailedCheck.Fail } } },
   { checks: { signature: { ...dated, reportDigest: undefined } } },
   { checks: { signature: { ...dated, engineVersion: undefined } } },
   { checks: { signature: { ...dated, expiresAt: undefined } } },
@@ -363,11 +379,11 @@ async function refusesResult(patch: (typeof invalid)[number]) {
   expect((await writeTestAdmission(nats.store, 'test', payload, now)).status).toBe('conflict');
   const rows = await history(nats.store, `mcp-${serverId}`, 'test');
   expect(rows).toHaveLength(1);
-  const event = { ...rows[0]!.event, type: 'mcp.image_checked', data: payload,
-    source: 'models', principal: { kind: 'system' as const, id: 'models' },
+  const event = { ...rows[0]!.event, type: imageChecked, data: payload,
+    source: 'models', principal: { kind: PrincipalKind.System, id: 'models' },
     time: now.toISOString() };
   expect(foldHostedAdmission([...rows, { event, sequence: 99 }], 'test', serverId, now))
-    .toMatchObject({ status: 'checking' });
+    .toMatchObject({ status: ImageStatus.Checking });
 }
 it.each(invalid)('refuses invalid writer and stored results %j', refusesResult);
 
@@ -382,11 +398,11 @@ async function expiresOldestDatabaseAndIgnoresSecondResult() {
   const rows = await registrations();
   const boundary = new Date(current.getTime() + 1_000);
   expect(foldHostedAdmission(rows, 'test', serverId, new Date(boundary.getTime() - 1)))
-    .toMatchObject({ status: 'admitted' });
-  expect(foldHostedAdmission(rows, 'test', serverId, boundary)).toMatchObject({ status: 'expired' });
-  const second = envelope('test', `mcp-${serverId}`, 'mcp.image_checked', valid, 'second', now);
+    .toMatchObject({ status: ImageStatus.Admitted });
+  expect(foldHostedAdmission(rows, 'test', serverId, boundary)).toMatchObject({ status: ImageStatus.Expired });
+  const second = envelope('test', `mcp-${serverId}`, imageChecked, valid, 'second', now);
   expect(foldHostedAdmission([...rows, { event: second, sequence: 99 }], 'test', serverId, boundary))
-    .toMatchObject({ status: 'expired' });
+    .toMatchObject({ status: ImageStatus.Expired });
 }
 it('expires at the oldest database boundary and ignores a second saved result',
   expiresOldestDatabaseAndIgnoresSecondResult);
@@ -400,7 +416,7 @@ async function serialisesDifferentResults() {
   const secondSave = writeTestAdmission(nats.store, 'test', second, now);
   const outcomes = await Promise.all([firstSave, secondSave]);
   expect(outcomes).toEqual(expect.arrayContaining([
-    { status: 'appended' }, { status: 'conflict' },
+    { status: SavedStatus.Appended }, { status: SavedStatus.Conflict },
   ]));
   expect(await registrations()).toHaveLength(2);
 }
@@ -416,9 +432,9 @@ it('refuses to write a result for another silo', refusesForeignSilo);
 
 async function refusesRemoteServer() {
   const serverId = 'remote';
-  const data = { serverId, registeredBy: 'alice', kind: 'remote', locator: 'https://example.com' };
+  const data = { serverId, registeredBy: 'alice', kind: RegistrationKind.Remote, locator: 'https://example.com' };
   const event = envelope('test', `mcp-${serverId}`, 'mcp.server_registered', data);
-  event.principal = { kind: 'human', id: 'alice' };
+  event.principal = { kind: PrincipalKind.Human, id: 'alice' };
   const saved = await nats.store.append({ event, expectedSequence: 0 });
   expect(saved.status).toBe('appended');
   const outcome = await writeTestAdmission(nats.store, 'test', result(serverId), now);
@@ -427,33 +443,33 @@ async function refusesRemoteServer() {
 }
 it('refuses to write a result for a remote server', refusesRemoteServer);
 
-async function recordsNonPassingResult(verdict: 'fail' | 'unavailable') {
+async function recordsNonPassingResult(verdict: FailedCheck) {
   const serverId = await installed();
   const valid = result(serverId);
-  const failed = { ...dated, verdict: 'fail', reasonCodes: ['unsigned'] };
-  const receipt = verdict === 'fail' ? failed : { ...dated, verdict: 'unavailable' };
+  const failed = { ...dated, verdict: FailedCheck.Fail, reasonCodes: ['unsigned'] };
+  const receipt = verdict === FailedCheck.Fail ? failed : { ...dated, verdict: FailedCheck.Unavailable };
   const payload = { ...valid, checks: { ...valid.checks, signature: receipt } };
   const outcome = await writeTestAdmission(nats.store, 'test', payload, now);
   expect(outcome.status).toBe('appended');
-  const expected = verdict === 'fail' ? 'rejected' : 'unavailable';
+  const expected = verdict === FailedCheck.Fail ? ImageStatus.Rejected : ImageStatus.Unavailable;
   const admission = await readHostedAdmission(nats.store, 'test', serverId, now);
   expect(admission).toMatchObject({ status: expected, checks: { signature: receipt } });
 }
-it.each(['fail', 'unavailable'] as const)(
+it.each(Object.values(FailedCheck))(
   'records a models result with a %s check', recordsNonPassingResult);
 
 async function writesOnlyCurrentAttempt() {
   const serverId = await installed();
   const valid = result(serverId);
   const failed = { ...valid, checks: { ...valid.checks,
-    signature: { ...dated, verdict: 'fail', reasonCodes: ['unsigned'] } } };
+    signature: { ...dated, verdict: FailedCheck.Fail, reasonCodes: ['unsigned'] } } };
   expect((await writeTestAdmission(nats.store, 'test', failed, now)).status).toBe('appended');
   const rows = await registrations();
   const data = { serverId, attemptId: 2, imageDigest: digest, platform: 'linux/amd64',
     registrationRevision: rows[0]!.sequence, expectedSequence: rows[1]!.sequence };
   const event = envelope('test', `mcp-${serverId}`, 'mcp.image_check_requested', data,
     'recheck', now);
-  event.principal = { kind: 'human', id: 'alice' };
+  event.principal = { kind: PrincipalKind.Human, id: 'alice' };
   const entry = { event, expectedSequence: rows[1]!.sequence };
   expect((await nats.store.append(entry)).status).toBe('appended');
   expect((await writeTestAdmission(nats.store, 'test', valid, now)).status).toBe('conflict');
@@ -461,7 +477,7 @@ async function writesOnlyCurrentAttempt() {
   expect((await writeTestAdmission(nats.store, 'test', next, now)).status).toBe('appended');
   expect((await writeTestAdmission(nats.store, 'test', next, now)).status).toBe('appended');
   expect(await readHostedAdmission(nats.store, 'test', serverId, now))
-    .toMatchObject({ status: 'admitted', attemptId: 2 });
+    .toMatchObject({ status: ImageStatus.Admitted, attemptId: 2 });
   expect(await registrations()).toHaveLength(4);
 }
 it('keeps private result writes bound to the current requested attempt', writesOnlyCurrentAttempt);
@@ -470,25 +486,25 @@ async function refusesAlteredRequestHistory() {
   const serverId = await installed();
   const valid = result(serverId);
   const failed = { ...valid, checks: { ...valid.checks,
-    signature: { ...dated, verdict: 'fail', reasonCodes: ['unsigned'] } } };
+    signature: { ...dated, verdict: FailedCheck.Fail, reasonCodes: ['unsigned'] } } };
   await writeTestAdmission(nats.store, 'test', failed, now);
   const rows = await registrations();
   const data = { serverId, attemptId: 2, imageDigest: digest, platform: 'linux/amd64',
     registrationRevision: rows[0]!.sequence, expectedSequence: rows[1]!.sequence };
   const event = envelope('test', `mcp-${serverId}`, 'mcp.image_check_requested', data,
     'recheck', now);
-  event.principal = { kind: 'human', id: 'alice' };
+  event.principal = { kind: PrincipalKind.Human, id: 'alice' };
   for (const patch of [{ serverId: 'other' }, { imageDigest: 'b'.repeat(64) },
     { platform: 'linux/arm64' }, { registrationRevision: 999 }, { expectedSequence: 999 },
     { attemptId: 3 }, { attemptId: 1 }]) {
     const altered = { event: { ...event, data: { ...data, ...patch } }, sequence: 99 };
     expect(foldHostedAdmission([...rows, altered], 'test', serverId, now))
-      .toMatchObject({ status: 'rejected', attemptId: 1 });
+      .toMatchObject({ status: ImageStatus.Rejected, attemptId: 1 });
   }
-  const system = { event: { ...event, principal: { kind: 'system' as const, id: 'models' } },
+  const system = { event: { ...event, principal: { kind: PrincipalKind.System, id: 'models' } },
     sequence: 99 };
   expect(foldHostedAdmission([...rows, system], 'test', serverId, now))
-    .toMatchObject({ status: 'rejected', attemptId: 1 });
+    .toMatchObject({ status: ImageStatus.Rejected, attemptId: 1 });
   expect(foldHostedAdmission([...rows, rows[0]!], 'test', serverId, now)).toBeUndefined();
 }
 it('ignores altered request identities and refuses replaced registrations during replay',
