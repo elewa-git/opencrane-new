@@ -1,3 +1,5 @@
+/** @file Check a tool policy and its audience before allowing a publication review. */
+
 import { computed, signal, type Signal } from '@angular/core';
 import {
   readSavedToolPolicy, toolPolicySchema, toolPolicyReplySchema, type ToolPolicy, type ToolModeCommand,
@@ -14,6 +16,7 @@ import type {
   PolicyTool, ToolChoice, ToolPolicyFocus, ToolPolicyMode, ToolPolicyState,
 } from './tool-policy.types';
 
+/** Keep the saved access choices and any pending review together for one tool server. */
 export class ToolPolicyStore {
   private abortController: AbortController | undefined;
   private requestVersion = 0;
@@ -32,18 +35,30 @@ export class ToolPolicyStore {
   private readonly choicesValue = signal(new Map<string, ToolChoice>());
   private readonly pendingCommandValue = signal<ToolModeCommand | undefined>(undefined);
 
+  /** Wait for the saved grants before inviting the member to review them. */
   readonly audienceReady = this.audienceReadyValue.asReadonly();
+  /** Keep a review from racing a change to who may use the tool. */
   readonly audiencePending = this.audiencePendingValue.asReadonly();
+  /** Retain the audience and settings the administrator actually reviewed. */
   readonly reviewSnapshot = this.reviewSnapshotValue.asReadonly();
+  /** Show the latest saved policy for the selected tool server. */
   readonly policy = this.policyValue.asReadonly();
+  /** Keep an incomplete read distinct from a confirmed policy. */
   readonly state = this.stateValue.asReadonly();
+  /** Tell the member what happened on the latest policy request. */
   readonly message = this.messageValue.asReadonly();
+  /** Give the reason for the current notice when available. */
   readonly detail = this.detailValue.asReadonly();
+  /** Choose the presentation for the latest policy result. */
   readonly statusKind = this.statusKindValue.asReadonly();
+  /** Find the saved change after a delayed or uncertain reply. */
   readonly changeReference = this.changeReferenceValue.asReadonly();
+  /** Offer a fresh read when the displayed policy may be out of date. */
   readonly showReload = this.showReloadValue.asReadonly();
   private readonly choices = this.choicesValue.asReadonly();
+  /** Retain the original command until its outcome can be checked. */
   readonly pendingCommand = this.pendingCommandValue.asReadonly();
+  /** Describe the current policy and audience for review. */
   readonly summary = computed(this.buildSummary.bind(this));
 
   /** Keep request cancellation and focus work local to this visit. */
@@ -106,8 +121,10 @@ export class ToolPolicyStore {
     return initialToolPolicy(this.policy());
   }
 
+  /** Check that an unpublished server is ready for a first review. */
   readonly canReviewUnpublished = canReviewUnpublished;
 
+  /** Show access choices only for tools that support them. */
   readonly showAudience = showAudience;
 
   /** Leave Block available when a tool cannot yet run. */

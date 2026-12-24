@@ -1,7 +1,10 @@
+/** @file Keep personal tool choices with the server the member is reviewing. */
+
 import { signal, type Signal } from '@angular/core';
 import { personalToolPermissionsSchema, type PersonalToolPermission } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 
+/** Read and save the current member’s permissions for one tool server. */
 export class ToolPermissionsStore
 {
   private readonly serverId: Signal<string>;
@@ -9,8 +12,11 @@ export class ToolPermissionsStore
   private readonly messageValue = signal('Loading your tool choices…');
   private readonly savingValue = signal(false);
 
+  /** Show the saved permission mode for each available tool. */
   readonly rows = this.rowsValue.asReadonly();
+  /** Explain whether a personal choice was saved or needs another check. */
   readonly message = this.messageValue.asReadonly();
+  /** Block overlapping changes to the member’s tool choices. */
   readonly saving = this.savingValue.asReadonly();
 
   /** Save each choice for the server whose tools the member is viewing. */

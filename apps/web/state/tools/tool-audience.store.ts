@@ -1,3 +1,5 @@
+/** @file Review who may use a tool and explain a particular member or assistant’s access. */
+
 import { bothProjectionsCurrent } from '../projections';
 import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
@@ -15,12 +17,17 @@ type Edit = { action: 'grant' | 'revoke'; granteeKind: 'member' | 'assistant';
 
 type ExplanationAssistant = { id: string; displayName: string };
 
+/** Keep the page informed of focus changes, pending commands and refusals. */
 export type ToolAudienceEvents = {
+  /** Return focus to the audience controls after a change. */
   focus: () => void;
+  /** Pause dependent actions while a grant or removal remains unconfirmed. */
   pendingChange: (pending: boolean) => void;
+  /** Ask the containing page to remove protected details after a refusal. */
   accessEnded: (response: Response) => void;
 };
 
+/** Keep grants and removals tied to the selected server and tool. */
 export class ToolAudienceStore {
   private readonly listValue = signal<ToolAudience | undefined>(undefined);
   private readonly candidatesValue = signal<ModelAccessCandidatesResponse | undefined>(undefined);
@@ -36,19 +43,33 @@ export class ToolAudienceStore {
   private readonly explanationAssistantsValue = signal<ExplanationAssistant[]>([]);
   private readonly explanationMessageValue = signal('Choose a person and assistant to explain access.');
 
+  /** Show the saved grants for the selected tool. */
   readonly list = this.listValue.asReadonly();
+  /** Offer eligible members and assistants when editing access. */
   readonly candidates = this.candidatesValue.asReadonly();
+  /** Keep the action and recipient together until the member confirms the change. */
   readonly edit = this.editValue.asReadonly();
+  /** Check the original access change while its outcome is uncertain. */
   readonly pending = this.pendingValue.asReadonly();
+  /** Choose whether this grant applies to a member or an assistant. */
   readonly kind = this.kindValue.asReadonly();
+  /** Prevent a second save until this request returns. */
   readonly busy = this.busyValue.asReadonly();
+  /** Show the recipient picker only during an edit. */
   readonly picking = this.pickingValue.asReadonly();
+  /** Choose the correct display while reading or confirming access. */
   readonly state = this.stateValue.asReadonly();
+  /** Explain the latest result or which check is still needed. */
   readonly message = this.messageValue.asReadonly();
+  /** Identify the member whose effective permissions should be checked. */
   readonly explanationPerson = this.explanationPersonValue.asReadonly();
+  /** Check the selected assistant in the context of that member. */
   readonly explanationAssistant = this.explanationAssistantValue.asReadonly();
+  /** List the assistants available for this access explanation. */
   readonly explanationAssistants = this.explanationAssistantsValue.asReadonly();
+  /** Explain why the selected member and assistant can or cannot use the tool. */
   readonly explanationMessage = this.explanationMessageValue.asReadonly();
+  /** Keep the audience unchanged while its saved state is uncertain. */
   readonly locked = computed(this.isLocked.bind(this));
   private readonly request = new AbortController();
   private candidateRead = 0;
