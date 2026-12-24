@@ -1,9 +1,21 @@
 # Recognising Computer state changes
 
-The [lifecycle tests](lifecycle.test.ts) check which recorded events can
-change the Computer used by an assistant. They pass independent examples
-to the [lifecycle check](../src/lifecycle.ts). They need no database or
-running Computer.
+Check which recorded events can change the Computer used by an assistant.
+
+## What it is responsible for
+
+Keep chat, desktop viewing and control requests separate from the six
+state transitions used to recover a Computer.
+
+## Main files
+
+[Lifecycle tests](lifecycle.test.ts) use independent wire examples for
+both the named event check and the stored record check.
+
+## How it connects
+
+Run the [lifecycle check](../src/lifecycle.ts) in memory. These tests
+need no database or running Computer.
 
 ## How to run or test it
 
