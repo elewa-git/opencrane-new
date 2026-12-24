@@ -6,6 +6,7 @@ import { readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { z } from 'zod';
 import { promisify } from 'node:util';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { databases } from '@opencrane/authz/testing';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, pgDb, ProjectionRunner, mcpCatalogue, readPublication }
@@ -636,9 +637,10 @@ async function savesOneReceiptPerObservation() {
     configurationObservation: receipts[0]!.event.data });
   expect(await gatewayConfigurationCurrent(setup.nats.store, 'test', setup.record)).toBe(true);
   const bravoEntry = { ...member.entry, serverId: 'bravo' };
+  const eventFields = z.record(z.string(), z.json());
   for (const row of original) {
-    const fields = z.record(z.string(), z.unknown()).parse(row.event.data);
-    let data: Record<string, unknown> = { ...fields, serverId: 'bravo' };
+    const fields = eventFields.parse(row.event.data);
+    let data: EventPayload = { ...fields, serverId: 'bravo' };
     if (row.event.type === 'mcp.server_reviewed') {
       data = { ...data, policyRevision: await setup.nats.store.head('mcp-bravo') };
     }
