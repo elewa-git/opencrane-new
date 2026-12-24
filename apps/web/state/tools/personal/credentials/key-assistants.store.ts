@@ -5,26 +5,31 @@ import { z } from 'zod';
 import {
   chatContextSchema, personalConnectionSettingsSchema, type PersonalConnectionSettings,
   keyAssistantListSchema, keyAssistantReceiptSchema, pendingKeyAssistantSchema,
-  type connectionSelectionBodySchema,
+  connectionSelectionBodySchema,
 } from '@opencrane/protocol';
 
 import { RequestProblem } from '../../../connection/reads/request-problem.types';
-import type { Assistant } from './key-assistants.types';
+import { ToolRequest } from '../../tool-request.types';
+import { ChoiceFailure, type Assistant } from './key-assistants.types';
 
-type FailureCategory = 'http' | 'receipt_identity';
+const unnamedAssistant = 'Shared assistant';
+const pendingMessage = 'Outcome unknown. Check the original change.';
+const [personalSelection] = connectionSelectionBodySchema.options;
 
-class AssistantChoicesFailure extends Error {
-  readonly category: FailureCategory;
+class AssistantChoicesFailure extends Error
+{
+  readonly category: ChoiceFailure;
 
   /** Keep the kind of failure without including private connection details. */
-  constructor(category: FailureCategory) {
+  constructor(category: ChoiceFailure)
+  {
     super('Assistant choices unavailable');
     this.category = category;
   }
 }
 
 /** Report the operation and a safe cause without including personal details. */
-function reportFailure(error: Error | undefined, operation: 'load' | 'save' | 'status'): void
+function reportFailure(error: Error | undefined, operation: ToolRequest): void
 {
   let category: string = RequestProblem.Unexpected;
   if (error instanceof AssistantChoicesFailure) {
@@ -97,7 +102,8 @@ export class KeyAssistantsStore
   }
 
   /** Recover an earlier command before deciding whether another change is possible. */
-  start(): void {
+  start(): void
+  {
     const stored = sessionStorage.getItem(this.storageKey());
     if (stored) {
       const parsed = pendingKeyAssistantSchema.safeParse(JSON.parse(stored));
@@ -109,22 +115,26 @@ export class KeyAssistantsStore
   }
 
   /** Require the displayed key and the saved selection to name the same profile. */
-  currentKey(): boolean {
+  currentKey(): boolean
+  {
     return this.selected() && this.settings()?.selectedProfileId === this.profileId();
   }
 
   /** Cancel pending requests when this assistant panel closes. */
-  close(): void {
+  close(): void
+  {
     this.request.abort();
   }
 
   /** Keep the server ID in a single escaped part of the request path. */
-  private baseUrl(): string {
+  private baseUrl(): string
+  {
     return `/api/my/tools/${encodeURIComponent(this.serverId())}`;
   }
 
   /** Keep the original permission reference with the correct server. */
-  private storageKey(): string {
+  private storageKey(): string
+  {
     return `key-assistants:${this.serverId()}`;
   }
 
@@ -137,13 +147,14 @@ export class KeyAssistantsStore
     const options = { cache: 'no-store' as const, signal: this.request.signal };
     const response = await fetch(url, options);
     if (!response.ok) {
-      throw new AssistantChoicesFailure('http');
+      throw new AssistantChoicesFailure(ChoiceFailure.Http);
     }
     return schema.safeParse(await response.json());
   }
 
   /** Offer the personal assistant and only shared assistants the person can start. */
-  async load(): Promise<void> {
+  async load(): Promise<void>
+  {
     try {
       const reads = [
         this.get(`${this.baseUrl()}/connection`, personalConnectionSettingsSchema),
@@ -168,7 +179,7 @@ export class KeyAssistantsStore
         }
         const sharedAssistant = {
           assistantId: assistant.assistantId,
-          name: assistant.name ?? 'Shared assistant',
+          name: assistant.name ?? unnamedAssistant,
         };
         assistants.push(sharedAssistant);
       }
@@ -177,9 +188,12 @@ export class KeyAssistantsStore
       const allowedAssistants = settings.allowedAssistantIds ?? defaultAssistants;
       this.allowedValue.set(allowedAssistants);
       this.settingsValue.set(settings);
-      this.messageValue.set(this.pending() ? 'Outcome unknown. Check the original change.' : '');
+      let message = '';
+      if (this.pending())
+        message = pendingMessage;
+      this.messageValue.set(message);
     } catch (error) {
-      reportFailure(error instanceof Error ? error : undefined, 'load');
+      reportFailure(error instanceof Error ? error : undefined, ToolRequest.Load);
       this.settingsValue.set(null);
       this.assistantsValue.set([]);
       this.allowedValue.set([]);
@@ -207,7 +221,8 @@ export class KeyAssistantsStore
     }
     const allowedAssistantIds = [...allowed];
     // Keep the saved choice visible until the server confirms this change.
-    restore(this.allowed().includes(assistantId));
+    const savedChoices = this.allowed();
+    restore(savedChoices.includes(assistantId));
     const changeRef = crypto.randomUUID();
     this.pendingValue.set(changeRef);
     const pending = { changeRef };
@@ -216,7 +231,7 @@ export class KeyAssistantsStore
     this.busyValue.set(true);
     try {
       const command: z.input<typeof connectionSelectionBodySchema> = {
-        action: 'select',
+        action: personalSelection.shape.action.value,
         connectionId: settings.connectionId,
         changeRef,
         expectedSequence: settings.selectionRevision,
@@ -236,11 +251,11 @@ export class KeyAssistantsStore
         return;
       }
       if (!response.ok) {
-        throw new AssistantChoicesFailure('http');
+        throw new AssistantChoicesFailure(ChoiceFailure.Http);
       }
       const receipt = keyAssistantReceiptSchema.parse(await response.json());
       if (receipt.changeRef !== changeRef) {
-        throw new AssistantChoicesFailure('receipt_identity');
+        throw new AssistantChoicesFailure(ChoiceFailure.Receipt);
       }
       const updatedSettings = { ...settings, selectionRevision: receipt.sequence };
       this.settingsValue.set(updatedSettings);
@@ -248,7 +263,7 @@ export class KeyAssistantsStore
       this.clearPending();
       this.messageValue.set('Assistant choices saved. New calls use this list.');
     } catch (error) {
-      reportFailure(error instanceof Error ? error : undefined, 'save');
+      reportFailure(error instanceof Error ? error : undefined, ToolRequest.Save);
       this.messageValue.set('Outcome unknown. Check the original change before changing this list again.');
     } finally {
       this.busyValue.set(false);
@@ -256,7 +271,8 @@ export class KeyAssistantsStore
   }
 
   /** Remove private choices on refusal and reload the saved selection on conflict. */
-  private async handleRefusal(response: Response): Promise<boolean> {
+  private async handleRefusal(response: Response): Promise<boolean>
+  {
     if (response.status === 401 || response.status === 403) {
       this.clearPending();
       this.settingsValue.set(null);
@@ -282,7 +298,8 @@ export class KeyAssistantsStore
   }
 
   /** Check the original reference before reloading the confirmed choices. */
-  async checkStatus(): Promise<void> {
+  async checkStatus(): Promise<void>
+  {
     const changeRef = this.pending();
     if (!changeRef || this.busy()) {
       return;
@@ -293,12 +310,12 @@ export class KeyAssistantsStore
       const result = await this.get(url, keyAssistantReceiptSchema);
       const receipt = _checkedReply(result);
       if (receipt.changeRef !== changeRef) {
-        throw new AssistantChoicesFailure('receipt_identity');
+        throw new AssistantChoicesFailure(ChoiceFailure.Receipt);
       }
       this.clearPending();
       await this.load();
     } catch (error) {
-      reportFailure(error instanceof Error ? error : undefined, 'status');
+      reportFailure(error instanceof Error ? error : undefined, ToolRequest.Status);
       this.messageValue.set('Still unknown. Check the original change again later.');
     } finally {
       this.busyValue.set(false);
@@ -306,7 +323,8 @@ export class KeyAssistantsStore
   }
 
   /** Release the saved reference when the outcome permits another choice. */
-  private clearPending(): void {
+  private clearPending(): void
+  {
     this.pendingValue.set(null);
     sessionStorage.removeItem(this.storageKey());
   }
