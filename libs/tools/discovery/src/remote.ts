@@ -8,7 +8,8 @@ import { jsonRpcVersion, toolProtocolVersion } from '@opencrane/protocol-tools-r
 
 import { InventoryFailure, type InventoryMethod } from './inventory.types.ts';
 
-const maximumRequestBytes = 1024 * 1024;
+/** Bound both the internal installation request and the outbound MCP request in bytes. */
+export const maximumRequestBytes = 1024 * 1024;
 const maximumReplyBytes = 4 * 1024 * 1024;
 const replyFieldCount = 3;
 const decoderOptions = { fatal: true };

@@ -13,8 +13,9 @@ of one to 4,096 characters. A request for server details cannot supply one.
 Use the [request versions](../../protocol/tools/requests/src/request.ts)
 for the metadata, headers and reply.
 [Isolation](../../isolation/main/README.robot.md#remote-https-requests)
-checks the destination and the reply. A request is at most 1 MiB and a reply
-at most 4 MiB. Require UTF-8, the JSON-RPC version, the original string
+checks the destination and the reply. Server also uses `maximumRequestBytes`
+from `@opencrane/tools-discovery/remote` on the internal route. Requests are
+at most 1 MiB and replies at most 4 MiB. Require UTF-8, the JSON-RPC version, the original string
 identifier and an object result. Keep the exact number tokens in `resultJson`.
 
 ## Reviewing a catalogue

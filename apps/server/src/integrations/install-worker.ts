@@ -1,57 +1,109 @@
 /** @file Check each registered tool server and record the result for administrator review. */
 import { randomBytes } from 'node:crypto';
+import type { FastifyBodyParser, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { FastifyInstance } from 'fastify';
-import { isEventStoreUnavailable, type EventStore }
-  from '@opencrane/event-store';
-import { losslessJson } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+
+import { envelope, history, isEventStoreUnavailable, type EventStore } from '@opencrane/event-store';
+import { losslessJson } from '@opencrane/events/lossless-json';
+import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
+import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import type { RemoteNetwork } from '@opencrane/isolation';
-import { remoteRequest } from '@opencrane/tools-discovery/remote';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import { reviewHostedRegistration } from '@opencrane/tools-catalogue/hosted-registration-review';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { maximumRequestBytes, remoteRequest } from '@opencrane/tools-discovery/remote';
+import { InventoryFailure } from '@opencrane/tools-discovery/types';
 import { discoveryRequestSchema } from '@opencrane/tools-discovery/validation';
 
 const reasons = new Set([
   'unsafe_address', 'invalid_endpoint', 'discovery_sign_in', 'discovery_denied',
-  'redirect_refused', 'protocol_refused', 'request_limit', 'response_limit',
-  'network_refused', 'duplicate_tools', 'inventory_limit', 'pagination_limit',
+  'redirect_refused', 'response_limit', 'network_refused',
+  ...Object.values(InventoryFailure),
 ]);
 
-const registrationFields = { serverId: z.string(), kind: z.string() };
-const registrationData = z.object(registrationFields);
+const text = z.string();
+const registrationData = z.object({ serverId: text, kind: text });
+const registrationSource = z.object({ kind: text });
+const remoteAddress = z.object({ kind: z.literal(ToolServerSource.Remote), locator: text });
+const serverParams = z.object({ serverId: text });
+const installationRequired = 'install_identity_required';
+const jsonMime = 'application/json';
 
-/** The in-process install identity is an expiring, server-scoped bearer held only by this worker. */
-export function installWorker(app: FastifyInstance, store: EventStore, silo: string, network: RemoteNetwork = {}) {
+/** Reject duplicate keys before the request reaches the installation identity check. */
+const parseRequest: FastifyBodyParser<string> = function parseRequest(_request, body, done)
+{
+  try
+  {
+    losslessJson(body);
+    const fields = messageJsonSchema.parse(JSON.parse(body));
+    done(null, fields);
+  }
+  catch (cause)
+  {
+    done(new Error('Invalid quarantine request', { cause }));
+  }
+};
+
+/** Limit each temporary installation identity to one registered server and live request. */
+export function installWorker(
+  app: FastifyInstance,
+  store: EventStore,
+  silo: string,
+  network: RemoteNetwork = {},
+)
+{
   const leases = new Map<string, { serverId: string; signal: AbortSignal }>();
-  void app.register((route, _options, done) => {
-    route.removeContentTypeParser('application/json');
-    route.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
-      try { losslessJson(String(body)); done(null, JSON.parse(String(body)) as unknown); } catch { done(new Error('Invalid quarantine request')); }
-    });
-  route.post('/internal/mcp/:serverId', { bodyLimit: 1024 * 1024 }, async (req, reply) => {
+
+  /** Send only a permitted read to the address saved during registration. */
+  async function requestTools(req: FastifyRequest, reply: FastifyReply)
+  {
     const lease = leases.get(req.headers.authorization ?? '');
-    const { serverId } = z.object({ serverId: z.string() }).parse(req.params);
-    if (!lease || lease.serverId !== serverId || lease.signal.aborted) return reply.code(403).send({ reason: 'install_identity_required' });
-    try {
+    const { serverId } = serverParams.parse(req.params);
+    if (!lease || lease.serverId !== serverId || lease.signal.aborted)
+    {
+      reply.code(403);
+      return { reason: installationRequired };
+    }
+
+    try
+    {
       const command = discoveryRequestSchema.parse(req.body);
       const rows = await history(store, `mcp-${serverId}`, silo);
-      if (rows.length !== 1 || rows[0]?.event.type !== 'mcp.server_registered') throw new Error('protocol_refused');
-      const data = z.object({ kind: z.literal('remote'), locator: z.string() }).parse(rows[0].event.data);
+      if (rows.length !== 1 || rows[0]?.event.type !== ToolRegistrationEventType.Registered)
+        throw new Error(InventoryFailure.Protocol);
+
+      const data = remoteAddress.parse(rows[0].event.data);
       return await remoteRequest(data.locator, command.method, command.cursor, network, lease.signal);
-    } catch (error) {
-      const reason = error instanceof Error && reasons.has(error.message) ? error.message : 'protocol_refused';
-      return reply.code(422).send({ reason });
     }
-  });
+    catch (error)
+    {
+      const reason = error instanceof Error && reasons.has(error.message)
+        ? error.message : InventoryFailure.Protocol;
+      reply.code(422);
+      return { reason };
+    }
+  }
+
+  /** Apply the stricter JSON parser only to the internal installation route. */
+  function registerRoute(route: FastifyInstance, _options: object, done: () => void)
+  {
+    const parser = { parseAs: 'string' } as const;
+    const options = { bodyLimit: maximumRequestBytes };
+    route.removeContentTypeParser(jsonMime);
+    route.addContentTypeParser(jsonMime, parser, parseRequest);
+    route.post('/internal/mcp/:serverId', options, requestTools);
     done();
-  });
+  }
+  void app.register(registerRoute);
+
+  /** Ignore a completed registration and send hosted installations to their image reviewer. */
   async function discover(serverId: string) {
     const rows = await history(store, `mcp-${serverId}`, silo);
-    if (rows.length !== 1 || rows[0]?.event.type !== 'mcp.server_registered') return;
-    const registration = z.object({ kind: z.string() }).parse(rows[0].event.data);
-    if (registration.kind === 'hosted') {
+    if (rows.length !== 1 || rows[0]?.event.type !== ToolRegistrationEventType.Registered)
+      return;
+    const registration = registrationSource.parse(rows[0].event.data);
+    if (registration.kind === ToolServerSource.Hosted) {
       await reviewHostedRegistration(store, silo, serverId, rows[0]);
       return;
     }
@@ -71,14 +123,14 @@ export function installWorker(app: FastifyInstance, store: EventStore, silo: str
       const inventory = await Promise.race([run(), deadline]);
       // Keep the credential-free connection stable across worker retries and replay.
       const data = { serverId, ...inventory,
-        connectionId: `installed-${serverId}`, accountMode: 'none' };
+        connectionId: `installed-${serverId}`, accountMode: ToolAccountMode.None };
       const discovered = envelope(silo, `mcp-${serverId}`, 'mcp.server_discovered', data,
         `${rows[0].event.id}-discovery`);
       const result = await store.append({ event: discovered, expectedSequence: rows[0].sequence });
       if (result.status !== 'appended' && result.status !== 'conflict') throw new Error('Discovery append unavailable');
     } catch (error) {
       if (error instanceof Error && error.message === 'Discovery append unavailable') throw error;
-      const reason = error instanceof Error && (reasons.has(error.message) || error.message === 'discovery_timeout') ? error.message : 'protocol_refused';
+      const reason = error instanceof Error && (reasons.has(error.message) || error.message === 'discovery_timeout') ? error.message : InventoryFailure.Protocol;
       const result = await store.append({ event: envelope(silo, `mcp-${serverId}`, 'mcp.server_rejected', { serverId, reason }, `${rows[0].event.id}-discovery`), expectedSequence: rows[0].sequence });
       if (result.status !== 'appended' && result.status !== 'conflict') throw new Error('Discovery append unavailable', { cause: error });
     } finally { clearTimeout(timer); controller.abort(); leases.delete(authorization); }
@@ -98,9 +150,9 @@ function startReconciliation(app: FastifyInstance, store: EventStore, silo: stri
       if (stopped) {
         return;
       }
-      if (row.event.silo === silo && row.event.type === 'mcp.server_registered') {
+      if (row.event.silo === silo && row.event.type === ToolRegistrationEventType.Registered) {
         const data = registrationData.parse(row.event.data);
-        if (data.kind === 'remote' || data.kind === 'hosted') {
+        if (data.kind === ToolServerSource.Remote || data.kind === ToolServerSource.Hosted) {
           await discover(data.serverId);
         }
       }
