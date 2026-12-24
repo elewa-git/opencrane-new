@@ -1,5 +1,6 @@
+import type { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import { applyBudget, stateSchema, type BudgetState } from './state.ts';
 
 /**
@@ -8,7 +9,7 @@ import { applyBudget, stateSchema, type BudgetState } from './state.ts';
  */
 export async function readBudget(db: Query, silo: string,
   store?: EventStore): Promise<BudgetState> {
-  const result = await db.query<{ state: unknown }>(
+  const result = await db.query<{ state: z.input<typeof stateSchema> }>(
     'SELECT state FROM model_budgets WHERE silo = $1', [silo]);
   if (!result.rows[0]) {
     throw new Error('Budget not initialised');
