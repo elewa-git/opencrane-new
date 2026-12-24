@@ -1,3 +1,5 @@
+/** @file Track saved accounts and confirm a revocation against the profile the member saw. */
+
 import { signal, type Signal } from '@angular/core';
 import { pendingPersonalRevokeSchema, personalProfileDetailSchema, personalProfileListSchema, personalRevokeChangeSchema, personalRevokeReceiptSchema, type PersonalProfileDetail, type PersonalProfileMetadata, type PersonalProfileRow } from '@opencrane/protocol';
 import { ToolListState } from '../my-tools.types';

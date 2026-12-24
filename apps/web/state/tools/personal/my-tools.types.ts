@@ -1,3 +1,5 @@
+/** @file Share loading and refusal states between the app list and saved profiles. */
+
 /**
  * Choose what a member sees while reading a tool or connection list.
  * These states stay in the browser. A failed refresh can leave dated rows visible,

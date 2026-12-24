@@ -1,3 +1,5 @@
+/** @file Explain the access a provider requests before a member signs in. */
+
 const identity = new Map([
   ['openid', 'Confirm your identity'],
   ['email', 'Read your email address'],

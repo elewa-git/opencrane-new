@@ -1,3 +1,5 @@
+/** @file Track an external provider sign-in for one personal tool. */
+
 import { signal, type Signal } from '@angular/core';
 import { z } from 'zod';
 import {
@@ -19,6 +21,7 @@ class OAuthRequestRefused extends Error {
   }
 }
 
+/** Check the original profile on return and stop using an expired sign-in link. */
 export class PersonalOAuthStore {
   private readonly serverId: Signal<string>;
   private readonly changed: () => void;
@@ -34,12 +37,19 @@ export class PersonalOAuthStore {
   private readonly messageValue = signal('See what the app asks for before you sign in.');
   private readonly returnToValue = signal('/workspace');
 
+  /** Prevent overlapping requests while checking or preparing a sign-in. */
   readonly busy = this.busyValue.asReadonly();
+  /** Keep the current attempt available while waiting for consent. */
   readonly pending = this.pendingValue.asReadonly();
+  /** Show whether the outstanding attempt has been checked. */
   readonly checked = this.checkedValue.asReadonly();
+  /** Report a confirmed connection for the chosen profile. */
   readonly connected = this.connectedValue.asReadonly();
+  /** Describe the provider and requested access before opening its sign-in page. */
   readonly review = this.reviewValue.asReadonly();
+  /** Explain what to do next or why a sign-in cannot continue. */
   readonly message = this.messageValue.asReadonly();
+  /** Return the member to the conversation that needs the account. */
   readonly returnTo = this.returnToValue.asReadonly();
 
   /** Tie each consent attempt to the current server and refresh its parent on completion. */

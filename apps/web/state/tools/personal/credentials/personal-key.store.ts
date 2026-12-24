@@ -1,3 +1,5 @@
+/** @file Check a member’s personal key and let them choose the verified account. */
+
 import { signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
@@ -8,15 +10,23 @@ import {
 } from '@opencrane/protocol';
 import { toolsConversation, workspaceLink } from '../../../navigation/personal-pages';
 
+/** Give the store access to the form only when submitting a key or reporting a result. */
 export interface PersonalKeyControls {
+  /** Read the typed key at submission time. */
   readInput(): string;
+  /** Remove the key from the field as soon as it is no longer needed. */
   clearInput(): void;
+  /** Return focus to the key field for another attempt. */
   focusInput(): void;
+  /** Move focus to the result so a screen reader announces it. */
   focusStatus(): void;
+  /** Show the verified profile before the member decides to use it. */
   profileSaved(profile: PersonalProfileMetadata): void;
+  /** Refresh the surrounding list when the account selection changes. */
   changed(): void;
 }
 
+/** Keep key verification, account selection and lost replies tied to the chosen tool. */
 export class PersonalKeyStore {
   private readonly serverId: Signal<string>;
   private readonly profile: Signal<PersonalProfileMetadata | null>;
@@ -28,10 +38,15 @@ export class PersonalKeyStore {
   private readonly returnToValue = signal('');
   private readonly messageValue = signal('Checking connection settings…');
 
+  /** Expose the checked sign-in options for this tool. */
   readonly settings = this.settingsValue.asReadonly();
+  /** Remember which command to check when a reply goes missing. */
   readonly pending = this.pendingValue.asReadonly();
+  /** Prevent overlapping attempts while waiting for the server. */
   readonly busy = this.busyValue.asReadonly();
+  /** Link back to the conversation that requested the account. */
   readonly returnTo = this.returnToValue.asReadonly();
+  /** Explain the current step or the result of the last check. */
   readonly message = this.messageValue.asReadonly();
 
   /** Read the key only at submission and leave the password field with the form. */
