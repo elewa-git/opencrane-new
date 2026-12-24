@@ -1,6 +1,6 @@
 // Test-only faults surround the real NATS adapter; main.ts and the HTTP path stay unchanged.
 import { registerHooks } from 'node:module';
-import { natsHookTargets } from './process/nats-hooks.ts';
+import { natsHookTargets } from './nats-hooks.ts';
 
 registerHooks({
   load(url, context, nextLoad) {

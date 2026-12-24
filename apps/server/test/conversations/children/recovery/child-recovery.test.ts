@@ -25,7 +25,7 @@ import { watchChildRequests } from '../../../../src/chat/child-recovery.ts';
 import { summonFixture } from '../../../support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/duplicate-window.ts';
-import { startServer, parseJsonLines } from '../../../support/process.ts';
+import { startServer, parseJsonLines } from '../../../support/process/process.ts';
 import {
   ChatEvent, Person, Reply, ChildEvent, ChatAccess, MessageField, ChildFailure,
   StartWire,

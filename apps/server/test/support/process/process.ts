@@ -74,7 +74,7 @@ export async function startServer(extraEnv: NodeJS.ProcessEnv = {}): Promise<Run
   let port = 0;
   let stdout = '';
   let stderr = '';
-  const child = spawn(process.execPath, ['--experimental-strip-types', ...(extraEnv['TEST_PROCESS_FAULTS'] ? ['--import', './apps/server/test/support/process-faults.ts'] : []), 'apps/server/src/main.ts'], {
+  const child = spawn(process.execPath, ['--experimental-strip-types', ...(extraEnv['TEST_PROCESS_FAULTS'] ? ['--import', './apps/server/test/support/process/process-faults.ts'] : []), 'apps/server/src/main.ts'], {
     cwd: process.cwd(),
     // OTEL_EXPORTER_OTLP_ENDPOINT is blanked so the result never depends on what the host shell exports.
     // The OIDC settings are made-up test values: main.ts will not start without them, but nothing here

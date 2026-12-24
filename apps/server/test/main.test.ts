@@ -2,7 +2,7 @@
 // that `main.ts` starts successfully and that the process does not print URL
 // secrets to stdout.
 import { setTimeout as sleep } from 'node:timers/promises';
-import { startServer, TEST_OIDC_ENV, parseJsonLines, loggedUrls, sendRaw, type RunningServer } from './support/process.ts';
+import { startServer, TEST_OIDC_ENV, parseJsonLines, loggedUrls, sendRaw, type RunningServer } from './support/process/process.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';

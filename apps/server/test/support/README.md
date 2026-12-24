@@ -43,9 +43,8 @@ conditions, keeping each expected result with its scenario.
 - [Viewing fixtures](viewing/README.md) check who can watch a Computer, when its picture
   must stop and what the desktop actually sends.
 - [WebSocket helpers](sockets/README.md) validate each received message, close code and reason.
-- [Shutdown hooks](process/README.md) check the NATS adapter before adding test faults.
-- [process.ts](process.ts) starts Server and reads its output. Pass a validator to
-  `parseJsonLines` to collect only the checked fields needed by a test.
+- [Process tests](process/README.md) start Server, read its output and inject shutdown faults.
+  Pass a validator to `parseJsonLines` to collect only the checked fields needed by a test.
 - [memory-dispatch-changes.ts](memory-dispatch-changes.ts) saves Memory changes during
   dispatch and checks the scope history read positions.
 - [stalled-storage.ts](stalled-storage.ts) delays a storage operation.

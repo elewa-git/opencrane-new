@@ -69,7 +69,7 @@
     "apps/server": {
       "entry": [
         "test/**/*.test.ts",
-        "test/support/process-faults.ts",
+        "test/support/process/process-faults.ts",
         "test/support/ephemeral-ports.ts"
       ],
       "project": [

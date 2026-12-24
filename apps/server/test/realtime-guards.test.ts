@@ -8,7 +8,7 @@ import type { WebSocket } from 'ws';
 import type { RealtimeOptions } from '../src/realtime.ts';
 import { memberSubscription } from '../src/realtime.ts';
 import { createLogger } from '@opencrane/observability';
-import { TEST_OIDC_ENV } from './support/process.ts';
+import { TEST_OIDC_ENV } from './support/process/process.ts';
 
 const access = vi.hoisted(() => ({ readActiveMember: vi.fn() }));
 

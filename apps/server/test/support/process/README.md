@@ -1,6 +1,7 @@
-# Server process test hooks
+# Server process tests
 
-Test what happens to an active request when the operating system asks Server to stop.
+Start Server as a child process and wait for it to accept requests. Check
+what happens to an active request when the operating system asks Server to stop.
 
 ## What it is responsible for
 
@@ -10,13 +11,17 @@ cannot silently bypass a test.
 
 ## Main files
 
+The [process helper](process.ts) uses loopback and test-only sign-in settings.
+It waits for the health endpoint and exposes the listening port, captured
+output, exit result and shutdown method.
+
 [Hook targets](nats-hooks.ts) find the close expression and append signature.
 [Target tests](nats-hooks.test.ts) check both brace positions and reject
 missing and duplicate operations.
 
 ## How it connects
 
-The [test process](../process-faults.ts) adds faults to the loaded
+The [test hook](process-faults.ts) adds faults to the loaded
 [JetStream adapter](../../../../../libs/event-store/main/src/jetstream.ts)
 only in the spawned Server. [Shutdown tests](../../shutdown.test.ts) check
 the exit status, close calls and pending requests.

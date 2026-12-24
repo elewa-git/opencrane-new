@@ -1716,7 +1716,7 @@ The checker rejects repeated processes/ports, missing, duplicated, reordered or
 changed deliveries, stale-generation acceptance and protected records around
 refusal. Test annotations contain only process/member ids, ports, positions,
 generations and close outcomes. Socket waits stop after five seconds; process
-startup/shutdown use `test/support/process.ts` bounds. No production behaviour,
+startup/shutdown use `test/support/process/process.ts` bounds. No production behaviour,
 event/API names or access deadlines change.
 
 `test/realtime-replicas-isolation.test.ts` gives two silos separate NATS,
