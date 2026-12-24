@@ -24,6 +24,8 @@ export type InventoryCall = (
 export const InventoryFailure = {
   /** The server cannot supply the requested protocol or list. */
   Protocol: 'protocol_refused',
+  /** Do not send an oversized list request to an external server. */
+  RequestSize: 'request_limit',
   /** The server supplied more data than the catalogue can store. */
   Size: 'inventory_limit',
   /** Two accepted tools have the same name. */

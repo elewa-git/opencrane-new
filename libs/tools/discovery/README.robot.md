@@ -5,6 +5,9 @@
 Import `remoteRequest` from `@opencrane/tools-discovery/remote` and
 `RemoteNetwork` from `@opencrane/isolation`. Issue only `server/discover`
 and `tools/list`. Pass an undefined cursor for the first page.
+Use the [request versions](../../protocol/tools/requests/src/request.ts)
+for the metadata, headers and reply. The request limit is one MiB and the
+reply limit is four MiB.
 [Isolation](../../isolation/main/README.robot.md#remote-https-requests)
 checks the destination and the reply. A request is at most 1 MiB and a reply
 at most 4 MiB. Require UTF-8, the JSON-RPC version, the original string

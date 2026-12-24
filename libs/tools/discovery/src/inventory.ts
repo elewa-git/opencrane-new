@@ -6,10 +6,10 @@ import { z } from 'zod';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 
 import * as inventory from './inventory.types.ts';
 import * as checks from './inventory.validator.ts';
-import { version } from './remote.ts';
 
 /** Leave room for metadata and digests in the event store's one MiB envelope. */
 const limits = {
@@ -45,7 +45,7 @@ export async function discoverInventory(call: inventory.InventoryCall)
   const discoveryJson = await call(inventory.InventoryMethod.Discover);
   const discoverResult = checks.discovery.parse(JSON.parse(discoveryJson));
   _requireSize(JSON.stringify(discoverResult), limits.discoveryBytes);
-  if (!discoverResult.supportedVersions.includes(version))
+  if (!discoverResult.supportedVersions.includes(toolProtocolVersion))
     throw new Error(inventory.InventoryFailure.Protocol);
 
   let expiresAt = startedAt + Math.min(discoverResult.ttlMs, limits.lifetimeMs);
