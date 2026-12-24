@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
+import type { HostedImagePlatform } from '@opencrane/events-tools-registration/platform';
 import { inspectHostedLicences } from './hosted-licences.ts';
 
 const execute = promisify(execFile);
@@ -13,8 +14,13 @@ const day = 86_400_000;
 const sha = /^[a-f0-9]{64}$/u;
 const refused = { verdict: 'unavailable', reasonCode: 'vulnerability_scan_unavailable' } as const;
 
-type Input = { sbom: Buffer; sbomDigest: string; imageDigest: string;
-  platform: 'linux/amd64' | 'linux/arm64'; packageCount: number };
+type Input = {
+  sbom: Buffer;
+  sbomDigest: string;
+  imageDigest: string;
+  platform: typeof HostedImagePlatform[keyof typeof HostedImagePlatform];
+  packageCount: number;
+};
 type Settings = { binaryPath: string; databasePath: string; databaseDigest: string };
 type Run = (binary: string, arguments_: string[], options: {
   cwd: string; env: Record<string, string>; timeout: number; maxBuffer: number;
