@@ -4,7 +4,8 @@ import { childStartState } from './child-failure.ts';
 import { checkedChildInput, ChildRequestChanged, ChildRequestClosed,
   save, stageId, verifySaved } from './child-requests.ts';
 
-import type { ChildRequestInput, ChildRequestOptions as Options } from './child-requests.types.ts';
+import type { ChildRequestInput, ChildRequestOptions as Options, ChildWrite }
+  from './child-requests.types.ts';
 
 /** Match the current attempt to its saved request, creation and first input. */
 export async function checkedChildActivation(options: Options, memberId: string,
@@ -68,6 +69,9 @@ export async function activateRequestedChild(options: Options, memberId: string,
   const checked = await checkedChildActivation(options, memberId, value, attempt);
   const { activated, id, subject, data, sequence, fresh, confirmAccess } = checked;
   if (activated) return activated;
-  return save(options, memberId, id, subject, 'conversation.child_activated', data, sequence,
-    fresh, verifySaved, confirmAccess);
+  const write: ChildWrite = {
+    id, subject, type: 'conversation.child_activated', data, sequence, fresh,
+    checkAccess: confirmAccess,
+  };
+  return save(options, memberId, write);
 }

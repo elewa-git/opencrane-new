@@ -139,11 +139,6 @@
       "count": 1
     }
   },
-  "libs/conversations/main/src/turns/children/child-requests.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/conversations/main/src/turns/children/child-root.ts": {
     "max-params": {
       "count": 1

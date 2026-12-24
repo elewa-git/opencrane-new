@@ -17,7 +17,7 @@ import { chatHistory, ChatConflict } from '../messages/commands.ts';
 import { chatAccess, conversationParticipation } from '../../participation/access.ts';
 import type { MessagePostedData } from '@opencrane/events';
 import type {
-  ChildRequestInput, ChildRequestOptions as Options, ChildWrites,
+  ChildRequestInput, ChildRequestOptions as Options, ChildWrite,
 } from './child-requests.types.ts';
 import { creationEvent, sharedAssistantAuthority, sharedAssistantRead } from '../../sessions/private-session.ts';
 import { participationClosed } from '../../participation/participation.ts';
@@ -186,11 +186,8 @@ function savedIntent(options: Options, memberId: string, loaded: Loaded) {
   return { row: loaded.intent, data };
 }
 /** Check permission at publication and verify the result at its saved position. */
-export async function save<EventName extends keyof ChildWrites>(options: Options, memberId: string, id: string, subject: string,
-  type: EventName, data: ChildWrites[EventName], sequence: number,
-  fresh: Awaited<ReturnType<typeof authorityFence>> | undefined,
-  verify: typeof verifySaved = verifySaved,
-  checkAccess?: () => Promise<void>) {
+export async function save(options: Options, memberId: string, write: ChildWrite) {
+  const { id, subject, type, data, sequence, fresh, verify = verifySaved, checkAccess } = write;
   if (!fresh) throw new Error('Child write check unavailable');
   const event = serverEvent({ id, commandId: id, subject, type, data, silo: options.silo,
     principal: { kind: 'human' as const, id: memberId } });
@@ -227,9 +224,15 @@ export async function requestChild(options: Options, memberId: string, value: Ch
   if (expected && !isDeepStrictEqual(reviewed.data, expected)) {
     throw new ChildRequestChanged('Child review changed');
   }
-  return save(options, memberId, stageId(options, loaded.input, 'child-intent'),
-    `conversation-${loaded.input.conversationId}`, 'conversation.child_requested',
-    reviewed.data, loaded.sequence, reviewed.fresh);
+  const write: ChildWrite = {
+    id: stageId(options, loaded.input, 'child-intent'),
+    subject: `conversation-${loaded.input.conversationId}`,
+    type: 'conversation.child_requested',
+    data: reviewed.data,
+    sequence: loaded.sequence,
+    fresh: reviewed.fresh,
+  };
+  return save(options, memberId, write);
 }
 /** Create a side chat from the original joins or confirm its earlier creation. */
 export async function createRequestedChild(options: Options, memberId: string, value: ChildRequestInput) {
@@ -246,7 +249,10 @@ export async function createRequestedChild(options: Options, memberId: string, v
     verifyCreation(options, memberId, loaded, intent, previous);
     return previous;
   }
-  return save(options, memberId, id, subject, 'conversation.created', created, 0, checked.fresh);
+  const write: ChildWrite = {
+    id, subject, type: 'conversation.created', data: created, sequence: 0, fresh: checked.fresh,
+  };
+  return save(options, memberId, write);
 }
 
 /** Link the side chat to the exact parent message and request. */
@@ -334,8 +340,16 @@ export async function addChildFirstInput(options: Options, memberId: string, val
   if (checked.previous) return checked.previous;
   const { intent, subject, creation, fresh, verifyInput } = checked;
   const data = { ...checked.data, utterance: checked.text };
-  return save(options, memberId, intent.data.firstInputId, subject, 'message.posted', data,
-    creation.sequence, fresh, verifyInput);
+  const write: ChildWrite = {
+    id: intent.data.firstInputId,
+    subject,
+    type: 'message.posted',
+    data,
+    sequence: creation.sequence,
+    fresh,
+    verify: verifyInput,
+  };
+  return save(options, memberId, write);
 }
 
 /** Read the saved outcome again if another process saved the retry first. */
@@ -391,8 +405,11 @@ async function saveRetry<Body>(options: Options, memberId: string,
     throw new ChildRequestChanged('Child retry unavailable');
   }
   const data = { conversationId, requestId, ...retry, attempt: failed.data.attempt + 1 };
-  const receipt = await save(options, memberId, id, subject, 'conversation.child_retry_requested',
-    data, loaded.sequence, checked.fresh);
+  const write: ChildWrite = {
+    id, subject, type: 'conversation.child_retry_requested', data,
+    sequence: loaded.sequence, fresh: checked.fresh,
+  };
+  const receipt = await save(options, memberId, write);
   return childRetryRequestedDataSchema.parse(receipt.event.data);
 }
 

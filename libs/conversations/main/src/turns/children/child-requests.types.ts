@@ -1,4 +1,6 @@
 import type { z } from 'zod';
+import type { authorityFence } from '@opencrane/authz';
+import type { StoredEvent } from '@opencrane/event-store';
 import type {
   ChildRequest, MessagePostedData, budgetRootAllowanceSetDataSchema, childActivatedDataSchema,
   childRetryRequestedDataSchema, conversationCreatedDataSchema,
@@ -31,10 +33,25 @@ export type ChildBudget = Pick<BudgetActor, 'store' | 'silo'> & {
 };
 
 /** Match each stage to the event that records it and the data that event accepts. */
-export type ChildWrites = {
+type ChildWrites = {
   'conversation.child_requested': ChildRequest;
   'conversation.created': z.output<typeof conversationCreatedDataSchema>;
   'message.posted': MessagePostedData;
   'conversation.child_activated': z.output<typeof childActivatedDataSchema>;
   'conversation.child_retry_requested': z.output<typeof childRetryRequestedDataSchema>;
+};
+
+/** Match the event name and data even when the caller has more than one choice. */
+type ChildRecord = {
+  [Name in keyof ChildWrites]: { type: Name; data: ChildWrites[Name] };
+}[keyof ChildWrites];
+
+/** Keep each append tied to the reviewed stream position and the original access deadline. */
+export type ChildWrite = ChildRecord & {
+  id: string;
+  subject: string;
+  sequence: number;
+  fresh: Awaited<ReturnType<typeof authorityFence>> | undefined;
+  verify?: (row: StoredEvent, expected: StoredEvent['event']) => void;
+  checkAccess?: () => Promise<void>;
 };
