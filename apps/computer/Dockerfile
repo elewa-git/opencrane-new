@@ -118,6 +118,7 @@ COPY --from=project libs/events/main/src/digest.ts /app/libs/events/src/digest.t
 COPY --from=project libs/events/main/src/memory-text.ts /app/libs/events/src/memory-text.ts
 COPY --from=project libs/events/main/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
 COPY --from=project libs/events/main/src/tool-call.ts /app/libs/events/src/tool-call.ts
+COPY --from=project libs/events/main/src/file-delivery.ts /app/libs/events/src/file-delivery.ts
 COPY --from=project libs/events/main/src/memory-server-id.ts /app/libs/events/src/memory-server-id.ts
 COPY --from=project libs/events/main/src/bridge-failure-reason.ts /app/libs/events/src/bridge-failure-reason.ts
 COPY --from=project libs/events/main/src/command-activity-label.ts /app/libs/events/src/command-activity-label.ts

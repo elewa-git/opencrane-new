@@ -22,6 +22,8 @@ report_names = Path('/app/node_modules/@opencrane/events-conversations-reports/s
 json_reader = Path('/app/node_modules/@opencrane/protocol-json/src/message-json.ts')
 assert report_names.read_bytes() == Path('/expected/computer-report-type.ts').read_bytes()
 assert json_reader.read_bytes() == Path('/expected/message-json.ts').read_bytes()
+file_delivery = Path('/app/libs/events/src/file-delivery.ts')
+assert file_delivery.read_bytes() == Path('/expected/file-delivery.ts').read_bytes()
 memory_server_id = Path('/app/libs/events/src/memory-server-id.ts')
 assert memory_server_id.read_bytes() == Path('/expected/memory-server-id.ts').read_bytes()
 activity_labels = Path('/app/libs/events/src/command-activity-label.ts')
