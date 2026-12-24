@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import {
   childReviewInputSchema, type ChatConversation, type ChatRow,
 } from '@opencrane/protocol';
-import { deferredReply } from '../../../test/support/deferred-reply';
+import { deferredReply } from '../../../../test/support/deferred-reply';
 import { ChildReview } from './child-review.store';
 
 const pendingKey = 'opencrane-child-request';

@@ -1,3 +1,5 @@
+/** @file Review who can see an assistant’s reply to a message in a group chat. */
+
 import { signal } from '@angular/core';
 import { z } from 'zod';
 import {
@@ -5,15 +7,15 @@ import {
   sessionAssistantListSchema, staleChildReviewSchema,
   type ChatConversation, type ChatRow, type SessionAssistant,
 } from '@opencrane/protocol';
-import { ParticipantEvent } from '../direct-update.types';
-import { directColleagueById } from './participants/colleague-lookup';
-import type { Colleague } from '../recipient-picker.types';
+import { ParticipantEvent } from '../../direct-update.types';
+import { directColleagueById } from '../participants/colleague-lookup';
+import type { Colleague } from '../../recipient-picker.types';
 import {
   ChildAssistantState, type PendingChild, type ReviewedChild,
 } from './child-review.types';
 import {
   assistantListPath, eligibleSessionAssistant,
-} from '../session-assistants';
+} from '../../session-assistants';
 
 /** Keep the original request references in this tab while the result is uncertain. */
 const pendingKey = 'opencrane-child-request';

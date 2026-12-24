@@ -28,9 +28,9 @@ command id when a reply goes missing so the screen can check the result.
 - [History](history.store.ts) holds the messages, last position and generation
   for one chat. It drops late replies after a switch and tells the page when
   the socket can resume.
-- [Child review](child-review.store.ts) checks a group message and excludes
+- [Child review](review/child-review.store.ts) checks a group message and excludes
   people who joined after it. The member can change the assistant or audience
-  before confirming. A [pending request](child-review.types.ts) keeps the
+  before confirming. A [pending request](review/child-review.types.ts) keeps the
   original id so a status check never starts the work again.
 - [Command ids](requests/command-id.ts) distinguish a new request from a later
   check of the same request.
@@ -63,7 +63,7 @@ original id. A lost reply calls for a status check before another send.
 
 ## How to run or test it
 
-Run the [child review tests](child-review.store.spec.ts),
+Run the [child review tests](review/child-review.store.spec.ts),
 [request tests](requests/chat-api.spec.ts), [leaving and signing out](../../../src/app/features/conversations/direct/checks/direct-chat-lifetime.spec.ts)
 and [screen tests](../../../src/app/features/conversations/direct/direct-chat.component.spec.ts)
 from the repository root.

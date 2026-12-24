@@ -1,8 +1,10 @@
+/** @file Describe the selected source message and the assistant request awaiting confirmation. */
+
 import type {
   ChatConversation, ChatRow, childReviewResponseSchema,
 } from '@opencrane/protocol';
 import type { z } from 'zod';
-import type { Colleague } from '../recipient-picker.types';
+import type { Colleague } from '../../recipient-picker.types';
 
 /** Retain the exact audience and payment terms in the signed review. */
 export type ReviewedChild = z.output<typeof childReviewResponseSchema>;

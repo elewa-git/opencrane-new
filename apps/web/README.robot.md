@@ -675,7 +675,7 @@ command ids with a GET after a lost reply. Only a matching
 pending request. The workspace and direct chat each own their review.
 
 A group member can ask a shared assistant to work on their own message.
-The [child review](state/conversations/direct/child-review.store.ts) checks
+The [child review](state/conversations/direct/review/child-review.store.ts) checks
 the assistant list, signed review, payer group and status with Protocol.
 It withholds a payer name when the group reply is incomplete. The browser
 stores only the member, conversation, source message and request ids in

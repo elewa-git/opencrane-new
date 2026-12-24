@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { dialogFixture } from '../../../../../test/support/dialog-fixture';
-import { ChildReview } from '../../../../../state/conversations/direct/child-review.store';
+import { ChildReview } from '../../../../../state/conversations/direct/review/child-review.store';
 import { reply } from '../../../../../test/support/direct-chat-http';
 import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
 import {

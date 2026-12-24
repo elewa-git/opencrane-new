@@ -10,7 +10,7 @@ import type { Colleague } from '../recipient-picker.types';
 import { DirectChatArchive } from './archive/archive.store';
 import { fetchChatContext, fetchDirectPageAndRequested } from './requests/chat-api';
 import { ConversationLookup, DirectResult, type DirectFailure } from './requests/chat-api.types';
-import { ChildReview } from './child-review.store';
+import { ChildReview } from './review/child-review.store';
 import { DirectChatColleagues } from './participants/colleagues.store';
 import { DirectDraftStore } from './draft.store';
 import { DirectHistoryStore } from './history.store';

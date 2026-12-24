@@ -24,7 +24,7 @@ import {
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './presentation/direct-chat-display';
 import { DirectPageStore } from '../../../../../state/conversations/direct/page.store';
-import { ChildAssistantState } from '../../../../../state/conversations/direct/child-review.types';
+import { ChildAssistantState } from '../../../../../state/conversations/direct/review/child-review.types';
 import { ReadState } from '../../../../../state/conversations/read-state.types';
 import {
   PageState, type DirectPageView,
