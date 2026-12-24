@@ -30,8 +30,9 @@ conversation waiting until its saved start conditions match.
 - [admission.ts](admission.ts) checks the payer, requester and spending limit for a turn.
   The [stored turn validator](admission.schema.ts) checks which turn the computer started.
   The [admission types](admission.types.ts) distinguish a message request from the chosen mode.
-- [agent-session.ts](agent-session.ts) verifies that an assistant belongs in the conversation.
-- [report-rejected.ts](report-rejected.ts) identifies a refusal that reconnecting cannot fix.
+- [Assistant session checks](../../../turns/src/agent-session.ts) confirm that
+  an assistant belongs in the chat. [Report refusals](../../../turns/src/report-rejected.ts)
+  identify mistakes that reconnecting cannot fix.
 - [budget-refusal.ts](budget-refusal.ts) records that a spending limit prevented a turn.
 
 ## How it connects

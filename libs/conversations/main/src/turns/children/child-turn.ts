@@ -1,7 +1,7 @@
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import type { ExecutionMode, RequestedMode } from '../admission.types.ts';
 import type { ChildTurnContext, ChildTurnData, ChildTurnInput } from './child-turn.types.ts';
-import { ReportRejected } from '../report-rejected.ts';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 
 /** Match the saved start to the requester, thread and computer before assigning a payer. */
 export async function admitChildTurn(context: ChildTurnContext, data: ChildTurnData,

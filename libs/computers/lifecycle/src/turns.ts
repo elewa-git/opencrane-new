@@ -12,7 +12,8 @@ import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conve
 export { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
   from '@opencrane/conversations';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { requireThreadOwner, ReportRejected } from '@opencrane/conversations';
+import { requireThreadOwner } from '@opencrane/conversations';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import {
   binding, decideTurn, isFinalAdmissionRefusal, requestedTurn, startAuthority,
   type ComputerFacts, type ExecutionMode, type TurnBinding, type TurnContext, type TurnInput,

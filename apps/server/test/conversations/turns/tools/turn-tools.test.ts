@@ -9,7 +9,7 @@ import { mayOfferTurnTools, toolsForMessage, type TurnDelivery }
   from '@opencrane/conversations/tool-delivery';
 import { turnMessage } from '@opencrane/conversations/bridge-input';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
-import { agentSessionData } from '@opencrane/conversations';
+import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 import { parseComputerTurn } from '../../../../../computer/test/support/turn-parser.ts';
 
 const toolDefinition = JSON.stringify({ name: 'read', inputSchema: { type: 'object' } });

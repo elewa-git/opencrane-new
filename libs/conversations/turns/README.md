@@ -11,7 +11,9 @@ A completion for the earlier question must leave the new turn alone.
 
 [Conversations](../README.md) saves a member's Stop request.
 [Server](../../../apps/server/src/chat/reports.ts) saves reports from a Computer.
-Both use the same ordering within one process. Different chats can make
+Server and [Computers](../../computers/lifecycle/README.md) recognise the
+same permanent refusal when a turn cannot start or a report is invalid.
+Both writers use the same ordering within one process. Different chats can make
 progress independently.
 
 [Models](../../models/main/README.md) checks whether a turn has ended before a
@@ -22,6 +24,8 @@ an event it has already read. This check needs no service connection or database
 flowchart LR
   writer["Conversations · Stop"] -.-> queue["Write order"]
   server["Server · incoming reports"] -.-> queue
+  server -.-> session["Assistant session checks"]
+  session -.-> events
   models["Models and spending"] -.-> turn["Turn endings"]
   turn -.-> events["Events · messages and stop requests"]
   turn -.-> reports["Computer reports · completion and failure"]
@@ -29,6 +33,8 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check that a report belongs in a chat with an assistant. A conversation
+  between colleagues cannot accept an assistant reply.
 - Let a report already being saved finish. Hold later reports until Stop finishes.
 - Release waiting writers even if the earlier attempt fails.
 - Match the turn named in a completion, failure or Stop request.

@@ -472,7 +472,7 @@ business operation before moving it. Pass the checked inputs it actually uses.
 [Computers](libs/computers/lifecycle/src/child-start.ts) starts the child turn
 and writes the computer event. Conversations decides whether the turn can start.
 The private model process can start a child turn without loading file publication
-or public routes. [Conversations](libs/conversations/main/src/turns/agent-session.ts)
+or public routes. [Conversations](libs/conversations/turns/src/agent-session.ts)
 checks the saved session before a turn, a credential request or a report.
 Server handles file publication when a report arrives. Only the three callers
 below supply bytes to [Files](libs/files/submission/src/upload.ts).

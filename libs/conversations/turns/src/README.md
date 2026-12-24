@@ -10,6 +10,10 @@ When saving a change, let Stop follow active writes and precede later reports.
 
 ## Main files
 
+[Assistant sessions](agent-session.ts) check that an assistant can receive
+reports for the saved chat. [Report refusals](report-rejected.ts) identify
+errors that must survive a bridge reconnect.
+
 [Turn endings](turn-end.ts) contains the event check and the small schema
 that callers can extend when they need more turn fields.
 [Write priority](write-priority.ts) tracks waiting Stop requests and active

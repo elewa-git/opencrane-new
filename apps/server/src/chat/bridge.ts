@@ -35,7 +35,7 @@ import { bridgeControl } from './bridge-control.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recordBridgeReports, canCombineReports, turnStatus } from './reports.ts';
-import { ReportRejected } from '@opencrane/conversations';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { bridgeApprovals } from './bridge-approvals.ts';
 import { bridgeRetainedCalls } from './bridge-retained-call.ts';

@@ -47,6 +47,10 @@ Run the [departure tests](../../people/main/src/membership/departure/README.md#h
 
 ## Computer turns
 
+Use the shared [report refusal](../../conversations/turns/src/report-rejected.ts)
+for a turn bound to the wrong Computer. The Server bridge checks the same
+constructor before deciding whether to reconnect.
+
 Server calls `turnCommand` from `@opencrane/computers-lifecycle/turns`.
 Use [Conversations](../../conversations/main/README.robot.md#turn-admission)
 to check eligibility, payer, execution mode and thread. Computer lifecycle

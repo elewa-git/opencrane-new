@@ -14,13 +14,13 @@ import { currentMembership } from '@opencrane/people';
 import { z } from 'zod';
 import { creationEvent } from '../sessions/private-session.ts';
 import { binding } from './admission.schema.ts';
-import { agentSessionData } from './agent-session.ts';
+import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 import { admitChildTurn } from './children/child-turn.ts';
 import type {
   ComputerFacts, ExecutionMode, RequestedMode, TurnBinding, TurnContext, TurnInput,
 } from './admission.types.ts';
 import type { ChatFacts } from './history/chat-summary.ts';
-import { ReportRejected } from './report-rejected.ts';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
   from './turn-authority.ts';
 import { requireFreshPrivateThread } from './turn-threads.ts';

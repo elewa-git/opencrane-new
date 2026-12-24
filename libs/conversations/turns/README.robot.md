@@ -1,5 +1,19 @@
 # Stopping a turn
 
+## Assistant sessions and permanent refusals
+
+Import `agentSessionData` from `@opencrane/conversations-turns/agent-session`.
+Pass the creation payload from the saved conversation. An older assistant chat
+can lack a mode. A valid direct or group chat raises `ReportRejected`. Malformed
+creation data raises the original schema error.
+
+Use `ReportRejected` from `@opencrane/conversations-turns/report-rejected`
+in the [bridge](../../../apps/server/src/chat/bridge.ts), turn admission and
+[Computer lifecycle](../../computers/lifecycle/src/turns.ts). All callers need
+the same constructor so a permanent refusal is recognised with `instanceof`.
+[Session cases](../../../apps/server/test/conversations/turns/session-reports.test.ts)
+check refusal and replay behaviour.
+
 ## Write order
 
 Import `chatWrite` and `ChatWriteKind` from `@opencrane/conversations-turns/write-priority`.

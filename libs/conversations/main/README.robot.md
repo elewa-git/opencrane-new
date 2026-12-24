@@ -49,7 +49,7 @@ replay and charging with [turn costs](../../../apps/server/test/conversations/tu
 
 ## Assistant sessions
 
-`agentSessionData` checks the saved conversation creation data before a turn,
+[`agentSessionData`](../turns/src/agent-session.ts) checks the saved chat before a turn,
 credential request or report. It raises `ReportRejected` for a conversation
 between people. Server handles the transport and publishes files only when
 processing a report. Checking the session type loads no upload route.
@@ -559,7 +559,8 @@ deadline. Inactive membership raises `TurnAdmissionRejected`. A successful read 
 the same check for the caller to repeat before proceeding. Only the member stream
 is watched here.
 
-Import `ReportRejected` from `@opencrane/conversations`. The [server bridge](../../../apps/server/src/chat/bridge.ts)
+Import `ReportRejected` from `@opencrane/conversations-turns/report-rejected`.
+The [server bridge](../../../apps/server/src/chat/bridge.ts)
 uses `instanceof` to distinguish a permanent refusal from a temporary failure to save a report.
 The report reader and turn checks must share this constructor.
 

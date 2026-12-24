@@ -2,7 +2,8 @@
 import { assert, it } from 'vitest';
 import { z } from 'zod';
 
-import { agentSessionData, ReportRejected } from '@opencrane/conversations';
+import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 
 const actor = 'member_1';
 const fields = { conversationId: 'chat_1', createdBy: actor };

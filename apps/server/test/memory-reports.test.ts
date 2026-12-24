@@ -18,7 +18,7 @@ import { privateContext } from '@opencrane/conversations';
 import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { recordReport, recordReports } from '../src/chat/reports.ts';
-import { ReportRejected } from '@opencrane/conversations';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 async function cryptoModule() {

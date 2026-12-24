@@ -6,7 +6,7 @@ import { childRequestStage } from '@opencrane/conversations';
 import { requestChildStart } from './child-start-client.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { BudgetAdmissionRejected, TurnAdmissionRejected, turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { ReportRejected } from '@opencrane/conversations';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
 type Options = { store: EventStore; silo: string; childStartUrl?: string };
