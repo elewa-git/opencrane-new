@@ -100,6 +100,18 @@ async function history(memberId = 'alice') {
   return records;
 }
 
+/** Read and write against the same time when an invitation expires during a test. */
+function setAcceptanceTime(value: Date)
+{
+  clock = value;
+}
+
+/** Point requests and teardown at the same server after testing a restart. */
+function useAcceptanceServer(next: FastifyInstance)
+{
+  app = next;
+}
+
 let fga: Awaited<ReturnType<typeof openfga>>;
 
 async function startPermissions() {
@@ -153,7 +165,7 @@ async function memberReader(identity: SessionData = session) {
 
 async function joinedReader(role: 'admin' | 'member', recent = true) {
   if (recent) {
-    clock = new Date();
+    setAcceptanceTime(new Date());
   }
   const tomorrow = new Date(clock.getTime() + 86_400_000);
   await invite({ role, invitedIdentity: undefined, expiresAt: tomorrow.toISOString() });
@@ -223,7 +235,7 @@ async function saveMemberEvent(memberId: string, type: string, data: EventPayloa
 }
 
 async function refusesAmbiguousMembership(partialTable: boolean) {
-  clock = new Date();
+  setAcceptanceTime(new Date());
   const expiresAt = new Date(clock.getTime() + 86_400_000).toISOString();
   await invite({ expiresAt });
   const signedIn = currentTestSession();
@@ -332,7 +344,7 @@ async function refusesBacklog() {
 const firstOwnerId = 'bootstrap-owner';
 
 async function saveFirstOwner() {
-  clock = new Date();
+  setAcceptanceTime(new Date());
   const data = { memberId: firstOwnerId, displayName: 'New owner', email: session.email,
     role: 'owner', identity: { issuer: config.issuerUrl, sub: session.sub } };
   await saveMemberEvent(firstOwnerId, 'silo.owner_bootstrapped', data);
@@ -434,7 +446,7 @@ async function saveReadGuardCase(guard: GuardCase) {
 }
 
 async function refusesUnconfirmedJoin(guard: GuardCase) {
-  clock = new Date();
+  setAcceptanceTime(new Date());
   const saved = await saveReadGuardCase(guard);
   const readEvents = nats.store.readStream.bind(nats.store);
   async function* readStream(filter: string, from?: number, deadline?: number) {
@@ -462,7 +474,7 @@ async function refusesUnconfirmedJoin(guard: GuardCase) {
 }
 
 async function refusesMissingProjectedJoin() {
-  clock = new Date();
+  setAcceptanceTime(new Date());
   const expiresAt = new Date(clock.getTime() + 86_400_000).toISOString();
   await invite({ expiresAt });
   await runner.run(members);
@@ -703,7 +715,7 @@ async function keepsChoiceAfterLostReply() {
     append: loseReply,
   };
   await app.close();
-  app = server(transport);
+  useAcceptanceServer(server(transport));
   expect((await accept()).statusCode).toBe(503);
   const saved = await history();
   expect(saved).toHaveLength(2);
@@ -711,7 +723,7 @@ async function keepsChoiceAfterLostReply() {
   await app.close();
   await nats.stop();
   await nats.restart();
-  app = server(nats.store);
+  useAcceptanceServer(server(nats.store));
   expect((await accept()).json<JoinResult>()).toEqual({
     status: 'already_joined', memberId: 'alice', sequence: saved[1]?.sequence,
   });
@@ -769,7 +781,7 @@ it('recognises the same command after NATS restart and invitation expiry without
   expect((await accept()).json<JoinResult>().status).toBe('joined');
   await nats.stop();
   await nats.restart();
-  clock = new Date('2026-10-03T12:00:00Z');
+  setAcceptanceTime(new Date('2026-10-03T12:00:00Z'));
   const append = vi.spyOn(nats.store, 'append');
   expect((await accept()).json<JoinResult>()).toEqual({ status: 'already_joined', memberId: 'alice', sequence: 3 });
   expect(append).not.toHaveBeenCalled();
@@ -834,7 +846,7 @@ function racingStore(): JoinStore {
 it.each([false, true])('concurrent accepts have exactly one durable winner (same command: %s)', async (sameCommand) => {
   await invite();
   await app.close();
-  app = server(racingStore());
+  useAcceptanceServer(server(racingStore()));
   const responses = await Promise.all([accept(), accept({ ...input, commandId: sameCommand ? input.commandId : 'second' })]);
   expect(responses.map((response) => response.json<JoinResult>().status).sort())
     .toEqual(sameCommand ? ['already_joined', 'joined'] : ['joined', 'refused']);
@@ -873,10 +885,10 @@ it('refuses inconsistent member ids in stored history', async () => {
 it.each(['store', 'organisation'])('fails closed without the configured %s', async (missing) => {
   await invite();
   await app.close();
-  if (missing === 'store') app = buildServer(config);
+  if (missing === 'store') useAcceptanceServer(buildServer(config));
   else {
     const { expectedOrgId: _omitted, ...unpinned } = config;
-    app = buildServer(unpinned, { membership: { silo: 'acme', store: nats.store, now: () => clock } });
+    useAcceptanceServer(buildServer(unpinned, { membership: { silo: 'acme', store: nats.store, now: () => clock } }));
   }
   const response = await accept();
   expect(response.statusCode).toBe(503);
@@ -891,7 +903,7 @@ it('does not recognise another identity or issuer as the successful command prin
     .toMatchObject({ status: 'refused', reason: 'wrong_identity' });
   await app.close();
   const otherIssuer = { ...config, issuerUrl: 'https://other.example.test' };
-  app = buildServer(otherIssuer, { membership: { silo: 'acme', store: nats.store, now: () => clock } });
+  useAcceptanceServer(buildServer(otherIssuer, { membership: { silo: 'acme', store: nats.store, now: () => clock } }));
   const response = await app.inject({ method: 'POST', url: '/members/join', payload: input,
     headers: { origin: 'https://app.example.test', cookie: `${config.cookieName}=${encodeSession(otherIssuer, session)}` } });
   expect(response.json<JoinResult>()).toMatchObject({ status: 'refused', reason: 'wrong_identity' });
@@ -970,7 +982,7 @@ it('reports unavailable when real NATS cannot be read, then safely retries', asy
 it('reports unavailable if NATS stops after validation and before append, with no secret in the result', async () => {
   await invite();
   await app.close();
-  app = server({
+  useAcceptanceServer(server({
     head: nats.store.head.bind(nats.store),
     clock: nats.store.clock,
     readStream: (...args) => nats.store.readStream(...args),
@@ -978,7 +990,7 @@ it('reports unavailable if NATS stops after validation and before append, with n
       await nats.stop();
       return nats.store.append(command);
     },
-  });
+  }));
   const response = await accept();
   expect(response.statusCode).toBe(503);
   expect(response.json<JoinResult>()).toEqual({ status: 'unavailable' });
@@ -992,7 +1004,7 @@ it('uses the process connection adapter against real NATS', async () => {
   const connected = await connectEventStore(nats.env());
   try {
     await app.close();
-    app = server(connected.store);
+    useAcceptanceServer(server(connected.store));
     await invite();
     expect((await accept()).json<JoinResult>().status).toBe('joined');
     expect(await nats.store.head()).toBe(3);
@@ -1162,7 +1174,7 @@ async function expiryAfterAuthority(emailOnly = false) {
   const head = nats.store.head.bind(nats.store);
   async function advanceClock(subject?: string, deadline?: number) {
     const position = await head(subject, deadline);
-    if (subject === 'member-admin') clock = new Date('2026-10-01T12:00:01Z');
+    if (subject === 'member-admin') setAcceptanceTime(new Date('2026-10-01T12:00:01Z'));
     return position;
   }
   const interception = vi.spyOn(nats.store, 'head').mockImplementation(advanceClock);
@@ -1296,7 +1308,7 @@ async function retriesEmailInvitation() {
   await invite({ invitedIdentity: undefined });
   expect((await accept()).statusCode).toBe(200);
   const saved = await history();
-  clock = new Date('2026-10-03T12:00:00Z');
+  setAcceptanceTime(new Date('2026-10-03T12:00:00Z'));
   const identity = { ...session, emailVerified: false };
   const response = await accept(input, identity);
   expect(response.json()).toEqual({
@@ -1533,7 +1545,7 @@ async function refusesMissingAcceptanceDatabase() {
     return clock;
   }
   const membership = { silo: 'acme', store: nats.store, now };
-  app = buildServer(config, { membership });
+  useAcceptanceServer(buildServer(config, { membership }));
   const heads = vi.spyOn(nats.store, 'head');
   const response = await accept();
   expect(response.statusCode).toBe(503);
