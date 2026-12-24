@@ -26,13 +26,6 @@ export { delegationStartedDataSchema, delegationCompletedDataSchema } from './de
 export { mcpInstanceStartSchema, mcpInstanceStopSchema,
   mcpInstanceObservedSchema } from './mcp-instance.ts';
 
-export { surveyStepSavedDataSchema, surveyGenerationDataSchema,
-  surveyGenerationDataSchema as surveyRestartedDataSchema,
-  personaApprovedDataSchema,
-  personaRevisedDataSchema, welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema,
-  welcomeArchiveSetDataSchema,
-  onboardingCompletedDataSchema }
-  from './survey.ts';
 export { routineDefinitionSchema, routineRecordIdentitySchema, routineMissedSchema,
   routineControlSchema, routineStopSchema, routineActivationSchema }
   from './routines.ts';
