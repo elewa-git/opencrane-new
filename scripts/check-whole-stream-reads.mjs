@@ -7,7 +7,7 @@ import {
   sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
   budgetMigrationFile, ceilingMigration, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
-import { consumesCommittedMove } from './whole-stream-history.mjs';
+import { committedModelBuilder, consumesCommittedMove } from './whole-stream-history.mjs';
 import { movedToolAccess } from './catalogue-grant-move.mjs';
 import { permissionReads } from './permission-moves.mjs';
 import { movedCommandSchema } from './whole-stream-contracts.mjs';
@@ -325,10 +325,14 @@ function migrationAfterExtraction(content, program) {
     "import { parseEventByType } from '@opencrane/events/parse';",
     "import type { EventEnvelope } from '@opencrane/events/envelope';",
   ].join('\n');
-  if (!builder || target?.text !== movedImports + builder.getFullText(previous) + '\n') return;
+  if (!builder || !target)
+    return;
+  const body = builder.getFullText(previous) + '\n';
   const remainingImports = content.slice(imports.length, builder.getFullStart());
-  return "import { envelope } from '@opencrane/event-store';" +
+  const remainder = "import { envelope } from '@opencrane/event-store';" +
     remainingImports + content.slice(builder.end);
+  if (target.text === movedImports + body || committedModelBuilder(content, remainder, imports + body))
+    return remainder;
 }
 
 /** Follow each public import to its exact function declaration, rejecting substitutes. */

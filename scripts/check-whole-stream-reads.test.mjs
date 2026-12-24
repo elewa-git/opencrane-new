@@ -630,6 +630,54 @@ function acceptsModelsMove() {
 }
 test('verifies both original Models readers after the Event Store extraction', acceptsModelsMove);
 
+/** Separate the helper before moving the reader. A later edit must not conceal a bad move. */
+function recordedBuilder(change)
+{
+  const first = 'libs/event-store/src/model-event.ts';
+  const moved = eventStore + 'model-event.ts';
+  const base = moveModels();
+  const earlier = [builderImports, '', builder, ''].join('\n');
+  const remainder = [newEnvelope, oldHistory, '', migrate].join('\n');
+  const current = readFileSync(join(repository, moved), 'utf8');
+  const reader = readFileSync(join(repository, movedMigration), 'utf8');
+  rmSync(join(repository, moved));
+  rmSync(join(repository, movedMigration));
+  writeFile(first, change === 'extraction' ? earlier.replace('randomUUID()', '1') : earlier);
+  writeFile(migration, change === 'reader' ? remainder.replace("'budget'", "'member'") : remainder);
+  writeBaseline({ [movedActor]: 9, [migration]: 1 });
+  commitBase(repository);
+  rmSync(join(repository, first));
+  rmSync(join(repository, migration));
+  writeFile(moved, change === 'move' ? earlier.replace('randomUUID()', '1') : earlier);
+  writeFile(movedMigration, reader);
+  writeBaseline({ [movedActor]: 9, [movedMigration]: 1 });
+  commitBase(repository);
+  writeFile(moved, current.replace('Build the event.', 'Check the writer before saving.'));
+  if (change === 'copy')
+    writeFile(first, earlier);
+  if (change === 'latest read')
+    writeFile(movedMigration, reader.replace("'budget'", "'member'"));
+  return runCheck(base);
+}
+
+function permitsLaterBuilderEdit()
+{
+  const result = recordedBuilder();
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 10; rebuild: 0');
+}
+
+function refusesChangedExtraction(change)
+{
+  const result = recordedBuilder(change);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(movedMigration + ': new baseline entry');
+}
+
+test('uses the committed builder extraction before a separate edit', permitsLaterBuilderEdit);
+const badTransfers = ['extraction', 'reader', 'move', 'copy', 'latest read'];
+test.each(badTransfers)('refuses a builder transfer with a changed %s', refusesChangedExtraction);
+
 const budgetActor = 'libs/models/main/src/budgets/actor.ts';
 
 function groupActor() {

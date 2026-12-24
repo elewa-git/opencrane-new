@@ -45,6 +45,39 @@ function movedPaths(commit)
   return changes;
 }
 
+/**
+ * Verify the original extraction of the event builder before considering later edits.
+ * The budget reader stayed in Models. Only the builder crossed into Event Store.
+ */
+export function committedModelBuilder(original, remainder, builder)
+{
+  const first = 'libs/event-store/src/model-event.ts';
+  const current = 'libs/event-store/main/src/model-event.ts';
+  const reader = 'libs/models/src/budget-migration.ts';
+  const base = baseCommit();
+  if (!base || existsSync(first) || !existsSync(current))
+    return false;
+  const history = revisions(base, first);
+  if (history.length !== 2)
+    return false;
+  const [extraction, move] = history;
+  if (movedPaths(extraction).get(first) !== 'A')
+    return false;
+  const changes = movedPaths(move);
+  if (changes.get(first) !== 'D' || changes.get(current) !== 'A')
+    return false;
+  const [added] = revisions(base, current);
+  if (added !== move)
+    return false;
+  const extracted = git(['show', extraction + ':' + first]);
+  const relocated = git(['show', move + ':' + current]);
+  if (extracted !== builder || relocated !== builder)
+    return false;
+  const parent = git(['show', extraction + '^:' + reader]);
+  const remaining = git(['show', extraction + ':' + reader]);
+  return sameImplementation(original, parent) && sameImplementation(remainder, remaining);
+}
+
 /** Use the recorded allowance at each commit, including changes to the ledger alone. */
 function allowances(commit, ledger)
 {
