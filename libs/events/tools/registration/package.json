@@ -6,9 +6,13 @@
   "description": "Identify a tool server by a remote address or a pinned image.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./locators": "./src/locators.ts",
     "./source": "./src/source.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
   }
 }

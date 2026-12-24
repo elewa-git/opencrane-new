@@ -9,6 +9,7 @@ Keep the source names used in the event log and catalogue in agreement.
 ## Main files
 
 [source.types.ts](source.types.ts) lists the saved values and derives their type.
+[locators.ts](locators.ts) checks the address or image associated with that source.
 
 ## How it connects
 

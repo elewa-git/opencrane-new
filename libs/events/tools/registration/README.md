@@ -17,12 +17,14 @@ uses it when showing the server to an administrator. Both use this small
 flowchart LR
   events["Events registry"] -.-> registration["Tool server registration"]
   view["Catalogue projection"] -.-> registration
+  registration -.-> zod["Zod address checks"]
   view -->|Show address or image| settings["Organisation settings"]
 ```
 
 ## What it is responsible for
 
-Distinguish a remote service from an image that runs in the installation.
+Check a remote address before the URL parser can remove whitespace. For a hosted
+image, require the registry and a digest that identifies the exact image.
 Leave contact with the service and image inspection to [Tools](../../../tools/catalogue/README.md).
 The [catalogue contracts](../catalogue/README.md) describe the tools found later.
 
