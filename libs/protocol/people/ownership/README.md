@@ -8,7 +8,7 @@ website needs to know which step the reply describes.
 
 ## Where it fits
 
-[Web](../../../../apps/web/state/people/ownership-api.ts) uses this part
+[Web](../../../../apps/web/state/people/ownership/ownership-api.ts) uses this part
 of [Protocol](../../README.md) to check commands before sending them and
 to read replies. [Server](../../../../apps/server/src/members/ownership-routes.ts)
 asks [People](../../../people/README.md) to authorise the change and save
