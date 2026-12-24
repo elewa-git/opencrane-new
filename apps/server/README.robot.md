@@ -5355,7 +5355,8 @@ It selects the reservation’s original UTC month. A November settlement of an O
 call stays in October. Omitting the filter keeps calls from all months. Unresolved calls never reduce the budget.
 This read grants no spending authority.
 It uses the existing `integrations.modelDb` projection connection and
-`readSpendingCalls`. The data read shares a two-second deadline, selects at most
+[`readSpendingCallsPage`](../../libs/models/main/src/budgets/accounting/spending-calls-page.ts).
+The data read shares a two-second deadline, selects at most
 `limit + 1` call rows, and reads no budget JSON or event history. The budget
 stream's latest position must be covered by the projection checkpoint.
 
@@ -6248,7 +6249,8 @@ Fresh-install execution qualification: NOT RUN.
 
 ## Bounded saved effect spending
 
-`GET /api/org/spending/effects` uses `integrations.modelDb` and `readSpendingEffects`.
+`GET /api/org/spending/effects` uses `integrations.modelDb` and
+[`readSpendingEffectsPage`](../../libs/models/main/src/budgets/accounting/spending-effects-page.ts).
 The strict query accepts `limit` (default 20, range 1–50), optional `permitId` and
 `continuation`. It returns `rows`, checkpoint `sequence`, `generation` and nullable
 `next`. Each row selects `eventId`, `permitId`, original `position`, `time`, `type`,
@@ -6549,7 +6551,8 @@ screens remain later work. Fresh-install qualification: NOT RUN.
 ## Bounded current effect pages
 
 `GET /api/org/spending/current-effects` uses `integrations.modelDb` and
-`readCurrentEffects`. The strict query accepts only `limit` (default 20, range 1–50)
+[`readCurrentEffectsPage`](../../libs/models/main/src/budgets/accounting/current-effects-page.ts).
+The strict query accepts only `limit` (default 20, range 1–50)
 and opaque `continuation`. Replies are no-store. Rows explicitly select `permitId`,
 original `position`, `payingGroupId`, `assistantId`, `reservedAt`, `heldCents`, nullable
 `settledCents`, `state`, `conflict`, `budgetPosition` and `effectPosition`.

@@ -17,6 +17,7 @@ paid call from starting.
 - [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.
 - [budget-config.ts](budget-config.ts) checks who can change a spending limit.
 - [budget-scope.ts](budget-scope.ts) checks which payer or assistant the limit covers.
+- [budget-page.types.ts](budget-page.types.ts) lists what each page needs from the silo.
 - [budget-choices.ts](budget-choices.ts) lists available groups or assistants and their limits.
 - [budget-resource.ts](budget-resource.ts) checks that the chosen group or assistant is available.
 - [ceiling-command.ts](ceiling-command.ts) checks for a previous limit change on a retry.

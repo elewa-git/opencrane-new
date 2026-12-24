@@ -1,3 +1,5 @@
+/** @file Page through calls by reservation date, even when payment arrives in a later month. */
+
 import type { SpendingCallsQuery, SpendingCallsResponse } from '@opencrane/protocol';
 import type { BudgetPageOptions as ReadOptions } from '../budget-page.types.ts';
 import { readSpendingCalls, type SpendingCall } from './accounting.ts';

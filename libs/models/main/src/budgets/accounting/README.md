@@ -14,9 +14,9 @@ distinct from a confirmed release, even when both have a recorded amount of zero
 - [accounting.ts](accounting.ts) updates the spending tables from the silo event log.
 - [current-effects.ts](current-effects.ts) checks how reports affect each charge.
 - [Page checks](spending-position.validator.ts) verify the report, generation and last position.
-- [Call pages](spending-calls-cursor.ts) keep the same paying group, assistant and month.
-- [Recorded changes](spending-effects-cursor.ts) keep the same permit filter.
-- [Current charges](current-effects-cursor.ts) keep the same page size.
+- [Call pages](spending-calls-page.ts) preserve the [payer, assistant and month](spending-calls-cursor.ts).
+- [Recorded changes](spending-effects-page.ts) preserve the [permit filter](spending-effects-cursor.ts).
+- [Current charges](current-effects-page.ts) preserve the [page size](current-effects-cursor.ts).
 - [rebuild.ts](rebuild.ts) compares a fresh replay with the live tables before replacement.
 - [accounting-progress.ts](accounting-progress.ts) checks the saved decision and its reservation.
 
@@ -27,8 +27,11 @@ table definitions and compares batches. The [actor](../actor.ts) records budget
 events in NATS JetStream. Rebuilding the tables never requests another charge.
 
 The [spending routes](../../../../../../apps/server/src/models/README.md) ask
-for the next position in a report. A continuation is the signed value that
-marks that position. Each report has a [separate signature](../../../README.robot.md#spending-page-continuations).
+for the next page. Calls need the latest event in the silo's budget stream.
+Both effect reports include records from other streams and wait for the
+projection to reach the latest position in the whole log. Each page shares
+one two-second deadline. A continuation marks the last position shown.
+Each report has a [separate signature](../../../README.robot.md#spending-page-continuations).
 Server checks the reader’s permission before returning the page or a restart.
 
 The [audit route](../../../../../../apps/server/src/audit/README.md) calls
@@ -45,4 +48,6 @@ database in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts apps/server/test/audit-resolution.test.ts
+nice -n 10 npx vitest run apps/server/test/spending.test.ts \
+  apps/server/test/spending-effects.test.ts apps/server/test/current-effects.test.ts
 ```

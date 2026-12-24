@@ -1,3 +1,5 @@
+/** @file Check current access after reading call costs, even when the page fails. */
+
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readSpendingCallsPage as loadPage, SpendingCallsRestart as SpendingRestart }
@@ -7,9 +9,11 @@ import { spendingCallsQuerySchema, spendingCallsResponseSchema } from '@opencran
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '../members/routes.ts';
 
+/** Register the organisation route for call costs. */
 export function registerSpending(app: FastifyInstance, config: AuthConfig,
   options?: IntegrationOptions) {
   app.get('/api/org/spending', handle);
+  /** Check current access before disclosing a page, an error or a reason to restart. */
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());

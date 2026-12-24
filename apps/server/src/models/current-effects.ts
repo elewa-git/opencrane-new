@@ -1,3 +1,5 @@
+/** @file Show current charges and conflicts after checking the reader’s latest spending access. */
+
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readCurrentEffectsPage as loadPage, CurrentEffectsRestart as SpendingRestart }
@@ -7,9 +9,11 @@ import { currentEffectsQuerySchema, currentEffectsResponseSchema } from '@opencr
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '../members/routes.ts';
 
+/** Register the organisation route for the latest charges. */
 export function registerCurrentEffects(app: FastifyInstance, config: AuthConfig,
   options?: IntegrationOptions) {
   app.get('/api/org/spending/current-effects', handle);
+  /** Check current access before disclosing a page, an error or a reason to restart. */
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());

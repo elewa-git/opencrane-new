@@ -1,3 +1,5 @@
+/** @file Show administrators each saved report, including earlier reports for one permit. */
+
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readSpendingEffectsPage as loadPage, SpendingEffectsRestart as SpendingRestart }
@@ -7,9 +9,11 @@ import { spendingEffectsQuerySchema, spendingEffectsResponseSchema } from '@open
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '../members/routes.ts';
 
+/** Register the organisation route for the history of saved effects. */
 export function registerSpendingEffects(app: FastifyInstance, config: AuthConfig,
   options?: IntegrationOptions) {
   app.get('/api/org/spending/effects', handle);
+  /** Check current access before disclosing a page, an error or a reason to restart. */
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());

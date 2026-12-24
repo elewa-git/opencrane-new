@@ -32,10 +32,11 @@ Admins can revoke a departed person's grant. Revoking access that is already abs
 
 The [server](../../README.md) registers these requests. [Providers](../providers/README.md) manages provider accounts and model choices. [Integrations](../integrations/README.md) owns tool access; [egress](../egress/README.md) owns destination changes. Shared [models code](../../../../libs/models/README.md) checks AI calls and spending.
 
-[Models](../../../../libs/models/main/README.robot.md#spending-page-continuations)
-checks the signed position for each spending report. Server still checks the
-reader’s current permission after every lookup, including a failed request
-for another page. A valid page includes only the fields this report can show.
+[Models](../../../../libs/models/main/src/budgets/accounting/README.md)
+checks the signed position, reads the spending tables and selects the public
+fields for each report. Server checks current Owner or Admin access after
+every lookup, including a failed request for another page. A valid continuation
+alone never gives a reader access.
 
 ### Not done here
 
@@ -49,4 +50,6 @@ From the repository root, run
 
 ```sh
 nice -n 10 npm test -- apps/server/test/model-access.test.ts
+nice -n 10 npm test -- apps/server/test/spending.test.ts \
+  apps/server/test/spending-effects.test.ts apps/server/test/current-effects.test.ts
 ```

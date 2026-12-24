@@ -1,3 +1,5 @@
+/** @file Define the event and projection access needed for one silo’s budget pages. */
+
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
 

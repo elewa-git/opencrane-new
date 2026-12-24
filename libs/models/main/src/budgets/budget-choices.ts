@@ -1,3 +1,5 @@
+/** @file Find eligible groups and assistants and look up their saved spending limits. */
+
 import type { BudgetPageOptions as ReadOptions } from './budget-page.types.ts';
 import { readBudget } from './budget-read.ts';
 import { readBudgetResource } from './budget-resource.ts';

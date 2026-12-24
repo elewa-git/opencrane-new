@@ -41,14 +41,21 @@ and [hosted tools](#hosted-image-admission-receipts).
 ## Spending page continuations
 
 A continuation tells [Server](../../../apps/server/src/models/README.md)
-where to resume a report. Server supplies the secret and silo. Each of the
-following readers uses its own signing prefix and restart error.
+where to resume a report. Server supplies the secret, validated query and
+[budget page options](src/budgets/budget-page.types.ts). Models returns the
+allowed response fields and signs the next position. Each of the following
+readers uses its own signing prefix and restart error.
 
 | Report | Signed prefix | Fields bound to the silo |
 | --- | --- | --- |
-| [Calls](src/budgets/accounting/spending-calls-cursor.ts) | `spending-calls:` | Paying group, assistant and UTC month |
-| [Recorded changes](src/budgets/accounting/spending-effects-cursor.ts) | `spending-effects:` | Permit |
-| [Current charges](src/budgets/accounting/current-effects-cursor.ts) | `spending-current-effects:` | Page size |
+| [readSpendingCallsPage](src/budgets/accounting/spending-calls-page.ts) | `spending-calls:` | Paying group, assistant and UTC month |
+| [readSpendingEffectsPage](src/budgets/accounting/spending-effects-page.ts) | `spending-effects:` | Permit |
+| [readCurrentEffectsPage](src/budgets/accounting/current-effects-page.ts) | `spending-current-effects:` | Page size |
+
+Each page shares a two-second deadline across the log position and SQL
+queries. Call pages check the budget stream. Both effect reports check the
+whole log because evidence can arrive outside that stream. An unrelated
+event may therefore leave calls available while both effect reports return 503.
 
 All three sign the projection generation and last position. Verify the
 signature before using the saved fields. The [shared reader](src/budgets/accounting/spending-position.validator.ts)

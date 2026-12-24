@@ -1,3 +1,5 @@
+/** @file Expose model admission, spending and gateway operations to the silo applications. */
+
 export { budgets, readSpendingCalls, readSpendingEffects, readCurrentEffects,
   type SpendingCall } from './budgets/accounting/accounting.ts';
 export { loadPage as readSpendingCallsPage } from './budgets/accounting/spending-calls-page.ts';
