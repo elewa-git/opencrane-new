@@ -126,6 +126,8 @@ nice -n 10 npx vitest run apps/server/test/conversations/summary/chat-summary.te
 The [publication tests](../../../apps/server/test/conversations/children/delivery/child-publication.test.ts)
 also need PostgreSQL and OpenFGA. They check a repeated request after a lost
 reply and a change of access while the person reviews their answer.
+They use the [review checks](src/turns/children/publication.validators.ts)
+to read the signed details before testing a change of conversation or turn.
 
 Check a request to list the first ten archived conversations.
 

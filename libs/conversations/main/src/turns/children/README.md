@@ -38,6 +38,8 @@ whether the original chat is still open. Only the
 [publication routes](../../../../../../apps/server/src/chat/publications.ts)
 can call it. After loading both conversations, the route checks the command
 against the [review and publication rules](publication.validators.ts).
+The Server tests also use these rules to read the signed review fields
+before checking whether a change invalidates the review.
 The [checked attempt](publication.types.ts) keeps the log position and deadline
 with that command. A retry checks the saved answer before trying another write.
 

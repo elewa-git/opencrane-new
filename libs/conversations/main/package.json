@@ -14,6 +14,7 @@
     "./bridge-input": "./src/turns/messages/bridge-input.ts",
     "./chat-summary": "./src/turns/history/chat-summary.ts",
     "./child-publication": "./src/turns/children/publications.ts",
+    "./child-publication-checks": "./src/turns/children/publication.validators.ts",
     "./child-recovery": "./src/turns/children/recover-child-requests.ts",
     "./closure-history": "./src/turns/history/closure-history.ts",
     "./children": "./src/turns/children/index.ts",

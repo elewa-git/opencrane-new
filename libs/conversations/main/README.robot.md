@@ -425,6 +425,11 @@ audience and the selected result. The signed review lasts ten minutes and
 binds the person, silo, conversations, source, text digest and access position.
 An interim review can omit the source. Neither type of review accepts files.
 
+Tests read the decoded review with
+[`bindingSchema` from `@opencrane/conversations/child-publication-checks`](src/turns/children/publication.validators.ts).
+It checks the fields and whether the source is complete. Only the publication
+handler verifies the signature and checks access.
+
 `publish` checks the signature and current read access before returning a
 matching saved result. New writes require current posting permission.
 Capture the global log position before refreshing the child and parent
