@@ -3,19 +3,17 @@
 import { PersonalConnectionNoticeComponent } from '../../tools/personal/notice/personal-connection-notice.component';
 // Workspace grid and messages follow OpenCrane 1, commit 10abd0ef6 (AGPL-3.0-or-later).
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
-import { SignOutComponent } from '../../identity/elements/sign-out.component';
-import { isOwnerOrAdmin } from '../../../core/organisation-menu';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigation-menu.component';
 import { PaperSurface, DogEar } from '../../../elements/appearance/paper';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
-import { FlutterLoaderComponent } from '../../../elements/status/loaders/flutter-loader.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { ApprovalsComponent } from '../../tools/approvals/approvals.component';
 import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
 import { BudgetStopNoticeComponent } from '../../models/spending/stops/budget-stop-notice.component';
 import { ConversationFileCardComponent } from '../../files/card/conversation-file-card.component';
 import { CaptureStatusComponent } from '../../computers/capture-status.component';
+import { SessionNavigationComponent } from './navigation/session-navigation.component';
 import { ToolActivityLineComponent } from './activity/tool-activity-line.component';
 import { WorkspaceFocusStore } from '../../../../../state/conversations/workspace/workspace-focus.store';
 import { TranscriptScrollStore } from '../../../../../state/conversations/workspace/transcript-scroll.store';
@@ -31,14 +29,10 @@ import {
   viewChild, type OnInit,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import type { ChatConversation } from '@opencrane/protocol';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
-import { BrandMarkComponent } from '../../../elements/appearance/brand-mark.component';
-import { personalSessions, teamSessions } from '../../../../../state/conversations/list/session-search';
 import { isTeamConversation, workspaceTitle } from '../../../../../state/conversations/conversations-data';
 import { AiUsage } from '../../../../../state/conversations/usage/ai-usage';
 import { UsageRecoveryComponent } from './usage/usage-recovery.component';
-import { UsageToggleComponent } from './usage/usage-toggle.component';
 import { SessionExecutionMode } from '../../../../../state/conversations/session-mode.types';
 import { ChatSessionStore } from '../../../../../state/conversations/session/chat-session.store';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/files/file-sharing';
@@ -49,7 +43,7 @@ import { WorkspacePanelStore } from '../../../../../state/conversations/workspac
 import { WorkspaceTab, type TranscriptPosition } from '../../../../../state/conversations/workspace/workspace.types';
 import { WorkspaceFilesStore } from '../../../../../state/files/workspace/workspace-files.store';
 import {
-  budgetStoppedTurnIds, isAgentTurn,
+  budgetStoppedTurnIds,
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
 } from '../../../../../state/conversations/turns/chat-state';
 import { TurnAuthor, type ToolActivityRecord } from '../../../../../state/conversations/turns/chat-state.types';
@@ -63,38 +57,27 @@ import { WebSocketStore } from '../../../../../state/connection/websocket.store'
 import { FoldLoaderComponent } from '../../../elements/status/loaders/fold-loader.component';
 import { FilePreviewComponent } from '../../files/preview/file-preview.component';
 import { LiveViewComponent } from '../../computers/live-view/live-view.component';
-import { organisationName } from '../../../core/organisation-name';
 
 import {
   fileCreator, fileName, fileType, hasScreenshotFile, imageThumbnailUrl,
   savedScanWarning, screenshotFacts,
 } from '../../../../../state/files/file-presentation';
 import { pageIsVisible } from '../../../../../state/viewport';
-import { knownLabel, shortTime, utcDateTime } from '../../../../../state/presentation';
+import { shortTime, utcDateTime } from '../../../../../state/presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 
-// A lost turn uses the failed status before the list looks up its label.
 const composerId = 'message';
 const readThresholdPixels = 80;
 const earlierPageThresholdPixels = 120;
-const sessionStatusLabels = {
-  working: 'Working',
-  done: 'Done',
-  stopped: 'Stopped',
-  failed: 'Failed',
-  closed: 'Closed',
-  open: 'Open',
-} satisfies Record<Exclude<ChatConversation['status'], 'lost' | undefined>, string>;
-
 /** Present one assistant workspace and restore focus when a panel or conversation changes. */
 @Component({
   selector: 'oc-workspace',
   imports: [
-    PersonalConnectionNoticeComponent, OverlayPanelComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent, FlutterLoaderComponent,
+    PersonalConnectionNoticeComponent, OverlayPanelComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent,
     SharedStateComponent, ApprovalsComponent, BudgetStopNoticeComponent, ConversationFileCardComponent, CaptureStatusComponent,
     ToolActivityLineComponent, RecoveryNoticeComponent, MemoryFreeNoticeComponent, MemoryPanelComponent, AssistantMarkdownComponent,
     FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialogComponent,
-    NgTemplateOutlet, ChatIconComponent, BrandMarkComponent, SignOutComponent, UsageToggleComponent, UsageRecoveryComponent,
+    NgTemplateOutlet, ChatIconComponent, SessionNavigationComponent, UsageRecoveryComponent,
   ],
   providers: [ChatSessionStore, AiUsage, WebSocketStore, ScreenshotCaptureStore],
   templateUrl: './workspace.component.html',
@@ -112,7 +95,6 @@ export class WorkspaceComponent implements OnInit
 {
   protected readonly chat = inject(ChatSessionStore);
   protected readonly usage = inject(AiUsage);
-  protected readonly isOwnerOrAdmin = isOwnerOrAdmin;
   // Opening a draft makes the workspace ignore unfinished reads.
   /** Wait for the member and conversation list before creating a new draft. */
   protected readonly canOpenDraft = () =>
@@ -125,8 +107,6 @@ export class WorkspaceComponent implements OnInit
   /** Display the mode that applies to this turn before offering a change. */
   protected readonly executionModes = SessionExecutionMode;
   protected readonly tabs = WorkspaceTab;
-  protected readonly organisation = organisationName() || 'Your organisation';
-  protected readonly initials = computed(() => this.chat.displayName().split(/\s+/).map(word => word[0]).slice(0, 2).join('').toUpperCase());
   protected readonly activityPanel = new ActivityPanelStore(this.chat);
   protected readonly activity = this.activityPanel.activity;
   protected readonly readState = ReadState;
@@ -144,8 +124,6 @@ export class WorkspaceComponent implements OnInit
   protected readonly title = computed(this.currentTitle.bind(this));
   protected readonly payingGroup = new PayingGroupNameStore(
     this.chat.clearAfterAccessChange.bind(this.chat));
-  protected readonly teamConversations = computed(teamSessions.bind(null, this.chat.conversations));
-  protected readonly personalConversations = computed(personalSessions.bind(null, this.chat.conversations));
   protected readonly reason = computed(this.composerRestriction.bind(this));
   protected readonly lastConfirmedTurnAt = this.chat.lastConfirmedTurnAt;
   protected readonly teamSession = this.chat.teamSession;
@@ -479,26 +457,6 @@ export class WorkspaceComponent implements OnInit
   {
     const composer = document.getElementById(composerId);
     composer?.focus();
-  }
-  /** Follow the active session and leave other sessions on their saved list status. */
-  protected rowStatus(id: string, status = 'open'): string
-  {
-    if (id !== this.chat.selected())
-      return this.displayStatus(status);
-    if (this.isClosedConversation())
-      return 'closed';
-    if (this.chat.active())
-      return 'working';
-    const replies = this.chat.turns().filter(isAgentTurn);
-    const current = replies.at(-1)?.state ?? status;
-    return this.displayStatus(current);
-  }
-  /** Show a lost turn as a failure in the conversation list. */
-  private displayStatus(status: string): string { return status === 'lost' ? 'failed' : status; }
-  /** Use the open label when a saved status has no display text. */
-  protected words(status: string): string
-  {
-    return knownLabel(sessionStatusLabels, status, sessionStatusLabels.open);
   }
   /** Display message times using the reader’s local clock. */
   protected time(value: string): string { return shortTime(value); }

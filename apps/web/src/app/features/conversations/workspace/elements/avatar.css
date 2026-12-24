@@ -1,0 +1,2 @@
+/* Copied from OpenCrane 1; commit 10abd0ef6. */
+.avatar { display: inline-flex; flex-shrink: 0; width: 30px; height: 30px; align-items: center; justify-content: center; background: #e5eaeb; border-radius: 50%; font-size: 11px; }

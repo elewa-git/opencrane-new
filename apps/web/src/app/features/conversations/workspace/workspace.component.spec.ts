@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { SessionNavigationComponent } from './navigation/session-navigation.component';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import type { ChatRow } from '@opencrane/protocol';
 import { readPostedMessage, readSessionCreation } from '../../../../../test/support/conversations/workspace/workspace-command.validator';
@@ -18,7 +20,8 @@ installWorkspaceBrowser();
 async function showSavedSessionStatus(): Promise<void>
 {
   const { fixture } = await createCaptureWorkspace();
-  const screen = fixture.componentInstance;
+  const navigation = fixture.debugElement.query(By.directive(SessionNavigationComponent));
+  const screen = navigation.injector.get(SessionNavigationComponent);
   expect(screen['words']('working')).toBe('Working');
   expect(screen['words']('done')).toBe('Done');
   expect(screen['words']('stopped')).toBe('Stopped');
