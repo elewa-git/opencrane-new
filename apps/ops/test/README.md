@@ -11,13 +11,15 @@ have additional prerequisites in the [operations guide](../README.md).
 
 ## Main files
 
+[Computer tests](computers/README.md) cover idle time, wake-up, upgrades and recovery.
+
 - [Replay](replay/README.md) checks the read boundary, interrupted workers and rebuilt projections.
 - [routine-leadership.test.ts](routine-leadership.test.ts) checks who runs the routine scan.
 - [worker-reactions.test.ts](worker-reactions.test.ts) checks how workers respond to saved changes.
 - [kubernetes.test.ts](kubernetes.test.ts) checks which Pod can receive a computer credential.
 - [mcp-kubernetes.test.ts](mcp-kubernetes.test.ts) checks that a personal tool server
   with a running Pod can stop only when the Pod belongs to the expected workload.
-- [wake.test.ts](wake.test.ts) checks that a resumed computer waits for its old Pod to go.
+- [wake.test.ts](computers/wake.test.ts) checks that a resumed computer waits for its old Pod to go.
 - [lifecycle-k3d.test.ts](lifecycle-k3d.test.ts) exercises computer lifecycle changes in Kubernetes.
 - [Support](support/README.md) controls clocks, processes and failures.
 
