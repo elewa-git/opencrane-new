@@ -61,8 +61,10 @@ function claim(identity = session, presented = token) {
 const claimAccepted = 'claimed';
 const firstOwnerEvent = 'silo.owner_bootstrapped';
 const humanPrincipal = 'human';
-const ownerRole = 'owner';
-const ordinaryRole = 'member';
+const ClaimRole = {
+  Owner: 'owner',
+  Member: 'member',
+} as const;
 const claimRefused = 'refused';
 const concurrentClaim = 'concurrent_claim';
 const existingMembers = 'members_exist';
@@ -85,7 +87,7 @@ async function claimFirstOwner()
     principal: { kind: humanPrincipal, id: 'alice' },
     data: {
       memberId: 'bootstrap-owner',
-      role: ownerRole,
+      role: ClaimRole.Owner,
       identity: { issuer: config.issuerUrl, sub: 'alice' },
     },
   };
@@ -305,7 +307,7 @@ async function refuseConcurrentClaim(sub: string)
         silo: 'test',
         data: {
           memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test',
-          role: ordinaryRole, invitedBy: 'admin',
+          role: ClaimRole.Member, invitedBy: 'admin',
           invitedIdentity: { issuer: config.issuerUrl, sub: session.sub },
           expiresAt: expiry.toISOString(),
         },
@@ -320,7 +322,7 @@ async function refuseConcurrentClaim(sub: string)
         principal: { kind: humanPrincipal, id: session.sub },
         data: {
           memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test',
-          displayName: 'Alice', role: ordinaryRole,
+          displayName: 'Alice', role: ClaimRole.Member,
         },
       },
     });
