@@ -27,6 +27,7 @@ import {
   viewChild, type OnInit,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import type { ChatConversation } from '@opencrane/protocol';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { BrandMarkComponent } from '../../../elements/brand-mark.component';
 import { personalSessions, teamSessions } from '../../../../../state/conversations/session-search';
@@ -63,8 +64,18 @@ import {
   fileCreator, fileName, fileType, hasScreenshotFile, imageThumbnailUrl,
   savedScanWarning, screenshotFacts,
 } from '../../../../../state/files/file-presentation';
-import { shortTime, utcDateTime } from '../../../../../state/presentation';
+import { knownLabel, shortTime, utcDateTime } from '../../../../../state/presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
+
+// A lost turn uses the failed status before the list looks up its label.
+const sessionStatusLabels = {
+  working: 'Working',
+  done: 'Done',
+  stopped: 'Stopped',
+  failed: 'Failed',
+  closed: 'Closed',
+  open: 'Open',
+} satisfies Record<Exclude<ChatConversation['status'], 'lost' | undefined>, string>;
 
 @Component({
   selector: 'oc-workspace',
@@ -491,16 +502,7 @@ export class WorkspaceComponent implements OnInit
   /** Use the open label when a saved status has no display text. */
   protected words(status: string): string
   {
-    const open = 'Open';
-    const labels: Record<string, string> = {
-      working: 'Working',
-      done: 'Done',
-      stopped: 'Stopped',
-      failed: 'Failed',
-      closed: 'Closed',
-      open,
-    };
-    return labels[status] ?? open;
+    return knownLabel(sessionStatusLabels, status, sessionStatusLabels.open);
   }
   /** Display message times using the reader’s local clock. */
   protected time(value: string): string { return shortTime(value); }

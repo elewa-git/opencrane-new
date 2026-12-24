@@ -27,6 +27,13 @@ async function showSavedSessionStatus(): Promise<void>
   const lost = screen['rowStatus']('other', 'lost');
   expect(screen['words'](lost)).toBe('Failed');
   expect(screen['words']('unrecognised')).toBe('Open');
+
+  const inherited = [
+    screen['words']('constructor'),
+    screen['words']('toString'),
+    screen['words']('__proto__'),
+  ];
+  expect(inherited).toEqual(['Open', 'Open', 'Open']);
 }
 it('labels saved session states and falls back to Open', showSavedSessionStatus);
 

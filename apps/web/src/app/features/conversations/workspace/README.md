@@ -7,6 +7,9 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 
 ## What it is responsible for
 
+- Shows **Failed** in the session list when a turn is lost. The
+  [label lookup](../../../../../state/presentation.ts) uses **Open** for a
+  status without a display label.
 - Shows each model with its payment source. Open AI usage beside your name to see
   your ChatGPT limits or your organisation budget and spending by model. At a
   plan limit you can use an available reset in ChatGPT or switch to the organisation
