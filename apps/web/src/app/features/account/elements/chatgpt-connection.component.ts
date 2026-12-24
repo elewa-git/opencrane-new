@@ -1,10 +1,10 @@
 import {
   ChangeDetectionStrategy, Component, inject, InjectionToken, input, output, type OnDestroy, type OnInit,
 } from '@angular/core';
-import { ChatGptConnectionStore } from '../../../../../state/account/chatgpt-connection.store';
+import { ChatGptConnectionStore } from '../../../../../state/account/plan/chatgpt-connection.store';
 import {
   Action, PlanStatus, ReturnPage,
-} from '../../../../../state/account/chatgpt-connection.types';
+} from '../../../../../state/account/plan/chatgpt-connection.types';
 import { PlanUsageComponent } from './plan-usage.component';
 
 /** Let the browser open the address checked by Protocol. */

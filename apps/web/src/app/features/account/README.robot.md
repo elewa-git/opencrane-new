@@ -19,7 +19,7 @@ reads the account again before opening new budget and ChatGPT connections.
 `personal-settings-shell.component.*` renders desktop navigation and the phone menu.
 [Personal pages](../../../../state/navigation/personal-pages.ts) name Account, Preferences, Assistant and My tools routes.
 
-The [connection store](../../../../state/account/chatgpt-connection.store.ts)
+The [connection store](../../../../state/account/plan/chatgpt-connection.store.ts)
 reads `/api/me/chatgpt` only after the Account read succeeds.
 The same control appears on Spending after the admin read succeeds. On Account an expired ChatGPT session
 clears the page. A ChatGPT access refusal rechecks membership and preserves the failed connection
@@ -38,7 +38,7 @@ out on the open page without another request. Missing windows show “Limits una
 in OpenCrane” and explain that the local Codex app is separate. The only source of
 these limits is the status response. Disconnecting removes the link.
 
-Account and private chat share `elements/plan-usage.component.*` and [the expiry check](../../../../state/account/current-plan-usage.ts) to show
+Account and private chat share `elements/plan-usage.component.*` and [the expiry check](../../../../state/account/plan/current-plan-usage.ts) to show
 the same limits and retire them at the same deadlines. The private chat budget
 card accepts updates only for the member who opened the workspace. In this view,
 the meter shows what that member has spent against the monthly limit. Other

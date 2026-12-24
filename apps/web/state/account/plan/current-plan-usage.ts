@@ -1,3 +1,5 @@
+/** @file Retire old provider readings on Account, Spending and Chat. */
+
 import { computed, DestroyRef, effect, inject, signal, type Signal } from '@angular/core';
 import {
   CHATGPT_USAGE_MAX_AGE_SECONDS, currentChatGptUsage, type ChatGptUsage,

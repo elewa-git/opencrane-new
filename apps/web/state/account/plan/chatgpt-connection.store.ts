@@ -1,3 +1,5 @@
+/** @file Keep a personal ChatGPT connection private to the current page visit. */
+
 import { signal, type Signal } from '@angular/core';
 import { chatGptResultSchema, type ChatGptUsage } from '@opencrane/protocol';
 import { currentPlanUsage } from './current-plan-usage';
@@ -30,12 +32,19 @@ export class ChatGptConnectionStore
   private readonly recoverableValue = signal(false);
   private readonly confirmingValue = signal(false);
 
+  /** Show only the last checked result for this visit. */
   readonly account = this.accountValue.asReadonly();
+  /** Describe the action whose reply the card is waiting for. */
   readonly pending = this.pendingValue.asReadonly();
+  /** Explain the return from sign-in or a confirmed disconnect. */
   readonly message = this.messageValue.asReadonly();
+  /** Show help when the member asks how to link their plan. */
   readonly helpOpen = this.helpOpenValue.asReadonly();
+  /** Offer another status check when the provider could not confirm the link. */
   readonly recoverable = this.recoverableValue.asReadonly();
+  /** Wait for the member to confirm before disconnecting the plan. */
   readonly confirming = this.confirmingValue.asReadonly();
+  /** Hide reported limits as their individual deadlines pass. */
   readonly usage = currentPlanUsage(this.accountUsage.bind(this));
 
   /** Use the page that opened the control for both consent and access refusals. */

@@ -1,3 +1,5 @@
+/** @file Describe the actions and replies the personal ChatGPT card can display. */
+
 import type { ChatGptCommand, ChatGptResult } from '@opencrane/protocol';
 
 /** Use only the states supported by the personal connection contract. */
@@ -33,6 +35,7 @@ export const Action = {
   Disconnect: 'disconnect',
 } as const satisfies Record<string, ChatGptCommand['action']>;
 
+/** Name a request while the connection store waits for its response. */
 export type Action = typeof Action[keyof typeof Action];
 
 /** Return to the page where the member started consent. */
@@ -43,4 +46,5 @@ export const ReturnPage = {
   Spending: 'spending',
 } as const satisfies Record<string, Extract<ChatGptCommand, { action: typeof Action.Start }>['returnTo']>;
 
+/** Restrict the consent return address to a page that can reopen the card. */
 export type ReturnPage = typeof ReturnPage[keyof typeof ReturnPage];

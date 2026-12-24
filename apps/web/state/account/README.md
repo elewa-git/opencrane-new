@@ -17,11 +17,11 @@ distinguish an expired session, refused access and an unavailable check.
 The screen reads the next welcome step, assistant status and membership source
 from the same [reply contract](../../../../libs/protocol/main/src/members.ts).
 
-A [budget store](account-budget.store.ts) and a [plan store](chatgpt-connection.store.ts)
-each handle one card. A plan [action](chatgpt-connection.types.ts) can start
+A [budget store](account-budget.store.ts) and a [plan store](plan/README.md)
+each handle one card. A plan [action](plan/chatgpt-connection.types.ts) can start
 consent, disconnect a link or request current status.
 
-[Current plan usage](current-plan-usage.ts) follows the latest reading.
+[Current plan usage](plan/current-plan-usage.ts) follows the latest reading.
 It checks again at the next deadline or when the person returns to the tab.
 
 ## How it connects
