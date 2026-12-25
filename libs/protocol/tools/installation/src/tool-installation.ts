@@ -2,13 +2,13 @@
 import { z } from 'zod';
 
 /** Name and version each fit in one registry result. */
-const maximumLabelLength = 200;
+export const maximumLabelLength = 200;
 /** Bound the description shown alongside a result. */
-const maximumDescriptionLength = 500;
+export const maximumDescriptionLength = 500;
 /** Limit the full address Web can offer for registration. */
-const maximumAddressLength = 2048;
+export const maximumAddressLength = 2048;
 /** Keep one search reply to the first twenty results. */
-const maximumResults = 20;
+export const maximumResults = 20;
 /** Keep discovery progress separate from permission to run a tool. */
 const discoveryStates = ['checking', 'needs_input', 'failed'] as const;
 /** A lost reply needs a status check before Web can assume that the change was saved. */
