@@ -107,8 +107,11 @@ async function assertIssuedSelections(runtime: Awaited<ReturnType<typeof fixture
   function delivered() {
     throw new Error('Memory-free turn needs no initial delivery');
   }
-  await releaseTurnCredentials(options, context, runtime.tokens, report, turn,
-    acknowledgement, delivered);
+  const credentialDelivery = {
+    report, binding: turn,
+    acknowledgement, deliverInitial: delivered,
+  };
+  await releaseTurnCredentials(options, context, runtime.tokens, credentialDelivery);
   expect(acknowledgement.refused).toBeUndefined();
   expect(acknowledgement.token).toBeTruthy();
   const claims = decodeJwt(acknowledgement.token!);

@@ -1,10 +1,16 @@
+/** @file Sign a turn for its Computer after checking the member, assistant and Memory again. */
+import type { WebSocket } from 'ws';
+import { z } from 'zod';
+import { maximumPersonalSelections, type PersonalTurnSelection } from '@opencrane/auth/tokens';
+import { sharedChildContext } from '@opencrane/events-conversations/children';
+import { TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
+import { SessionMemory } from '@opencrane/events/session-configuration/types';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { PreparePersonalOAuth } from '@opencrane/models';
-import { sessionAssistantSchema } from '@opencrane/events-agents';
+import { AssistantEventType, sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import type { recallBridge } from '../recall-bridge.ts';
-import type { WebSocket } from 'ws';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
 import { logInitialMemoryRefusal } from '@opencrane/memory/operations';
 import { computerCredentials, type tokenIssuer } from '@opencrane/auth';
@@ -14,7 +20,6 @@ import { MemberAccessRefused } from '@opencrane/people';
 import { decisionAuthorityFence } from '@opencrane/authz';
 import type { connectMcpCatalogue } from '@opencrane/projections';
 import { modelForTask } from '@opencrane/models/routing';
-import { z } from 'zod';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { requireTurnMember, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
@@ -24,7 +29,11 @@ import { requireOpenConversation, turnContextFor, TurnContextUnavailable }
   from '@opencrane/conversations/turn-context';
 
 import { renderInitialInput, initialReply } from '@opencrane/conversations/initial-reply';
-import type { TurnCredentials } from './turn-credentials.types.ts';
+import type { TurnCredentialDelivery } from './turn-credentials.types.ts';
+
+const initialDependenciesUnavailable = 'Initial Memory dependencies unavailable';
+const initialReplay = 'Initial Memory start replayed';
+const memoryCheckLimitMs = 10_000;
 
 const assistantKindFields = { kind: true } as const;
 const assistantKind = sessionAssistantSchema.pick(assistantKindFields);
@@ -42,10 +51,9 @@ type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
 /** Recheck access around signing so that a revoked turn cannot receive credentials. */
 export async function releaseTurnCredentials(options: BridgeOptions,
   context: Parameters<typeof turnCommand>[1],
-  tokens: Tokens | undefined, report: TurnStartReport,
-  binding: NonNullable<Awaited<ReturnType<typeof turnCommand>>>,
-  acknowledgement: TurnCredentials,
-  deliverInitial: (reply: object) => void) {
+  tokens: Tokens | undefined, delivery: TurnCredentialDelivery)
+{
+  const { report, binding, acknowledgement, deliverInitial } = delivery;
   try {
     const input = await turnContextFor(options, report, binding);
     const recall = await prepareRecallForStart(options, binding, report, input);
@@ -73,7 +81,9 @@ export async function releaseTurnCredentials(options: BridgeOptions,
     if (initial && input) {
       const prepared = initial;
       const readyInput = input;
-      function release(block: string) {
+      /** Deliver the first Memory block only while the signed turn is still valid. */
+      function release(block: string)
+      {
         const rendered = renderInitialInput(readyInput, block);
         const reply = initialReply(turn, rendered, grant, acknowledgement, recall?.tools);
         recall?.check();
@@ -97,15 +107,17 @@ export async function releaseTurnCredentials(options: BridgeOptions,
     if (!(error instanceof TurnContextUnavailable)) {
       throw error;
     }
-    const failure = { ...report, status: 'failed' as const };
+    const failure = { ...report, status: TurnStatus.Failed };
     await turnCommand(options.store, context, failure);
     acknowledgement.refused = error.message;
   }
 }
 
+/** Sign only personal account choices that allow this assistant to use them. */
 async function selectedPersonalProfiles(options: BridgeOptions, requesterId: string,
-  assistantId: string) {
-  const selected: { serverId: string; profileId: string; selectionRevision: number }[] = [];
+  assistantId: string)
+{
+  const selected: PersonalTurnSelection[] = [];
   if (!options.binding || !options.catalogue) {
     return selected;
   }
@@ -113,7 +125,7 @@ async function selectedPersonalProfiles(options: BridgeOptions, requesterId: str
   const readers = turnToolReaders(readerOptions);
   const servers = await options.catalogue.rows(options.silo);
   for (const server of servers) {
-    if (selected.length === 20) {
+    if (selected.length === maximumPersonalSelections) {
       break;
     }
     try {
@@ -133,7 +145,8 @@ async function selectedPersonalProfiles(options: BridgeOptions, requesterId: str
 /** Reuse confirmed initial input on renewal to avoid preparing Recall twice. */
 async function prepareRecallForStart(options: BridgeOptions,
   binding: NonNullable<Awaited<ReturnType<typeof turnCommand>>>, report: TurnStartReport,
-  input: { renewal: boolean } | undefined) {
+  input: { renewal: boolean } | undefined)
+{
   // Reuse proved initial delivery on renewal; keep checking loaded memory before signing.
   if (input?.renewal) {
     return undefined;
@@ -141,35 +154,39 @@ async function prepareRecallForStart(options: BridgeOptions,
   return options.recall?.prepare(binding, report.replay === true);
 }
 
-async function confirmRecall(recall: { confirm(): Promise<void> } | undefined) {
+/** Confirm access to the facts chosen before the grant was signed. */
+async function confirmRecall(recall: { confirm(): Promise<void> } | undefined)
+{
   if (recall) {
     await recall.confirm();
   }
 }
 
+/** Load a fresh personal turn once and refuse a replay before exposing the first input. */
 async function initialMemoryFor(options: BridgeOptions,
   context: Parameters<typeof turnCommand>[1],
-  turn: NonNullable<Awaited<ReturnType<typeof turnCommand>>>, replay: boolean) {
-  const conversation = { contextKind: turn.sharingClass ? 'shared_child' as const : undefined };
+  turn: NonNullable<Awaited<ReturnType<typeof turnCommand>>>, replay: boolean)
+{
+  const conversation = { contextKind: turn.sharingClass ? sharedChildContext : undefined } as const;
   const input = { conversation, requestedMode: turn.executionMode,
-    memoryEnabled: turn.executionMode === 'restricted' };
+    memoryEnabled: turn.executionMode === TurnExecutionMode.Restricted };
   const configuration = sessionConfiguration(input);
-  if (turn.executionMode !== 'restricted' || configuration.sharingClass
+  if (turn.executionMode !== TurnExecutionMode.Restricted || configuration.sharingClass
     || turn.rootId !== undefined) {
     return undefined;
   }
   const assistant = await creationEvent(options.store, options.silo,
-    `assistant-${context.assistantId}`, 'assistant.created');
+    `assistant-${context.assistantId}`, AssistantEventType.Created);
   const details = savedAssistantKind.parse(assistant.data);
   const personalInput = { ...input, assistantKind: details.kind };
   const personal = sessionConfiguration(personalInput);
-  if (personal.memory !== 'personal') {
+  if (personal.memory !== SessionMemory.Personal) {
     return undefined;
   }
   if (replay || !options.db || !options.binding || !options.feed) {
-    let reason = 'Initial Memory dependencies unavailable';
+    let reason = initialDependenciesUnavailable;
     if (replay) {
-      reason = 'Initial Memory start replayed';
+      reason = initialReplay;
     }
     const cause = new Error(reason);
     const refusal = new LoadedMemoryRefused({ cause });
@@ -177,7 +194,7 @@ async function initialMemoryFor(options: BridgeOptions,
     throw refusal;
   }
   const activity = await approvalActivity(options.store, options.silo, context.assistantId,
-    turn.conversationId, turn.turnId, performance.now() + 10_000);
+    turn.conversationId, turn.turnId, performance.now() + memoryCheckLimitMs);
   const generationInteger = z.int();
   const computerFields = { computerId: z.literal(context.computerId),
     generation: generationInteger.positive() };
@@ -199,11 +216,13 @@ async function initialMemoryFor(options: BridgeOptions,
   return { pending };
 }
 
+/** Recheck the saved membership and Memory positions around credential signing. */
 async function turnMemoryCheck(options: BridgeOptions,
   context: Parameters<typeof turnCommand>[1],
-  turn: NonNullable<Awaited<ReturnType<typeof turnCommand>>>) {
+  turn: NonNullable<Awaited<ReturnType<typeof turnCommand>>>)
+{
   try {
-    const deadline = performance.now() + 10_000;
+    const deadline = performance.now() + memoryCheckLimitMs;
     const activity = await approvalActivity(options.store, options.silo, context.assistantId,
       turn.conversationId, turn.turnId, deadline);
     // Refuse Stops already saved before the later activity checks begin watching new events.
@@ -223,13 +242,17 @@ async function turnMemoryCheck(options: BridgeOptions,
     const subjects = [`member-${turn.requesterId}`, `assistant-${context.assistantId}`];
     const authority = await decisionAuthorityFence(options.store, performance.now(), subjects,
       turn.requesterId, context.assistantId);
-    async function confirmAccess() {
+    /** Compare the original access positions with the latest activity. */
+    async function confirmAccess()
+    {
       await confirmDecisionAccess(activity, authority, false, true);
     }
     const snapshot = { include: authority.include, head: authority.head,
       deadline: authority.deadline };
     const fresh = Object.assign(confirmAccess, snapshot);
-    async function confirm() {
+    /** Preserve the member refusal when a Memory check races a revocation. */
+    async function confirm()
+    {
       try {
         await memory.confirm(fresh);
       } catch (error) {
@@ -252,7 +275,9 @@ async function turnMemoryCheck(options: BridgeOptions,
   }
 }
 
-export function sendAcknowledgement(socket: WebSocket, sequences: number[], acknowledgement: object) {
+/** Reply once for every sequence in a batch while the Computer is connected. */
+export function sendAcknowledgement(socket: WebSocket, sequences: number[], acknowledgement: object)
+{
   if (socket.readyState === socket.OPEN) {
     for (const sequence of sequences) {
       const reply = { ...acknowledgement, sequence };

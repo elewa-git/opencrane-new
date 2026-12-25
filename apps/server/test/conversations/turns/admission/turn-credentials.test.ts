@@ -57,8 +57,11 @@ async function refusesRetryWithoutInitialDependencies(retrySequence: number) {
     const result = await recordReport(nats.store, context, report);
     const delivery = { ...report, replay: result === 'duplicate' };
     const acknowledgement: Record<string, unknown> = {};
-    await releaseTurnCredentials(options, context, computer.issuer, delivery,
-      turn, acknowledgement, delivered);
+    const credentialDelivery = {
+      report: delivery, binding: turn,
+      acknowledgement, deliverInitial: delivered,
+    };
+    await releaseTurnCredentials(options, context, computer.issuer, credentialDelivery);
     expect(acknowledgement).toEqual({ refused: 'memory_context_unavailable' });
     const facts = await readChatFacts(nats.store, 'test', 'chat', 'turn');
     expect(facts.memoryContext).toBeUndefined();
@@ -86,8 +89,11 @@ async function selectsProfilesBeforeStartingTheShortAccessCheck() {
     loadOAuthConfiguration };
   const acknowledgement: { token?: string; refused?: string } = {};
   const delivered = vi.fn();
-  await releaseTurnCredentials(options, context, computer.issuer, report,
-    memoryFreeTurn, acknowledgement, delivered);
+  const credentialDelivery = {
+    report, binding: memoryFreeTurn,
+    acknowledgement, deliverInitial: delivered,
+  };
+  await releaseTurnCredentials(options, context, computer.issuer, credentialDelivery);
   expect(acknowledgement.refused).toBeUndefined();
   expect(acknowledgement.token).toBeTruthy();
 }

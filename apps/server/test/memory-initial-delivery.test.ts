@@ -942,8 +942,11 @@ async function credentials(acknowledgement: TurnCredentials,
   function release(reply: object) {
     Object.assign(acknowledgement, reply);
   }
-  await releaseTurnCredentials(bridgeOptions, bridgeContext, setup.tokens, { ...admitted, replay },
-    turn, acknowledgement, release);
+  const credentialDelivery = {
+    report: { ...admitted, replay }, binding: turn,
+    acknowledgement, deliverInitial: release,
+  };
+  await releaseTurnCredentials(bridgeOptions, bridgeContext, setup.tokens, credentialDelivery);
 }
 async function initialCredentials(count: number) {
   if (count) await fact();
@@ -1083,8 +1086,11 @@ async function loadsMemoryForFollowUp(reload: boolean) {
   function delivered(reply: object) {
     Object.assign(acknowledgement, reply);
   }
-  await releaseTurnCredentials(options, bridgeContext, setup.tokens, report,
-    turn, acknowledgement, delivered);
+  const credentialDelivery = {
+    report, binding: turn,
+    acknowledgement, deliverInitial: delivered,
+  };
+  await releaseTurnCredentials(options, bridgeContext, setup.tokens, credentialDelivery);
   const facts = await readChatFacts(options.store, 'test', 'conversation', messageId);
   const preparation = facts.memoryContext?.status ?? 'Memory was not prepared';
   expect(acknowledgement, preparation).not.toHaveProperty('refused');
@@ -1119,8 +1125,11 @@ async function fileReply(mime: string, name: string, sequence: number) {
   function delivered(reply: object) {
     Object.assign(acknowledgement, reply);
   }
-  await releaseTurnCredentials(options, bridgeContext, setup.tokens, report,
-    turn, acknowledgement, delivered);
+  const credentialDelivery = {
+    report, binding: turn,
+    acknowledgement, deliverInitial: delivered,
+  };
+  await releaseTurnCredentials(options, bridgeContext, setup.tokens, credentialDelivery);
   const facts = await readChatFacts(options.store, 'test', 'conversation', saved.id);
   expect(facts.memoryContext?.initialLoaded).toBe(true);
   expect(acknowledgement).not.toHaveProperty('refused');
@@ -1421,8 +1430,11 @@ async function refusesLaterStartAfterKeyLoss() {
     const retry = { ...report, sequence, previousSequence: sequence - 1 };
     if (sequence > 1) await recordReport(options.store, bridgeContext, retry);
     const acknowledgement: TurnCredentials = {};
-    await releaseTurnCredentials(bridgeOptions, bridgeContext, setup.tokens, retry,
-      turn, acknowledgement, delivered);
+    const credentialDelivery = {
+      report: retry, binding: turn,
+      acknowledgement, deliverInitial: delivered,
+    };
+    await releaseTurnCredentials(bridgeOptions, bridgeContext, setup.tokens, credentialDelivery);
     expect(acknowledgement).toEqual({ refused: 'memory_context_unavailable' });
     const facts = await readChatFacts(options.store, 'test', 'conversation', saved.id);
     expect(facts.memoryContext).toBeUndefined();

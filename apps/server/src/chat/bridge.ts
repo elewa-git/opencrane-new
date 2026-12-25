@@ -114,8 +114,11 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
         await options.memory.accept(report, binding);
       }
       const delivery = { ...report, replay: result === 'duplicate' };
-      await releaseTurnCredentials(options, context, tokens, delivery, binding, acknowledgement,
-        releaseInitial);
+      const credentialDelivery = {
+        report: delivery, binding,
+        acknowledgement, deliverInitial: releaseInitial,
+      };
+      await releaseTurnCredentials(options, context, tokens, credentialDelivery);
     } else if (status !== 'started') {
       options.routines.ended(report.turnId);
     }

@@ -126,11 +126,6 @@
       "count": 2
     }
   },
-  "apps/server/src/chat/credentials/turn-credentials.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/computers/viewing/src/control/takeover.ts": {
     "max-params": {
       "count": 3

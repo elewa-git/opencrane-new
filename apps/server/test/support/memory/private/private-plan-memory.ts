@@ -175,7 +175,11 @@ export async function signedPrivateMemoryTurn(fixture: Fixture,
   {
     reply = initial;
   }
-  await releaseTurnCredentials(memory.options, computer, fixture.tokens, report, admitted, {}, receive);
+  const credentialDelivery = {
+    report, binding: admitted,
+    acknowledgement: {}, deliverInitial: receive,
+  };
+  await releaseTurnCredentials(memory.options, computer, fixture.tokens, credentialDelivery);
   const { model, token, initialInput } = frame.parse(reply);
   const initial = expect(initialInput);
   initial.toContain(initialMemory);

@@ -64,8 +64,11 @@ export async function privatePlanChats(linkOnly = false, managedModel?: string,
     function unexpectedMemory() {
       throw new Error('Unexpected Memory delivery');
     }
-    await releaseTurnCredentials(options, computer, tokens, report, admitted,
-      acknowledgement, unexpectedMemory);
+    const credentialDelivery = {
+      report, binding: admitted,
+      acknowledgement, deliverInitial: unexpectedMemory,
+    };
+    await releaseTurnCredentials(options, computer, tokens, credentialDelivery);
     const { token, model } = acknowledgement;
     if (!token || !model) throw new Error('Turn pass unavailable');
     const request = await fixture.request(chat, token, model, input);
