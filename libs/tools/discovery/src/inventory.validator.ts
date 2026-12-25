@@ -7,7 +7,8 @@ import { z } from 'zod';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 
-import { InputKind, InventoryMethod } from './inventory.types.ts';
+import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import { InputKind } from './inventory.types.ts';
 
 /** Reuse the event's declaration rules when checking new definitions. */
 const discoveredTool = mcpServerDiscoveredDataSchema.shape.tools.unwrap().element;

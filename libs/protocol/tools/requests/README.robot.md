@@ -1,5 +1,11 @@
 # Agent tool request contracts
 
+## Catalogue discovery
+
+`InventoryMethod` from `@opencrane/protocol-tools-requests/inventory` names
+`server/discover` and `tools/list`. Import the same name as a type to limit
+a discovery callback to these two operations.
+
 ## Request and reply identifiers
 
 Use `jsonRpcVersion`, `toolProtocolVersion` and `requestIdSchema` from

@@ -18,7 +18,7 @@ import { checkAndReport } from '@opencrane/tools-catalogue/gateway/report-check'
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
-import type { InventoryMethod } from '@opencrane/tools-discovery/types';
+import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 
 const membershipIntervalMs = 1000;
 const membershipDeadlineMs = 1000;

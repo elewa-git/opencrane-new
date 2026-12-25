@@ -5,8 +5,9 @@
 Import `remoteRequest` from `@opencrane/tools-discovery/remote` and
 `RemoteNetwork` from `@opencrane/isolation`. Issue only `server/discover`
 and `tools/list`. Pass an undefined cursor for the first page.
-Use `InventoryMethod` and `InventoryFailure` from `@opencrane/tools-discovery/types`
-for the method and the failures the reader can return.
+Use `InventoryMethod` from `@opencrane/protocol-tools-requests/inventory`.
+`InventoryFailure` from `@opencrane/tools-discovery/types` lists the failures
+the reader can return.
 Check the internal request with `discoveryRequestSchema` from
 `@opencrane/tools-discovery/validation`. A list can continue with a cursor
 of one to 4,096 characters. A request for server details cannot supply one.

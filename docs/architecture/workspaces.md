@@ -10,7 +10,7 @@ process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 ```mermaid
 flowchart LR
   admin-api["apps/admin-api"] -.-> admin-apiLibs["admin-permissions, admin-requests, auth<br/>event-store, observability, people<br/>projections"]
-  agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["event-store, events, events-fields<br/>events-tools-catalogue, events-tools-registration, isolation<br/>models, models-lifecycle, observability<br/>projections, protocol-json, tools-catalogue<br/>tools-credentials-startup, tools-discovery"]
+  agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["event-store, events, events-fields<br/>events-tools-catalogue, events-tools-registration, isolation<br/>models, models-lifecycle, observability<br/>projections, protocol-json, protocol-tools-requests<br/>tools-catalogue, tools-credentials-startup, tools-discovery"]
   approver["apps/approver"] -.-> approverLibs["authz, models, models-pricing<br/>observability"]
   budget["apps/budget"] -.-> budgetLibs["budgets-writer, models, projections"]
   computer["apps/computer"] -.-> computerLibs["events, events-agents, events-computers-control<br/>events-conversations-reports, events-conversations-turns, events-fields<br/>events-tools-catalogue, isolation, models<br/>protocol-json, protocol-tools-call-status"]
@@ -27,7 +27,7 @@ for the rules that apply when adding a dependency.
 | Workspace | Import name | Direct dependencies |
 | --- | --- | --- |
 | [`apps/admin-api`](../../apps/admin-api/README.md) | `admin-api` | `admin-permissions`, `admin-requests`, `auth`, `event-store`, `observability`, `people`, `projections` |
-| [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `event-store`, `events`, `events-fields`, `events-tools-catalogue`, `events-tools-registration`, `isolation`, `models`, `models-lifecycle`, `observability`, `projections`, `protocol-json`, `tools-catalogue`, `tools-credentials-startup`, `tools-discovery` |
+| [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `event-store`, `events`, `events-fields`, `events-tools-catalogue`, `events-tools-registration`, `isolation`, `models`, `models-lifecycle`, `observability`, `projections`, `protocol-json`, `protocol-tools-requests`, `tools-catalogue`, `tools-credentials-startup`, `tools-discovery` |
 | [`apps/approver`](../../apps/approver/README.md) | `approver` | `authz`, `models`, `models-pricing`, `observability` |
 | [`apps/budget`](../../apps/budget/README.md) | `budget` | `budgets-writer`, `models`, `projections` |
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `events-agents`, `events-computers-control`, `events-conversations-reports`, `events-conversations-turns`, `events-fields`, `events-tools-catalogue`, `isolation`, `models`, `protocol-json`, `protocol-tools-call-status` |

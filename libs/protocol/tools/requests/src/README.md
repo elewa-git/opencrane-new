@@ -9,6 +9,7 @@ Check the message shape and thread. Leave access and budget decisions to Models.
 ## Main files
 
 - [Request](request.ts) owns the JSON-RPC and MCP versions and the identifier schema.
+- [Discovery](inventory.types.ts) identifies the two requests that read a catalogue.
 - [Call](call.ts) checks arguments and the thread named by the agent.
 
 ## How it connects

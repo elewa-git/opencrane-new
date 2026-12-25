@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 
 import * as inventory from './inventory.types.ts';
@@ -42,7 +43,7 @@ export async function discoverInventory(call: inventory.InventoryCall)
 {
   const checkedAt = new Date().toISOString();
   const startedAt = Date.parse(checkedAt);
-  const discoveryJson = await call(inventory.InventoryMethod.Discover);
+  const discoveryJson = await call(InventoryMethod.Discover);
   const discoverResult = checks.discovery.parse(JSON.parse(discoveryJson));
   _requireSize(JSON.stringify(discoverResult), limits.discoveryBytes);
   if (!discoverResult.supportedVersions.includes(toolProtocolVersion))
@@ -58,7 +59,7 @@ export async function discoverInventory(call: inventory.InventoryCall)
 
   for (let page = 0; page < limits.pages; page++)
   {
-    const raw = await call(inventory.InventoryMethod.List, cursor);
+    const raw = await call(InventoryMethod.List, cursor);
     const definitions = _originalDefinitions(raw);
     const result = checks.page.parse(JSON.parse(raw));
     expiresAt = Math.min(expiresAt, startedAt + result.ttlMs);

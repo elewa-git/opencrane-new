@@ -17,7 +17,8 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 import { reviewHostedRegistration } from '@opencrane/tools-credentials-startup/review';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { maximumRequestBytes, remoteRequest } from '@opencrane/tools-discovery/remote';
-import { InventoryFailure, type InventoryMethod } from '@opencrane/tools-discovery/types';
+import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import { InventoryFailure } from '@opencrane/tools-discovery/types';
 import { discoveryRequestSchema } from '@opencrane/tools-discovery/validation';
 
 const reasons = new Set([

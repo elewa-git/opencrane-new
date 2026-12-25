@@ -19,6 +19,7 @@ requests, writing events or granting access.
 ```mermaid
 flowchart LR
   agent["Agent on Computer"] -->|tool request| gateway["Agent Gateway"]
+  gateway -.->|discovery methods| request
   gateway -->|permission request| approver["Approver"]
   approver -.-> models["Models<br/>access decision"]
   models -.-> request["Protocol<br/>tool requests"]
@@ -28,6 +29,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Identify the two requests that can read a catalogue before any tool is called.
 - Check the protocol version, request identifier, operation and client metadata.
 - Require an object of named arguments. Preserve how each number was written.
 - Compare both thread references with the thread from the signed turn.

@@ -6,7 +6,8 @@ import { JsonKind } from '@opencrane/events/lossless-json.types';
 import { prepareRemote, exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { jsonRpcVersion, toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 
-import { InventoryFailure, type InventoryMethod } from './inventory.types.ts';
+import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import { InventoryFailure } from './inventory.types.ts';
 
 /** Bound both the internal installation request and the outbound MCP request in bytes. */
 export const maximumRequestBytes = 1024 * 1024;
