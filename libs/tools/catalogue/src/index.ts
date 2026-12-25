@@ -3,7 +3,8 @@ export { prepareGatewayConfigurationHandler } from './gateway-configuration.ts';
 export { stopMcpInstanceHandler } from './instances/mcp-stop.ts';
 export { registerRemote, discoveryStatus, remoteReference } from './registration.ts';
 export { captureHostedStart, type HostedCaptureTransport } from './hosted/hosted-capture.ts';
-export { mcpInstanceCommand, mcpInstanceStatus, mcpInstanceChange, McpInstanceRefused }
+export { McpInstanceRefused } from './instances/refusal.ts';
+export { mcpInstanceCommand, mcpInstanceStatus, mcpInstanceChange }
   from './instances/mcp-instance.ts';
 export { mcpAdminInstanceStop, mcpAdminInstanceChange } from './instances/mcp-instance.ts';
 export { mcpInstanceWorkerRegistration, mcpInstanceObservation }

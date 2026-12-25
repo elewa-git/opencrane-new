@@ -12,6 +12,8 @@ import { history } from '@opencrane/event-store/event-history';
 import { activeMember, readActiveMember } from '@opencrane/people';
 import { currentMembership, ownershipSubject } from '@opencrane/people';
 
+import { McpInstanceRefused } from './refusal.ts';
+
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ instanceId: z.string().regex(/^[a-f0-9]{64}$/u),
   profileId: id, serverId: id });
@@ -19,16 +21,6 @@ const commandSchema = z.strictObject({ action: z.enum(['wake', 'stop']), changeR
   expectedSequence: z.int().nonnegative(), runGeneration: z.int().positive().optional() });
 const adminStopSchema = z.strictObject({ changeRef: id,
   expectedSequence: z.int().nonnegative() });
-
-export class McpInstanceRefused extends Error {
-  readonly reason: 'reference' | 'conflict' | 'profile_or_admission_unavailable';
-
-  /** Keep the refusal category separate from details intended for the caller. */
-  constructor(reason: McpInstanceRefused['reason'], message: string) {
-    super(message);
-    this.reason = reason;
-  }
-}
 
 /** Match the saved instance to the requested profile and server. */
 export async function readMcpInstance(store: EventStore, silo: string, raw: unknown) {

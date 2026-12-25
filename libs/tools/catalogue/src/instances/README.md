@@ -9,6 +9,7 @@ Match the worker and run before accepting a report about a workload.
 
 ## Main files
 
+- [refusal.ts](refusal.ts) identifies the refusal without exposing private details.
 - [mcp-instance.ts](mcp-instance.ts) checks requests from members and administrators.
 - [mcp-instance-observation.ts](mcp-instance-observation.ts) checks a worker against the saved run.
 - [mcp-stop.ts](mcp-stop.ts) handles a stop request and checks the run again after Kubernetes replies.
