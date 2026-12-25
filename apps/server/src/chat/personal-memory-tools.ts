@@ -237,6 +237,7 @@ export async function preparePersonalRecallLoad(input: RecallLoadInput, pending:
   }
 }
 
+/** Check the pending receipt and save the access positions before offering private tools. */
 async function prepareRecallRequest(input: Input, pending: unknown, deadline: number) {
   const membership = await savedMember(input, deadline);
   const receipt = recallReceipt.parse(pending);
@@ -298,6 +299,7 @@ function createRecallCompletion(input: Input, prepared: RecallPreparation, deadl
   return { complete, confirm };
 }
 
+/** Recheck the caller, access positions and deployment before accepting the loaded tools. */
 async function completeRecallLoad(input: Input, preparation: RecallPreparation,
   reply: unknown, deadline: number) {
   const { positions, expected, measured, encoded } = preparation;
@@ -327,6 +329,7 @@ function requireRecallCaller(input: Input,
   }
 }
 
+/** Bind the load to the member, turn, thread and expiry of the original grant. */
 function expectedRecallReceipt(input: Input, loadId: string) {
   const grant = input.grant;
   if (!grant || input.operation !== 'all') {
@@ -339,6 +342,7 @@ function expectedRecallReceipt(input: Input, loadId: string) {
     inputGeneration: grant.inputGeneration, expiresAt: grant.expires };
 }
 
+/** Reject a late or mismatched reply even if it names the expected turn. */
 function requireSameReceipt(actual: z.infer<typeof recallReceipt>,
   expected: z.infer<typeof recallReceipt>, type: z.infer<typeof recallReceipt>['type']) {
   if (actual.type !== type || expected.expiresAt <= Date.now()) {

@@ -72,6 +72,7 @@ function sessionPayer(kind: SessionConfiguration['kind']): SessionConfiguration[
   return 'installation_default';
 }
 
+/** Choose which earlier exchanges a restricted, shared or routine turn may receive. */
 function sessionContext(kind: SessionConfiguration['kind'],
   restricted: boolean): SessionConfiguration['context'] {
   if (kind === 'routine') {

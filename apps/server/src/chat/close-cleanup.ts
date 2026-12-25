@@ -42,6 +42,7 @@ async function computerStarts(options: Options, assistantId: string) {
   return { turnIds: started, sequence };
 }
 
+/** Finish the closed turn only after ruling out a later Computer start. */
 async function appendTerminal(options: Options, conversationId: string, turnId: string,
   assistantId: string, status: 'completed' | 'failed', allowStarted: boolean,
   writer: CleanupWriter, assistant: Assistant) {
@@ -158,6 +159,7 @@ async function settleClosedInput(options: Options, conversationId: string, assis
   return { pending: true, stop: true };
 }
 
+/** Ask the original bridge to stop the turn and limit repeats on that connection. */
 async function sendCloseStop(conversationId: string, assistantId: string, turnId: string,
   assistant: Assistant, refused: Set<string>, link: Link | undefined,
   connection: (computerId: string, assistantId: string) => Promise<Link>) {

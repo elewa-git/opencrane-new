@@ -17,6 +17,7 @@ type Pending = { receipt: Receipt; delivery: TurnDelivery; started: boolean;
 const message = z.object({ type: z.string(),
   turnId: z.string() });
 
+/** Tie pending private tool requests to this Computer connection and revoke them on close. */
 export function recallBridge(options: Options, computer: Computer, socket: WebSocket,
   deliveries: Map<string, TurnDelivery>) {
   const pending = new Map<string, Pending>();
@@ -43,6 +44,7 @@ export function recallBridge(options: Options, computer: Computer, socket: WebSo
       throw new LoadedMemoryRefused({ cause });
     }
   }
+  /** Handle Memory replies and leave terminal reports for the turn handler after cleanup. */
   function receive(value: unknown) {
     const parsed = message.safeParse(value);
     if (!parsed.success) {
