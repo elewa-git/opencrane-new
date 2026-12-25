@@ -1,3 +1,4 @@
+import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
 import { EventEmitter, once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -17,7 +18,6 @@ import { mcpProxy } from '../../src/gateway/mcp-proxy.ts';
 import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { parseTurn } from '../../src/turns/input/turn-frame.ts';
-import type { ToolServer } from '../../src/turns/input/turn-frame.types.ts';
 import { record } from '../../src/codex/http.ts';
 
 function createProxyFixture(gateway: string) {
@@ -275,9 +275,8 @@ function createLoads({ callers, mcp, control }: ProxyFixture) {
   function rpc() {
     return Promise.reject(new Error('Ordinary RPC refused'));
   }
-  function catalogue(loadKey: string, conversation: string, tools: ToolServer[],
-    thread: string | undefined, turnId: string, generations?: object) {
-    const input = { loadKey, conversation, tools, thread, turnId, ...generations };
+  function catalogue(input: ToolCatalogue)
+  {
     if (control) {
       return control('/catalogue', input);
     }

@@ -121,7 +121,11 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
       throw new Error('Thread loading stopped');
     keys.add(loadKey);
     if (driver.catalogue) {
-      await driver.catalogue(loadKey, input.conversationId, input.tools ?? [], thread, input.id);
+      const catalogue = {
+        loadKey, conversation: input.conversationId, tools: input.tools ?? [], thread,
+        turnId: input.id,
+      };
+      await driver.catalogue(catalogue);
     } else if (input.tools?.length)
       throw new Error('Tool catalogue unavailable');
     if (stopped || cancelled.has(input.id)) {
@@ -335,10 +339,12 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
       throw new Error('Private catalogue unavailable');
     }
     const tools = structuredClone(entry.tools);
-    const generations = { generation: entry.owner.generation,
-      inputGeneration: entry.owner.inputGeneration };
-    await driver.catalogue(entry.loadKey, input.conversationId, tools,
-      entry.thread, entry.turnId, generations);
+    const catalogue = {
+      loadKey: entry.loadKey, conversation: input.conversationId, tools,
+      thread: entry.thread, turnId: entry.turnId,
+      generation: entry.owner.generation, inputGeneration: entry.owner.inputGeneration,
+    };
+    await driver.catalogue(catalogue);
     checkPrivate(entry, input);
   }
 

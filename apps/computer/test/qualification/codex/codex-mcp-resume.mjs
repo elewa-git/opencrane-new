@@ -293,8 +293,9 @@ function startClient() {
 
   let loads;
   if (wireMode) {
-    async function catalogue(loadKey, conversation, tools, thread, turnId) {
-      const input = { loadKey, turnId, conversation, tools, thread };
+    async function catalogue(input)
+    {
+      const { thread, loadKey, conversation, turnId } = input;
       capture.rpc.push({ stage, atMs: Date.now() - startedAt, method: 'catalogue', params: input });
       await control('/catalogue', input);
       if (thread) {

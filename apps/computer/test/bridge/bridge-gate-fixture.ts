@@ -1,3 +1,4 @@
+import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -76,9 +77,9 @@ export async function fixture(savedKey = true, privateLifetime?: Promise<void>,
       grants.delete(thread);
     return Promise.resolve();
   }
-  function catalogue(key: string)
+  function catalogue(input: ToolCatalogue)
   {
-    catalogues.add(key);
+    catalogues.add(input.loadKey);
     return Promise.resolve();
   }
   function dropCatalogue(key: string)

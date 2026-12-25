@@ -1,3 +1,4 @@
+import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
 import { once } from 'node:events';
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { expect, it, vi } from 'vitest';
@@ -85,8 +86,9 @@ async function stopFixture() {
     if (!token && thread === 'thread-1') revoked.resolve();
   }
   computer.driver.grant = grant;
-  async function catalogue(loadKey: string, conversation: string, _tools: unknown,
-    thread: string | undefined, turnId: string) {
+  async function catalogue(entry: ToolCatalogue)
+  {
+    const { loadKey, conversation, thread, turnId } = entry;
     lists.set(conversation, loadKey);
     const input = { loadKey, turnId, conversation, thread, tools };
     await proxyControl('/catalogue', input, socketPath);
@@ -250,8 +252,9 @@ async function stopsDuringToolPreparation() {
   const dropped = Promise.withResolvers<void>();
   const catalogue = test.driver.catalogue!.bind(test.driver);
   const drop = test.driver.dropCatalogue!.bind(test.driver);
-  async function heldCatalogue(...input: Parameters<typeof catalogue>) {
-    await catalogue(...input);
+  async function heldCatalogue(input: ToolCatalogue)
+  {
+    await catalogue(input);
     entered.resolve();
     await release.promise;
   }

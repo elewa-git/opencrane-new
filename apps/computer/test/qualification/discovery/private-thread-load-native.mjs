@@ -54,8 +54,8 @@ const input = parseTurn({ id: 'turn', conversationId: 'chat', requesterId: 'alic
 const identity = { turnId: input.id, conversation: input.conversationId, generation: 1,
   inputGeneration: 1, expires: input.expiresAt };
 const registration = authority.register(identity);
-function catalogue(loadKey, conversation, tools, thread, turnId, generations) {
-  const request = { loadKey, conversation, tools, thread, turnId, ...generations };
+function catalogue(request)
+{
   if (!authority.check(request)) throw new Error('Unbound catalogue');
   mcp.catalogue(request, true);
   return Promise.resolve();

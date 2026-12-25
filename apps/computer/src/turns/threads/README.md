@@ -5,7 +5,8 @@ Choose when an assistant can reuse a loaded chat and when it needs a new session
 ## What it is responsible for
 
 Check which instructions and tools belong to a thread, including threads prepared for
-unattended work.
+unattended work. Each catalogue registration carries the conversation, turn and
+tools together. Private loads also require the Computer and input generations.
 
 ## Main files
 

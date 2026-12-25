@@ -1,3 +1,4 @@
+import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
@@ -44,7 +45,9 @@ function fixture() {
   }
   function grant() { return Promise.resolve(); }
   function credential() { return { value: 'computer', expiresAt: Date.now() + 60_000 }; }
-  function catalogue(loadKey: string, conversation: string, list: unknown, thread?: string) {
+  function catalogue(input: ToolCatalogue)
+  {
+    const { loadKey, conversation, tools: list, thread } = input;
     operations.push({ method: 'catalogue', params: { loadKey, conversation, tools: list, thread } });
     const previous = operations.at(-2);
     if (refuseBinding && thread && previous?.method === 'thread/resume') {
@@ -266,8 +269,9 @@ async function refusesLateResume() {
   let activeKey = '';
   let lateKey = '';
   let resumeCount = 0;
-  function catalogue(loadKey: string) {
-    activeKey = loadKey;
+  function catalogue(input: ToolCatalogue)
+  {
+    activeKey = input.loadKey;
     return Promise.resolve();
   }
   function dropCatalogue(loadKey: string) {

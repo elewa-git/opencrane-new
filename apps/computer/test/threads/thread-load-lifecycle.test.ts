@@ -1,3 +1,4 @@
+import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
 import { expect, it, vi } from 'vitest';
 import type { JsonObject, JsonValue } from '../../src/json/message.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
@@ -19,8 +20,9 @@ function fixture() {
   let failBinding = false;
   let failDrop = false;
   let wrongThread = false;
-  function catalogue(loadKey: string, chat: string, list: ToolServer[],
-    thread: string | undefined, turnId: string) {
+  function catalogue(input: ToolCatalogue)
+  {
+    const { loadKey, turnId, conversation: chat, tools: list, thread } = input;
     conversation = chat;
     const lastOperation = operations.at(-1);
     if (thread && failBinding

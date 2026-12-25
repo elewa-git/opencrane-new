@@ -235,9 +235,8 @@ const channel = bridgeChannel(server, {
   instructions: sessionInstructions,
   privateSession,
   /** Register this turn's tool catalogue with the local proxy. */
-  catalogue(loadKey, conversation, tools, thread, turnId, generations)
+  catalogue(input)
   {
-    const input = { loadKey, conversation, tools, thread, turnId, ...generations };
     return control(ProxyControlPath.Catalogue, input);
   },
   /** Wait for the proxy to confirm discovery of the registered tools. */

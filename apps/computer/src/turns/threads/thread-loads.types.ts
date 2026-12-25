@@ -5,6 +5,29 @@ import type { CodexRpc } from '../../codex/notifications/requests.types.ts';
 import type { computerSessionInstructions } from '../../codex/codex-config.ts';
 import type { Turn } from '../input/turn-frame.types.ts';
 
+/** Register one turn's offered tools before discovery or when binding the selected thread. */
+export type ToolCatalogue = {
+  /** Address the catalogue from the local MCP endpoint. */
+  loadKey: string;
+  /** Limit the catalogue to the admitted conversation. */
+  conversation: string;
+  /** Supply only the servers authorised for this turn. */
+  tools: NonNullable<Turn['tools']>;
+  /** Bind the thread once Codex reports its identity. */
+  thread: string | undefined;
+  /** Identify the turn that requested these tools. */
+  turnId: string;
+} & (PrivateGeneration | OrdinaryLoad);
+
+/** Require the Computer and input versions together for a private load. */
+type PrivateGeneration = Pick<RecallOwner, 'generation' | 'inputGeneration'>;
+
+/** Ordinary loads carry no private call identity. */
+type OrdinaryLoad = {
+  generation?: never;
+  inputGeneration?: never;
+};
+
 /** Operations needed to change which conversation is loaded in Codex. */
 export interface ThreadLoadDriver {
   /** Select instructions for this admitted turn. */
@@ -12,9 +35,7 @@ export interface ThreadLoadDriver {
   /** Call the connected Codex process. */
   rpc: CodexRpc;
   /** Associate an admitted tool catalogue with this load. */
-  catalogue?(loadKey: string, conversation: string, tools: NonNullable<Turn['tools']>,
-    thread: string | undefined, turnId: string,
-    generations?: { generation: number; inputGeneration: number }): Promise<void>;
+  catalogue?(input: ToolCatalogue): Promise<void>;
   /** Release a previous catalogue after a load ends. */
   dropCatalogue?(loadKey: string): Promise<void>;
   /** Wait for discovery of the admitted tools. */

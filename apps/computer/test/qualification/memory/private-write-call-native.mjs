@@ -127,8 +127,9 @@ function receive(request, response) {
   void handle(request, response).catch(rejected);
 }
 const listener = createServer(receive);
-function catalogue(loadKey, conversation, tools, thread, turnId, generations) {
-  const entry = { loadKey, conversation, tools, thread, turnId, ...generations };
+function catalogue(entry)
+{
+  const { turnId, loadKey, tools } = entry;
   assert.equal(authority.check(entry), true);
   mcp.catalogue(entry, true);
   addresses.set(turnId, `/mcp/${loadKey}/${tools[0].key}`);
