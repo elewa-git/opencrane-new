@@ -9,6 +9,7 @@ import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { memoryScopeId, type Db } from '@opencrane/projections';
 import { z } from 'zod';
 import Fastify from 'fastify';
+import type { MemoryFields } from '../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import { registerMemoryReads } from '../src/memory/routes.ts';
 import { recallBackend, factText, scopeId, threadId } from './support/recall-backend.ts';
 import { memoryClock } from './support/memory-clock.ts';
@@ -402,7 +403,7 @@ async function refusesOtherPerson(operation: 'recall' | 'remember') {
       await test.setup.auth.handler.handle(event, test.setup.db);
     }
   }
-  let args: object = { scopeId: otherScope };
+  let args: MemoryFields = { scopeId: otherScope };
   if (operation === 'remember') {
     const own = page.parse(await test.native.recall(threadId, { scopeId }));
     args = { scopeId: otherScope, commandId: 'foreign', text: 'Private to Bob', kind: 'fact',
@@ -462,7 +463,7 @@ async function changesLoadedPersonalFact(operation: 'correct' | 'forget') {
   const recallProof = recalled.result.structuredContent.recallProof;
   const target = { scopeId, memoryId: 'garden', expectedRevision: 1,
     commandId: `personal-${operation}`, recallProof };
-  let args: object = target;
+  let args: MemoryFields = target;
   if (operation === 'correct') {
     args = { ...target, text: 'I now walk to the summer garden.', kind: 'fact',
       pinned: false, expiresAt: null, dependsOn: [] };

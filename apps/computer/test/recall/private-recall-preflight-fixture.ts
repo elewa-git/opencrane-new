@@ -21,6 +21,8 @@ import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { parseTurn } from '../../src/turns/input/turn-frame.ts';
 import { record } from '../../src/codex/http.ts';
+import type { CallIdentity, MemoryFields }
+  from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import { opensPrivateSession } from '../support/sessions/private-connection.ts';
 
 function createProxyFixture(gateway: string) {
@@ -94,7 +96,7 @@ async function startMcpListener(proxy: ProxyFixture) {
 
 function mcpSender(origin: string) {
   async function send(endpoint: string, caller: string, method = 'tools/list',
-    params: Record<string, unknown> = {}, extraHeaders: Record<string, string> = {}) {
+    params: MemoryFields = {}, extraHeaders: Record<string, string> = {}) {
     const headers = { ...extraHeaders, authorization: `Bearer ${caller}`, 'mcp-method': method,
       'mcp-protocol-version': '2026-07-28' };
     const metadata = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' };
@@ -107,10 +109,9 @@ function mcpSender(origin: string) {
   return send;
 }
 
-type CallIdentity = { caller?: string; threadId?: string };
-type NativeMemoryCall = (name: string, args: object, headers: Record<string, string>, callId: string,
+type NativeMemoryCall = (name: string, args: MemoryFields, headers: Record<string, string>, callId: string,
   identity?: CallIdentity)
-  => Promise<Record<string, unknown>>;
+  => Promise<MemoryFields>;
 
 type MemoryNames = readonly ('recall' | 'remember' | 'correct' | 'forget')[];
 
@@ -149,7 +150,7 @@ function handleNativeProtocol(
     const method = String(request['method']);
     discovery.received.push(method);
     discovery.events.emit(method);
-    let result: unknown = {};
+    let result: MemoryFields = {};
     if (method === 'thread/start') {
       const params = record(request['params']);
       const config = record(params['config'] ?? {});
@@ -159,7 +160,7 @@ function handleNativeProtocol(
         endpoint = String(record(server)['url']);
         expect(await send(endpoint, caller, 'server/discover')).toHaveProperty('error');
       }
-      async function callMemory(name: string, args: object,
+      async function callMemory(name: string, args: MemoryFields,
         headers: Record<string, string>, callId: string, identity: CallIdentity = {}) {
         const metadata = { threadId: identity.threadId ?? thread.id, callId,
           'io.modelcontextprotocol/clientCapabilities': {},
@@ -390,7 +391,7 @@ export async function preflightFixture(gateway = 'http://127.0.0.1:1',
     const opened = await sessions.open(launch.turnId, launch.conversation);
     return opened.session;
   }
-  function call(thread: string, name: string, args: object, headers: Record<string, string> = {},
+  function call(thread: string, name: string, args: MemoryFields, headers: Record<string, string> = {},
     callId: string = randomUUID(), identity?: CallIdentity) {
     const nativeCall = discovery.calls.get(thread);
     if (!nativeCall) {
@@ -398,7 +399,7 @@ export async function preflightFixture(gateway = 'http://127.0.0.1:1',
     }
     return nativeCall(name, args, headers, callId, identity);
   }
-  function recall(thread: string, args: object, headers: Record<string, string> = {},
+  function recall(thread: string, args: MemoryFields, headers: Record<string, string> = {},
     callId: string = randomUUID()) {
     return call(thread, 'recall', args, headers, callId);
   }
