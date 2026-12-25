@@ -8,8 +8,9 @@ import { fixture } from './bridge-gate-fixture.ts';
 import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
 import { reportJournal } from '../../src/reports/report-journal.ts';
 import type { BridgeReport } from '../../src/reports/report-journal.types.ts';
-import { SessionExample } from '../support/session-examples.ts';
-import { BridgeExample, FailureExample, QuietProof } from '../support/bridge-examples.ts';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { FailureExample, QuietProof } from '../support/bridge-examples.ts';
 
 const gateEpoch = z.string();
 const closeDetails = z.tuple([z.number(), z.instanceof(Buffer)]);

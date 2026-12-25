@@ -7,8 +7,8 @@ import type { CodexRequests } from '../../src/codex/notifications/requests.types
 import { jsonObject, parseJson } from '../../src/json/message.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
 import { fixture } from './bridge-gate-fixture.ts';
-import { SessionExample } from '../support/session-examples.ts';
-import { BridgeExample } from '../support/bridge-examples.ts';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
 
 const replyText = z.string();
 

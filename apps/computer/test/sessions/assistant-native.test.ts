@@ -8,7 +8,8 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 import { openComputerBridge } from '../../../../tests/fixtures/computer/src/computer-bridge.ts';
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';
 import { parseJson } from '../../src/json/message.ts';
-import { BridgeExample, memoryFreeExecution, readBridgeReport } from '../support/bridge-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { memoryFreeExecution, readBridgeReport } from '../support/bridge-examples.ts';
 
 const promptItem = z.record(z.string(), messageJsonSchema);
 const promptFields = z.object({

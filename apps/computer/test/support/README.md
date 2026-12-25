@@ -10,9 +10,10 @@ the production image. Exercise the real turn parser and Web client.
 
 ## Main files
 - [Bridge fixtures](bridge/README.md) attach a real Computer channel to a local test server.
-- [Session examples](session-examples.ts) identify the Codex requests expected by the bridge.
+- [Session examples](../../../../tests/fixtures/computer/src/examples/session-examples.ts) identify the Codex requests expected by the bridge.
 - [Bridge socket](bridge-socket.ts) waits for a reply before an assertion reads earlier messages.
-- [Bridge examples](bridge-examples.ts) name the recorded messages expected on a Computer connection.
+- [Bridge messages](../../../../tests/fixtures/computer/src/examples/bridge-examples.ts) name requests and replies.
+- [Report checks](bridge-examples.ts) validate sequences, execution modes and stop receipts.
 
 - [Sessions](sessions/README.md) prepare a turn and simulate workspace output.
 - [Web](web/README.md) supplies local sites and a bounded exchange folder.

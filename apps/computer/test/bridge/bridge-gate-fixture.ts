@@ -13,8 +13,9 @@ import type { JsonObject } from '../../src/json/message.types.ts';
 import type { PrivateSession } from '../../src/turns/threads/routine-threads.types.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import { flushBridge } from '../support/bridge-socket.ts';
-import { SessionExample } from '../support/session-examples.ts';
-import { BridgeExample, memoryFreeExecution } from '../support/bridge-examples.ts';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { memoryFreeExecution } from '../support/bridge-examples.ts';
 
 const noThread = '';
 const privateEncoding = 'pkcs8';

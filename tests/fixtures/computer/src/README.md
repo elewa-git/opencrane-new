@@ -10,6 +10,8 @@ returned fixture and must call `close` after use.
 
 ## Main files
 
+[Wire examples](examples/README.md) let both ends check the same requests and replies.
+
 [Computer setup](upload-computer.ts) runs the test image. The
 [bridge helpers](computer-bridge.ts) open an authenticated WebSocket and
 provide a loopback port that can survive channel restarts. The

@@ -18,9 +18,10 @@ import { parseTurn } from '../../../src/turns/input/turn-frame.ts';
 import { computerSessionInstructions } from '../../../src/codex/codex-config.ts';
 import { PRIVATE_TURN_NOTE, CONTEXT_PREAMBLE, privateTurnInput }
   from '../../../src/turns/input/turn-input.ts';
-import { BridgeExample, bridgeReport, memoryFreeExecution, restrictedExecution }
+import { BridgeExample } from '../../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { bridgeReport, memoryFreeExecution, restrictedExecution }
   from '../../support/bridge-examples.ts';
-import { SessionExample } from '../../support/session-examples.ts';
+import { SessionExample } from '../../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 
 const privateReport = bridgeReport.extend({
   conversationId: z.string(), turnId: z.string(), assistantId: z.string(),

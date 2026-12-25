@@ -8,7 +8,8 @@ import { terminalSessionSecret } from '../../../../infra/dev-stack/terminal-mask
 import { openComputerBridge } from '../../../../tests/fixtures/computer/src/computer-bridge.ts';
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';
 import { screenshotDesktop } from '../../../server/test/support/screenshot-desktop.ts';
-import { BridgeExample, memoryFreeExecution, readBridgeReport } from '../support/bridge-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { memoryFreeExecution, readBridgeReport } from '../support/bridge-examples.ts';
 
 type TerminalReport = ReturnType<typeof readBridgeReport>;
 

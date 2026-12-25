@@ -4,7 +4,7 @@ import type { JsonObject } from '../../src/json/message.types.ts';
 import {
   BridgeExample, FailureExample, memoryFreeExecution, restrictedExecution,
 } from '../support/bridge-examples.ts';
-import { SessionExample } from '../support/session-examples.ts';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
 import { sessionRunnerFixture } from '../support/sessions/session-runner-fixture.ts';
 

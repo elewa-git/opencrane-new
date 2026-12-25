@@ -5,7 +5,8 @@ import { assert, expect, it } from 'vitest';
 import { z } from 'zod';
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';
 import { jsonObject, parseJson } from '../../src/json/message.ts';
-import { BridgeExample, QuietProof, restrictedExecution, sequencedReport } from '../support/bridge-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { QuietProof, restrictedExecution, sequencedReport } from '../support/bridge-examples.ts';
 import { pauseBridgeCodex } from './pause-bridge-codex.ts';
 
 type Computer = Awaited<ReturnType<typeof uploadComputer>>;

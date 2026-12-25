@@ -3,7 +3,8 @@ import { deepStrictEqual, ok, rejects, strictEqual, throws } from 'node:assert/s
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
-import { BridgeExample, memoryFreeExecution, restrictedExecution } from '../support/bridge-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { memoryFreeExecution, restrictedExecution } from '../support/bridge-examples.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
 import { reportJournal, wireReport } from '../../src/reports/report-journal.ts';
 import type { BridgeReport } from '../../src/reports/report-journal.types.ts';

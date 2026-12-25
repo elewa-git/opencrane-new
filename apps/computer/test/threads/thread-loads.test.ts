@@ -10,8 +10,9 @@ import { turnRunner } from '../../src/turns/turn-runner.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import type { ToolServer } from '../../src/turns/input/turn-frame.types.ts';
 import { jsonObject } from '../../src/json/message.ts';
-import { SessionExample } from '../support/session-examples.ts';
-import { BridgeExample, restrictedExecution } from '../support/bridge-examples.ts';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { restrictedExecution } from '../support/bridge-examples.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 
 const firstChat = 'chat-A';

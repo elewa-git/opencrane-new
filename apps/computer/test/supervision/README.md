@@ -12,7 +12,8 @@ have outlived their parent.
 - [Supervisor identity](supervisor-identity.test.ts)
 - [Supervisor restart](supervisor-restart.test.ts)
 - [Supervisor stop](supervisor-stop.test.ts)
-- [Bridge examples](../support/bridge-examples.ts) name the expected messages and stop results.
+- [Bridge messages](../../../../tests/fixtures/computer/src/examples/bridge-examples.ts) identify requests and replies.
+- [Stop results](../support/bridge-examples.ts) distinguish complete and unverified stops.
 
 Local helpers include [pause-bridge-codex.ts](pause-bridge-codex.ts).
 

@@ -10,7 +10,7 @@ import type { BridgeReport } from '../../src/reports/report-journal.types.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import { jsonObject, parseJson } from '../../src/json/message.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
-import { BridgeExample } from '../support/bridge-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
 import { flushBridge } from '../support/bridge-socket.ts';
 
 const partialReply = 'partial';

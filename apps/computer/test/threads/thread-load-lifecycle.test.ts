@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
 import type { JsonObject, JsonValue } from '../../src/json/message.types.ts';
-import { BridgeExample } from '../support/bridge-examples.ts';
-import { SessionExample } from '../support/session-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { approvalHolds } from '../../src/turns/approval-holds.ts';
 import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';

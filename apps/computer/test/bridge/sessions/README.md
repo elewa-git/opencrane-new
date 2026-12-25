@@ -9,7 +9,7 @@ information to recover the turn without putting private text in the report journ
 
 ## Main files
 
-- [Session examples](../../support/session-examples.ts) pin the Codex messages that cross the bridge.
+- [Session examples](../../../../../tests/fixtures/computer/src/examples/session-examples.ts) pin the Codex messages that cross the bridge.
 - [Private turn channel](private-turn-channel.test.ts) checks the messages,
   process instructions and reports sent during a private turn.
 - [Shared assistant sessions](shared-runtime.test.ts) starts two private sessions

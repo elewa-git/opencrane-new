@@ -9,7 +9,8 @@ import { defaultImage } from '../../../../tests/fixtures/computer/src/computer-c
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';
 import { parseJson } from '../../src/json/message.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
-import { BridgeExample, QuietProof, restrictedExecution, sequencedReport } from '../support/bridge-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { QuietProof, restrictedExecution, sequencedReport } from '../support/bridge-examples.ts';
 import { pauseBridgeCodex } from './pause-bridge-codex.ts';
 
 const binding = { generation: 1, podUid: 'fixture', takeoverId: 'identity-test',

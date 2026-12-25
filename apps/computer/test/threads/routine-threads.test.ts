@@ -3,8 +3,9 @@ import type { CodexRequests } from '../../src/codex/notifications/requests.types
 import { routineThreads } from '../../src/turns/threads/routine-threads.ts';
 import type { Turn } from '../../src/turns/input/turn-frame.types.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
-import { BridgeExample, restrictedExecution } from '../support/bridge-examples.ts';
-import { SessionExample } from '../support/session-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { restrictedExecution } from '../support/bridge-examples.ts';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
 
 type Computer = Awaited<ReturnType<typeof fixture>>;
