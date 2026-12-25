@@ -18,7 +18,6 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { fixture as computerFixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
-import { requireBridgeGateAuthority } from '../../computer/test/server.ts';
 import type { StopExecution, StopInput } from '@opencrane/computers';
 import { SandboxClient } from '@opencrane/isolation';
 import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
@@ -180,7 +179,7 @@ async function firstOnReconnect() {
     expect(test.frames[1]?.type).toBe('resume');
     const gates = test.frames.filter(isGate);
     expect(gates.length).toBe(1);
-    const binding = requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
+    const binding = test.computer.verifyGate(test.frames[0]?.gate);
     expect(binding).toEqual({ takeoverId: 'takeover', generation: 1,
       affectedTurnIds: ['first', 'second'] });
     link.socket.terminate();
@@ -395,7 +394,7 @@ async function gateDuringSlowChat(connected: boolean) {
     await until(gated, 2000);
     expect(performance.now() - start).toBeLessThan(2000);
     const gate = test.frames.find(isGate);
-    const binding = requireBridgeGateAuthority(gate?.gate, test.computer.gateIdentity);
+    const binding = test.computer.verifyGate(gate?.gate);
     expect(binding).toEqual({ takeoverId: 'takeover', generation: 1, affectedTurnIds: [] });
     expect(test.frames.filter(isGate)).toHaveLength(1);
   } finally {
@@ -431,7 +430,7 @@ async function gateDuringReplay(savedBefore: boolean) {
     function gated() { return test.frames.some(isGate); }
     await until(gated, 500);
     expect(test.frames.map(frameType)).toEqual(['bridge_gate']);
-    const binding = requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
+    const binding = test.computer.verifyGate(test.frames[0]?.gate);
     expect(binding).toEqual({ takeoverId: 'takeover', generation: 1,
       affectedTurnIds: ['first', 'second'] });
   } finally {
@@ -466,7 +465,7 @@ async function gateAfterTurnCloses() {
   await until(resumed, 2000);
   expect(changed).toBe(true);
   expect(test.frames.map(frameType)).toEqual(['bridge_gate', 'resume']);
-  const binding = requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
+  const binding = test.computer.verifyGate(test.frames[0]?.gate);
   expect(binding).toEqual({ takeoverId: 'takeover', generation: 1,
     affectedTurnIds: ['first', 'second'] });
 }
@@ -511,7 +510,7 @@ async function gateSigningDuringReplay() {
   function resumed() { return test.frames.some(isResume); }
   await until(resumed, 2000);
   expect(test.frames.map(frameType)).toEqual(['bridge_gate', 'resume']);
-  requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
+  test.computer.verifyGate(test.frames[0]?.gate);
 }
 it('waits for one in-flight gate when intent arrives during report replay',
   gateSigningDuringReplay);

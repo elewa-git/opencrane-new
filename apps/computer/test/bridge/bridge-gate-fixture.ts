@@ -6,10 +6,11 @@ import { generateKeyPairSync } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { WebSocket } from 'ws';
 import { tokenIssuer } from '@opencrane/auth/tokens';
+import { requireBridgeGateAuthority } from '../../src/bridge/bridge-gate-authority.ts';
 import { bridgeChannel } from '../../src/bridge/channel.ts';
 import { jsonObject, parseJson } from '../../src/json/message.ts';
 import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
-import type { JsonObject } from '../../src/json/message.types.ts';
+import type { JsonObject, JsonValue } from '../../src/json/message.types.ts';
 import type { PrivateSession } from '../../src/turns/threads/routine-threads.types.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import { flushBridge } from '../support/bridge-socket.ts';
@@ -38,6 +39,12 @@ export async function fixture(savedKey = true, privateLifetime?: Promise<void>,
   const binding = { silo: 'test', computer: 'computer', assistant: 'assistant',
     generation: 1, podUid: 'pod', takeoverId: 'takeover',
     affectedTurnIds: ['first', 'second'] };
+  /** Check a Server message against the same identity used by the running Computer. */
+  function verifyGate(gate: JsonValue | undefined)
+  {
+    return requireBridgeGateAuthority(gate, gateIdentity);
+  }
+
   async function signedGate(changes: Partial<typeof binding> = {})
   {
     const issued = await issuer.takeoverGate({ ...binding, ...changes });
@@ -173,7 +180,7 @@ export async function fixture(savedKey = true, privateLifetime?: Promise<void>,
   {
     privateExit();
   }
-  return { driver, channel, issuer, keyPath, gateIdentity, signedGate, exitPrivate,
+  return { driver, channel, issuer, keyPath, verifyGate, signedGate, exitPrivate,
     pauseAcks, calls, loaded, catalogues, grants, frames, socket, connect,
     send, start, finish, receipt, flush, close };
 }
