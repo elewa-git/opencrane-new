@@ -34,6 +34,10 @@ or check a source message. It depends on Conversations for message access.
 
 ## Signed tool requests
 
+`memoryContextClaims` checks the fields of an already decoded payload. The Server
+fixture uses it to inspect a successful request. It does not authenticate the
+caller or grant access. Keep signature and request checks in `verifyMemoryContext`.
+
 [The verifier](src/tool-context.ts) exports `verifyMemoryContext` through
 `@opencrane/memory/tool-context`. The [Server handler](../../../apps/server/src/memory/mcp.ts)
 passes the token, configured issuer and public keys, and the parsed request.
