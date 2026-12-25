@@ -518,6 +518,28 @@ async function settlesOversizedReply()
 }
 it('settles an oversized tool reply at once without retrying', settlesOversizedReply, 1000);
 
+async function rejectsReorderedModes()
+{
+  const test = await fixture();
+  try {
+    const modes: ToolServer['modes'] = { read: 'allow', write: 'ask' };
+    const reordered: ToolServer['modes'] = { write: 'ask', read: 'allow' };
+    const server = { ...tools[0]!, modes };
+    await test.catalogue(loadA, primaryConversation, primaryThread, [server]);
+    const replacement = { ...server, modes: reordered };
+    const input = {
+      loadKey: loadA, turnId: primaryThread, thread: primaryThread,
+      conversation: primaryConversation, tools: [replacement],
+    };
+    const status = await test.control('/catalogue', input);
+    assert.strictEqual(status, 400);
+    assert.deepEqual(test.received, []);
+  } finally {
+    await test.close();
+  }
+}
+it('refuses reordered tool permissions at an existing catalogue address', rejectsReorderedModes);
+
 async function remembersFirstList()
 {
   const test = await fixture();
