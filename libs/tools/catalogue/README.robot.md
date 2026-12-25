@@ -12,6 +12,7 @@ Import the operations from their own modules. Each row is a subpath of
 | `/hosted-capture` | Check the tool list reported by a reviewed image. |
 | `/gateway/prepare` | Prepare gateway settings for a saved publication. |
 | `/instances/refusal` | Recognise a refused instance request in a route or worker. |
+| `/instances/commands` | Check the member or administrator before reading or stopping a run. |
 | `/instances/stop` | Stop the requested instance after checking its current run. |
 | `/instances/observation` | Check a worker registration or record an observation. |
 | `/addon-requests` | Request a service or record the administrator’s decision. |
@@ -402,7 +403,7 @@ leaves later administrator decisions in place.
 
 ## Instance access
 
-[Members and administrators](src/instances/mcp-instance.ts) can recover an earlier
+[Members and administrators](src/instances/commands.ts) can recover an earlier
 change by its original reference. A reference to another member's instance
 does not grant access. [Worker reports](src/instances/mcp-instance-observation.ts)
 must match the saved run and the permission supplied by Server.

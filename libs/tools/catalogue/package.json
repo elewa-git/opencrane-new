@@ -37,7 +37,8 @@
     "./memory-policy": "./src/memory-policy.ts",
     "./hosted-registration": "./src/hosted/hosted-registration.ts",
     "./member-availability": "./src/policy/member-availability.ts",
-    "./instances/refusal": "./src/instances/refusal.ts"
+    "./instances/refusal": "./src/instances/refusal.ts",
+    "./instances/commands": "./src/instances/commands.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

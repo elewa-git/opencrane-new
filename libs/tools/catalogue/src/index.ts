@@ -5,8 +5,8 @@ export { registerRemote, discoveryStatus, remoteReference } from './registration
 export { captureHostedStart, type HostedCaptureTransport } from './hosted/hosted-capture.ts';
 export { McpInstanceRefused } from './instances/refusal.ts';
 export { mcpInstanceCommand, mcpInstanceStatus, mcpInstanceChange }
-  from './instances/mcp-instance.ts';
-export { mcpAdminInstanceStop, mcpAdminInstanceChange } from './instances/mcp-instance.ts';
+  from './instances/commands.ts';
+export { mcpAdminInstanceStop, mcpAdminInstanceChange } from './instances/commands.ts';
 export { mcpInstanceWorkerRegistration, mcpInstanceObservation }
   from './instances/mcp-instance-observation.ts';
 export { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
