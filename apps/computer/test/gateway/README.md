@@ -9,6 +9,7 @@ before contacting a provider.
 
 ## Main files
 
+- [Streaming a model reply](streaming/README.md)
 - [Mcp proxy](mcp-proxy.test.ts)
 - [Model access refusal](model-access-refusal.test.ts)
 - [Personal model](personal-model.test.ts)

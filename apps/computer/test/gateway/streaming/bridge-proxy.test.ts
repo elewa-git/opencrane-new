@@ -13,7 +13,7 @@ import { BudgetActor } from '@opencrane/models';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { proxy } from '../../computer/test/server.ts';
+import { proxy } from '../../../src/gateway/proxy.ts';
 
 it('aborts the client when the model upstream cuts an SSE response short', async () => {
   const fixture = await proxyStreamFixture(true);
