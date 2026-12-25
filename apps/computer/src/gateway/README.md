@@ -13,6 +13,7 @@ gateway decides where a request may go.
 - [proxy-control.ts](proxy-control.ts) exchanges grants with the controlling bridge.
 - [proxy-requests.ts](proxy-requests.ts) tracks requests so a disconnected turn can cancel them.
 - [model-refusals.ts](model-refusals.ts) records when the provider refused model access.
+- [Tool permissions](tools/README.md) tie grants and retained calls to their original turn.
 - [mcp-proxy.ts](mcp-proxy.ts) forwards authorised MCP tool requests.
 
 ## How it connects

@@ -13,7 +13,8 @@ import { privateLaunchContext } from '../../src/private/private-launch-context.t
 import { openPrivateSession } from '../../src/private/private-session.ts';
 import { approvalHolds } from '../../src/turns/approval-holds.ts';
 import { randomUUID } from 'node:crypto';
-import { mcpProxy, type ProxyGrant } from '../../src/gateway/mcp-proxy.ts';
+import { mcpProxy } from '../../src/gateway/mcp-proxy.ts';
+import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { parseTurn } from '../../src/turns/input/turn-frame.ts';
 import type { ToolServer } from '../../src/turns/input/turn-frame.types.ts';

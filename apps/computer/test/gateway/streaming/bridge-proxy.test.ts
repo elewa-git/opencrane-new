@@ -14,7 +14,7 @@ import { BudgetActor } from '@opencrane/models';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import type { ProxyGrant } from '../../../src/gateway/mcp-proxy.ts';
+import type { ProxyGrant } from '../../../src/gateway/tools/proxy.types.ts';
 import { proxy } from '../../../src/gateway/proxy.ts';
 
 type StreamProxy = Awaited<ReturnType<typeof proxy>>;

@@ -3,7 +3,7 @@
 import type { BridgeFailure } from '@opencrane/events/bridge-failure-reason';
 import type { FileDeliveryOutcome } from '@opencrane/events/file-delivery';
 import type { JsonObject } from '../../json/message.types.ts';
-import type { RetainedCallSignal } from '../../gateway/mcp-proxy.ts';
+import type { RetainedCallSignal } from '../../gateway/tools/proxy.types.ts';
 import type { ThreadLoadDriver } from '../threads/thread-loads.types.ts';
 import type { WorkspaceFile } from '../../files/metadata/files.types.ts';
 import type { BridgeReport } from '../../reports/report-journal.types.ts';

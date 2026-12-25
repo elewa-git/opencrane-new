@@ -7,7 +7,8 @@ import { privateCatalogue, privateToolOffer, checkPrivateTurnTools, buildPrivate
   from '../../../server/test/support/private-catalogue.ts';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { approvalHolds } from '../../src/turns/approval-holds.ts';
-import { mcpProxy, type ProxyGrant } from '../../src/gateway/mcp-proxy.ts';
+import { mcpProxy } from '../../src/gateway/mcp-proxy.ts';
+import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { record } from '../../src/codex/http.ts';
 import { parseTurn } from '../../src/turns/input/turn-frame.ts';
 import type { ToolServer } from '../../src/turns/input/turn-frame.types.ts';

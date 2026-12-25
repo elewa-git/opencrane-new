@@ -6,7 +6,8 @@ import { expect, it, vi } from 'vitest';
 import { proxy } from '../../src/gateway/proxy.ts';
 import { proxyControl } from '../../src/gateway/proxy-control.ts';
 import { approvalHolds } from '../../src/turns/approval-holds.ts';
-import { mcpProxy, type ProxyGrant } from '../../src/gateway/mcp-proxy.ts';
+import { mcpProxy } from '../../src/gateway/mcp-proxy.ts';
+import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 
 const tools = [{ key: 'oc_0123456789', serverId: 'fixture', connectionId: 'fixture',
   definitions: ['{"name":"read","inputSchema":{"type":"object"}}'],

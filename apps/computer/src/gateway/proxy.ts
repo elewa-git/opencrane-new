@@ -13,7 +13,8 @@ import type { JsonObject } from '../json/message.types.ts';
 import { turnEnded } from '../turns/access/messages.ts';
 import { approvalHolds } from '../turns/approval-holds.ts';
 import { webAccess } from '../web/web-access.ts';
-import { mcpProxy, type ProxyGrant } from './mcp-proxy.ts';
+import { mcpProxy } from './mcp-proxy.ts';
+import type { ProxyGrant } from './tools/proxy.types.ts';
 import { ProxyControlPath } from './proxy-control.ts';
 import { proxyRequests } from './proxy-requests.ts';
 

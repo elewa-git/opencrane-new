@@ -7,7 +7,7 @@ import type { ToolServer } from '../../src/turns/input/turn-frame.types.ts';
 import { turnRunner } from '../../src/turns/turn-runner.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import { reportJournal } from '../../src/reports/report-journal.ts';
-import type { ProxyGrant } from '../../src/gateway/mcp-proxy.ts';
+import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { parseJson } from '../../src/json/message.ts';
 import { proxy } from '../../src/gateway/proxy.ts';
 

@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { mkdir, mkdtemp, rm, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { assert, expect, it, vi } from 'vitest';
-import type { ProxyGrant } from '../../src/gateway/mcp-proxy.ts';
+import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { parseJson } from '../../src/json/message.ts';
 import { webRequests } from '../../src/web/exchange/web-requests.ts';
 import type { WebReply, WebRequest, WebRefusalReason } from '../../src/web/exchange/exchange.types.ts';

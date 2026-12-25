@@ -1,6 +1,6 @@
 /** @file Connect the Web command to an authorised assistant turn. */
 
-import type { ProxyGrant } from '../gateway/mcp-proxy.ts';
+import type { ProxyGrant } from '../gateway/tools/proxy.types.ts';
 import { fetchThroughGateway } from './web-fetch.ts';
 import type { WebRequest } from './exchange/exchange.types.ts';
 import { webRequests } from './exchange/web-requests.ts';
