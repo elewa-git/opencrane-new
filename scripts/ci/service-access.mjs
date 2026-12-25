@@ -59,21 +59,34 @@ function namespaceBinding(target, checker)
     return { path: path.text, name };
 }
 
-// Match the development Server and packaged worker defaults only on known decision routes.
-const decisionOrigins = new Set(['http://127.0.0.1:43001', 'http://server:43001']);
+// Match the packaged service and the three development stacks only on known routes.
+const decisionOrigins = new Set([
+  'http://server:43001', 'http://127.0.0.1:43001',
+  'http://127.0.0.1:25108', 'http://127.0.0.1:25208',
+]);
+const settlementOrigins = new Set([
+  'http://server:43005', 'http://127.0.0.1:43005',
+  'http://127.0.0.1:25115', 'http://127.0.0.1:25215',
+]);
+const settlementPaths = new Set(['/settle', '/computer-lost']);
 const decisionPaths = new Set([
   '/authorize', '/authorize/egress', '/authorize/models/managed', '/budgets', '/child-start',
-  '/computer-lost', '/egress/capability', '/jwks.json', '/maintenance/prepare', '/personal-plan',
-  '/providers/verify', '/settle', '/v1/responses',
+  '/egress/capability', '/jwks.json', '/maintenance/prepare', '/personal-plan',
+  '/providers/verify', '/v1/responses',
 ]);
 
 /** A port can be reused by an unrelated local service. Check the route too. */
-function decisionEndpoint(url)
+function serviceEndpoint(url)
 {
+  if (settlementOrigins.has(url.origin) && settlementPaths.has(url.pathname))
+    return 'settlement-client';
   if (!decisionOrigins.has(url.origin))
-    return false;
-  return decisionPaths.has(url.pathname) || url.pathname.startsWith('/authorize/providers/') ||
-    url.pathname.startsWith('/authorize/mcp/') || url.pathname.startsWith('/dispatch/mcp/');
+    return;
+  if (settlementPaths.has(url.pathname))
+    return 'retired-settlement-route';
+  if (decisionPaths.has(url.pathname) || url.pathname.startsWith('/authorize/providers/') ||
+    url.pathname.startsWith('/authorize/mcp/') || url.pathname.startsWith('/dispatch/mcp/'))
+    return 'approver-client';
 }
 
 /** Read only literal strings and their constant aliases, without evaluating source code. */
@@ -121,6 +134,8 @@ function literalAddress(expression, checker)
 /** Inspect only values used to build an address, including the source of a URL's href. */
 function addressParts(expression, checker)
 {
+  if (ts.isCallExpression(expression) && propertyName(expression.expression, checker) === 'trim')
+    return [expression.expression.expression];
   if (propertyName(expression, checker) === 'href')
     return [expression.expression];
   if (ts.isNewExpression(expression) && expression.expression.getText() === 'URL')
@@ -134,25 +149,47 @@ function addressParts(expression, checker)
   return parts;
 }
 
-const privateField = /^(?:.*[dD]ecisionUrl|childStartUrl|MODEL_DECISION_URL)$/u;
+const decisionField = /^(?:.*[dD]ecisionUrl|childStartUrl|MODEL_DECISION_URL)$/u;
+const settlementFields = new Set([
+  'budgetUrl', 'settlementUrl', 'budgetSettlementUrl', 'BUDGET_SETTLEMENT_URL',
+]);
+
+/** Recognise a former settlement path even if the caller reads the Approver host at runtime. */
+function settlementRoute(expression, checker)
+{
+  if (ts.isTemplateExpression(expression))
+    return settlementPaths.has(expression.templateSpans.at(-1).literal.text);
+  if (ts.isBinaryExpression(expression))
+    return settlementPaths.has(literalText(expression.right, checker));
+  if (ts.isNewExpression(expression) && expression.arguments?.length)
+    return settlementPaths.has(literalText(expression.arguments[0], checker));
+  return false;
+}
 
 /** Follow a local URL constant or a template substitution to the configured private address. */
 function privateAddress(value, checker, seen = new Set())
 {
   const expression = original(value, checker);
   if (seen.has(expression))
-    return false;
+    return;
   seen.add(expression);
   const url = literalAddress(expression, checker);
   if (url)
-    return decisionEndpoint(url);
+    return serviceEndpoint(url);
   const name = ts.isIdentifier(expression) ? expression.text : propertyName(expression, checker);
-  if (privateField.test(name) || privateField.test(objectBinding(expression, checker)?.name))
-    return true;
+  const field = objectBinding(expression, checker)?.name;
+  if (settlementFields.has(name) || settlementFields.has(field))
+    return 'settlement-client';
+  if (decisionField.test(name) || decisionField.test(field))
+    return 'approver-client';
   for (const part of addressParts(expression, checker))
-    if (privateAddress(part, checker, seen))
-      return true;
-  return false;
+  {
+    const rule = privateAddress(part, checker, seen);
+    if (rule === 'approver-client' && settlementRoute(expression, checker))
+      return 'retired-settlement-route';
+    if (rule)
+      return rule;
+  }
 }
 
 /** Keep a stable identifier for the caller even if comments or blank lines move. */
@@ -203,12 +240,83 @@ function catalogueClient(binding, path)
   return /^@opencrane\/tools(?:-catalogue)?(?:\/remote)?$/u.test(binding.path);
 }
 
-/** Find bracket and dot access to the private permission address. */
-function configuredAddress(node)
+const dispatcherNames = 'libs/handlers/main/src/dispatcher/dispatcher-handlers.ts';
+const reaction = 'libs/budgets/writer/src/settlement-handler.ts';
+
+/** Other worker modes share the same entry point. Allow only its dispatcher branch. */
+function dispatcherSetup(path, node)
+{
+  if (path !== 'apps/ops/src/worker.ts' || ts.findAncestor(node, ts.isFunctionLike))
+    return false;
+  const block = ts.findAncestor(node, ts.isBlock);
+  if (!block || !ts.isIfStatement(block.parent) || block.parent.thenStatement !== block)
+    return false;
+  const check = block.parent.expression;
+  return ts.isBinaryExpression(check) &&
+    check.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken &&
+    check.left.getText() === 'mode' && check.right.getText() === 'WorkerMode.Dispatcher';
+}
+
+/** Find direct, bracket and destructured reads of the private addresses. */
+function addressSetting(node)
 {
   if (ts.isPropertyAccessExpression(node))
-    return node.name.text === 'MODEL_DECISION_URL';
-  return ts.isStringLiteralLike(node) && node.text === 'MODEL_DECISION_URL';
+    return node.name.text;
+  if (ts.isStringLiteralLike(node))
+    return node.text;
+  if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent))
+  {
+    const field = node.propertyName ?? node.name;
+    if (ts.isIdentifier(field))
+      return field.text;
+  }
+}
+
+/** Allow handler selection during setup and upgrades without granting it network access. */
+function addressViolation(path, node, gateway)
+{
+  const setting = addressSetting(node);
+  if (setting === 'MODEL_DECISION_URL' && !gateway)
+    return 'approver-address';
+  if (setting !== 'BUDGET_SETTLEMENT_URL' || dispatcherSetup(path, node))
+    return;
+  if (path !== dispatcherNames || caller(node) !== 'dispatcherHandlerNames')
+    return 'settlement-address';
+}
+
+/** Only the registered reaction may send an event reference to the writer. */
+function clientViolation(path, node, checker, gateway)
+{
+  const rule = privateAddress(node.arguments[0], checker);
+  if (gateway && rule === 'approver-client')
+    return;
+  if (rule === 'settlement-client' && path === reaction)
+  {
+    const handler = ts.findAncestor(node, ts.isFunctionLike);
+    if (handler?.name?.getText() === 'settleBudget' &&
+      caller(handler.parent) === 'settlementHandler')
+      return;
+  }
+  return rule;
+}
+
+/** Follow the public writer exports and direct imports inside the writer package. */
+function writerSource(binding, path, module)
+{
+  if (binding.path.startsWith('.'))
+    return join(dirname(path), binding.path) === 'libs/budgets/writer/src/' + module + '.ts';
+  return binding.path === '@opencrane/budgets-writer/' + module;
+}
+
+/** Keep the queue registration in Ops and the listener in Budget. */
+function settlementViolation(binding, path, node)
+{
+  if (binding?.name === 'settlementHandler' && writerSource(binding, path, 'settlement-handler') &&
+    !dispatcherSetup(path, node))
+    return 'settlement-registration';
+  if (binding?.name === 'settlementReceiver' && writerSource(binding, path, 'settlement') &&
+    (path !== 'apps/budget/src/settlement.ts' || caller(node) !== 'startSettlement'))
+    return 'settlement-receiver';
 }
 
 /** Inspect runtime traffic and mixed launchers separately from forwarding exports. */
@@ -220,8 +328,9 @@ export function serviceAccess(file, checker, add)
   /** Distinguish an outbound JSON-RPC request from a method checked by an MCP server. */
   function visit(node)
   {
-    if (!gateway && configuredAddress(node))
-      add('approver-address', node, caller(node));
+    const address = addressViolation(file.fileName, node, gateway);
+    if (address)
+      add(address, node, caller(node));
     if (!gateway && app !== 'computer')
     {
       const message = toolMessage(node, checker);
@@ -232,10 +341,16 @@ export function serviceAccess(file, checker, add)
       return;
     const target = callTarget(node.expression, checker);
     const name = ts.isIdentifier(target) ? target.text : propertyName(target, checker);
-    if (!gateway && name === 'fetch' && node.arguments?.length &&
-      privateAddress(node.arguments[0], checker))
-      add('approver-client', node, caller(node));
+    if (name === 'fetch' && node.arguments?.length)
+    {
+      const client = clientViolation(file.fileName, node, checker, gateway);
+      if (client)
+        add(client, node, caller(node));
+    }
     const binding = importedBinding(target, checker) ?? namespaceBinding(target, checker);
+    const settlement = settlementViolation(binding, file.fileName, node);
+    if (settlement)
+      add(settlement, node, caller(node) + ' uses ' + binding.name);
     if (!gateway && catalogueClient(binding, file.fileName))
       add('mcp-discovery-client', node, caller(node) + ' uses ' + binding.name);
     const operation = modelOperation(binding, file.fileName);

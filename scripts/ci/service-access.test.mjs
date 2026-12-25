@@ -7,6 +7,8 @@ import { inspectArchitecture } from './architecture.mjs';
 function violations(source, path = 'apps/server/src/routes.ts')
 {
   const tree = new Map([
+    ['libs/budgets/writer/package.json', '{}'],
+    ['libs/handlers/main/package.json', '{}'],
     ['libs/models/main/package.json', '{}'],
     ['libs/tools/catalogue/package.json', '{}'],
     ['libs/tools/discovery/package.json', '{}'],
@@ -235,7 +237,7 @@ function privateEndpoints()
     "fetch('http://server:43001/maintenance/prepare');",
     "const base = 'http://127.0.0.1:43001';",
     "fetch(new URL('/providers/verify', base).href);",
-    "fetch(base + '/settle');",
+    "fetch(base + '/budgets');",
     'fetch(`${base}/authorize/mcp/abc/def`);',
   ].join('\n');
   const client = 'approver-client';
@@ -252,3 +254,115 @@ function privateEndpoints()
 }
 
 test('match literal addresses only on the private hosts and routes', privateEndpoints);
+
+const worker = 'apps/ops/src/worker.ts';
+const subscriptions = 'libs/handlers/main/src/dispatcher/dispatcher-handlers.ts';
+const reaction = 'libs/budgets/writer/src/settlement-handler.ts';
+const listener = 'apps/budget/src/settlement.ts';
+const gateway = 'apps/agent-gateway/src/main.ts';
+
+function dispatchOnly(statement)
+{
+  return 'if (mode === WorkerMode.Dispatcher) { ' + statement + ' }';
+}
+
+function settlementSettings()
+{
+  const address = 'settlement-address';
+  const read = "const url = process.env['BUDGET_SETTLEMENT_URL']?.trim();";
+  const select = 'function dispatcherHandlerNames(env) { return env.BUDGET_SETTLEMENT_URL; }';
+  const other = 'function other({ BUDGET_SETTLEMENT_URL: endpoint }) { return endpoint; }';
+  assert.deepEqual(violations(dispatchOnly(read), worker), []);
+  assert.deepEqual(violations(read, worker), [address]);
+  const routine = 'if (mode === WorkerMode.Routines) { ' + read + ' }';
+  assert.deepEqual(violations(routine, worker), [address]);
+  assert.deepEqual(violations(select, subscriptions), []);
+  assert.deepEqual(violations(other, subscriptions), [address]);
+  assert.deepEqual(violations(select, worker), [address]);
+  assert.deepEqual(violations(read, subscriptions), [address]);
+  assert.deepEqual(violations(read, reaction), [address]);
+  assert.deepEqual(violations(read + select + other, gateway), [address, address, address]);
+  assert.deepEqual(violations(dispatchOnly(read + 'fetch(url);'), worker), ['settlement-client']);
+}
+
+test('only dispatch setup and handler selection read the Budget address', settlementSettings);
+
+function settlementClients()
+{
+  const client = 'settlement-client';
+  const source = [
+    "const start = 'http://server:43005';",
+    "fetch(new URL('/computer-lost', start).href);",
+    "fetch('http://127.0.0.1:43005/settle');",
+    "fetch('http://127.0.0.1:25115/settle');",
+    "fetch('http://127.0.0.1:25215/computer-lost');",
+    "const { budgetUrl: payment } = settings;",
+    "const post = globalThis.fetch;",
+    "post(payment + path);",
+    "fetch('http://other:43005/settle');",
+    "fetch('http://server:43005/health');",
+  ].join('\n');
+  const expected = [client, client, client, client, client];
+  assert.deepEqual(violations(source), expected);
+  assert.deepEqual(violations(source, gateway), expected);
+  assert.deepEqual(violations(source, reaction), expected);
+  const handler = [
+    'function settlementHandler(budgetUrl) {',
+    '  function settleBudget() { return fetch(`${budgetUrl}${path}`); }',
+    '  return settleBudget;',
+    '}',
+  ].join('\n');
+  assert.deepEqual(violations(handler, reaction), []);
+  assert.deepEqual(violations(handler, worker), [client]);
+  assert.deepEqual(violations(handler.replace('settlementHandler', 'other'), reaction), [client]);
+  assert.deepEqual(violations(handler.replace('settleBudget', 'other'), reaction), [client]);
+}
+
+test('only the Budget reaction sends settlement requests', settlementClients);
+
+function retiredRoutes()
+{
+  const retired = 'retired-settlement-route';
+  const calls = [
+    "const base = 'http://127.0.0.1:43001';",
+    "fetch(base + '/settle');",
+    "fetch('http://server:43001/computer-lost');",
+    "fetch(new URL('/settle', settings.decisionUrl));",
+    'fetch(`${auth.decisionUrl}/computer-lost`);',
+  ].join('\n');
+  const expected = [retired, retired, retired, retired];
+  assert.deepEqual(violations(calls), expected);
+  assert.deepEqual(violations(calls, gateway), expected);
+  assert.deepEqual(violations(calls, reaction), expected);
+}
+
+test('even Agent Gateway cannot route settlement through Approver', retiredRoutes);
+
+function settlementOwners()
+{
+  const dispatch = [
+    "import { settlementHandler as register } from '@opencrane/budgets-writer/settlement-handler';",
+    dispatchOnly('register(url);'),
+  ].join('\n');
+  const receive = [
+    "import * as budget from '@opencrane/budgets-writer/settlement';",
+    'function startSettlement() { return budget.settlementReceiver(writer); }',
+  ].join('\n');
+  assert.deepEqual(violations(dispatch, worker), []);
+  assert.deepEqual(violations(dispatch, listener), ['settlement-registration']);
+  assert.deepEqual(violations(dispatch.replace('Dispatcher', 'Routines'), worker),
+    ['settlement-registration']);
+  assert.deepEqual(violations(receive, listener), []);
+  assert.deepEqual(violations(receive, worker), ['settlement-receiver']);
+  assert.deepEqual(violations(receive.replace('startSettlement', 'other'), listener),
+    ['settlement-receiver']);
+  const relative = [
+    "import { settlementReceiver } from './settlement.ts';",
+    'settlementReceiver(writer);',
+  ].join('\n');
+  assert.deepEqual(violations(relative, reaction), ['settlement-receiver']);
+  assert.deepEqual(violations(relative), []);
+  assert.deepEqual(violations(dispatch + 'function local(register) {register(url);}', worker), []);
+}
+
+test('register the reaction in Ops and start the receiver in Budget', settlementOwners);
