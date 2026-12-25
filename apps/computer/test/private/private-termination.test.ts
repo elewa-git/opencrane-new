@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
+import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
 import { reportJournal, wireReport } from '../../src/reports/report-journal.ts';
 
 type Computer = Awaited<ReturnType<typeof fixture>>;
@@ -28,11 +29,14 @@ async function start(test: Computer) {
 }
 
 function holdStartReply(test: Computer) {
-  const response = Promise.withResolvers<unknown>();
+  const response = Promise.withResolvers<{ turn: { id: string } }>();
   const createSession = test.driver.privateSession!.bind(test.driver);
   async function privateSession() {
     const session = await createSession();
-    async function rpc(method: string, params: Record<string, unknown>) {
+    async function rpc<Method extends keyof CodexRequests>(
+      method: Method, params: CodexRequests[Method],
+    )
+    {
       const result = await session.rpc(method, params);
       if (method === 'turn/start') return response.promise;
       return result;

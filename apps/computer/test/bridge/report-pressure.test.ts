@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { until } from '@opencrane/authz/testing';
+import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
 import { record } from '../../src/codex/http.ts';
 import { fixture } from './bridge-gate-fixture.ts';
 
@@ -24,7 +25,10 @@ async function stopsWhileReplayingAStreamingReply(piece: string) {
     const notification = { method: 'item/agentMessage/delta', params };
     computer.channel.notification(notification);
   }
-  function modelRpc(method: string, params: Record<string, unknown>) {
+  function modelRpc<Method extends keyof CodexRequests>(
+    method: Method, params: CodexRequests[Method],
+  )
+  {
     if (method === 'turn/interrupt') {
       streaming = false;
       const turn = { id: 'codex-thread-1', status: 'interrupted' };

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
 import { expect, it, vi } from 'vitest';
+import type { JsonObject, JsonValue } from '../../src/json/message.types.ts';
 import { privateCatalogue, privateToolOffer, checkPrivateTurnTools, buildPrivateTurnMemoryTools }
   from '../../../server/test/support/private-catalogue.ts';
 import { privateCallers } from '@opencrane/models/private-callers';
@@ -113,13 +114,13 @@ async function fixture(assembled = true, nativeFields: Record<string, unknown> =
     input.tools = structuredClone(tools);
     toolKey = tools[0]!.key;
     const ended = Promise.withResolvers<void>();
-    const thread: Record<string, unknown> = { id: `thread-${id}`, ephemeral: true,
+    const thread: JsonObject & { id: string } = { id: `thread-${id}`, ephemeral: true,
       path: null, environments: [] };
     const calls: string[] = [];
     let loadKey = '';
     let offered: unknown;
     let startParams: unknown;
-    async function rpc(method: string, params: Record<string, unknown>) {
+    async function rpc(method: string, params: JsonObject): Promise<JsonValue> {
       calls.push(method);
       if (method === 'thread/loaded/list') return { data: [] };
       if (method === 'thread/unsubscribe') return {};
@@ -387,7 +388,7 @@ async function hidesCleanupErrors() {
     const turn = await test.turn();
     await turn.load();
     const rpc = turn.binding.session.rpc;
-    function failsUnload(method: string, params: Record<string, unknown>) {
+    function failsUnload(method: string, params: JsonObject) {
       if (method === 'thread/unsubscribe') {
         return Promise.reject(new Error(turn.binding.caller));
       }

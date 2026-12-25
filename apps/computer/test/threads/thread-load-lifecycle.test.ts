@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import type { JsonObject, JsonValue } from '../../src/json/message.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { approvalHolds } from '../../src/turns/approval-holds.ts';
 import { mcpProxy } from '../../src/gateway/mcp-proxy.ts';
@@ -35,7 +36,7 @@ function fixture() {
     return Promise.resolve();
   }
   function discovered() { return Promise.resolve(); }
-  function rpc(method: string, params: Record<string, unknown>) {
+  function rpc(method: string, params: JsonObject): Promise<JsonValue> {
     operations.push(method);
     if (method === 'thread/loaded/list') return Promise.resolve({ data: [] });
     if (method === 'thread/unsubscribe') return Promise.resolve({ status: 'unsubscribed' });

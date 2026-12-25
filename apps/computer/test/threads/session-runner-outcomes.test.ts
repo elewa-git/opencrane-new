@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
 import { sessionRunnerFixture } from '../support/sessions/session-runner-fixture.ts';
 
@@ -61,13 +62,16 @@ it('completes a private turn without reading workspace snapshots or artifacts',
 
 async function isolatesFailedLateStop() {
   const test = sessionRunnerFixture();
-  const lateStart = Promise.withResolvers<Record<string, unknown>>();
+  const lateStart = Promise.withResolvers<{ turn: { id: string } }>();
   const entered = Promise.withResolvers<void>();
   const create = test.driver.privateSession!.bind(test.driver);
   async function privateSession() {
     const session = await create();
     if (test.sessions.length !== 1) return session;
-    function rpc(method: string, params: Record<string, unknown>) {
+    function rpc<Method extends keyof CodexRequests>(
+      method: Method, params: CodexRequests[Method],
+    )
+    {
       if (method === 'turn/start') {
         entered.resolve();
         return lateStart.promise;

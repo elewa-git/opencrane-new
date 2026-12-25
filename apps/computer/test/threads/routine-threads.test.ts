@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
 import { routineThreads } from '../../src/turns/threads/routine-threads.ts';
 import type { Turn } from '../../src/turns/input/turn-frame.types.ts';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
@@ -47,7 +48,10 @@ async function routineFixture(failure: Failure) {
       state.closed = true;
       lifetime.resolve();
     }
-    async function rpc(method: string, params: Record<string, unknown>) {
+    async function rpc<Method extends keyof CodexRequests>(
+      method: Method, params: CodexRequests[Method],
+    )
+    {
       if (failPreparation && method === 'thread/start') {
         if (failure === 'native start') throw new Error('private-startup-canary');
         if (failure === 'expiry during startup') {

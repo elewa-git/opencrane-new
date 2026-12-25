@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { fixture } from './bridge-gate-fixture.ts';
+import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
 import { reportJournal, type BridgeReport } from '../../src/reports/report-journal.ts';
 
 interface GatedTerminalCase {
@@ -106,9 +107,12 @@ it('closes all work before waiting for every terminal completion and unloaded th
 async function cancelsLoading() {
   const test = await fixture();
   const gate = await test.signedGate();
-  const loading = Promise.withResolvers<unknown>();
+  const loading = Promise.withResolvers<{ thread: { id: string } }>();
   const original = test.driver.rpc.bind(test.driver);
-  function rpc(method: string, params: Record<string, unknown>) {
+  function rpc<Method extends keyof CodexRequests>(
+    method: Method, params: CodexRequests[Method],
+  )
+  {
     if (method === 'thread/start') return loading.promise;
     return original(method, params);
   }
