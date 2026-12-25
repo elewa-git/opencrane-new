@@ -8,16 +8,20 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { fileCommand } from '@opencrane/files-submission/commands';
 import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
+import { AssistantKind, SharedEvent } from './conversations/examples.ts';
+
+const fileUploaded = 'file.uploaded';
+const conversationRefused = 'conversation_refused';
 
 async function refusesQueuedFileAfterRemoval()
 {
   const nats = await natsFixture();
   const directory = await mkdtemp(`${tmpdir()}/bridge-file-access-`);
 
-  const joined = event('joined', 'member-alice', 'member.joined');
+  const joined = event('joined', 'member-alice', SharedEvent.MemberJoined);
   joined.data = { ...joined.data, memberId: 'alice' };
-  const assistant: EventEnvelope = event('assistant', 'assistant-assistant', 'assistant.created');
-  assistant.data = { assistantId: 'assistant', ownerId: 'alice', kind: 'personal' };
+  const assistant: EventEnvelope = event('assistant', 'assistant-assistant', SharedEvent.AssistantCreated);
+  assistant.data = { assistantId: 'assistant', ownerId: 'alice', kind: AssistantKind.Personal };
   await nats.seed([joined, assistant]);
   const member = { silo: 'test', memberId: 'alice' };
   const creation = { id: 'create', conversationId: 'chat', assistantId: 'assistant' };
@@ -29,7 +33,7 @@ async function refusesQueuedFileAfterRemoval()
     mime: 'text/plain', size: bytes.length, sha256: hash.digest('hex'),
     objectKey: 'test/chat/queued-file', uploadedBy: 'alice' };
   await fileCommand(nats.store, { silo: 'test', memberId: 'alice', eventId: 'upload',
-    type: 'file.uploaded', value: file });
+    type: fileUploaded, value: file });
   const removed: EventEnvelope = event('removed', 'member-alice', 'member.removed');
   removed.data = { memberId: 'alice', removedBy: 'owner' };
   const invited = event('later-invitation', 'member-alice', 'member.invited');
@@ -64,7 +68,7 @@ async function refusesQueuedFileAfterRemoval()
   const link = await connectBridge(options, input);
   try {
     const delivery = expect(link.deliver(file, bytes));
-    await delivery.rejects.toMatchObject({ kind: 'conversation_refused' });
+    await delivery.rejects.toMatchObject({ kind: conversationRefused });
     assert.strictEqual(deliveredBytes, 0);
     assert.strictEqual(await nats.store.head('conversation-chat'), before);
   } finally {
