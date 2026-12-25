@@ -20,7 +20,7 @@ import { PRIVATE_TURN_NOTE, CONTEXT_PREAMBLE, privateTurnInput }
   from '../../../src/turns/input/turn-input.ts';
 import { BridgeExample, bridgeReport, memoryFreeExecution, restrictedExecution }
   from '../../support/bridge-examples.ts';
-import { SessionExample } from './session-examples.ts';
+import { SessionExample } from '../../support/session-examples.ts';
 
 const privateReport = bridgeReport.extend({
   conversationId: z.string(), turnId: z.string(), assistantId: z.string(),
