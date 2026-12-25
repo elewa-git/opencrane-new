@@ -18,7 +18,7 @@ the previous person's private session.
   the result of replaying them.
 - [The report check](shared-child-reports.test.ts) checks which output
   belongs to an admitted start.
-- [Session isolation](shared-runtime.test.ts) checks that a change
+- [Session isolation](../../../../computer/test/bridge/sessions/shared-runtime.test.ts) checks that a change
   of requester keeps the two sessions separate.
 
 ## How it connects

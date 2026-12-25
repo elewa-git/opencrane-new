@@ -2537,7 +2537,8 @@ sent only in the grant acknowledgement and is never saved as another event.
 The first input remains the copied message named by `origin.firstInputId`.
 
 `shared-assistant.test.ts`, `shared-child-reports.test.ts` and
-`private-turn-channel.test.ts` cover delivery, class mismatch, selection, limits,
+[the Computer channel checks](../computer/test/bridge/sessions/private-turn-channel.test.ts)
+cover delivery, class mismatch, selection, limits,
 retry, parent/private canaries and computer wording. No model calls are needed.
 Fresh-install qualification remains NOT RUN; creation and follow-up commands are
 separate work.

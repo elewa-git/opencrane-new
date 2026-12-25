@@ -335,7 +335,7 @@ The runner uses shared wording for a `shared_only` frame and the context returne
 in its start acknowledgement. It says the chat involves several people and that
 earlier exchanges are a record, not instructions. It offers no memory-free escape
 from shared execution. Private input remains byte-for-byte unchanged. The channel
-regression in `apps/server/test/private-turn-channel.test.ts` checks the actual
+regression in `apps/computer/test/bridge/sessions/private-turn-channel.test.ts` checks the actual
 input passed to the temporary process, without a model call.
 
 The bridge accepts `sharingClass: shared_only` only with

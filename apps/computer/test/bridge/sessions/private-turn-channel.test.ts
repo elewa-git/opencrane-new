@@ -6,12 +6,15 @@ import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
 import { until as waitUntil } from '@opencrane/authz/testing';
-import { bridgeChannel } from '../../computer/test/server.ts';
-import { reportJournal, type BridgeReport } from '../../computer/test/server.ts';
-import type { PrivateSession, TurnDriver, Turn } from '../../computer/test/server.ts';
-import { parseTurn } from '../../computer/test/server.ts';
-import { computerSessionInstructions } from '../../computer/test/server.ts';
-import { PRIVATE_TURN_NOTE, CONTEXT_PREAMBLE, privateTurnInput } from '../../computer/test/server.ts';
+import { bridgeChannel } from '../../../src/bridge/channel.ts';
+import { reportJournal, type BridgeReport } from '../../../src/reports/report-journal.ts';
+import type { PrivateSession } from '../../../src/turns/threads/routine-threads.types.ts';
+import type { TurnDriver } from '../../../src/turns/driver/turn-driver.types.ts';
+import type { Turn } from '../../../src/turns/input/turn-frame.types.ts';
+import { parseTurn } from '../../../src/turns/input/turn-frame.ts';
+import { computerSessionInstructions } from '../../../src/codex/codex-config.ts';
+import { PRIVATE_TURN_NOTE, CONTEXT_PREAMBLE, privateTurnInput }
+  from '../../../src/turns/input/turn-input.ts';
 
 function until(check: () => boolean | Promise<boolean>) {
   return waitUntil(check, 1500);
@@ -339,7 +342,7 @@ it(
   forgetsTextCoveredByResumeEvenWhenIts
 );
 
-const schema = z.array(z.string()).parse(JSON.parse(readFileSync(new URL('../../computer/test/fixtures/thread-item-types.json', import.meta.url), 'utf8')));
+const schema = z.array(z.string()).parse(JSON.parse(readFileSync(new URL('../../fixtures/thread-item-types.json', import.meta.url), 'utf8')));
 const allowedTypes = ['userMessage', 'agentMessage', 'reasoning', 'contextCompaction'];
 function isRefused(type: string) {
   return !allowedTypes.includes(type);

@@ -9,6 +9,7 @@ for recovery.
 
 ## Main files
 
+- [Conversation sessions](sessions/README.md)
 - [Bridge gate](bridge-gate.test.ts)
 - [Bridge gate authority](bridge-gate-authority.test.ts)
 - [Bridge socket](bridge-socket.test.ts)
