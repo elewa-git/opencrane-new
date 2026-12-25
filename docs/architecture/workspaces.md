@@ -163,6 +163,6 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/images/malware`](../../libs/tools/images/malware/README.md) | `tools-images-malware` | `auth`, `events`, `events-fields`, `protocol`, `protocol-json`, `tools-images-contracts` |
 | [`libs/tools/images/verification`](../../libs/tools/images/verification/README.md) | `tools-images-verification` | `events`, `events-tools-registration`, `tools-images-contracts` |
 | [`libs/tools/images/vulnerabilities`](../../libs/tools/images/vulnerabilities/README.md) | `tools-images-vulnerabilities` | `events`, `events-tools-registration`, `protocol-json`, `tools-images-contracts`, `tools-images-licences`, `tools-images-verification` |
-| [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-catalogue` |
+| [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts` |
 | [`libs/tools/remote`](../../libs/tools/remote/README.md) | `tools-remote` | `events`, `protocol-tools-requests`, `secrets` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events` |

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Discover remote tools, prepare gateway settings and renew personal tool access.",
+  "description": "Prepare tool accounts for a chat and renew personal access.",
   "license": "AGPL-3.0-or-later",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -14,7 +14,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/tools-accounts": "0.1.0",
-    "@opencrane/tools-catalogue": "0.1.0"
+    "@opencrane/tools-accounts": "0.1.0"
   }
 }

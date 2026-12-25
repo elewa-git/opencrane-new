@@ -19,7 +19,7 @@ access before showing an account notice or offering a tool.
 
 | Package | When to use it |
 | --- | --- |
-| [Tools](main/README.md) | Find shared account and registration operations used by Server and Ops. |
+| [Tools](main/README.md) | Find personal and company account operations used by Server and Ops. |
 | [Discovery](discovery/README.md) | Request descriptions and lists, then check the complete catalogue. |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
 | [Tool credentials](credentials/README.md) | Check the [startup requirements](credentials/startup/README.md) of a hosted tool before installation. |

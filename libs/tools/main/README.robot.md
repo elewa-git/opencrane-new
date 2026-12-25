@@ -1,6 +1,6 @@
 # Tools imports
 
-The [entry point](src/index.ts) exposes the following operations through
+The [entry point](src/index.ts) exposes the account operations through
 `@opencrane/tools`. Applications supply network clients, deadlines and database
 connections. This package starts no service.
 
@@ -12,11 +12,14 @@ second call. Models still owns approval decisions and saved retry requests.
 
 ## Catalogue
 
+Import [each operation](../catalogue/README.robot.md#direct-imports) from its
+own subpath. The Tools account package no longer loads the catalogue.
+
 [Registration](../catalogue/README.robot.md#registration) supplies
 `remoteReference`, `registerRemote` and `discoveryStatus`.
 For a startup contract, import `startupContractRejection` directly from
 [`@opencrane/tools-credentials-startup/registration`](../credentials/startup/src/startup-credentials.ts).
-Use `prepareGatewayConfigurationHandler` for gateway changes. For
+Use `prepareGatewayConfigurationHandler` from `@opencrane/tools-catalogue/gateway/prepare`. For
 [discovery](../catalogue/README.robot.md#remote-catalogue), import `remoteRequest`
 from `@opencrane/tools-discovery/remote` and `RemoteNetwork` from `@opencrane/isolation`.
 To check the returned tool list, import `discoverInventory` directly from
