@@ -18,6 +18,7 @@ import type { PrivateThreadBinding, RecallOwner, ThreadLoadDriver } from './thre
 import {
   instructionToolConfig, threadInstructions, threadToolsConfig,
 } from './loading/configuration.ts';
+import { isEphemeralThread } from './loading/thread-reply.ts';
 
 type PrivateThreadSession = RecallOwner & Pick<PrivateThreadBinding, 'session'>;
 
@@ -572,12 +573,4 @@ function beforeDeadline<Result>(operation: Promise<Result>, deadline: number): P
 function isThreadId(value: JsonValue | undefined): value is string
 {
   return typeof value === 'string' && value.length > 0;
-}
-
-/** Check that the private thread does not persist a conversation on disk. */
-function isEphemeralThread(thread: JsonObject)
-{
-  const environments = thread['environments'];
-  return thread['ephemeral'] === true && thread['path'] === null
-    && Array.isArray(environments) && environments.length === 0;
 }

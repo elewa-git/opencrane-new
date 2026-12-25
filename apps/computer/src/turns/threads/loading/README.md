@@ -1,6 +1,6 @@
 # Thread configuration
 
-Choose which instructions and approved tool servers Codex may use for a turn.
+Choose the instructions and tools for a turn and check its thread before use.
 
 ## What it is responsible for
 
@@ -10,6 +10,7 @@ the loader to drop the old registration before reusing the conversation.
 ## Main files
 
 [configuration.ts](configuration.ts) builds the approved tool addresses and instructions.
+[thread-reply.ts](thread-reply.ts) checks that a private thread has no path or environments.
 
 ## How it connects
 
