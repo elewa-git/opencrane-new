@@ -11,8 +11,9 @@ import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { logPersonalConnectionFailure, personalConnectionRefusal }
   from './personal-connection-failure.ts';
-import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod } from '@opencrane/tools';
-import { readOwnConnectionServers } from '@opencrane/tools';
+import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod }
+  from '@opencrane/tools-accounts/personal/setup';
+import { readOwnConnectionServers } from '@opencrane/tools-accounts/profile-list';
 import type { IntegrationOptions } from './routes.ts';
 
 const emptyQuery = z.strictObject({});

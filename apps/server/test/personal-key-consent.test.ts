@@ -6,14 +6,14 @@ import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { memberAuthorisation } from '@opencrane/authz';
 import { changeConnectionSelection } from '@opencrane/models';
-import { savePersonalKey } from '@opencrane/tools';
+import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { personalKeyFixture } from './support/personal-key.ts';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { personalConnectionNeeds } from '@opencrane/tools';
+import { personalConnectionNeeds } from '@opencrane/tools-accounts/personal/needs';
 
 async function consentControlsTools() {
   const runtime = await fixture();

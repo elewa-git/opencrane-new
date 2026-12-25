@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { oauthConfigurationFromFile } from '@opencrane/tools';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { envelope } from '@opencrane/event-store/model-event';
 import { connectionCustody } from '@opencrane/secrets';
@@ -13,7 +13,7 @@ import {
   personalConnectionNeedsSchema,
 } from '@opencrane/protocol/personal-connections';
 import { personalConnectionHint } from '@opencrane/tools-accounts/testing/needs';
-import { personalConnectionMethod } from '@opencrane/tools';
+import { personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const target = { serverId: 'orders', connectionId: 'installed' };

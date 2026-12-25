@@ -12,7 +12,8 @@ import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { connectionSetup, personalConnectionMethod, savePersonalKey } from '@opencrane/tools';
+import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
+import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { sameOrigin } from '../members/guard.ts';
 
 const parameterFields = { serverId: recordIdSchema, profileId: recordIdSchema.optional() };
