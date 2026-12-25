@@ -1,20 +1,20 @@
 {
   "date": "2026-12-25",
   "status": "The published Computer passed the installed source and licence checks, fresh and resumed gVisor checks and all seven private turn journeys. The devbox allowances for host swap and crash dumps still apply.",
-  "sourceCommit": "f43cac553931e8fb5377c23ca742ae1a6a9ca158",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:1335d97aa6c7a024d51a2e0cf7f091d16d2b3308da1265bcd4aa19047521c0ca",
-  "releaseDigest": "sha256:1335d97aa6c7a024d51a2e0cf7f091d16d2b3308da1265bcd4aa19047521c0ca",
-  "uncompressedBytes": 2942583967,
+  "sourceCommit": "893077921c80593190cb1f5021bc1b095c6c68d2",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:27e63c7faf6f820b682d4b7ad3c671bbecb25f3ee0d0b28bfb6e327677507555",
+  "releaseDigest": "sha256:27e63c7faf6f820b682d4b7ad3c671bbecb25f3ee0d0b28bfb6e327677507555",
+  "uncompressedBytes": 2942695372,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:3746478a517c9abfb48ea0fadc4587454448aad9624403046047d60116c5f738",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:1335d97aa6c7a024d51a2e0cf7f091d16d2b3308da1265bcd4aa19047521c0ca",
   "checks": {
     "build": {
       "result": "PASS",
-      "manifestSha256": "1335d97aa6c7a024d51a2e0cf7f091d16d2b3308da1265bcd4aa19047521c0ca"
+      "manifestSha256": "27e63c7faf6f820b682d4b7ad3c671bbecb25f3ee0d0b28bfb6e327677507555"
     },
     "contents": {
       "result": "PASS",
-      "sourceFiles": 127,
+      "sourceFiles": 130,
       "buildInputs": 56
     },
     "licences": {
@@ -42,10 +42,31 @@
         "R8": "The standalone probe checks expiry; the real proxy uses a 60-second TTL."
       }
     },
-    "testSourceCommit": "f43cac553931e8fb5377c23ca742ae1a6a9ca158",
+    "codexMcpResume": {
+      "result": "PASS",
+      "runner": "test/qualification/codex/codex-mcp-resume.mjs",
+      "passed": [
+        "R1_default",
+        "R1_zero",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R8",
+        "background_terminal"
+      ],
+      "notRun": [
+        "R7"
+      ],
+      "reasons": {
+        "R7": "Reload checks passed."
+      }
+    },
+    "testSourceCommit": "893077921c80593190cb1f5021bc1b095c6c68d2",
     "freshAndResumed": {
       "result": "PASS",
-      "date": "2026-12-25T01:04:08.002Z",
+      "date": "2026-12-25T02:05:50.514Z",
       "runner": "test/run.mjs",
       "receipts": [
         "Pod ready",
@@ -76,7 +97,7 @@
     },
     "privateTurns": {
       "result": "PASS",
-      "date": "2026-12-25T01:04:17.644Z",
+      "date": "2026-12-25T02:05:51.379Z",
       "runner": "test/qualification/private/private-turns.mjs",
       "passedChecks": 105,
       "journeys": {
@@ -127,12 +148,15 @@
     "apps/computer/src/files/files.ts": "4cfe55635937723769e1c0a4e9f6d25201328d41e173a81167f41e3f61bd4d8b",
     "apps/computer/src/files/metadata/files.types.ts": "c752555cc9697e7f89091d0fe29ddd8743dafa32918b3d7ccd77aec976c46adf",
     "apps/computer/src/files/receive-file.py": "53748c002363fa58390b8447105ee7e42aae4add81a77e03b1ef883fe26533bf",
-    "apps/computer/src/gateway/mcp-proxy.ts": "5820e0987e81b828bb4be438638f89cbdbd318118727390f9ee0bc5c32bf9bc8",
+    "apps/computer/src/gateway/mcp-proxy.ts": "2d154d3f5f956d008c7b0b8305ab2c8f264f61c742839191de97b5161be7d1c1",
     "apps/computer/src/gateway/model-refusals.ts": "16c56618dc2e8112b29124fe6faf04da7a41d709d238ab8da09f30e018b14610",
     "apps/computer/src/gateway/proxy-control.ts": "36bf7f6811b807df9b92de57cc8d85abaf9485f22dd672b8cdf2d4fa8baff595",
     "apps/computer/src/gateway/proxy-requests.ts": "d77b7f74eabdd2c452c77ff3763c5e57dea36ffaf337bb18eb43ecaf697abfd2",
     "apps/computer/src/gateway/proxy.ts": "2880dca3ca0e9e3dfd49ad6f44aee7e41d35a68437cd78213a2730b56532ebd5",
-    "apps/computer/src/gateway/tools/proxy.types.ts": "705939f2b6179669eeec5806854917bc834657d92836ca7a06dd4ca74722ad9b",
+    "apps/computer/src/gateway/tools/catalogues.ts": "5438e073ecf72e411478f5f08ca9043081a279dcc5fee716986d5dc2eb4c5386",
+    "apps/computer/src/gateway/tools/forward.ts": "642ca9038f56100e6d86dea6e959902b945babae6817193841fd479eb5bc886b",
+    "apps/computer/src/gateway/tools/messages.ts": "128624d69f9905ff228a09d6a4762814810c7d9c27885131b734a35023c7a2ce",
+    "apps/computer/src/gateway/tools/proxy.types.ts": "d1205fe628a3cb0b770190df6c98c4961acbd4e3e105387dd151f5fa1efe6ccc",
     "apps/computer/src/install-credential.ts": "fd2828d0f9c24650633fa0043fd7bc4c83cccb4707134c1e6d80b1aee12aeedd",
     "apps/computer/src/json/message.ts": "121d8d7fb443bad0b485f19acf3e4a5e60d10ceca8b9b21dfd12d95d4bf6fd3a",
     "apps/computer/src/json/message.types.ts": "886ae9df1c7c59c7c138b42a6767ddfb1b48b16b63605812ecec19625380345b",
@@ -264,7 +288,7 @@
     "libs/isolation/main/package.json": "ad1971d48d39bea0ae43c246580d8e55eecd8b926c88d3f3f702d5a593440ef6",
     "libs/isolation/main/src/protection/runner-protection.c": "ad77802e03ad8dcf59eea3b5af2633f7c23019eb745e5c2f90c6981be9be9940",
     "libs/isolation/main/src/protection/service-protection.ts": "52e826f5a85d4c5955acff9e66d6cacd0e7aa6c70d99a7f4ed5f1eb57a13e0e1",
-    "libs/models/main/package.json": "358ffb1557453f110ed6092eead75b6e8e29bde01815ac16781e88ead8980ca2",
+    "libs/models/main/package.json": "7a1ea510e928770a3dc84e7dc9c8fe492b62ddcb7c419b1bf9f9d9e1ca0be3da",
     "libs/models/main/src/admission/private-callers.ts": "d264b47c3b7f70d168f68ebcb96ca3a1424ee8100ad9c5c8f8ece997ffcff218",
     "libs/models/main/src/selection/routing.ts": "8e2743e76c6a4d44994d99f18dcbe842b7a288596d27ab804b7718ad61380e8a",
     "libs/protocol/json/package.json": "64a1c2f036856bbf67d86cbda48b370801c8bc9294b33e7647b79ca07aafa009",
