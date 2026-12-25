@@ -13,7 +13,7 @@ before asking Models to prepare gateway settings.
 - [Startup requirements](../../credentials/startup/README.md) reject lasting credentials for a hosted tool.
 - [Discovery](../../discovery/README.md) checks remote replies and identifies unsuitable tools.
 - [Hosted images](hosted/README.md) covers image checks and the catalogue of an approved run.
-- [Chat offers](turns/README.md) selects the reviewed definitions a computer may receive.
+- [Chat offers](../../offers/README.md) select the reviewed definitions a computer may receive.
 - [Tool access](policy/README.md) covers grants, who can see an explanation and the saved policy.
 - [The facts reader](facts.ts) combines registration and grant records with the publication result.
 - [Tool instances](instances/README.md) covers status, worker reports and stop requests.

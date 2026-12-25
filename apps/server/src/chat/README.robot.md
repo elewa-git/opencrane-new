@@ -6,7 +6,7 @@ group candidates and checks the group projection position before returning the l
 [Account contract](../onboarding/README.robot.md).
 
 Personal tool preparation and missing-key notices share
-[the turn access checks](../../../../libs/tools/catalogue/README.robot.md#turn-access).
+[the turn access checks](../../../../libs/tools/offers/README.robot.md#turn-access).
 `assistant_not_allowed` notices contain a server id and safe server name, never an
 account name. Consent does not replace either requester or assistant server grants.
 

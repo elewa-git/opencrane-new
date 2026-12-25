@@ -5,7 +5,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { privateCallers } from '@opencrane/models/private-callers';
-import { checkPrivateTurnTools } from '@opencrane/tools-catalogue/turn-tools';
+import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { privateCatalogue, privateToolOffer }
   from '../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { threadLoads } from '../../../src/turns/threads/thread-loads.ts';

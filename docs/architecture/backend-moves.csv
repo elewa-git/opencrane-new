@@ -97,7 +97,7 @@ apps/server/src/chat/publications.ts,Split,apps/server/src/chat/ + libs/conversa
 apps/server/src/chat/reads.ts,Split,libs/conversations/main/src/turns/history/ + libs/people/main/src/membership/inventory/,Conversations / Turns + People and access / Membership,0,Separate the colleague search from saved message lookups.
 apps/server/src/chat/realtime.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
 apps/server/src/chat/recall-bridge.ts,Split,apps/server/src/chat/ + libs/memory/recall/src/,Memory / Recall,0,Keep socket transfer and installation checks outside Memory. Move recall preparation and receipts to Memory.
-apps/server/src/chat/recall-qualification.ts,Split,apps/server/src/chat/ + libs/memory/recall/src/,Memory / Recall,0,Keep socket transfer and installation checks outside Memory. Move recall preparation and receipts to Memory.
+apps/server/src/chat/recall-qualification.ts,Move,libs/tools/offers/src/,Tools and accounts / Tool offers,0,Check the installed test results before offering the private Memory tools.
 apps/server/src/chat/report-memory.ts,Move,libs/memory/recall/src/,Memory / Recall,0,Keep decisions about loading and reporting recalled facts together.
 apps/server/src/chat/reports.ts,Split,libs/conversations/main/src/turns/ + apps/server/src/chat/,Conversations / Turns,1,Move agentSessionData and ReportRejected with saved turn facts. Coordinate file publication in Server.
 apps/server/src/chat/routes.ts,Keep,apps/server/src/chat/,App wiring,0,Keep HTTP route registration and mapping to typed requests in Server.
@@ -112,8 +112,8 @@ apps/server/src/chat/state.ts,Split,libs/conversations/main/src/turns/history/ +
 apps/server/src/chat/turn-authority.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/turn-credentials.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/turn-threads.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,"Own turn identity, execution mode and start outcomes. Receive checked facts from the calling app."
-apps/server/src/chat/turn-tool-readers.ts,Split,libs/conversations/main/src/turns/ + libs/tools/catalogue/src/,Conversations / Turns + Tools and accounts / Tool catalogue,0,Supply the turn with checked tool and account facts.
-apps/server/src/chat/turn-tools.ts,Split,libs/conversations/main/src/turns/ + libs/tools/catalogue/src/,Conversations / Turns + Tools and accounts / Tool catalogue,0,Build the turn offer from reviewed tool facts. Keep account and tool selection with Tools.
+apps/server/src/chat/turn-tool-readers.ts,Split,libs/conversations/main/src/turns/ + libs/tools/offers/src/,Conversations / Turns + Tools and accounts / Tool offers,0,Supply the turn with checked tool and account facts.
+apps/server/src/chat/turn-tools.ts,Split,libs/conversations/main/src/turns/ + libs/tools/offers/src/,Conversations / Turns + Tools and accounts / Tool offers,0,Build the turn offer from reviewed tool facts. Keep account and tool selection with Tools.
 apps/server/src/chat/turns.ts,Split,libs/conversations/main/src/turns/ + libs/computers/lifecycle/src/,Conversations / Turns + Computers / Lifecycle,0,Conversations decides turn eligibility. Computers owns the matching computer start and close facts.
 apps/server/src/chat/welcome-required.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,Determine whether the saved welcome allows the personal chat journey.
 apps/server/src/chat/write-priority.ts,Move,libs/conversations/main/src/turns/messages/,Conversations / Turns,0,Order competing writes for a conversation.

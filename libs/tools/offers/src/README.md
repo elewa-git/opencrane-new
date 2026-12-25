@@ -11,19 +11,20 @@ only if its permission and cost allow it.
 ## Main files
 
 - [turn-tools.ts](turn-tools.ts) builds offers and checks the exact private list before use.
+- [turn-tool-readers.ts](turn-tool-readers.ts) checks grants, member choices and accounts.
 - [recall-qualification.ts](recall-qualification.ts) checks the installation’s test results.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/chat/README.md) supplies the chat and
-[access checks](../policy/README.md). [Conversations](../../../../conversations/main/README.md)
+[Server](../../../../apps/server/src/chat/README.md) supplies the chat and
+[access checks](turn-tool-readers.ts). [Conversations](../../../conversations/main/README.md)
 keeps the same offer for a retry. A tool offer grants no right to execute a call.
 The agent sends calls through the gateway, which checks access again.
 
 ## How to run or test it
 
-Run from the repository root with the [test services](../../README.robot.md#turn-access).
+Run from the repository root with the [test services](../README.robot.md#turn-access).
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/conversations/turns/tools/turn-tools.test.ts apps/server/test/private-tools-approval.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/turns/tools/turn-tools.test.ts
 ```

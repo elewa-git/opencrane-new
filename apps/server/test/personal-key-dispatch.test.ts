@@ -1,5 +1,5 @@
-import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
-import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
+import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
+import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';

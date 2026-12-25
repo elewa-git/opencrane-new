@@ -5,7 +5,7 @@ import { turnIdData, pendingMessage, pendingUploads, turnMessage, conversationUp
 import {
   assistantTurnIdentity,
 } from '@opencrane/agents-personal-onboarding/persona/approved-persona';
-import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
+import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 import type { createRoutineWake } from './routine-wake.ts';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
@@ -30,7 +30,7 @@ import type { ExecutionMode } from '@opencrane/conversations/admission/types';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { agentSession } from './reports.ts';
 import type { ChatOptions } from './options.ts';
-import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
+import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { cleanClosedConversation, recoverTerminalTurns,
   type CloseCleanupCursor } from './close-cleanup.ts';

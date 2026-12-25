@@ -4,7 +4,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
-import { buildTurnTools, type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
+import { buildTurnTools, type TurnToolServerState } from '@opencrane/tools-offers/turn-tools';
 import { mayOfferTurnTools, toolsForMessage, type TurnDelivery }
   from '@opencrane/conversations/tool-delivery';
 import { turnMessage } from '@opencrane/conversations/bridge-input';

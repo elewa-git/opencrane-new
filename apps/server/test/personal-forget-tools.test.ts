@@ -13,7 +13,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
 import { buildPrivateTurnForgetTools, buildPrivateTurnRecallTools, buildTurnTools,
-  type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
+  type TurnToolServerState } from '@opencrane/tools-offers/turn-tools';
 import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 

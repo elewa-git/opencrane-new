@@ -12,7 +12,7 @@ import { grantStream } from '@opencrane/authz';
 import { readToolPolicy } from '@opencrane/models';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture, reviewCatalogue, catalogueEvidence } from '@opencrane/models/testing';
-import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
+import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { createDemoServer } from '../tests/fixtures/demo-mcp/src/server.ts';
 import { catalogue } from '../tests/fixtures/demo-mcp/src/tools.ts';
 

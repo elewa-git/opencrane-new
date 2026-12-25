@@ -227,7 +227,7 @@ turns, uploads, refusal after access loss and archive recovery without duplicate
 
 [Conversations](../../libs/conversations/main/src/turns/tool-delivery.ts) decides whether
 a session can receive an offer and reuses it on repeated delivery. The
-[tool catalogue](../../libs/tools/catalogue/src/turns/README.md) selects reviewed
+[tool offer package](../../libs/tools/offers/src/README.md) selects reviewed
 definitions and checks account access. The installation check for private definitions
 belongs with that selection. Its only other caller collects deployment evidence.
 This keeps the check outside Memory and avoids a dependency from Tools to Memory.

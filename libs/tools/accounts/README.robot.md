@@ -44,8 +44,8 @@ the [chat hints](src/personal-connection-needs.ts).
 [Server](../../../apps/server/src/integrations/personal-needs-route.ts) resolves the
 requester from the current session. [personalConnectionNeeds](src/personal-connection-needs.ts)
 reads up to 32 server ids from PostgreSQL with a ten-second deadline.
-The [turn readers](../catalogue/src/policy/turn-tool-readers.ts) include expired
-OAuth selections. The [turn builder](../catalogue/src/turns/turn-tools.ts) reports
+The [turn readers](../offers/src/turn-tool-readers.ts) include expired
+OAuth selections. The [turn builder](../offers/src/turn-tools.ts) reports
 only missing connections for otherwise eligible tools.
 
 An unavailable selection configuration marks that service as `setup_required`.

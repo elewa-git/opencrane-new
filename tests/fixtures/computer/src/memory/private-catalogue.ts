@@ -10,7 +10,7 @@ import {
   buildPrivateTurnRecallTools, buildPrivateTurnRememberTools,
   buildPrivateTurnCorrectTools, buildPrivateTurnForgetTools, buildPrivateTurnMemoryTools,
   type TurnToolServerState,
-} from '@opencrane/tools-catalogue/turn-tools';
+} from '@opencrane/tools-offers/turn-tools';
 import {
   memoryRecallTool as recallTool, rememberTool, correctTool, forgetTool,
 } from '@opencrane/events/memory-recall';

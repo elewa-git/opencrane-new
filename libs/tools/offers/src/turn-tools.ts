@@ -1,3 +1,4 @@
+/** @file Choose reviewed tools for a chat message and check the exact list issued to a private turn. */
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import type { TurnToolServer } from '@opencrane/conversations/tool-delivery';
@@ -5,8 +6,8 @@ import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { createLogger } from '@opencrane/observability';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import type { privateCallers } from '@opencrane/models';
-import { memoryScopeId } from '@opencrane/projections';
+import type { privateCallers } from '@opencrane/models/private-callers';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
   memoryServerInfo, personalMemoryTools } from '@opencrane/events/memory-recall';
 import { personalRecallQualified } from './recall-qualification.ts';
@@ -16,23 +17,40 @@ const maximumTurnBytes = 120 * 1024;
 const maximumServers = 20;
 const rootFieldBytes = Buffer.byteLength(',"tools":[]', 'utf8');
 
+/** Compare the discovered definitions with the reviewed policy before offering a service. */
 export interface TurnToolServerState {
+  /** Identify the registered service whose current grants must be checked. */
   serverId: string;
+  /** Require an active connection before offering any tool. */
   connectionId: string | null;
+  /** Confirm the reviewed catalogue is available for use. */
   published: boolean;
+  /** Determine whether the caller also needs consent to use a personal account. */
   accountMode: 'none' | 'personal' | 'company' | null;
+  /** Retain the name and version reported by discovery when available. */
   serverInfo?: { name: string; version: string };
+  /** Supply definitions from the most recent checked catalogue. */
   discoveryTools: {
+    /** Find the tool named in the policy. */
     name: string;
+    /** Compare this definition with the reviewed revision. */
     revision: string;
+    /** Pass the checked JSON definition to the assistant when available. */
     definition?: string;
+    /** Require enough detail to ask a person for approval. */
     review?: unknown;
   }[];
+  /** Keep the reviewed revisions and effective access choices for this member. */
   policyTools: {
+    /** Identify the action the administrator reviewed. */
     name: string;
+    /** Match the discovery revision approved for this action. */
     revision: string;
+    /** Exclude tools the administrator has yet to review. */
     reviewed: boolean;
+    /** Require a known zero price before offering this action. */
     costCents?: number;
+    /** Apply the member’s choice within the limits set by the administrator. */
     mode: 'allow' | 'ask' | 'block';
   }[];
 }

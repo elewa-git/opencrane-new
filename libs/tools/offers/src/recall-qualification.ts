@@ -1,3 +1,4 @@
+/** @file Check the installed source and image against the saved private Memory test results. */
 import { z } from 'zod';
 
 const runtimeSchema = z.strictObject({

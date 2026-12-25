@@ -7,7 +7,7 @@ import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
-import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
+import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 
 function selectionMocks() {
   return { read: vi.fn() };

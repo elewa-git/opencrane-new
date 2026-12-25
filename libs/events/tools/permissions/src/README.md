@@ -13,7 +13,7 @@ Keep the member and server on the saved record. Apply the stricter of the two ru
 ## How it connects
 
 The [catalogue](../../catalogue/src/modes.ts) defines the modes.
-The [tool reader](../../../../tools/catalogue/src/policy/turn-tool-readers.ts) checks both rules.
+The [tool reader](../../../../tools/offers/src/turn-tool-readers.ts) checks both rules.
 
 ## How to run or test it
 

@@ -88,7 +88,7 @@ become active. Once the save succeeds, the member can select the account.
 
 **A member opens a chat.** [Server](../../../apps/server/src/integrations/personal-needs-route.ts)
 asks which services need an account. Tools checks the same
-[catalogue](../catalogue/src/turns/turn-tools.ts) used for a message.
+[tool list](../offers/src/turn-tools.ts) used for a message.
 A broken sign-in setting leaves that service waiting for setup.
 The member can still see the other connection requests.
 

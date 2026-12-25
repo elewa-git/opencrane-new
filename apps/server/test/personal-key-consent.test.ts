@@ -10,8 +10,8 @@ import { savePersonalKey } from '@opencrane/tools';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { personalKeyFixture } from './support/personal-key.ts';
-import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
-import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
+import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
+import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { personalConnectionNeeds } from '@opencrane/tools';
 

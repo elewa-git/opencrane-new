@@ -21,7 +21,7 @@ import { privateToolOffer } from '../../../tests/fixtures/computer/src/memory/pr
 import { initialQualificationFixture } from './support/initial-qualification.ts';
 import { preparePersonalMemoryTools, preparePersonalRecallLoad }
   from '../src/chat/personal-memory-tools.ts';
-import { checkPrivateTurnTools, type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
+import { checkPrivateTurnTools, type TurnToolServerState } from '@opencrane/tools-offers/turn-tools';
 import {
   correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
 } from '@opencrane/events/memory-recall';

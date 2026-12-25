@@ -1,7 +1,7 @@
 import type { PreparePersonalOAuth } from '@opencrane/models';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
+import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import type { recallBridge } from './recall-bridge.ts';
 import type { WebSocket } from 'ws';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';

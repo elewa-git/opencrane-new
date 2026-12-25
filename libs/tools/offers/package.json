@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/tools-offers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Select the reviewed tools an assistant may see on one turn.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./turn-tools": "./src/turn-tools.ts",
+    "./turn-readers": "./src/turn-tool-readers.ts",
+    "./recall-qualification": "./src/recall-qualification.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-permissions": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

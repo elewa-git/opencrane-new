@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { expect, it, vi } from 'vitest';
 import type { JsonObject, JsonValue } from '../../src/json/message.types.ts';
 import { checkPrivateTurnTools, buildPrivateTurnMemoryTools }
-  from '@opencrane/tools-catalogue/turn-tools';
+  from '@opencrane/tools-offers/turn-tools';
 import { privateCatalogue, privateToolOffer }
   from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { privateCallers } from '@opencrane/models/private-callers';

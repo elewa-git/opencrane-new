@@ -51,8 +51,6 @@ flowchart LR
 - Verify the saved publication before preparing a gateway update.
 - [Load the tool list](src/gateway/README.md) and confirm which version the gateway accepted.
 - Hold calls while a catalogue is unchecked or its evidence has expired.
-- Fit the reviewed definitions into the space left in the computer message.
-- Check that both the member and the assistant can use the service in this chat.
 - Explain a member’s saved grants and the current tool policy without running the tool.
 - Show an administrator what was registered, which grants were saved and which list is live.
 - Save a member’s [tool choice](src/policy/tool-permissions.ts) within the admin’s rules.
@@ -66,7 +64,8 @@ flowchart LR
 
 ## Processes it handles
 
-**A member starts a chat.** Server asks which tools match the published list,
+**A member starts a chat.** Server asks [Tool offers](../offers/README.md)
+which tools match the published list,
 the member’s choices and the assistant’s permissions. If a personal account
 is required, the member must have allowed this assistant to use it.
 

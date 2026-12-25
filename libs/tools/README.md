@@ -14,12 +14,13 @@ connects the organisation's catalogue to the tools available in each chat.
 The [gateway](../../apps/agent-gateway/src/discovery/install-worker.ts) asks
 what a remote service offers. It uses [Discovery](discovery/README.md)
 to request each page and check the complete list. Chat uses the
-[turn readers](catalogue/README.robot.md#turn-access) directly to check
+[turn readers](offers/README.robot.md#turn-access) directly to check
 access before showing an account notice or offering a tool.
 
 | Package | When to use it |
 | --- | --- |
 | [Tools](main/README.md) | Find personal and company account operations used by Server and Ops. |
+| [Tool offers](offers/README.md) | Check the requester, assistant, account and tool policy for a chat turn. |
 | [Registry](registry/README.md) | Check public listings and suggest tool addresses for review. |
 | [Discovery](discovery/README.md) | Request descriptions and lists, then check the complete catalogue. |
 | [Add-on requests](addons/README.md) | Let members request a tool and administrators decide which reviewed tool to offer. |

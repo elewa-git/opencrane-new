@@ -2254,7 +2254,7 @@ See the [qualification receipt](../../docs/process/p3-3-mcp-discover.md).
 
 ## Personal tool offer preparation
 
-[Tool selection](../../libs/tools/catalogue/src/turns/turn-tools.ts) reads the requester grant, assistant grant and verified account
+[Tool selection](../../libs/tools/offers/src/turn-tools.ts) reads the requester grant, assistant grant and verified account
 selection concurrently once the saved server review is available. All results are
 required before exposing a tool. The selection reader retains its own saved-history,
 current membership, grant, profile, configuration and expiry checks. No permission
@@ -6904,9 +6904,9 @@ source/target comparison. These helpers add no HTTP route or access decision.
 
 ## Personal recall qualification (P4-15 PR 5a, first part)
 
-[Tool selection](../../libs/tools/catalogue/src/turns/turn-tools.ts) requires qualification before `buildPrivateTurnRecallTools`
+[Tool selection](../../libs/tools/offers/src/turn-tools.ts) requires qualification before `buildPrivateTurnRecallTools`
 reads the catalogue or permissions.
-[Recall qualification](../../libs/tools/catalogue/src/turns/recall-qualification.ts) checks the exact
+[Recall qualification](../../libs/tools/offers/src/recall-qualification.ts) checks the exact
 40-character `sourceSha`, SHA-256 `imageDigest` and non-empty `environmentId`.
 Both runtime identity and evidence must come from trusted deployment code, never
 from a browser, computer or model request. This is an internal contract, not a

@@ -20,10 +20,7 @@
     "./hosted-image-check": "./src/hosted/hosted-image-check.ts",
     "./image-admission-writer": "./src/hosted/image-admission-writer.ts",
     "./monitor": "./src/mcp-catalogue-watch.ts",
-    "./recall-qualification": "./src/turns/recall-qualification.ts",
     "./tool-permissions": "./src/policy/tool-permissions.ts",
-    "./turn-tools": "./src/turns/turn-tools.ts",
-    "./turn-readers": "./src/policy/turn-tool-readers.ts",
     "./gateway/prepare": "./src/gateway-configuration.ts",
     "./instances/stop": "./src/instances/mcp-stop.ts",
     "./registration": "./src/registration.ts",
@@ -39,9 +36,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
-    "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events": "0.1.0",

@@ -16,7 +16,7 @@ Its `privateToolOffer` helper lists the tools the Computer expects to discover.
 
 ## How it connects
 
-The [Tools catalogue](../../../../../libs/tools/catalogue/README.md) checks the offer.
+[Tool offers](../../../../../libs/tools/offers/README.md) check the prepared list.
 The [Computer tests](../../../../../apps/computer/test/private/README.md) exercise
 thread isolation, while Server tests check the grant and tool choices.
 

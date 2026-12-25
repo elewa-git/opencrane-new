@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { checkPrivateTurnTools } from '@opencrane/tools-catalogue/turn-tools';
+import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { privateCatalogue, privateToolOffer }
   from '../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { privateConfig, privateEnvironments } from '../../../src/codex/codex-config.ts';
