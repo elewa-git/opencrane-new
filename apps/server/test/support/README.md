@@ -32,7 +32,7 @@ conditions, keeping each expected result with its scenario.
   that may execute it.
 - [routine-event.ts](routine-event.ts) builds test events, including a spending stop for a routine.
 - [routine-spending.ts](routine-spending.ts) sets a limit during a routine or reaches it with reported usage.
-- [spending-journey.ts](spending-journey.ts) checks that an admin can correct a rejected payment group without losing the draft limit.
+- [spending-journey.ts](spending-journey.ts) checks charges for private calls and lets an admin correct a rejected payment group without losing the draft limit.
 - [People](people/README.md) prepares the first owner, admission receipts and reviewed removals.
 - [Onboarding](onboarding/README.md) signs in a test member or saves their welcome.
 - [Uploads](uploads/README.md) starts private object storage and checks files with ClamAV.
