@@ -1,7 +1,11 @@
 /** @file Check the viewer and return only the tool details their membership permits. */
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
-import type { GroupOptions as MembershipOptions } from '@opencrane/people';
+import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
+import { MemberRole } from '@opencrane/events-people-membership';
+import { readActiveMember } from '@opencrane/people/groups';
+import type { GroupOptions as MembershipOptions } from '@opencrane/people/group-options';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { CheckedGrant, ReviewStatus } from '@opencrane/protocol-people-inventory/review';
 import type { MemberAccessRow, ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
 import { memberInventory } from '@opencrane/people/inventory';
@@ -17,10 +21,10 @@ export async function explanationViewerIsAdmin(options: MembershipOptions, viewe
   requesterId: string)
 {
   const membership = await currentMembership(options.store, options.silo, viewerId);
-  const adminRole = membership.role === 'owner' || membership.role === 'admin';
+  const adminRole = membership.role === MemberRole.Owner || membership.role === MemberRole.Admin;
   if (viewerId !== requesterId || adminRole)
   {
-    await readActiveMember(options.store, options.binding, viewerId, 'admin');
+    await readActiveMember(options.store, options.binding, viewerId, MemberRole.Admin);
     return true;
   }
   return false;
@@ -86,13 +90,13 @@ export async function loadExplanation(options: MembershipOptions, serverId: stri
   const sources: MemberAccessRow['sources'] = [];
   for (const row of inventory.rows)
   {
-    if (row.resourceType !== 'mcp_server' || row.resourceId !== serverId)
+    if (row.resourceType !== AssistantGrantResource.ToolServer || row.resourceId !== serverId)
     {
       continue;
     }
     for (const source of row.sources)
     {
-      if (source.granteeKind !== 'assistant' || source.granteeId === assistantId)
+      if (source.granteeKind !== GranteeKind.Assistant || source.granteeId === assistantId)
       {
         sources.push(source);
       }

@@ -1,5 +1,10 @@
 # Member authorisation
 
+Use `memberAuthorisation` from `@opencrane/authz/members` for the current
+access check. Where a change also depends on a saved role, import
+`authorityFence` from `@opencrane/authz/checks/authority` and check the
+relevant streams again before appending the change.
+
 `memberStateTypes` lists events that can affect the membership check used by
 ownership and model access. Keep `member.ownership_confirmed` in this list.
 A paying group has a separate check with different event types.

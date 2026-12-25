@@ -1,15 +1,20 @@
 /** @file Explain how saved grants and policy checks affect a member’s access to a tool. */
+import { memberAuthorisation } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { memberAuthorisation } from '@opencrane/authz';
-import { MemberAccessRefused } from '@opencrane/people';
-import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
+import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
+import { GranteeKind, GrantSource } from '@opencrane/events-grants/recipients';
+import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
+import type { GroupOptions } from '@opencrane/people/group-options';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import {
+  applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable,
+} from '@opencrane/projections/tool-policy';
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import {
   CheckedGrant, ProfileStatus, ReviewStatus,
 } from '@opencrane/protocol-people-inventory/review';
 import type { MemberAccessRow, ToolExplanation } from '@opencrane/protocol-people-inventory/types';
-import type { GroupOptions } from '@opencrane/people';
 
 import type { Inventory } from './tool-explanation.types.ts';
 
@@ -78,7 +83,7 @@ export async function checkedToolGrants(options: GroupOptions, inventory: Invent
   /** Find the tool server in the checked member inventory. */
   function matchesServer(row: MemberAccessRow)
   {
-    return row.resourceType === 'mcp_server' && row.resourceId === serverId;
+    return row.resourceType === AssistantGrantResource.ToolServer && row.resourceId === serverId;
   }
   /** Select the assistant the caller asked about. */
   function matchesAssistant(assistant: MemberAccessRow['eligibility']['assistants'][number])
@@ -92,8 +97,9 @@ export async function checkedToolGrants(options: GroupOptions, inventory: Invent
   const assistant: GrantResult = savedAssistant?.grant ?? CheckedGrant.Denied;
   requireCompleteGrantAbsence(inventory, row, person, assistant);
   if (!row) {
-    const permission = await auth.use('person', requesterId, 'mcp_server', serverId);
-    if (permission.status === 'unavailable' || permission.allowed) {
+    const permission = await auth.use('person', requesterId,
+      AssistantGrantResource.ToolServer, serverId);
+    if (permission.status === CheckedGrant.Unavailable || permission.allowed) {
       throw new Error('Permission and saved grant absence could not be confirmed');
     }
   }
@@ -101,7 +107,7 @@ export async function checkedToolGrants(options: GroupOptions, inventory: Invent
   /** Recognise a grant to the requester or their group. */
   function requesterSource(source: MemberAccessRow['sources'][number])
   {
-    return source.granteeKind === 'member' || source.kind === 'group';
+    return source.granteeKind === GranteeKind.Member || source.kind === GrantSource.Group;
   }
   if (person === CheckedGrant.Allowed && !row?.sources.some(requesterSource)) {
     if (!inventory.grantInputsComplete) {
@@ -111,7 +117,7 @@ export async function checkedToolGrants(options: GroupOptions, inventory: Invent
   }
   const acting = await auth.actsFor(requesterId, assistantId);
   let actsFor: GrantResult = CheckedGrant.Denied;
-  if (acting.status === 'unavailable') {
+  if (acting.status === CheckedGrant.Unavailable) {
     actsFor = CheckedGrant.Unavailable;
   } else if (acting.allowed) {
     actsFor = CheckedGrant.Allowed;
@@ -136,7 +142,7 @@ function policyReasons(policy: ToolPolicy, tool: ToolPolicy['tools'][number] | u
   if (!tool?.reviewed) {
     reasons.push('review_required');
   }
-  if (tool?.mode === 'block') {
+  if (tool?.mode === ToolMode.Block) {
     reasons.push('tool_blocked');
   }
   if (!policy.published) {
@@ -159,7 +165,7 @@ export function explainTool(inventory: Inventory, assistantId: string, toolName:
   }
   const tool = policy.tools.find(matchesTool);
   let profile: ToolExplanation['profile'] = inventory.personalConnections.status;
-  if (policy.accountMode === 'none') {
+  if (policy.accountMode === ToolAccountMode.None) {
     profile = ProfileStatus.NotRequired;
   }
   let freshness: ToolExplanation['freshness'] = ReviewStatus.Unavailable;

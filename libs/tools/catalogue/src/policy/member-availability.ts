@@ -1,4 +1,5 @@
 /** @file Add the current tool explanations to the member inventory requested by Server. */
+import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import type { GroupOptions } from '@opencrane/people/group-options';
 import { maximumToolExplanations, ToolSection } from '@opencrane/protocol-people-inventory/review';
 import type { ToolExplanation } from '@opencrane/protocol-people-inventory/types';
@@ -11,7 +12,7 @@ export async function extendToolAvailability(options: GroupOptions, memberId: st
   inventory: Inventory, deadline: number)
 {
   for (const row of inventory.rows) {
-    if (row.resourceType !== 'mcp_server') {
+    if (row.resourceType !== AssistantGrantResource.ToolServer) {
       continue;
     }
     const policy = await explanationPolicy(options, row.resourceId, deadline);

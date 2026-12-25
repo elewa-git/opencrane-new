@@ -341,6 +341,10 @@ with the local test services.
 
 ## Access explanations
 
+`@opencrane/events-agents/kinds` names a tool server grant for both the
+requester and assistant checks. A recorded grant still needs a current
+permission check before the server can show private policy details.
+
 Only the [Server route](../../../apps/server/src/integrations/explanation-routes.ts)
 can import `@opencrane/tools-catalogue/explanation`. It checks the session,
 origin and query first. [Catalogue](src/policy/tool-explanation.ts) checks
