@@ -10,9 +10,20 @@ import type { privateCallers } from '@opencrane/models/private-callers';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
   memoryServerInfo, personalMemoryTools } from '@opencrane/events/memory-recall';
-import type { TurnToolServerState } from './turn-tools.types.ts';
+import { ResourceSubject } from '@opencrane/authz/members';
+import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
+import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
+import { EventSource } from '@opencrane/events-envelope';
+import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
+import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
+import { memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events/memory-server-id';
+import { chatTask } from '@opencrane/models/routing';
+import { PersonalConnectionReason } from '@opencrane/protocol/personal-connections';
+import type { ToolSubject, TurnToolServerState } from './turn-tools.types.ts';
 import { personalRecallQualified } from './recall-qualification.ts';
 
+const personalScope = memoryRevisionIdentitySchema.shape.scopeKind.enum.person;
+const consentRequired = PersonalConnectionReason.assistant_not_allowed;
 const maximumToolBytes = 48 * 1024;
 const maximumTurnBytes = 120 * 1024;
 const maximumServers = 20;
@@ -24,9 +35,9 @@ interface TurnToolAccess {
   assistantId: string;
   baseMessageBytes: number;
   readServer: (serverId: string, requesterId?: string) => Promise<TurnToolServerState | undefined>;
-  canUse: (serverId: string, kind: 'person' | 'assistant', subject: string) =>
+  canUse: (serverId: string, kind: ToolSubject, subject: string) =>
     Promise<boolean>;
-  missingConnection?: (server: TurnToolServerState, reason?: 'assistant_not_allowed') => void;
+  missingConnection?: (server: TurnToolServerState, reason?: typeof consentRequired) => void;
   readSelection?: (requesterId: string, serverId: string, assistantId: string) => Promise<{
     assistantAllowed?: boolean;
     profileId: string; profileRevision: number; selectionRevision: number;
@@ -57,7 +68,7 @@ export async function buildTurnTools(
 /** Restrict the initial offer to the fixed personal Memory tools. */
 export function buildRecallOffer(input: TurnToolInput)
 {
-  const memory = { serverId: 'memory' };
+  const memory = { serverId: memoryPolicyServerId };
   const restricted = { ...input, rows: [memory], approvalWaiting: false };
   return assembleTurnTools(restricted, personalMemoryTools);
 }
@@ -180,17 +191,17 @@ async function buildPrivateMemoryTools(input: QualifiedPrivateMemoryInput,
 function recordedPrivateTurn(input: PrivateMemoryInput)
 {
   const row = input.turn?.firstStart;
-  if (!row || input.turn?.firstClose || row.event.source !== 'opencrane-server'
-    || row.event.type !== 'computer.turn_started' || row.event.silo !== input.silo
+  if (!row || input.turn?.firstClose || row.event.source !== EventSource.Server
+    || row.event.type !== ComputerTurnEventType.Started || row.event.silo !== input.silo
     || row.event.subject !== `computer-${input.assistantId}`) {
     return undefined;
   }
   const parsed = computerTurnStartedDataSchema.safeParse(row.event.data);
-  if (!parsed.success || parsed.data.task !== 'chat_turn') {
+  if (!parsed.success || parsed.data.task !== chatTask) {
     return undefined;
   }
   const turn = parsed.data;
-  if (turn.executionMode !== 'restricted' || turn.sharingClass !== undefined
+  if (turn.executionMode !== TurnExecutionMode.Restricted || turn.sharingClass !== undefined
     || turn.requesterId !== input.requesterId || turn.assistantId !== input.assistantId) {
     return undefined;
   }
@@ -200,7 +211,7 @@ function recordedPrivateTurn(input: PrivateMemoryInput)
 /** Require a current caller and grant for the same member, scope and computer. */
 function hasPrivateBinding(input: PrivateMemoryInput)
 {
-  const scopeId = memoryScopeId(input.silo, 'person', input.requesterId);
+  const scopeId = memoryScopeId(input.silo, personalScope, input.requesterId);
   if (input.scopeId !== scopeId) {
     return false;
   }
@@ -241,7 +252,7 @@ type MemoryTool = typeof recallTool | typeof rememberTool | typeof correctTool |
 /** Exclude external servers when assembling a private Memory request. */
 async function buildPersonalMemoryTools(input: PersonalMemoryInput, tools: readonly MemoryTool[])
 {
-  const restricted = { ...input, rows: [{ serverId: 'memory' }], approvalWaiting: false };
+  const restricted = { ...input, rows: [{ serverId: memoryPolicyServerId }], approvalWaiting: false };
   return assembleTurnTools(restricted, tools);
 }
 
@@ -281,10 +292,10 @@ async function prepareTurnTool(input: TurnToolInput, row: TurnToolInput['rows'][
   memoryTools: readonly MemoryTool[] | undefined)
 {
   // Offer Memory only when this turn requested its fixed catalogue.
-  if (row.serverId === 'memory' && !memoryTools)
+  if (row.serverId === memoryPolicyServerId && !memoryTools)
     return { omitted: false };
   let state = await input.readServer(row.serverId, input.requesterId);
-  if (state && row.serverId === 'memory' && memoryTools) {
+  if (state && row.serverId === memoryPolicyServerId && memoryTools) {
     state = memoryToolsOnly(state, memoryTools);
   }
   if (!state || !isAvailableServer(state))
@@ -301,7 +312,7 @@ async function prepareTurnTool(input: TurnToolInput, row: TurnToolInput['rows'][
   if (!permitted)
     return { omitted: false };
   if (connected !== true) {
-    const reason = connected === 'assistant_not_allowed' ? connected : undefined;
+    const reason = connected === consentRequired ? connected : undefined;
     input.missingConnection?.(state, reason);
     return { omitted: false };
   }
@@ -310,13 +321,14 @@ async function prepareTurnTool(input: TurnToolInput, row: TurnToolInput['rows'][
 }
 
 /** Require consent for this assistant when a personal account is needed. */
-async function selectedAccountAvailable(input: TurnToolInput, state: TurnToolServerState)
+async function selectedAccountAvailable(input: TurnToolInput, state: TurnToolServerState):
+  Promise<boolean | typeof consentRequired>
 {
-  if (state.accountMode !== 'personal')
+  if (state.accountMode !== ToolAccountMode.Personal)
     return true;
   const selection = await input.readSelection?.(input.requesterId, state.serverId, input.assistantId);
   if (selection?.assistantAllowed === false)
-    return 'assistant_not_allowed' as const;
+    return consentRequired;
   return selection !== undefined;
 }
 
@@ -347,7 +359,7 @@ function memoryToolsOnly(state: TurnToolServerState, definitions: readonly Memor
 function memoryToolOnly(state: TurnToolServerState,
   definition: MemoryTool): TurnToolServerState | undefined
 {
-  if (state.serverId !== 'memory' || state.connectionId !== 'server' ||
+  if (state.serverId !== memoryPolicyServerId || state.connectionId !== memoryPolicyConnectionId ||
       state.serverInfo?.name !== memoryServerInfo.name ||
       state.serverInfo.version !== memoryServerInfo.version)
     return undefined;
@@ -362,7 +374,7 @@ function memoryToolOnly(state: TurnToolServerState,
     return undefined;
   const tool = discovered[0]!;
   const policy = policies[0]!;
-  if (!tool.definition || policy.mode !== 'allow')
+  if (!tool.definition || policy.mode !== ToolMode.Allow)
     return undefined;
   const expected = losslessJson(JSON.stringify(definition));
   if (tool.revision !== expected.digest || policy.revision !== expected.digest)
@@ -390,8 +402,9 @@ function logOmittedServers(omittedServers: number)
 /** Limit the offer to published servers with a supported account mode. */
 function isAvailableServer(state: TurnToolServerState)
 {
-  return state.published && (state.accountMode === 'none' || state.accountMode === 'personal')
-    && state.connectionId !== null;
+  return state.published &&
+    (state.accountMode === ToolAccountMode.None || state.accountMode === ToolAccountMode.Personal) &&
+    state.connectionId !== null;
 }
 
 /** Keep incompatible identifiers and oversized descriptions out of the message. */
@@ -416,8 +429,8 @@ function hasValidDefinitionLength(tool: TurnToolServerState['discoveryTools'][nu
 async function canUseServer(input: TurnToolInput, serverId: string)
 {
   const permissionReads = [
-    input.canUse(serverId, 'person', input.requesterId),
-    input.canUse(serverId, 'assistant', input.assistantId),
+    input.canUse(serverId, ResourceSubject.Person, input.requesterId),
+    input.canUse(serverId, ResourceSubject.Assistant, input.assistantId),
   ];
   const [requesterCanUse, assistantCanUse] = await Promise.all(permissionReads);
   return requesterCanUse && assistantCanUse;
@@ -429,7 +442,7 @@ function reviewedDefinitions(state: TurnToolServerState, approvalWaiting: boolea
   const definitions: string[] = [];
   const modes: TurnToolServer['modes'] = {};
   for (const policyTool of state.policyTools) {
-    if (!policyTool.reviewed || policyTool.costCents !== 0 || policyTool.mode === 'block') {
+    if (!policyTool.reviewed || policyTool.costCents !== 0 || policyTool.mode === ToolMode.Block) {
       continue;
     }
     /** Match the revision the administrator reviewed as well as its name. */
@@ -440,7 +453,7 @@ function reviewedDefinitions(state: TurnToolServerState, approvalWaiting: boolea
     const discovered = state.discoveryTools.find(matchesPolicy);
     if (!discovered?.definition || !isValidDefinition(discovered.definition))
       continue;
-    if (policyTool.mode === 'ask' && (!approvalWaiting || !discovered.review))
+    if (policyTool.mode === ToolMode.Ask && (!approvalWaiting || !discovered.review))
       continue;
     definitions.push(discovered.definition);
     modes[policyTool.name] = policyTool.mode;

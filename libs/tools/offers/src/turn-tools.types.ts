@@ -1,6 +1,7 @@
 /** @file Describe the discovery and policy fields used to choose the tools in one chat. */
 import type { z } from 'zod';
 
+import type { ResourceSubject } from '@opencrane/authz/members';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
@@ -11,6 +12,9 @@ import type { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogu
 type Catalogue = z.output<typeof mcpServerDiscoveredDataSchema>;
 /** Preserve the checked fields of a single definition reported during discovery. */
 export type ReportedTool = NonNullable<Catalogue['tools']>[number];
+
+/** Check the person and the assistant independently against the same resource. */
+export type ToolSubject = typeof ResourceSubject[keyof typeof ResourceSubject];
 
 /** Compare the discovered definitions with the reviewed policy before offering a service. */
 export interface TurnToolServerState {

@@ -1,13 +1,14 @@
 /** @file Supply the grants, catalogue and account checks used by chat and connection notices. */
 import { effectiveToolMode } from '@opencrane/events-tools-permissions';
+import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { readConnectionSelection } from '@opencrane/models/connection-selection';
+import { ConnectionSelectionStatus, readConnectionSelection } from '@opencrane/models/connection-selection';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant }
   from '@opencrane/models/personal-key-consent';
 import { readPersonalToolChoice } from '@opencrane/models/tool-permissions';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
-import type { ReportedTool, TurnToolReaderOptions, TurnToolServerState }
+import type { ReportedTool, ToolSubject, TurnToolReaderOptions, TurnToolServerState }
   from './turn-tools.types.ts';
 
 /** Keep the reviewed definition with its revision so callers can compare both. */
@@ -21,6 +22,8 @@ function discoveryTool(tool: ReportedTool)
   };
 }
 
+const accessReadMilliseconds = 10_000;
+
 /** Share the live turn's access and verified-account readers with connection notices. */
 export function turnToolReaders(options: TurnToolReaderOptions)
 {
@@ -28,7 +31,7 @@ export function turnToolReaders(options: TurnToolReaderOptions)
   async function readServer(serverId: string, requesterId?: string)
   {
     const policy = await readToolPolicy(options.store, options.silo, serverId,
-      performance.now() + 10_000);
+      performance.now() + accessReadMilliseconds);
     const discovered = policy.catalogue;
     if (!discovered || !isToolPolicyAvailable(policy)) {
       return undefined;
@@ -58,11 +61,11 @@ export function turnToolReaders(options: TurnToolReaderOptions)
     };
   }
   /** Check the person and the assistant separately before offering the server. */
-  async function canUseServer(serverId: string, subjectKind: 'person' | 'assistant',
-    subjectId: string)
+  async function canUseServer(serverId: string, subjectKind: ToolSubject, subjectId: string)
   {
     const auth = memberAuthorisation(options.binding);
-    const permission = await auth.use(subjectKind, subjectId, 'mcp_server', serverId);
+    const resource = AssistantGrantResource.ToolServer;
+    const permission = await auth.use(subjectKind, subjectId, resource, serverId);
     return permission.allowed;
   }
   /** Check the chosen account and the member’s consent for this assistant. */
@@ -79,13 +82,15 @@ export function turnToolReaders(options: TurnToolReaderOptions)
     // Load independent facts together so consent checks fit the turn's short time limit.
     const account = readConnectionSelection(options.store, options.binding,
       requesterId, serverId, readOptions);
-    const deadline = performance.now() + 10_000;
+    const deadline = performance.now() + accessReadMilliseconds;
     const assistant = readPersonalKeyAssistant(options.store, options.silo, assistantId, deadline);
     const [selection, rows] = await Promise.all([account, assistant]);
-    if (selection.status === 'unavailable' || selection.status === 'saved_unverified') {
+    if (selection.status === ConnectionSelectionStatus.Unavailable ||
+        selection.status === ConnectionSelectionStatus.SavedUnverified) {
       return undefined;
     }
-    if (selection.status === 'refresh_required' && !options.includeExpiredOAuth) {
+    if (selection.status === ConnectionSelectionStatus.RefreshRequired &&
+        !options.includeExpiredOAuth) {
       return undefined;
     }
     const consent = { ...selection, userId: requesterId };
