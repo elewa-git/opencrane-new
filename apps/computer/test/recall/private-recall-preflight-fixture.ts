@@ -21,6 +21,7 @@ import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { parseTurn } from '../../src/turns/input/turn-frame.ts';
 import { record } from '../../src/codex/http.ts';
+import { opensPrivateSession } from '../support/sessions/private-connection.ts';
 
 function createProxyFixture(gateway: string) {
   const grants = new Map<string, ProxyGrant>();
@@ -236,9 +237,7 @@ async function startNativeSocket(
 async function redirectPrivateSocket(socketPath: string) {
   const original = await vi.importActual<typeof net>('node:net');
   function connect(...args: Parameters<typeof net.connect>) {
-    const destination: unknown = args[0];
-    if (typeof destination === 'object' && destination !== null
-      && 'path' in destination && destination.path === '/run/executor/private.sock') {
+    if (opensPrivateSession(args[0])) {
       return original.connect({ path: socketPath, allowHalfOpen: true });
     }
     return original.connect(...args);

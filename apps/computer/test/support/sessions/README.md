@@ -1,6 +1,6 @@
 # Session fixtures
 
-These helpers let tests check how a Computer reports a turn when output arrives in batches.
+Exercise a private session or check how a Computer reports a turn when output arrives in batches.
 
 ## What it is responsible for
 
@@ -9,6 +9,7 @@ delivers output over several reads. The real runner decides when the turn ends.
 
 ## Main files
 
+- [private-connection.ts](private-connection.ts) identifies only the private executor socket.
 - [session-runner-fixture.ts](session-runner-fixture.ts) records reports from the turn runner.
 - [turn-parser.ts](turn-parser.ts) checks tool offers with the computer's parser.
 - [workspace-output-executor.ts](workspace-output-executor.ts) returns chosen output batches.

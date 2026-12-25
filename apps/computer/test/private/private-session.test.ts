@@ -10,6 +10,7 @@ import { openPrivateSession } from '../../src/private/private-session.ts';
 import { proxy } from '../../src/gateway/proxy.ts';
 import { record } from '../../src/codex/http.ts';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
+import { opensPrivateSession } from '../support/sessions/private-connection.ts';
 
 vi.mock('node:net', { spy: true });
 
@@ -62,9 +63,8 @@ async function pendingConnections(holdExit = false, pauseAcknowledgements = true
   const nativeNet = await vi.importActual<typeof net>('node:net');
   const connect = nativeNet.connect;
   function connectPrivate(...args: Parameters<typeof net.connect>) {
-    const options: unknown = args[0];
-    if (typeof options !== 'object' || options === null || !('path' in options)
-      || options.path !== '/run/executor/private.sock') return connect(...args);
+    if (!opensPrivateSession(args[0]))
+      return connect(...args);
     // Hold only the first two connections before the operating system can connect them.
     const socket = sockets.length < heldConnections
       ? new net.Socket({ allowHalfOpen: true })
