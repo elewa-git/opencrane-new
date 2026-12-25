@@ -1,3 +1,4 @@
+/** @file Validate child conversation requests, failures and retries against the saved intent. */
 import { childActivatedEvent } from './child-activation.ts';
 import { z } from 'zod';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
@@ -5,6 +6,9 @@ import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { event } from '@opencrane/events-definitions';
+
+/** Identify a reviewed request saved before the first child message. */
+export const childRequested = 'conversation.child_requested';
 
 const fields = sharedChildConversationSchema.shape;
 const request = z.strictObject({
@@ -29,7 +33,7 @@ function validReferences(data: ChildRequest) {
 export const childRequestedDataSchema = request.refine(validReferences);
 const envelope = eventEnvelopeSchema(childRequestedDataSchema);
 function validWriter(saved: z.infer<typeof envelope>) {
-  return saved.type === 'conversation.child_requested' &&
+  return saved.type === childRequested &&
     saved.subject === `conversation-${saved.data.conversationId}` &&
     saved.source === 'opencrane-server' && saved.report === undefined &&
     saved.commandId === saved.id && saved.principal?.kind === 'human' &&
@@ -40,7 +44,7 @@ const example: ChildRequest = { conversationId: 'parent', sourceMessageId: 'sour
   sourcePosition: 2, requestId: 'request', childConversationId: 'child', firstInputId: 'input',
   createdBy: 'alice', assistantId: 'assistant', payingGroupId: 'team', allowanceBoundCents: 1000,
   initialJoins: [{ participantId: 'alice', parentJoinEventId: 'join', parentJoinPosition: 1 }] };
-const childRequestEvent = event('conversation.child_requested', 'conversation',
+const childRequestEvent = event(childRequested, 'conversation',
   'The server saved a reviewed child request without copying source text.',
   childRequestedDataSchema, example);
 
