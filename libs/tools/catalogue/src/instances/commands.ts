@@ -2,14 +2,15 @@
 import { z } from 'zod';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { type Binding, authorityFence } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { mcpInstanceStartSchema, mcpInstanceStopSchema } from '@opencrane/events/mcp-instance';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { activeMember, readActiveMember } from '@opencrane/people';
-import { currentMembership, ownershipSubject } from '@opencrane/people';
+import { activeMember, readActiveMember } from '@opencrane/people/groups';
+import { currentMembership, ownershipSubject } from '@opencrane/people/ownership/state';
 
 import { readMcpInstance } from './mcp-instance.ts';
 import { McpInstanceRefused } from './refusal.ts';

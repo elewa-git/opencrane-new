@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
+import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections/mcp-instances';
 import { history } from '@opencrane/event-store/event-history';
 
 import { McpInstanceRefused } from './refusal.ts';

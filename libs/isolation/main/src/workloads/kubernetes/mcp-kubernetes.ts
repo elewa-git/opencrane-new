@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { z } from 'zod';
 
-import type { McpInstanceState } from '@opencrane/projections';
+import type { McpInstanceState } from '@opencrane/projections/mcp-instances';
 
 import { _PodOwnerReferences, kubernetesField } from './kubernetes-field.ts';
 

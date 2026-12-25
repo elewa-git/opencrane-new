@@ -6,7 +6,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
+import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections/mcp-instances';
 import { McpInstanceRefused } from './refusal.ts';
 import { readMcpInstance } from './mcp-instance.ts';
 

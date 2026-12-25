@@ -8,6 +8,8 @@ screens can load data quickly. This library builds tables for people, chats,
 files, computers, tools, personal tool choices, add-on requests, spending, routines and memory.
 The [catalogue](src/mcp-catalogue.ts) supplies checked counts and status details for
 the [organisation register](../../protocol/tools/register/README.md).
+The [instance reader](src/mcp-instances.ts) follows a personal tool server
+from the request to start it through to its last worker report.
 The saved event log remains the record of what happened.
 
 ## Where it fits

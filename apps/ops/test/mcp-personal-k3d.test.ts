@@ -17,9 +17,10 @@ import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop }
 import { stopMcpInstanceHandler } from '@opencrane/tools-catalogue/instances/stop';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { mcpInstanceId, mcpInstances, ProjectionRunner } from '@opencrane/projections';
+import { mcpInstanceId, mcpInstances } from '@opencrane/projections/mcp-instances';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { database } from '../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections/testing';
 import { McpKubernetes, kubectl } from '@opencrane/isolation';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 

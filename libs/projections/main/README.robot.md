@@ -895,6 +895,8 @@ connection, revision and review checks each cause a visible refusal on their own
 
 ## Personal instance table
 
+Use `@opencrane/projections/mcp-instances` directly for the instance table, its state
+and the functions that check and replay a run.
 `mcpInstances` is an optional projection with one `mcp_instances` JSON row per silo/id.
 `applyMcpInstance` is its shared TypeScript fold. `mcpInstanceId` hashes the fixed tuple
 of silo, user, opaque profile, server and startup access generation, in that order.

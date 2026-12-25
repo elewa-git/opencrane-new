@@ -5,7 +5,8 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { mcpInstanceId, pgDb } from '@opencrane/projections';
+import { mcpInstanceId } from '@opencrane/projections/mcp-instances';
+import { pgDb } from '@opencrane/projections/postgres';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

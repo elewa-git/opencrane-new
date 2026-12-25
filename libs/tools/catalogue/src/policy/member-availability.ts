@@ -1,5 +1,5 @@
 /** @file Add the current tool explanations to the member inventory requested by Server. */
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { maximumToolExplanations } from '@opencrane/protocol-people-inventory/review';
 import type { ToolExplanation } from '@opencrane/protocol-people-inventory/types';
 

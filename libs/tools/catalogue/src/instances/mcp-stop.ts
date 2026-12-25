@@ -6,7 +6,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
+import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections/mcp-instances';
 import type { McpKubernetes } from '@opencrane/isolation';
 
 /** Check that the saved stop request still belongs to this run. */
