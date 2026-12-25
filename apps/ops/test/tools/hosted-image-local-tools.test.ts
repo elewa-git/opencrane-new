@@ -7,25 +7,31 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { states as jobStates } from 'pg-boss';
+import { it } from 'vitest';
+import { z } from 'zod';
+
 import { tokenIssuer } from '@opencrane/auth';
 import { databases, until } from '@opencrane/authz/testing';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { verifyHostedImage } from '@opencrane/tools-images-verification';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
-import { expect, it } from 'vitest';
-import { z } from 'zod';
-import { createScannerService } from '../../../../infra/clamav/service.mjs';
-import { runAndWriteHostedImageCheck } from '../../../../infra/clamav/image-worker.mjs';
-import { sharedCertificates } from '../../../../libs/event-store/main/test/certificates.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
 import type { Scan, ScanResult } from '@opencrane/tools-images-contracts/scan';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
+
+import { createScannerService } from '../../../../infra/clamav/service.mjs';
+import { runAndWriteHostedImageCheck } from '../../../../infra/clamav/image-worker.mjs';
+import { sharedCertificates } from '../../../../libs/event-store/main/test/certificates.ts';
 import { trustedHostedImageInputs } from '../../src/dispatcher/hosted-image-inputs.ts';
 
 const silo = 'test';
@@ -33,18 +39,32 @@ const serverId = 'local-tools-image';
 const repository = 'registry.example/team/image';
 const tools = { cosign: resolve('.tools/cosign'), syft: resolve('.tools/syft'),
   osiPath: resolve('.tools/osi.json'), binaryPath: resolve('.tools/grype') };
-const installed = Object.values(tools).every(existsSync);
+const toolPaths = Object.values(tools);
+const installed = toolPaths.every(existsSync);
+
+type ScanPart = { sha256: string; byteCount: number };
+type JobState = { state: string };
+
+// Match the records written by Cosign and the image reader independently.
+const signatureClaim = 'cosign container image signature';
+const signatureResource = 'signature';
+const publicKeyEncoding = 'spki';
+const rejectedImage = 'rejected';
+const unavailableInputs = { message: 'Trusted image inputs unavailable' };
+const signatureRefused = { verdict: 'fail', reasonCode: 'signature_refused' };
+const skipped = { verdict: 'not_run' };
 
 const imageFixtureSchema = z.object({ imageDigest: z.string(),
-  blobs: z.record(z.string(), z.string()), review: z.record(z.string(), z.unknown()) });
+  blobs: z.record(z.string(), z.string()), review: z.record(z.string(), z.json()) });
 const manifestSchema = z.object({ config: z.object({ digest: z.string() }),
   layers: z.array(z.object({ digest: z.string() })) });
 
-async function localImage(directory: string, badSignature: boolean) {
+async function localImage(directory: string, badSignature: boolean)
+{
   const output = execFileSync('python3',
     ['libs/tools/images/licences/test/hosted-licence-fixture.py', 'allowed'],
     { timeout: 10_000, maxBuffer: 2 * 1024 * 1024 });
-  const image = imageFixtureSchema.parse(JSON.parse(output.toString()) as unknown);
+  const image = imageFixtureSchema.parse(JSON.parse(output.toString()));
   const bundleDirectory = join(directory, silo, image.imageDigest);
   const blobDirectory = join(bundleDirectory, 'blobs');
   await mkdir(blobDirectory, { recursive: true });
@@ -52,7 +72,7 @@ async function localImage(directory: string, badSignature: boolean) {
     await writeFile(join(blobDirectory, name), Buffer.from(encoded, 'base64'));
   }
   const manifest = Buffer.from(image.blobs[image.imageDigest]!, 'base64');
-  const descriptor = manifestSchema.parse(JSON.parse(manifest.toString()) as unknown);
+  const descriptor = manifestSchema.parse(JSON.parse(manifest.toString()));
   const config = Buffer.from(image.blobs[descriptor.config.digest.slice(7)]!, 'base64');
   await writeFile(join(bundleDirectory, 'manifest.json'), manifest);
   await writeFile(join(bundleDirectory, 'config.json'), config);
@@ -61,23 +81,27 @@ async function localImage(directory: string, badSignature: boolean) {
   const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const otherKeys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const payload = JSON.stringify({ critical: {
-    type: 'cosign container image signature',
+    type: signatureClaim,
     identity: { 'docker-reference': repository },
     image: { 'docker-manifest-digest': `sha256:${image.imageDigest}` },
   } });
   const signingKey = badSignature ? otherKeys.privateKey : keys.privateKey;
-  const signature = sign('sha256', Buffer.from(payload), signingKey).toString('base64');
+  const signed = sign('sha256', Buffer.from(payload), signingKey);
+  const signature = signed.toString('base64');
   await writeFile(join(bundleDirectory, 'signature.json'), JSON.stringify({ payload, signature }));
-  const publicKey = keys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const exported = keys.publicKey.export({ type: publicKeyEncoding, format: 'pem' });
+  const publicKey = exported.toString();
   return { image, publicKey, bundleDirectory };
 }
 
-function scanFacts(input: { sha256: string; byteCount: number }, updated: string) {
+function scanFacts(input: ScanPart, updated: string)
+{
   const checkedAt = new Date().toISOString();
   const expiresAt = new Date(Date.now() + 10_000).toISOString();
   const database = { file: 'main.cvd', sha256: 'a'.repeat(64),
     version: 42, builtAt: updated };
-  function databaseFor(file: string) {
+  function databaseFor(file: string)
+  {
     return { ...database, file };
   }
   const databases = ['main.cvd', 'daily.cld', 'bytecode.cvd'].map(databaseFor);
@@ -86,21 +110,30 @@ function scanFacts(input: { sha256: string; byteCount: number }, updated: string
     databaseUpdatedAt: updated, checkedAt, expiresAt };
 }
 
-async function closeScannerService(service: ReturnType<typeof createScannerService>) {
+async function closeScannerService(service: ReturnType<typeof createScannerService>)
+{
   service.closeAllConnections();
-  function waitForClose(resolveClose: () => void) {
-    function finished() { resolveClose(); }
+  function waitForClose(resolveClose: () => void)
+  {
+    function finished()
+    {
+      resolveClose();
+    }
     service.close(finished);
   }
   await new Promise<void>(waitForClose);
 }
 
 async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
-  brokenBinary = false) {
+  brokenBinary = false)
+{
   const directory = await mkdtemp(join(tmpdir(), 'hosted-local-tools-'));
   const fixture = await natsFixture();
   const storage = await databases();
-  function failed() { throw new Error('Fixture database unavailable'); }
+  function failed()
+  {
+    throw new Error('Fixture database unavailable');
+  }
   const db = connectProjectionDb(storage.queue.options.connectionString!, failed);
   const logger = createLogger('local-image-tools-test', { level: 'silent' });
   const previousCustody = process.env['HOSTED_IMAGE_CUSTODY_FILE'];
@@ -121,9 +154,11 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
       cert: await readFile(join(directory, 'server.crt')) };
     let scanCalls = 0;
     let updatedAt = Date.now() - 1_000;
-    if (staleDatabase) updatedAt -= 86_400_000;
+    if (staleDatabase)
+      updatedAt -= 86_400_000;
     const updated = new Date(updatedAt).toISOString();
-    function scan(input: { sha256: string; byteCount: number }) {
+    function scan(input: ScanPart)
+    {
       scanCalls += 1;
       const factsInput = { sha256: input.sha256, byteCount: input.byteCount };
       return Promise.resolve(scanFacts(factsInput, updated));
@@ -134,7 +169,8 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
     service.listen(0, '127.0.0.1');
     await once(service, 'listening');
     const address = service.address();
-    if (!address || typeof address === 'string') throw new Error('Scanner unavailable');
+    if (!address || typeof address === 'string')
+      throw new Error('Scanner unavailable');
     scannerSettings.url = `https://127.0.0.1:${address.port}/scan/image-part`;
 
     let cosignPath = tools.cosign;
@@ -154,9 +190,10 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
     process.env['HOSTED_IMAGE_CUSTODY_FILE'] = custodyPath;
 
     const request = { repository, imageDigest: image.imageDigest, platform: 'linux/amd64' };
-    async function read(_repository: string, resource: string) {
-      expect(_repository).toBe(repository);
-      if (resource === 'signature') {
+    async function read(_repository: string, resource: string)
+    {
+      assert.equal(_repository, repository);
+      if (resource === signatureResource) {
         return readFile(join(bundleDirectory, 'signature.json'));
       }
       if (resource === `sha256:${image.imageDigest}`) {
@@ -166,24 +203,24 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
     }
     const signature = await verifyHostedImage(request, custody.trust, read, cosignPath);
     if (badSignature) {
-      expect(signature).toEqual({ verdict: 'fail', reasonCode: 'signature_refused' });
+      assert.deepEqual(signature, signatureRefused);
     } else if (brokenBinary) {
-      expect(signature).toEqual({ verdict: 'unavailable', reasonCode: 'verifier_unavailable' });
+      assert.deepEqual(signature, { verdict: 'unavailable', reasonCode: 'verifier_unavailable' });
     } else {
-      expect(signature.verdict).toBe('pass');
+      assert.equal(signature.verdict, 'pass');
       const licence = await inspectHostedLicences(request, custody.trust, read, custody.tools);
-      expect(licence.verdict).toBe('pass');
+      assert.equal(licence.verdict, 'pass');
     }
 
-    const data = { serverId, registeredBy: 'alice', kind: 'hosted',
+    const data = { serverId, registeredBy: 'alice', kind: ToolServerSource.Hosted,
       locator: `${repository}@sha256:${image.imageDigest}`,
       installation: { attemptId: 1, platform: 'linux/amd64',
         upstream: { host: 'api.github.com', port: 443 } } };
     const base = fixtureEvent('registration', `mcp-${serverId}`, 'mcp.server_registered');
     const registration = { ...base, data,
-      principal: { kind: 'human' as const, id: 'alice' } };
+      principal: { kind: PrincipalKind.Human, id: 'alice' } };
     const saved = await fixture.store.append({ event: registration, expectedSequence: 0 });
-    expect(saved.status).toBe('appended');
+    assert.equal(saved.status, 'appended');
     const canceled = new AbortController();
     canceled.abort();
     const canceledInputs = await trustedHostedImageInputs(fixture.store, silo, registration);
@@ -196,30 +233,28 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
       { ...currentAttempt, platform: 'linux/arm64' },
     ];
     const wrongPreparationAttempt = { ...currentAttempt, attemptId: 999 };
-    await expect(canceledInputs.prepareImage(wrongPreparationAttempt)).rejects.toThrow(
-      'Trusted image inputs unavailable');
+    await assert.rejects(canceledInputs.prepareImage(wrongPreparationAttempt), unavailableInputs);
     for (const wrongAttempt of wrongAttempts) {
-      await expect(canceledInputs.readIndependentChecks(wrongAttempt)).rejects.toThrow(
-        'Trusted image inputs unavailable');
+      await assert.rejects(canceledInputs.readIndependentChecks(wrongAttempt), unavailableInputs);
     }
     const wrongRepository = { ...request, repository: 'registry.example/other' };
-    expect(await verifyHostedImage(wrongRepository, custody.trust, read, tools.cosign))
-      .toEqual({ verdict: 'fail', reasonCode: 'signature_refused' });
-    const manifest = manifestSchema.parse(JSON.parse(
-      (await readFile(join(bundleDirectory, 'manifest.json'))).toString()) as unknown);
+    const wrongSource = await verifyHostedImage(wrongRepository, custody.trust, read, tools.cosign);
+    assert.deepEqual(wrongSource, signatureRefused);
+    const savedManifest = await readFile(join(bundleDirectory, 'manifest.json'), 'utf8');
+    const manifest = manifestSchema.parse(JSON.parse(savedManifest));
     const layerPath = join(bundleDirectory, 'blobs', manifest.layers[0]!.digest.slice(7));
     const layerBytes = await readFile(layerPath);
     await rm(layerPath);
-    await expect(canceledInputs.prepareImage(currentAttempt)).rejects.toThrow(
-      'Trusted image inputs unavailable');
+    await assert.rejects(canceledInputs.prepareImage(currentAttempt), unavailableInputs);
     await writeFile(layerPath, layerBytes);
     const canceledResult = await runAndWriteHostedImageCheck(fixture.store, silo, serverId, 1,
       canceledInputs.prepareImage, canceledInputs.readSettings,
       canceledInputs.readIndependentChecks, canceled.signal);
-    expect(canceledResult).toEqual({ status: 'unavailable' });
-    expect(scanCalls).toBe(0);
-    expect((await readHostedAdmission(fixture.store, silo, serverId))?.checks).toBeUndefined();
-    async function readInputs(event: EventEnvelope) {
+    assert.deepEqual(canceledResult, { status: AppendStatus.Unavailable });
+    assert.equal(scanCalls, 0);
+    assert.equal((await readHostedAdmission(fixture.store, silo, serverId))?.checks, undefined);
+    async function readInputs(event: EventEnvelope)
+    {
       return trustedHostedImageInputs(fixture.store, silo, event);
     }
     const scanFinished = Promise.withResolvers<ScanResult>();
@@ -233,46 +268,57 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
     }
 
     const handler = hostedImageCheckHandler(fixture.store, silo, observeScan, readInputs);
-    function unusedQuery() { return Promise.resolve({ rows: [] }); }
+    function unusedQuery()
+    {
+      return Promise.resolve({ rows: [] });
+    }
     const transaction = { query: unusedQuery };
     const wrongActor = { ...registration,
-      principal: { kind: 'human' as const, id: 'another-person' } };
+      principal: { kind: PrincipalKind.Human, id: 'another-person' } };
     const wrongSilo = { ...registration, silo: 'other' };
     await handler.handle(wrongActor, transaction);
     await handler.handle(wrongSilo, transaction);
-    expect(scanCalls).toBe(0);
-    expect((await readHostedAdmission(fixture.store, silo, serverId))?.checks).toBeUndefined();
+    assert.equal(scanCalls, 0);
+    assert.equal((await readHostedAdmission(fixture.store, silo, serverId))?.checks, undefined);
     runtime = new HandlerRuntime({ db: db.db, logger, silo, handlers: [handler],
       retryLimit: 0 });
     await runtime.start();
-    expect(await recoverHostedImageChecks(runtime, fixture.reader, fixture.store)).toBe(1);
+    assert.equal(await recoverHostedImageChecks(runtime, fixture.reader, fixture.store), 1);
     await runtime.work(1);
     const result = await scanFinished.promise;
-    const expected = badSignature ? 'appended' : 'unavailable';
+    const expected = badSignature ? AppendStatus.Appended : AppendStatus.Unavailable;
     assert.equal(result.status, expected);
 
-    async function completed() {
+    async function completed()
+    {
       const admission = await readHostedAdmission(fixture.store, silo, serverId);
-      if (badSignature) return admission?.status === 'rejected';
-      const jobs = await storage.queue.query<{ state: string }>(
+      if (badSignature)
+        return admission?.status === rejectedImage;
+      const jobs = await storage.queue.query<JobState>(
         "SELECT state FROM pgboss.job WHERE name='check-hosted-image'");
-      function failedJob(job: { state: string }) { return job.state === 'failed'; }
+      function failedJob(job: JobState)
+      {
+        return job.state === jobStates.failed;
+      }
       return jobs.rows.some(failedJob);
     }
     await until(completed);
     const admission = await readHostedAdmission(fixture.store, silo, serverId);
-    if (staleDatabase) expect(scanCalls).toBe(0);
-    else expect(scanCalls).toBeGreaterThan(0);
+    if (staleDatabase) {
+      assert.equal(scanCalls, 0);
+    } else {
+      assert.ok(scanCalls > 0);
+    }
     if (badSignature) {
-      expect(admission?.status).toBe('rejected');
-      expect(admission?.checks?.signature.verdict).toBe('fail');
+      assert.equal(admission?.status, 'rejected');
+      assert.equal(admission?.checks?.signature.verdict, 'fail');
       const checkedAt = admission?.checks?.signature;
       if (!checkedAt || !('checkedAt' in checkedAt)) {
         throw new Error('Missing dated signature refusal');
       }
-      expect(Date.parse(checkedAt.checkedAt)).toBeLessThanOrEqual(Date.now());
-      expect(admission?.checks?.licence).toEqual({ verdict: 'not_run' });
-      expect(admission?.checks?.vulnerability).toEqual({ verdict: 'not_run' });
+      assert.ok(Date.parse(checkedAt.checkedAt) <= Date.now());
+      assert.deepEqual(admission?.checks?.licence, skipped);
+      assert.deepEqual(admission?.checks?.vulnerability, skipped);
       const scansBeforeRestart = scanCalls;
       await runtime.stop();
       runtime = new HandlerRuntime({ db: db.db, logger, silo, handlers: [handler],
@@ -280,33 +326,53 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
       await runtime.start();
       await recoverHostedImageChecks(runtime, fixture.reader, fixture.store);
       await runtime.work(1);
-      expect(scanCalls).toBe(scansBeforeRestart);
-      const eventTypes = [];
+      assert.equal(scanCalls, scansBeforeRestart);
+      const eventTypes: EventEnvelope['type'][] = [];
       for await (const row of fixture.store.readStream(`mcp-${serverId}`, 1,
-        performance.now() + 10_000)) eventTypes.push(row.event.type);
-      expect(eventTypes).toEqual(['mcp.server_registered', 'mcp.image_scan_claimed',
-        'mcp.image_checked']);
+        performance.now() + 10_000)) {
+        eventTypes.push(row.event.type);
+      }
+      assert.deepEqual(eventTypes, [
+        'mcp.server_registered', 'mcp.image_scan_claimed', 'mcp.image_checked',
+      ]);
     } else {
       // The missing Grype database is an outage, so clean malware cannot admit this image.
-      expect(admission?.status).toBe('checking');
-      expect(admission?.checks).toBeUndefined();
+      assert.equal(admission?.status, 'checking');
+      assert.equal(admission?.checks, undefined);
     }
   } finally {
-    if (runtime) await runtime.stop();
-    if (service) await closeScannerService(service);
+    if (runtime)
+      await runtime.stop();
+    if (service)
+      await closeScannerService(service);
     await db.close();
     await storage.close();
     await fixture.close();
     await rm(directory, { recursive: true, force: true });
-    if (previousCustody) process.env['HOSTED_IMAGE_CUSTODY_FILE'] = previousCustody;
-    else delete process.env['HOSTED_IMAGE_CUSTODY_FILE'];
+    if (previousCustody) {
+      process.env['HOSTED_IMAGE_CUSTODY_FILE'] = previousCustody;
+    } else {
+      delete process.env['HOSTED_IMAGE_CUSTODY_FILE'];
+    }
   }
 }
 
-function cleanStillWaits() { return exerciseLocalTools(false); }
-function realSignatureRefusal() { return exerciseLocalTools(true); }
-function staleScannerDate() { return exerciseLocalTools(false, true); }
-function brokenVerifier() { return exerciseLocalTools(false, false, true); }
+function cleanStillWaits()
+{
+  return exerciseLocalTools(false);
+}
+function realSignatureRefusal()
+{
+  return exerciseLocalTools(true);
+}
+function staleScannerDate()
+{
+  return exerciseLocalTools(false, true);
+}
+function brokenVerifier()
+{
+  return exerciseLocalTools(false, false, true);
+}
 
 it.skipIf(!installed)('keeps a clean scan waiting after real Cosign and Syft checks',
   cleanStillWaits, 120_000);
