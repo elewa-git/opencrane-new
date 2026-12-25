@@ -18,8 +18,11 @@ core limits and dump protection. Missing or changed proof refuses. The collector
 does not yet hold this pair through both inventory reads.
 
 The image also installs `native-checks.ts` and `native-persistence.ts` at the
-fixed paths used by the held persistence attempt. The runner reports Stop only
-after native cleanup finishes; the collector also requires a clean Docker exit.
+fixed paths used by the held persistence attempt. The runner checks instructions with
+`native-persistence-request.ts` and uses the same eight tools as the collector in
+`persistence-tools.types.ts`. Stop takes precedence over other instructions.
+The runner confirms Stop only after native cleanup finishes. The collector also
+requires a clean Docker exit.
 The runtime package pins MIT-licensed Zod 4.6.6. A link at
 `/scripts/node_modules/zod` lets the runner load that package from `/scripts`.
 `native-persistence-client.test.ts` builds the image and starts the real runner

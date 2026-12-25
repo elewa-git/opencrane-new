@@ -11,6 +11,9 @@ separation between sessions and saved Stop delivery after reconnect. It also che
 two native processes and their cleanup before private-turn or recall checks can proceed.
 It reports unfinished journeys without qualifying them. The supervised canary
 journey helper checks its own live protection before and after work.
+The [runner](native-persistence.ts) checks every [instruction](native-persistence-request.ts)
+against the [same eight tools](persistence-tools.types.ts) as the driver.
+It keeps the turn open for inspection until the driver asks it to stop.
 
 ## Where it fits
 
