@@ -2,7 +2,6 @@
 export { prepareOAuthToolServers } from '@opencrane/tools-accounts';
 export { readCurrentCompanyProfile } from '@opencrane/tools-accounts';
 export { oauthConfigurationFromFile } from '@opencrane/tools-accounts';
-export type { GroupOptions, PersonalOAuthDependencies } from '@opencrane/tools-accounts';
 export { personalConnectionNeeds } from '@opencrane/tools-accounts';
 export { personalOAuthCallbackPath } from '@opencrane/tools-accounts';
 export { profileListQuery, readOwnConnectionServers, readOwnConnectionList }
