@@ -7,7 +7,7 @@ import { registerOverviewRoutes } from './overview/routes.ts';
 import { registerRoutineReads } from './routine-routes.ts';
 import { registerTakeoverRoutes } from './computers/takeover-routes.ts';
 import { registerChildRoutes } from './chat/children/child-routes.ts';
-import { registerPublicationRoutes } from './chat/publications.ts';
+import { registerPublicationRoutes } from './chat/commands/publications.ts';
 import { registerSurveyRoutes } from './onboarding/routes.ts';
 import { registerAccountRoute } from './onboarding/account.ts';
 import { registerRoleRoutes } from './members/directory/role-routes.ts';

@@ -1095,7 +1095,7 @@ const checkedChatRoutes = [
   {
     entry: 'child-publication',
     target: 'turns/children/publications.ts',
-    route: 'apps/server/src/chat/publications.ts',
+    route: 'apps/server/src/chat/commands/publications.ts',
     guard: 'child-publication-only-in-checked-route',
   },
   {
@@ -1119,7 +1119,7 @@ const checkedChatRoutes = [
   {
     entry: 'closure-history',
     target: 'turns/history/closure-history.ts',
-    route: 'apps/server/src/chat/close-cleanup.ts',
+    route: 'apps/server/src/chat/commands/close-cleanup.ts',
     guard: 'closure-history-only-in-closed-chat-recovery',
   },
   {

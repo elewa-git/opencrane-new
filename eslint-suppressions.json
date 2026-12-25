@@ -90,7 +90,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/close-cleanup.ts": {
+  "apps/server/src/chat/commands/close-cleanup.ts": {
     "max-params": {
       "count": 5
     }

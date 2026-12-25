@@ -166,7 +166,7 @@ Admins can submit a known group id without learning its content; no administrati
 conversation catalogue is added.
 
 Closing keeps history and authorised saved files readable. The
-[bridge](close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
+[bridge](commands/close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
 which turns ended and which private processes exited. Server reads the computer
 history, records missing endings and sends Stop to the original ready computer. Desktop view checks end access for the closed
 conversation while other conversations keep their own leases.

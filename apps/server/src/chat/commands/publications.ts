@@ -4,9 +4,9 @@ import type { AuthConfig } from '@opencrane/auth';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { requireMember } from '../members/guard.ts';
+import { requireMember } from '../../members/guard.ts';
 import { isChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '../options.ts';
 import {
   load,
   review,

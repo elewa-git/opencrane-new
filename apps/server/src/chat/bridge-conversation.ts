@@ -34,7 +34,7 @@ import type { ChatOptions } from './options.ts';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { cleanClosedConversation, recoverTerminalTurns,
-  type CloseCleanupCursor } from './close-cleanup.ts';
+  type CloseCleanupCursor } from './commands/close-cleanup.ts';
 
 import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input/types';
 

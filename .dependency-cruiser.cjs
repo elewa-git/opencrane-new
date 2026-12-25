@@ -237,7 +237,7 @@ const pauseDeadline = _restrictedEntry('pause-deadline-only-in-viewing',
 // Require the authenticated chat route before reviewing or publishing child results.
 const childPublication = _restrictedEntry('child-publication-only-in-checked-route',
   'libs/conversations/main/src/turns/children/publications.ts', [
-    'apps/server/src/chat/publications.ts',
+    'apps/server/src/chat/commands/publications.ts',
   ]);
 
 // Only the history route checks current participation after reading a page.
@@ -266,7 +266,7 @@ const initialReply = _restrictedEntry('initial-reply-only-in-turn-credentials',
 // Only the existing cleanup worker decides whether a closed conversation still needs a Stop.
 const closureHistory = _restrictedEntry('closure-history-only-in-closed-chat-recovery',
   'libs/conversations/main/src/turns/history/closure-history.ts', [
-    'apps/server/src/chat/close-cleanup.ts',
+    'apps/server/src/chat/commands/close-cleanup.ts',
   ]);
 
 // Keep the message, selected files and original Stop decision with the bridge.

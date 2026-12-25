@@ -35,7 +35,7 @@ uses the [request checks](child-requests.ts) when someone starts or retries a ch
 
 [Publication](publications.ts) checks who can see a reviewed answer and
 whether the original chat is still open. Only the
-[publication routes](../../../../../../apps/server/src/chat/publications.ts)
+[publication routes](../../../../../../apps/server/src/chat/commands/publications.ts)
 can call it. After loading both conversations, the route checks the command
 against the [review and publication rules](publication.validators.ts).
 The Server tests also use these rules to read the signed review fields

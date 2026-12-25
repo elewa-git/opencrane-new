@@ -104,7 +104,7 @@ flowchart LR
    after a lost reply can return the original result. Leaving and rejoining
    starts a fresh set of choices.
 7. **A member shares an answer from a side chat.** The
-   [Server route](../../../apps/server/src/chat/publications.ts) checks the
+   [Server route](../../../apps/server/src/chat/commands/publications.ts) checks the
    signed-in member. [Conversations](src/turns/children/publications.ts)
    shows who will see the text and gives the member ten minutes to confirm.
    If the audience changes, the person must review the answer again.

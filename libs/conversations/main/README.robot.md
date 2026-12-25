@@ -346,7 +346,7 @@ group after its creator leaves the installation. Read the creator's position
 before checking membership and verify it again within the two-second write
 check. This exception grants no permission to read the conversation.
 
-After a chat closes, [Server](../../../apps/server/src/chat/close-cleanup.ts)
+After a chat closes, [Server](../../../apps/server/src/chat/commands/close-cleanup.ts)
 passes its saved rows to
 [`@opencrane/conversations/closure-history`](src/turns/history/closure-history.ts).
 Import [Assistant and SavedTurns](src/turns/history/closure-history.types.ts)
@@ -484,7 +484,7 @@ and [retry checks](../../../apps/server/test/conversations/children/recovery/chi
 
 ### Sharing reviewed text with the parent chat
 
-Only the [Server routes](../../../apps/server/src/chat/publications.ts)
+Only the [Server routes](../../../apps/server/src/chat/commands/publications.ts)
 use [`@opencrane/conversations/child-publication`](src/turns/children/publications.ts).
 After Server checks the signed-in member, `load` checks access to both
 conversations and reads their histories. Only then does Server check the

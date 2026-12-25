@@ -138,7 +138,7 @@ when a write fails. Keep the cause and recovery details out of the body.
 
 ## Closed chat private process recovery
 
-`src/chat/close-cleanup.ts` keeps an admitted restricted turn pending while its
+`src/chat/commands/close-cleanup.ts` keeps an admitted restricted turn pending while its
 original computer is ready and no `agent.private_exited` record exists. A saved
 terminal or Stop send alone cannot complete this check. The bridge checks a saved
 computer binding when one exists. It also accepts an exit that overtakes the separate
@@ -625,7 +625,7 @@ checks that all 64 accepted reports are saved after the connection closes.
 
 The bridge polls closed agent sessions as well as open ones. It reads the saved
 conversation and computer events on every needed pass, including after a restart.
-`chat/close-cleanup.ts` gives each waiting input a stable system
+`chat/commands/close-cleanup.ts` gives each waiting input a stable system
 `agent.turn_failed` with reason `conversation_closed`. An admitted turn gets a
 conversation-bound Stop while its original computer is ready. The Stop retries
 after an uncertain send; it does not send the input again or wake a suspended
@@ -4446,7 +4446,7 @@ Root stops remain with #90.
 
 ## Reviewed child answers
 
-The [publication routes](src/chat/publications.ts) enforce the 160,000-byte
+The [publication routes](src/chat/commands/publications.ts) enforce the 160,000-byte
 body limit, check the signed-in member and return the
 [HTTP response](../../docs/api/group-chats.md#reviewed-child-publication).
 Only these routes call
