@@ -16,6 +16,7 @@ import { openPrivateSession } from '../../src/private/private-session.ts';
 import { approvalHolds } from '../../src/turns/approval-holds.ts';
 import { randomUUID } from 'node:crypto';
 import { mcpProxy } from '../../src/gateway/mcp-proxy.ts';
+import type { proxyControl } from '../../src/gateway/proxy-control.ts';
 import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { parseTurn } from '../../src/turns/input/turn-frame.ts';
@@ -47,7 +48,7 @@ function createProxyFixture(gateway: string) {
 
 type ProxyFixture = ReturnType<typeof createProxyFixture> & {
   url?: string;
-  control?: (path: string, input: unknown) => Promise<void>;
+  control?: (path: string, input: Parameters<typeof proxyControl>[1]) => Promise<void>;
   close?: () => Promise<void>;
 };
 
