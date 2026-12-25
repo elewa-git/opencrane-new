@@ -1,8 +1,48 @@
+/** @file Describe the authenticated Computer, its report queue and its Server dependencies. */
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
+
+import type { bridgeControl } from './bridge/bridge-control.ts';
+import type { ChatOptions } from './options.ts';
+
+/** Give each socket access to its silo and only the services available for this connection. */
+export type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &
+  Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & { keyDirectory?: string } &
+  { childStartUrl?: string } &
+  Pick<Parameters<typeof bridgeControl>[0], 'stopExecution'>;
+
+/** Accumulate compatible report frames until the first write starts. */
+export type ReportBatch = {
+  /** Keep the report bodies in the order the Computer sent them. */
+  values: ComputerFrame[];
+  /** Acknowledge every original journal entry once the batch is saved. */
+  sequences: number[];
+  /** Limit the text that can be combined in this batch. */
+  textLength: number;
+  /** Track how much space the pending batch uses. */
+  bytes: number;
+  /** Prevent a frame joining a batch while Server writes it. */
+  started: boolean;
+};
+
+/** Save each conversation’s batches in order and limit pending work on this connection. */
+export type ReportQueue = {
+  /** Wait for the last scheduled write before starting the next one. */
+  pending: Promise<void>;
+  /** Count the reports pending on this queue. */
+  count: number;
+  /** Track all pending frame bytes. */
+  bytes: number;
+  /** Reuse the tail batch for the next compatible report. */
+  last?: ReportBatch;
+};
 
 /** Identify the authenticated computer and the file service available on this connection. */
 export type ReportContext = ArtifactPublication & {
+  /** Use only the silo on the authenticated connection. */
   silo: string;
+  /** Check the Computer that submitted this report. */
   computerId: string;
+  /** Identify the assistant assigned to this Computer. */
   assistantId: string;
 };

@@ -7,7 +7,6 @@ import { openBridge, openBridgeSocket, requireWakeLive,
 import { recallBridge } from './recall-bridge.ts';
 import { privateOutput } from './live/private-output.ts';
 import { pullArtifact } from '../files/artifacts.ts';
-import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 import { routineBridge } from '../routine-bridge.ts';
 import { memoryBridge } from '../memory/turns/bridge.ts';
 import type { ReportAcknowledgement } from './credentials/turn-credentials.types.ts';
@@ -25,7 +24,7 @@ import type { tokenIssuer } from '@opencrane/auth/tokens';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
 import type { WatchOptions } from './turns/bridge-conversation.ts';
-import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
+import type { AgentSession, ChatRows } from '@opencrane/conversations/bridge-input/types';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { assistantProcessor, groupSessions } from './turns/bridge-poll.ts';
 import { listOpenConversations } from '@opencrane/projections';
@@ -44,11 +43,8 @@ import { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
 import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations/bridge-report-kind';
 import { resumeBridgeReports } from './bridge/bridge-resume.ts';
 import type { ChatOptions } from './options.ts';
+import type { BridgeOptions, ReportBatch, ReportQueue } from './reports.types.ts';
 
-type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &
-  Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & { keyDirectory?: string } &
-  { childStartUrl?: string } &
-  Pick<Parameters<typeof bridgeControl>[0], 'stopExecution'>;
 type RoutineStart = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
 type ReportOptions = BridgeOptions & { routineStart: RoutineStart;
   starts: ReturnType<typeof pendingRoutineStarts>;
@@ -56,10 +52,6 @@ type ReportOptions = BridgeOptions & { routineStart: RoutineStart;
   output: ReturnType<typeof privateOutput>; memory: ReturnType<typeof memoryBridge>;
   routines: ReturnType<typeof routineBridge>;
   retained: ReturnType<typeof bridgeRetainedCalls> };
-type ReportBatch = { values: ComputerFrame[]; sequences: number[]; textLength: number;
-  bytes: number; started: boolean };
-type ReportQueue = { pending: Promise<void>; count: number; bytes: number;
-  last?: ReportBatch };
 const receiptData = z.object({ type: z.enum(['artifact_chunk', FileFrame.Received, 'routine_prepared',
   'routine_prepare_refused']) });
 const reportDetails = z.object({
@@ -72,7 +64,6 @@ const reportDetails = z.object({
 });
 
 type Conversation = Awaited<ReturnType<typeof listOpenConversations>>[number];
-type ChatRows = Awaited<ReturnType<typeof chatHistory>>;
 type Upload = z.infer<typeof fileUploadedDataSchema>;
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
