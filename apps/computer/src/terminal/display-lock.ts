@@ -6,13 +6,23 @@ import {
 } from 'node:fs';
 import { basename, dirname } from 'node:path';
 
+const temporaryDirectory = '/tmp';
+const processDirectoryRoot = '/proc';
+const missingPath = 'ENOENT';
+const existingPath = 'EEXIST';
+const displayProcess = 'Xvnc';
+const displayName = ':1';
+const displaySocketPermissions = 0o711;
+
 /** Recognise a missing lock file without swallowing other errors. */
-function isMissingFile(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT';
+function isMissingFile(error: NodeJS.ErrnoException): boolean
+{
+  return error.code === missingPath;
 }
 
 /** Open a trusted directory and verify its owner before making changes. */
-function openOwnedDirectory(path: string, owner: number): number {
+function openOwnedDirectory(path: string, owner: number): number
+{
   const descriptor = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_DIRECTORY);
   const information = fstatSync(descriptor);
   if (!information.isDirectory() || information.uid !== owner) {
@@ -23,7 +33,8 @@ function openOwnedDirectory(path: string, owner: number): number {
 }
 
 /** Give the shared temporary directory the permissions needed by display clients. */
-export function prepareTemporaryDirectory(path = '/tmp'): void {
+export function prepareTemporaryDirectory(path = temporaryDirectory): void
+{
   const descriptor = openOwnedDirectory(path, 0);
   try {
     // Prevent other users replacing desktop files in the shared temporary volume.
@@ -34,34 +45,41 @@ export function prepareTemporaryDirectory(path = '/tmp'): void {
 }
 
 /** Check whether this process is the server for display one. */
-function isDisplayOneServer(processRoot: string, pid: number): boolean {
+function isDisplayOneServer(processRoot: string, pid: number): boolean
+{
   const processDirectory = `${processRoot}/${pid}`;
-  const processName = readFileSync(`${processDirectory}/comm`, 'utf8').trim();
+  const name = readFileSync(`${processDirectory}/comm`, 'utf8');
+  const processName = name.trim();
   const commandLine = readFileSync(`${processDirectory}/cmdline`, 'utf8');
   const argumentsList = commandLine.split('\0');
-  return processName === 'Xvnc' && argumentsList.includes(':1');
+  return processName === displayProcess && argumentsList.includes(displayName);
 }
 
 /** Check the lock's recorded owner against the active display server. */
-function hasLiveDisplayServer(contents: string, processRoot: string): boolean {
+function hasLiveDisplayServer(contents: string, processRoot: string): boolean
+{
   const pid = Number(contents.trim());
-  if (!Number.isSafeInteger(pid) || pid < 1) return false;
+  if (!Number.isSafeInteger(pid) || pid < 1)
+    return false;
   try {
     return isDisplayOneServer(processRoot, pid);
   } catch (error) {
-    if (isMissingFile(error)) return false;
+    if (error instanceof Error && isMissingFile(error))
+      return false;
     throw error;
   }
 }
 
 /** Remove a lock only after verifying that the display is no longer in use. */
-function removeCheckedLock(path: string, processRoot: string, owner: number): void {
+function removeCheckedLock(path: string, processRoot: string, owner: number): void
+{
   const flags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
   let descriptor: number;
   try {
     descriptor = openSync(path, flags);
   } catch (error) {
-    if (isMissingFile(error)) return;
+    if (error instanceof Error && isMissingFile(error))
+      return;
     throw error;
   }
   try {
@@ -69,7 +87,8 @@ function removeCheckedLock(path: string, processRoot: string, owner: number): vo
     if (!opened.isFile() || opened.uid !== owner || opened.nlink !== 1 || (opened.mode & 0o022)) {
       throw new Error('Unsafe display lock');
     }
-    if (hasLiveDisplayServer(readFileSync(descriptor, 'utf8'), processRoot)) return;
+    if (hasLiveDisplayServer(readFileSync(descriptor, 'utf8'), processRoot))
+      return;
     const current = lstatSync(path);
     if (current.dev !== opened.dev || current.ino !== opened.ino) {
       throw new Error('Display lock changed before removal');
@@ -84,8 +103,9 @@ function removeCheckedLock(path: string, processRoot: string, owner: number): vo
 
 /** Clean up a stale display lock before starting the desktop. */
 export function removeStaleDisplayLock(
-  lockPath: string, processRoot = '/proc', owner = process.getuid!(),
-): void {
+  lockPath: string, processRoot = processDirectoryRoot, owner = process.getuid!(),
+): void
+{
   const parent = openOwnedDirectory(dirname(lockPath), process.getuid!());
   try {
     const information = fstatSync(parent);
@@ -99,21 +119,24 @@ export function removeStaleDisplayLock(
 }
 
 /** Create the display socket directory with restricted permissions. */
-export function prepareDisplaySocketDirectory(path: string): void {
+export function prepareDisplaySocketDirectory(path: string): void
+{
   try {
-    mkdirSync(path, { mode: 0o711 });
+    mkdirSync(path, { mode: displaySocketPermissions });
   } catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
+    if (!(error instanceof Error && 'code' in error && error.code === existingPath))
+      throw error;
   }
   restrictDisplaySocketDirectory(path);
 }
 
 /** Limit access to the verified display socket directory. */
-export function restrictDisplaySocketDirectory(path: string): void {
+export function restrictDisplaySocketDirectory(path: string): void
+{
   const descriptor = openOwnedDirectory(path, process.getuid!());
   try {
     // Let other users connect to the socket without letting them create files here.
-    fchmodSync(descriptor, 0o711);
+    fchmodSync(descriptor, displaySocketPermissions);
   } finally {
     closeSync(descriptor);
   }
