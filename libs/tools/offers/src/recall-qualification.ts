@@ -1,13 +1,15 @@
 /** @file Check the installed source and image against the saved private Memory test results. */
 import { z } from 'zod';
 
+const text = z.string();
+const successfulCheck = 'PASS';
 const runtimeSchema = z.strictObject({
-  sourceSha: z.string().regex(/^[a-f0-9]{40}$/u),
-  imageDigest: z.string().regex(/^sha256:[a-f0-9]{64}$/u),
-  environmentId: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}$/u),
+  sourceSha: text.regex(/^[a-f0-9]{40}$/u),
+  imageDigest: text.regex(/^sha256:[a-f0-9]{64}$/u),
+  environmentId: text.regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,199}$/u),
 });
 
-const passed = z.literal('PASS');
+const passed = z.literal(successfulCheck);
 const qualificationSchema = runtimeSchema.extend({
   result: passed,
   checks: z.strictObject({

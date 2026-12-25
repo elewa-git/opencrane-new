@@ -17,6 +17,7 @@ import { EventSource } from '@opencrane/events-envelope';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
 import { memoryPolicyConnectionId, memoryPolicyServerId } from '@opencrane/events/memory-server-id';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import { chatTask } from '@opencrane/models/routing';
 import { PersonalConnectionReason } from '@opencrane/protocol/personal-connections';
 import type { ToolSubject, TurnToolServerState } from './turn-tools.types.ts';
@@ -24,6 +25,12 @@ import { personalRecallQualified } from './recall-qualification.ts';
 
 const personalScope = memoryRevisionIdentitySchema.shape.scopeKind.enum.person;
 const consentRequired = PersonalConnectionReason.assistant_not_allowed;
+const maximumServerTextLength = 200;
+const maximumDefinitionLength = 32_768;
+const freeToolCents = 0;
+const serverKeyLength = 10;
+/** Identify omissions in the chat logs without recording server or account names. */
+const omittedServerLogTag = 'chat.turn_tools';
 const maximumToolBytes = 48 * 1024;
 const maximumTurnBytes = 120 * 1024;
 const maximumServers = 20;
@@ -395,8 +402,8 @@ function logOmittedServers(omittedServers: number)
 {
   if (omittedServers === 0)
     return;
-  logger.info({ operation: 'chat.turn_tools', omittedServers },
-    'Some reviewed tool servers were left out of a turn');
+  const details = { operation: omittedServerLogTag, omittedServers };
+  logger.info(details, 'Some reviewed tool servers were left out of a turn');
 }
 
 /** Limit the offer to published servers with a supported account mode. */
@@ -413,8 +420,8 @@ function hasComputerCompatibleFields(state: TurnToolServerState)
   if (!recordIdPattern.test(state.serverId) || !state.connectionId ||
       !recordIdPattern.test(state.connectionId))
     return false;
-  if (state.serverInfo && (state.serverInfo.name.length > 200 ||
-      state.serverInfo.version.length > 200))
+  if (state.serverInfo && (state.serverInfo.name.length > maximumServerTextLength ||
+      state.serverInfo.version.length > maximumServerTextLength))
     return false;
   return state.discoveryTools.every(hasValidDefinitionLength);
 }
@@ -422,7 +429,7 @@ function hasComputerCompatibleFields(state: TurnToolServerState)
 /** Enforce the computer’s limit on individual definitions. */
 function hasValidDefinitionLength(tool: TurnToolServerState['discoveryTools'][number])
 {
-  return tool.definition === undefined || tool.definition.length <= 32_768;
+  return tool.definition === undefined || tool.definition.length <= maximumDefinitionLength;
 }
 
 /** Require separate grants for the requester and the assistant. */
@@ -442,7 +449,8 @@ function reviewedDefinitions(state: TurnToolServerState, approvalWaiting: boolea
   const definitions: string[] = [];
   const modes: TurnToolServer['modes'] = {};
   for (const policyTool of state.policyTools) {
-    if (!policyTool.reviewed || policyTool.costCents !== 0 || policyTool.mode === ToolMode.Block) {
+    if (!policyTool.reviewed || policyTool.costCents !== freeToolCents ||
+        policyTool.mode === ToolMode.Block) {
       continue;
     }
     /** Match the revision the administrator reviewed as well as its name. */
@@ -465,8 +473,8 @@ function reviewedDefinitions(state: TurnToolServerState, approvalWaiting: boolea
 function isValidDefinition(definition: string)
 {
   try {
-    const parsed = JSON.parse(definition) as unknown;
-    return parsed !== undefined;
+    const parsed = messageJsonSchema.safeParse(JSON.parse(definition));
+    return parsed.success;
   } catch {
     return false;
   }
@@ -478,8 +486,10 @@ function makeTurnToolServer(state: TurnToolServerState,
 {
   if (!state.connectionId)
     throw new Error('Tool server connection is unavailable');
+  const serverDigest = sha256Hex(state.serverId);
+  const shortId = serverDigest.slice(0, serverKeyLength);
   const result: TurnToolServer = {
-    key: `oc_${sha256Hex(state.serverId).slice(0, 10)}`,
+    key: `oc_${shortId}`,
     serverId: state.serverId,
     connectionId: state.connectionId,
     definitions: selected.definitions,

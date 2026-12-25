@@ -10,7 +10,9 @@ action from the saved discovery record.
 same definition revision, zero cost and a supported mode. Ask also needs review
 details and a caller that can wait for approval. At most 20 servers fit in a
 48 KiB list. The complete turn has a 120 KiB limit. Each definition has a
-32,768 character limit. Conversations owns the [delivery type](../../conversations/main/src/turns/tool-delivery.ts).
+32,768 character limit. The Computer accepts at most 200 characters each for
+the server name and version. Check a definition with the [message JSON reader](../../protocol/json/README.md)
+but send its original text, including deeply nested schema fields. Conversations owns the [delivery type](../../conversations/main/src/turns/tool-delivery.ts).
 
 The private builders accept only the fixed Memory definitions. The
 [deployment check](src/recall-qualification.ts) is exported as
