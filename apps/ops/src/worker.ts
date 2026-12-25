@@ -39,7 +39,7 @@ import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
 import { trustedHostedImageInputs } from './dispatcher/hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
-import { runRoutineScheduler } from './routine-production.ts';
+import { runRoutineScheduler } from './routines/dispatch/routine-production.ts';
 import { workerMode, WorkerMode } from './worker/modes.ts';
 import { workerProjection } from './projector/selection.ts';
 import type { ProjectionSelection } from './projector/selection.types.ts';

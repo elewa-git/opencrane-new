@@ -1,3 +1,4 @@
+/** @file Leave scheduling off unless the worker supplies both authorisation and delivery. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Query } from '@opencrane/projections';
 import { dispatchRoutineCandidates } from './routine-scan.ts';

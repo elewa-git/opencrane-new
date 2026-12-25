@@ -17,7 +17,7 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
 import { HandlerRuntime } from '@opencrane/handlers';
 import { SandboxClient } from '@opencrane/isolation';
 import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import { claimRoutineDue } from '../../../src/routine-due.ts';
+import { claimRoutineDue } from '../../../src/routines/occurrences/routine-due.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

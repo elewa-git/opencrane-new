@@ -3,7 +3,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { memorySink } from '@opencrane/observability/testing';
 import { connectProjectionDb } from '@opencrane/projections';
-import { withRoutineLeadership } from '../../../src/routine-leadership.ts';
+import { withRoutineLeadership } from '../../../src/routines/dispatch/routine-leadership.ts';
 import { captureSession } from '../../support/routine-leadership.ts';
 import { withRoutineFixtureClock } from '../../support/routine-clock.ts';
 
@@ -16,7 +16,7 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { natsFixture, event } from '@opencrane/event-store/testing';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import { claimRoutineDue } from '../../../src/routine-due.ts';
+import { claimRoutineDue } from '../../../src/routines/occurrences/routine-due.ts';
 import { SandboxClient } from '@opencrane/isolation';
 
 const databaseUrl = process.env['PG_TEST_URL']!;

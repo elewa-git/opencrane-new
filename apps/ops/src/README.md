@@ -29,7 +29,7 @@ verify a code change without starting a replay.
 - [hosted-image-inputs.ts](dispatcher/hosted-image-inputs.ts) supplies trusted settings for the
   [Tools image checks](../../../libs/tools/catalogue/src/hosted/hosted-image-check.ts).
 - [The Tools stop handler](../../../libs/tools/catalogue/src/instances/mcp-stop.ts) checks a saved stop request before asking Isolation to stop a tool server.
-- [routine-leadership.ts](routine-leadership.ts) coordinates workers that scan for due routines.
+- [Routine workers](routines/README.md) keep the existing scheduling checks together.
 - [Migrations](migrations/README.md) run the existing payer and model grant upgrades.
 - [ops.ts](ops.ts) selects a job or upgrade command.
 - [replay.ts](replay.ts) rebuilds derived data from saved events.

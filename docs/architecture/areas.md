@@ -32,6 +32,11 @@ coordinates release because it selects the account. Isolation enforces network
 boundaries. Models admits calls and Tools publishes gateway configuration.
 Keep the Routines paths as a design until the owner reopens that work.
 
+The [existing Ops schedule checks](../../apps/ops/src/routines/occurrences/README.md)
+own the due, missed and skipped events while scheduling remains parked.
+The map names those three files individually. Moving them within Ops gives
+no other worker permission to record an occurrence.
+
 ## How to apply the map
 
 - Identify the owner of the decision before choosing a folder. For example, Agents

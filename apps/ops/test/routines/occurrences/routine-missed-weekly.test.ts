@@ -10,8 +10,8 @@ import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../../server/test/support/duplicate-window.ts';
-import { claimRoutineDue } from '../../../src/routine-due.ts';
-import { recordRoutineMissed } from '../../../src/routine-missed.ts';
+import { claimRoutineDue } from '../../../src/routines/occurrences/routine-due.ts';
+import { recordRoutineMissed } from '../../../src/routines/occurrences/routine-missed.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

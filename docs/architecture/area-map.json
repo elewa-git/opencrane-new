@@ -388,7 +388,10 @@
         {
           "name": "Schedule",
           "paths": [
-            "libs/routines/schedule/src/"
+            "libs/routines/schedule/src/",
+            "apps/ops/src/routines/occurrences/routine-due.ts",
+            "apps/ops/src/routines/occurrences/routine-missed.ts",
+            "apps/ops/src/routines/occurrences/routine-skip.ts"
           ]
         },
         {

@@ -4,7 +4,7 @@ import * as approver from '../../apps/approver/src/main.ts';
 import * as routes from '@opencrane/files-submission/upload';
 import * as scanner from '@opencrane/files';
 import * as delivery from '../../apps/server/src/files/delivery.ts';
-import * as scheduler from '../../apps/ops/src/routine-due.ts';
+import * as scheduler from '../../apps/ops/src/routines/occurrences/routine-due.ts';
 import * as tools from '@opencrane/models/mcp-dispatch';
 
 /** Prove that recovery reads stored results without starting uploads or live work. */

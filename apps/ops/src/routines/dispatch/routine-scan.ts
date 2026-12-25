@@ -1,3 +1,4 @@
+/** @file Read the next candidates and apply the saved schedule to each due time. */
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory, type Binding } from '@opencrane/authz';
@@ -7,9 +8,9 @@ import type { RoutineState } from '@opencrane/events/routine-fold';
 import { calculateRoutineOccurrence, previewRoutineOccurrences }
   from '@opencrane/events/routine-schedule';
 import { routineCandidatePage, type Query } from '@opencrane/projections';
-import { claimRoutineDue } from './routine-due.ts';
-import { skipRoutineOccurrence } from './routine-skip.ts';
-import { recordRoutineMissed } from './routine-missed.ts';
+import { claimRoutineDue } from '../occurrences/routine-due.ts';
+import { skipRoutineOccurrence } from '../occurrences/routine-skip.ts';
+import { recordRoutineMissed } from '../occurrences/routine-missed.ts';
 
 type CommandInput = Parameters<typeof claimRoutineDue>[2];
 

@@ -13,9 +13,9 @@ import { routine, joinedMember } from '../../../../../libs/authz/main/test/routi
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../../server/test/support/duplicate-window.ts';
 import { routineAsk } from '../../../../server/test/support/routine-ask.ts';
-import { claimRoutineDue } from '../../../src/routine-due.ts';
-import { withRoutineLeadership } from '../../../src/routine-leadership.ts';
-import { skipRoutineOccurrence } from '../../../src/routine-skip.ts';
+import { claimRoutineDue } from '../../../src/routines/occurrences/routine-due.ts';
+import { withRoutineLeadership } from '../../../src/routines/dispatch/routine-leadership.ts';
+import { skipRoutineOccurrence } from '../../../src/routines/occurrences/routine-skip.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

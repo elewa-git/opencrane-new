@@ -1136,7 +1136,7 @@ describes the saved rows and tests. Fresh-install live qualification is NOT RUN.
 
 ### Internal scheduled occurrence claim
 
-`src/routine-due.ts` provides `claimRoutineDue(store, worker, input)` for the
+`src/routines/occurrences/routine-due.ts` provides `claimRoutineDue(store, worker, input)` for the
 command-only part of P4-24 row 8. It has no route, worker registration or caller
 outside tests. Input names a routine, its expected event position, three saved
 revisions and the next local date. Replacement fields refuse.
@@ -1182,7 +1182,7 @@ deployment and fresh-install execution qualification remain later work.
 
 ### Routine leadership session
 
-`src/routine-leadership.ts` provides `withRoutineLeadership(options, work)` for
+`src/routines/dispatch/routine-leadership.ts` provides `withRoutineLeadership(options, work)` for
 P4-24 PR 8b, the first worker part of row 8. Options name the database URL, silo
 and shutdown signal, with an optional structured logger. It creates its own
 `connectProjectionDb` connection pool.
@@ -1228,7 +1228,7 @@ remains blocked; saved unverified company bearers grant no broker access.
 
 ### Internal checked occurrence skip
 
-`src/routine-skip.ts` provides `skipRoutineOccurrence(store, worker, input)` for
+`src/routines/occurrences/routine-skip.ts` provides `skipRoutineOccurrence(store, worker, input)` for
 P4-24 PR 8c, part of row 8. It takes the same expected position, revisions, local date
 and trusted worker checks as due. One conditional append saves the existing
 `routine.occurrence_skipped`; execution remains unavailable and there is no caller
@@ -1256,7 +1256,7 @@ fresh-install live qualification remain later work. Company credentials are unch
 
 ### Checked routine downtime ranges
 
-`src/routine-missed.ts` provides `recordRoutineMissed(store, worker, input)` for
+`src/routines/occurrences/routine-missed.ts` provides `recordRoutineMissed(store, worker, input)` for
 P4-24 PRs 8d and 8g. Input has the same fields as due and skip. Endpoints, count, cursor,
 next and the event id come from exact history and saved revisions, never replacement
 input. One conditional append saves the existing `routine.occurrences_missed`, or

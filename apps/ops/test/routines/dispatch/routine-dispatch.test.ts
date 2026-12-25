@@ -21,9 +21,9 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
 import * as gateway from '@opencrane/models/gateway';
 import * as tools from '../../../../../libs/models/main/src/mcp-dispatch.ts';
 import { SandboxClient } from '@opencrane/isolation';
-import { withRoutineLeadership } from '../../../src/routine-leadership.ts';
-import { dispatchRoutineCandidates, scanRoutineCandidates } from '../../../src/routine-scan.ts';
-import { runRoutineScheduler } from '../../../src/routine-production.ts';
+import { withRoutineLeadership } from '../../../src/routines/dispatch/routine-leadership.ts';
+import { dispatchRoutineCandidates, scanRoutineCandidates } from '../../../src/routines/dispatch/routine-scan.ts';
+import { runRoutineScheduler } from '../../../src/routines/dispatch/routine-production.ts';
 
 let storage: Awaited<ReturnType<typeof database>>;
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;

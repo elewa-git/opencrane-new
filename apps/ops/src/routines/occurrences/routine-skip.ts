@@ -1,35 +1,25 @@
+/** @file Skip one scheduled time only when the saved state allows it. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
-import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { ownershipWriteAccess } from '@opencrane/authz';
+import { foldRoutineHistory, memberAuthorisation, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { routineRecordIdentitySchema } from '@opencrane/events/routines';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
+import { calculateRoutineOccurrence, previewRoutineOccurrences }
+  from '@opencrane/events/routine-schedule';
+import type { claimRoutineDue } from './routine-due.ts';
 
+type Worker = Parameters<typeof claimRoutineDue>[1];
+type Input = Parameters<typeof claimRoutineDue>[2];
 type Run = NonNullable<RoutineState['activeRun']>;
-interface Input {
-  routineId: string;
-  expectedPosition: number;
-  localDate: string;
-  definitionRevision: number;
-  scheduleRevision: number;
-  controlRevision: number;
-}
-interface Worker {
-  silo: string;
-  binding: Binding;
-  // Supply this from the trusted worker, never from a request or saved due record.
-  checkCurrent: (deadline: number) => Promise<boolean>;
-  signal: AbortSignal;
-  now?: () => number;
-}
-class DueRefused extends Error {
+type Skip = ReturnType<typeof skipData>['data'];
+type Occurrence = ReturnType<typeof calculateRoutineOccurrence>;
+class SkipRefused extends Error {
   constructor() {
-    super('Routine due refused');
+    super('Routine skip refused');
   }
 }
 function requireInput(input: Input) {
@@ -37,24 +27,24 @@ function requireInput(input: Input) {
     'scheduleRevision', 'controlRevision'];
   for (const name of Object.keys(input)) {
     if (!names.includes(name)) {
-      throw new DueRefused();
+      throw new SkipRefused();
     }
   }
   const revisions = [input.expectedPosition, input.definitionRevision,
     input.scheduleRevision, input.controlRevision];
   for (const revision of revisions) {
     if (!Number.isSafeInteger(revision) || revision < 1) {
-      throw new DueRefused();
+      throw new SkipRefused();
     }
   }
   if (typeof input.routineId !== 'string' || !recordIdPattern.test(input.routineId) ||
       typeof input.localDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(input.localDate)) {
-    throw new DueRefused();
+    throw new SkipRefused();
   }
 }
 function requireActive(worker: Worker) {
   if (worker.signal.aborted) {
-    throw new DueRefused();
+    throw new SkipRefused();
   }
 }
 async function loadHistory(store: EventStore, worker: Worker, input: Input) {
@@ -67,51 +57,51 @@ async function loadHistory(store: EventStore, worker: Worker, input: Input) {
     const identity = routineRecordIdentitySchema.parse(row.event.data);
     if (row.event.silo !== worker.silo || identity.version !== 1 ||
         (rows.length === 0 && row.event.type !== 'routine.created')) {
-      throw new DueRefused();
+      throw new SkipRefused();
     }
     state = foldRoutineHistory(state, row.event, completedRuns);
     rows.push(row);
   }
   requireActive(worker);
   if (performance.now() >= deadline) {
-    throw new DueRefused();
+    throw new SkipRefused();
   }
   return { rows, state };
 }
 async function loadClaimAccess(store: EventStore, worker: Worker, input: Input) {
   try {
     if (worker.binding.silo !== worker.silo) {
-      throw new DueRefused();
+      throw new SkipRefused();
     }
     const history = await loadHistory(store, worker, input);
     requireActive(worker);
     const ownerId = history.state?.definition?.definition.ownerId;
     if (!ownerId) {
-      throw new DueRefused();
+      throw new SkipRefused();
     }
     const auth = memberAuthorisation(worker.binding, store);
     const access = await auth.loadRoutineAccess(ownerId, input.routineId);
     requireActive(worker);
     if (access.rows.at(-1)?.sequence !== history.rows.at(-1)?.sequence) {
-      throw new DueRefused();
+      throw new SkipRefused();
     }
     return { ...history, access };
   } catch {
     // Keep missing access and incomplete history indistinguishable to this internal caller.
-    throw new DueRefused();
+    throw new SkipRefused();
   }
 }
 async function requireWorker(worker: Worker, deadline: number) {
   requireActive(worker);
   if (!(await worker.checkCurrent(deadline)) || performance.now() >= deadline) {
-    throw new DueRefused();
+    throw new SkipRefused();
   }
   requireActive(worker);
 }
 async function requireOwner(access: Awaited<ReturnType<typeof loadClaimAccess>>['access'],
   worker: Worker) {
   if (!(await access.check('manage')).allowed) {
-    throw new DueRefused();
+    throw new SkipRefused();
   }
   requireActive(worker);
 }
@@ -123,80 +113,96 @@ async function claimWriteAccess(store: EventStore,
     await requireOwner(access, worker);
     return fresh;
   } catch {
-    throw new DueRefused();
+    throw new SkipRefused();
   }
 }
-function dueData(state: RoutineState | undefined, input: Input, firedAt: string): Run {
+function slot(occurrence: Occurrence) {
+  if (occurrence.status === 'dst_skip') {
+    return null;
+  }
+  return { localDate: occurrence.localDate, localTime: occurrence.localTime,
+    zone: occurrence.zone, at: occurrence.at, offsetMinutes: occurrence.offsetMinutes };
+}
+function skipData(state: RoutineState | undefined, input: Input) {
   const saved = state?.definition;
-  const slot = saved?.next;
-  if (!saved || !slot || state.status !== 'active' || state.activeRun ||
+  if (!saved || state.status !== 'active' ||
       saved.definitionRevision !== input.definitionRevision ||
       saved.scheduleRevision !== input.scheduleRevision ||
-      saved.controlRevision !== input.controlRevision || slot.localDate !== input.localDate ||
-      Date.parse(slot.at) <= Date.parse(saved.effectiveAt) ||
-      (saved.cursor && saved.cursor.localDate >= slot.localDate)) {
-    throw new DueRefused();
+      saved.controlRevision !== input.controlRevision ||
+      (saved.cursor && saved.cursor.localDate >= input.localDate)) {
+    throw new SkipRefused();
   }
   const calculation = { silo: state.silo, routineId: input.routineId,
     scheduleRevision: saved.scheduleRevision, schedule: saved.definition.schedule,
-    localDate: slot.localDate };
+    localDate: input.localDate };
   const occurrence = calculateRoutineOccurrence(calculation);
-  const occurrenceId = occurrence.occurrenceId;
-  const startBy = new Date(Date.parse(firedAt) + 60_000).toISOString();
-  return { version: 1, routineId: input.routineId,
-    definitionRevision: saved.definitionRevision, scheduleRevision: saved.scheduleRevision,
-    controlRevision: saved.controlRevision, occurrenceId,
-    conversationId: `routine-session-${occurrenceId}`, messageId: `routine-input-${occurrenceId}`,
-    turnId: `routine-turn-${occurrenceId}`, rootId: `routine-root-${occurrenceId}`,
-    source: 'scheduled', definition: saved.definition, slot, firedAt, startBy };
+  const { localDate: _localDate, ...identity } = calculation;
+  const firstInput = { ...identity, now: saved.effectiveAt, effectiveAt: saved.effectiveAt,
+    afterLocalDate: saved.cursor?.localDate, count: 1 };
+  const currentSlot = slot(occurrence);
+  let savedSlot = saved.next;
+  if (savedSlot) {
+    savedSlot = { ...savedSlot, at: new Date(savedSlot.at).toISOString() };
+  }
+  if (!isDeepStrictEqual(savedSlot, currentSlot) ||
+      Date.parse(occurrence.checkAt) <= Date.parse(saved.effectiveAt)) {
+    throw new SkipRefused();
+  }
+  const reason = skipReason(state, occurrence, firstInput);
+  // Advance by local date: a whole-day gap can end exactly when the next valid slot starts.
+  const nextInput = { ...firstInput, afterLocalDate: input.localDate };
+  const following = previewRoutineOccurrences(nextInput)[0]!;
+  const data = { version: 1 as const, routineId: input.routineId,
+    definitionRevision: input.definitionRevision, scheduleRevision: input.scheduleRevision,
+    controlRevision: input.controlRevision, occurrenceId: occurrence.occurrenceId,
+    localDate: occurrence.localDate, localTime: occurrence.localTime, zone: occurrence.zone,
+    reason, cursor: currentSlot ?? saved.cursor, next: slot(following) };
+  return { data, checkAt: occurrence.checkAt };
 }
-function requireSlot(silo: string, run: Run, now: number) {
-  const calculation = { silo, routineId: run.routineId, scheduleRevision: run.scheduleRevision,
-    schedule: run.definition.schedule, localDate: run.slot.localDate };
-  const occurrence = calculateRoutineOccurrence(calculation);
-  const lateness = now - Date.parse(run.slot.at);
-  if (occurrence.status !== 'scheduled' || occurrence.at !== new Date(run.slot.at).toISOString() ||
-      occurrence.offsetMinutes !== run.slot.offsetMinutes ||
-      occurrence.localTime !== run.slot.localTime || occurrence.zone !== run.slot.zone ||
-      !Number.isFinite(lateness) || lateness < 0 || lateness > 60_000) {
-    throw new DueRefused();
+function skipReason(state: RoutineState, occurrence: Occurrence, firstInput: unknown) {
+  if (occurrence.status === 'dst_skip') {
+    const first = previewRoutineOccurrences(firstInput)[0]!;
+    if (first.localDate !== occurrence.localDate) {
+      throw new SkipRefused();
+    }
+    return 'dst' as const;
+  }
+  if (!state.activeRun || state.activeRun.occurrenceId === occurrence.occurrenceId) {
+    throw new SkipRefused();
+  }
+  return 'overlap' as const;
+}
+function requireTime(checkAt: string, now: number, started: number) {
+  const lateness = now - Date.parse(checkAt);
+  if (!Number.isFinite(now) || now < started || lateness < 0 || lateness > 60_000) {
+    throw new SkipRefused();
   }
 }
-function envelope(silo: string, data: Run): EventEnvelope {
-  const id = `routine-due-${data.occurrenceId}`;
-  return serverEvent({ id, commandId: id, silo, type: 'routine.due',
-    subject: `routine-${data.routineId}`, time: data.firedAt,
+function envelope(silo: string, data: Skip, time: string): EventEnvelope {
+  const id = `routine-skip-${data.occurrenceId}`;
+  return serverEvent({ id, commandId: id, silo,
+    type: 'routine.occurrence_skipped', subject: `routine-${data.routineId}`, time,
     principal: { kind: 'system', id: 'opencrane-server' }, data });
 }
-function receipt(row: StoredEvent, run: Run) {
-  return { status: 'confirmed' as const, eventId: row.event.id, position: row.sequence,
-    occurrenceId: run.occurrenceId, conversationId: run.conversationId,
-    messageId: run.messageId, turnId: run.turnId, rootId: run.rootId,
-    firedAt: run.firedAt, startBy: run.startBy, executionAvailable: false as const };
-}
 function savedReceipt(row: StoredEvent, state: RoutineState | undefined, input: Input) {
-  const folded = foldRoutine(state, row.event);
-  const run = folded.activeRun;
-  if (!run) {
-    throw new DueRefused();
+  const expected = skipData(state, input);
+  let time = row.event.time;
+  if (expected.data.reason === 'dst') {
+    time = expected.checkAt;
   }
-  const expected = dueData(state, input, run.firedAt);
-  // Compare the full frozen record, including ids and expiry, before returning a retry.
-  if (!isDeepStrictEqual(row.event, envelope(row.event.silo, expected))) {
-    throw new DueRefused();
+  requireTime(expected.checkAt, Date.parse(time), Date.parse(expected.checkAt));
+  if (!isDeepStrictEqual(row.event, envelope(row.event.silo, expected.data, time))) {
+    throw new SkipRefused();
   }
-  const lateness = Date.parse(run.firedAt) - Date.parse(run.slot.at);
-  if (lateness < 0 || lateness > 60_000) {
-    throw new DueRefused();
-  }
-  return receipt(row, run);
+  return { status: 'confirmed' as const, eventId: row.event.id, position: row.sequence,
+    occurrenceId: expected.data.occurrenceId, executionAvailable: false as const };
 }
 function previousReceipt(rows: StoredEvent[], input: Input) {
   let state: RoutineState | undefined;
   const completedRuns = new Map<string, Run>();
   let position = 0;
   for (const row of rows) {
-    if (position === input.expectedPosition && row.event.type === 'routine.due') {
+    if (position === input.expectedPosition && row.event.type === 'routine.occurrence_skipped') {
       return savedReceipt(row, state, input);
     }
     state = foldRoutineHistory(state, row.event, completedRuns);
@@ -207,47 +213,51 @@ function previousReceipt(rows: StoredEvent[], input: Input) {
 
 function appendedPosition(result: Awaited<ReturnType<EventStore['append']>>) {
   if (result.status === 'conflict' || result.status === 'rejected') {
-    throw new DueRefused();
+    throw new SkipRefused();
   }
   if (result.status === 'appended') {
     return result.sequence;
   }
-  if (result.cause instanceof DueRefused) {
+  if (result.cause instanceof SkipRefused) {
     throw result.cause;
   }
   throw new Error('Append unavailable');
 }
 
-/** Claim one saved slot. A confirmed record never grants permission to start work. */
-export async function claimRoutineDue(store: EventStore, worker: Worker, input: Input) {
+/** Record one checked skip without starting or replacing work. */
+export async function skipRoutineOccurrence(store: EventStore, worker: Worker, input: Input) {
   try {
     requireInput(input);
     requireActive(worker);
     const saved = await loadClaimAccess(store, worker, input);
-    requireActive(worker);
     const previous = previousReceipt(saved.rows, input);
     if (previous) {
-      await requireOwner(saved.access, worker);
-      await requireWorker(worker, performance.now() + 2000);
+      const fresh = await claimWriteAccess(store, saved.access, worker);
+      await requireWorker(worker, fresh.deadline);
+      await fresh();
+      requireActive(worker);
       return previous;
     }
     if (saved.rows.at(-1)?.sequence !== input.expectedPosition) {
-      throw new DueRefused();
+      throw new SkipRefused();
     }
+    const expected = skipData(saved.state, input);
     const now = worker.now ?? Date.now;
-    const run = dueData(saved.state, input, new Date(now()).toISOString());
-    requireSlot(worker.silo, run, now());
-    const event = envelope(worker.silo, run);
+    const started = now();
+    requireTime(expected.checkAt, started, started);
+    let time = new Date(started).toISOString();
+    if (expected.data.reason === 'dst') {
+      time = expected.checkAt;
+    }
+    const event = envelope(worker.silo, expected.data, time);
     for (const row of saved.rows) {
-      // Keep a consumed slot closed even after later controls or completed runs.
-      const data = row.event.data;
-      if (row.event.type === 'routine.due' && typeof data === 'object' && data !== null &&
-          Reflect.get(data, 'occurrenceId') === run.occurrenceId) {
-        throw new DueRefused();
+      if (typeof row.event.data === 'object' && row.event.data !== null &&
+          Reflect.get(row.event.data, 'occurrenceId') === expected.data.occurrenceId) {
+        throw new SkipRefused();
       }
     }
     foldRoutine(saved.state, event);
-    // Finish routine history before watching only the small membership access streams.
+    // Finish history before watching only the small streams that grant access.
     const fresh = await claimWriteAccess(store, saved.access, worker);
     const deadline = fresh.deadline;
     async function checkAccess() {
@@ -255,31 +265,29 @@ export async function claimRoutineDue(store: EventStore, worker: Worker, input: 
       try {
         await fresh();
       } catch {
-        throw new DueRefused();
+        throw new SkipRefused();
       }
       requireActive(worker);
-      requireSlot(worker.silo, run, now());
+      requireTime(expected.checkAt, now(), started);
     }
     await checkAccess();
-    requireActive(worker);
     const change = { event, expectedSequence: input.expectedPosition,
       historyChecked: true as const, deadline, checkAccess, signal: worker.signal };
-    // Keep cancellation effective through the store's final awaited access check.
+    // Carry cancellation through the store's last awaited access check.
     const result = await store.append(change);
     requireActive(worker);
     const position = appendedPosition(result);
     const row = await store.readEvent(position, performance.now() + 10_000);
     requireActive(worker);
     const confirmed = savedReceipt(row, saved.state, input);
-    // Recheck access even when the store recovered an already saved event.
     await requireOwner(saved.access, worker);
     await checkAccess();
     return confirmed;
   } catch (error) {
-    if (error instanceof DueRefused) {
+    if (error instanceof SkipRefused) {
       throw error;
     }
     // eslint-disable-next-line preserve-caught-error -- Do not expose private service details.
-    throw new Error('Routine due unavailable');
+    throw new Error('Routine skip unavailable');
   }
 }

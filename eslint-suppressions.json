@@ -27,7 +27,7 @@
       "count": 1
     }
   },
-  "apps/ops/src/routine-scan.ts": {
+  "apps/ops/src/routines/dispatch/routine-scan.ts": {
     "max-params": {
       "count": 2
     }

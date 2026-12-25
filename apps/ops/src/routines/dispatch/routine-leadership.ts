@@ -1,3 +1,4 @@
+/** @file Keep the active worker’s database lease separate from routine claims. */
 import { setTimeout as delay } from 'node:timers/promises';
 import { connectProjectionDb, QueryDeadlineExceeded, type Db } from '@opencrane/projections';
 import { createLogger, type Logger } from '@opencrane/observability';
