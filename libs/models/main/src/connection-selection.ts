@@ -114,6 +114,7 @@ async function facts(store: EventStore, silo: string, selection: Selection,
   return { available, positions, connectionId: server.connectionId, expiresAt,
     oauth, currentServerExpiry };
 }
+/** Require the saved account to match every part of the selection. */
 function profileMatchesSelection(profile: ReturnType<typeof foldConnection>,
   selection: Extract<Selection, { action: 'select' }>) {
   const saved = profile.data;
@@ -427,6 +428,7 @@ async function prepareSelection(store: EventStore, silo: string, userId: string,
   }
 }
 
+/** Read a member's chosen account and whether it can be used now. */
 export async function readConnectionSelection(store: EventStore, binding: Binding,
   userId: string, serverId: string, options: PersonalSelectionRead = {}) {
   const { loadConfiguration, toolName } = options;

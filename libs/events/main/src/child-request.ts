@@ -32,6 +32,7 @@ function validReferences(data: ChildRequest) {
 }
 export const childRequestedDataSchema = request.refine(validReferences);
 const envelope = eventEnvelopeSchema(childRequestedDataSchema);
+/** Accept a request only from the Server on behalf of the member who created it. */
 function validWriter(saved: z.infer<typeof envelope>) {
   return saved.type === childRequested &&
     saved.subject === `conversation-${saved.data.conversationId}` &&

@@ -32,4 +32,9 @@ export interface GroupOptions extends MembershipOptions {
 export type Candidate = Pick<TurnToolServerState, 'serverId' | 'connectionId' | 'serverInfo'>;
 
 /** Match the configured service with the requested tool connection. */
-export type Target = { serverId: string; connectionId: string };
+export type Target = {
+  /** Tool server the member wants to use. */
+  serverId: string;
+  /** Installed connection that must still belong to the server. */
+  connectionId: string;
+};
