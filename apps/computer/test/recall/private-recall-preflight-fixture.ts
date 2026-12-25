@@ -1,49 +1,78 @@
-import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
+/** @file Check private Memory discovery through an isolated Codex socket and a real MCP proxy. */
+
 import { EventEmitter, once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import * as net from 'node:net';
 import { tmpdir } from 'node:os';
 import { createInterface } from 'node:readline';
+import { randomUUID } from 'node:crypto';
 import { expect, vi } from 'vitest';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
-import { privateCatalogue, privateToolOffer }
+import { MemoryExample, privateCatalogue, privateToolOffer }
   from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import { memoryCall, memoryReply, wireVersion }
+  from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
+import { Method, type CallIdentity, type MemoryCallOptions, type MemoryFields, type ProxyMethod }
+  from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
+import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
 import { acceptPrivateLaunch } from '../../src/private/private-launch.ts';
 import { privateLaunchContext } from '../../src/private/private-launch-context.ts';
 import { openPrivateSession } from '../../src/private/private-session.ts';
 import { approvalHolds } from '../../src/turns/approval-holds.ts';
-import { randomUUID } from 'node:crypto';
 import { mcpProxy } from '../../src/gateway/mcp-proxy.ts';
 import type { proxyControl } from '../../src/gateway/proxy-control.ts';
 import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
-import { parseTurn } from '../../src/turns/input/turn-frame.ts';
+import { parseTurn, requiredString } from '../../src/turns/input/turn-frame.ts';
 import { record } from '../../src/codex/http.ts';
-import { memoryCall, memoryReply, wireVersion }
-  from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
-import { Method, type CallIdentity, type MemoryCallOptions, type MemoryFields }
-  from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
+import type { JsonValue } from '../../src/json/message.types.ts';
+import { parseJson } from '../../src/json/message.ts';
+import { restrictedExecution } from '../support/bridge-examples.ts';
 import { opensPrivateSession } from '../support/sessions/private-connection.ts';
 
-function createProxyFixture(gateway: string) {
+const initialTurn = 'first';
+const conversationId = 'chat';
+const turnLifetimeMs = 60_000;
+const launchKeyLength = 64;
+const missingCaller = '';
+const unusedGateway = 'http://127.0.0.1:1';
+
+const CataloguePath = {
+  Install: '/catalogue',
+  Drop: '/catalogue/drop',
+  Ready: '/catalogue/ready',
+} as const;
+
+/** Use real caller registration and expiry while substituting the grant issuer. */
+function createProxyFixture(gateway: string)
+{
   const grants = new Map<string, ProxyGrant>();
-  function waiting() {
+  /** Run discovery without a pending approval. */
+  function waiting()
+  {
     return false;
   }
-  function renew() {
+  /** Fail if discovery unexpectedly attempts to renew a grant. */
+  function renew()
+  {
     return Promise.reject(new Error('No grant'));
   }
   const approvalDriver = { waiting, renew };
   const approvals = approvalHolds(approvalDriver);
   const mcp = mcpProxy(gateway, grants, approvals);
-  function dropped(turnId: string) {
+  /** Revoke the tool list as soon as its turn ends. */
+  function dropped(turnId: string)
+  {
     mcp.dropTurn(turnId);
   }
   const callers = privateCallers(dropped);
   const registrations = new Map<string, ReturnType<typeof callers.register>>();
-  function register(binding: Parameters<typeof callers.register>[0]) {
+  /** Keep each caller available for matching its returned thread. */
+  function register(binding: Parameters<typeof callers.register>[0])
+  {
     const registration = callers.register(binding);
     registrations.set(binding.turnId, registration);
     return registration;
@@ -57,26 +86,37 @@ type ProxyFixture = ReturnType<typeof createProxyFixture> & {
   close?: () => Promise<void>;
 };
 
-async function startMcpListener(proxy: ProxyFixture) {
+/** Reuse the supplied proxy or start a local listener that checks the same caller. */
+async function startMcpListener(proxy: ProxyFixture)
+{
   if (proxy.url && proxy.close) {
     return { send: mcpSender(proxy.url), close: proxy.close };
   }
   const { callers, mcp } = proxy;
-  async function receiveMcp(request: IncomingMessage, response: ServerResponse) {
-    const caller = callers.identify(request.headers.authorization ?? '');
-    function permits(turnId: string, thread?: string) {
+  /** Check the authenticated caller before allowing discovery. */
+  async function receiveMcp(request: IncomingMessage, response: ServerResponse)
+  {
+    const caller = callers.identify(request.headers.authorization ?? missingCaller);
+    /** Verify that the token belongs to this turn and thread. */
+    function permits(turnId: string, thread?: string)
+    {
       return callers.permits(caller, turnId, thread);
     }
     await mcp.handle(request, response, permits);
   }
-  function handleMcp(request: IncomingMessage, response: ServerResponse) {
-    function failed() {
+  /** Reply with a safe refusal when discovery cannot proceed. */
+  function handleMcp(request: IncomingMessage, response: ServerResponse)
+  {
+    /** Keep internal errors out of the HTTP response. */
+    function failed()
+    {
       const headers = { 'content-type': 'application/json' };
       const failure = { error: 'Discovery refused' };
       response.writeHead(400, headers);
       response.end(JSON.stringify(failure));
     }
-    void receiveMcp(request, response).catch(failed);
+    const pending = receiveMcp(request, response);
+    void pending.catch(failed);
   }
   const listener = createServer(handleMcp);
   listener.listen(0, '127.0.0.1');
@@ -86,9 +126,13 @@ async function startMcpListener(proxy: ProxyFixture) {
     throw new Error('Missing fixture address');
   }
   const origin = `http://127.0.0.1:${address.port}`;
-  async function close() {
+  /** Stop the local listener after its requests finish. */
+  async function close()
+  {
     listener.closeAllConnections();
-    function finish(resolve: () => void) {
+    /** Resolve only after the HTTP listener has stopped. */
+    function finish(resolve: () => void)
+    {
       listener.close(resolve);
     }
     await new Promise<void>(finish);
@@ -96,9 +140,13 @@ async function startMcpListener(proxy: ProxyFixture) {
   return { send: mcpSender(origin), close };
 }
 
-function mcpSender(origin: string) {
-  async function send(endpoint: string, caller: string, method: string = Method.Tools,
-    params: MemoryFields = {}, extraHeaders: Record<string, string> = {}) {
+/** Send MCP requests to this test's proxy, even when the model names a different origin. */
+function mcpSender(origin: string)
+{
+  /** Preserve custom headers while setting the authenticated caller and method. */
+  async function send(endpoint: string, caller: string, method: ProxyMethod = Method.Tools,
+    params: MemoryFields = {}, extraHeaders: Record<string, string> = {})
+  {
     const headers = { ...extraHeaders, authorization: `Bearer ${caller}`, 'mcp-method': method,
       'mcp-protocol-version': wireVersion };
     const metadata = { 'io.modelcontextprotocol/protocolVersion': wireVersion };
@@ -111,16 +159,20 @@ function mcpSender(origin: string) {
   return send;
 }
 
-type NativeMemoryCall = (name: string, args: MemoryFields, headers: Record<string, string>, callId: string,
-  identity?: CallIdentity)
-  => Promise<MemoryFields>;
+type NativeMemoryCall = (
+  name: string, args: MemoryFields, headers: Record<string, string>,
+  callId: string, identity?: CallIdentity,
+) => Promise<MemoryFields>;
 
-type MemoryNames = readonly ('recall' | 'remember' | 'correct' | 'forget')[];
+type Selection = Parameters<typeof privateToolOffer>[0];
+type MemoryNames = readonly Exclude<Selection, typeof MemoryExample.All>[];
 
-function createDiscoveryControls(remember: boolean | MemoryNames) {
-  let names: MemoryNames = ['recall'];
+/** Let tests delay or drop replies while the native process discovers its tools. */
+function createDiscoveryControls(remember: boolean | MemoryNames)
+{
+  let names: MemoryNames = [MemoryExample.Recall];
   if (remember === true) {
-    names = ['recall', 'remember', 'correct', 'forget'];
+    names = [MemoryExample.Recall, MemoryExample.Remember, MemoryExample.Correct, MemoryExample.Forget];
   } else if (remember !== false) {
     names = remember;
   }
@@ -131,39 +183,54 @@ function createDiscoveryControls(remember: boolean | MemoryNames) {
   return { received, events, resume, calls, names, holdDiscovery: false, loseReload: false };
 }
 
+/** Keep the native reply ephemeral and detached from the ordinary workspace. */
+type NativeThread = {
+  id: string;
+  ephemeral: true;
+  path: null;
+  environments: never[];
+};
+
 type DiscoveryControls = ReturnType<typeof createDiscoveryControls>;
 type SendMcp = Awaited<ReturnType<typeof startMcpListener>>['send'];
 
+/** Reply as Codex would and verify the catalogue before accepting a tool call. */
 function handleNativeProtocol(
   socket: net.Socket,
   caller: string,
-  thread: { id: string; ephemeral: boolean; path: null; environments: never[] },
+  thread: NativeThread,
   send: SendMcp,
   discovery: DiscoveryControls,
-) {
+)
+{
   let endpoint = '';
   const lineOptions = { input: socket };
   const lines = createInterface(lineOptions);
-  async function receive(line: string) {
-    const request = record(JSON.parse(line));
+  /** Handle one request and leave notifications unanswered. */
+  async function receive(line: string)
+  {
+    const request = record(parseJson(line));
     if (request['id'] === undefined) {
       return;
     }
-    const method = String(request['method']);
+    const method = requiredString(request, 'method');
     discovery.received.push(method);
     discovery.events.emit(method);
     let result: MemoryFields = {};
-    if (method === 'thread/start') {
+    if (method === SessionExample.StartThread) {
       const params = record(request['params']);
       const config = record(params['config'] ?? {});
       const servers = record(config['mcp_servers'] ?? {});
       const server = Object.values(servers)[0];
       if (server) {
-        endpoint = String(record(server)['url']);
-        expect(await send(endpoint, caller, Method.Discover)).toHaveProperty('error');
+        endpoint = requiredString(record(server), 'url');
+        const beforeBinding = expect(await send(endpoint, caller, Method.Discover));
+        beforeBinding.toHaveProperty('error');
       }
+      /** Send a tool request as the caller bound to this native thread. */
       async function callMemory(name: string, args: MemoryFields,
-        headers: Record<string, string>, callId: string, identity: CallIdentity = {}) {
+        headers: Record<string, string>, callId: string, identity: CallIdentity = {})
+      {
         const params = memoryCall(name, args, identity.threadId ?? thread.id, callId);
         const callHeaders = { ...headers, 'mcp-name': name };
         return send(endpoint, identity.caller ?? caller, Method.Call, params, callHeaders);
@@ -185,48 +252,63 @@ function handleNativeProtocol(
       await send(endpoint, caller, Method.Discover);
       result = await send(endpoint, caller);
       const offered = record(record(result)['result']);
-      const expectedTools: unknown[] = [];
+      const expectedTools: JsonValue[] = [];
       for (const name of discovery.names) {
-        const definition: unknown = JSON.parse(privateToolOffer(name)[0]!.definitions[0]!);
+        const [server] = privateToolOffer(name);
+        const definition = parseJson(server!.definitions[0]!);
         expectedTools.push(definition);
       }
-      expect(offered['tools']).toEqual(expectedTools);
+      const tools = expect(offered['tools']);
+      tools.toEqual(expectedTools);
     }
-    if (method === 'thread/loaded/list') {
+    if (method === SessionExample.LoadedThreads) {
       result = { data: [] };
     }
     const reply = { id: request['id'], result };
     socket.write(JSON.stringify(reply) + '\n');
   }
-  function line(value: string) {
-    function failed() {
-      socket.destroy();
-    }
-    void receive(value).catch(failed);
+  /** End the socket on a malformed request. */
+  function line(value: string)
+  {
+    const pending = receive(value);
+    void pending.catch(failed);
   }
-  function failed() { socket.destroy(); }
+  /** Reject unusable input by closing this native session. */
+  function failed()
+  {
+    socket.destroy();
+  }
   lines.on('error', failed);
   lines.on('line', line);
   socket.resume();
 }
 
+/** Hand each accepted private process a fresh thread identifier. */
 async function startNativeSocket(
   socketPath: string, launchKey: string, send: SendMcp, discovery: DiscoveryControls,
-) {
+)
+{
   let nextThread = 0;
-  async function native(socket: net.Socket) {
+  /** Authenticate each native launch before assigning the thread. */
+  async function native(socket: net.Socket)
+  {
     const caller = await acceptPrivateLaunch(socket, launchKey);
     nextThread += 1;
-    const thread = { id: `returned-native-${nextThread}`, ephemeral: true,
+    const thread: NativeThread = { id: `returned-native-${nextThread}`, ephemeral: true,
       path: null, environments: [] };
     handleNativeProtocol(socket, caller, thread, send, discovery);
   }
-  function connected(socket: net.Socket) {
-    function failed() {
+  /** Close the accepted socket when authentication fails. */
+  function connected(socket: net.Socket)
+  {
+    /** Do not leave an unverified connection running. */
+    function failed()
+    {
       socket.destroy();
     }
     socket.on('error', failed);
-    void native(socket).catch(failed);
+    const pending = native(socket);
+    void pending.catch(failed);
   }
   const server = net.createServer(connected);
   server.listen(socketPath);
@@ -234,9 +316,13 @@ async function startNativeSocket(
   return server;
 }
 
-async function redirectPrivateSocket(socketPath: string) {
+/** Replace only the executor socket. Other clients retain their original destination. */
+async function redirectPrivateSocket(socketPath: string)
+{
   const original = await vi.importActual<typeof net>('node:net');
-  function connect(...args: Parameters<typeof net.connect>) {
+  /** Substitute only the private executor connection. */
+  function connect(...args: Parameters<typeof net.connect>)
+  {
     if (opensPrivateSession(args[0])) {
       return original.connect({ path: socketPath, allowHalfOpen: true });
     }
@@ -247,19 +333,27 @@ async function redirectPrivateSocket(socketPath: string) {
   return replacement;
 }
 
-function createSessions(proxy: ProxyFixture, launchKey: string) {
+/** Keep track of the sessions to close after each test. */
+function createSessions(proxy: ProxyFixture, launchKey: string)
+{
   const sessions: Awaited<ReturnType<typeof openPrivateSession>>[] = [];
   const { register, registrations, callers } = proxy;
-  function notification() {
-    /* No model turn runs in this fixture. */
+  /** Leave model notifications out of the discovery check. */
+  function notification()
+  {
+    // The caller checks the requests observed on the native socket.
   }
-  async function open(id = 'first', conversation = 'chat') {
+  /** Tie a fresh private session to the turn and its registered caller. */
+  async function open(id = initialTurn, conversation = conversationId)
+  {
     const identity = { turnId: id, conversation, generation: 1,
-      inputGeneration: 1, expires: Date.now() + 60_000 };
+      inputGeneration: 1, expires: Date.now() + turnLifetimeMs };
     const launch = { ...identity, abort: new AbortController() };
     const options = { runtimeProxy: { privateCaller: register, privateAuthority: callers }, generation: 1,
       launchKey, initialiseParams: {}, notification };
-    function start() {
+    /** Open the session inside the launch context. */
+    function start()
+    {
       return openPrivateSession(options);
     }
     const session = await privateLaunchContext.run(launch, start);
@@ -272,31 +366,41 @@ function createSessions(proxy: ProxyFixture, launchKey: string) {
   return { open, sessions };
 }
 
-function createLoads({ callers, mcp, control }: ProxyFixture) {
-  function rpc() {
+/** Check both the direct catalogue and the control socket through the same thread loader. */
+function createLoads({ callers, mcp, control }: ProxyFixture)
+{
+  /** Fail if a private load escapes to the ordinary RPC channel. */
+  function rpc()
+  {
     return Promise.reject(new Error('Ordinary RPC refused'));
   }
+  /** Install only the tools approved for this turn. */
   function catalogue(input: ToolCatalogue)
   {
     if (control) {
-      return control('/catalogue', input);
+      return control(CataloguePath.Install, input);
     }
-    expect(callers.check(input)).toBe(true);
+    const approved = expect(callers.check(input));
+    approved.toBe(true);
     mcp.catalogue(input, true);
     return Promise.resolve();
   }
-  function dropCatalogue(loadKey: string) {
+  /** Remove the catalogue when the loader gives up the thread. */
+  function dropCatalogue(loadKey: string)
+  {
     const catalogue = { loadKey };
     if (control) {
-      return control('/catalogue/drop', catalogue);
+      return control(CataloguePath.Drop, catalogue);
     }
     mcp.drop(catalogue);
     return Promise.resolve();
   }
-  function discovered(loadKey: string) {
+  /** Confirm that the model has finished discovering the approved tools. */
+  function discovered(loadKey: string)
+  {
     const catalogue = { loadKey };
     if (control) {
-      return control('/catalogue/ready', catalogue);
+      return control(CataloguePath.Ready, catalogue);
     }
     return mcp.discovered(catalogue);
   }
@@ -304,19 +408,21 @@ function createLoads({ callers, mcp, control }: ProxyFixture) {
   return { loads: threadLoads(driver), driver };
 }
 
+/** Bind the reviewed offer to the actual thread identifier returned by Codex. */
 async function prepareApproval(
   id: string,
   open: ReturnType<typeof createSessions>['open'],
   loads: ReturnType<typeof createLoads>['loads'],
   callers: ProxyFixture['callers'],
-) {
+)
+{
   const opened = await open(id);
-  const request = { id, conversationId: 'chat', assistantId: 'assistant',
-    requesterId: 'alice', executionMode: 'restricted', text: 'Hello', token: 'fixture',
-    expiresAt: opened.owner.expires, tools: privateToolOffer('recall') };
+  const request = { id, conversationId, assistantId: 'assistant',
+    requesterId: 'alice', executionMode: restrictedExecution, text: 'Hello', token: 'fixture',
+    expiresAt: opened.owner.expires, tools: privateToolOffer(MemoryExample.Recall) };
   const input = parseTurn(request);
   const started = await loads.startPrivate(input, opened.owner);
-  const thread = String(record(started['thread'])['id']);
+  const thread = requiredString(record(started['thread']), 'id');
   const grant = { turnId: id, conversation: input.conversationId,
     generation: 1, inputGeneration: 1, expires: input.expiresAt,
     silo: 'test', requesterId: 'alice',
@@ -324,23 +430,38 @@ async function prepareApproval(
   const approved = await privateCatalogue(callers, opened.owner.caller, grant);
   const binding = { ...opened.owner, grant, tools: approved.tools,
     checkTools: checkPrivateTurnTools };
-  function load() {
+  /** Offer only the tools bound to the native thread. */
+  function load()
+  {
     return loads.loadPrivate(input, binding);
   }
   return { ...opened, input, binding, load };
 }
 
-function createCleanup(
-  directory: string,
-  discovery: DiscoveryControls,
-  loads: ReturnType<typeof createLoads>['loads'],
-  sessions: ReturnType<typeof createSessions>,
-  proxy: ProxyFixture,
-  replacement: Awaited<ReturnType<typeof redirectPrivateSocket>>,
-  server: net.Server,
-  endpoint: Awaited<ReturnType<typeof startMcpListener>>,
-) {
-  async function close() {
+/** Register the close listener before stopping the native socket. */
+async function waitForSocketClose(server: net.Server): Promise<void>
+{
+  await once(server, 'close');
+}
+
+/** Exercise native discovery on an isolated socket, with the real proxy when Server supplies it. */
+export async function preflightFixture(gateway = unusedGateway,
+  runtime?: ProxyFixture, remember: boolean | MemoryNames = false)
+{
+  const directory = mkdtempSync(`${tmpdir()}/recall-preflight-`);
+  const socketPath = `${directory}/native.sock`;
+  const launchKey = 'a'.repeat(launchKeyLength);
+  const proxy = runtime ?? createProxyFixture(gateway);
+  const endpoint = await startMcpListener(proxy);
+  const { send } = endpoint;
+  const discovery = createDiscoveryControls(remember);
+  const server = await startNativeSocket(socketPath, launchKey, send, discovery);
+  const replacement = await redirectPrivateSocket(socketPath);
+  const sessions = createSessions(proxy, launchKey);
+  const { loads, driver } = createLoads(proxy);
+  /** Release held replies and stop sessions before closing the proxy and deleting its socket. */
+  async function close()
+  {
     discovery.resume.resolve();
     await loads.stop();
     for (const session of sessions.sessions) {
@@ -350,46 +471,36 @@ function createCleanup(
     proxy.callers.close();
     proxy.approvals.stop();
     replacement.mockRestore();
-    const closed = once(server, 'close');
+    const closed = waitForSocketClose(server);
     server.close();
     await closed;
     await endpoint.close();
     const removal = { recursive: true, force: true };
     rmSync(directory, removal);
   }
-  return close;
-}
-
-export async function preflightFixture(gateway = 'http://127.0.0.1:1',
-  runtime?: ProxyFixture, remember: boolean | MemoryNames = false) {
-  const directory = mkdtempSync(`${tmpdir()}/recall-preflight-`);
-  const socketPath = `${directory}/native.sock`;
-  const launchKey = 'a'.repeat(64);
-  const proxy = runtime ?? createProxyFixture(gateway);
-  const endpoint = await startMcpListener(proxy);
-  const { send } = endpoint;
-  const discovery = createDiscoveryControls(remember);
-  const server = await startNativeSocket(socketPath, launchKey, send, discovery);
-  const replacement = await redirectPrivateSocket(socketPath);
-  const sessions = createSessions(proxy, launchKey);
-  const { loads, driver } = createLoads(proxy);
-  const close = createCleanup(
-    directory, discovery, loads, sessions, proxy, replacement, server, endpoint,
-  );
-  function prepare(id = 'first') {
+  /** Obtain the native thread and the approved offer for a new test turn. */
+  function prepare(id = initialTurn)
+  {
     return prepareApproval(id, sessions.open, loads, proxy.callers);
   }
-  function pauseDiscovery() {
+  /** Hold the inventory reply until the test releases it. */
+  function pauseDiscovery()
+  {
     discovery.holdDiscovery = true;
   }
-  function dropReloadReply() {
+  /** Disconnect on reload to exercise the missing acknowledgement. */
+  function dropReloadReply()
+  {
     discovery.loseReload = true;
   }
-  async function openCurrent() {
+  /** Open the session requested by the running Computer fixture. */
+  async function openCurrent()
+  {
     const launch = privateLaunchContext.getStore()!;
     const opened = await sessions.open(launch.turnId, launch.conversation);
     return opened.session;
   }
+  /** Address the requested thread while allowing a caller override for refusals. */
   function call(thread: string, name: string, args: MemoryFields, options: MemoryCallOptions = {})
   {
     const { headers = {}, callId = randomUUID(), identity } = options;
@@ -399,21 +510,30 @@ export async function preflightFixture(gateway = 'http://127.0.0.1:1',
     }
     return nativeCall(name, args, headers, callId, identity);
   }
+  /** Ask for an exact lookup through the same MCP method as the other tools. */
   function recall(thread: string, args: MemoryFields, headers: Record<string, string> = {},
-    callId: string = randomUUID()) {
+    callId: string = randomUUID())
+  {
     const options = { headers, callId };
-    return call(thread, 'recall', args, options);
+    return call(thread, MemoryExample.Recall, args, options);
   }
-  async function waitForTurnStarts(expected: number) {
-    function turnStartsReceived() {
-      return discovery.received.filter(isTurnStart).length;
+  /** Wait for native turn starts without polling the socket. */
+  async function waitForTurnStarts(expected: number)
+  {
+    /** Count model starts independently of tool discovery. */
+    function turnStartsReceived()
+    {
+      const started = discovery.received.filter(isTurnStart);
+      return started.length;
     }
     while (turnStartsReceived() < expected) {
-      await once(discovery.events, 'turn/start');
+      await once(discovery.events, SessionExample.StartTurn);
     }
   }
-  function isTurnStart(method: string) {
-    return method === 'turn/start';
+  /** Match the Codex request that starts a turn. */
+  function isTurnStart(method: string)
+  {
+    return method === SessionExample.StartTurn;
   }
   return { call, recall, waitForTurnStarts, open: sessions.open, openCurrent, prepare,
     received: discovery.received,
