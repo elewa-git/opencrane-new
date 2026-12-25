@@ -33,6 +33,8 @@ of the remaining addresses. Leave registration and publication to the
 ## Processes it handles
 
 If two entries describe the same service address, show the first one.
+The [installation contract](../../protocol/tools/installation/README.md)
+sets the field lengths and the number of results Web can display.
 An administrator can edit the proposed address before registering it.
 A search changes no permissions and writes no event. Registration checks
 the network destination again before a service can be used.

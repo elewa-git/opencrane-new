@@ -8,6 +8,10 @@ term and contacts the official registry with a five-second limit. It imports
 The [page reader](src/registry-search.ts) accepts an HTTP 200 JSON reply
 of at most 1 MiB with up to 100 entries. A malformed or oversized page
 returns a search failure. A valid page can return an empty list.
+`messageJsonSchema` from [Protocol](../../protocol/json/README.md)
+checks each entry before the reader checks the listing and its addresses.
+The [installation contract](../../protocol/tools/installation/README.robot.md)
+owns the field lengths and the result limit for both the reader and Web.
 
 ## Listing checks
 

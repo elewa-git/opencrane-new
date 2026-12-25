@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@opencrane/isolation": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-tools-installation": "0.1.0",
     "zod": "4.6.6"
   }
 }
