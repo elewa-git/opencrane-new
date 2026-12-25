@@ -10,12 +10,25 @@ function checksEventEntrypoints(rule) {
   return rule.name === 'public-entry-only-libs-events';
 }
 
-function allowsTheSharedFailureContract() {
+/** Compare a published contract with a private Bridge implementation. */
+function checkEventVisibility(publicEntrypoints)
+{
+  const privateBridge = publicEntrypoints.test(eventsSource + 'bridge-events.ts');
+  const restricted = expect(privateBridge);
+  restricted.toBe(false);
+  const sharedData = publicEntrypoints.test(eventsSource + 'data.ts');
+  const published = expect(sharedData);
+  published.toBe(true);
+}
+
+/** Check that consumers can load the public failure contract. */
+function allowsTheSharedFailureContract()
+{
   const rule = configuration.forbidden.find(checksEventEntrypoints);
   expect(rule?.severity).toBe('error');
   const publicEntrypoints = new RegExp(rule.to.pathNot);
   expect(publicEntrypoints.test(eventsSource + 'bridge-failure-reason.ts')).toBe(true);
-  expect(publicEntrypoints.test(eventsSource + 'data.ts')).toBe(false);
+  checkEventVisibility(publicEntrypoints);
 }
 
 it('allows the public bridge failure contract and refuses private event modules',
@@ -33,7 +46,7 @@ function allowsTheSharedMemoryContract()
     expect(publicEntrypoints.test(eventsSource + name)).toBe(true);
     expect(publicEntrypoints.test(eventsSource + 'internal/' + name)).toBe(false);
   }
-  expect(publicEntrypoints.test(eventsSource + 'data.ts')).toBe(false);
+  checkEventVisibility(publicEntrypoints);
 }
 
 it('allows declared Memory contracts and refuses private event modules',
