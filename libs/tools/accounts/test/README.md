@@ -5,18 +5,20 @@ Check company sign-in, personal renewal and provider revocation in isolation.
 ## What it is responsible for
 
 Let the credential tests call the individual steps of each operation.
-The code that runs in a silo cannot import test helpers.
+The [dependency checks](../../../../.dependency-cruiser.cjs) restrict company sign-in
+preparation to the custody tests. Only the cleanup handler, scheduled scanner and
+their existing tests can import the account cleanup steps.
 
 ## Main files
 
 - [needs.ts](needs.ts) exposes the check for one missing account to the sign-in tests.
-- [maintenance.ts](maintenance.ts) lets tests check a single private copy or a whole page.
+- [Account cleanup](../src/connection-reconciliation.ts) lets tests check a single private copy or a whole page.
 - [consent.ts](consent.ts) exposes the individual start, claim, exchange and confirmation
   steps to the custody tests.
 - [oauth-redirect.test.ts](oauth-redirect.test.ts) checks the local browser return address.
 - [oauth-exchange.test.ts](oauth-exchange.test.ts) checks one request against a local provider.
 - [oauth-identity.test.ts](oauth-identity.test.ts) checks signatures and account identifiers.
-- [company.ts](company.ts) exposes only the company sign-in preparation step for tests.
+- [Company sign-in](../src/company/company-oauth.ts) checks preparation in the custody tests.
 - [renewal.ts](renewal.ts) exposes individual renewal steps and the private revocation worker.
 
 ## How it connects

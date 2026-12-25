@@ -314,8 +314,8 @@ account selection and local revoke.
 
 [prepareCompanyOAuthAttempt](src/company/company-oauth.ts) has no application caller.
 Only the [custody test](../../models/main/test/connection-custody.test.ts) imports it through
-`@opencrane/tools-accounts/testing/company`. Product source cannot import the test directory.
-The [package build](../../../.dockerignore) excludes that directory from its context.
+`@opencrane/tools-accounts/testing/company`. The dependency checks block
+product imports, including through the published test path.
 Trusted context supplies the silo and admin custodian; strict input names a new profile,
 installation, registration and opt-in revisions. The session supplies its digest and
 current membership revision. History and configuration load before one admin permission
@@ -792,6 +792,8 @@ subscription checks. Replay never starts the loop. No new setting or event is ne
 The [custody tests](../../models/main/test/connection-custody.test.ts)
 and [key tests](../../models/main/test/bearer-connections.test.ts)
 use the test entry point `@opencrane/tools-accounts/testing/maintenance`
-for individual stages and pages. Use the [Models test services](../../models/main/README.robot.md#run-and-test).
+for individual stages and pages. The dependency checks limit the source to
+these tests, the cleanup handler and the scanner.
+Use the [Models test services](../../models/main/README.robot.md#run-and-test).
 The [worker tests](../../../apps/ops/test/workers/dispatch/worker-subscriptions.test.ts)
 check startup and shutdown when scanning is enabled.

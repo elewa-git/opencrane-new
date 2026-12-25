@@ -66,3 +66,54 @@ it.each([
   ['events-are-independent', 'libs/events/src/index.ts', 'libs/events/src/data.ts'],
   ['web-only-uses-browser-contracts', 'apps/web/src/main.ts', 'libs/protocol/src/index.ts'],
 ])('%s also rejects model and future backend imports', checksLibraryBoundary);
+
+const accountSource = 'libs/tools/accounts/src/';
+const accountCases = [
+  {
+    rule: 'company-oauth-only-in-custody-tests',
+    target: accountSource + 'company/company-oauth.ts',
+    allowed: ['libs/models/main/test/connection-custody.test.ts'],
+  },
+  {
+    rule: 'account-maintenance-only-in-cleanup-and-proof',
+    target: accountSource + 'connection-reconciliation.ts',
+    allowed: [
+      accountSource + 'connection-cleanup.ts',
+      accountSource + 'connection-scan.ts',
+      'libs/models/main/test/connection-custody.test.ts',
+      'libs/models/main/test/bearer-connections.test.ts',
+    ],
+  },
+];
+
+/** Check both the named test callers and attempts to bypass them from product code. */
+function restrictAccountImports(example)
+{
+  function matches(candidate)
+  {
+    return candidate.name === example.rule;
+  }
+  const rule = configuration.forbidden.find(matches);
+  expect(rule?.severity).toBe('error');
+  const target = new RegExp(rule.to.path);
+  const matchesTarget = target.test(example.target);
+  expect(matchesTarget).toBe(true);
+  const allowed = new RegExp(rule.from.pathNot);
+  for (const path of example.allowed)
+  {
+    const exact = allowed.test(path);
+    expect(exact).toBe(true);
+    const prefixed = allowed.test('apps/server/src/' + path);
+    expect(prefixed).toBe(false);
+    const suffixed = allowed.test(path + '.ts');
+    expect(suffixed).toBe(false);
+  }
+  const server = allowed.test('apps/server/src/main.ts');
+  expect(server).toBe(false);
+  const worker = allowed.test('apps/ops/src/worker.ts');
+  expect(worker).toBe(false);
+  const account = allowed.test(accountSource + 'profile-list.ts');
+  expect(account).toBe(false);
+}
+
+it.each(accountCases)('limits direct imports of $target', restrictAccountImports);

@@ -9,9 +9,9 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./testing/company": "./test/company.ts",
+    "./testing/company": "./src/company/company-oauth.ts",
     "./testing/consent": "./test/consent.ts",
-    "./testing/maintenance": "./test/maintenance.ts",
+    "./testing/maintenance": "./src/connection-reconciliation.ts",
     "./testing/needs": "./test/needs.ts",
     "./testing/renewal": "./test/renewal.ts"
   },

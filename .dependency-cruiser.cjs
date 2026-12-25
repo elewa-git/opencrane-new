@@ -132,6 +132,20 @@ function _restrictedEntry(name, target, importers)
   };
 }
 
+// Keep private test operations with their existing callers when using direct package paths.
+const companyPreparation = _restrictedEntry('company-oauth-only-in-custody-tests',
+  'libs/tools/accounts/src/company/company-oauth.ts', [
+    'libs/models/main/test/connection-custody.test.ts',
+  ]);
+
+const accountMaintenance = _restrictedEntry('account-maintenance-only-in-cleanup-and-proof',
+  'libs/tools/accounts/src/connection-reconciliation.ts', [
+    'libs/tools/accounts/src/connection-cleanup.ts',
+    'libs/tools/accounts/src/connection-scan.ts',
+    'libs/models/main/test/connection-custody.test.ts',
+    'libs/models/main/test/bearer-connections.test.ts',
+  ]);
+
 // Only the image walk may send package contents to the private scanner.
 const imageParts = _restrictedEntry('image-part-client-only-in-walk',
   'libs/tools/images/malware/src/image-client.ts', [
@@ -338,6 +352,8 @@ const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
 
 module.exports = {
   forbidden: [
+    companyPreparation,
+    accountMaintenance,
     imageParts,
     imageWalk,
     imageWriter,
