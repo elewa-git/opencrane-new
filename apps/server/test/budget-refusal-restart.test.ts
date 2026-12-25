@@ -1,6 +1,5 @@
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
@@ -10,7 +9,7 @@ import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol/chat';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { history } from '@opencrane/computers';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { reportPosition } from '../src/chat/reports.ts';
@@ -45,7 +44,6 @@ async function prepareTeam(view: Awaited<ReturnType<typeof viewFixture>>) {
 async function recoversNoticeAfterComputerRestart() {
   const view = await viewFixture(noDesktop);
   const directory = await mkdtemp(`${tmpdir()}/budget-restart-`);
-  const server = createServer();
   const privateClosed = Promise.withResolvers<void>();
   function rpc(method: string) {
     if (method !== 'thread/start') throw new Error('Refused work must never execute');
@@ -67,7 +65,9 @@ async function recoversNoticeAfterComputerRestart() {
     return Promise.resolve();
   }
   const driver = { rpc, privateSession, credential, grant, journal: `${directory}/reports` };
-  let channel = bridgeChannel(server, driver);
+  const bridge = computerChannel(driver);
+  const { server, listen } = bridge;
+  let channel = bridge.channel;
   let link: Awaited<ReturnType<typeof connectBridge>> | undefined;
   let memberSocket: WebSocket | undefined;
   let sockets: ReturnType<typeof attachWebSocketServer> | undefined;
@@ -105,10 +105,7 @@ async function recoversNoticeAfterComputerRestart() {
     }
     await until(memberReady, 3000);
 
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    const computerAddress = server.address();
-    if (!computerAddress || typeof computerAddress === 'string') throw new Error('No port');
+    const computerAddress = await listen();
     const input = { computerId: 'computer', assistantId: 'shared', bearer: 'computer-pass',
       url: `ws://127.0.0.1:${computerAddress.port}/bridge` };
     const append = view.nats.store.append.bind(view.nats.store);
@@ -137,7 +134,7 @@ async function recoversNoticeAfterComputerRestart() {
     } });
 
     await channel.close();
-    channel = bridgeChannel(server, driver);
+    channel = bridge.restore();
     writes.mockRestore();
     await actor.configure({ ...ceiling, ceilingCents: 20000 });
     link = await connectBridge(options, input);
@@ -185,7 +182,7 @@ async function recoversNoticeAfterComputerRestart() {
     await once(link.socket, 'close');
     await link.settled();
     await channel.close();
-    channel = bridgeChannel(server, driver);
+    channel = bridge.restore();
     link = await connectBridge(options, input);
     const pong = once(link.socket, 'pong');
     link.socket.ping();

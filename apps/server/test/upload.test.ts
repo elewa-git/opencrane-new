@@ -611,18 +611,16 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
 
 async function checkWorkspaceAfterReconnect()
 {
-  const { createServer } = await import('node:http');
   const { createHash } = await import('node:crypto');
   const { mkdtemp, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
-  const { bridgeChannel } = await import('../../computer/test/server.ts');
+  const { computerChannel } = await import('../../computer/test/support/bridge/channel.ts');
   const { natsFixture } = await import('@opencrane/event-store/testing');
   const { connectBridge } = await import('../src/chat/bridge.ts');
   const { chatCommand, chatHistory } = await import('@opencrane/conversations/commands');
   const { fileCommand } = await import('@opencrane/files-submission/commands');
   const { envelope } = await import('@opencrane/event-store/model-event');
   const directory = await mkdtemp(`${tmpdir()}/file-bridge-`);
-  const server = createServer();
   const nats = await natsFixture();
 
   const assistant = envelope('test', 'assistant-assistant', AssistantEventType.Created, {
@@ -645,7 +643,7 @@ async function checkWorkspaceAfterReconnect()
   const memberEdits = 'Member edits';
   let writes = 0;
   let workspace: Buffer = Buffer.alloc(0);
-  const driver: Parameters<typeof bridgeChannel>[1] = {
+  const driver: Parameters<typeof computerChannel>[0] = {
     journal: `${directory}/reports`,
     rpc()
     {
@@ -667,12 +665,8 @@ async function checkWorkspaceAfterReconnect()
       return Promise.resolve();
     },
   };
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string')
-    throw new Error('No port');
+  const { channel, listen, server } = computerChannel(driver);
+  const address = await listen();
   let link: Awaited<ReturnType<typeof connectBridge>> | undefined;
   try {
     for (let i = 0; i < 2; i++) {
