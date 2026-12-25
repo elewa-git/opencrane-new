@@ -101,8 +101,10 @@ try {
   await connection.rpc('initialize', { clientInfo: { name: 'opencrane-computer', version: '1' },
     capabilities: { experimentalApi: true } });
   connection.notify('initialized', {});
-  async function catalogue(loadKey, conversation, tools, thread, turnId) {
-    await proxyControl('/catalogue', { loadKey, conversation, tools, thread, turnId }, controlSocket);
+  /** Forward the catalogue for this thread load to the real Computer proxy. */
+  async function catalogue(input)
+  {
+    await proxyControl('/catalogue', input, controlSocket);
   }
   async function dropCatalogue(loadKey) {
     await proxyControl('/catalogue/drop', { loadKey }, controlSocket);
