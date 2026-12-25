@@ -12,8 +12,8 @@ import type { AppendCommand } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { mcpInstanceObservedSchema, mcpInstanceStopSchema } from '@opencrane/events/mcp-instance';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop,
-  stopMcpInstanceHandler } from '@opencrane/tools';
+import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop } from '@opencrane/tools';
+import { stopMcpInstanceHandler } from '@opencrane/tools-catalogue/instances/stop';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { mcpInstanceId, mcpInstances, ProjectionRunner } from '@opencrane/projections';

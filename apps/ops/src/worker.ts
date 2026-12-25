@@ -30,7 +30,8 @@ import {
   recoverWelcomeCompletion,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-recovery';
 import { McpKubernetes } from '@opencrane/isolation';
-import { prepareGatewayConfigurationHandler, stopMcpInstanceHandler } from '@opencrane/tools';
+import { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue/gateway/prepare';
+import { stopMcpInstanceHandler } from '@opencrane/tools-catalogue/instances/stop';
 import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 import { connectDispatcherDb } from './dispatcher/dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }

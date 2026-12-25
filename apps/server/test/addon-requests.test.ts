@@ -3,7 +3,7 @@ import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { addonRequests, isToolReviewCurrent } from '@opencrane/projections';
 import { addonRequestResultSchema, addonRequestsSchema } from '@opencrane/protocol/addon-requests';
-import { decideAddon, requestAddon } from '@opencrane/tools';
+import { decideAddon, requestAddon } from '@opencrane/tools-catalogue/addon-requests';
 import type { LightMyRequestResponse } from 'fastify';
 import { z } from 'zod';
 import { expect, it, onTestFinished, vi } from 'vitest';
