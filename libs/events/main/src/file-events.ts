@@ -37,8 +37,13 @@ export const fileRejectedDataSchema = z.object({ ...identity, reason: z.literal(
 const deliveryOutcome = z.enum([FileDeliveryOutcome.Saved, FileDeliveryOutcome.KeptExisting]);
 
 /** Check the Computer and digest before recording the delivery outcome. */
-export const fileDeliveredDataSchema = z.object({ conversationId: id, fileId: id, computerId: id, sha256: identity.sha256,
-  outcome: deliveryOutcome.optional() }).strict();
+export const fileDeliveredDataSchema = z.strictObject({
+  conversationId: id,
+  fileId: id,
+  computerId: id,
+  sha256: identity.sha256,
+  outcome: deliveryOutcome.optional(),
+});
 const example = { conversationId: 'conv_1', fileId: 'file_1', uploadedBy: 'mem_1', name: 'notes.txt', size: 5, sha256: 'a'.repeat(64) };
 const publicationStarted = z.object({ conversationId: id, turnId: id,
   digest: z.string().regex(/^[a-f0-9]{64}$/u) }).strict();

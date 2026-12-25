@@ -1,3 +1,4 @@
+/** @file Check event data for the registry before an append or during replay. */
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import {
@@ -215,21 +216,28 @@ const nativeTurnFields = optionalProviderTurnBindingSchema.safeExtend({
 });
 const boundNativeTurn = nativeTurnFields.refine(hasProviderTurnModel, 'Provider turns require a model');
 const nativeTurnStarted = boundNativeTurn.refine(hasDistinctDelegationChild, repeatedDelegationChild);
+/** Check the initial task and provider binding for either kind of Computer turn. */
 export const computerTurnStartedDataSchema = z.union([chatTurnStarted, nativeTurnStarted]);
 
-function hasProviderTurnModel(data: { providerId?: string | undefined; model?: string | undefined }) {
+type TurnModel = { providerId?: string | undefined; model?: string | undefined };
+
+/** Reject a partially recorded provider and model pair. */
+function hasProviderTurnModel(data: TurnModel)
+{
   return (data.providerId === undefined) === (data.model === undefined);
 }
 
+const completedNativeTurn = z.literal(nativeTurnCompleted);
 const computerTurnClosedFieldsSchema = optionalProviderTurnBindingSchema.safeExtend({
   ...computerTurnStartedFieldsSchema.shape,
   threadId: id.optional(), status: z.enum([TurnStatus.Completed, TurnStatus.Failed]),
   budgetStopId: id.optional(),
-  nativeTermination: z.literal(nativeTurnCompleted).optional(),
+  nativeTermination: completedNativeTurn.optional(),
 });
 const chatTurnClosed = computerTurnClosedFieldsSchema
   .refine(hasProviderTurnModel, 'Provider turns require a model');
 const nativeTurnClosed = nativeTurnStarted.safeExtend({
   status: delegationOutcomeSchema,
 });
+/** Check the final status against the task that ran on the Computer. */
 export const computerTurnClosedDataSchema = z.union([chatTurnClosed, nativeTurnClosed]);
