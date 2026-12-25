@@ -1,90 +1,153 @@
-import { createHash } from 'node:crypto';
+/** @file Supply a test turn and its reviewed Memory catalogue without enabling semantic Recall. */
+
 import type { TurnSummary } from '@opencrane/auth/computer-summary';
-import { privateCallers } from '@opencrane/models/private-callers';
+import type { privateCallers } from '@opencrane/models/private-callers';
 import { envelope } from '@opencrane/event-store/model-event';
+import { sha256Hex } from '@opencrane/events/digest';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
-import * as assembly from '@opencrane/tools-catalogue/turn-tools';
+import {
+  buildPrivateTurnRecallTools, buildPrivateTurnRememberTools,
+  buildPrivateTurnCorrectTools, buildPrivateTurnForgetTools, buildPrivateTurnMemoryTools,
+  type TurnToolServerState,
+} from '@opencrane/tools-catalogue/turn-tools';
 import {
   memoryRecallTool as recallTool, rememberTool, correctTool, forgetTool,
 } from '@opencrane/events/memory-recall';
 
-// Supply synthetic evidence only to exercise the disabled preparation contract.
+/** Choose one reviewed Memory operation or the full offer used in a private turn test. */
+export const MemoryExample = {
+  /** Read exact matches for previously saved facts. */
+  Recall: 'recall',
+  /** Save a new fact for the requester. */
+  Remember: 'remember',
+  /** Correct a fact at a known revision. */
+  Correct: 'correct',
+  /** Remove a fact at a known revision. */
+  Forget: 'forget',
+  /** Exercise all four definitions in discovery order. */
+  All: 'all',
+} as const;
+
+type Selection = (typeof MemoryExample)[keyof typeof MemoryExample];
+type RecallInput = Parameters<typeof buildPrivateTurnRecallTools>[0];
+type Subject = Parameters<RecallInput['canUse']>[1];
+const serverId = 'memory';
+const serverDetails = { name: 'OpenCrane memory', version: '1' };
+const passedCheck = 'PASS';
+const privateTask = 'chat_turn';
+const turnStarted = 'computer.turn_started';
+const serverSource = 'opencrane-server';
+const serverKeyPrefixLength = 10;
+const connectionId = 'server';
+const noAccount = 'none';
+const permitted = 'allow';
+const restricted = 'restricted';
+
+/** Use each definition's name for the full catalogue and the requested name for a single tool. */
+function selectedDefinitions(name: Selection)
+{
+  const tools = [recallTool, rememberTool, correctTool, forgetTool];
+  /** Preserve the reviewed field order in each JSON definition. */
+  function describe(tool: (typeof tools)[number])
+  {
+    const toolName = name === MemoryExample.All ? tool.name : name;
+    return { name: toolName, definition: JSON.stringify(tool) };
+  }
+  if (name === MemoryExample.All)
+    return tools.map(describe);
+  if (name === MemoryExample.Remember)
+    return [describe(rememberTool)];
+  if (name === MemoryExample.Correct)
+    return [describe(correctTool)];
+  if (name === MemoryExample.Forget)
+    return [describe(forgetTool)];
+  return [describe(recallTool)];
+}
+
+/** Create fresh, mutable policy rows for each test so a revoked review cannot affect another. */
+function reviewedCatalogue(name: Selection): TurnToolServerState
+{
+  const serverInfo = { ...serverDetails };
+  const state: TurnToolServerState = {
+    serverId, connectionId, published: true, accountMode: noAccount,
+    serverInfo, discoveryTools: [], policyTools: [],
+  };
+  for (const tool of selectedDefinitions(name)) {
+    const definition = tool.definition;
+    const revision = losslessJson(definition).digest;
+    state.discoveryTools.push({ name: tool.name, definition, revision });
+    const review: TurnToolServerState['policyTools'][number] = {
+      name: tool.name, revision, reviewed: true, costCents: 0, mode: permitted,
+    };
+    state.policyTools.push(review);
+  }
+  return state;
+}
+
+/** Use synthetic qualification data only to exercise the disabled preparation contract. */
 export async function privateCatalogue(callers: ReturnType<typeof privateCallers>,
-  caller: string, grant: Parameters<typeof assembly.buildPrivateTurnRecallTools>[0]['grant'],
-  name: 'recall' | 'remember' | 'correct' | 'forget' | 'all' = 'recall') {
-  if (!grant) throw new Error('Missing fixture grant');
+  caller: string, grant: RecallInput['grant'],
+  name: Selection = MemoryExample.Recall)
+{
+  if (!grant)
+    throw new Error('Missing fixture grant');
   const runtime = { sourceSha: 'a'.repeat(40), imageDigest: `sha256:${'b'.repeat(64)}`,
     environmentId: 'disposable-test-host' };
-  const checks = { privateTurns: 'PASS', nativeRecall: 'PASS', requesterIsolation: 'PASS',
-    sessionIsolation: 'PASS', invalidation: 'PASS', unrelatedActivity: 'PASS',
-    stopReconnect: 'PASS', replacementReload: 'PASS', persistence: 'PASS' };
-  const qualification = { ...runtime, result: 'PASS', checks };
+  const checks = {
+    privateTurns: passedCheck, nativeRecall: passedCheck, requesterIsolation: passedCheck,
+    sessionIsolation: passedCheck, invalidation: passedCheck, unrelatedActivity: passedCheck,
+    stopReconnect: passedCheck, replacementReload: passedCheck, persistence: passedCheck,
+  };
+  const qualification = { ...runtime, result: passedCheck, checks };
   const data = { conversationId: grant.conversation, turnId: grant.turnId,
     threadId: grant.thread, requesterId: grant.requesterId, assistantId: grant.assistantId,
-    computerId: grant.computerId, task: 'chat_turn', executionMode: 'restricted' };
-  const event = envelope(grant.silo, `computer-${grant.assistantId}`, 'computer.turn_started', data);
-  event.source = 'opencrane-server';
+    computerId: grant.computerId, task: privateTask, executionMode: restricted };
+  const event = envelope(grant.silo, `computer-${grant.assistantId}`, turnStarted, data);
+  event.source = serverSource;
   const turn: TurnSummary = { hasStart: true, firstStart: { sequence: 1, event },
     firstClose: undefined };
-  let definition = JSON.stringify(recallTool);
-  if (name === 'remember') definition = JSON.stringify(rememberTool);
-  if (name === 'correct') definition = JSON.stringify(correctTool);
-  if (name === 'forget') definition = JSON.stringify(forgetTool);
-  const reviewed = losslessJson(definition);
-  const state: assembly.TurnToolServerState = { serverId: 'memory', connectionId: 'server',
-    published: true, accountMode: 'none', serverInfo: { name: 'OpenCrane memory', version: '1' },
-    discoveryTools: [{ name, revision: reviewed.digest, definition }],
-    policyTools: [{ name, revision: reviewed.digest, reviewed: true, costCents: 0, mode: 'allow' }] };
-  if (name === 'all') {
-    state.discoveryTools = [];
-    state.policyTools = [];
-    for (const tool of [recallTool, rememberTool, correctTool, forgetTool]) {
-      const definition = JSON.stringify(tool);
-      const revision = losslessJson(definition).digest;
-      state.discoveryTools.push({ name: tool.name, definition, revision });
-      state.policyTools.push({ name: tool.name, revision, reviewed: true,
-        costCents: 0, mode: 'allow' });
-    }
+  const state = reviewedCatalogue(name);
+  /** Return this test's current review for a new admission check. */
+  function readServer(_serverId: string)
+  {
+    return Promise.resolve(state);
   }
-  function readServer(_serverId: string) { return Promise.resolve(state); }
-  function canUse(_serverId: string, _kind: 'person' | 'assistant', _subject: string) {
+  /** Permit both subjects until a test replaces this check with its refusal. */
+  function canUse(_serverId: string, _kind: Subject, _subject: string)
+  {
     return Promise.resolve(true);
   }
   const input = { runtime, qualification, silo: grant.silo,
     scopeId: memoryScopeId(grant.silo, 'person', grant.requesterId),
     requesterId: grant.requesterId, assistantId: grant.assistantId, baseMessageBytes: 100,
     readServer, canUse, turn, grant, caller, callers };
-  let tools;
-  if (name === 'recall') tools = await assembly.buildPrivateTurnRecallTools(input);
-  else if (name === 'remember') tools = await assembly.buildPrivateTurnRememberTools(input);
-  else if (name === 'correct') tools = await assembly.buildPrivateTurnCorrectTools(input);
-  else if (name === 'forget') tools = await assembly.buildPrivateTurnForgetTools(input);
-  else tools = await assembly.buildPrivateTurnMemoryTools(input);
+  let tools: Awaited<ReturnType<typeof buildPrivateTurnRecallTools>>;
+  if (name === MemoryExample.Recall)
+    tools = await buildPrivateTurnRecallTools(input);
+  else if (name === MemoryExample.Remember)
+    tools = await buildPrivateTurnRememberTools(input);
+  else if (name === MemoryExample.Correct)
+    tools = await buildPrivateTurnCorrectTools(input);
+  else if (name === MemoryExample.Forget)
+    tools = await buildPrivateTurnForgetTools(input);
+  else
+    tools = await buildPrivateTurnMemoryTools(input);
   return { tools, input, state };
 }
 
-export function privateToolOffer(name: 'recall' | 'remember' | 'correct' | 'forget' | 'all') {
-  let definition: typeof recallTool | typeof rememberTool | typeof correctTool | typeof forgetTool;
-  definition = recallTool;
-  if (name === 'remember') definition = rememberTool;
-  if (name === 'correct') definition = correctTool;
-  if (name === 'forget') definition = forgetTool;
-  const definitions = [JSON.stringify(definition)];
-  const modes: Record<string, 'allow'> = { [name]: 'allow' };
-  if (name === 'all') {
-    definitions.length = 0;
-    delete modes['all'];
-    for (const tool of [recallTool, rememberTool, correctTool, forgetTool]) {
-      definitions.push(JSON.stringify(tool));
-      modes[tool.name] = 'allow';
-    }
+/** Prepare the independent tool list that the Computer expects to discover on this thread. */
+export function privateToolOffer(name: Selection)
+{
+  const definitions: string[] = [];
+  const modes: Record<string, typeof permitted> = {};
+  for (const tool of selectedDefinitions(name)) {
+    definitions.push(tool.definition);
+    modes[tool.name] = permitted;
   }
-  const hash = createHash('sha256');
-  hash.update('memory');
-  const digest = hash.digest('hex');
-  const key = `oc_${digest.slice(0, 10)}`;
-  return [{ key, serverId: 'memory', connectionId: 'server',
-    serverInfo: { name: 'OpenCrane memory', version: '1' },
+  const digest = sha256Hex(serverId);
+  const key = `oc_${digest.slice(0, serverKeyPrefixLength)}`;
+  return [{ key, serverId, connectionId,
+    serverInfo: { ...serverDetails },
     definitions, modes }];
 }
