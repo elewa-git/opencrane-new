@@ -9,8 +9,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "ops": "node --experimental-strip-types src/ops.ts",
     "worker": "node --experimental-strip-types src/worker.ts",
-    "migrate:model-grants": "node --experimental-strip-types src/migrate-model-grants.ts",
-    "migrate:budget-default": "node --experimental-strip-types src/migrate-budget-default.ts"
+    "migrate:model-grants": "node --experimental-strip-types src/migrations/migrate-model-grants.ts",
+    "migrate:budget-default": "node --experimental-strip-types src/migrations/migrate-budget-default.ts"
   },
   "dependencies": {
     "@opencrane/budgets-ceilings": "0.1.0",

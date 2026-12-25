@@ -12,7 +12,7 @@ lost reply. A later limit stays in force.
 
 Within [Budgets](../README.md), the [budget writer](../../models/main/src/budgets/actor.ts) uses this package
 to prepare a change. [Server](../../../apps/server/src/integrations/routes.ts)
-can look up a saved receipt. [Ops](../../../apps/ops/src/migrate-budget-default.ts)
+can look up a saved receipt. [Ops](../../../apps/ops/src/migrations/migrate-budget-default.ts)
 and the writer can set a missing default payer when upgrading an older silo.
 
 ```mermaid

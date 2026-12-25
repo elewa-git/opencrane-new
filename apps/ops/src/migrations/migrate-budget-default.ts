@@ -1,3 +1,4 @@
+/** @file Connect the default payer migration to the selected silo and close the event store. */
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
 

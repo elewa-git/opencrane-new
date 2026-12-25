@@ -292,7 +292,7 @@ async function checksBudgetUpgrade(mode: typeof upgradeModes[number])
       }
       else
       {
-        const migrate = resolve('apps/ops/src/migrate-budget-default.ts');
+        const migrate = resolve('apps/ops/src/migrations/migrate-budget-default.ts');
         await runProcess(process.execPath, ['--experimental-strip-types', migrate], { timeout: 20_000, env });
       }
     }

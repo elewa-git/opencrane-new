@@ -1,3 +1,4 @@
+/** @file Open the event store for a single installation’s model grant migration. */
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { migrateModelGrants } from '@opencrane/models';
 
