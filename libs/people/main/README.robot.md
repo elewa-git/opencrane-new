@@ -156,7 +156,7 @@ one joined account. Other outcomes are `none` and `ambiguous`.
 
 ## Refusals
 
-Import `MemberRefusal` from [its module](src/membership/guard.ts) using
+Import `MemberRefusal` and `MemberAccessStatus` from [its module](src/membership/guard.ts) using
 `@opencrane/people/member-refusal`. Keep one constructor so callers can recognise
 the error with `instanceof`. Server chooses the status code and response.
 The error retains the original cause when supplied.

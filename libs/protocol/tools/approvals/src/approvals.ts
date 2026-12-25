@@ -102,5 +102,8 @@ export const approvalDecisionSchema = z.strictObject({
   decision: z.enum(Object.values(ApprovalAction)),
 });
 
+/** Ask the member to sign in again before approving a sensitive action. */
+export const approvalStepUpRequired = 'step_up_required';
+
 /** Server returns only the append status for a decision on a single tool call. */
 export const approvalDecisionReceiptSchema = appendReceiptSchema.pick({ status: true });

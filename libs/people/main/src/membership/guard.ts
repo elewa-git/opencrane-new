@@ -1,5 +1,16 @@
 /** @file Distinguish a refused member request from a delay in applying or checking access. */
-type MemberStatus = 'refused' | 'access_applying' | 'unavailable';
+
+/** Tell callers whether to stop, wait for access to take effect or try again later. */
+export const MemberAccessStatus = {
+  /** This member cannot perform the requested operation. */
+  Refused: 'refused',
+  /** The projection has not yet applied the latest permission change. */
+  Applying: 'access_applying',
+  /** A dependency could not finish the access check. */
+  Unavailable: 'unavailable',
+} as const;
+
+type MemberStatus = typeof MemberAccessStatus[keyof typeof MemberAccessStatus];
 
 /** Give callers a safe response while retaining the underlying error for logs. */
 export class MemberRefusal extends Error {

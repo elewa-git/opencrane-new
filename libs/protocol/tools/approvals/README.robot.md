@@ -32,6 +32,8 @@ reply. The separate `canRetry` flag controls the retry action.
 identifies the member. [Server](../../../../apps/server/src/chat/approvals/approvals.ts)
 checks the request and access again before the write.
 
+A refusal with `approvalStepUpRequired` means the session lacks recent
+verification. A successful decision still needs its own confirmation.
 `approvalDecisionReceiptSchema` needs only the `appended` status from
 [Record](../../record/receipts/README.robot.md). A lasting permission
 change also needs the saved position and uses its own request.

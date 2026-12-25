@@ -4,6 +4,7 @@ import { assert, it } from 'vitest';
 import { ApprovalSettlement } from '@opencrane/protocol-tools-call-status/frames';
 import {
   approvalCardsSchema, approvalDecisionSchema, approvalDecisionReceiptSchema, approvalPageSchema,
+  approvalStepUpRequired,
 } from '../src/approvals.ts';
 
 // Keep the original wire spellings independent of the production validators.
@@ -154,6 +155,8 @@ function checksCardAndDecisionNames()
   const choices = approvalDecisionSchema.shape.decision;
   assert.deepEqual(states.enum, expectedStates);
   assert.deepEqual(choices.enum, expectedChoices);
+  const signIn = 'step_up_required';
+  assert.equal(approvalStepUpRequired, signIn);
   const retryAsOutcome = states.safeParse(expectedChoices.retry);
   const refusalAsCommand = choices.safeParse(expectedStates.denied);
   assert.isFalse(retryAsOutcome.success);

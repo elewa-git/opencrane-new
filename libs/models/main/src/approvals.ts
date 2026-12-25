@@ -14,7 +14,7 @@ import { ApprovalCancelReason } from '@opencrane/events-tools-approvals';
 import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';
 import type { ApprovalDecidedData } from '@opencrane/events-tools-approvals/decision-types';
 import {
-  approvalCardsSchema, approvalDecisionSchema, approvalReviewSchema,
+  approvalCardsSchema, approvalDecisionSchema, approvalReviewSchema, approvalStepUpRequired,
 } from '@opencrane/protocol-tools-approvals';
 import type { ApprovalCard, ApprovalDecision } from '@opencrane/protocol-tools-approvals/types';
 import { envelope } from '@opencrane/event-store/model-event';
@@ -305,7 +305,7 @@ function approvalActionRefusal(current: Awaited<ReturnType<typeof readApproval>>
     return 'conflict' as const;
   }
   if (decision !== choices.rejected && current.request.stepUp && !recentAuth) {
-    return 'step_up_required' as const;
+    return approvalStepUpRequired;
   }
   return undefined;
 }

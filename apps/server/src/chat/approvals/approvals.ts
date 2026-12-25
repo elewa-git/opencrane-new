@@ -1,6 +1,6 @@
 /** @file Serve approval requests and saved call results only after checking chat access. */
 import { createHmac } from 'node:crypto';
-import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions } from 'fastify';
 import { z } from 'zod';
 
 import type { AuthConfig, SessionData } from '@opencrane/auth';
@@ -13,6 +13,8 @@ import {
   isChatRefused,
   writeChatAccess,
 } from '@opencrane/conversations/access';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { sharedChildContext } from '@opencrane/events-conversations/children';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
@@ -25,7 +27,7 @@ import {
   readApproval,
   readStoredApprovalReview,
 } from '@opencrane/models';
-import { approvalDecisionSchema } from '@opencrane/protocol-tools-approvals';
+import { approvalDecisionSchema, approvalStepUpRequired } from '@opencrane/protocol-tools-approvals';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
 import { readOriginalCallStatus } from '@opencrane/tools-approvals';
 import {
@@ -34,7 +36,7 @@ import {
   updateLiveStatus,
 } from '@opencrane/tools-approvals/requests';
 
-import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember, sameOrigin } from '../../members/guard.ts';
 import type { ChatOptions } from '../options.ts';
 
@@ -44,10 +46,11 @@ const conversationParameters = z.object(conversationFields);
 const digestSchema = toolApprovalRequestedDataSchema.shape.reviewDigest;
 const statusFields = { logicalRequestId: digestSchema };
 const statusParameters = conversationParameters.extend(statusFields);
-const unavailableStatus = { status: 'unavailable' };
-const refusedStatus = { status: 'refused' };
-const conflictStatus = { status: 'conflict' };
-const accessApplyingStatus = { status: 'access_applying' };
+const decisions = approvalDecisionSchema.shape.decision.enum;
+const unavailableStatus = { status: MemberAccessStatus.Unavailable };
+const refusedStatus = { status: MemberAccessStatus.Refused };
+const conflictStatus = { status: AppendStatus.Conflict };
+const accessApplyingStatus = { status: MemberAccessStatus.Applying };
 
 /** Report a failed dependency without recording the request, credentials or tool arguments. */
 function unavailableApproval(reply: FastifyReply, cause: string)
@@ -148,7 +151,7 @@ export function registerApprovalRoutes(app: FastifyInstance, config: AuthConfig,
   options?: ChatOptions, readOnly = false)
 {
   registerOriginalCallStatusRoute(app, config, options);
-  const route = { method: ['GET', 'POST'] as ('GET' | 'POST')[],
+  const route: RouteOptions = { method: ['GET', 'POST'],
     url: '/api/conversations/:conversationId/approvals', handler };
   app.route(route);
 
@@ -175,7 +178,7 @@ export function registerApprovalRoutes(app: FastifyInstance, config: AuthConfig,
         const conversationHistory = decisionConversationReader(
           configured.store, configured.db, configured.silo);
         const readOptions = { deadline, approvalRows, conversationHistory, readOnly,
-          requesterOnly: access.contextKind === 'shared_child' };
+          requesterOnly: access.contextKind === sharedChildContext };
         const cards = await approvalCards(
           configured.store, configured.silo, conversationId, memberId, readOptions);
         const response = { cards, csrf };
@@ -219,15 +222,15 @@ async function decide(req: FastifyRequest, reply: FastifyReply, context: Approva
   const activityOptions = { deadline: performance.now() + approvalReadTimeoutMs, conversationHistory };
   const activity = await approvalActivity(options.store, options.silo, request.assistantId,
     conversationId, request.turnId, activityOptions);
-  if (input.decision !== 'rejected' && activity.computer.control) {
+  if (input.decision !== decisions.rejected && activity.computer.control) {
     reply.code(409);
     return reply.send(conflictStatus);
   }
-  if (input.decision === 'retry') {
+  if (input.decision === decisions.retry) {
     const retryStatus = await approvalRetryStatus(options, input.approvalId, memberId,
       conversationId, activityOptions);
     if (retryStatus !== CallRetry.Eligible) {
-      reply.code(retryStatus === 'refused' ? 403 : 409);
+      reply.code(retryStatus === MemberAccessStatus.Refused ? 403 : 409);
       const response = { status: retryStatus };
       return reply.send(response);
     }
@@ -244,7 +247,7 @@ async function decide(req: FastifyRequest, reply: FastifyReply, context: Approva
   async function confirm()
   {
     await fresh();
-    if (input.decision !== 'rejected') {
+    if (input.decision !== decisions.rejected) {
       await activity.confirm(fresh.deadline, true);
     }
   }
@@ -272,12 +275,12 @@ async function readDecisionApproval(options: ChatOptions, approvalId: string,
     const subject = `approval-${approvalId}`;
     for await (const { event } of options.store.readStream(subject, 1, readOptions.deadline)) {
       if (event.silo !== options.silo) {
-        throw new MemberRefusal(403, 'refused');
+        throw new MemberRefusal(403, MemberAccessStatus.Refused);
       }
       const request = toolApprovalRequestedDataSchema.parse(event.data);
       // Refuse foreign requests before loading their conversation or preparing cancellation.
       if (request.conversationId !== conversationId || request.requesterId !== memberId) {
-        throw new MemberRefusal(403, 'refused');
+        throw new MemberRefusal(403, MemberAccessStatus.Refused);
       }
       break;
     }
@@ -286,7 +289,7 @@ async function readDecisionApproval(options: ChatOptions, approvalId: string,
     // Hide missing approval records in the same way as another person's approval.
     if (error instanceof z.ZodError || error instanceof ApprovalNotFound) {
       const errorOptions = { cause: error };
-      throw new MemberRefusal(403, 'refused', errorOptions);
+      throw new MemberRefusal(403, MemberAccessStatus.Refused, errorOptions);
     }
     throw error;
   }
@@ -295,13 +298,13 @@ async function readDecisionApproval(options: ChatOptions, approvalId: string,
 /** Distinguish a saved decision, a required sign-in and a conflict for the browser. */
 function approvalDecisionStatus(status: Awaited<ReturnType<typeof decideApproval>>['status'])
 {
-  if (status === 'appended') {
+  if (status === AppendStatus.Appended) {
     return 200;
   }
-  if (status === 'unavailable') {
+  if (status === AppendStatus.Unavailable) {
     return 503;
   }
-  if (status === 'step_up_required') {
+  if (status === approvalStepUpRequired) {
     return 428;
   }
   return 409;
