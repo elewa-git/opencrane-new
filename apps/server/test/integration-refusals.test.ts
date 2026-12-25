@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { McpInstanceRefused } from '@opencrane/tools';
+import { McpInstanceRefused } from '@opencrane/tools-catalogue/instances/refusal';
 import { z } from 'zod';
 import * as membership from '../src/members/guard.ts';
 import { buildServer } from '../src/server.ts';

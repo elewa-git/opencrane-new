@@ -8,8 +8,13 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { applyMcpInstance, mcpInstanceId, mcpInstances, pgDb, ProjectionRunner }
   from '@opencrane/projections';
-import { mcpInstanceCommand, mcpInstanceStatus, mcpInstanceChange, mcpAdminInstanceStop,
-  mcpAdminInstanceChange } from '@opencrane/tools';
+import {
+  mcpInstanceCommand,
+  mcpInstanceStatus,
+  mcpInstanceChange,
+  mcpAdminInstanceStop,
+  mcpAdminInstanceChange,
+} from '@opencrane/tools-catalogue/instances/commands';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 

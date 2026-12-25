@@ -4,8 +4,14 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { z } from 'zod';
 import { integrationFailureSchema } from './integration-failure.ts';
-import { McpInstanceRefused, mcpInstanceStatus, mcpInstanceChange, mcpInstanceCommand,
-  mcpAdminInstanceStop, mcpAdminInstanceChange } from '@opencrane/tools';
+import { McpInstanceRefused } from '@opencrane/tools-catalogue/instances/refusal';
+import {
+  mcpInstanceStatus,
+  mcpInstanceChange,
+  mcpInstanceCommand,
+  mcpAdminInstanceStop,
+  mcpAdminInstanceChange,
+} from '@opencrane/tools-catalogue/instances/commands';
 import { MemberAccessRefused } from '@opencrane/people';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
