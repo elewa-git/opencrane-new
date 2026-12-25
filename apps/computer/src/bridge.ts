@@ -13,10 +13,10 @@ import { receiveFile } from './files/files.ts';
 // Codex process supervision and the authenticated server event channel.
 import { spawn } from 'node:child_process';
 import { createServer as netServer, connect, Socket } from 'node:net';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { writeFileSync, chmodSync, readFileSync } from 'node:fs';
 import { codexConnection } from './codex/codex-connection.ts';
-import { computerSessionInstructions, memoryFreeConfig, memoryFreeEnvironments }
+import { computerSessionInstructions, fallbackModel, memoryFreeConfig, memoryFreeEnvironments }
   from './codex/codex-config.ts';
 import { writeSessionSoul } from './codex/assistant-brief.ts';
 import { sha256Hex } from '@opencrane/events/digest';
@@ -31,11 +31,23 @@ import { jsonObject, parseJson } from './json/message.ts';
 import type { JsonObject } from './json/message.types.ts';
 import type { GateIdentity } from './bridge/socket/gate-authority.types.ts';
 import { startBridgeProtection, startProxyProtection } from './supervisor/service-protection.ts';
+
+const fallbackError = 'Error';
+const localGateway = 'http://127.0.0.1:3000';
+const gatewayProtocol = 'http:';
+const gatewayRoot = '/';
+const codexSocket = '/run/codex/app.sock';
+const healthPath = '/health';
+const desktopTimeoutMs = 500;
+const desktopPort = 6901;
+const healthPort = 8081;
+const bridgeReady = 'ready';
+
 /** Stop on unhandled errors and report only a checked error name. */
 function stopped<Failure>(error: Failure)
 {
-  const name = error instanceof Error ? error.name : 'Error';
-  const safeName = /^[A-Za-z][A-Za-z0-9]{0,60}$/u.test(name) ? name : 'Error';
+  const name = error instanceof Error ? error.name : fallbackError;
+  const safeName = /^[A-Za-z][A-Za-z0-9]{0,60}$/u.test(name) ? name : fallbackError;
   process.stderr.write(`Bridge stopped: ${safeName}\n`);
   process.exit(1);
 }
@@ -43,8 +55,8 @@ process.on('uncaughtException', stopped);
 process.on('unhandledRejection', stopped);
 process.umask(0o077);
 await startBridgeProtection();
-const gateway = new URL(process.env['GATEWAY'] ?? 'http://127.0.0.1:3000');
-if (gateway.protocol !== 'http:' || gateway.username || gateway.password || gateway.pathname !== '/')
+const gateway = new URL(process.env['GATEWAY'] ?? localGateway);
+if (gateway.protocol !== gatewayProtocol || gateway.username || gateway.password || gateway.pathname !== gatewayRoot)
   throw new Error('Invalid gateway');
 /** Notify Server that a tool request is waiting for a decision. */
 function waiting(thread: string, approvalId: string)
@@ -74,7 +86,9 @@ const runtimeProxy = await proxy(gateway.origin, proxyOptions,
 await startProxyProtection(runtimeProxy.hasHeldPrivateCall);
 const { caller } = runtimeProxy;
 writeFileSync('/home/codex/.codex/environments.toml', memoryFreeEnvironments());
-writeFileSync('/home/codex/.codex/config.toml', memoryFreeConfig(process.env['MODEL'] ?? 'stub-model'));
+const model = process.env['MODEL'] ?? fallbackModel;
+const configuration = memoryFreeConfig(model);
+writeFileSync('/home/codex/.codex/config.toml', configuration);
 const codexArgs = ['--disable-sigusr1', '/usr/local/bin/codex', 'app-server', '--stdio'];
 const codexEnvironment = {
   PATH: process.env['PATH'], HOME: '/home/codex', CODEX_HOME: '/home/codex/.codex',
@@ -84,9 +98,23 @@ const codexOptions = {
   cwd: '/workspace', env: codexEnvironment, stdio: ['pipe', 'pipe', 'inherit'] as ['pipe', 'pipe', 'inherit'],
 };
 const child = spawn('/usr/local/bin/node', codexArgs, codexOptions);
-child.on('error', () => process.exit(1)); child.on('exit', () => process.exit(1));
-child.stdin.on('error', () => process.exit(1));
-process.on('SIGTERM', () => child.kill('SIGTERM'));
+
+/** Have the supervisor replace this bridge if its persistent process becomes unavailable. */
+function lostProcess(): never
+{
+  process.exit(1);
+}
+
+/** Forward shutdown to the Codex process so it can release its resources. */
+function terminate()
+{
+  child.kill('SIGTERM');
+}
+
+child.on('error', lostProcess);
+child.on('exit', lostProcess);
+child.stdin.on('error', lostProcess);
+process.on('SIGTERM', terminate);
 let initialised = false;
 let reported = false;
 let client: Socket | undefined;
@@ -151,33 +179,100 @@ function sessionInstructions(turn: Turn)
   const path = writeSessionSoul(turn.approvedPersona, `/run/codex/briefs/${session}`);
   return computerSessionInstructions(turn, path);
 }
-// Keep the persistent Codex connection local to the computer and its image checks.
-netServer(socket => {
-  if (client) { socket.destroy(); return; }
-  client = socket; socket.pipe(child.stdin, { end: false });
-  socket.on('drain', () => child.stdout.resume());
-  socket.on('error', () => socket.destroy());
-  socket.on('close', () => { client = undefined; child.stdout.resume(); });
-}).listen('/run/codex/app.sock', () => chmodSync('/run/codex/app.sock', 0o600));
-const server = createServer((req, res) => {
-  if (req.url !== '/health' || req.method !== 'GET') { json(res, { error: 'path' }, 404); return; }
-  const desktop = connect(6901, '127.0.0.1');
+
+/** Keep a single local connection to Codex without closing its input on disconnect. */
+function attachClient(socket: Socket)
+{
+  if (client) {
+    socket.destroy();
+    return;
+  }
+  client = socket;
+  const options = { end: false };
+  socket.pipe(child.stdin, options);
+
+  /** Continue reading output after the client drains its socket buffer. */
+  function resumeOutput()
+  {
+    child.stdout.resume();
+  }
+
+  /** Discard a broken client connection. */
+  function disconnect()
+  {
+    socket.destroy();
+  }
+
+  /** Allow a replacement client to connect to the same process. */
+  function release()
+  {
+    client = undefined;
+    resumeOutput();
+  }
+
+  socket.on('drain', resumeOutput);
+  socket.on('error', disconnect);
+  socket.on('close', release);
+}
+
+/** Allow only the bridge user to attach a client to Codex. */
+function secureSocket()
+{
+  chmodSync(codexSocket, 0o600);
+}
+
+const localServer = netServer(attachClient);
+localServer.listen(codexSocket, secureSocket);
+
+/** Report readiness only after the desktop is reachable and Codex has initialised. */
+function checkHealth(req: IncomingMessage, res: ServerResponse)
+{
+  if (req.url !== healthPath || req.method !== 'GET') {
+    const refusal = { error: 'path' };
+    json(res, refusal, 404);
+    return;
+  }
+
+  const desktop = connect(desktopPort, '127.0.0.1');
   let answered = false;
-  /** Reply to a health check and record when the bridge first becomes ready. */
-  const reply = (ready: boolean) => {
+
+  /** Send one answer even if socket closure and the deadline arrive together. */
+  function reply(ready: boolean)
+  {
     if (answered)
       return;
-    answered = true; desktop.destroy();
+
+    answered = true;
+    desktop.destroy();
     if (ready && !reported) {
       reported = true;
-      process.stdout.write(JSON.stringify({ report: 'ready', bridge: 'ready', codexUid: 1000 }) + '\n');
+      const started = { report: bridgeReady, bridge: bridgeReady, codexUid: 1000 };
+      process.stdout.write(JSON.stringify(started) + '\n');
     }
-    json(res, { ready, bridge: 'ready' }, ready ? 200 : 503);
-  };
-  desktop.setTimeout(500, () => reply(false));
-  desktop.on('error', () => reply(false));
-  desktop.on('connect', () => reply(initialised));
-}).listen(8081, '0.0.0.0');
+    const status = ready ? 200 : 503;
+    const message = { ready, bridge: bridgeReady };
+    json(res, message, status);
+  }
+
+  /** Refuse readiness if the desktop fails or does not answer in time. */
+  function unavailable()
+  {
+    reply(false);
+  }
+
+  /** Read the latest Codex state at the moment the desktop answers. */
+  function connected()
+  {
+    reply(initialised);
+  }
+
+  desktop.setTimeout(desktopTimeoutMs, unavailable);
+  desktop.on('error', unavailable);
+  desktop.on('connect', connected);
+}
+
+const server = createServer(checkHealth);
+server.listen(healthPort, '0.0.0.0');
 
 let computerCredential = '';
 /** Use the current authenticated credential for a proxy grant. */

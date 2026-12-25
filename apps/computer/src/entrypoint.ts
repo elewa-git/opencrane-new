@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { privateConfig, privateEnvironments } from './codex/codex-config.ts';
+import { fallbackModel, privateConfig, privateEnvironments } from './codex/codex-config.ts';
 import { privateCodexLaunch } from './codex/private-codex.ts';
 import { supervisorSocket } from './executor/control.ts';
 import { supervisorStop } from './supervisor/supervisor-stop.ts';
@@ -24,7 +24,8 @@ import { createServer, connect, type Socket } from 'node:net';
 import { startSupervisorProtection } from './supervisor/service-protection.ts';
 
 /** Save the supervisor identity for later process checks. */
-function recordSupervisorLaunch(): void {
+function recordSupervisorLaunch(): void
+{
   const pid = process.pid;
   if (pid !== 1) {
     throw new Error('Supervisor launch identity unavailable');
@@ -61,7 +62,8 @@ function recordSupervisorLaunch(): void {
 }
 
 /** Record the actual bridge child for lifecycle verification. */
-function recordBridgeLaunch(child: ChildProcess): void {
+function recordBridgeLaunch(child: ChildProcess): void
+{
   const pid = child.pid;
   if (pid === undefined) {
     throw new Error('Bridge did not start');
@@ -71,7 +73,8 @@ function recordBridgeLaunch(child: ChildProcess): void {
   if (!stat.startsWith(`${pid} (`) || commandEnd < 0) {
     throw new Error('Bridge launch identity unavailable');
   }
-  const fieldsText = stat.slice(commandEnd + 2).trimEnd();
+  const afterCommand = stat.slice(commandEnd + 2);
+  const fieldsText = afterCommand.trimEnd();
   const fields = fieldsText.split(' ');
   const startTime = fields[19];
   if (!startTime || !/^[1-9][0-9]*$/u.test(startTime)) {
@@ -85,11 +88,14 @@ function recordBridgeLaunch(child: ChildProcess): void {
 
 // Resolve each child through an open parent; mutate only the checked descriptor.
 /** Open and check the child directory before updating its ownership and mode. */
-function directory(parent: number, name: string, uid: number, mode: number, gid = uid) {
+function directory(parent: number, name: string, uid: number, mode: number, gid = uid)
+{
   const path = `/proc/self/fd/${parent}/${name}`;
   const before = lstatSync(path, { throwIfNoEntry: false });
-  if (before && !before.isDirectory()) throw new Error(`Unsafe directory: ${name}`);
-  if (!before) mkdirSync(path, { mode: 0o700 });
+  if (before && !before.isDirectory())
+    throw new Error(`Unsafe directory: ${name}`);
+  if (!before)
+    mkdirSync(path, { mode: 0o700 });
   const fd = openSync(path, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
   try {
     const opened = fstatSync(fd);
@@ -97,20 +103,27 @@ function directory(parent: number, name: string, uid: number, mode: number, gid 
       throw new Error(`Changed directory: ${name}`);
     }
     if (opened.uid !== uid || opened.gid !== gid || (opened.mode & 0o777) !== mode) {
-      fchownSync(fd, 0, 0); fchmodSync(fd, mode); fchownSync(fd, uid, gid);
+      fchownSync(fd, 0, 0);
+      fchmodSync(fd, mode);
+      fchownSync(fd, uid, gid);
     }
     return fd;
   } catch (error) { closeSync(fd); throw error; }
 }
 /** Require a trusted parent before preparing shared process directories. */
-function trustedParent(path: string) {
+function trustedParent(path: string)
+{
   const fd = openSync(path, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
   const st = fstatSync(fd);
-  if (st.uid !== 0 || (st.mode & 0o022)) { closeSync(fd); throw new Error(`Unsafe parent: ${path}`); }
+  if (st.uid !== 0 || (st.mode & 0o022)) {
+    closeSync(fd);
+    throw new Error(`Unsafe parent: ${path}`);
+  }
   return fd;
 }
 /** Create a separate home for a private Codex child. */
-function preparePrivateHome(privateHome: string) {
+function preparePrivateHome(privateHome: string)
+{
   const directories = [privateHome, `${privateHome}/codex`,
     `${privateHome}/tmp`, `${privateHome}/work`];
   for (const path of directories) {
@@ -118,7 +131,7 @@ function preparePrivateHome(privateHome: string) {
   }
   const configPath = `${privateHome}/codex/config.toml`;
   const environmentsPath = `${privateHome}/codex/environments.toml`;
-  writeFileSync(configPath, privateConfig(process.env['MODEL'] ?? 'stub-model'));
+  writeFileSync(configPath, privateConfig(process.env['MODEL'] ?? fallbackModel));
   writeFileSync(environmentsPath, privateEnvironments());
   const ownedPaths = [...directories, configPath, environmentsPath];
   // Keep the modes set at creation. Root lacks FOWNER after giving files to UID 1003.
@@ -127,18 +140,34 @@ function preparePrivateHome(privateHome: string) {
   }
 }
 
+const ExecutorCommand = {
+  Connect: 'connect',
+  ConnectHost: 'connect-host',
+} as const;
+const executorSocket = '/run/executor/exec.sock';
+const hostSocket = '/run/executor/host.sock';
+const workspace = 'workspace';
+const command = process.argv[2];
 
-if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
-  const socket = connect(process.argv[2] === 'connect-host' ? '/run/executor/host.sock' : '/run/executor/exec.sock');
-  process.stdin.pipe(socket); socket.pipe(process.stdout);
-  socket.on('error', () => process.exit(1));
+/** Signal a failed connection to the process that requested the executor. */
+function connectionFailed(): never
+{
+  process.exit(1);
+}
+
+if (command === ExecutorCommand.Connect || command === ExecutorCommand.ConnectHost) {
+  const address = command === ExecutorCommand.ConnectHost ? hostSocket : executorSocket;
+  const socket = connect(address);
+  process.stdin.pipe(socket);
+  socket.pipe(process.stdout);
+  socket.on('error', connectionFailed);
 } else {
   process.umask(0o077);
   prepareTemporaryDirectory();
   const home = trustedParent('/home'), run = trustedParent('/run');
   const agent = directory(home, 'agent', 0, 0o755);
-  for (const [name, uid] of [['codex', 1000], ['workspace', 1001], ['profile', 1002]] as const) {
-    closeSync(directory(agent, name, uid, name === 'workspace' ? 0o755 : 0o700));
+  for (const [name, uid] of [['codex', 1000], [workspace, 1001], ['profile', 1002]] as const) {
+    closeSync(directory(agent, name, uid, name === workspace ? 0o755 : 0o700));
   }
   for (const [name, uid] of [['codex', 1000], ['tool', 1001], ['desktop', 1002]] as const) {
     closeSync(directory(home, name, uid, 0o700));
@@ -155,23 +184,29 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   const supervisor = supervisorStop();
   closeSync(directory(home, 'private', 0, 0o711));
   for (const name of readdirSync('/home/private')) {
-    if (name.startsWith('turn-')) rmSync(`/home/private/${name}`, { recursive: true, force: true });
+    if (name.startsWith('turn-'))
+      rmSync(`/home/private/${name}`, { recursive: true, force: true });
   }
   closeSync(directory(run, 'codex', 1000, 0o700));
   const web = directory(run, 'computer-web', 0, 0o755);
   closeSync(directory(web, 'requests', 1001, 0o770, 1000));
   closeSync(directory(web, 'responses', 1000, 0o755));
   closeSync(web);
-  closeSync(agent); closeSync(home); closeSync(run);
+  closeSync(agent);
+  closeSync(home);
+  closeSync(run);
   rmSync('/home/codex/.codex', { recursive: true, force: true });
   symlinkSync('/home/agent/codex', '/home/codex/.codex');
-  const caller = randomBytes(32).toString('hex');
-  const launchKey = randomBytes(32).toString('hex');
+  const callerBytes = randomBytes(32);
+  const caller = callerBytes.toString('hex');
+  const launchBytes = randomBytes(32);
+  const launchKey = launchBytes.toString('hex');
   const privateChildren = new Set<ChildProcess>();
   let privateCounter = 0;
 
   /** Start and supervise one private child for the authorised socket. */
-  function startPrivateCodex(socket: Socket, caller: string) {
+  function startPrivateCodex(socket: Socket, caller: string)
+  {
     const privateHome = `/home/private/turn-${++privateCounter}`;
     let child: ChildProcess | undefined;
     try {
@@ -185,7 +220,8 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       child = spawn(launch.command, launch.args, launch.options);
       privateChildren.add(child);
       supervisePrivateChild(child, socket, privateHome, privateChildren);
-      if (!child.stdin || !child.stdout) throw new Error('Missing private pipes');
+      if (!child.stdin || !child.stdout)
+        throw new Error('Missing private pipes');
       socket.pipe(child.stdin);
     } catch {
       socket.destroy();
@@ -200,33 +236,71 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   const children = new Set<ChildProcess>();
   let stopping = false;
   /** Stop the supervised process when its required peer exits. */
-  const stop = (code: number) => {
-    if (stopping) return;
+  function stop(code: number)
+  {
+    if (stopping)
+      return;
     stopping = true;
-    for (const child of children) child.kill('SIGTERM');
-    for (const child of privateChildren) child.stdin?.destroy();
-    setTimeout(() => process.exit(code), 500).unref();
-  };
+    for (const child of children)
+      child.kill('SIGTERM');
+    for (const child of privateChildren)
+      child.stdin?.destroy();
+
+    /** Give supervised processes time to release their resources before exiting. */
+    function exit()
+    {
+      process.exit(code);
+    }
+
+    const shutdownGraceMs = 500;
+    const timer = setTimeout(exit, shutdownGraceMs);
+    timer.unref();
+  }
+
+  /** End the Computer when a required child fails or a launch cannot complete. */
+  function childFailed()
+  {
+    stop(1);
+  }
+
   /** Observe required child processes for errors or an unexpected exit. */
-  const watch = (child: ChildProcess, required: boolean) => {
+  function watch(child: ChildProcess, required: boolean)
+  {
+    /** Release the process handle and stop if this child is required. */
+    function exited()
+    {
+      children.delete(child);
+      if (required)
+        childFailed();
+    }
+
     children.add(child);
-    child.on('error', () => stop(1));
-    child.on('exit', () => { children.delete(child); if (required) stop(1); });
+    child.on('error', childFailed);
+    child.on('exit', exited);
     return child;
-  };
-  process.on('SIGTERM', () => stop(0)); process.on('SIGINT', () => stop(0));
+  }
+
+  /** Shut down the supervised processes when the pod receives a stop signal. */
+  function shutdown()
+  {
+    stop(0);
+  }
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
   for (const name of ['exec', 'host', 'private']) {
     rmSync(`/run/executor/${name}.sock`, { force: true });
   }
   for (const name of ['control', 'app']) rmSync(`/run/codex/${name}.sock`, { force: true });
   let publishOutput: ((batch: ExecutorOutputBatch, immediate?: boolean) => void) | undefined;
   /** Publish a batch of filtered executor output to the terminal. */
-  function publish(batch: ExecutorOutputBatch, immediate = false) {
+  function publish(batch: ExecutorOutputBatch, immediate = false)
+  {
     publishOutput?.(batch, immediate);
   }
   const bridgeEnvironment = {
     PATH: process.env['PATH'], HOME: '/home/codex', GATEWAY: process.env['GATEWAY'],
-    MODEL: process.env['MODEL'] ?? 'stub-model', PROXY_CALLER_TOKEN: caller,
+    MODEL: process.env['MODEL'] ?? fallbackModel, PROXY_CALLER_TOKEN: caller,
     POD_UID: process.env['POD_UID'],
   };
   // Keep supervisor secrets in its filter without giving them to the bridge process.
@@ -306,57 +380,79 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   // Only UID 1000 can traverse this root-owned directory. No path-based socket chmod/chown.
   process.umask(0o111);
   /** Verify a private launch request on its own local connection. */
-  function privateConnection(socket: Socket) {
-    if (!supervisor.admit(socket)) return;
+  function privateConnection(socket: Socket)
+  {
+    if (!supervisor.admit(socket))
+      return;
     /** Start a private child after checking its caller. */
-    function launch(caller: string) {
-      if (socket.destroyed) return;
+    function launch(caller: string)
+    {
+      if (socket.destroyed)
+        return;
       startPrivateCodex(socket, caller);
     }
     /** Close a private connection that failed the launch check. */
-    function refused() { socket.destroy(); }
-    void acceptPrivateLaunch(socket, launchKey).then(launch, refused);
+    function refused()
+    {
+      socket.destroy();
+    }
+    const accepted = acceptPrivateLaunch(socket, launchKey);
+    void accepted.then(launch, refused);
   }
-  createServer({ allowHalfOpen: true }, privateConnection).listen('/run/executor/private.sock');
-  executor(['host']).listen('/run/executor/host.sock', () => {
-    executor([]).listen('/run/executor/exec.sock', () => {
-      process.umask(0o077);
-      // Prevent same-user processes from opening a debugger and changing trusted checks.
-      const desktopArgs = ['--no-new-privs', '/usr/local/bin/node', '--disable-sigusr1',
-        '--experimental-strip-types', '/app/src/desktop.ts'];
-      const desktopEnvironment = { ...process.env, NODE_OPTIONS: '' };
-      const desktopOptions = {
-        stdio: ['inherit', 'inherit', 'inherit', 'pipe'] as ['inherit', 'inherit', 'inherit', 'pipe'],
-        env: desktopEnvironment,
-      };
-      const desktop = spawn('/usr/bin/setpriv', desktopArgs, desktopOptions);
-      supervisor.desktopStarted(desktop.pid);
-      watch(desktop, true);
-      const bridgeArgs = ['--disable-sigusr1', '--experimental-strip-types', '/app/src/bridge.ts'];
 
-      const bridgeOptions = {
-        uid: 1000, gid: 1000,
-        stdio: ['inherit', 'inherit', 'inherit', 'pipe', 'pipe', 'pipe'] as
-          ['inherit', 'inherit', 'inherit', 'pipe', 'pipe', 'pipe'],
-        env: bridgeEnvironment,
-      };
-      const bridge = spawn('/usr/local/bin/node', bridgeArgs, bridgeOptions);
-      recordBridgeLaunch(bridge);
-      const terminalOutput = bridge.stdio[4];
-      const terminalInput = desktop.stdio[3];
-      if (!terminalOutput || !terminalInput || !('write' in terminalInput)) {
-        throw new Error('Missing terminal pipe');
-      }
-      terminalOutput.pipe(terminalInput);
-      const executorPipe = bridge.stdio.at(5);
-      if (!executorPipe || !('write' in executorPipe)) {
-        throw new Error('Missing output pipe');
-      }
-      publishOutput = terminalWriter(executorPipe);
-      const launchPipe = bridge.stdio[3];
-      if (!launchPipe || !('end' in launchPipe)) throw new Error('Missing launch pipe');
-      launchPipe.end(`${launchKey}\n`);
-      watch(bridge, true);
-    });
-  });
+  /** Start the bridge and desktop once both local executor sockets can accept work. */
+  function startDesktop()
+  {
+    process.umask(0o077);
+    // Prevent same-user processes from opening a debugger and changing trusted checks.
+    const desktopArgs = ['--no-new-privs', '/usr/local/bin/node', '--disable-sigusr1',
+      '--experimental-strip-types', '/app/src/desktop.ts'];
+    const desktopEnvironment = { ...process.env, NODE_OPTIONS: '' };
+    const desktopOptions = {
+      stdio: ['inherit', 'inherit', 'inherit', 'pipe'] as ['inherit', 'inherit', 'inherit', 'pipe'],
+      env: desktopEnvironment,
+    };
+    const desktop = spawn('/usr/bin/setpriv', desktopArgs, desktopOptions);
+    supervisor.desktopStarted(desktop.pid);
+    watch(desktop, true);
+    const bridgeArgs = ['--disable-sigusr1', '--experimental-strip-types', '/app/src/bridge.ts'];
+
+    const bridgeOptions = {
+      uid: 1000, gid: 1000,
+      stdio: ['inherit', 'inherit', 'inherit', 'pipe', 'pipe', 'pipe'] as
+        ['inherit', 'inherit', 'inherit', 'pipe', 'pipe', 'pipe'],
+      env: bridgeEnvironment,
+    };
+    const bridge = spawn('/usr/local/bin/node', bridgeArgs, bridgeOptions);
+    recordBridgeLaunch(bridge);
+    const terminalOutput = bridge.stdio[4];
+    const terminalInput = desktop.stdio[3];
+    if (!terminalOutput || !terminalInput || !('write' in terminalInput)) {
+      throw new Error('Missing terminal pipe');
+    }
+    terminalOutput.pipe(terminalInput);
+    const executorPipe = bridge.stdio.at(5);
+    if (!executorPipe || !('write' in executorPipe)) {
+      throw new Error('Missing output pipe');
+    }
+    publishOutput = terminalWriter(executorPipe);
+    const launchPipe = bridge.stdio[3];
+    if (!launchPipe || !('end' in launchPipe))
+      throw new Error('Missing launch pipe');
+    launchPipe.end(`${launchKey}\n`);
+    watch(bridge, true);
+  }
+
+  /** Create the ordinary executor after the code mode host can accept requests. */
+  function listenForCommands()
+  {
+    const commands = executor([]);
+    commands.listen(executorSocket, startDesktop);
+  }
+
+  const privateOptions = { allowHalfOpen: true };
+  const privateServer = createServer(privateOptions, privateConnection);
+  privateServer.listen('/run/executor/private.sock');
+  const host = executor(['host']);
+  host.listen(hostSocket, listenForCommands);
 }
