@@ -127,7 +127,7 @@ nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/ops/test/gatew
 Identify a remote server consistently within the same silo before registration.
 
 ```ts
-import { remoteReference } from '@opencrane/tools-catalogue';
+import { remoteReference } from '@opencrane/tools-catalogue/registration';
 
 export function locateServer(silo: string, address: string)
 {

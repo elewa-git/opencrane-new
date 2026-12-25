@@ -1,5 +1,22 @@
 # Catalogue and publication
 
+## Direct imports
+
+Import the operations from their own modules. Each row is a subpath of
+`@opencrane/tools-catalogue`.
+
+| Subpath | What the caller does |
+| --- | --- |
+| `/registration` | Register a remote service or check the status of a saved registration. |
+| `/hosted-registration` | Request a hosted installation and check the saved change. |
+| `/hosted-capture` | Check the tool list reported by a reviewed image. |
+| `/gateway/prepare` | Prepare gateway settings for a saved publication. |
+| `/instances/stop` | Stop the requested instance after checking its current run. |
+| `/instances/observation` | Check a worker registration or record an observation. |
+| `/addon-requests` | Request a service or record the administrator’s decision. |
+| `/memory-policy` | Install the initial Memory tool policy in a silo. |
+| `/monitor` | Check whether a published catalogue is still current. |
+
 ## Public registry search
 
 [Server](../../../apps/server/src/integrations/registry-search.ts) checks the search

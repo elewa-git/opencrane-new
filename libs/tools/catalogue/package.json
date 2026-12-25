@@ -27,7 +27,15 @@
     "./recall-qualification": "./src/turns/recall-qualification.ts",
     "./tool-permissions": "./src/policy/tool-permissions.ts",
     "./turn-tools": "./src/turns/turn-tools.ts",
-    "./turn-readers": "./src/policy/turn-tool-readers.ts"
+    "./turn-readers": "./src/policy/turn-tool-readers.ts",
+    "./gateway/prepare": "./src/gateway-configuration.ts",
+    "./instances/stop": "./src/instances/mcp-stop.ts",
+    "./registration": "./src/registration.ts",
+    "./hosted-capture": "./src/hosted/hosted-capture.ts",
+    "./instances/observation": "./src/instances/mcp-instance-observation.ts",
+    "./addon-requests": "./src/addon-requests.ts",
+    "./memory-policy": "./src/memory-policy.ts",
+    "./hosted-registration": "./src/hosted/hosted-registration.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
