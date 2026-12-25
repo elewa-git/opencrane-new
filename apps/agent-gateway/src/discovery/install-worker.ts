@@ -4,7 +4,7 @@ import type { FastifyBodyParser, FastifyInstance, FastifyReply, FastifyRequest }
 import { z } from 'zod';
 
 import { envelope } from '@opencrane/event-store/model-event';
-import { history } from '@opencrane/event-store/event-history';
+import { history, wrongSilo } from '@opencrane/event-store/event-history';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import type { AppendResult } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -238,7 +238,6 @@ function discoveryFailure(error: Error | undefined): string
 
 const reconciliationIntervalMs = 1000;
 const maximumReportedCauses = 8;
-const wrongSilo = 'Wrong silo';
 
 /** Keep the diagnostic labels independent of exception text and personal data. */
 const ReconciliationFailure = {
