@@ -6,9 +6,10 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer as secureServer } from 'node:https';
-import { connect, type Server, type Socket } from 'node:net';
+import { connect, type Socket } from 'node:net';
 
 import { z } from 'zod';
+import { waitForClose } from '../socket-close.ts';
 
 const site = {
   Silent: 'silent.example.com:443',
@@ -23,13 +24,6 @@ const failureFields = { error: z.string() };
 const pageReply = z.strictObject(pageFields);
 const failureReply = z.strictObject(failureFields);
 const commandReply = z.union([pageReply, failureReply]);
-
-/** Wait for the listener to release its socket without returning event arguments. */
-async function waitForClose(server: Server): Promise<void>
-{
-  await once(server, 'close');
-}
-
 
 const exec = promisify(execFile);
 export async function webGateway()
