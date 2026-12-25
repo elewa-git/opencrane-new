@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 import { tokenVerifier } from '@opencrane/auth/tokens';
 
+import { jsonObject } from '../../src/json/message.ts';
 import { credentialIdentity } from '../../src/supervisor/credential-identity.ts';
 import { probeCredential } from './credential.ts';
 
@@ -15,7 +16,8 @@ async function acceptsInstalledIdentity()
   vi.stubEnv('POD_UID', 'fixture-pod');
   try
   {
-    const identity = credentialIdentity(credential.value, credential.verifier, claims);
+    const verifiedClaims = jsonObject(claims);
+    const identity = credentialIdentity(credential.value, credential.verifier, verifiedClaims);
     const expected = {
       generation: 1, computer: 'probe-computer', assistant: 'probe', podUid: 'fixture-pod',
     };
