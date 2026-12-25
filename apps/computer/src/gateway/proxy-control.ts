@@ -1,6 +1,25 @@
 /** @file Send grant and catalogue commands to the local proxy. */
 
 import { request, type IncomingMessage } from 'node:http';
+import type { JsonValue } from '../json/message.types.ts';
+
+/** Address either a catalogue load or a turn. The recipient checks each action's other fields. */
+type ControlTarget = { loadKey: string } | { turnId: string };
+
+/** Describe the approval that can be installed or withdrawn for this thread. */
+type GrantRequest = {
+  thread: string;
+  turnId: string;
+  conversation: string;
+  token: string;
+  expires: number;
+};
+
+/** Forward the saved generation so the receiver can check it against the installed identity. */
+type GrantCredential = {
+  computer: string;
+  generation: JsonValue | undefined;
+};
 
 /** Match the bridge command to the proxy listener on the Computer's private socket. */
 export const ProxyControlPath = {
@@ -17,7 +36,7 @@ export const ProxyControlPath = {
 } as const;
 
 /** Wait for confirmation of a command sent through the local control socket. */
-export function proxyControl(path: string, input: unknown,
+export function proxyControl(path: string, input: ControlTarget,
   socketPath = '/run/codex/control.sock', controlKey = '') {
   /** Send a JSON command with the control credential. */
   function send(resolve: () => void, reject: (error: Error) => void) {
@@ -46,8 +65,8 @@ export function proxyControl(path: string, input: unknown,
 }
 
 /** Connect thread grants to the current computer credential. */
-export function proxyGrants(control: (path: string, input: unknown) => Promise<void>,
-  credential: () => { computer: string; generation: unknown }) {
+export function proxyGrants(control: (path: string, input: GrantRequest) => Promise<void>,
+  credential: () => GrantCredential) {
   /** Install the turn grant or withdraw access when the token is empty. */
   function grant(thread: string, conversation: string, token: string,
     expires: number, turnId: string) {

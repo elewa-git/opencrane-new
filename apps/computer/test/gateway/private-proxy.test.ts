@@ -170,7 +170,7 @@ async function fixture(approvalDriver?: Parameters<typeof proxy>[3]) {
   const options = { callerPath: `${directory}/caller`, controlSocket, port: 0 };
   const local = await proxy(`http://127.0.0.1:${address.port}`, options,
     undefined, approvalDriver);
-  function control(path: string, input: unknown) {
+  function control<Command extends Parameters<typeof proxyControl>[1]>(path: string, input: Command) {
     return proxyControl(path, input, controlSocket);
   }
   async function grant(binding = first, thread = 'thread-A') {
@@ -405,7 +405,7 @@ async function refusesChangedBinding(field: string) {
     const binding = { ...first, expires: Date.now() + 60_000 };
     const session = test.local.privateCaller(binding);
     session.bind('thread-A');
-    const changed: Record<string, unknown> = { ...binding, thread: 'thread-A',
+    const changed: Record<string, string | number> & { turnId: string } = { ...binding, thread: 'thread-A',
       computer: 'fixture-computer', token: 'fixture-pass' };
     changed[field] = field === 'generation' || field === 'inputGeneration' ? 2 : 'wrong';
     await expect(test.control('/grant', changed)).rejects.toThrow('refused');

@@ -51,7 +51,7 @@ const launchKey = await launchLine(launchPipe);
 launchPipe.destroy();
 if (!/^[a-f0-9]{64}$/u.test(launchKey)) throw new Error('Private launch unavailable');
 /** Send an authenticated command to the local proxy. */
-function control(path: string, input: unknown) {
+function control<Command extends Parameters<typeof proxyControl>[1]>(path: string, input: Command) {
   return proxyControl(path, input, '/run/codex/control.sock', launchKey);
 }
 const proxyOptions = { callerPath: '/home/codex/caller',

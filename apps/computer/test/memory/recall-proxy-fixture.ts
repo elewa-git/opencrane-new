@@ -28,7 +28,7 @@ export async function recallProxy(gateway: string,
     registrations.set(binding.turnId, registration);
     return registration;
   }
-  function control(path: string, input: unknown) {
+  function control<Command extends Parameters<typeof proxyControl>[1]>(path: string, input: Command) {
     return proxyControl(path, input, controlSocket, controlKey);
   }
   async function close() {
