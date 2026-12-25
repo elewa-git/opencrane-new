@@ -1,4 +1,4 @@
-import type { decideAddon, requestAddon } from '@opencrane/tools-catalogue/addon-requests';
+import type { decideAddon, requestAddon } from '@opencrane/tools-addons';
 import type { IntegrationOptions } from './routes.ts';
 
 /** Load the available tools and check which of them still have a current review. */

@@ -8066,7 +8066,7 @@ read admission, held writes and owner-claim refusal.
 `integrations/addon-requests.ts` registers the member list and request POST,
 admin queue and decision POST. It binds the caller to the session. For a write,
 Server checks the member's current role before checking the decision path or
-command. The [Tools commands](../../libs/tools/catalogue/src/addon-requests.ts)
+command. The [Tools commands](../../libs/tools/addons/src/addon-requests.ts)
 also check direct calls. GET checks membership after loading. The
 [API](../../docs/api/addon-requests.md) gives fields, limits and refusal reasons.
 

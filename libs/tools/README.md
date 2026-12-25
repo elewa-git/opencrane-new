@@ -21,6 +21,7 @@ access before showing an account notice or offering a tool.
 | --- | --- |
 | [Tools](main/README.md) | Find personal and company account operations used by Server and Ops. |
 | [Discovery](discovery/README.md) | Request descriptions and lists, then check the complete catalogue. |
+| [Add-on requests](addons/README.md) | Let members request a tool and administrators decide which reviewed tool to offer. |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
 | [Tool credentials](credentials/README.md) | Check the [startup requirements](credentials/startup/README.md) of a hosted tool before installation. |
 | [Hosted images](images/README.md) | Connect the dispatcher to an image worker using the [scan contract](images/contracts/README.md). |

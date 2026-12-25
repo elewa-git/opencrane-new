@@ -92,6 +92,7 @@
     "@opencrane/secrets": "0.1.0",
     "@opencrane/tools": "0.1.0",
     "@opencrane/tools-approvals": "0.1.0",
+    "@opencrane/tools-addons": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
     "@opencrane/tools-discovery": "0.1.0",
     "@opencrane/tools-dispatch": "0.1.0",

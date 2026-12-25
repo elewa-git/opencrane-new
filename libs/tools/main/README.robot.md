@@ -34,8 +34,9 @@ Use the [worker](../catalogue/src/gateway/configuration-worker.ts),
 `@opencrane/tools-catalogue/gateway/worker`, `/delivery` and `/renderer`.
 The [catalogue guide](../catalogue/README.robot.md) also covers `mcpCatalogueWatch`,
 `gatewayConfigurationWorker`, `gatewayDelivery`, `renderGatewayConfiguration`,
-`GatewayRenderSettings`, instance commands and observations, add-on requests
+`GatewayRenderSettings`, instance commands and observations
 and installation of the Memory tool policy.
+[Add-on requests](../addons/README.robot.md) belong to `@opencrane/tools-addons`.
 
 `extendToolAvailability` adds explanations to the member inventory.
 For one tool, the [Server route](../../../apps/server/src/integrations/explanation-routes.ts)

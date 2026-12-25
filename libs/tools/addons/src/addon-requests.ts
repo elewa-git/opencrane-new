@@ -1,17 +1,19 @@
-import { type Binding, authorityFence } from '@opencrane/authz';
+/** @file Check the requester and the selected tool before saving an add-on command. */
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { serverEvent, type ServerEventFields } from '@opencrane/event-store/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestedDataSchema }
   from '@opencrane/events/addon-requests';
-import { isToolReviewCurrent } from '@opencrane/projections';
-import { activeMember } from '@opencrane/people';
+import { isToolReviewCurrent } from '@opencrane/projections/tool-policy';
+import { activeMember } from '@opencrane/people/groups';
 import type {
   AddonDecisionInput,
   AddonRequestInput,
 } from '@opencrane/protocol/addon-requests/types';
-import { readToolPolicy } from '@opencrane/models';
-import type { AddonAppend } from './addon-append.ts';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import type { AddonAppend } from './addon-append.types.ts';
 
 /** Record a request under the member who submitted it. */
 export async function requestAddon(store: EventStore, binding: Binding,

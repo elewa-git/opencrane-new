@@ -15,7 +15,6 @@ Import the operations from their own modules. Each row is a subpath of
 | `/instances/commands` | Check the member or administrator before reading or stopping a run. |
 | `/instances/stop` | Stop the requested instance after checking its current run. |
 | `/instances/observation` | Check a worker registration or record an observation. |
-| `/addon-requests` | Request a service or record the administrator’s decision. |
 | `/memory-policy` | Install the initial Memory tool policy in a silo. |
 | `/member-availability` | Explain saved tool choices for the checked member inventory. |
 | `/monitor` | Check whether a published catalogue is still current. |
@@ -391,13 +390,8 @@ the latest saved request before [delivering the file](src/gateway/gateway-delive
 
 ## Requesting a tool
 
-The [Server routes](../../../apps/server/src/integrations/addon-requests.ts)
-pass checked requests and decisions to [Tools](src/addon-requests.ts).
-The [command types](../../protocol/main/src/addon-requests.types.ts) describe
-the result of checking the submitted text. Direct calls run the same check.
-A request records the signed-in member. Adding a tool requires a current
-review, checked again before saving the decision. A change to that review
-leaves the [request open](../../../apps/server/test/addon-requests.test.ts).
+[Add-on requests](../addons/README.robot.md) check that the selected tool has a
+current review before saving the administrator's decision.
 The [Memory installer](src/memory-policy.ts) resumes an interrupted setup and
 leaves later administrator decisions in place.
 

@@ -2,7 +2,7 @@
 
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
-import { requestAddon, decideAddon } from '@opencrane/tools-catalogue/addon-requests';
+import { requestAddon, decideAddon } from '@opencrane/tools-addons';
 import type { GroupOptions } from '@opencrane/tools';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { isToolReviewCurrent, readAddonRequests } from '@opencrane/projections';

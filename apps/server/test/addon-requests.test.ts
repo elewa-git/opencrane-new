@@ -3,11 +3,11 @@ import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { addonRequests, isToolReviewCurrent } from '@opencrane/projections';
 import { addonRequestResultSchema, addonRequestsSchema } from '@opencrane/protocol/addon-requests';
-import { decideAddon, requestAddon } from '@opencrane/tools-catalogue/addon-requests';
+import { decideAddon, requestAddon } from '@opencrane/tools-addons';
 import type { LightMyRequestResponse } from 'fastify';
 import { z } from 'zod';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { addonRequestFixture, addonRequestHeaders, addonSessionHeaders }
   from './support/addon-requests.ts';
