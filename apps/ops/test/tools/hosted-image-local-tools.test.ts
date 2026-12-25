@@ -1,4 +1,5 @@
 /** @file Check the real signing and inventory tools against an inert local test image. */
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { once } from 'node:events';
@@ -23,6 +24,7 @@ import { runAndWriteHostedImageCheck } from '../../../../infra/clamav/image-work
 import { sharedCertificates } from '../../../../libs/event-store/main/test/certificates.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
+import type { Scan, ScanResult } from '@opencrane/tools-images-contracts/scan';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
 import { trustedHostedImageInputs } from '../../src/dispatcher/hosted-image-inputs.ts';
 
@@ -220,8 +222,17 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
     async function readInputs(event: EventEnvelope) {
       return trustedHostedImageInputs(fixture.store, silo, event);
     }
-    const handler = hostedImageCheckHandler(fixture.store, silo,
-      runAndWriteHostedImageCheck, readInputs);
+    const scanFinished = Promise.withResolvers<ScanResult>();
+
+    /** Let the real tools finish before checking whether the queue recorded their outcome. */
+    function observeScan(...inputs: Parameters<Scan>): Promise<ScanResult>
+    {
+      const result = runAndWriteHostedImageCheck(...inputs);
+      scanFinished.resolve(result);
+      return result;
+    }
+
+    const handler = hostedImageCheckHandler(fixture.store, silo, observeScan, readInputs);
     function unusedQuery() { return Promise.resolve({ rows: [] }); }
     const transaction = { query: unusedQuery };
     const wrongActor = { ...registration,
@@ -236,6 +247,10 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
     await runtime.start();
     expect(await recoverHostedImageChecks(runtime, fixture.reader, fixture.store)).toBe(1);
     await runtime.work(1);
+    const result = await scanFinished.promise;
+    const expected = badSignature ? 'appended' : 'unavailable';
+    assert.equal(result.status, expected);
+
     async function completed() {
       const admission = await readHostedAdmission(fixture.store, silo, serverId);
       if (badSignature) return admission?.status === 'rejected';
