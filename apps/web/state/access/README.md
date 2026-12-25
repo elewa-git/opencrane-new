@@ -11,7 +11,8 @@ identify a saved grant or removal. A local selection grants no permission.
 
 [Grants](grant.types.ts) describes recipients, operations and responses.
 [Resources](resource.types.ts) identifies what a member or group may use.
-It also distinguishes missing tool details from unconfirmed membership or grants.
+The [review values](../../../../libs/protocol/people/inventory/src/review-values.ts)
+distinguish missing tool details from unconfirmed membership or grants.
 
 ## How it connects
 

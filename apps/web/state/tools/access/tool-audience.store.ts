@@ -15,13 +15,14 @@ import {
 } from '@opencrane/protocol-models-access';
 import type { ModelAccessCandidatesResponse } from '@opencrane/protocol-models-access/types';
 import { memberAccessSchema } from '@opencrane/protocol-people-inventory';
+import { ToolSection } from '@opencrane/protocol-people-inventory/review';
 import { bothProjectionsCurrent } from '../../projections';
 import { integrationServerUrl } from '../register-address';
 import { PresentationState } from '../../../src/app/core/presentation.types';
 import {
   GranteeKind, GrantAction, GrantOperation, GrantRefusal, GrantState, type AccessReply,
 } from '../../access/grant.types';
-import { GrantResource, ToolSection } from '../../access/resource.types';
+import { GrantResource } from '../../access/resource.types';
 import { ProjectionState } from '../../projections.types';
 import type {
   AudienceRecipient, Edit, ExplanationAssistant, ToolAudienceEvents,

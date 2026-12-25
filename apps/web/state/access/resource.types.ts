@@ -14,13 +14,3 @@ export const GrantResource = {
   /** An assistant may act for the group named on the grant. */
   Assistant: 'assistant',
 } as const;
-
-/** Identify tool details that can be missing even after the member’s grants were checked. */
-export const ToolSection = {
-  /** The settings for one or more tools could not be read. */
-  Policy: 'tool_policy',
-  /** The response could not include every tool. */
-  Limits: 'tool_limits',
-  /** Current use of the tool could not be checked. */
-  Availability: 'use_availability',
-} as const;

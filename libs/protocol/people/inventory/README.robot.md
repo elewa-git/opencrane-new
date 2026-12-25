@@ -24,6 +24,10 @@ The member inventory integration tests check overflow and the shared reply schem
 
 ## Tool explanations
 
+`ToolSection` identifies unavailable policy, list limits and current availability.
+These fields can be missing even after a grant is confirmed.
+The Web tool editor and member page use the same values as Server.
+
 `toolAccessExplanationSchema` checks the safe explanation reply. MCP member access
 rows can carry up to 50 `toolExplanations` and a nullable `toolExplanationTotal`.
 A null total means the full count could not be checked. [Grant sources](../../../events/grants/src/recipients.ts)

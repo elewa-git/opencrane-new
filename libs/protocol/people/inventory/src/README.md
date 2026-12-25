@@ -11,7 +11,7 @@ when the caller cannot see the underlying grant.
 
 [Member inventory](member-inventory.ts) checks access, departure and tool replies.
 [Review types](member-inventory.types.ts) derive rows and tool explanations from these checks.
-[Review values](review-values.ts) name the outcomes and the maximum number of tools per row.
+[Review values](review-values.ts) name the outcomes, missing tool sections and limit per row.
 
 ## How it connects
 

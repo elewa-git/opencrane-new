@@ -4,7 +4,7 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
-import { CheckedGrant, HistoryStatus } from '@opencrane/protocol-people-inventory/review';
+import { CheckedGrant, HistoryStatus, ToolSection } from '@opencrane/protocol-people-inventory/review';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { ProjectionPart, ProjectionState } from '../../../../../state/projections.types';
@@ -19,7 +19,7 @@ import {
   type Departure, type Detail, type MemberAccessSource, type MemberGrantStatus,
 } from '../../../../../state/people/members/members.types';
 import { MemberDetailStore } from '../../../../../state/people/members/member-detail.store';
-import { GrantResource, ToolSection } from '../../../../../state/access/resource.types';
+import { GrantResource } from '../../../../../state/access/resource.types';
 
 const unnamedGroup = 'a group';
 const unavailableSection = 'Another part of access could not be checked';
