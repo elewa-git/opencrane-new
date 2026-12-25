@@ -330,7 +330,7 @@ const invalidQualifications = [
 ] as const;
 async function refusesQualification(change: typeof invalidQualifications[number]) {
   const { input } = fixture();
-  let qualification: unknown = input.qualification;
+  let qualification: typeof input.qualification | undefined = input.qualification;
   let runtime: typeof input.runtime | undefined = input.runtime;
   if (change === 'missing qualification') qualification = undefined;
   if (change === 'missing runtime') runtime = undefined;

@@ -23,9 +23,24 @@ const qualificationSchema = runtimeSchema.extend({
   }),
 });
 
+type Runtime = z.output<typeof runtimeSchema>;
+
+/** Include unsuccessful checks so the strict reader can refuse partial evidence. */
+type RecordedChecks = Runtime & {
+  result: string;
+  checks: Record<string, string>;
+};
+
+/** A collector can explain why a run failed or could not start. It cannot qualify Recall. */
+interface IncompleteRun {
+  result: string;
+  reason: string;
+}
+
 // Accept only deployment-owned evidence; never use a browser or computer claim here.
 /** Require all live checks to match the exact source, image and installation. */
-export function personalRecallQualified(runtime: unknown, qualification: unknown): boolean
+export function personalRecallQualified(runtime: Runtime | undefined,
+  qualification: RecordedChecks | IncompleteRun | undefined): boolean
 {
   const current = runtimeSchema.safeParse(runtime);
   const checked = qualificationSchema.safeParse(qualification);

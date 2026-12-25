@@ -127,7 +127,7 @@ const invalidQualifications = [
 
 async function refusesQualification(change: typeof invalidQualifications[number]) {
   const { input } = fixture();
-  let qualification: unknown = input.qualification;
+  let qualification: typeof input.qualification | undefined = input.qualification;
   if (change === 'missing evidence') qualification = undefined;
   if (change === 'failed evidence') input.qualification.result = 'FAIL';
   if (change === 'another image') input.qualification.imageDigest = `sha256:${'c'.repeat(64)}`;

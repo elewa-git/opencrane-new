@@ -77,8 +77,8 @@ type PrivateMemoryInput = PersonalMemoryInput & {
   callers: Pick<PrivateCallers, 'identify' | 'permits' | 'check'>;
 };
 type QualifiedPrivateMemoryInput = PrivateMemoryInput & {
-  runtime?: { sourceSha: string; imageDigest: string; environmentId: string } | undefined;
-  qualification?: unknown;
+  runtime?: Parameters<typeof personalRecallQualified>[0];
+  qualification?: Parameters<typeof personalRecallQualified>[1];
 };
 
 interface PrivateToolIdentity {
@@ -347,7 +347,7 @@ function memoryToolOnly(state: TurnToolServerState,
       state.serverInfo.version !== memoryServerInfo.version)
     return undefined;
   /** Check the saved definition and policy for the same operation. */
-  function matchesName(tool: { name: string })
+  function matchesName(tool: Pick<TurnToolServerState['discoveryTools'][number], 'name'>)
   {
     return tool.name === definition.name;
   }
