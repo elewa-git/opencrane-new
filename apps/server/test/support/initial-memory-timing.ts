@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import type { MemoryOptions } from '@opencrane/memory';
 import { memoryOperationTiming, memoryHistoryTiming, memoryConfirmationTiming,
   type MemoryTimingStage as Stage } from './memory-step-timing.ts';

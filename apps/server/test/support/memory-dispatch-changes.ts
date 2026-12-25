@@ -1,7 +1,7 @@
 /** @file Revoke Memory access between preparation and the final dispatch check. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { fixture } from '@opencrane/models/testing';

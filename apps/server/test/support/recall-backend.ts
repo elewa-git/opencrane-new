@@ -8,7 +8,7 @@ import { expect, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { history } from '@opencrane/event-store/event-history';
 import { losslessJson } from '@opencrane/events/lossless-json';
@@ -17,7 +17,8 @@ import {
 } from '@opencrane/events/memory-recall';
 import { memoryContextClaims, type MemoryContext } from '@opencrane/memory/tool-context';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';

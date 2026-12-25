@@ -1,10 +1,10 @@
 /** @file Build the personal plan and Memory history used by Server tests. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { turnTokenAudience } from '@opencrane/auth';
-import { grantStream } from '@opencrane/authz';
+import { turnTokenAudience } from '@opencrane/auth/tokens';
+import { grantStream } from '@opencrane/authz/members';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { envelope } from '@opencrane/event-store/model-event';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
