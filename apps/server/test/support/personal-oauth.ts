@@ -29,6 +29,8 @@ export async function personalOAuthFixture(accessToken?: string,
   onTestFinished(closeProvider);
   onTestFinished(storage.close);
   const policy = await setup.publish();
+  if (policy.connectionId === null)
+    throw new Error('Published OAuth policy has no connection');
   await setup.grant('alice');
   const tools: Record<string, string[]> = {};
   for (const tool of policy.tools) {
