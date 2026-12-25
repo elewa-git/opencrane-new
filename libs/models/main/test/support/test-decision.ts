@@ -1,7 +1,8 @@
 /** @file Exercise the real decision handler on a disposable test port without starting an app. */
 
 import { once } from 'node:events';
-import { createServer, type RequestListener } from 'node:http';
+import { createServer } from 'node:http';
+import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
 
 import type { Binding } from '@opencrane/authz';
 import { settlementReceiver } from '@opencrane/budgets-writer/settlement';
@@ -67,7 +68,13 @@ export async function startTestDecision(
     tools = await listen(receive);
     const closeTools = tools.close;
     const settle = settlementReceiver(actor);
-    const budget = await listen(settle, options.budgetPort);
+
+    /** Serve settlement on its own port while the fixture controls the writer lifetime. */
+    function handleSettlement(request: IncomingMessage, response: ServerResponse): void
+    {
+      void settle(request, response);
+    }
+    const budget = await listen(handleSettlement, options.budgetPort);
 
     /** Release all three test ports before the fixture restarts with a new writer. */
     async function close(): Promise<void>

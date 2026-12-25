@@ -29,7 +29,10 @@ allows the dispatcher to reach this port. Keep this address off other workers.
 
 Call [startSettlement](src/settlement.ts) with a running writer and its local port.
 It binds to loopback. Port zero requests an unused port in tests. Wait for
-`close()` before releasing the writer lease. See the [accepted event references](../../libs/budgets/writer/README.robot.md#settlement-jobs).
+`close()` before releasing the writer lease. Closing the listener interrupts
+incomplete bodies. If a worker disconnects during a charge, wait for the
+writer to finish. Repeated close calls wait for the same operation.
+See the [accepted event references](../../libs/budgets/writer/README.robot.md#settlement-jobs).
 
 ## Failure and shutdown
 

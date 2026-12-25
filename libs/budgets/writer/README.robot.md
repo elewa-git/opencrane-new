@@ -36,6 +36,8 @@ accepts only the Computer stream name and an event ID. Reject duplicate fields.
 The permit follows the 200-character record ID rule. The stream name and event ID
 are bounded at 300 characters. The actor checks each reference against saved events.
 Keep the existing refusal audit. An unavailable audit returns HTTP 503.
+The receiver returns a promise for the write or its refusal audit. Await this
+work before giving up the lease, even if the dispatcher has disconnected.
 
 ## Verification
 

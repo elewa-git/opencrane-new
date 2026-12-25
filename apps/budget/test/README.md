@@ -13,6 +13,8 @@ selected paying group and spending limits visible in the assertions.
 
 [settlement.test.ts](settlement.test.ts) checks port ownership, refusals and the
 exact fields the writer receives for a saved charge or a lost Computer.
+It also interrupts an incomplete request and disconnects a worker mid-charge
+to check that the writer finishes before the lease is released.
 
 ## How it connects
 

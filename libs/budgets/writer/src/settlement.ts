@@ -91,9 +91,9 @@ async function reconcile(
 export function settlementReceiver(writer: SettlementWriter)
 {
   /** Leave the worker waiting for a receipt until the write or its refusal is recorded. */
-  function receive(request: IncomingMessage, response: ServerResponse): void
+  function receive(request: IncomingMessage, response: ServerResponse): Promise<void>
   {
-    void reconcile(writer, request, response);
+    return reconcile(writer, request, response);
   }
   return receive;
 }

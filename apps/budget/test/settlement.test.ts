@@ -1,5 +1,9 @@
 /** @file Check which saved references reach the writer on Budget’s private port. */
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { request } from 'node:http';
+import { setImmediate as nextTurn } from 'node:timers/promises';
+
 import { it, onTestFinished } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 
@@ -123,3 +127,68 @@ it('passes only the saved references to the two budget operations', passesRefere
 it('rejects extra fields, duplicate keys and unrelated requests', refusesOtherOperations);
 it('keeps a failed refusal audit visible to the caller', refusesWithoutAudit);
 it('fails on a port collision and releases the port after shutdown', releasesThePort);
+
+async function stopsIncompletePayment()
+{
+  const { budget, settled } = await serve();
+  const headers = { expect: '100-continue', 'content-length': '1' };
+  const pending = request(budget.url + '/settle', { method: post, headers });
+  const interrupted = Promise.withResolvers<NodeJS.ErrnoException>();
+  pending.once('error', interrupted.resolve);
+
+  function discardRequest()
+  {
+    pending.destroy();
+  }
+  onTestFinished(discardRequest);
+  pending.flushHeaders();
+  await once(pending, 'continue');
+  await budget.close();
+  const failure = await interrupted.promise;
+  assert.equal(failure.code, 'ECONNRESET');
+  assert.deepEqual(settled, []);
+}
+
+async function drainsDisconnectedPayment()
+{
+  const { budget, writer } = await serve();
+  const started = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  let closed = false;
+
+  async function delayedCharge()
+  {
+    started.resolve();
+    await finish.promise;
+  }
+  writer.settleRecorded = delayedCharge;
+  const payment = request(budget.url + '/settle', { method: post });
+  const interrupted = Promise.withResolvers<NodeJS.ErrnoException>();
+  payment.once('error', interrupted.resolve);
+  payment.end(JSON.stringify({ permitId, eventId }));
+  await started.promise;
+  payment.destroy();
+  await interrupted.promise;
+
+  async function releaseLease()
+  {
+    await budget.close();
+    closed = true;
+  }
+  const shutdown = releaseLease();
+  const repeated = releaseLease();
+  try
+  {
+    await nextTurn();
+    assert.equal(closed, false);
+  }
+  finally
+  {
+    finish.resolve();
+    await Promise.all([shutdown, repeated]);
+  }
+  assert.equal(closed, true);
+}
+
+it('closes an incomplete payment without asking the writer to charge', stopsIncompletePayment);
+it('keeps the lease for a disconnected payment during both close calls', drainsDisconnectedPayment);
