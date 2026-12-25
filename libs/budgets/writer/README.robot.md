@@ -29,6 +29,14 @@ Import `settlementHandler` from `@opencrane/budgets-writer/settlement-handler`.
 Ops registers this handler for observed and resolved effects and lost Computers.
 A failed request must fail the job so the queue can retry the original reference.
 
+Use `@opencrane/budgets-writer/settlement` for the receiver and
+`@opencrane/budgets-writer/settlement-types` for the writer contract and private paths.
+POST `/settle` accepts only a permit ID and an event ID. POST `/computer-lost`
+accepts only the Computer stream name and an event ID. Reject duplicate fields.
+The permit follows the 200-character record ID rule. The stream name and event ID
+are bounded at 300 characters. The actor checks each reference against saved events.
+Keep the existing refusal audit. An unavailable audit returns HTTP 503.
+
 ## Verification
 
 [Recovery tests](../../models/main/test/budget-recovery.test.ts) exercise

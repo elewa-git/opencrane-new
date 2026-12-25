@@ -8,7 +8,7 @@ const libraries = [
   'projections', 'handlers', 'authz',
   'isolation', 'people', 'secrets', 'memory/main',
   'tools/dispatch', 'tools/remote',
-  'models/pricing', 'models/decision-request', 'budgets', 'models',
+  'models/pricing', 'models/decision-request', 'models/decision-audit', 'budgets', 'models',
   'conversations', 'agents', 'computers', 'files', 'tools', 'admin',
   'memory', 'routines',
 ];

@@ -24,6 +24,9 @@ flowchart LR
   budget -->|supplies the started writer| process
 ```
 
+The [private listener](src/settlement.ts) accepts references to saved events.
+Only the writer can determine a charge. A caller cannot supply an amount.
+
 ## What it is responsible for
 
 - Acquire a lease for this silo before starting its writer.

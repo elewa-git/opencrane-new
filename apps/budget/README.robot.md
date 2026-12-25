@@ -18,6 +18,12 @@ The writer's initial ceilings are 2,000 cents a day and 20,000 cents a month.
 Recorded limits survive restart. Replay and the period append finish before
 the caller receives the writer.
 
+## Private settlement listener
+
+Call [startSettlement](src/settlement.ts) with a running writer and its local port.
+It binds to loopback. Port zero requests an unused port in tests. Wait for
+`close()` before releasing the writer lease. See the [accepted event references](../../libs/budgets/writer/README.robot.md#settlement-jobs).
+
 ## Failure and shutdown
 
 Reject if locking is unavailable or replay fails. Only a successful start

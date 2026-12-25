@@ -151,6 +151,7 @@ The app then supplies an answer or operation.
    tool checks (`libs/tools/dispatch` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
    [private request checks](../../libs/models/decision-request/README.md),
+   [refusal audits](../../libs/models/decision-audit/README.md),
    [Budgets](../../libs/budgets/README.md), then the other Models packages
 5. Remaining Conversations packages, Agents, Computers, Files, remaining Tools packages, Admin
 6. Memory History, Recall and Changes, then Routines when reopened

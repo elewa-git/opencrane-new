@@ -32,6 +32,9 @@ The [Ops worker](../../../apps/ops/src/worker.ts) uses the
 [settlement handler](src/settlement-handler.ts) when a saved report changes a charge.
 It sends references only. The actor reads the amount from the event log.
 
+The [receiver](src/settlement.ts) checks those references. It records a refusal
+if the event is invalid or the writer cannot apply it.
+
 ## What it is responsible for
 
 Preserve the original command and stream position across an interrupted

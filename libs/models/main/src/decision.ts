@@ -18,7 +18,7 @@ import type { PersonalCredentialRelease } from '@opencrane/events-tools-credenti
 import { CredentialOwner, maximumReleaseLifetimeMs, toolCallPurpose }
   from '@opencrane/events-tools-credentials/values';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { DecisionAudit } from '@opencrane/models-decision-audit';
+import { DecisionAudit, DecisionRefusal } from '@opencrane/models-decision-audit';
 
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { internalRoutes } from './admission/decision-internal.ts';
@@ -60,12 +60,7 @@ const loadedMemoryWindowMs = 10_000;
 const toolModel = 'mcp-zero-cost';
 const organisationPayer = 'organisation';
 const toolResource = 'mcp_server';
-const requestIdHeader = 'x-request-id';
-const decisionHeader = 'x-opencrane-decision';
-const refusedMarker = 'refused';
 const budgetExhausted = 'budget_exhausted';
-const requestRefused = 'request_refused';
-const auditUnavailable = '{"error":"Decision audit unavailable"}';
 
 /** Identify the last check reached without putting credentials or request bodies in the log. */
 const Stage = {
@@ -304,7 +299,7 @@ async function memoryDecision(pending: PendingRequest, prepared: PreparedCall)
   const memorySend = prepareMemorySend(preparedPayload, identity.memory.memoryContext);
   permits.setPermit(res, DecisionOutcome.Allow, policy, raw, requestId, fresh,
     fresh.deadline, budget, memorySend);
-  res.setHeader(requestIdHeader, requestId);
+  res.setHeader(DecisionRefusal.RequestIdHeader, requestId);
   res.end('{}');
 }
 
@@ -402,7 +397,7 @@ async function toolDecision(pending: PendingRequest, prepared: PreparedCall)
   permits.setPermit(res, outcome, policy, raw, requestId,
     access, policy.personal ? Infinity : fresh.deadline,
     budget, undefined, release);
-  res.setHeader(requestIdHeader, requestId);
+  res.setHeader(DecisionRefusal.RequestIdHeader, requestId);
   markRefusedDecision(res, allowed);
   res.writeHead(allowed ? 200 : 403);
   const reply = { reason, requestId, approvalId };
@@ -444,7 +439,7 @@ async function modelDecision(
   await confirmRoutine();
   const reservation = granted.reservationId;
   audit.requestId = granted.requestId;
-  res.setHeader(requestIdHeader, audit.requestId);
+  res.setHeader(DecisionRefusal.RequestIdHeader, audit.requestId);
   if (credential !== undefined)
     res.setHeader('x-provider-key', credential);
   res.setHeader('x-reservation-id', reservation);
@@ -483,7 +478,7 @@ async function decide(pending: PendingRequest)
 function auditFailure(res: ServerResponse)
 {
   res.writeHead(503);
-  res.end(auditUnavailable);
+  res.end(DecisionRefusal.AuditUnavailable);
 }
 
 /** Report the first failure without replacing an uncertain audit or retrying a dispatch. */
@@ -512,7 +507,7 @@ async function respond(pending: PendingRequest)
     {
       if (!audit.attempted)
       {
-        const denial = capped ? budgetExhausted : requestRefused;
+        const denial = capped ? budgetExhausted : DecisionRefusal.Request;
         await audit.record(DecisionOutcome.Deny, denial);
       }
       else if (!capped && !(error instanceof LoadedMemoryRefused) && !preserveRefusal)
@@ -524,10 +519,10 @@ async function respond(pending: PendingRequest)
       if (!preserveRefusal)
         return auditFailure(res);
     }
-    res.setHeader(requestIdHeader, requestId);
+    res.setHeader(DecisionRefusal.RequestIdHeader, requestId);
     if (respondDecisionUnavailable(res, error, requestId))
       return;
-    res.setHeader(decisionHeader, refusedMarker);
+    res.setHeader(DecisionRefusal.DecisionHeader, DecisionRefusal.Marker);
     res.writeHead(capped ? 402 : 403);
     const refusal = decisionRefusalBody(error, requestId);
     res.end(JSON.stringify(refusal));
@@ -547,5 +542,5 @@ async function modelGrantHistory(actor: BudgetActor, model: string, route: strin
 function markRefusedDecision(response: ServerResponse, allowed: boolean)
 {
   if (!allowed)
-    response.setHeader(decisionHeader, refusedMarker);
+    response.setHeader(DecisionRefusal.DecisionHeader, DecisionRefusal.Marker);
 }

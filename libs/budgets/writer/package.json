@@ -8,17 +8,25 @@
   "exports": {
     ".": "./src/budget-writer.ts",
     "./types": "./src/budget-writer.types.ts",
-    "./settlement-handler": "./src/settlement-handler.ts"
+    "./settlement-handler": "./src/settlement-handler.ts",
+    "./settlement": "./src/settlement.ts",
+    "./settlement-types": "./src/settlement.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-effects": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
-    "@opencrane/handlers": "0.1.0"
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/models-decision-audit": "0.1.0",
+    "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "zod": "4.6.6"
   }
 }

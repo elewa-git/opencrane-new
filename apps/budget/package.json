@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/budgets-writer": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/projections": "0.1.0"
   },

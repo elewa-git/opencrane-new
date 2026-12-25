@@ -3,6 +3,7 @@ import type { ServerResponse } from 'node:http';
 import { errors } from 'jose';
 import { z, ZodError } from 'zod';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { DecisionRefusal } from '@opencrane/models-decision-audit';
 import { ModelRequestRefused } from '@opencrane/budgets-replay';
 import { ModelAccessRefused } from '@opencrane/authz';
 import { BudgetRefused } from '../budgets/budget-refusal.ts';
@@ -26,7 +27,7 @@ function decisionError(error: Error | undefined)
       error instanceof ConversationHistoryApplying) {
     return error.message;
   }
-  return 'Request refused or decision service unavailable';
+  return DecisionRefusal.Message;
 }
 
 const unavailableReasons = new Set([
