@@ -84,6 +84,7 @@ run docker run --rm -i \
   -v "$PWD/../../libs/protocol/tools/call-status/src/frames.ts:/expected/protocol-tools-call-status/frames.ts:ro" \
   -v "$PWD/../../libs/events/fields/src/fields.ts:/expected/events-fields/fields.ts:ro" \
   -v "$PWD/../../libs/events/conversations/reports/src/computer-report-type.ts:/expected/computer-report-type.ts:ro" \
+  -v "$PWD/../../libs/events/conversations/reports/src/native.ts:/expected/events-conversations-reports/native.ts:ro" \
   -v "$PWD/../../libs/protocol/json/src/message-json.ts:/expected/message-json.ts:ro" \
   -v "$PWD/../../libs/events/main/src/tool-call.ts:/expected/tool-call.ts:ro" \
   -v "$PWD/../../libs/events/main/src/file-delivery.ts:/expected/file-delivery.ts:ro" \

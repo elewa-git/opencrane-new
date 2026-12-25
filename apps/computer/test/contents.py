@@ -22,6 +22,7 @@ assert Path('/app/libs/events/src/tool-call.ts').read_bytes() == Path('/expected
 for package, module in [
     ('events-agents', 'kinds.ts'),
     ('events-computers-viewing', 'stop-proof.ts'),
+    ('events-conversations-reports', 'native.ts'),
     ('events-conversations-turns', 'fields.ts'),
     ('events-tools-catalogue', 'modes.ts'),
     ('protocol-tools-call-status', 'frames.ts'),

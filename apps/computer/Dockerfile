@@ -124,6 +124,7 @@ COPY --from=project libs/protocol/json/package.json /app/libs/protocol-json/pack
 COPY --from=project LICENSE /app/libs/events-conversations-reports/LICENSE
 COPY --from=project LICENSE /app/libs/protocol-json/LICENSE
 COPY --from=project libs/events/conversations/reports/src/computer-report-type.ts /app/libs/events-conversations-reports/src/computer-report-type.ts
+COPY --from=project libs/events/conversations/reports/src/native.ts /app/libs/events-conversations-reports/src/native.ts
 COPY --from=project libs/protocol/json/src/message-json.ts /app/libs/protocol-json/src/message-json.ts
 # Share the event checks used by the computer through their separate entry points.
 COPY --from=project libs/events/main/package.json /app/libs/events/package.json
