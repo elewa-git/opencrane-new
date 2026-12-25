@@ -14,6 +14,8 @@ or forgetting a fact. Each test still chooses who has access.
 
 - [Memory timing checks](timing/README.md) measure separate steps without saving fact text or tokens.
 
+- [Memory fact fixtures](facts/README.md) prepare temporary keys, saved history and exact search examples.
+
 ## How it connects
 
 The [Models helpers](../../../../../libs/models/main/test/support/catalogue-evidence.ts)

@@ -7,7 +7,7 @@ import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 
-import { seedMemoryHistory } from '../../../support/memory-history-seed.ts';
+import { seedMemoryHistory } from '../../../support/memory/facts/memory-history-seed.ts';
 
 type SelectionModule = typeof import('@opencrane/models/connection-selection');
 type ReadSelection = SelectionModule['readConnectionSelection'];

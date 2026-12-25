@@ -26,7 +26,7 @@ import type { MemoryOptions } from '@opencrane/memory';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { buildServer } from '../src/server.ts';
 import { completeWelcome } from './support/onboarding/completed-welcome.ts';
-import { seedMemoryHistory } from './support/memory-history-seed.ts';
+import { seedMemoryHistory } from './support/memory/facts/memory-history-seed.ts';
 import { initialMemoryTiming } from './support/memory/timing/initial-memory-timing.ts';
 import * as memoryOperations from '@opencrane/memory/operations';
 

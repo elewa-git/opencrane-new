@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi, type TestContext } from 'vitest';
 import * as crypto from 'node:crypto';
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { memoryFixtureDirectory, memoryFixtureKeys } from './support/memory-directory.ts';
+import { memoryFixtureDirectory, memoryFixtureKeys } from './support/memory/facts/memory-directory.ts';
 import { request, type IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -39,7 +39,7 @@ import * as memoryPreparation from '../../../libs/models/main/src/memory-prepare
 import * as correctionCommands from '@opencrane/memory-changes/correct';
 import * as commandHistory from '@opencrane/memory-changes/command-history';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
-import { checkInvoiceRecall, invoiceRecallFixtureText } from './support/memory-search.ts';
+import { checkInvoiceRecall, invoiceRecallFixtureText } from './support/memory/facts/memory-search.ts';
 import { memoryClock } from './support/memory/timing/memory-clock.ts';
 import { timeMemoryPath } from './support/memory/timing/memory-path-timing.ts';
 

@@ -1,4 +1,4 @@
-import { seedMemoryHistory } from './support/memory-history-seed.ts';
+import { seedMemoryHistory } from './support/memory/facts/memory-history-seed.ts';
 import { initialMemoryTiming } from './support/memory/timing/initial-memory-timing.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';

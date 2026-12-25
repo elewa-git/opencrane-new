@@ -25,10 +25,10 @@ import { commandReference } from '@opencrane/memory-changes/command-history';
 import { reconcileCommands } from '@opencrane/memory-changes/commands';
 import * as memoryAdmission from '@opencrane/memory-changes';
 import { buildServer } from '../src/server.ts';
-import { checkInvoicePages, readBoundedFactPage } from './support/memory-search.ts';
+import { checkInvoicePages, readBoundedFactPage } from './support/memory/facts/memory-search.ts';
 import { holdMaintenanceRead, trackMaintenanceQueries } from './memory/maintenance-queries.ts';
 import { interruptMessageReads } from './memory/source-outage.ts';
-import { memoryKeyFiles } from './support/memory-key-files.ts';
+import { memoryKeyFiles } from './support/memory/facts/memory-key-files.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 vi.mock('node:fs', { spy: true });
