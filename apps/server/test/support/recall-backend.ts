@@ -270,7 +270,8 @@ async function startComputer(setup: Setup, memory: MemoryOptions, remember: bool
     link.socket.terminate();
     await link.settled();
     vi.restoreAllMocks();
-    setup.gatewayChild()?.kill('SIGKILL');
+    const gatewayProcess = setup.gatewayChild();
+    gatewayProcess?.kill('SIGKILL');
   }
   onTestFinished(closeBridge);
   function finish()
