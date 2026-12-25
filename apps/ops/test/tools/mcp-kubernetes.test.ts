@@ -1,3 +1,4 @@
+/** @file Verify ownership of a personal tool Pod before allowing Kubernetes to stop it. */
 import { expect, it } from 'vitest';
 
 import { getEventDefinition } from '@opencrane/events/event-lookup';

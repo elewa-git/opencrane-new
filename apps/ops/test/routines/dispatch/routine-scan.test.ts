@@ -1,3 +1,4 @@
+/** @file Check which saved occurrences a scan may claim or skip while the worker holds the lease. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -8,12 +9,12 @@ import { database } from '@opencrane/projections/testing';
 import { createLogger } from '@opencrane/observability';
 import { HandlerRuntime } from '@opencrane/handlers';
 import * as gateway from '@opencrane/models/gateway';
-import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
-import * as broker from '../../../libs/models/main/src/credential-broker.ts';
-import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
+import * as tools from '../../../../../libs/models/main/src/mcp-dispatch.ts';
+import * as broker from '../../../../../libs/models/main/src/credential-broker.ts';
+import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { SandboxClient } from '@opencrane/isolation';
-import { withRoutineLeadership } from '../src/routine-leadership.ts';
-import { scanRoutineCandidates } from '../src/routine-scan.ts';
+import { withRoutineLeadership } from '../../../src/routine-leadership.ts';
+import { scanRoutineCandidates } from '../../../src/routine-scan.ts';
 
 let storage: Awaited<ReturnType<typeof database>>;
 let nats: Awaited<ReturnType<typeof natsFixture>>;

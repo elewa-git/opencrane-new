@@ -1,3 +1,4 @@
+/** @file Check whether a due occurrence can be claimed once under the current access rules. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -8,15 +9,15 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { TupleClient, objectId } from '../../../libs/authz/main/src/client.ts';
-import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { TupleClient, objectId } from '../../../../../libs/authz/main/src/client.ts';
+import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../server/test/support/duplicate-window.ts';
+  from '../../../../server/test/support/duplicate-window.ts';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { SandboxClient } from '@opencrane/isolation';
-import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { claimRoutineDue } from '../src/routine-due.ts';
+import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { claimRoutineDue } from '../../../src/routine-due.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

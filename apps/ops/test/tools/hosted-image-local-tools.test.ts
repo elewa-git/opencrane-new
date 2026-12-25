@@ -1,3 +1,4 @@
+/** @file Check the real signing and inventory tools against an inert local test image. */
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { once } from 'node:events';
@@ -17,13 +18,13 @@ import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { createScannerService } from '../../../infra/clamav/service.mjs';
-import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
-import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
+import { createScannerService } from '../../../../infra/clamav/service.mjs';
+import { runAndWriteHostedImageCheck } from '../../../../infra/clamav/image-worker.mjs';
+import { sharedCertificates } from '../../../../libs/event-store/main/test/certificates.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
-import { trustedHostedImageInputs } from '../src/dispatcher/hosted-image-inputs.ts';
+import { trustedHostedImageInputs } from '../../src/dispatcher/hosted-image-inputs.ts';
 
 const silo = 'test';
 const serverId = 'local-tools-image';

@@ -33,7 +33,7 @@ checks the workload identity before making a change.
 Run the worker tests with a local stand-in for `kubectl` from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/kubernetes.test.ts apps/ops/test/mcp-kubernetes.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/kubernetes.test.ts apps/ops/test/tools/mcp-kubernetes.test.ts
 ```
 
 See [personal tool server checks](../../../../../../apps/ops/README.robot.md#personal-mcp-stop)

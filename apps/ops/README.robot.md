@@ -70,7 +70,7 @@ Missing custody, changed settings, stale databases and tool outages leave the im
 unadmitted. Failed queue jobs remain visible to the operator and are retried at
 dispatcher startup. Hosted execution remains disabled.
 
-`test/hosted-image-local-tools.test.ts` builds the inert reviewed image from
+`test/tools/hosted-image-local-tools.test.ts` builds the inert reviewed image from
 `libs/tools/images/licences/test/hosted-licence-fixture.py`. It uses the installed,
 checksum-pinned Cosign and Syft binaries with the real input adapter, local HTTPS
 scanner and checked queue writer. A bad signature saves one rejection, and queue
@@ -1175,7 +1175,7 @@ The append receives the same lease signal, so its final check immediately before
 publication refuses cancellation received during or after its access callback.
 Pending reads keep their existing deadlines; cancellation does not detach them.
 
-`test/routine-due.test.ts` uses disposable NATS and OpenFGA for claims, access
+`test/routines/occurrences/routine-due.test.ts` uses disposable NATS and OpenFGA for claims, access
 removal, missing membership, permission loss, races and recovery.
 Ticks, catch-up, manual runs, activation,
 deployment and fresh-install execution qualification remain later work.
@@ -1211,7 +1211,7 @@ Each invocation has its own cancellation state. Old callbacks cannot use a later
 session, including after a normal return or a thrown callback. Errors contain no
 database address or callback error details. No routine history enters this check.
 
-`test/routine-leadership.test.ts` uses real PostgreSQL, NATS and OpenFGA. It covers
+`test/routines/dispatch/routine-leadership.test.ts` uses real PostgreSQL, NATS and OpenFGA. It covers
 competing sessions, other silos and budgets, terminated sessions during preparation,
 replacement sessions, shutdown, callback failure, deadline expiry and draining a
 pending check. A controlled-clock test sends a real query beyond one second while
@@ -1247,7 +1247,7 @@ late writes and a clock moving backwards during append. Repeated hours use the f
 offset. Lost replies and retries recover by the original expected position and full
 saved event, beyond broker deduplication retention. Changed inputs refuse.
 
-`test/routine-skip.test.ts` uses disposable NATS, PostgreSQL and OpenFGA with controlled
+`test/routines/occurrences/routine-skip.test.ts` uses disposable NATS, PostgreSQL and OpenFGA with controlled
 time. Daily gap tests cover Apia's missing 30 December 2011 and Brussels's missing
 02:30 on 28 March 2027. They check the saved next slot, replay and retry without work.
 It also covers occupied runs, races, recovery, access loss and cancellation
@@ -1277,7 +1277,7 @@ even after broker deduplication expires. A range cannot advance over a previousl
 recorded range from the same schedule revision. Active runs, activation and Stop
 stay unchanged. Receipts and replay keep execution unavailable.
 
-`test/routine-missed.test.ts` covers calendar transitions, bounded progress, occupied
+`test/routines/occurrences/routine-missed.test.ts` covers calendar transitions, bounded progress, occupied
 runs, races, lost replies, restart, access loss and cancellation during append.
 The Brussels gap-only regression checks recovery on the next valid slot and exactly
 sixty seconds later, one saved skip across concurrent calls and retries, replay, and
@@ -1285,7 +1285,7 @@ successful claiming of the next valid slot.
 It uses disposable services and controlled time. Internal dispatch calls the writer;
 no scheduler process is registered. Fresh-install live qualification remains NOT RUN.
 
-`test/routine-missed-weekly.test.ts` checks Brussels spring and autumn, Lord Howe,
+`test/routines/occurrences/routine-missed-weekly.test.ts` checks Brussels spring and autumn, Lord Howe,
 Apia and UTC. It covers the sixty-second limit, gap-only recovery, 201 valid old slots
 in `[100, 100, 1]` steps, saved next/cursor checks, the effective-time boundary and
 schedule edits. Real NATS and OpenFGA fixtures check racing writers, lost replies,
@@ -1361,14 +1361,14 @@ Each call inspects a routine once; further bounded downtime ranges need another 
 Read-only calls retain their ten-second read deadline. No tick, process setting,
 sender, wake or enable switch is registered. Fresh-install live qualification is NOT RUN.
 
-`test/routine-scan.test.ts` uses disposable PostgreSQL/NATS with real leadership,
+`test/routines/dispatch/routine-scan.test.ts` uses disposable PostgreSQL/NATS with real leadership,
 projection and history reads. It covers 51-row pagination, silo exclusion, updates
 between pages, insertion before the previous id, retained-cursor restart, replay,
 old-table refusal, lag, changed events after selection, unavailable history after
 progress, slow-read continuation, cancellation, backwards clocks, Brussels/Apia
 and the sixty-second limit.
 Replay and the read-only scan append no events and call no execution service.
-`test/routine-dispatch.test.ts` adds real OpenFGA and checked writes, racing scans,
+`test/routines/dispatch/routine-dispatch.test.ts` adds real OpenFGA and checked writes, racing scans,
 restart/dedupe recovery, changed access, lease loss, shutdown and page-budget checks.
 Both paths keep execution unavailable. The read-only scan has no IAM port.
 
@@ -1400,9 +1400,9 @@ leadership cancellation and original turn id into that composition. The test run
 this callback through `runRoutineScheduler`; the worker still supplies none of its
 runtime dependencies. Public routine reads still report `executionAvailable: false`. See
 [the build record](../../docs/process/p4-24-pr10i/README.robot.md).
-`test/routine-dispatch.test.ts` checks that an enabled worker refuses a missing silo
+`test/routines/dispatch/routine-dispatch.test.ts` checks that an enabled worker refuses a missing silo
 and still makes no claim, hold or send when the silo is present.
-`test/routine-dispatch.test.ts` starts the real worker with absent, false, true
+`test/routines/dispatch/routine-dispatch.test.ts` starts the real worker with absent, false, true
 and invalid settings. It checks continued projection work when off and startup
 refusal without claims when on or invalid. It also checks the helper's exact
 missing-delivery error without the leadership wrapper.

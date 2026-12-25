@@ -25,7 +25,7 @@ need the private Models fixture that owns the child process, NATS JetStream and 
 
 The [image checks](../src/hosted/README.md) use Cosign, Syft and Grype.
 The tests share an [image fixture](../../images/licences/test/hosted-licence-fixture.py)
-with the [Ops worker tests](../../../../apps/ops/test/hosted-image-local-tools.test.ts).
+with the [Ops worker tests](../../../../apps/ops/test/tools/hosted-image-local-tools.test.ts).
 A local database fixture stands in for a deployed vulnerability database.
 
 ## How to run or test it

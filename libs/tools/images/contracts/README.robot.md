@@ -69,4 +69,4 @@ uses the same function type as the handler.
 ## Verification
 
 Run the [package checks](README.md#how-to-run-or-test-it) and the
-[queue cases](../../../../apps/ops/test/hosted-image-check.test.ts).
+[queue cases](../../../../apps/ops/test/tools/hosted-image-check.test.ts).

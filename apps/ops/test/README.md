@@ -13,15 +13,17 @@ have additional prerequisites in the [operations guide](../README.md).
 
 [Computer tests](computers/README.md) cover idle time, wake-up, upgrades and recovery.
 
+- [Tool workers](tools/README.md) check image scans and ownership of personal tool Pods.
+- [Routine workers](routines/README.md) check saved occurrences and worker handover.
 - [Gateway checks](gateway/README.md) cover Computer credentials and tool catalogue updates.
 - [Onboarding](onboarding/README.md) checks how joining starts an assistant and saves welcome answers.
 - [People](people/README.md) checks which permissions change when a member leaves.
 - [Projector startup](projector/README.md) checks table order, locking and setup failures.
 - [Replay](replay/README.md) checks the read boundary, interrupted workers and rebuilt projections.
-- [routine-leadership.test.ts](routine-leadership.test.ts) checks who runs the routine scan.
+- [routine-leadership.test.ts](routines/dispatch/routine-leadership.test.ts) checks who runs the routine scan.
 - [Dispatcher tests](workers/dispatch/README.md) check how workers respond to saved changes.
 - [kubernetes.test.ts](kubernetes.test.ts) checks which Pod can receive a computer credential.
-- [mcp-kubernetes.test.ts](mcp-kubernetes.test.ts) checks that a personal tool server
+- [mcp-kubernetes.test.ts](tools/mcp-kubernetes.test.ts) checks that a personal tool server
   with a running Pod can stop only when the Pod belongs to the expected workload.
 - [wake.test.ts](computers/wake.test.ts) checks that a resumed computer waits for its old Pod to go.
 - [lifecycle-k3d.test.ts](lifecycle-k3d.test.ts) exercises computer lifecycle changes in Kubernetes.
@@ -43,5 +45,5 @@ scheduling decisions.
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/ops/test/routine-leadership.test.ts
+nice -n 10 npm test -- apps/ops/test/routines/dispatch/routine-leadership.test.ts
 ```

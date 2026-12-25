@@ -23,4 +23,4 @@ The [worker](../../src/worker.ts) owns the real recovery behaviour.
 ## How to run or test it
 
 From the repository root, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/routine-leadership.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/routines/dispatch/routine-leadership.test.ts`.

@@ -1,3 +1,4 @@
+/** @file Check that a skipped occurrence leaves earlier claims and unrelated schedules intact. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -6,15 +7,15 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import { connectProjectionDb } from '@opencrane/projections';
-import { TupleClient, objectId } from '../../../libs/authz/main/src/client.ts';
-import { openfga } from '../../../libs/authz/main/test/services.ts';
-import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
+import { TupleClient, objectId } from '../../../../../libs/authz/main/src/client.ts';
+import { openfga } from '../../../../../libs/authz/main/test/services.ts';
+import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../server/test/support/duplicate-window.ts';
-import { routineAsk } from '../../server/test/support/routine-ask.ts';
-import { claimRoutineDue } from '../src/routine-due.ts';
-import { withRoutineLeadership } from '../src/routine-leadership.ts';
-import { skipRoutineOccurrence } from '../src/routine-skip.ts';
+  from '../../../../server/test/support/duplicate-window.ts';
+import { routineAsk } from '../../../../server/test/support/routine-ask.ts';
+import { claimRoutineDue } from '../../../src/routine-due.ts';
+import { withRoutineLeadership } from '../../../src/routine-leadership.ts';
+import { skipRoutineOccurrence } from '../../../src/routine-skip.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

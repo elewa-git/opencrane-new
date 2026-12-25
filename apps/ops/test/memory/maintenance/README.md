@@ -11,6 +11,7 @@ the member’s saved facts intact.
 
 ## Main files
 
+- [Preparation](memory-prepare.test.ts) checks the private request for a due night.
 - [Saved inputs](inputs.ts) give the scanner and dispatcher the same scope,
   revision key and expected actions.
 - [Nightly scans](nightly-memory.test.ts) check repeated delivery,

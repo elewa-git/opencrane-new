@@ -1,3 +1,4 @@
+/** @file Check that only the authorised worker can dispatch a due occurrence. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -13,16 +14,16 @@ import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane
 import { database } from '@opencrane/projections/testing';
 import { createLogger } from '@opencrane/observability';
 import { event } from '@opencrane/event-store/testing';
-import { openfga } from '../../../libs/authz/main/test/services.ts';
-import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
+import { openfga } from '../../../../../libs/authz/main/test/services.ts';
+import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../server/test/support/duplicate-window.ts';
+  from '../../../../server/test/support/duplicate-window.ts';
 import * as gateway from '@opencrane/models/gateway';
-import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
+import * as tools from '../../../../../libs/models/main/src/mcp-dispatch.ts';
 import { SandboxClient } from '@opencrane/isolation';
-import { withRoutineLeadership } from '../src/routine-leadership.ts';
-import { dispatchRoutineCandidates, scanRoutineCandidates } from '../src/routine-scan.ts';
-import { runRoutineScheduler } from '../src/routine-production.ts';
+import { withRoutineLeadership } from '../../../src/routine-leadership.ts';
+import { dispatchRoutineCandidates, scanRoutineCandidates } from '../../../src/routine-scan.ts';
+import { runRoutineScheduler } from '../../../src/routine-production.ts';
 
 let storage: Awaited<ReturnType<typeof database>>;
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;

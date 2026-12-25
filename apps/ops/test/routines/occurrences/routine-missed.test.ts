@@ -1,3 +1,4 @@
+/** @file Check how the worker records missed times without creating a second occurrence. */
 import { HandlerRuntime } from '@opencrane/handlers';
 import { SandboxClient } from '@opencrane/isolation';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
@@ -9,14 +10,14 @@ import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
-import { TupleClient, objectId } from '../../../libs/authz/main/src/client.ts';
-import { openfga } from '../../../libs/authz/main/test/services.ts';
-import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
+import { TupleClient, objectId } from '../../../../../libs/authz/main/src/client.ts';
+import { openfga } from '../../../../../libs/authz/main/test/services.ts';
+import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../server/test/support/duplicate-window.ts';
-import { routineAsk } from '../../server/test/support/routine-ask.ts';
-import { claimRoutineDue } from '../src/routine-due.ts';
-import { recordRoutineMissed } from '../src/routine-missed.ts';
+  from '../../../../server/test/support/duplicate-window.ts';
+import { routineAsk } from '../../../../server/test/support/routine-ask.ts';
+import { claimRoutineDue } from '../../../src/routine-due.ts';
+import { recordRoutineMissed } from '../../../src/routine-missed.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

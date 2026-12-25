@@ -1,3 +1,4 @@
+/** @file Keep weekly local times stable across daylight saving changes and skipped days. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store/jetstream';
@@ -5,12 +6,12 @@ import { event } from '@opencrane/event-store/testing';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { routineMissedSchema } from '@opencrane/events/routines';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
-import { openfga } from '../../../libs/authz/main/test/services.ts';
-import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
+import { openfga } from '../../../../../libs/authz/main/test/services.ts';
+import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../server/test/support/duplicate-window.ts';
-import { claimRoutineDue } from '../src/routine-due.ts';
-import { recordRoutineMissed } from '../src/routine-missed.ts';
+  from '../../../../server/test/support/duplicate-window.ts';
+import { claimRoutineDue } from '../../../src/routine-due.ts';
+import { recordRoutineMissed } from '../../../src/routine-missed.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

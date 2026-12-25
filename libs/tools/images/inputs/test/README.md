@@ -22,7 +22,7 @@ supplies the Ops test so the job sees the same example.
 The file tests use the [operator settings](../src/operator.ts) and
 [bundle reader](../src/bundle.ts) directly. The inventory tests combine
 the [publisher check](../../verification/README.md) with licence checks
-and a controlled vulnerability report. The [Ops tests](../../../../../apps/ops/test/hosted-image-local-tools.test.ts)
+and a controlled vulnerability report. The [Ops tests](../../../../../apps/ops/test/tools/hosted-image-local-tools.test.ts)
 check the complete job against a disposable database.
 
 ## How to run or test it
