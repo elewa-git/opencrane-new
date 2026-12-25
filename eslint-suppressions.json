@@ -404,11 +404,6 @@
       "count": 1
     }
   },
-  "libs/handlers/main/src/dispatcher/scan.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/handlers/main/src/upgrade-scan.ts": {
     "max-params": {
       "count": 1
@@ -519,11 +514,6 @@
   },
   "libs/tools/catalogue/src/gateway/gateway-delivery.ts": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "libs/tools/catalogue/src/hosted/hosted-admission.ts": {
-    "max-params": {
       "count": 1
     }
   },
