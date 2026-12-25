@@ -16,7 +16,7 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { subscribePrivateOutput } from '../src/chat/live/private-output.ts';
 import { correctTool } from '@opencrane/events/memory-recall';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
-import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
+import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';
 import { commandReference } from '@opencrane/memory-changes/command-history';
 import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
 

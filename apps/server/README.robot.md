@@ -5795,7 +5795,7 @@ The full root suite and fresh-install qualification remain NOT RUN. The PR stays
 Rebased the retained branch commits onto `369730231af315fb4067b84efa01e85e227b572b`.
 The rebase completed. The only conflict was in this file; both additions were kept.
 
-The failing-first commit adds a test-only helper, `test/support/memory-path-timing.ts`.
+The failing-first commit adds a test-only helper, `test/support/memory/timing/memory-path-timing.ts`.
 It records elapsed milliseconds for history, scope streams, IAM receipts and permission
 reads, grant streams and loaded-reference validation. It records no arguments, returned
 values, errors, credentials or fact text. Six cases delay history or IAM by 2.2 seconds

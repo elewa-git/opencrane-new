@@ -27,7 +27,7 @@ import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures'
 import { buildServer } from '../src/server.ts';
 import { completeWelcome } from './support/onboarding/completed-welcome.ts';
 import { seedMemoryHistory } from './support/memory-history-seed.ts';
-import { initialMemoryTiming } from './support/initial-memory-timing.ts';
+import { initialMemoryTiming } from './support/memory/timing/initial-memory-timing.ts';
 import * as memoryOperations from '@opencrane/memory/operations';
 
 vi.mock('@opencrane/observability', async function memoryLogging(importOriginal) {

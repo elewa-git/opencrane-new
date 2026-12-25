@@ -40,8 +40,8 @@ import * as correctionCommands from '@opencrane/memory-changes/correct';
 import * as commandHistory from '@opencrane/memory-changes/command-history';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
 import { checkInvoiceRecall, invoiceRecallFixtureText } from './support/memory-search.ts';
-import { memoryClock } from './support/memory-clock.ts';
-import { timeMemoryPath } from './support/memory-path-timing.ts';
+import { memoryClock } from './support/memory/timing/memory-clock.ts';
+import { timeMemoryPath } from './support/memory/timing/memory-path-timing.ts';
 
 declare module 'vitest' {
   interface TaskMeta {

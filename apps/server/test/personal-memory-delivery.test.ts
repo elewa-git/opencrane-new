@@ -1,5 +1,5 @@
 import { seedMemoryHistory } from './support/memory-history-seed.ts';
-import { initialMemoryTiming } from './support/initial-memory-timing.ts';
+import { initialMemoryTiming } from './support/memory/timing/initial-memory-timing.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
@@ -12,7 +12,7 @@ import Fastify from 'fastify';
 import type { MemoryFields } from '../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import { registerMemoryReads } from '../src/memory/routes.ts';
 import { recallBackend, factText, scopeId, threadId } from './support/recall-backend.ts';
-import { memoryClock } from './support/memory-clock.ts';
+import { memoryClock } from './support/memory/timing/memory-clock.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import * as refusalLog from '@opencrane/memory/operations';

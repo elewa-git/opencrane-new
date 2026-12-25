@@ -16,7 +16,7 @@ import Fastify from 'fastify';
 import { encodeSession } from '@opencrane/auth';
 import { registerMemoryCommands } from '../src/memory/commands-routes.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
+import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';
 import { z } from 'zod';
 import { Client } from 'pg';
 import { computers, groups, memoryScopeId, type Db } from '@opencrane/projections';
