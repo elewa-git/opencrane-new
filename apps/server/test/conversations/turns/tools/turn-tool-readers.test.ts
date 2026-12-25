@@ -5,7 +5,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { seedMemoryHistory } from '../../../support/memory-history-seed.ts';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 
@@ -15,10 +15,10 @@ function selectionMocks() {
 const selection = vi.hoisted(selectionMocks);
 type ImportOriginal = <T>() => Promise<T>;
 async function modelsModule(importOriginal: ImportOriginal) {
-  const models = await importOriginal<typeof import('@opencrane/models')>();
+  const models = await importOriginal<typeof import('@opencrane/models/connection-selection')>();
   return { ...models, readConnectionSelection: selection.read };
 }
-vi.mock('@opencrane/models', modelsModule);
+vi.mock('@opencrane/models/connection-selection', modelsModule);
 afterEach(vi.resetAllMocks);
 
 const verified = { status: 'verified', profileId: 'profile', profileRevision: 20,

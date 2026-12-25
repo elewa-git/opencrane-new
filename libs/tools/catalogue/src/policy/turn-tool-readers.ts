@@ -1,10 +1,13 @@
-import type { PreparePersonalOAuth } from '@opencrane/models';
+import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
 import { effectiveToolMode } from '@opencrane/events-tools-permissions';
 import type { Binding } from '@opencrane/authz';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readToolPolicy, readPersonalToolChoice, readConnectionSelection,
-  assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/models';
+import { readConnectionSelection } from '@opencrane/models/connection-selection';
+import { assistantMayUsePersonalKey, readPersonalKeyAssistant }
+  from '@opencrane/models/personal-key-consent';
+import { readPersonalToolChoice } from '@opencrane/models/tool-permissions';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 
 export interface TurnToolReaderOptions {
