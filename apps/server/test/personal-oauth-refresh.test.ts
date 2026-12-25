@@ -220,9 +220,14 @@ async function revokedConnectionReconnects() {
   const { setup, options, connection } = fixture;
   const reference = { serverId: setup.serverId, profileId: connection.profileId };
   const profile = await readOwnConnectionProfile(options.store, options.binding, 'alice', reference);
-  const command = { ...reference, userId: 'alice', connectionId: (await fixture.profile())
-    .data!.activation.connectionId, changeRef: randomUUID(), expectedSequence: profile!.profileRevision,
-    expectedGeneration: profile!.generation };
+  if (!profile || profile.generation === null)
+    throw new Error('The connected OAuth profile needs an active generation');
+  const saved = await fixture.profile();
+  if (!saved.data)
+    throw new Error('The connected OAuth profile needs a saved activation');
+  const command = { ...reference, userId: 'alice', connectionId: saved.data.activation.connectionId,
+    changeRef: randomUUID(), expectedSequence: profile.profileRevision,
+    expectedGeneration: profile.generation };
   await revokePersonalOAuth(options.store, options.binding, 'alice', command, setup.db);
   await fixture.refresh('alice', setup.serverId);
   expect(fixture.provider.refreshes()).toBe(0);
