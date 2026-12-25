@@ -225,12 +225,13 @@ async function startComputer() {
   }
   function privateSession() {
     const lifetime = Promise.withResolvers<void>();
-    let threadId: string | undefined;
+    // The loader sends thread/start before it can use this private thread.
+    let threadId: string;
     function close() {
       closedSessions++;
       lifetime.resolve();
     }
-    function rpc(method: string, params: Record<string, unknown>) {
+    function rpc(method: string, params: Record<string, z.core.util.JSONType>) {
       if (method === 'thread/start') {
         nativeStarts++;
         threadId = `native-${nativeStarts}`;

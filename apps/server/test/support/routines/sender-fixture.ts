@@ -289,7 +289,8 @@ async function startComputer(computerId: string = SenderIdentity.Computer)
   function privateSession()
   {
     const lifetime = Promise.withResolvers<void>();
-    let threadId: string | undefined;
+    // The loader sends thread/start before it can use this private thread.
+    let threadId: string;
     let closed = false;
     function close()
     {
@@ -302,7 +303,7 @@ async function startComputer(computerId: string = SenderIdentity.Computer)
       closed = true;
       lifetime.resolve();
     }
-    type PrivateCall = { threadId?: string };
+    type PrivateCall = Record<string, z.core.util.JSONType> & { threadId?: string };
     async function rpc(method: string, params: PrivateCall)
     {
       if (method === NativeCall.Prepare) {

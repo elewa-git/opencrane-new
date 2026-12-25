@@ -223,7 +223,10 @@ async function failedInterruption() {
   const open = computer.driver.privateSession!.bind(computer.driver);
   async function failingSession() {
     const session = await open();
-    async function rpc(method: string, params: Record<string, unknown>) {
+    async function rpc(
+      method: Parameters<typeof session.rpc>[0], params: Parameters<typeof session.rpc>[1],
+    )
+    {
       if (method === 'turn/interrupt') throw new Error('private-error-canary');
       return session.rpc(method, params);
     }
@@ -434,7 +437,10 @@ async function coalescesPendingInterrupts() {
   const release = Promise.withResolvers<void>();
   async function heldSession() {
     const session = await open();
-    async function rpc(method: string, params: Record<string, unknown>) {
+    async function rpc(
+      method: Parameters<typeof session.rpc>[0], params: Parameters<typeof session.rpc>[1],
+    )
+    {
       const result = await session.rpc(method, params);
       if (method === 'turn/interrupt') {
         interrupted.resolve();
@@ -468,7 +474,10 @@ async function stopDuringStartReply() {
   const startReturned = Promise.withResolvers<void>();
   async function heldSession() {
     const session = await open();
-    async function rpc(method: string, params: Record<string, unknown>) {
+    async function rpc(
+      method: Parameters<typeof session.rpc>[0], params: Parameters<typeof session.rpc>[1],
+    )
+    {
       const result = await session.rpc(method, params);
       if (method === 'turn/start') {
         await releaseStart.promise;

@@ -15,6 +15,9 @@ import { until } from '@opencrane/authz/testing';
 import { approvalHolds } from '../../computer/test/server.ts';
 import { bridgeChannel } from '../../computer/test/server.ts';
 
+type ThreadStartReply = { thread: { id: string } };
+type TurnStartReply = { turn: { id: string } };
+
 it('authenticates, overlaps conversations and replays a strict report sequence after disconnect', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-`), server = createServer();
   let calls = 0;
@@ -23,7 +26,7 @@ it('authenticates, overlaps conversations and replays a strict report sequence a
   const approvalSettled = vi.spyOn(approvals, 'settle');
   const turnModels: unknown[] = [];
   const channel = bridgeChannel(server, {
-    rpc(method, input) {
+    rpc(method, input: Record<string, z.core.util.JSONType>) {
       if (method === 'thread/start') return Promise.resolve({ thread: { id: `thread-${++calls}` } });
       if (method === 'turn/start') { turnModels.push(input['model']); }
       if (method === 'turn/start') channel.notification({ method: 'item/agentMessage/delta', params: { threadId: input['threadId'], itemId: 'reply', delta: 'Hello' } });
@@ -402,12 +405,12 @@ it('recovers a started turn from a legacy journal without execution markers', as
 it('stops a turn while thread start is pending before it can execute', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-stop-preparing-`);
   const server = createServer();
-  let releaseThreadStart!: (value: unknown) => void;
+  let releaseThreadStart!: (value: ThreadStartReply) => void;
   let turnStarts = 0;
-  function captureThreadStartRelease(resolve: (value: unknown) => void) {
+  function captureThreadStartRelease(resolve: (value: ThreadStartReply) => void) {
     releaseThreadStart = resolve;
   }
-  const threadStart = new Promise<unknown>(captureThreadStartRelease);
+  const threadStart = new Promise<ThreadStartReply>(captureThreadStartRelease);
   const reports: BridgeReportSummary[] = [];
   const channel = bridgeChannel(server, {
     rpc(method) {
@@ -449,12 +452,12 @@ it('stops a turn while thread start is pending before it can execute', async () 
 it('refuses a different turn delivered to an occupied conversation', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-occupied-conversation-`);
   const server = createServer();
-  let releaseTurnStart!: (value: unknown) => void;
+  let releaseTurnStart!: (value: TurnStartReply) => void;
   let threadStarts = 0;
-  function captureTurnStartRelease(resolve: (value: unknown) => void) {
+  function captureTurnStartRelease(resolve: (value: TurnStartReply) => void) {
     releaseTurnStart = resolve;
   }
-  const turnStart = new Promise<unknown>(captureTurnStartRelease);
+  const turnStart = new Promise<TurnStartReply>(captureTurnStartRelease);
   const channel = bridgeChannel(server, {
     rpc(method) {
       if (method === 'thread/start') {
@@ -648,12 +651,12 @@ function isAdditionalTurnStartedReport(report: BridgeReportSummary) {
 it('retries a failed Stop after turn/start returns, retaining the active turn and its reports', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-stop-race-`);
   const server = createServer();
-  let releaseTurnStart!: (value: unknown) => void;
+  let releaseTurnStart!: (value: TurnStartReply) => void;
   let interrupts = 0;
-  function captureTurnStartRelease(resolve: (value: unknown) => void) {
+  function captureTurnStartRelease(resolve: (value: TurnStartReply) => void) {
     releaseTurnStart = resolve;
   }
-  const turnStart = new Promise<unknown>(captureTurnStartRelease);
+  const turnStart = new Promise<TurnStartReply>(captureTurnStartRelease);
   const reports: BridgeReportSummary[] = [];
   const channel = bridgeChannel(server, {
     rpc(method) {
