@@ -183,13 +183,13 @@ once every input and terminal is settled, including chats with more than 32 inpu
 
 Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
 for [new work](bridge-conversation.ts), [polls](bridge-poll.ts) and
-[approval replies](bridge-approvals.ts). Only [the bridge](bridge-budget-stops.ts)
+[approval replies](approvals/bridge-approvals.ts). Only [the bridge](bridge-budget-stops.ts)
 tracks sends on this connection. Wait at least one second between attempts for a turn.
 A successful send cannot prove the computer stopped.
 
 ## Approval cards
 
-[The route](approvals.ts) checks membership and passes the first visible position
+[The route](approvals/approvals.ts) checks membership and passes the first visible position
 to [Tools](../../../../libs/tools/approvals/src/requests.ts). The listing and the
 card reads share one ten-second deadline. Server sets `requesterOnly` for a
 shared child conversation and keeps the origin and CSRF checks on POST.

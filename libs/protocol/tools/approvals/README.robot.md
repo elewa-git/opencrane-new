@@ -29,7 +29,7 @@ reply. The separate `canRetry` flag controls the retry action.
 
 `approvalDecisionSchema` accepts only the reviewed `approvalId` and a
 `decision` of `approved`, `rejected` or `retry`. The signed-in session
-identifies the member. [Server](../../../../apps/server/src/chat/approvals.ts)
+identifies the member. [Server](../../../../apps/server/src/chat/approvals/approvals.ts)
 checks the request and access again before the write.
 
 `approvalDecisionReceiptSchema` needs only the `appended` status from

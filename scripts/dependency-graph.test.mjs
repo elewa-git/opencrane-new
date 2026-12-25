@@ -798,7 +798,7 @@ function _approvalRequests()
     './requests': './src/requests.ts',
   });
   write('libs/tools/approvals/src/requests.ts', 'export const approvalRequestEvents = 1;');
-  write('apps/server/src/chat/approvals.ts', approvalRequestImport);
+  write('apps/server/src/chat/approvals/approvals.ts', approvalRequestImport);
 }
 
 /** Keep the existing chat route able to list approval requests. */
@@ -813,7 +813,7 @@ test('allows approval requests in the chat route', _allowsApprovalRequests);
 function _refusesApprovalRequests()
 {
   _approvalRequests();
-  write('apps/server/src/chat/approvals-copy.ts', approvalRequestImport);
+  write('apps/server/src/chat/approvals/approvals-copy.ts', approvalRequestImport);
   write('libs/tools/approvals/src/other.ts', "import './requests.ts';");
   write('libs/tools/approvals/src/index.ts', "export * from './requests.ts';");
   const rule = 'approval-requests-only-in-chat-route';

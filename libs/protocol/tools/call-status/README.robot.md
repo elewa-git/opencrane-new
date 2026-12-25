@@ -3,7 +3,7 @@
 Import the check from `@opencrane/protocol-tools-call-status`.
 Import `OriginalCallStatus` from `@opencrane/protocol-tools-call-status/types`.
 Import `CallRetry` from `@opencrane/protocol-tools-call-status/retry`.
-The [approval route](../../../../apps/server/src/chat/approvals.ts) checks access
+The [approval route](../../../../apps/server/src/chat/approvals/approvals.ts) checks access
 after loading the result. The [reader](../../../tools/approvals/README.robot.md)
 owns the decision about a retry.
 

@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 
-import { bridgeRetainedCalls } from '../src/chat/bridge-retained-call.ts';
+import { bridgeRetainedCalls } from '../src/chat/approvals/bridge-retained-call.ts';
 
 // Check both directions of the socket exchange without importing the production message names.
 const computerExample = {

@@ -2880,7 +2880,7 @@ than 320 characters, also fails sign-in before a session cookie is written.
 The bridge advertises `approvalWaiting: true` in `resume`. Older computers ignore
 this extra field. A new computer can treat its absence as no approval-signal
 support, so it never sends an unknown message to an older server.
-The [bridge](src/chat/bridge-approvals.ts) checks each hint with
+The [bridge](src/chat/approvals/bridge-approvals.ts) checks each hint with
 [Tools](../../libs/tools/approvals/src/waiting.ts).
 The bridge accepts a strict `approval_waiting` message before parsing stored reports.
 It has a lower-case 64-hex `approvalId`, plus `conversationId` and `turnId` of

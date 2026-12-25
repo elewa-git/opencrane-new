@@ -11,13 +11,13 @@ from the first attempt before the member can try again.
 ## Where it fits
 
 This library runs inside [Server](../../../apps/server/README.md).
-The [chat route](../../../apps/server/src/chat/approvals.ts) reads saved
+The [chat route](../../../apps/server/src/chat/approvals/approvals.ts) reads saved
 calls through [the status reader](src/original-call-status.ts). It lists
 [requests](src/requests.ts) from the part of the chat the member can see.
 The audit index in PostgreSQL points to saved requests. If the index falls
 behind, [Projections](../../projections/main/README.md) helps read the
 remaining events up to the position captured when the listing began. The
-[computer connection](../../../apps/server/src/chat/bridge-approvals.ts)
+[computer connection](../../../apps/server/src/chat/approvals/bridge-approvals.ts)
 asks this package to check each waiting call.
 [Models](../../models/main/README.md) supplies the approval and the current
 state of the turn. The [Event Store](../../event-store/main/README.md)
@@ -71,7 +71,7 @@ nice -n 10 npx vitest run apps/server/test/approvals.test.ts apps/server/test/br
 
 Read the saved attempts before checking the live computer. Passing
 `undefined` means the computer has yet to confirm the call. The
-[route](../../../apps/server/src/chat/approvals.ts) must still check the
+[route](../../../apps/server/src/chat/approvals/approvals.ts) must still check the
 requester’s access before showing the result.
 
 ```ts

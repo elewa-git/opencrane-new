@@ -11,7 +11,7 @@ attention, the assistant can still use tools from other servers.
 
 This package still supplies [Accounts](../accounts/README.md) operations.
 Server and Ops import [Catalogue](../catalogue/README.md) operations directly
-from the modules that own them. The [chat routes](../../../apps/server/src/chat/approvals.ts)
+from the modules that own them. The [chat routes](../../../apps/server/src/chat/approvals/approvals.ts)
 read the outcome of an approved call directly from [Approvals](../approvals/README.md).
 The [gateway](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 requests descriptions from remote tool servers and uses the

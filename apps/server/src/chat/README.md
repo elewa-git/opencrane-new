@@ -59,10 +59,10 @@ connected yet.
 - Handles a person stopping a reply and manages tool approvals.
 - Sends [spending stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
   for unfinished turns before sending more work to the computer.
-- Checks [waiting calls](bridge-approvals.ts) independently. A slow approval cannot hold up
+- Checks [waiting calls](approvals/bridge-approvals.ts) independently. A slow approval cannot hold up
   the others. A saved stop reaches the computer before the decision.
 - Uses [Tools](../../../../libs/tools/approvals/README.md) and a
-  [live reply](bridge-retained-call.ts) from the original computer to check whether a
+  [live reply](approvals/bridge-retained-call.ts) from the original computer to check whether a
   call can be retried.
 - Shows saved Ask call status only to its requester. It checks saved non-dispatch
   proof against a private signal from the original computer before showing whether
@@ -180,6 +180,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 
 | File | What it does |
 | --- | --- |
+| [Tool approvals](approvals/README.md) | Check the saved request and relay the member's decision to the computer. |
 | [Routine hand-off](routines/README.md) | Recover a waiting computer and link the saved start to its original connection. |
 | [Command ids](commands/README.md) | Reject private session ids in a public URL or message. |
 | [routes.ts](routes.ts), [commands.ts](../../../../libs/conversations/main/src/turns/messages/commands.ts), [groups.ts](../../../../libs/conversations/main/src/participation/groups.ts), [reads.ts](../../../../libs/conversations/main/src/turns/history/reads.ts) | Handle conversation creation, messages, group choices and saved results. Account uses the same saved facts for the member's projected groups. |
@@ -189,7 +190,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 | [bridge.ts](bridge.ts), [bridge-poll.ts](bridge-poll.ts), [bridge-conversation.ts](bridge-conversation.ts), [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts), [start.ts](start.ts) | Connect computers and deliver pending work with the message's files. |
 | [reports.ts](reports.ts), [connection details](reports.types.ts), [chat-summary.ts](../../../../libs/conversations/main/src/turns/history/chat-summary.ts), [turns.ts](../../../../libs/computers/lifecycle/src/turns.ts), [admission.ts](../../../../libs/conversations/main/src/turns/admission.ts), [turn-threads.ts](../../../../libs/conversations/main/src/turns/turn-threads.ts), [write-priority.ts](../../../../libs/conversations/turns/src/write-priority.ts) | Check and save reports and turns, with priority for stop requests. Keep the payer selected for a private message in offline tests. |
 | [tool offers](../../../../libs/tools/offers/src/README.md), [turn-credentials.ts](turn-credentials.ts), [private-context.ts](../../../../libs/conversations/context/src/private-context.ts), [shared-context.ts](../../../../libs/conversations/context/src/shared-context.ts), [memory-admission.ts](../../../../libs/conversations/main/src/sessions/memory-admission.ts) | Prepare tools, passes, permitted earlier messages. |
-| [approvals.ts](approvals.ts), [bridge-approvals.ts](bridge-approvals.ts), [budget-stops.ts](budget-stops.ts), [budget-refusal.ts](../../../../libs/conversations/main/src/turns/budget-refusal.ts), [bridge-budget-stops.ts](bridge-budget-stops.ts) | List [requests](../../../../libs/tools/approvals/src/requests.ts) and check [waiting calls](../../../../libs/tools/approvals/src/waiting.ts) with Tools. Deliver spending notices and stops. |
+| [approvals.ts](approvals/approvals.ts), [bridge-approvals.ts](approvals/bridge-approvals.ts), [budget-stops.ts](budget-stops.ts), [budget-refusal.ts](../../../../libs/conversations/main/src/turns/budget-refusal.ts), [bridge-budget-stops.ts](bridge-budget-stops.ts) | List [requests](../../../../libs/tools/approvals/src/requests.ts) and check [waiting calls](../../../../libs/tools/approvals/src/waiting.ts) with Tools. Deliver spending notices and stops. |
 | [child-routes.ts](child-routes.ts), [child-requests.ts](../../../../libs/conversations/main/src/turns/children/child-requests.ts), [child-root.ts](../../../../libs/conversations/main/src/turns/children/child-root.ts), [child-recovery.ts](child-recovery.ts), [recover-child-requests.ts](../../../../libs/conversations/main/src/turns/children/recover-child-requests.ts), [child-failure.ts](../../../../libs/conversations/main/src/turns/children/child-failure.ts), [child-hold.ts](../../../../libs/conversations/main/src/turns/children/child-hold.ts), [child-access.ts](../../../../libs/conversations/main/src/turns/child-access.ts), [origin.ts](../../../../libs/conversations/main/src/turns/children/origin.ts), [Publication routes](publications.ts) and [reviewed answers](../../../../libs/conversations/main/src/turns/children/publications.ts) | Prepare side conversations, recover their requests and share reviewed text. |
 | [close.ts](../../../../libs/conversations/main/src/participation/close.ts), [group-close-access.ts](../../../../libs/conversations/main/src/turns/group-close-access.ts), [close-cleanup.ts](close-cleanup.ts), [closure history](../../../../libs/conversations/main/src/turns/history/closure-history.ts), [bridge-control.ts](bridge-control.ts), [Pause records](../../../../libs/computers/viewing/src/control/bridge-pausing.ts), [bridge-resume.ts](bridge-resume.ts) | Save closure, end work in closed chats and coordinate computer pausing and report recovery. |
 

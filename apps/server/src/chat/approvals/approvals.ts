@@ -35,8 +35,8 @@ import {
 } from '@opencrane/tools-approvals/requests';
 
 import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { requireMember, sameOrigin } from '../members/guard.ts';
-import type { ChatOptions } from './options.ts';
+import { requireMember, sameOrigin } from '../../members/guard.ts';
+import type { ChatOptions } from '../options.ts';
 
 const approvalReadTimeoutMs = 10_000;
 const conversationFields = { conversationId: recordIdSchema };

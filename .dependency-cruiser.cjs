@@ -182,7 +182,7 @@ const registrationReview = _restrictedEntry('hosted-registration-review-only-in-
 // Only the chat route checks the member's history before listing requests.
 const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route',
   'libs/tools/approvals/src/requests.ts', [
-    'apps/server/src/chat/approvals.ts',
+    'apps/server/src/chat/approvals/approvals.ts',
   ]);
 
 // Keep the destination list behind the original settings route and its direct test.

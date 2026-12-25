@@ -11,7 +11,7 @@ an assistant send a note to a customer.
 This [Tools contract](../README.md) runs in the browser and on the server.
 The [Web store](../../../../apps/web/state/tools/approvals/README.md) checks
 the cards and keeps the token needed for a reply.
-[Server](../../../../apps/server/src/chat/approvals.ts) checks who is acting
+[Server](../../../../apps/server/src/chat/approvals/approvals.ts) checks who is acting
 and whether the request is still open. The checks here require no network
 connection and grant no permission on their own.
 
