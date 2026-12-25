@@ -1,6 +1,6 @@
 /** @file Stop only the requested turn and withdraw its access before confirming cleanup. */
 
-import { conversationClosedReason, TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
+import { TurnStopReason, TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { SessionContext, SessionProcess } from '@opencrane/events/session-configuration/types';
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';
 import { CodexRequest } from '../../codex/notifications/requests.ts';
@@ -88,7 +88,7 @@ export class TurnStops
   )
   {
     // Close this process only for a closed chat. Other Stops keep their terminal ordering.
-    const sessionToClose = !this.control.gate.closed && reason === conversationClosedReason
+    const sessionToClose = !this.control.gate.closed && reason === TurnStopReason.ConversationClosed
       ? privateSession : undefined;
     if (!this.control.gate.closed) {
       try {

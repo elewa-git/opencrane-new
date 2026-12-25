@@ -1,7 +1,7 @@
 /** @file Settle pending turns and stop the matching private process after a chat closes. */
 
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { conversationClosedReason } from '@opencrane/events-conversations-turns/fields';
+import { TurnStopReason } from '@opencrane/events-conversations-turns/fields';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
@@ -62,7 +62,7 @@ async function appendTerminal(options: Options, conversationId: string, turnId: 
     }
     const data = status === 'completed'
       ? { conversationId, turnId }
-      : { conversationId, turnId, reason: conversationClosedReason };
+      : { conversationId, turnId, reason: TurnStopReason.ConversationClosed };
     const type = status === 'completed'
       ? ComputerReportType.TurnCompleted : ComputerReportType.TurnFailed;
     const event = serverEvent({
@@ -176,7 +176,7 @@ async function sendCloseStop(conversationId: string, assistantId: string, turnId
   if (now - lastStop < 1000) return readyLink;
   readyLink.sentStops.set(stopKey, now);
   readyLink.socket.send(JSON.stringify({ type: 'stop', turnId, conversationId,
-    reason: conversationClosedReason }));
+    reason: TurnStopReason.ConversationClosed }));
   return readyLink;
 }
 

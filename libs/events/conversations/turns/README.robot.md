@@ -20,7 +20,7 @@ the conversation and turn ids. A failure adds a checked reason and
 may identify `turn_completed` as the native termination.
 
 [Server cleanup](../../../../apps/server/src/chat/close-cleanup.ts) uses
-`conversationClosedReason` for a queued failure and the stop sent to a running
+`TurnStopReason.ConversationClosed` for a queued failure and the stop sent to a running
 turn. The Computer closes the matching private process on this stop. An ordinary
 interruption keeps its normal completion order.
 
