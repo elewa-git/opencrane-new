@@ -311,10 +311,13 @@ async function removesProxyAuthority() {
     await removing.promise;
     expect(computer.calls).not.toContain('turn/interrupt:thread-1');
     expect(await listTools()).not.toContain('recall');
-    await expect(local.control('/catalogue/ready', { loadKey })).rejects.toThrow();
+    const lateReadiness = expect(local.control('/catalogue/ready', { loadKey }));
+    await lateReadiness.rejects.toThrow();
     const lateGrant = { ...owner, thread: 'thread-1', token: 'late', computer: 'fixture' };
-    await expect(local.control('/grant', lateGrant)).rejects.toThrow();
-    await expect(local.control('/catalogue', catalogue)).rejects.toThrow();
+    const restoredGrant = expect(local.control('/grant', lateGrant));
+    await restoredGrant.rejects.toThrow();
+    const restoredTools = expect(local.control('/catalogue', catalogue));
+    await restoredTools.rejects.toThrow();
   } finally {
     release.resolve();
     await computer.channel.close();

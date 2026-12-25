@@ -1154,18 +1154,25 @@ async function changesDuringAdmission(change: string) {
 it.each(admissionChanges)('rechecks changes during backend admission: %s',
   changesDuringAdmission);
 
-async function controlProxy(socketPath: string, path: string, input: unknown) {
-  function send(resolve: (status: number | undefined) => void, reject: (error: Error) => void) {
-    function accept(response: IncomingMessage) {
+async function controlProxy(socketPath: string, path: string, input: z.core.util.JSONType)
+{
+  function send(resolve: (status: number | undefined) => void, reject: (error: Error) => void)
+  {
+    function accept(response: IncomingMessage)
+    {
       response.resume();
-      function ended() { resolve(response.statusCode); }
+      function ended()
+      {
+        resolve(response.statusCode);
+      }
       response.once('end', ended);
     }
     const outgoing = request({ socketPath, path, method: 'POST' }, accept);
     outgoing.once('error', reject);
     outgoing.end(JSON.stringify(input));
   }
-  expect(await new Promise(send)).toBe(200);
+  const status = expect(await new Promise<number | undefined>(send));
+  status.toBe(200);
 }
 
 it('recalls through the thread proxy, real gateway and backend with replaced credentials',
