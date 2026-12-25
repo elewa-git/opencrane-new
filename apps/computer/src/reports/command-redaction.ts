@@ -3,7 +3,38 @@
 import { lintSource } from '@secretlint/core';
 import { creator as recommendedRules } from '@secretlint/secretlint-rule-preset-recommend';
 
+import { installSubcommand } from './command-label.ts';
+
+/** Track the closing quote expected while reading a simple argument. */
+const Quote = {
+  /** A single quote ends the current literal argument. */
+  Single: 'single',
+  /** A double quote ends the current quoted argument. */
+  Double: 'double',
+} as const;
+
+type Quoting = (typeof Quote)[keyof typeof Quote] | null;
+
+/** Identify shell characters that change how a word is parsed. */
+const Shell = {
+  /** Separate unquoted words with a space or horizontal tab only. */
+  Space: ' ',
+  /** Accept a tab as the second permitted word separator. */
+  Tab: '\t',
+  /** Start or finish a single-quoted section. */
+  SingleQuote: "'",
+  /** Start or finish a double-quoted section. */
+  DoubleQuote: '"',
+  /** Withhold an unquoted group instead of interpreting shell expressions. */
+  OpenGroup: '(',
+  /** Reject the end of a group outside quotes too. */
+  CloseGroup: ')',
+} as const;
+
 const hidden = '•••';
+const maximumCommandLength = 16_384;
+const highEntropyThreshold = 3.5;
+const plainText = 'text';
 const maximumPreviewTokens = 1024;
 const knownPrograms = new Set([
   'cat', 'curl', 'dot', 'echo', 'env', 'find', 'git', 'grep', 'ls', 'mmdc', 'npm',
@@ -11,9 +42,9 @@ const knownPrograms = new Set([
 ]);
 const reviewedSubcommands = new Map<string, readonly (readonly string[])[]>([
   ['git', [['clone'], ['status'], ['log']]],
-  ['npm', [['install'], ['run'], ['test']]],
-  ['pip', [['install']]],
-  ['pip3', [['install']]],
+  ['npm', [[installSubcommand], ['run'], ['test']]],
+  ['pip', [[installSubcommand]]],
+  ['pip3', [[installSubcommand]]],
 ]);
 const assignmentName = /^[A-Za-z_][A-Za-z_0-9]*=/u;
 const unsafeShellSyntax = /[;&|<>$`\\]/u;
@@ -22,18 +53,30 @@ const ruleConfig = {
   rules: [{ id: '@secretlint/secretlint-rule-preset-recommend', rule: recommendedRules }],
 };
 
+/** Accept only the shell separators that cannot hide additional arguments. */
+function isSeparator(character: string): boolean
+{
+  return character === Shell.Space || character === Shell.Tab;
+}
+
 /** Reject syntax the simple command parser cannot safely interpret. */
-function hasUnsupportedSyntax(command: string): boolean {
-  if (!command || command.length > 16_384 || unsafeShellSyntax.test(command)) return true;
+function hasUnsupportedSyntax(command: string): boolean
+{
+  if (!command || command.length > maximumCommandLength || unsafeShellSyntax.test(command))
+    return true;
 
   // Accept only spaces and tabs as separators. Other whitespace and control
   // characters may form a single private shell argument or change its meaning.
   for (const character of command) {
-    if (character === ' ' || character === '\t') continue;
-    if (whitespace.test(character)) return true;
+    if (isSeparator(character))
+      continue;
+    if (whitespace.test(character))
+      return true;
     const characterCode = character.charCodeAt(0);
-    if (characterCode < 0x20) return true;
-    if (characterCode >= 0x7f && characterCode <= 0x9f) return true;
+    if (characterCode < 0x20)
+      return true;
+    if (characterCode >= 0x7f && characterCode <= 0x9f)
+      return true;
   }
   return false;
 }
@@ -43,29 +86,35 @@ function completeWords(
   words: string[],
   lastWord: string,
   lastWordStarted: boolean,
-  quote: 'single' | 'double' | null,
-): string[] | null {
-  if (quote !== null) return null;
-  if (lastWordStarted) words.push(lastWord);
-  if (words.length === 0) return null;
+  quote: Quoting,
+): string[] | null
+{
+  if (quote !== null)
+    return null;
+  if (lastWordStarted)
+    words.push(lastWord);
+  if (words.length === 0)
+    return null;
   return words;
 }
 
 /** Read simple arguments without invoking a shell. */
-function parseSimpleWords(command: string): string[] | null {
-  if (hasUnsupportedSyntax(command)) return null;
+function parseSimpleWords(command: string): string[] | null
+{
+  if (hasUnsupportedSyntax(command))
+    return null;
 
   const words: string[] = [];
   let word = '';
-  let quote: 'single' | 'double' | null = null;
+  let quote: Quoting = null;
   let started = false;
 
   for (const character of command) {
-    if (quote === 'single' && character === "'") {
+    if (quote === Quote.Single && character === Shell.SingleQuote) {
       quote = null;
       continue;
     }
-    if (quote === 'double' && character === '"') {
+    if (quote === Quote.Double && character === Shell.DoubleQuote) {
       quote = null;
       continue;
     }
@@ -73,19 +122,21 @@ function parseSimpleWords(command: string): string[] | null {
       word += character;
       continue;
     }
-    if (character === '(' || character === ')') return null;
-    if (character === "'") {
-      quote = 'single';
+    if (character === Shell.OpenGroup || character === Shell.CloseGroup)
+      return null;
+    if (character === Shell.SingleQuote) {
+      quote = Quote.Single;
       started = true;
       continue;
     }
-    if (character === '"') {
-      quote = 'double';
+    if (character === Shell.DoubleQuote) {
+      quote = Quote.Double;
       started = true;
       continue;
     }
-    if (character === ' ' || character === '\t') {
-      if (started) words.push(word);
+    if (isSeparator(character)) {
+      if (started)
+        words.push(word);
       word = '';
       started = false;
       continue;
@@ -98,12 +149,14 @@ function parseSimpleWords(command: string): string[] | null {
 }
 
 /** Find the recognised command prefix before masking its arguments. */
-function matchingSubcommandLength(program: string, argumentsAfterProgram: string[]): number {
+function matchingSubcommandLength(program: string, argumentsAfterProgram: string[]): number
+{
   const allowedSequences = reviewedSubcommands.get(program) ?? [];
   let longestMatch = 0;
 
   for (const sequence of allowedSequences) {
-    if (sequence.length <= longestMatch) continue;
+    if (sequence.length <= longestMatch)
+      continue;
 
     let matches = true;
     for (let index = 0; index < sequence.length; index += 1) {
@@ -112,24 +165,29 @@ function matchingSubcommandLength(program: string, argumentsAfterProgram: string
         break;
       }
     }
-    if (matches) longestMatch = sequence.length;
+    if (matches)
+      longestMatch = sequence.length;
   }
 
   return longestMatch;
 }
 
 /** Keep the permitted command shape and hide sensitive arguments. */
-function maskArguments(words: string[]): string | null {
+function maskArguments(words: string[]): string | null
+{
   let programIndex = 0;
   while (programIndex < words.length) {
     const word = words[programIndex];
-    if (!word || !assignmentName.test(word)) break;
+    if (!word || !assignmentName.test(word))
+      break;
     programIndex += 1;
   }
 
   const program = words[programIndex];
-  if (!program || !knownPrograms.has(program)) return null;
-  if (programIndex >= maximumPreviewTokens) return null;
+  if (!program || !knownPrograms.has(program))
+    return null;
+  if (programIndex >= maximumPreviewTokens)
+    return null;
 
   const argumentsAfterProgram = words.slice(programIndex + 1);
   const subcommandLength = matchingSubcommandLength(program, argumentsAfterProgram);
@@ -140,7 +198,8 @@ function maskArguments(words: string[]): string | null {
   masked.push(program);
 
   for (const [index, word] of argumentsAfterProgram.entries()) {
-    if (word.startsWith('#')) return null;
+    if (word.startsWith('#'))
+      return null;
 
     if (index < subcommandLength) {
       masked.push(word);
@@ -153,25 +212,28 @@ function maskArguments(words: string[]): string | null {
   if (masked.length > maximumPreviewTokens) {
     const visibleTokens = masked.slice(0, maximumPreviewTokens);
     visibleTokens.push('…');
-    return visibleTokens.join(' ');
+    return visibleTokens.join(Shell.Space);
   }
-  return masked.join(' ');
+  return masked.join(Shell.Space);
 }
 
 /** Check each word for text that resembles a secret. */
-function hasHighEntropyWord(command: string): boolean {
-  const visibleWords = command.split(' ');
+function hasHighEntropyWord(command: string): boolean
+{
+  const visibleWords = command.split(Shell.Space);
   for (const visibleWord of visibleWords) {
     const candidates = visibleWord.match(/[A-Za-z0-9_+/=-]{20,}/gu) ?? [];
     for (const candidate of candidates) {
-      if (hasHighEntropy(candidate)) return true;
+      if (hasHighEntropy(candidate))
+        return true;
     }
   }
   return false;
 }
 
 /** Detect unusually varied values that should stay private. */
-function hasHighEntropy(word: string): boolean {
+function hasHighEntropy(word: string): boolean
+{
   const counts = new Map<string, number>();
   for (const character of word) {
     const count = counts.get(character) ?? 0;
@@ -182,13 +244,13 @@ function hasHighEntropy(word: string): boolean {
     const frequency = count / word.length;
     entropy -= frequency * Math.log2(frequency);
   }
-  return entropy >= 3.5;
+  return entropy >= highEntropyThreshold;
 }
 
 /** Run the configured secret checks on the prospective preview. */
-async function passesRuleScan(command: string): Promise<boolean> {
-  const source = { content: command, contentType: 'text' as const,
-    filePath: 'command.txt' };
+async function passesRuleScan(command: string): Promise<boolean>
+{
+  const source = { content: command, contentType: plainText, filePath: 'command.txt' } as const;
   const options = { config: ruleConfig, noPhysicFilePath: true, maskSecrets: true };
   const result = await lintSource({ source, options });
   return result.messages.length === 0;
@@ -197,16 +259,21 @@ async function passesRuleScan(command: string): Promise<boolean> {
 // Show only reviewed command words. Scan that small result once more before
 // it can leave the computer.
 /** Return a reviewed command shape or withhold the preview when a check fails. */
-export async function redactCommand(command: string): Promise<string | null> {
+export async function redactCommand(command: string): Promise<string | null>
+{
   const words = parseSimpleWords(command);
-  if (!words) return null;
+  if (!words)
+    return null;
   const masked = maskArguments(words);
-  if (!masked) return null;
+  if (!masked)
+    return null;
   try {
-    if (!await passesRuleScan(masked)) return null;
+    if (!await passesRuleScan(masked))
+      return null;
   } catch {
     return null;
   }
-  if (hasHighEntropyWord(masked)) return null;
+  if (hasHighEntropyWord(masked))
+    return null;
   return masked;
 }
