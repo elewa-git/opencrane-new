@@ -7,6 +7,17 @@ import { seedDevelopmentOwnership, ownershipSeedHandler } from '@opencrane/peopl
 import { history } from '@opencrane/event-store/event-history';
 import { competeWithOwnershipSeed, joinOwners, watchOwnershipWaits } from './support/ownership-migration.ts';
 
+// Keep saved roles and append results independent of the implementation under test.
+const ownershipExample = {
+  Owner: 'owner',
+  Member: 'member',
+  Conflict: 'conflict',
+  Seeded: 'ownership.seeded',
+  Unavailable: 'unavailable',
+  Rejected: 'rejected',
+  InvalidEvent: 'invalid_event',
+} as const;
+
 const silo = 'test';
 const ownership = 'ownership-test';
 const members = 'member-*';
@@ -19,7 +30,8 @@ async function rescansAfterDemotion() {
     await joinOwners(nats.store, 'alice', 'bob');
     const append = nats.store.append.bind(nats.store);
     async function demoteBeforeSaving(command: Parameters<EventStore['append']>[0]) {
-      const data = { memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'bob' };
+      const data = { memberId: 'alice', previousRole: ownershipExample.Owner,
+        newRole: ownershipExample.Member, changedBy: 'bob' };
       const demotion = { ...event('demote-alice', 'member-alice', 'member.role_changed'), data };
       const expectedSequence = await nats.store.head(demotion.subject);
       const demotionCommand = { event: demotion, expectedSequence };
@@ -118,7 +130,7 @@ async function usesOnlyTheRemainingTime() {
   const nats = await natsFixture(options);
   try {
     await joinOwners(nats.store, 'alice');
-    const conflict = { status: 'conflict' } satisfies AppendResult;
+    const conflict = { status: ownershipExample.Conflict } satisfies AppendResult;
     function conflictNearDeadline() {
       clock.advance(9_975);
       return Promise.resolve(conflict);
@@ -148,7 +160,7 @@ async function doesNotWaitAfterExpiry() {
   const nats = await natsFixture(options);
   try {
     await joinOwners(nats.store, 'alice');
-    const conflict = { status: 'conflict' } satisfies AppendResult;
+    const conflict = { status: ownershipExample.Conflict } satisfies AppendResult;
     function conflictAtDeadline() {
       clock.advance(10_000);
       return Promise.resolve(conflict);
@@ -171,7 +183,12 @@ function isRetryWait([, signal]: Parameters<EventStore['clock']['sleep']>) {
 }
 it('does not start another wait when the last conflict uses the full budget', doesNotWaitAfterExpiry);
 
-const slowReads = ['log position', 'ownership history', 'member history'] as const;
+const delayedRead = {
+  Position: 'log position',
+  Ownership: 'ownership history',
+  Membership: 'member history',
+} as const;
+const slowReads = Object.values(delayedRead);
 type SlowRead = (typeof slowReads)[number];
 
 async function stopsAtSlowRead(slowRead: SlowRead) {
@@ -183,15 +200,15 @@ async function stopsAtSlowRead(slowRead: SlowRead) {
     const head = nats.store.head.bind(nats.store);
     const read = nats.store.readStream.bind(nats.store);
     function slowHead(...args: Parameters<EventStore['head']>) {
-      if (slowRead === 'log position') {
+      if (slowRead === delayedRead.Position) {
         clock.advance(10_000);
       }
       return head(...args);
     }
     async function* slowHistory(...args: Parameters<EventStore['readStream']>) {
       const [subject] = args;
-      if ((slowRead === 'ownership history' && subject === ownership)
-        || (slowRead === 'member history' && subject === members)) {
+      if ((slowRead === delayedRead.Ownership && subject === ownership)
+        || (slowRead === delayedRead.Membership && subject === members)) {
         clock.advance(10_000);
       }
       yield* read(...args);
@@ -296,7 +313,7 @@ async function ignoresMembersBeyondTheCapturedPosition() {
     expect(await waits.nextBefore(running)).toBe(100);
     const firstSeed = appends.mock.calls.at(-1)?.[0];
     expect(firstSeed?.event).toMatchObject({
-      type: 'ownership.seeded', data: { ownerIds: ['alice'] },
+      type: ownershipExample.Seeded, data: { ownerIds: ['alice'] },
     });
     clock.advance(100);
     await running;
@@ -310,8 +327,7 @@ async function ignoresMembersBeyondTheCapturedPosition() {
 it('leaves a late member out of the first scan and includes them on the next',
   ignoresMembersBeyondTheCapturedPosition);
 
-const ownerRole = 'owner';
-const invalidOwner = { memberId: ['alice'], role: ownerRole };
+const invalidOwner = { memberId: ['alice'], role: ownershipExample.Owner };
 const mismatches = [
   [{ data: invalidOwner }, 'Member subject mismatch'],
   [{ silo: 'elsewhere' }, 'Migration silo mismatch'],
@@ -349,9 +365,9 @@ it.each(mismatches)('refuses mismatched member history %j', refusesMismatchedHis
 
 const eventStoreError = new Error('Event store unavailable');
 const appendErrors = [
-  [{ status: 'unavailable', cause: eventStoreError }, 'Ownership migration unavailable',
+  [{ status: ownershipExample.Unavailable, cause: eventStoreError }, 'Ownership migration unavailable',
     eventStoreError],
-  [{ status: 'rejected', reason: 'invalid_event' }, 'Ownership migration rejected', 'invalid_event'],
+  [{ status: ownershipExample.Rejected, reason: ownershipExample.InvalidEvent }, 'Ownership migration rejected', 'invalid_event'],
 ] as const;
 
 type AppendCause = (typeof appendErrors)[number][2];

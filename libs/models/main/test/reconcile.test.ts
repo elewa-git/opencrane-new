@@ -1,9 +1,12 @@
 /** @file Verify settlement and manual resolution when usage arrives late or disagrees. */
 import { rejects } from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readBudget } from '@opencrane/budgets-pages';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { gatewayUsage, ingestUsage } from '../src/admission/gateway.ts';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { resolveEffect, readEffect } from '../src/budgets/settlement/reconciliation.ts';
 import { totals } from '@opencrane/budgets-replay/totals';
@@ -28,7 +31,8 @@ async function beginCall() {
 }
 async function collect(id: string) {
   for (const row of await history(nats.store, `effect-${id}`, 'test')) {
-    if (row.event.type === 'effect.observed') await actor.settleRecorded(id, row.event.id);
+    if (isObservation(row))
+      await actor.settleRecorded(id, row.event.id);
   }
 }
 it('records conflicting late usage and counts the larger reported amount once', async () => {
@@ -43,6 +47,15 @@ it('records conflicting late usage and counts the larger reported amount once', 
 
 // Keep these wire examples independent of the production settlement code.
 const replayExample = {
+  Owner: 'owner',
+  BudgetStream: 'budget-test',
+  Observed: 'effect.observed',
+  Resolved: 'effect.resolved',
+  Uncertain: 'outcome_unknown',
+  Pending: 'resolution_pending',
+  Released: 'released',
+  MissingUsage: 'missing_usage',
+  Dispatch: 'dispatch_record',
   Evidence: 'provider_receipt',
   Settled: 'settled',
   Accepted: 'appended',
@@ -134,32 +147,32 @@ it('records one evidence-backed resolution across competing operators, restart a
 
 async function resolvesMissingUsageWithReceipt() {
   await nats.seed([envelope('test', 'member-owner', 'member.joined', {
-    memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: 'owner',
+    memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: replayExample.Owner,
   })]);
   const permitId = await beginCall();
   await actor.releaseUndispatched(permitId);
   await actor.uncertain(permitId, 'transport_failure');
   const status = await readEffect(nats.store, 'test', permitId);
   expect(status).toMatchObject({
-    state: 'outcome_unknown', conflict: false, settledCents: null, reservedCents: 0,
+    state: replayExample.Uncertain, conflict: false, settledCents: null, reservedCents: 0,
   });
   const command = {
     commandId: 'receipt-after-transport-failure', expectedSequence: status!.sequence,
-    outcome: 'settled', settledCents: 12,
-    evidence: [{ kind: 'provider_receipt', reference: 'receipt-1',
+    outcome: replayExample.Settled, settledCents: 12,
+    evidence: [{ kind: replayExample.Evidence, reference: 'receipt-1',
       digest: 'a'.repeat(64), amountCents: 12 }],
   };
   const result = await resolveEffect(nats.store, 'test', permitId, 'owner', command);
   expect(result.status).toBe('appended');
   expect(await readEffect(nats.store, 'test', permitId)).toMatchObject({
-    state: 'resolution_pending', settledCents: null, reservedCents: 0,
+    state: replayExample.Pending, settledCents: null, reservedCents: 0,
   });
   expect(totals(actor.state, clock).monthCents).toBe(0);
   const resolution = (await history(nats.store, `effect-${permitId}`, 'test')).at(-1)!.event;
   await actor.settleRecorded(permitId, resolution.id);
   await actor.settleRecorded(permitId, resolution.id);
   expect(await readEffect(nats.store, 'test', permitId)).toMatchObject({
-    state: 'settled', conflict: false, settledCents: 12, reservedCents: 0,
+    state: replayExample.Settled, conflict: false, settledCents: 12, reservedCents: 0,
   });
   expect(totals(actor.state, clock).monthCents).toBe(12);
 }
@@ -192,22 +205,72 @@ async function collectsAfterComputerLoss()
 it('collects late usage after the computer is lost',
   collectsAfterComputerLoss);
 
-it.each(['2026-10-01T00:00:00.1Z', 'not-a-timestamp'])('attributes native gateway usage to the reservation, ignoring log time %s', async timestamp => {
-  const { gatewayUsage, ingestUsage } = await import('../src/index.ts');
-  const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
-  const directory = await mkdtemp(`${tmpdir()}/usage-vectors-`);
-  try {
-    const id = await beginCall(); clock = new Date('2026-10-01T00:00:00Z');
-    const usage = gatewayUsage(`${timestamp} reservation="${id}" http.status=200 inputTokens=100000 outputTokens=100000 cachedInputTokens=50000 cacheWriteTokens=25000`);
-    await writeFile(`${directory}/usage.jsonl`, `${JSON.stringify(usage)}\n${JSON.stringify(usage)}\n`);
-    await ingestUsage(actor, `${directory}/usage.jsonl`); await collect(id);
-    expect(totals(actor.state, new Date('2026-09-30T23:59:59Z'))).toMatchObject({ monthCents: 534, reservedCents: 0 });
-    expect(totals(actor.state, clock).monthCents).toBe(0);
-    expect((await history(nats.store, `effect-${id}`, 'test')).filter(r => r.event.type === 'effect.observed')).toHaveLength(1);
-  } finally { await rm(directory, { recursive: true, force: true }); }
-});
+function isObservation(row: StoredEvent)
+{
+  return row.event.type === replayExample.Observed;
+}
 
+async function usesReservationTime(timestamp: string)
+{
+  const directory = await mkdtemp(`${tmpdir()}/usage-vectors-`);
+  try
+  {
+    const id = await beginCall();
+    clock = new Date('2026-10-01T00:00:00Z');
+    const header = `${timestamp} reservation="${id}" http.status=200`;
+    const counts = 'inputTokens=100000 outputTokens=100000 cachedInputTokens=50000 cacheWriteTokens=25000';
+    const usage = gatewayUsage(`${header} ${counts}`);
+    const repeated = JSON.stringify(usage);
+    const path = `${directory}/usage.jsonl`;
+    await writeFile(path, `${repeated}\n${repeated}\n`);
+    await ingestUsage(actor, path);
+    await collect(id);
+    const previousMonth = new Date('2026-09-30T23:59:59Z');
+    const previous = totals(actor.state, previousMonth);
+    assert.strictEqual(previous.monthCents, 534);
+    assert.strictEqual(previous.reservedCents, 0);
+    assert.strictEqual(totals(actor.state, clock).monthCents, 0);
+    const rows = await history(nats.store, `effect-${id}`, 'test');
+    const observations = rows.filter(isObservation);
+    assert.lengthOf(observations, 1);
+  }
+  finally
+  {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+it.each(['2026-10-01T00:00:00.1Z', 'not-a-timestamp'])(
+  'attributes native gateway usage to the reservation, ignoring log time %s', usesReservationTime);
+
+async function holdsInvalidEvidence(fields: string, reason: string)
+{
+  const directory = await mkdtemp(`${tmpdir()}/missing-usage-`);
+  try
+  {
+    const id = await beginCall();
+    const usage = gatewayUsage(`bad-time reservation="${id}" ${fields}`);
+    const path = `${directory}/usage.jsonl`;
+    await writeFile(path, `${JSON.stringify(usage)}\n`);
+    await ingestUsage(actor, path);
+    const effect = await readEffect(nats.store, 'test', id);
+    assert.isDefined(effect);
+    assert.strictEqual(effect.state, replayExample.Uncertain);
+    assert.deepEqual(effect.reasons, [reason]);
+    const spending = totals(actor.state, clock);
+    assert.strictEqual(spending.monthCents, 0);
+    assert.strictEqual(spending.reservedCents, 0);
+    const afterExpiryMs = 181_000;
+    clock = new Date(clock.getTime() + afterExpiryMs);
+    await actor.expire();
+    const rows = await history(nats.store, `effect-${id}`, 'test');
+    const types = rows.map(eventType);
+    assert.deepEqual(types, ['effect.uncertain']);
+  }
+  finally
+  {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
 it.each([
   ['http.status=200', 'missing_usage'],
   ['http.status=502 error="upstream connection closed"', 'transport_failure'],
@@ -215,21 +278,7 @@ it.each([
   ['http.status=200 inputTokens=1.5 outputTokens=2', 'missing_usage'],
   ['http.status=200 inputTokens=9007199254740992 outputTokens=2', 'missing_usage'],
   ['http.status=200 inputTokens=1 outputTokens=2 cachedInputTokens=oops', 'missing_usage'],
-])('holds incomplete or invalid gateway evidence %s', async (fields, reason) => {
-  const { gatewayUsage, ingestUsage, readEffect } = await import('../src/index.ts');
-  const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
-  const directory = await mkdtemp(`${tmpdir()}/missing-usage-`);
-  try {
-    const id = await beginCall();
-    await writeFile(`${directory}/usage.jsonl`, `${JSON.stringify(gatewayUsage(`bad-time reservation="${id}" ${fields}`))}\n`);
-    await ingestUsage(actor, `${directory}/usage.jsonl`);
-    expect(await readEffect(nats.store, 'test', id)).toMatchObject({ state: 'outcome_unknown', reasons: [reason] });
-    expect(totals(actor.state, clock)).toMatchObject({ monthCents: 0, reservedCents: 0 });
-    clock = new Date(clock.getTime() + 181_000); await actor.expire();
-    expect((await history(nats.store, `effect-${id}`, 'test')).map(row => row.event.type)).toEqual(['effect.uncertain']);
-  } finally { await rm(directory, { recursive: true, force: true }); }
-});
+])('holds incomplete or invalid gateway evidence %s', holdsInvalidEvidence);
 
 function currentTime()
 {
@@ -255,8 +304,8 @@ async function continuesAfterMissingPrice()
     assistantId: 'assistant',
     modelCall: { ...actor.state.reservations[0]!.call, priceTableId: 'missing-table' },
   };
-  const event = envelope('test', 'budget-test', 'budget.reserved', reservation);
-  const expectedSequence = await nats.store.head('budget-test');
+  const event = envelope('test', replayExample.BudgetStream, 'budget.reserved', reservation);
+  const expectedSequence = await nats.store.head(replayExample.BudgetStream);
   await nats.store.append({ event, expectedSequence });
   actor = new BudgetActor(nats.store, 'test', currentTime);
   await actor.start();
@@ -271,17 +320,17 @@ it('flags unpriceable usage and continues collecting other calls',
 
 function isResolution(row: StoredEvent)
 {
-  return row.event.type === 'effect.resolved';
+  return row.event.type === replayExample.Resolved;
 }
 
 function receipt(amountCents: number)
 {
-  return { kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents };
+  return { kind: replayExample.Evidence, reference: 'receipt', digest: 'a'.repeat(64), amountCents };
 }
 
 async function flagsPendingConflict()
 {
-  const owner = { memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: 'owner' };
+  const owner = { memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: replayExample.Owner };
   const event = envelope('test', 'member-owner', 'member.joined', owner);
   await nats.store.append({ expectedSequence: 0, event });
   const id = await beginCall();
@@ -291,7 +340,7 @@ async function flagsPendingConflict()
   const input = {
     commandId: 'resolve-before-final',
     expectedSequence: effect.sequence,
-    outcome: 'settled',
+    outcome: replayExample.Settled,
     settledCents: 400,
     evidence: [receipt(400)],
   };
@@ -329,7 +378,7 @@ async function rejectsInvalidResolution()
   const input = {
     commandId: 'resolve-refused',
     expectedSequence: effect.sequence,
-    outcome: 'settled',
+    outcome: replayExample.Settled,
     settledCents: 400,
     evidence: [receipt(500)],
   };
@@ -346,7 +395,7 @@ async function rejectsInvalidResolution()
   const stale = { ...input, expectedSequence: 0 };
   const conflict = await resolveEffect(nats.store, 'test', id, 'owner', stale);
   assert.strictEqual(conflict.status, 'conflict');
-  const release = { ...input, outcome: 'released', settledCents: 0 };
+  const release = { ...input, outcome: replayExample.Released, settledCents: 0 };
   const refused = await resolveEffect(nats.store, 'test', id, 'owner', release);
   assert.strictEqual(refused.status, 'held');
   const rows = await history(nats.store, `effect-${id}`, 'test');
@@ -358,7 +407,7 @@ it('refuses insufficient, conflicting, stale and non-admin resolution without ch
 
 async function readsResolutionHistoryBeforeAccessCheck() {
   const owner = envelope('test', 'member-owner', 'member.joined', {
-    memberId: 'owner', role: 'owner', email: 'owner@example.test', displayName: 'Owner',
+    memberId: 'owner', role: replayExample.Owner, email: 'owner@example.test', displayName: 'Owner',
   });
   await nats.seed([owner]);
   const permitId = await beginCall();
@@ -366,8 +415,8 @@ async function readsResolutionHistoryBeforeAccessCheck() {
   const current = await readEffect(nats.store, 'test', permitId);
   const input = {
     commandId: 'history-before-access', expectedSequence: current!.sequence,
-    outcome: 'released', settledCents: 0,
-    evidence: [{ kind: 'dispatch_record', reference: 'dispatch-check',
+    outcome: replayExample.Released, settledCents: 0,
+    evidence: [{ kind: replayExample.Dispatch, reference: 'dispatch-check',
       digest: 'a'.repeat(64), notDispatched: true }],
   };
   const head = nats.store.head.bind(nats.store);
@@ -379,7 +428,7 @@ async function readsResolutionHistoryBeforeAccessCheck() {
     return head(...args);
   }
   async function* watchedRead(...args: Parameters<typeof read>) {
-    if (args[0] === 'budget-test') {
+    if (args[0] === replayExample.BudgetStream) {
       expect(accessStarted).toBe(false);
       expect(args[2]).toBeGreaterThanOrEqual(started + 10_000);
     }
@@ -388,23 +437,26 @@ async function readsResolutionHistoryBeforeAccessCheck() {
   nats.store.head = watchedHead;
   nats.store.readStream = watchedRead;
   expect(await resolveEffect(nats.store, 'test', permitId, 'owner', input))
-    .toMatchObject({ status: 'appended' });
+    .toMatchObject({ status: replayExample.Accepted });
   expect(accessStarted).toBe(true);
 }
 it('reads an unresolved call with its own history limit before starting the resolution access check',
   readsResolutionHistoryBeforeAccessCheck);
 
-async function keepsFinalResolutionChecks(change: string) {
+const authorityChange = { Removal: 'removal', Expiry: 'expiry', Race: 'race' } as const;
+const changes = Object.values(authorityChange);
+async function keepsFinalResolutionChecks(change: typeof changes[number])
+{
   await nats.seed([envelope('test', 'member-owner', 'member.joined', {
-    memberId: 'owner', role: 'owner', email: 'owner@example.test', displayName: 'Owner',
+    memberId: 'owner', role: replayExample.Owner, email: 'owner@example.test', displayName: 'Owner',
   })]);
   const permitId = await beginCall();
   await actor.effect(permitId);
   const current = await readEffect(nats.store, 'test', permitId);
   const input = {
     commandId: 'final-check', expectedSequence: current!.sequence,
-    outcome: 'released', settledCents: 0,
-    evidence: [{ kind: 'dispatch_record', reference: 'dispatch-check',
+    outcome: replayExample.Released, settledCents: 0,
+    evidence: [{ kind: replayExample.Dispatch, reference: 'dispatch-check',
       digest: 'a'.repeat(64), notDispatched: true }],
   };
   const realNow = performance.now.bind(performance);
@@ -417,31 +469,28 @@ async function keepsFinalResolutionChecks(change: string) {
   async function fresh() {
     checks++;
     if (checks !== 2) return;
-    if (change === 'removal') {
+    if (change === authorityChange.Removal) {
       await nats.seed([envelope('test', 'member-owner', 'member.removed', {
         memberId: 'owner', removedBy: 'admin',
       })]);
-    } else if (change === 'expiry') {
+    } else if (change === authorityChange.Expiry) {
       offset += 2001;
     } else {
       await nats.seed([envelope('test', `effect-${permitId}`, 'effect.uncertain', {
-        permitId, computerId: 'computer', reason: 'missing_usage',
+        permitId, computerId: 'computer', reason: replayExample.MissingUsage,
       })]);
     }
   }
   try {
     const result = resolveEffect(nats.store, 'test', permitId, 'owner', input, fresh);
-    if (change === 'removal') {
+    if (change === authorityChange.Removal) {
       await expect(result).rejects.toThrow('Authority changed');
-    } else if (change === 'expiry') {
+    } else if (change === authorityChange.Expiry) {
       await expect(result).rejects.toThrow('Authority snapshot expired');
     } else {
-      expect(await result).toEqual({ status: 'conflict' });
+      expect(await result).toEqual({ status: replayExample.Conflict });
     }
     const rows = await history(nats.store, `effect-${permitId}`, 'test');
-    function isResolution(row: (typeof rows)[number]) {
-      return row.event.type === 'effect.resolved';
-    }
     expect(rows.filter(isResolution)).toHaveLength(0);
     expect(totals(actor.state, new Date('2026-09-30T23:59:59.999Z')))
       .toMatchObject({ reservedCents: 0 });
@@ -449,6 +498,6 @@ async function keepsFinalResolutionChecks(change: string) {
     clock.mockRestore();
   }
 }
-it.each(['removal', 'expiry', 'race'])(
+it.each(changes)(
   'keeps the final resolution access check and conditional append strong (%s)',
   keepsFinalResolutionChecks);
