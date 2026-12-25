@@ -11,8 +11,11 @@ const approvalRequested = 'approval_requested';
 const textContent = 'text';
 /** Allow only discovery, listing and single tool invocation. */
 export const McpMethod = {
+  /** Describe the stateless protocol supported by the local server. */
   Discover: 'server/discover',
+  /** List only the tools offered to the current turn. */
   List: 'tools/list',
+  /** Ask the gateway to run a named tool. */
   Call: 'tools/call',
 } as const;
 const supportedMethods = new Set<string>(Object.values(McpMethod));
@@ -24,7 +27,8 @@ export const MAX_REQUEST_BYTES = 1024 * 1024;
 
 /** Reject stateful requests on the stateless tool connection. */
 export function requireStateless(incoming: IncomingMessage, method: JsonValue | undefined,
-  metadata: JsonObject) {
+  metadata: JsonObject)
+{
   if (incoming.method !== 'POST' || incoming.headers['mcp-session-id'] !== undefined
     || incoming.headers['mcp-protocol-version'] !== VERSION
     || metadata['io.modelcontextprotocol/protocolVersion'] !== VERSION
@@ -35,14 +39,17 @@ export function requireStateless(incoming: IncomingMessage, method: JsonValue | 
 }
 
 /** Read the bounded request and validate its message shape. */
-export async function readRequest(incoming: IncomingMessage) {
+export async function readRequest(incoming: IncomingMessage)
+{
   const chunks: Buffer[] = [];
   let length = 0;
   const stream: AsyncIterable<Uint8Array | string> = incoming;
   for await (const chunk of stream) {
-    if (!Buffer.isBuffer(chunk)) throw new Error('Expected bytes');
+    if (!Buffer.isBuffer(chunk))
+      throw new Error('Expected bytes');
     length += chunk.length;
-    if (length > MAX_REQUEST_BYTES) throw new Error('MCP request too large');
+    if (length > MAX_REQUEST_BYTES)
+      throw new Error('MCP request too large');
     chunks.push(chunk);
   }
   const raw = Buffer.concat(chunks);
@@ -55,14 +62,17 @@ export async function readRequest(incoming: IncomingMessage) {
 }
 
 /** Reply to the original tool invocation with an error. */
-export function toolError(response: ServerResponse, id: JsonValue, text: string) {
-  if (response.destroyed || response.writableEnded || response.headersSent) return;
+export function toolError(response: ServerResponse, id: JsonValue, text: string)
+{
+  if (response.destroyed || response.writableEnded || response.headersSent)
+    return;
   const result = { content: [{ type: textContent, text }], isError: true };
   json(response, { jsonrpc: rpcVersion, id, result });
 }
 
 /** Choose a safe refusal message for Codex. */
-export function refusalText(raw: Buffer) {
+export function refusalText(raw: Buffer)
+{
   try {
     const text = raw.toString('utf8');
     const body = jsonObject(JSON.parse(text));
@@ -77,8 +87,10 @@ export function refusalText(raw: Buffer) {
 }
 
 /** Read the approval identity from a request for confirmation. */
-export function requestedApproval(status: number | undefined, bytes: Buffer) {
-  if (status !== 403) return undefined;
+export function requestedApproval(status: number | undefined, bytes: Buffer)
+{
+  if (status !== 403)
+    return undefined;
   try {
     const text = bytes.toString('utf8');
     const body = jsonObject(JSON.parse(text));

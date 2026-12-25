@@ -127,3 +127,21 @@ export interface ApprovedAttempt
   /** Retain the original bytes only while the response owns the call. */
   keepFailedAttempt(): boolean;
 }
+
+/** Preserve the response owner and the permission check while a tool waits for approval. */
+export interface PendingTool
+{
+  /** Return the decision and eventual result to the original caller. */
+  exchange: ToolExchange;
+  /** Exact bytes submitted for approval, including number text. */
+  raw: Buffer;
+  /** Check this identifier before retaining the request for a retry. */
+  callId: JsonValue | undefined;
+  /** End of the original turn grant, before any additional approval wait. */
+  expires: number;
+  /** Recheck current turn and thread access before any approved send. */
+  permits: (turnId: string, thread?: string) => boolean;
+}
+
+/** A first request can wait for approval. A later attempt must carry the approved identity. */
+export type ToolApproval = ApprovedAttempt | ((approvalId: string) => void);

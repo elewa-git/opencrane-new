@@ -1,12 +1,4 @@
 {
-  "apps/computer/src/gateway/mcp-proxy.ts": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "max-params": {
-      "count": 3
-    }
-  },
   "apps/computer/src/turns/threads/routine-threads.ts": {
     "max-lines-per-function": {
       "count": 1
