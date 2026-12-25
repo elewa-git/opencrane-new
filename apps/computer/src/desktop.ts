@@ -6,11 +6,10 @@ import { randomBytes } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { startTerminal } from './terminal/terminal-desktop.ts';
 import {
-  displayName, displayProcess, processDirectoryRoot,
+  desktopUserId, displayName, displayProcess, processDirectoryRoot,
   prepareDisplaySocketDirectory, removeStaleDisplayLock, restrictDisplaySocketDirectory,
 } from './terminal/display-lock.ts';
 
-const desktopUserId = 1002;
 const passwordBytes = 24;
 const socketReadyTimeoutMs = 5000;
 const socketPollIntervalMs = 50;

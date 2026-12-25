@@ -6,6 +6,9 @@ import {
 } from 'node:fs';
 import { basename, dirname } from 'node:path';
 
+/** Linux account that owns the display lock and runs the trusted desktop helpers. */
+export const desktopUserId = 1002;
+
 const temporaryDirectory = '/tmp';
 /** Read the kernel's process records when checking which desktop is running. */
 export const processDirectoryRoot = '/proc';
