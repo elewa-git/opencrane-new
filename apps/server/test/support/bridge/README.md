@@ -11,6 +11,7 @@ test suite. The real Server bridge still decides which work is due.
 ## Main files
 
 [Replay checks](replay.ts) validate the model and text sent to the driver.
+[Report fields](replay.types.ts) identify the saved turn and its position in the journal.
 They also record how often Server looks for pending work in PostgreSQL.
 
 [An older journal](legacy-journal.ts) numbers reports across two conversations.

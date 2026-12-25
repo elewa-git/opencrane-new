@@ -7,7 +7,8 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { SandboxClient } from '@opencrane/isolation';
 import { SessionExample } from '../../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
-import { replayedInput, type ReplayedInput } from './replay.ts';
+import { replayedInput } from './replay.ts';
+import type { ReplayedInput } from './replay.types.ts';
 
 type Driver = Parameters<typeof computerChannel>[0];
 type DriverInput = Parameters<Driver['rpc']>[1];

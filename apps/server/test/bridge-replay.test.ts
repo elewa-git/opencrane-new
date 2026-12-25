@@ -14,8 +14,8 @@ import { socketClose } from './support/sockets/socket-close.ts';
 import { readSocketMessage, socketInbox } from './support/sockets/socket-inbox.ts';
 import {
   isConversationQuery, observeFourPasses, selectedThread,
-  type ReplayedReport, type SelectedThread,
 } from './support/bridge/replay.ts';
+import type { ReplayedReport, SelectedThread } from './support/bridge/replay.types.ts';
 import { legacyChannel } from './support/bridge/legacy-journal.ts';
 import { expiryChannel, publishReadyComputer } from './support/bridge/expiry.ts';
 import { expectReplacement, finishHeldTurn } from './support/bridge/credential-checks.ts';

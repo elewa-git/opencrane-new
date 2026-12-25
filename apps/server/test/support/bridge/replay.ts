@@ -12,23 +12,8 @@ const textInput = z.object({
   text_elements: z.array(z.json()),
 }).catchall(z.json());
 export const replayedInput = z.object({ input: z.array(textInput) });
-export type ReplayedInput = z.output<typeof replayedInput>['input'];
 
 export const selectedThread = threadRequest.extend({ model: z.string() });
-export type SelectedThread = z.output<typeof selectedThread>;
-
-/** Repeat the same report and then change the text to check sequence reuse. */
-export interface ReplayedReport
-{
-  sequence: number;
-  previousSequence: number;
-  conversationId: string;
-  turnId: string;
-  assistantId: string;
-  type: string;
-  messageId: string;
-  text: string;
-}
 
 type QueryArguments = Parameters<Query['query']>;
 
