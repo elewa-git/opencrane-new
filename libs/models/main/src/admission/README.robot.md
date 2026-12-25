@@ -52,9 +52,10 @@ returns `403` with the refusal header. Only a refusal about previously loaded
 Memory can also return its public reason.
 
 Handle `GET /jwks.json`, signed budget changes and provider checks before the
-assistant's model or tool credentials. `POST /computer-lost` supplies a stream
-name and an event id. `POST /settle` supplies a permit id and an event id.
-The [budget actor](../budgets/actor.ts) checks each against the saved event.
+assistant's model or tool credentials. Approver returns 404 for `POST /computer-lost`
+and `POST /settle`. The [Budget receiver](../../../../budgets/writer/src/settlement.ts)
+passes the stream or permit ID and event ID to the [writer](../budgets/actor.ts),
+which reads the saved evidence.
 An unrecognised route still reaches the nightly and child checks, then the
 model and tool routes.
 

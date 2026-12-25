@@ -345,8 +345,9 @@ share a process until a permit can be checked safely across replicas.
    isolation, approvals and the final access check before a send.
 4. **Separate settlement and recovery.** The current
    [worker](../../libs/budgets/writer/src/settlement-handler.ts)
-   sends saved references through [the private routes](../../libs/models/main/src/admission/decision-internal.ts)
-   at `/settle` and `/computer-lost`. Route those references to Budget instead.
+   sends saved references to [Budget](../../apps/budget/src/settlement.ts)
+   at `/settle` and `/computer-lost`. Approver returns 404 on both paths.
+   Keep the dispatcher's private route to Budget when separating the Pods.
    The [writer](../../libs/models/main/src/budgets/README.md) checks the original
    evidence and applies a charge only once. Replay restores its holds, limits and
    charges. [Projections](../../libs/projections/main/src/budgets/README.md)

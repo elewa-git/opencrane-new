@@ -99,7 +99,8 @@ flowchart LR
    prevents the hold, the gateway cannot send the request.
 2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
    records the report. A [background job](../../budgets/writer/src/settlement-handler.ts)
-   sends the saved event ID for settlement, so a repeated job cannot double the charge.
+   sends the event ID to [Budget](../../../apps/budget/README.md).
+   Budget checks the saved amount and charges once even if the job repeats.
    An uncertain charge stays available for review.
 3. **An assistant needs a tool.** Models checks the reviewed definition, the
    organisation's rules and the member's choice. If approval is needed, only

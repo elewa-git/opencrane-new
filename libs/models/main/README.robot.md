@@ -123,7 +123,7 @@ by default. The [handler](src/decision.ts) uses the public keys to check the sig
 production upstream remains OpenAI. Dev-stack startup always selects the stub. Only the public JWKS
 is read by this process. The issuer's private signing key stays with the issuer.
 `apps/ops/src/worker.ts budgets` runs the projection; the dispatcher enables
-settlement when `MODEL_DECISION_URL` is set. An existing dispatcher needs a
+settlement when `BUDGET_SETTLEMENT_URL` names the private Budget listener. An existing dispatcher needs a
 controlled subscription rebuild before enabling the new handler.
 
 ```sh

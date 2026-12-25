@@ -389,7 +389,8 @@ computer id/generation/token id and a matching Ready event before reservation.
 A turn binds to that computer grant and its actual Codex thread (`session-id`), conversation and requester; resume
 and loss revoke old grants. The model decision also checks the active turn,
 personal assistant ownership and live requester membership. `-- budgets` projects
-spending; `MODEL_DECISION_URL` enables the dispatcher's settlement handler.
+spending. Set `BUDGET_SETTLEMENT_URL` to the [Budget listener](../budget/README.robot.md)
+to enable settlement. A missing or blank address leaves this handler off.
 The [gateway tests](../../libs/models/main/test/gateway.test.ts) exercise actual lifecycle
 tokens and prove refusals leave the budget stream unchanged.
 Run `LIFECYCLE_K3D=1 PG_TEST_URL=... nice -n 10 npm test -- apps/ops/test/lifecycle-k3d.test.ts`
@@ -451,8 +452,9 @@ has already finished an event).
    are ignored.
    Failed originals are reported and retained; they do not block the upgrade.
 4. Install the new release. Set `DATABASE_URL`, `SILO_ID` and the NATS projection
-   reader settings listed above. Keep `MODEL_DECISION_URL` set exactly as it will
-   be for the dispatcher: it enables `settle-budget`. `update-members` is excluded
+   reader settings listed above. Match the dispatcher's `BUDGET_SETTLEMENT_URL`
+   for `settle-budget` and `MODEL_DECISION_URL` for `dream-memory`.
+   `update-members` is excluded
    because the separate members runner updates those tables.
 5. Apply the checked plan with writers and workers stopped:
 

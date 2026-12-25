@@ -83,7 +83,7 @@ The existing listener combines several jobs. These are the paths to separate.
 | Caller today | What happens today |
 | --- | --- |
 | [Server](apps/server/src/main.ts) | Sends budget changes, provider verification, personal plan commands and child starts directly to the private listener. |
-| [Ops worker](apps/ops/src/worker.ts) | Sends settlement, computer loss and nightly Memory preparation to the same listener. |
+| [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation still uses the Approver listener. |
 | [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
 | [Catalogue installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) | Agent Gateway checks new registrations and refreshes catalogues under the budget lease. The private services still share a process. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
 
@@ -354,9 +354,11 @@ flowchart TB
   `models`. The silo identifies which installation owns the stream. Projector
   can rebuild the spending tables independently. Replay runs no live jobs.
 
-The [current settlement handler](libs/budgets/writer/src/settlement-handler.ts)
-still posts to the private listener. The [migration plan](docs/architecture/migration-plan.md#6-five-service-deployments)
-separates this work from permission checks. See the [event catalogue](docs/architecture/events.md)
+The [dispatcher](libs/budgets/writer/src/settlement-handler.ts) sends the event ID
+and permit or Computer stream to the [Budget listener](apps/budget/src/settlement.ts).
+Budget checks the saved evidence. Approver rejects both settlement routes.
+Budget still shares a process and writer with Approver until the
+[deployment split](docs/architecture/migration-plan.md#6-five-service-deployments). See the [event catalogue](docs/architecture/events.md)
 for the evidence each command needs.
 
 ## Backend migration

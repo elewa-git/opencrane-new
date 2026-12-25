@@ -242,9 +242,9 @@ No stack or paid provider call proves this route yet.
   but still refuse after the saved-record checks described above.
 - Only reservation ids, token counts and a fixed error outcome survive the gateway log filter.
   Observations are appended as `effect.observed`; the existing handler runtime
-  checks the event and delivers `settle-budget` to the decision process.
+  checks the event and delivers `settle-budget` to Budget.
   The [handler](../../../../budgets/writer/src/settlement-handler.ts) forwards the non-empty permit id
-  from a report or resolution with its event id. The [decision process](../decision.ts)
+  from a report or resolution with its event id. The [Budget receiver](../../../../budgets/writer/src/settlement.ts)
   checks the permit format at `/settle` and reads the recorded amount.
   A computer loss sends only its subject and event id to `/computer-lost`.
   A duplicate effect cannot charge twice. Observed provider rejections

@@ -20,6 +20,13 @@ the caller receives the writer.
 
 ## Private settlement listener
 
+The [launcher](../../infra/dev-stack/private-services.ts) supplies
+`BUDGET_SETTLEMENT_PORT`. Development uses 43005 on the main stack and
+25115 or 25215 on the secondary stacks. The packaged dispatcher uses
+`BUDGET_SETTLEMENT_URL=http://server:43005` while the services share a Pod.
+The [network policy](../../infra/package/chart/templates/services.yaml)
+allows the dispatcher to reach this port. Keep this address off other workers.
+
 Call [startSettlement](src/settlement.ts) with a running writer and its local port.
 It binds to loopback. Port zero requests an unused port in tests. Wait for
 `close()` before releasing the writer lease. See the [accepted event references](../../libs/budgets/writer/README.robot.md#settlement-jobs).

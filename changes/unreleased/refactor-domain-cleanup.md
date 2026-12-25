@@ -73,6 +73,9 @@
 - Send approved tool calls to Agent Gateway on a separate private port.
   Approver can grant permission and cannot use the permit to send a call.
 - Pin the Computer image tested on a fresh and resumed gVisor Pod. The release
-  includes the reviewed notices for all 402 installed components.
+  includes the reviewed notices for all 409 installed components.
+- Send saved payment and Computer loss references to Budget on a separate
+  private port. Configure the dispatcher with `BUDGET_SETTLEMENT_URL`.
+  Approver now returns 404 for both settlement routes.
 - Check private turns on the selected local test cluster, including interruption,
   reconnection and recovery after Pod replacement.
