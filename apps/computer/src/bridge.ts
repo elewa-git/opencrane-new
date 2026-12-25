@@ -125,7 +125,8 @@ async function initialise()
   persistent.notify(CodexHandshake.Ready, {});
   initialised = true;
 }
-void initialise().catch(invalidMemoryFreeOutput);
+const startingSession = initialise();
+void startingSession.catch(invalidMemoryFreeOutput);
 
 /** Read the current credential afresh so renewed values take effect on the next call. */
 function readComputerCredential()

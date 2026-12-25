@@ -10,12 +10,14 @@ export async function revokeTurnAccess<Grant>(
   reports: readonly BridgeReport[],
   revoke: () => Promise<void>,
   endHolds: () => void,
-) {
+)
+{
   // Start revocation before releasing waits, which can otherwise resume a held call.
   const dropping = revoke();
   endHolds();
   for (const [sequence, settle] of waiting) {
-    if (reports[sequence - 1]?.turnId !== turnId) continue;
+    if (reports[sequence - 1]?.turnId !== turnId)
+      continue;
     waiting.delete(sequence);
     settle(new Error(turnEnded));
   }
