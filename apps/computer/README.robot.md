@@ -1822,7 +1822,9 @@ does not limit how long its reply can wait. Approval waits have their own 15-min
 
 Tests share a port picker that keeps listeners away from outgoing connections
 and the secondary dev stacks. It tries another port if one is already busy.
-Server integration tests use `test/server.ts` to exercise the bridge and turn runner.
+Server integration tests import fixtures from `test/support/bridge/` for the
+Computer channel, proxy, journal recovery and initial Memory input. The shared
+loopback listener lives in `tests/fixtures/computer/src/computer-bridge.ts`.
 
 ```sh
 npm run build:image -w apps/computer

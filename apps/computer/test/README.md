@@ -29,7 +29,7 @@ and file permissions inside a running container.
 - [Web access](web/README.md)
 - [Worker execution](workers/README.md)
 - [Workspace output](output/README.md)
-- [The Server test entry](server.ts) lets Server exercise the Computer in integration tests.
+- [Bridge fixtures](support/bridge/README.md) connect Server tests to the real Computer channel.
 - [Licence checks](licences.sh) verify installed dependencies against the reviewed licences.
 - [The image check](contents.py) compares installed files with the reviewed source.
 - [codex-mcp-resume.mjs](qualification/codex/codex-mcp-resume.mjs) checks chat history and tool changes with Codex.

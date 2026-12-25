@@ -223,7 +223,7 @@
       ],
       "project": [
         "src/**/*.ts",
-        "test/server.ts",
+        "test/support/bridge/*.ts",
         "test/qualification/codex/codex-mcp*.mjs"
       ],
       "ignoreBinaries": [
