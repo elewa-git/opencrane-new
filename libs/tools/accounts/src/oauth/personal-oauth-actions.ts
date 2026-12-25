@@ -5,7 +5,7 @@ import { prepareRemote } from '@opencrane/isolation';
 import { claimPersonalOAuthCallback } from './oauth-callback.ts';
 import { exchangePersonalOAuth } from './oauth-worker.ts';
 import { confirmPersonalOAuth } from './oauth-confirmation.ts';
-import { matchesOAuthSetup } from '../personal-connection-setup.ts';
+import { matchesOAuthSetup } from './oauth-attempt.ts';
 import type { PersonalOAuthContext, PersonalOAuthCallback } from './personal-oauth-context.types.ts';
 
 /** Check the registered callback before returning the provider’s consent URL and scopes. */

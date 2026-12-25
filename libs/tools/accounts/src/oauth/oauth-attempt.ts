@@ -1,5 +1,6 @@
 import { oauthConfigurationSchema } from '@opencrane/models';
 import { digestSchema, scopes } from '@opencrane/models/oauth-accounts';
+import type { Target } from '../options.types.ts';
 import { oauthRedirectUri } from './oauth-redirect.ts';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
@@ -15,6 +16,7 @@ import { remoteEndpoint } from '@opencrane/isolation';
 import { toolPolicyFromRows } from '@opencrane/models';
 import { oauthPolicyCurrent } from '@opencrane/models/oauth-accounts';
 
+type Configuration = z.infer<typeof oauthConfigurationSchema>;
 const id = recordIdSchema;
 const contextSchema = z.strictObject({
   siloId: id, userId: id, serverId: id, connectionId: id, profileId: id, changeRef: id,
@@ -98,6 +100,19 @@ function reviewedOAuthScopes(configuration: z.infer<typeof oauthConfigurationSch
   } catch {
     return undefined;
   }
+}
+
+/** Accept only the registered server, connection and callback with identity checks enabled. */
+export function matchesOAuthSetup(settings: Configuration, target: Target, redirectUri: string):
+  settings is Configuration & { tokenEndpoint: string } {
+  if (!settings.tokenEndpoint) return false;
+  try {
+    remoteEndpoint(settings.tokenEndpoint);
+  } catch {
+    return false;
+  }
+  return settings.serverId === target.serverId && settings.connectionId === target.connectionId
+    && settings.redirectUri === redirectUri && Boolean(settings.identityVerification);
 }
 
 /** Check the current registration and review without preparing credentials or contacting the provider. */
