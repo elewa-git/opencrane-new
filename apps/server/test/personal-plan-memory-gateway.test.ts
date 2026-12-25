@@ -66,7 +66,8 @@ async function startServices(fixture: Fixture, memory: Memory) {
   const platform = process.platform === 'darwin' ? 'darwin-arm64' : 'linux-amd64';
   const binary = resolve('spikes/s0-1c-real-model-smoke/.tools/agentgateway-' + platform);
   const settings = { binary, port, readinessPort, configFile: join(directory, 'gateway.json'),
-    usageFile: join(directory, 'usage.jsonl'), decisionUrl: decision.url, issuer: identity.issuer,
+    usageFile: join(directory, 'usage.jsonl'), decisionUrl: decision.url,
+    dispatchUrl: decision.dispatchUrl, issuer: identity.issuer,
     managedCalls: true as const, upstream: new URL(companyUrl).host, mcpRoutes: [route] };
   const gateway = await startTestGateway(settings);
   onTestFinished(() => gateway.stop());
