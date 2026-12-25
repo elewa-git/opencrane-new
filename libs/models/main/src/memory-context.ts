@@ -349,6 +349,7 @@ async function memoryToolPolicy(store: EventStore, silo: string,
   return measureMemoryStep('policy_history', readPolicy);
 }
 
+/** Check that the requested thread belongs to this live Computer and restricted turn. */
 export async function prepareMemoryActivity(store: EventStore, binding: Binding, claims: ThreadIdentity,
   parsed: ReturnType<typeof parseMemoryRequest>, deadline: number | ActivityReadOptions) {
   if (claims.silo !== binding.silo || claims.thread !== parsed.request.params._meta.threadId) {
@@ -394,6 +395,7 @@ function requireLiveComputer(activity: Awaited<ReturnType<typeof decisionActivit
   return start;
 }
 
+/** Bind an authorised request to the original body, scope and call before signing it. */
 export async function prepareMemoryContext(store: EventStore, binding: Binding,
   claims: ThreadIdentity, raw: string, headers: IncomingHttpHeaders, deadline: number,
   requestId: string, includeDispatch?: (...subjects: string[]) => void,
@@ -424,6 +426,7 @@ export function prepareMemorySend(payload: Awaited<ReturnType<typeof prepareMemo
   return { method, sign: signContext };
 }
 
+/** Recheck access to the Memory server and saved facts before reusing a loaded scope. */
 export async function loadedMemoryRights(store: EventStore, binding: Binding,
   claims: ThreadIdentity, scopeId: string, fresh: Awaited<ReturnType<typeof authorityFence>>,
   conversation: StoredEvent[], applied: (eventId: string) => Promise<boolean>,

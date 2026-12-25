@@ -16,8 +16,10 @@ import { PayingGroupRefused, AuthorityApplying } from '@opencrane/people';
 import { NativeDelegationDisabled } from '../native-call-check.ts';
 import { RoutineDispatchRefused } from '../routine-dispatch.ts';
 
-// A directly constructed ZodError need not inherit from Error.
-// Keep the original instance and its cause. Other rejections get the generic refusal.
+/**
+ * Keep the original failure and cause for private logs, including a ZodError
+ * that does not inherit from Error. Give other rejections a generic refusal.
+ */
 export const decisionFailureSchema = z.union([z.instanceof(Error), z.instanceof(ZodError)]);
 
 /** Show a message only when its error class is safe to share with the caller. */

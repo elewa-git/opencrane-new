@@ -34,6 +34,7 @@ import { acquireMemoryWrite } from './admission.ts';
 import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/memory/operations';
 
 const identifier = recordIdSchema;
+/** Check the scope and command identifiers before looking up a saved Memory change. */
 export const changeParams = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9]{64}$/u),
   commandId: identifier });
 
