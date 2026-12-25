@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { id, reasonCodeSchema } from '@opencrane/events-fields';
 import {
-  nativeTurnCompleted, turnExecutionModeSchema, turnIdentityFields, turnSharingClassSchema,
+  nativeTurnCompleted, TurnStopReason, turnExecutionModeSchema, turnIdentityFields, turnSharingClassSchema,
 } from './fields.ts';
 
 /** Record which assistant started work and any limits on this turn. */
@@ -33,12 +33,6 @@ export const agentTurnFailedDataSchema = z.strictObject({
 });
 
 const memberRequest = z.strictObject({ ...turnIdentityFields, requestedBy: id });
-
-/** Identify a stop that comes from spending controls instead of a member. */
-export const TurnStopReason = {
-  /** Stop work for the budget request identified by the saved stop id. */
-  Budget: 'budget',
-} as const;
 
 const budgetRequest = z.strictObject({
   ...turnIdentityFields,

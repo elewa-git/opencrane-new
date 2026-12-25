@@ -46,5 +46,11 @@ export const messageContentTypeSchema = z.enum(Object.values(MessageContentType)
 /** Record that Codex confirmed the matching native turn has ended, even if it failed. */
 export const nativeTurnCompleted = 'turn_completed';
 
+/** Identify a stop that comes from spending controls instead of a member. */
+export const TurnStopReason = {
+  /** Stop work for the budget request identified by the saved stop id. */
+  Budget: 'budget',
+} as const;
+
 /** Tell the Computer to close the private process when its conversation has ended. */
 export const conversationClosedReason = 'conversation_closed';
