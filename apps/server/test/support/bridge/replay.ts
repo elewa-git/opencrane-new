@@ -1,18 +1,25 @@
 /** @file Check Computer replay fields and count the queries used to recover them. */
 
-import type { Query } from '@opencrane/projections';
 import { vi } from 'vitest';
 import { z } from 'zod';
+import type { Query } from '@opencrane/projections';
 import { threadRequest } from '../shared-assistant-messages.ts';
 
+/** Expect one text item in the first turn, with no extra input or tools. */
+export const textInputTag = 'text';
+
 // Preserve extra fields so the exact delivery check can detect an unexpected disclosure.
-const textInput = z.object({
-  type: z.literal('text'),
+const inputFields = z.object({
+  type: z.literal(textInputTag),
   text: z.string(),
   text_elements: z.array(z.json()),
-}).catchall(z.json());
+});
+const textInput = inputFields.catchall(z.json());
+
+/** Retain all message fields so the test sees unexpected private context. */
 export const replayedInput = z.object({ input: z.array(textInput) });
 
+/** Identify both the target thread and the requested provider model. */
 export const selectedThread = threadRequest.extend({ model: z.string() });
 
 type QueryArguments = Parameters<Query['query']>;

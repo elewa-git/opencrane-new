@@ -5,12 +5,12 @@ import { expect, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { SessionExample } from '../../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import type { expiryChannel } from './expiry.ts';
+import { textInputTag } from './replay.ts';
 
 type Connection = Awaited<ReturnType<typeof expiryChannel>>;
 const connectionLimitMs = 2000;
 const credentialExpiryTimerToleranceMs = 5;
 const repeatPollDelayMs = 800;
-const textInput = 'text';
 
 /** Require the original socket to close before the held message reaches the fresh connection. */
 export async function expectReplacement(connection: Connection)
@@ -56,7 +56,7 @@ export async function finishHeldTurn(connection: Connection)
   await until(delivered, connectionLimitMs);
   await delay(repeatPollDelayMs);
   const messages = expect(connection.delivered);
-  messages.toEqual([[{ type: textInput, text: 'Hello', text_elements: [] }]]);
+  messages.toEqual([[{ type: textInputTag, text: 'Hello', text_elements: [] }]]);
   const bearers = expect(connection.deliveryCredentials);
   bearers.toEqual([connection.credentials[1]!.value]);
   const turn = { status: SessionExample.Completed };
