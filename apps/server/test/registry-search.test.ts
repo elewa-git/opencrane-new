@@ -195,3 +195,52 @@ async function failsClosed()
 }
 it('keeps upstream failures and malformed or oversized pages separate from no matches',
   failsClosed);
+
+/** Keep a valid address even when another listing or a neighbouring remote is malformed. */
+async function preservesUsableListings()
+{
+  const first = remote(locator);
+  const second = remote(locator + '/next');
+  const record = result([first, second]);
+  const remotes = [null, first, {}, first, { type: false, url: 3 }, second];
+  const server = { ...record.server, remotes };
+  const mixed = { ...record, server };
+  const tooMany = new Array<ListedAddress>(101);
+  const unusable = remote(locator + '/ignored');
+  tooMany.fill(unusable);
+  const invalid = result(tooMany);
+  const servers = [invalid, null, { server: false }, mixed];
+  const source = Response.json({ servers });
+  registry.mockResolvedValueOnce(source);
+
+  const response = await search();
+  assert.equal(response.statusCode, 200);
+  const page = registrySearchReplySchema.parse(response.json());
+  const expected = [{ ...sample, locator }, { ...sample, locator: second.url }];
+  assert.deepEqual(page.rows, expected);
+}
+it('keeps valid remote addresses in order and ignores an oversized listing',
+  preservesUsableListings);
+
+/** Count every listing against the page limit even if a candidate cannot be offered. */
+async function limitsCandidates()
+{
+  const invalid = new Array<null>(99);
+  invalid.fill(null);
+  const address = remote(locator);
+  const listing = result([address]);
+  const servers = [...invalid, listing];
+  const allowed = Response.json({ servers });
+  registry.mockResolvedValueOnce(allowed);
+  const response = await search();
+  assert.equal(response.statusCode, 200);
+  const page = registrySearchReplySchema.parse(response.json());
+  const expected = [{ ...sample, locator }];
+  assert.deepEqual(page.rows, expected);
+
+  const excessive = Response.json({ servers: [...servers, null] });
+  registry.mockResolvedValueOnce(excessive);
+  const failure = await search();
+  assert.equal(failure.statusCode, 503);
+}
+it('accepts a hundred registry entries and refuses an oversized page', limitsCandidates);
