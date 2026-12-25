@@ -62,6 +62,8 @@ async function execute(command, args, options) {
     throw new Error('Automated journey reached');
   }
   if (args.includes('upgrade-handlers')) {
+    const operation = args.at(-1);
+    record(`budget-upgrade ${operation} ${options.env.BUDGET_SETTLEMENT_URL}`);
     record(`upgrade-custody ${Boolean(options?.env?.CONNECTION_CUSTODY_FILE)}`);
     if (process.env.START_UPGRADE_FAILURE === '1' && args.includes('--dry-run')) {
       throw new Error('private database URL: postgres://secret@fixture.invalid');
@@ -227,6 +229,8 @@ export async function writeEnv(name, values) {
   const lines = [];
   for (const [key, value] of Object.entries(values)) lines.push(key + '=' + value);
   await save(name + '.env', lines.join('\\n') + '\\n');
+  if (name === 'dispatcher' && values.CONNECTION_CUSTODY_FILE)
+    globalThis.startFixture.record('budget-preparation ' + values.BUDGET_SETTLEMENT_URL);
   if (name === 'settings' && values.DEV_REAL_PROVIDER === '1') {
     globalThis.startFixture.failureAt('saved-real-mode');
   }

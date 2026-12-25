@@ -635,7 +635,9 @@ async function up(fresh: boolean) {
   const custodyNamespace = `${namespace}-connections`;
   const custodyFile = await prepareConnectionCustodyFile({ namespace: custodyNamespace, directory,
     port: settings['CUSTODY_PROXY_PORT'] ?? defaultPorts['CUSTODY_PROXY_PORT']!, save });
+  // Registration, upgrades and the live worker must agree on which reactions are enabled.
   const configuredDispatcher = { ...await readEnv('dispatcher'),
+    BUDGET_SETTLEMENT_URL: `http://127.0.0.1:${settings['BUDGET_SETTLEMENT_PORT']}`,
     CONNECTION_CUSTODY_FILE: custodyFile };
   await writeEnv('dispatcher', configuredDispatcher);
   const scanner = await scannerSettings(process.env, directory, settings['SCANNER_PORT']);
@@ -802,7 +804,6 @@ async function up(fresh: boolean) {
     { ...await readEnv('dispatcher'), ...ownerMemorySettings, ...binding, ...custody,
       DEV_DISPATCHER_READY_FILE: `${directory}/dispatcher-ready`,
       DEV_JETSTREAM_RECOVERY_FILE: dispatcherRecoveryFile,
-      BUDGET_SETTLEMENT_URL: `http://127.0.0.1:${settings['BUDGET_SETTLEMENT_PORT']}`,
       MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}`, ...prefixed(await readEnv('command'), 'COMMAND_'),
       CONTENT_DATABASE_URL: (await readEnv('server'))['DATABASE_URL']!,
       KUBECONFIG: computer.kubeconfig, KUBE_NAMESPACE: computer.namespace,

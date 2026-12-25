@@ -892,7 +892,9 @@ operation lock held after the command finishes.
 | Budget settlement | 43005 | 25115 | 25215 |
 
 Budget binds `BUDGET_SETTLEMENT_PORT` on loopback in the private models process.
-Only the dispatcher receives `BUDGET_SETTLEMENT_URL`. It sends `/settle` and
+Only the dispatcher receives `BUDGET_SETTLEMENT_URL`. Its `dispatcher.env`
+sets the same destination during initial registration, subscription preview,
+upgrade and normal operation. It sends `/settle` and
 `/computer-lost` to this listener. Secondary stacks publish the matching port
 on host loopback, then relay to the listener inside the shared NATS network.
 The Approver keeps its own port for permission decisions.
