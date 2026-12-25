@@ -13,7 +13,7 @@ const referenceSchema = z.strictObject({ instanceId: z.string().regex(/^[a-f0-9]
   profileId: id, serverId: id });
 
 /** Match the saved instance to the requested profile and server. */
-export async function readMcpInstance(store: EventStore, silo: string, raw: unknown) {
+export async function readMcpInstance(store: EventStore, silo: string, raw: z.input<typeof referenceSchema>) {
   const reference = referenceSchema.parse(raw);
   let rows: StoredEvent[];
   try {

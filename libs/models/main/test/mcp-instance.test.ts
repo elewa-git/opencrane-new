@@ -65,7 +65,7 @@ async function start() {
   const result = await nats.store.append({ event, expectedSequence: 0 });
   expect(result.status).toBe('appended');
   if (result.status !== 'appended') throw new Error('Start fixture failed');
-  const stop = { action: 'stop', changeRef: `stop-${counter}`,
+  const stop = { action: 'stop' as const, changeRef: `stop-${counter}`,
     expectedSequence: result.sequence, runGeneration: 1 };
   return { identity, reference, data, event, sequence: result.sequence, stop };
 }
@@ -213,7 +213,7 @@ it('replay and own status reads cannot wake, release material or make a 404 term
 
 async function refusesWake() {
   const fixture = await start();
-  const wake = { ...fixture.stop, action: 'wake' };
+  const wake = { ...fixture.stop, action: 'wake' as const };
   await expect(mcpInstanceCommand(nats.store, binding, 'alice', fixture.reference, wake))
     .rejects.toThrow('profile_or_admission_unavailable');
   expect(await nats.store.head(fixture.event.subject)).toBe(fixture.sequence);

@@ -288,7 +288,7 @@ async function ignoresInvalidTriggers() {
   }
   expect(other.calls).toHaveLength(0);
   expect(await nats.store.head(other.subject)).toBe(before);
-  const wake = { action: 'wake', changeRef: randomUUID(), expectedSequence: before };
+  const wake = { action: 'wake' as const, changeRef: randomUUID(), expectedSequence: before };
   await expect(mcpInstanceCommand(nats.store, binding, 'alice', other.reference, wake))
     .rejects.toThrow('profile_or_admission_unavailable');
 }

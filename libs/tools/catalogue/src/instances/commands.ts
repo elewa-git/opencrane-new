@@ -19,8 +19,11 @@ const commandSchema = z.strictObject({ action: z.enum(['wake', 'stop']), changeR
 const adminStopSchema = z.strictObject({ changeRef: id,
   expectedSequence: z.int().nonnegative() });
 
+/** Use the reader’s three identifiers at each incoming operation. */
+type InstanceReference = Parameters<typeof readMcpInstance>[2];
+
 /** Reject references to a different member’s tool instance. */
-async function ownInstance(store: EventStore, binding: Binding, memberId: string, raw: unknown) {
+async function ownInstance(store: EventStore, binding: Binding, memberId: string, raw: InstanceReference) {
   const current = await readMcpInstance(store, binding.silo, raw);
   if (current.state.start.userId !== memberId) {
     throw new McpInstanceRefused('reference', 'Instance owner mismatch');
@@ -30,7 +33,7 @@ async function ownInstance(store: EventStore, binding: Binding, memberId: string
 
 /** Check the active owner before returning the current run and its status. */
 export async function mcpInstanceStatus(store: EventStore, binding: Binding,
-  memberId: string, reference: unknown) {
+  memberId: string, reference: InstanceReference) {
   const { state } = await ownInstance(store, binding, memberId, reference);
   await readActiveMember(store, binding, memberId);
   let phase = state.phase;
@@ -81,7 +84,7 @@ function reconcileStop(saved: StoredEvent, attempted: EventEnvelope) {
 
 /** Recover one change for the active owner without sending a new command. */
 export async function mcpInstanceChange(store: EventStore, binding: Binding,
-  memberId: string, reference: unknown, changeRef: string) {
+  memberId: string, reference: InstanceReference, changeRef: string) {
   id.parse(changeRef);
   const current = await ownInstance(store, binding, memberId, reference);
   await readActiveMember(store, binding, memberId);
@@ -96,7 +99,7 @@ export async function mcpInstanceChange(store: EventStore, binding: Binding,
 
 /** Verify the active owner and run before accepting a stop request. */
 export async function mcpInstanceCommand(store: EventStore, binding: Binding,
-  memberId: string, reference: unknown, raw: unknown) {
+  memberId: string, reference: InstanceReference, raw: z.input<typeof commandSchema>) {
   const input = commandSchema.parse(raw);
   const current = await ownInstance(store, binding, memberId, reference);
   const fresh = await authorityFence(store, performance.now(), [`member-${memberId}`]);
@@ -181,7 +184,7 @@ function findChange(rows: StoredEvent[], changeRef: string) {
 
 /** Check administrator access before recovering a previous stop. */
 export async function mcpAdminInstanceChange(store: EventStore, binding: Binding,
-  adminId: string, reference: unknown, changeRef: string) {
+  adminId: string, reference: InstanceReference, changeRef: string) {
   id.parse(changeRef);
   // Check the role before loading another member's instance history.
   await readActiveMember(store, binding, adminId, 'admin');
@@ -193,7 +196,7 @@ export async function mcpAdminInstanceChange(store: EventStore, binding: Binding
 
 /** Check current administrative authority before stopping the selected run. */
 export async function mcpAdminInstanceStop(store: EventStore, binding: Binding,
-  adminId: string, reference: unknown, raw: unknown) {
+  adminId: string, reference: InstanceReference, raw: z.input<typeof adminStopSchema>) {
   const input = adminStopSchema.parse(raw);
   // Check the role before loading another member's instance history.
   await readActiveMember(store, binding, adminId, 'admin');
