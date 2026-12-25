@@ -56,7 +56,10 @@ also check that a signed pass cannot be reused.
 
 ## Private tool replies
 
-Import the type `MemoryToolReply<Result>` from `@opencrane/memory/tool-reply`.
+Import `MemoryToolRefusal` and the type `MemoryToolReply<Result>` from
+`@opencrane/memory/tool-reply`. Use the same refusal names for writes, checks in
+Models and private logs. Only the configuration refusal includes its reason in
+the response from Decisions.
 Return a single result in `structuredContent`. Keep the `content` array empty
 so the reply contains no second copy of the private text.
 
