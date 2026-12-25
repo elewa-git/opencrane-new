@@ -183,7 +183,7 @@ once every input and terminal is settled, including chats with more than 32 inpu
 
 Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
 for [new work](bridge-conversation.ts), [polls](bridge-poll.ts) and
-[approval replies](approvals/bridge-approvals.ts). Only [the bridge](bridge-budget-stops.ts)
+[approval replies](approvals/bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
 tracks sends on this connection. Wait at least one second between attempts for a turn.
 A successful send cannot prove the computer stopped.
 

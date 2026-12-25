@@ -5227,7 +5227,7 @@ closes so the client can reconnect and read the saved status.
 
 [Models](../../libs/models/main/src/budgets/pending-budget-stops.ts) selects
 the first saved spending stop for each unfinished turn.
-The [bridge](src/chat/bridge-budget-stops.ts) sends it before files, new work or approval
+The [bridge](src/chat/budgets/bridge-budget-stops.ts) sends it before files, new work or approval
 replies for that turn. It checks for new stops after waiting for a connection or
 preparing work, then reads again immediately before sending a turn. It repeats
 an unfinished stop after a lost message or reconnection. Work stopped by a

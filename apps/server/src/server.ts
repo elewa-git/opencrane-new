@@ -30,7 +30,7 @@ import { registerEffectRoutes } from './effects/routes.ts';
 import { registerGroupRoutes } from './members/group-routes.ts';
 import type { GroupOptions } from '@opencrane/tools';
 import { registerBootstrapRoutes } from './members/bootstrap.ts';
-import { registerBudgetStopRoutes } from './chat/budget-stops.ts';
+import { registerBudgetStopRoutes } from './chat/budgets/budget-stops.ts';
 import { registerApprovalRoutes } from './chat/approvals/approvals.ts';
 import type { LiveViewOptions } from '@opencrane/computers';
 import { registerLiveView } from './computers/view.ts';

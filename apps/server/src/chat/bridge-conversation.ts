@@ -11,7 +11,7 @@ import type { ArtifactPublication } from '@opencrane/files-submission/assistant-
 import type { createRoutineWake } from './routines/routine-wake.ts';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
 import { pendingBudgetStops } from '@opencrane/models';
-import { sendBudgetStops } from './bridge-budget-stops.ts';
+import { sendBudgetStops } from './budgets/bridge-budget-stops.ts';
 import { chatMembership } from '@opencrane/conversations/participation';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';

@@ -559,7 +559,7 @@ removal, status APIs, screens and fresh-install qualification are NOT RUN here.
 
 ## Reading a saved turn stop
 
-[The Server bridge](../../../../../apps/server/src/chat/bridge-budget-stops.ts)
+[The Server bridge](../../../../../apps/server/src/chat/budgets/bridge-budget-stops.ts)
 sends the stops selected by [pendingBudgetStops](pending-budget-stops.ts).
 Keep only the first stop with a reason per turn. Exclude turns the caller
 already closed and all turns completed or failed anywhere in these rows.

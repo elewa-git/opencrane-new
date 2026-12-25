@@ -13,7 +13,7 @@ import type { chatHistory } from '@opencrane/conversations/commands';
 import { readChatStopRows } from '@opencrane/conversations/chat-summary';
 import { agentSession } from './reports.ts';
 import { pendingBudgetStops } from '@opencrane/models';
-import { sendBudgetStops } from './bridge-budget-stops.ts';
+import { sendBudgetStops } from './budgets/bridge-budget-stops.ts';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import {
   assistantSnapshot, processConversation, type ConversationProgress,
