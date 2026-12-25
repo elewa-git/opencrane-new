@@ -1,3 +1,5 @@
+/** @file Relay private service ports to the models process in Compose and the packaged Pod. */
+
 import { requireFleetStandInProvider } from './journey-guard.ts';
 import { requirePackageProviderDestination } from '../package/model-settings.ts';
 import { startConnectionCustodyBridge } from './connection-custody-bridge.ts';
@@ -14,7 +16,7 @@ const qualification = process.env['PACKAGE_PROVIDER_QUALIFICATION'] === '1';
 requirePackageProviderDestination(process.env);
 requireFleetStandInProvider(realProvider || (packagedProvider && !qualification));
 const localStandIn = !realProvider && !packagedProvider;
-const forwardedPorts = ['MODEL_DECISION_PORT', 'MODEL_READINESS_PORT'];
+const forwardedPorts = ['MODEL_DECISION_PORT', 'BUDGET_SETTLEMENT_PORT', 'MODEL_READINESS_PORT'];
 if (localStandIn) {
   forwardedPorts.push('MODEL_STUB_PORT');
 }

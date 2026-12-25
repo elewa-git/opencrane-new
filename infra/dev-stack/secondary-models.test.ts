@@ -14,7 +14,7 @@ async function suppressesStandInOnlyInRealMode() {
       const environment: NodeJS.ProcessEnv = {
         PATH: process.env['PATH'],
         HOME: home,
-        MODEL_DECISION_PORT: '0',
+        BUDGET_SETTLEMENT_PORT: '0', MODEL_DECISION_PORT: '0',
         MODEL_READINESS_PORT: '0',
         MODEL_STUB_PORT: '0',
       };
@@ -47,7 +47,7 @@ async function restrictsPackagedQualification() {
     for (const upstream of ['api.openai.com:443', '127.0.0.1:443',
       'model-qualification:43003.evil', 'model-qualification:43003']) {
       const environment = { PATH: process.env['PATH'], HOME: home,
-        MODEL_DECISION_PORT: '0', MODEL_READINESS_PORT: '0',
+        BUDGET_SETTLEMENT_PORT: '0', MODEL_DECISION_PORT: '0', MODEL_READINESS_PORT: '0',
         PACKAGE_PROVIDER_MODE: '1', PACKAGE_PROVIDER_QUALIFICATION: '1',
         OPENCRANE_FLEET_TASK: 'qualification-test', MODEL_UPSTREAM: upstream };
       const args = ['--experimental-strip-types', 'infra/dev-stack/secondary-models.ts'];
@@ -71,7 +71,7 @@ test('packaged provider qualification retains the fleet marker and refuses other
 async function refusesQualificationFallbacks() {
   for (const override of [{ DEV_REAL_PROVIDER: '1' }, { MODEL_KEY_FILE: '/synthetic-fallback' },
     { PACKAGE_PROVIDER_QUALIFICATION: '0' }]) {
-    const environment = { PATH: process.env['PATH'], MODEL_DECISION_PORT: '0',
+    const environment = { PATH: process.env['PATH'], BUDGET_SETTLEMENT_PORT: '0', MODEL_DECISION_PORT: '0',
       MODEL_READINESS_PORT: '0', PACKAGE_PROVIDER_MODE: '1',
       PACKAGE_PROVIDER_QUALIFICATION: '1', OPENCRANE_FLEET_TASK: 'qualification-test',
       MODEL_UPSTREAM: 'model-qualification:43003', ...override };
@@ -85,3 +85,21 @@ async function refusesQualificationFallbacks() {
 }
 test('fleet qualification refuses real mode, a fallback key and removal of its restriction',
   refusesQualificationFallbacks);
+
+function forwardsBudgetReactions()
+{
+  const args = ['--experimental-strip-types', 'infra/dev-stack/test/budget-forwarding.mjs'];
+  const env = {
+    PATH: process.env['PATH'],
+    PACKAGE_PROVIDER_MODE: '1',
+    MODEL_DECISION_PORT: '0',
+    MODEL_READINESS_PORT: '0',
+  };
+  const options = { env, encoding: 'utf8' as const, timeout: 15_000 };
+  const result = spawnSync(process.execPath, args, options);
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+}
+
+test('both Budget reactions use their own loopback listener behind the container relay',
+  forwardsBudgetReactions);

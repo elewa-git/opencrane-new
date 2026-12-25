@@ -219,6 +219,7 @@ spec:
         - name: models
           image: {{ .Values.images.server | quote }}
           command: [node, --experimental-strip-types, infra/dev-stack/secondary-models.ts]
+          {{- $budgetPort := include "opencrane.budgetSettlementPort" . }}
           {{- if .Values.models.chatGptLinkSecret }}
           securityContext:
             runAsNonRoot: true
@@ -230,6 +231,7 @@ spec:
             - secretRef: { name: {{ .Values.secrets.runtime | quote }} }
           env:
             {{- include "opencrane.runtimeEnvironment" .Values.runtimeSettings | nindent 12 }}
+            - { name: BUDGET_SETTLEMENT_PORT, value: {{ $budgetPort | quote }} }
             - name: MEMORY_MCP_GENERATION
               valueFrom:
                 fieldRef: { fieldPath: metadata.uid }
@@ -267,6 +269,7 @@ spec:
           ports:
             - { containerPort: 43000, name: model-gateway }
             - { containerPort: 43001, name: model-decision }
+            - { containerPort: {{ $budgetPort }}, name: budget-settle }
           readinessProbe:
             httpGet: { path: /healthz/ready, port: 43002 }
             periodSeconds: 5

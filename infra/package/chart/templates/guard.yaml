@@ -107,6 +107,10 @@
 {{- if hasKey (.Values.runtimeSettings | default dict) "CHATGPT_LINK_CONFIG_FILE" -}}
 {{- fail "ChatGPT configuration must stay out of shared runtime settings" -}}
 {{- end -}}
+{{- $settings := .Values.runtimeSettings | default dict -}}
+{{- if or (hasKey $settings "BUDGET_SETTLEMENT_PORT") (hasKey $settings "BUDGET_SETTLEMENT_URL") -}}
+{{- fail "Budget settlement must stay out of shared runtime settings" -}}
+{{- end -}}
 {{- $link := .Values.models.chatGptLinkSecret -}}
 {{- if and (hasKey .Values.models "chatGptLinkSecret") (not (kindIs "string" $link)) -}}
 {{- fail "ChatGPT link requires a Kubernetes Secret name" -}}

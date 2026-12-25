@@ -10,6 +10,9 @@ user sees in the tests next to each journey.
 
 ## Main files
 
+- [Budget forwarding](budget-forwarding.mjs) exercises the private TCP relay on two
+  loopback addresses. It does not start a stack or use the installed Budget service.
+
 - [`demo-recording.ts`](demo-recording.ts) starts a local service that records demo requests.
 - [`rehearsal-page.ts`](rehearsal-page.ts) supplies the page used in browser rehearsal tests.
 - [`personal-oauth-journey.ts`](personal-oauth-journey.ts) exercises the personal account connection.

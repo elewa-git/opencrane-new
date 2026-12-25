@@ -253,6 +253,13 @@ The chart runs the member, catalogue, computer, conversation, file, budget,
 audit and routine read-table workers, plus the dispatcher. It starts the model gateway beside the server
 and installs the checked computer template and a zero-size warm pool. One computer
 is claimed per assistant, including shared group assistants, and starts when needed.
+The private models container runs Budget on loopback port 43005
+(`BUDGET_SETTLEMENT_PORT`). Its TCP relay forwards that port through the
+`server` ClusterIP. Only the dispatcher gets `BUDGET_SETTLEMENT_URL`
+(`http://server:43005`) for `/settle` and `/computer-lost`. The Server ingress
+policy admits only dispatcher Pods in the same namespace on this port.
+Both settings are forbidden in shared runtime values and Secrets.
+
 The packaged computer keeps the development template's complete volume list and mounts.
 Its web exchange uses an 8 MiB memory volume at `/run/computer-web`. Private, Codex,
 control and desktop memory volumes remain 16 MiB each. The root filesystem stays read-only.

@@ -1147,6 +1147,58 @@ function addExpectedMemoryGeneration(resources) {
   }
 }
 
+/** Compare every field added for the new private listener against the approved chart. */
+function addExpectedBudgetSettlement(resources)
+{
+  const service = resources.get('Service/server');
+  const route = { name: 'budget-settle', port: 43005, targetPort: 43005 };
+  service.spec.ports.push(route);
+  const models = resources.get('Deployment/server').spec.template.spec.containers;
+  for (const container of models) {
+    if (container.name !== 'models')
+      continue;
+
+    container.env.unshift({ name: 'BUDGET_SETTLEMENT_PORT', value: '43005' });
+    container.ports.push({ containerPort: 43005, name: 'budget-settle' });
+  }
+
+  const pod = resources.get('Deployment/worker-dispatcher').spec.template.spec;
+  function beforeClusterAccess(setting)
+  {
+    return setting.name === 'KUBECONFIG';
+  }
+
+  for (const container of pod.containers) {
+    if (container.name !== 'worker')
+      continue;
+
+    const index = container.env.findIndex(beforeClusterAccess);
+    assert.notEqual(index, -1);
+    const setting = { name: 'BUDGET_SETTLEMENT_URL', value: 'http://server:43005' };
+    container.env.splice(index, 0, setting);
+  }
+
+  const policy = {
+    apiVersion: 'networking.k8s.io/v1', kind: 'NetworkPolicy', metadata: { name: 'server' },
+    spec: {
+      podSelector: { matchLabels: { app: 'server' } },
+      policyTypes: ['Ingress'],
+      ingress: [
+        { ports: [
+          { protocol: 'TCP', port: 8080 }, { protocol: 'TCP', port: 43000 },
+          { protocol: 'TCP', port: 43001 }, { protocol: 'TCP', port: 43002 },
+          { protocol: 'TCP', port: 43003 },
+        ] },
+        {
+          from: [{ podSelector: { matchLabels: { app: 'worker-dispatcher' } } }],
+          ports: [{ protocol: 'TCP', port: 43005 }],
+        },
+      ],
+    },
+  };
+  resources.set('NetworkPolicy/server', policy);
+}
+
 async function keepsApprovedStubResources() {
   const values = chartValues();
   const original = renderChart(values);
@@ -1158,6 +1210,7 @@ async function keepsApprovedStubResources() {
   addExpectedWebStorage(baselineResources);
   addExpectedDatabaseReplacement(baselineResources);
   addExpectedMemoryGeneration(baselineResources);
+  addExpectedBudgetSettlement(baselineResources);
   assert.deepEqual(originalResources, baselineResources);
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);

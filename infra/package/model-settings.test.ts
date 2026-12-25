@@ -77,3 +77,22 @@ test('verifies the optional private mount before Helm without returning any cred
   await assert.rejects(checkChatGptSecret('personal-login', 'opencrane', () => Promise.resolve('')),
     /chatgpt.config.json/u);
 });
+
+function rejectsSharedBudgetDestination()
+{
+  const values = { mode: 'provider' } as const;
+  for (const key of ['BUDGET_SETTLEMENT_PORT', 'BUDGET_SETTLEMENT_URL']) {
+    const stored = { data: { [key]: 'dW50cnVzdGVk' } };
+    for (const name of ['runtime', 'runtimeFiles']) {
+      function check()
+      {
+        checkModelSecrets(name, stored, values);
+      }
+
+      assert.throws(check, /Budget settlement must stay out of shared runtime Secrets/u);
+    }
+  }
+}
+
+test('Budget settlement cannot be supplied to every service through a shared Secret',
+  rejectsSharedBudgetDestination);
