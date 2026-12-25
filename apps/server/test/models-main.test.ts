@@ -14,6 +14,8 @@ import { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { freePort, natsFixture } from '@opencrane/event-store/testing';
+import { ObservationOutcome } from '@opencrane/events-effects/values';
+import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 import { publicationDigest } from '@opencrane/models/publication';
 import { databases } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models';
@@ -23,8 +25,23 @@ import { chatCommand } from '@opencrane/conversations/commands';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { tokenIssuer } from '@opencrane/auth';
 
+import {
+  AccessRole, AssistantKind, SigningFormat, WorkStatus,
+} from './conversations/examples.ts';
+
 const modelsMain = resolve('infra/dev-stack/private-services.ts');
 const agentgateway = resolve('spikes/s0-1c-real-model-smoke/.tools/agentgateway-linux-amd64');
+
+/** Issue the same P-256 key format for each private service launch. */
+function createSigningKey()
+{
+  const options = {
+    namedCurve: 'P-256',
+    privateKeyEncoding: { type: SigningFormat.Private, format: 'pem' },
+    publicKeyEncoding: { type: SigningFormat.Public, format: 'pem' },
+  } as const;
+  return generateKeyPairSync('ec', options);
+}
 
 /** Exercise both private ports before pausing the writer's connection to NATS. */
 async function survivesSlowReply()
@@ -48,7 +65,7 @@ async function survivesSlowReply()
     const readiness = await fetch(`http://127.0.0.1:${fixture.readinessPort}/healthz/ready`);
     assert.equal(readiness.status, 200);
     nats.pauseResponses(false);
-    await appendUsage(fixture.usageFile, { id: laterUsageId, outcome: 'error' });
+    await appendUsage(fixture.usageFile, { id: laterUsageId, outcome: ObservationOutcome.Error });
     await waitForUsageEvent(nats.store, laterUsageId);
     assert.equal(fixture.child.exitCode, null);
     const recovered = await fetch(`http://127.0.0.1:${fixture.readinessPort}/healthz/ready`);
@@ -98,13 +115,13 @@ it('exits when NATS stays unavailable beyond the reconnect window', async () => 
 async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>>, databaseUrl: string,
   extraEnv: NodeJS.ProcessEnv = {}) {
   const directory = await mkdtemp(`${tmpdir()}/oc-models-retry-`);
-  const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+  const key = createSigningKey();
   await writeFile(`${directory}/key.pem`, key.privateKey, { mode: 0o600 });
   const issuer = await tokenIssuer({ privateKeyPath: `${directory}/key.pem`, issuer: 'https://lifecycle.test/' });
   await writeFile(`${directory}/jwks.json`, JSON.stringify(issuer.jwks));
   const usageFile = `${directory}/usage.jsonl`;
   const initialUsageId = randomUUID();
-  await appendUsage(usageFile, { id: initialUsageId, outcome: 'error' });
+  await appendUsage(usageFile, { id: initialUsageId, outcome: ObservationOutcome.Error });
   const decisionPort = await freePort();
   const settlementPort = await freePort();
   const gatewayPort = await freePort();
@@ -156,7 +173,11 @@ async function waitForReadiness(child: ChildProcess, port: number) {
   throw new Error('models readiness timed out');
 }
 
-async function appendUsage(file: string, usage: { id: string; outcome: 'error' }) {
+type FailedUsage = { id: string; outcome: typeof ObservationOutcome.Error };
+
+/** Simulate the gateway adding one failed provider call to the usage log. */
+async function appendUsage(file: string, usage: FailedUsage)
+{
   await appendFile(file, `${JSON.stringify(usage)}\n`);
 }
 
@@ -209,6 +230,9 @@ function eventName(row: StoredEvent)
   return row.event.type;
 }
 
+// Distinguish rejection of the key from a later stop at binary verification.
+const invalidKey = 'ZodError';
+const untrustedGateway = 'Gateway digest mismatch';
 const keyPatches = [
   undefined, { d: 'not-a-private-key' }, { alg: 'ES384' }, { crv: 'P-384' },
   { kty: 'RSA' }, { use: 'enc' },
@@ -221,13 +245,15 @@ async function checksIssuerKey(patch: typeof keyPatches[number])
   const dbs = await databases();
   const directory = await mkdtemp(`${tmpdir()}/oc-models-startup-`);
   try {
-    const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+    const key = createSigningKey();
     await writeFile(`${directory}/key.pem`, key.privateKey, { mode: 0o600 });
     const issuer = await tokenIssuer({ privateKeyPath: `${directory}/key.pem`, issuer: 'https://lifecycle.test/' });
     const jwks = issuer.jwks;
-    const keys = [];
-    for (const publicKey of jwks.keys)
-      keys.push({ ...publicKey, ...patch });
+    function applyPatch(publicKey: typeof jwks.keys[number])
+    {
+      return { ...publicKey, ...patch };
+    }
+    const keys = jwks.keys.map(applyPatch);
     await writeFile(`${directory}/jwks.json`, JSON.stringify({ keys }));
     // Stop at binary verification, before the gateway can load any provider credential.
     await writeFile(`${directory}/gateway`, 'deliberately untrusted test binary');
@@ -237,7 +263,7 @@ async function checksIssuerKey(patch: typeof keyPatches[number])
         MODEL_GATEWAY_CONTROL_PORT: '43004', MODEL_GATEWAY_PORT: '0', MODEL_READINESS_PORT: '0', AGENTGATEWAY_BINARY: `${directory}/gateway`,
         OPENFGA_API_URL: 'http://127.0.0.1:1', OPENFGA_STORE_ID: 'test', OPENFGA_MODEL_ID: 'test' };
     const result = await rejectedStartup(env);
-    const expectedError = patch ? 'ZodError' : 'Gateway digest mismatch';
+    const expectedError = patch ? invalidKey : untrustedGateway;
     assert.ok(result.includes(expectedError));
     const entries = await history(nats.store, 'budget-test', 'test');
     const events = entries.map(eventName);
@@ -251,13 +277,14 @@ it.each(keyPatches)(
   'starts with actual issuer public JWKS and rejects invalid key patch %j', checksIssuerKey, 40_000,
 );
 
-const upgradeModes = ['startup', 'migration'] as const;
+const startup = 'startup';
+const upgradeModes = [startup, 'migration'] as const;
 const defaultGroup = z.object({ defaultPayingGroupId: z.optional(z.string()) });
 
 /** Identify an explicit payer assignment in the saved ceiling history. */
 function assignsDefault(row: StoredEvent): boolean
 {
-  if (row.event.type !== 'budget.ceiling_set')
+  if (row.event.type !== BudgetEventType.CeilingSet)
     return false;
   const saved = defaultGroup.parse(row.event.data);
   return Boolean(saved.defaultPayingGroupId);
@@ -272,9 +299,9 @@ async function checksBudgetUpgrade(mode: typeof upgradeModes[number])
   try {
     const legacy = new BudgetActor(nats.store, 'test');
     await legacy.start(3210, 45678);
-    await legacy.configure({ scope: 'paying_group', scopeId: 'sales', ceilingCents: 1234, setBy: 'owner' });
-    await legacy.configure({ scope: 'assistant', scopeId: 'personal', ceilingCents: 2345, setBy: 'owner' });
-    const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+    await legacy.configure({ scope: BudgetScope.PayingGroup, scopeId: 'sales', ceilingCents: 1234, setBy: 'owner' });
+    await legacy.configure({ scope: BudgetScope.Assistant, scopeId: 'personal', ceilingCents: 2345, setBy: 'owner' });
+    const key = createSigningKey();
     await writeFile(`${directory}/key.pem`, key.privateKey, { mode: 0o600 });
     const issuer = await tokenIssuer({ privateKeyPath: `${directory}/key.pem`, issuer: 'https://lifecycle.test/' });
     await writeFile(`${directory}/jwks.json`, JSON.stringify(issuer.jwks));
@@ -286,9 +313,9 @@ async function checksBudgetUpgrade(mode: typeof upgradeModes[number])
       DEFAULT_PAYING_GROUP_ID: 'installation-default',
       OPENFGA_API_URL: 'http://127.0.0.1:1', OPENFGA_STORE_ID: 'test', OPENFGA_MODEL_ID: 'test' };
     for (let restart = 0; restart < 2; restart++) {
-      if (mode === 'startup') {
+      if (mode === startup) {
         const result = await rejectedStartup(env);
-        assert.ok(result.includes('Gateway digest mismatch'));
+        assert.ok(result.includes(untrustedGateway));
       }
       else
       {
@@ -305,16 +332,16 @@ async function checksBudgetUpgrade(mode: typeof upgradeModes[number])
     assert.equal(defaults.length, 1);
     const joined = envelope('test', 'member-alice', 'member.joined', {
       memberId: 'alice', email: 'alice@example.test', displayName: 'Alice',
-      role: 'member', invitationId: 'invite-alice',
+      role: AccessRole.Member, invitationId: 'invite-alice',
     });
     await nats.seed([joined]);
-    await nats.store.append({ expectedSequence: 0, event: envelope('test', 'assistant-personal', 'assistant.created', { assistantId: 'personal', ownerId: 'alice', kind: 'personal' }) });
+    await nats.store.append({ expectedSequence: 0, event: envelope('test', 'assistant-personal', 'assistant.created', { assistantId: 'personal', ownerId: 'alice', kind: AssistantKind.Personal }) });
     await nats.store.append({ expectedSequence: 0, event: envelope('test', 'computer-personal', 'computer.ready', { assistantId: 'personal', computerId: 'personal', generation: 1 }) });
 
     await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'create-chat', conversationId: 'chat', assistantId: 'personal' });
     await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'message', conversationId: 'chat', text: 'Hello' });
     const turn = await turnCommand(nats.store, { silo: 'test', assistantId: 'personal', computerId: 'personal' },
-      { conversationId: 'chat', turnId: 'message', threadId: 'thread', status: 'started' });
+      { conversationId: 'chat', turnId: 'message', threadId: 'thread', status: WorkStatus.Started });
     assert.partialDeepStrictEqual(turn, { payingGroupId: 'installation-default' });
   } finally { await nats.close(); await dbs.close(); await rm(directory, { recursive: true, force: true }); }
 }
