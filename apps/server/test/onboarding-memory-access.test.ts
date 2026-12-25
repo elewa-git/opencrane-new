@@ -13,7 +13,7 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
 import type { MemoryOptions } from '@opencrane/memory';
-import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
+import { personalMemoryKeysFixture } from './support/memory/delivery/personal-memory-keys.ts';
 
 let setup: Awaited<ReturnType<typeof fixture>>;
 let keys: ReturnType<typeof personalMemoryKeysFixture>;

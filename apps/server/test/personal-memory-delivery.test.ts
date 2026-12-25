@@ -11,7 +11,7 @@ import { z } from 'zod';
 import Fastify from 'fastify';
 import type { MemoryFields } from '../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import { registerMemoryReads } from '../src/memory/routes.ts';
-import { recallBackend, factText, scopeId, threadId } from './support/recall-backend.ts';
+import { recallBackend, factText, scopeId, threadId } from './support/memory/delivery/recall-backend.ts';
 import { memoryClock } from './support/memory/timing/memory-clock.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { initialQualificationFixture } from '../../apps/server/test/support/initial-qualification.ts';
+import { initialQualificationFixture } from '../../apps/server/test/support/memory/delivery/initial-qualification.ts';
 import { readDeploymentQualification } from '../../apps/server/src/qualification/reader.ts';
 import { proveCanaryHelper } from './canary-helper-proof.ts';
 

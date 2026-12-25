@@ -4,15 +4,15 @@ import { randomUUID } from 'node:crypto';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
 import { messageObjectSchema } from '@opencrane/protocol-json';
-import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
-import { MemoryExample } from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import { SessionExample } from '../../../../../../tests/fixtures/computer/src/examples/session-examples.ts';
+import { MemoryExample } from '../../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { memoryCall, memoryReply, wireVersion }
-  from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
+  from '../../../../../../tests/fixtures/computer/src/memory/mcp.ts';
 import { Method, type MemoryFields, type ProxyMethod }
-  from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
-import type { recallProxy } from '../../../computer/test/memory/recall-proxy-fixture.ts';
+  from '../../../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
+import type { recallProxy } from '../../../../../computer/test/memory/recall-proxy-fixture.ts';
 import type { preflightFixture }
-  from '../../../computer/test/recall/private-recall-preflight-fixture.ts';
+  from '../../../../../computer/test/recall/private-recall-preflight-fixture.ts';
 
 const endpointAddress = z.string();
 const ordinaryThread = 'returned-native-1';

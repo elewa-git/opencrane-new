@@ -27,7 +27,7 @@ import * as forgetCommands from '@opencrane/memory-changes/forget';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';
 import { commandReference } from '@opencrane/memory-changes/command-history';
-import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
+import { recallBackend, scopeId, threadId } from './support/memory/delivery/recall-backend.ts';
 
 function createMockOptions() {
   return { spy: true };

@@ -21,18 +21,18 @@ import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 
-import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
-import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
-import type { MemoryFields } from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
+import { BridgeExample } from '../../../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { SessionExample } from '../../../../../../tests/fixtures/computer/src/examples/session-examples.ts';
+import type { MemoryFields } from '../../../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import {
   MemoryExample, privateToolOffer,
-} from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
-import { fixture as bridgeFixture } from '../../../computer/test/bridge/bridge-gate-fixture.ts';
-import { recallProxy } from '../../../computer/test/memory/recall-proxy-fixture.ts';
-import { preflightFixture } from '../../../computer/test/recall/private-recall-preflight-fixture.ts';
-import { connectBridge } from '../../src/chat/bridge.ts';
-import { assistantSnapshot, processConversation } from '../../src/chat/bridge-conversation.ts';
-import { registerMemoryMcp } from '../../src/memory/mcp.ts';
+} from '../../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import { fixture as bridgeFixture } from '../../../../../computer/test/bridge/bridge-gate-fixture.ts';
+import { recallProxy } from '../../../../../computer/test/memory/recall-proxy-fixture.ts';
+import { preflightFixture } from '../../../../../computer/test/recall/private-recall-preflight-fixture.ts';
+import { connectBridge } from '../../../../src/chat/bridge.ts';
+import { assistantSnapshot, processConversation } from '../../../../src/chat/bridge-conversation.ts';
+import { registerMemoryMcp } from '../../../../src/memory/mcp.ts';
 import { initialQualificationFixture } from './initial-qualification.ts';
 import { personalMemoryClient } from './personal-memory-client.ts';
 import { personalMemoryKeysFixture } from './personal-memory-keys.ts';

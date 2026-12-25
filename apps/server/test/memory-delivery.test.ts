@@ -5,7 +5,7 @@ import { privateToolOffer } from '../../../tests/fixtures/computer/src/memory/pr
 import { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { createHash, randomUUID } from 'node:crypto';
-import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
+import { personalMemoryKeysFixture } from './support/memory/delivery/personal-memory-keys.ts';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
@@ -21,7 +21,7 @@ import { memoryKeys, memoryProjection, memoryScopeId, ProjectionRunner } from '@
 import { database } from '@opencrane/projections/testing';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { initialQualificationFixture } from './support/initial-qualification.ts';
+import { initialQualificationFixture } from './support/memory/delivery/initial-qualification.ts';
 import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 import { createLogger } from '@opencrane/observability';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';

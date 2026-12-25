@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { Client } from 'pg';
 import type { Db } from '@opencrane/projections';
 import { commandReference } from '@opencrane/memory-changes/command-history';
-import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
+import { recallBackend, scopeId, threadId } from './support/memory/delivery/recall-backend.ts';
 import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';
 
 function createMockOptions() {

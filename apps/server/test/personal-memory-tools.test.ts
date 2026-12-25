@@ -18,7 +18,7 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { privateToolOffer } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
-import { initialQualificationFixture } from './support/initial-qualification.ts';
+import { initialQualificationFixture } from './support/memory/delivery/initial-qualification.ts';
 import { preparePersonalMemoryTools, preparePersonalRecallLoad }
   from '../src/chat/personal-memory-tools.ts';
 import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';

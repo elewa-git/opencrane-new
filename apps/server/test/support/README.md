@@ -23,7 +23,7 @@ conditions, keeping each expected result with its scenario.
   It follows the generated gateway routes for the trial, follow-ups and the company spending check.
 - [private-plan-memory.ts](private-plan-memory.ts) prepares a saved fact and grants for a
   personal plan, then obtains the computer's turn pass through initial Memory delivery.
-- [recall-backend.ts](recall-backend.ts) connects a Computer to the real Memory handler.
+- [recall-backend.ts](memory/delivery/recall-backend.ts) connects a Computer to the real Memory handler.
   It checks the caller and recorded conversation after a successful delivery. It leaves
   signature verification with the handler and uses exact search.
 - [private-recall-provider.ts](private-recall-provider.ts) simulates a subscription asking

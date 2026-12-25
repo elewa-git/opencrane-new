@@ -3,13 +3,13 @@ import * as processes from 'node:child_process';
 import { PassThrough } from 'node:stream';
 import { vi } from 'vitest';
 import { z } from 'zod';
-import { collectDeployment } from '../../../../scripts/private-memory-qualification/deployment.ts';
-import * as bridgeProof from '../../../../scripts/private-memory-qualification/bridge-proof.ts';
-import * as supervisorProof from '../../../../scripts/private-memory-qualification/supervisor-proof.ts';
-import * as joinedInventory from '../../../../scripts/private-memory-qualification/joined-inventory.ts';
+import { collectDeployment } from '../../../../../../scripts/private-memory-qualification/deployment.ts';
+import * as bridgeProof from '../../../../../../scripts/private-memory-qualification/bridge-proof.ts';
+import * as supervisorProof from '../../../../../../scripts/private-memory-qualification/supervisor-proof.ts';
+import * as joinedInventory from '../../../../../../scripts/private-memory-qualification/joined-inventory.ts';
 import type {
   InventoryContext, InventorySnapshot, ProtectionRecord, TrustedLaunch,
-} from '../../../../scripts/private-memory-qualification/joined-inventory.ts';
+} from '../../../../../../scripts/private-memory-qualification/joined-inventory.ts';
 
 const targetPath = '/etc/opencrane/private-memory-qualification.json';
 const resultPath = '/etc/opencrane/private-memory-qualification-result.json';

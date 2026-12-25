@@ -18,6 +18,8 @@ or forgetting a fact. Each test still chooses who has access.
 
 - [Memory dispatch checks](dispatch/README.md) save changes between preparation and final permission checks.
 
+- [Memory delivery fixtures](delivery/README.md) connect a Computer to a real gateway and Memory service.
+
 ## How it connects
 
 The [Models helpers](../../../../../libs/models/main/test/support/catalogue-evidence.ts)

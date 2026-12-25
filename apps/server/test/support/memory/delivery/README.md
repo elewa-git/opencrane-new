@@ -1,0 +1,25 @@
+# Memory delivery fixtures
+
+Exercise a private Memory request from the Computer through the gateway to the Server.
+
+## What it is responsible for
+
+Prepare the private turn, record the request that reached the service and check which
+facts the Server returned. The fixture cannot grant access by decoding a token.
+
+## Main files
+
+- [recall-backend.ts](recall-backend.ts) starts the service and pairs it with a Computer.
+- [personal-memory-client.ts](personal-memory-client.ts) simulates a personal assistant calling the approved tools.
+- [personal-memory-keys.ts](personal-memory-keys.ts) provides a temporary directory for the member's keys.
+- [initial-qualification.ts](initial-qualification.ts) builds the initial delivery evidence required by the test.
+
+## How it connects
+
+The Computer and Server share [Memory request examples](../../../../../../tests/fixtures/computer/src/memory/README.md).
+The request still passes through the gateway and the Server's signature and rights checks.
+
+## How to run or test it
+
+With the [Server test services](../../../README.md) running, use
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/recall-backend-delivery.test.ts`.

@@ -15,7 +15,7 @@ import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 
 import { releaseTurnCredentials } from '../../src/chat/turn-credentials.ts';
-import { personalMemoryKeysFixture } from './personal-memory-keys.ts';
+import { personalMemoryKeysFixture } from './memory/delivery/personal-memory-keys.ts';
 import type { privatePlanMessages } from './private-plan-chats.ts';
 
 type Fixture = Awaited<ReturnType<typeof privatePlanMessages>>;
