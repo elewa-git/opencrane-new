@@ -15,7 +15,7 @@ import { readSocketMessage, socketInbox } from './support/sockets/socket-inbox.t
 import {
   isConversationQuery, observeFourPasses, replayedInput, selectedThread,
   type ReplayedReport, type ReplayedInput, type SelectedThread,
-} from './support/bridge-replay.ts';
+} from './support/bridge/replay.ts';
 import { tokenIssuer, turnTokenAudience } from '@opencrane/auth';
 import { createLogger } from '@opencrane/observability';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';

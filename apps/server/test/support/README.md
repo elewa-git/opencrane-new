@@ -40,7 +40,7 @@ conditions, keeping each expected result with its scenario.
   It uses the [pinned Computer image](../../../../tests/fixtures/computer/pod-template.ts)
   in the development registry and copies the current source tree into that image.
 - [bridge-process.ts](bridge-process.ts) controls the assistant connection in tests.
-- [Bridge replay](bridge-replay.ts) checks which text, model and thread reached the
+- [Bridge replay](bridge/README.md) checks which text, model and thread reached the
   computer after a reconnect. It also describes the reports that the tests resend.
 - [Shared assistant messages](shared-assistant-messages.ts) keep the full reply
   available to tests that look for private details in another member's chat.

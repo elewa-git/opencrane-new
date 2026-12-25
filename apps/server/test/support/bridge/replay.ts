@@ -1,7 +1,9 @@
+/** @file Check Computer replay fields and count the queries used to recover them. */
+
 import type { Query } from '@opencrane/projections';
 import { vi } from 'vitest';
 import { z } from 'zod';
-import { threadRequest } from './shared-assistant-messages.ts';
+import { threadRequest } from '../shared-assistant-messages.ts';
 
 // Preserve extra fields so the exact delivery check can detect an unexpected disclosure.
 const textInput = z.object({

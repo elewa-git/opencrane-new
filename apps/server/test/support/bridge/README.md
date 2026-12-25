@@ -1,0 +1,26 @@
+# Computer bridge replay
+
+Check what reaches a Computer when Server reconnects. A lost socket must
+not make the assistant read a message twice.
+
+## What it is responsible for
+
+Keep the expected messages and the counters for recovery queries in the
+test suite. The real Server bridge still decides which work is due.
+
+## Main files
+
+[Replay checks](replay.ts) validate the model and text sent to the driver.
+They also record how often Server looks for pending work in PostgreSQL.
+
+## How it connects
+
+[Bridge replay tests](../../bridge-replay.test.ts) use these helpers to
+check the assistant replies and the saved conversation reports. The
+[Computer channel](../../../../computer/test/support/bridge/README.md)
+owns the test listener and journal.
+
+## How to run or test it
+
+From the repository root with the test NATS binary installed, run
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/bridge-replay.test.ts`.
