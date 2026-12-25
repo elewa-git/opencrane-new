@@ -19,7 +19,7 @@ export interface ProxyGrant {
 }
 
 /** Match a pending approval to the original request before allowing a retry. */
-interface RetainedIdentity {
+type RetainedIdentity = {
   /** Approval that governs this request. */
   approvalId: string;
   /** Invocation identifier supplied by the caller. */
@@ -38,7 +38,7 @@ interface RetainedIdentity {
   connectionId: string;
   /** Exact tool name approved for this invocation. */
   toolName: string;
-}
+};
 
 /** Keep retry data inside the Computer while its original client remains connected. */
 export interface RetainedRequest extends RetainedIdentity {
@@ -49,7 +49,7 @@ export interface RetainedRequest extends RetainedIdentity {
 }
 
 /** Give the bridge the approval identity and expiry without exposing the request bytes. */
-export interface RetainedCallSignal extends RetainedIdentity {
+export type RetainedCallSignal = RetainedIdentity & {
   /** Time after which the bridge must stop waiting for this request. */
   expiresAt: string;
-}
+};
