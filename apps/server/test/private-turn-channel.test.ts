@@ -24,7 +24,9 @@ function deferred<Value>() {
   });
   return { promise, resolve };
 }
-type TestSession = PrivateSession & { threadId: string; rpc: ReturnType<typeof vi.fn<(method: string, params: Record<string, unknown>) => Promise<unknown>>>;
+type RequestFields = Record<string, z.core.util.JSONType>;
+type SessionCall = (method: string, params: RequestFields) => ReturnType<PrivateSession['rpc']>;
+type TestSession = PrivateSession & { threadId: string; rpc: ReturnType<typeof vi.fn<SessionCall>>;
   close: ReturnType<typeof vi.fn>; end(this: void): void };
 async function fixture(options: { path?: string; ephemeral?: boolean; context?: unknown; initialInput?: string;
   acknowledge?: boolean; noPrivate?: boolean; delayedStart?: boolean; delayedGrant?: boolean; threadId?: string } = {}) {
@@ -33,7 +35,7 @@ async function fixture(options: { path?: string; ephemeral?: boolean; context?: 
   const server = createServer();
   const reports: BridgeReport[] = [];
   const sessions: TestSession[] = [];
-  const starting = deferred<unknown>();
+  const starting = deferred<{ turn: { id: string } }>();
   const granting = deferred<void>();
   const persistentRpc = vi.fn(function rpc(method: string) {
     if (method === 'thread/loaded/list') return Promise.resolve({ data: [] });
@@ -46,7 +48,7 @@ async function fixture(options: { path?: string; ephemeral?: boolean; context?: 
     function close() {
       closure.resolve();
     }
-    function rpc(method: string, _params: Record<string, unknown>) {
+    function rpc(method: string, _params: RequestFields) {
       if (method === 'thread/start') return Promise.resolve({ thread: {
         id: threadId, ephemeral: options.ephemeral ?? true,
         path: options.ephemeral === false ? '/disk/thread' : null, environments: [],
@@ -553,7 +555,7 @@ async function usesSharedWording() {
   try {
     test.send('child', 'restricted', 'shared_only');
     await test.running();
-    function isTurn(call: [string, Record<string, unknown>]) {
+    function isTurn(call: [string, RequestFields]) {
       return call[0] === 'turn/start';
     }
     const call = test.sessions[0]!.rpc.mock.calls.find(isTurn);
@@ -582,7 +584,7 @@ async function usesInitialInputOnce() {
   try {
     test.send();
     await test.running();
-    function isStart(call: [string, Record<string, unknown>]) {
+    function isStart(call: [string, RequestFields]) {
       return call[0] === 'turn/start';
     }
     const starts = test.sessions[0]!.rpc.mock.calls.filter(isStart);
