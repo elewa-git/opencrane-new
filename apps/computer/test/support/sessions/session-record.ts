@@ -6,7 +6,7 @@ import { record as jsonRecord } from '../../../src/codex/http.ts';
 import type { JsonObject } from '../../../src/json/message.types.ts';
 
 const instruction = z.string();
-const instructionsSchema = z.looseObject({
+const instructionsSchema = z.object({
   /** File holding the approved personality. */
   model_instructions_file: instruction.optional(),
   /** Rules the Computer adds to every session. */

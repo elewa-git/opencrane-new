@@ -12,6 +12,7 @@ import type { WatchOptions } from '../bridge-conversation.ts';
 import type { BridgeInput, WakeControl } from '../reports.types.ts';
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
+const approvalSupported = 'true';
 const wholeNumber = z.int();
 const generationSchema = wholeNumber.positive();
 
@@ -34,7 +35,7 @@ export async function openBridgeSocket(input: BridgeInput, control?: WakeControl
   /** Note whether this Computer can wait for a tool approval. */
   function readSupport(response: import('node:http').IncomingMessage)
   {
-    approvalWaiting = response.headers['x-opencrane-approval-waiting'] === 'true';
+    approvalWaiting = response.headers['x-opencrane-approval-waiting'] === approvalSupported;
   }
   /** Close a failed or cancelled connection at once. */
   function terminateSocket()
@@ -47,9 +48,9 @@ export async function openBridgeSocket(input: BridgeInput, control?: WakeControl
     control?.signal.removeEventListener('abort', terminateSocket);
   }
   /** Wait for the connection to be accepted. */
-  function waitForOpen()
+  async function waitForOpen(): Promise<void>
   {
-    return once(socket, 'open');
+    await once(socket, 'open');
   }
   socket.on('upgrade', readSupport);
   socket.on('error', terminateSocket);

@@ -196,7 +196,7 @@ Match the first start in the conversation. For a numbered start, renew only
 when initial loading was recorded and the saved number is no later than the
 new one. A legacy start without a number can renew when the incoming report
 has a number. Verify [replays and initial delivery](../../../apps/server/test/memory-initial-delivery.test.ts)
-and [account selection](../../../apps/server/test/conversations/turns/admission/turn-credentials.test.ts).
+and [account selection](../../../apps/server/test/turn-credentials.test.ts).
 
 Both context readers keep the newest whole exchanges that fit in 24 KiB of JSON.
 Private context reads earlier requests by the same person. A recorded Memory event

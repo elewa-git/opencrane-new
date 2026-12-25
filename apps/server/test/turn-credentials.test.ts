@@ -3,12 +3,12 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
-import { fixture } from '../../../../../computer/test/bridge/bridge-gate-fixture.ts';
+import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { recordReport } from '../../../../src/chat/reports.ts';
-import type { TurnCredentials } from '../../../../src/chat/credentials/turn-credentials.types.ts';
-import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';
+import { recordReport } from '../src/chat/reports.ts';
+import type { TurnCredentials } from '../src/chat/credentials/turn-credentials.types.ts';
+import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let computer: Awaited<ReturnType<typeof fixture>>;
@@ -16,8 +16,7 @@ const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer'
 const turn = { conversationId: 'chat', turnId: 'turn', threadId: 'thread',
   requesterId: 'alice', task: 'chat_turn' as const, executionMode: 'restricted' as const };
 
-async function setup()
-{
+async function setup() {
   nats = await natsFixture();
   computer = await fixture(false);
 
@@ -40,8 +39,7 @@ async function setup()
   await nats.seed([member, assistant, claimed, ready, created, message, admitted]);
 }
 
-async function cleanup()
-{
+async function cleanup() {
   vi.restoreAllMocks();
   await computer?.close();
   await nats?.close();
@@ -49,8 +47,7 @@ async function cleanup()
 beforeEach(setup);
 afterEach(cleanup);
 
-async function refusesRetryWithoutInitialDependencies(retrySequence: number)
-{
+async function refusesRetryWithoutInitialDependencies(retrySequence: number) {
   const options = { silo: 'test', store: nats.store };
   const signed = vi.spyOn(computer.issuer, 'turn');
   const delivered = vi.fn();
@@ -66,38 +63,30 @@ async function refusesRetryWithoutInitialDependencies(retrySequence: number)
       acknowledgement, deliverInitial: delivered,
     };
     await releaseTurnCredentials(options, context, computer.issuer, credentialDelivery);
-    const outcome = expect(acknowledgement);
-    outcome.toEqual({ refused: 'memory_context_unavailable' });
+    expect(acknowledgement).toEqual({ refused: 'memory_context_unavailable' });
     const facts = await readChatFacts(nats.store, 'test', 'chat', 'turn');
-    const savedMemory = expect(facts.memoryContext);
-    savedMemory.toBeUndefined();
+    expect(facts.memoryContext).toBeUndefined();
   }
-  const signing = expect(signed);
-  signing.not.toHaveBeenCalled();
-  const initialDelivery = expect(delivered);
-  initialDelivery.not.toHaveBeenCalled();
+  expect(signed).not.toHaveBeenCalled();
+  expect(delivered).not.toHaveBeenCalled();
 }
 it.each([1, 2])('refuses report %i after initial delivery lacked its dependencies',
   refusesRetryWithoutInitialDependencies);
 
-async function selectsProfilesBeforeStartingTheShortAccessCheck()
-{
+async function selectsProfilesBeforeStartingTheShortAccessCheck() {
   const memoryFreeTurn = { ...turn, executionMode: 'memory_free' as const };
   const report = { conversationId: turn.conversationId, turnId: turn.turnId,
     threadId: turn.threadId };
-  function loadOAuthConfiguration()
-  {
+  function loadOAuthConfiguration() {
     return Promise.resolve(undefined);
-  }
-  async function slowRows()
-  {
-    await pause(2_200);
-    return [];
   }
   const binding = { apiUrl: 'http://127.0.0.1:0', storeId: 'test',
     authorizationModelId: 'test', silo: 'test' };
   const options = { silo: 'test', store: nats.store, binding,
-    catalogue: { rows: slowRows },
+    catalogue: { async rows() {
+      await pause(2_200);
+      return [];
+    } },
     loadOAuthConfiguration };
   const acknowledgement: TurnCredentials = {};
   const delivered = vi.fn();
@@ -106,10 +95,8 @@ async function selectsProfilesBeforeStartingTheShortAccessCheck()
     acknowledgement, deliverInitial: delivered,
   };
   await releaseTurnCredentials(options, context, computer.issuer, credentialDelivery);
-  const refusal = expect(acknowledgement.refused);
-  refusal.toBeUndefined();
-  const pass = expect(acknowledgement.token);
-  pass.toBeTruthy();
+  expect(acknowledgement.refused).toBeUndefined();
+  expect(acknowledgement.token).toBeTruthy();
 }
 it('finishes slow account selection before the two-second turn access check',
   selectsProfilesBeforeStartingTheShortAccessCheck, 30_000);

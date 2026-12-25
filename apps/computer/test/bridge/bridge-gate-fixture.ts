@@ -20,7 +20,7 @@ import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/
 import { memoryFreeExecution } from '../support/bridge-examples.ts';
 
 const threadName = z.string();
-const frameSchema = z.looseObject({
+const frameSchema = z.object({
   /** Codex thread named by the bridge. Messages about the whole connection omit it. */
   threadId: threadName.optional(),
 });
