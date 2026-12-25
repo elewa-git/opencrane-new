@@ -34,10 +34,12 @@ export function modelGatewayRequest(grant: { computer: string; token: string },
 /** Identify the ordinary conversation task in a turn request. */
 export const chatTask = 'chat_turn';
 
+const chatRationale = 'Complex tasks that also need to manage time and cost';
+
 /** Select models by measured task success, latency and spend. */
 export const taskRouting = {
   /** Use the conversational model when Server has admitted an ordinary assistant turn. */
-  [chatTask]: { model: 'gpt-6.1-sol', reason: 'Complex tasks that also need to manage time and cost' },
+  [chatTask]: { model: 'gpt-6.1-sol', reason: chatRationale },
   ambiguous_problem: { model: 'gpt-6-astra', reason: 'Ambiguous problems needing broad context' },
   deep_analysis: { model: 'gpt-6-astra', reason: 'Demanding analysis with exacting requirements' },
   ambitious_deliverable: { model: 'gpt-6-astra', reason: 'Ambitious projects needing complete results' },
