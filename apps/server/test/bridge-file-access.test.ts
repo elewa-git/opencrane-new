@@ -1,12 +1,10 @@
 import { createHash } from 'node:crypto';
-import { once } from 'node:events';
-import { createServer } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it } from 'vitest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 
 import { chatCommand } from '@opencrane/conversations/commands';
@@ -15,8 +13,6 @@ import { fileCommand } from '@opencrane/files-submission/commands';
 async function refusesQueuedFileAfterRemoval() {
   const nats = await natsFixture();
   const directory = await mkdtemp(`${tmpdir()}/bridge-file-access-`);
-  const server = createServer();
-
 
   const joined = event('joined', 'member-alice', 'member.joined');
   joined.data = { ...joined.data, memberId: 'alice' };
@@ -49,11 +45,8 @@ async function refusesQueuedFileAfterRemoval() {
   function grant() { return Promise.resolve(); }
   function credential() { return { value: 'computer', expiresAt: Date.now() + 60_000 }; }
   const driver = { journal: `${directory}/reports`, rpc, grant, credential, file: receiveFile };
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('No computer port');
+  const { server, channel, listen } = computerChannel(driver);
+  const address = await listen();
   const options = { silo: 'test', store: nats.store };
   const input = { computerId: 'computer', assistantId: 'assistant', bearer: 'computer',
     url: `ws://127.0.0.1:${address.port}/bridge` };

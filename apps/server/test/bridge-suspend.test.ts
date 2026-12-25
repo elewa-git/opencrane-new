@@ -1,7 +1,6 @@
 import { BudgetActor } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -10,7 +9,7 @@ import { z } from 'zod';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { suspendComputer } from '@opencrane/computers';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
@@ -21,7 +20,6 @@ import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 it.each(process.env['BRIDGE_SUSPEND_K3D'] === '1' ? ['local', 'k3d'] : ['local'])('recovers scan head 3, message 4, start report 5, suspend 6 after %s replacement and executes exactly once', async environment => {
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/bridge-suspend-`);
-  const server = createServer();
   const context = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };
   let sequence = 0;
   const append = async (type: string, data = {}) => {
@@ -48,10 +46,11 @@ it.each(process.env['BRIDGE_SUSPEND_K3D'] === '1' ? ['local', 'k3d'] : ['local']
   }
   const driver = { journal: `${directory}/reports`, credential, grant, rpc };
   const pod = environment === 'k3d' ? await bridgePod() : undefined;
-  let channel = bridgeChannel(server, driver);
+  const bridge = computerChannel(driver);
+  const { server, listen } = bridge;
+  let channel = bridge.channel;
   const executions = async () => pod ? pod.runs() : runs;
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
+  const address = await listen();
   const connect = async () => { const ws = new WebSocket(`${pod ? pod.url.replace('http:', 'ws:') : `ws://127.0.0.1:${address.port}`}/bridge`, { headers: { 'x-bridge-token': 'computer' } }); await once(ws, 'open'); return ws; };
   let socket = await connect();
   const input = { type: 'turn', id: 'message', conversationId: 'conversation', assistantId: 'assistant', text: 'Run once', token: 'unused', expiresAt: Date.now()+120_000 };
@@ -71,7 +70,7 @@ it.each(process.env['BRIDGE_SUSPEND_K3D'] === '1' ? ['local', 'k3d'] : ['local']
     await expect(turnCommand(nats.store, context, { conversationId: 'conversation', turnId: 'message', threadId: 'thread', status: 'started' })).rejects.toThrow('not ready');
     expect(await executions()).toBe(0);
     socket.terminate(); await channel.close(); await pod?.replace(); // Pod replacement retains the journal.
-    channel = bridgeChannel(server, driver);
+    channel = bridge.restore();
     await new BudgetActor(nats.store, 'test').start(2000, 20000, 'personal-default');
     await nats.store.append({ expectedSequence: 0, event: envelope('test', 'assistant-assistant', 'assistant.created', { assistantId: 'assistant', ownerId: 'alice', kind: 'personal' }) });
     const joined = envelope('test', 'member-alice', 'member.joined', {

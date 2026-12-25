@@ -11,7 +11,8 @@ returned fixture and must call `close` after use.
 ## Main files
 
 [Computer setup](upload-computer.ts) runs the test image. The
-[bridge client](computer-bridge.ts) opens an authenticated WebSocket. The
+[bridge helpers](computer-bridge.ts) open an authenticated WebSocket and
+provide a loopback port that can survive channel restarts. The
 [fixture settings](upload-computer.types.ts) describe the image, credentials
 and isolation choices. [Test credentials](computer-credentials.ts) use a
 temporary issuer and the installer inside the running image.

@@ -1,10 +1,9 @@
 import { z } from 'zod';
-import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { WebSocket } from 'ws';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { pullArtifact } from '../src/files/artifacts.ts';
 import { createHash } from 'node:crypto';
 import { encodeSession } from '@opencrane/auth';
@@ -34,7 +33,6 @@ async function publishesAssistantFiles() {
     sha256: hash.digest('hex') };
   let currentBytes = bytes;
   const directory = await mkdtemp(`${tmpdir()}/artifact-bridge-`);
-  const server = createServer();
   function readChunk(_id: string, offset: number) {
     return Promise.resolve(currentBytes.subarray(offset, offset + 32768));
   }
@@ -42,11 +40,8 @@ async function publishesAssistantFiles() {
   function rpc() { return Promise.resolve({}); }
   function credential() { return { value: 'fixture', expiresAt: Date.now() + 120_000 }; }
   const driver = { journal: `${directory}/reports`, readArtifact: readChunk, grant, rpc, credential };
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Missing port');
+  const { server, channel, listen } = computerChannel(driver);
+  const address = await listen();
   const socketOptions = { headers: { 'x-bridge-token': 'fixture' } };
   const socket = new WebSocket(`ws://127.0.0.1:${address.port}/bridge`, socketOptions);
   await once(socket, 'open');
