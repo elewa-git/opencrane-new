@@ -2,55 +2,76 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream';
+import { z } from 'zod';
+import { BridgeFailure } from '@opencrane/events/bridge-failure-reason';
 
-const MAX_REFUSAL_BYTES = 4096;
+const maximumRefusalBytes = 4096;
+const decisionHeader = 'x-opencrane-decision';
+const refusedMarker = 'refused';
+const refusal = z.object({ reason: z.literal(BridgeFailure.Access) });
+const parseFailure = {
+  Syntax: 'SyntaxError',
+  Other: 'UnknownError',
+} as const;
+const parseOperationName = 'computer.model_refusal.parse';
+const warning = 'warn';
+
+/** Check the gateway marker after the caller verifies the status for its kind of request. */
+export function hasGatewayRefusalMarker(upstream: IncomingMessage)
+{
+  return upstream.headers[decisionHeader] === refusedMarker;
+}
 
 /** Recognise the fixed model access reason in a bounded response. */
-function isModelAccessRefusal(bytes: Buffer) {
-  let value: unknown;
+function isModelAccessRefusal(bytes: Buffer)
+{
   try {
-    value = JSON.parse(bytes.toString('utf8'));
+    const parsed = refusal.safeParse(JSON.parse(bytes.toString('utf8')));
+    return parsed.success;
   } catch (error) {
     // Keep the parse cause type without logging messages that may contain private response text.
-    const name = error instanceof SyntaxError ? 'SyntaxError' : 'UnknownError';
-    const entry = { level: 'warn', operation: 'computer.model_refusal.parse', err: { name } };
+    const name = error instanceof SyntaxError ? parseFailure.Syntax : parseFailure.Other;
+    const entry = { level: warning, operation: parseOperationName, err: { name } };
     process.stderr.write(`${JSON.stringify(entry)}\n`);
     return false;
   }
-  return value !== null && typeof value === 'object' && 'reason' in value
-    && value.reason === 'model_access_refused';
 }
 
 /** Complete the response pipeline after both streams settle. */
-function forwarded() {
+function forwarded()
+{
   // Let pipeline pass connection errors to both streams; no request is repeated.
   return undefined;
 }
 
 /** Keep refusal status separate for each active turn. */
-export function modelRefusals() {
+export function modelRefusals()
+{
   const refusedTurns = new Set<string>();
 
   /** Stream the model response and observe the approved refusal code. */
-  function forward(turnId: string, response: ServerResponse, upstream: IncomingMessage) {
-    if (upstream.statusCode === 403 && upstream.headers['x-opencrane-decision'] === 'refused') {
+  function forward(turnId: string, response: ServerResponse, upstream: IncomingMessage)
+  {
+    if (upstream.statusCode === 403 && hasGatewayRefusalMarker(upstream)) {
       const chunks: Buffer[] = [];
       let size = 0;
       /** Collect only the bytes needed to recognise a bounded refusal. */
-      function capture(chunk: unknown) {
-        if (!Buffer.isBuffer(chunk) || size > MAX_REFUSAL_BYTES) {
+      function capture(chunk: Buffer | string)
+      {
+        if (!Buffer.isBuffer(chunk) || size > maximumRefusalBytes) {
           return;
         }
         size += chunk.length;
-        if (size > MAX_REFUSAL_BYTES) {
+        if (size > maximumRefusalBytes) {
           chunks.length = 0;
           return;
         }
         chunks.push(chunk);
       }
       /** Save the refusal before Codex receives the end of the stream. */
-      function remember() {
-        if (size > MAX_REFUSAL_BYTES) {
+      function remember()
+      {
+        if (size > maximumRefusalBytes) {
           return;
         }
         const bytes = Buffer.concat(chunks);
@@ -68,15 +89,17 @@ export function modelRefusals() {
   }
 
   /** Return the safe reason for a previously refused turn. */
-  function reason(turnId: string): 'model_access_refused' | undefined {
+  function reason(turnId: string): typeof BridgeFailure.Access | undefined
+  {
     if (refusedTurns.has(turnId)) {
-      return 'model_access_refused';
+      return BridgeFailure.Access;
     }
     return undefined;
   }
 
   /** Discard refusal state when the turn ends. */
-  function drop(turnId: string) {
+  function drop(turnId: string)
+  {
     refusedTurns.delete(turnId);
   }
 
