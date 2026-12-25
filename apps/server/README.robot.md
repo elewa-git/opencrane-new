@@ -1885,7 +1885,8 @@ choosing tools. It logs how many servers did not fit.
 The bridge saves the selected list beside that message's sent-turn record. Catalogue
 reads and the final tool reads share a one-second limit. OAuth renewal finishes
 between those reads and uses none of that read budget. The bridge calls
-`prepareOAuthToolServers` from `@opencrane/tools`. A failed personal renewal omits
+`prepareOAuthToolServers` from `@opencrane/tools-accounts/prepare-oauth-tool-servers`.
+A failed personal renewal omits
 only that server and logs the cause. Other tools still receive their normal access checks.
 If the catalogue, event log or OpenFGA cannot answer, the bridge logs the cause and
 a fixed reason, saves an empty list and sends the turn without `tools`.

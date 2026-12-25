@@ -1,6 +1,6 @@
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { PreparePersonalOAuth } from '@opencrane/models';
-import { prepareOAuthToolServers } from '@opencrane/tools';
+import { prepareOAuthToolServers } from '@opencrane/tools-accounts/prepare-oauth-tool-servers';
 import { turnIdData, pendingMessage, pendingUploads, turnMessage, conversationUploads }
   from '@opencrane/conversations/bridge-input';
 import {
