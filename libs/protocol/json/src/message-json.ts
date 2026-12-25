@@ -75,3 +75,14 @@ function isMessageJson<Value>(value: Value): boolean
 
 /** Preserve the original fields for the event registry or the screen that reads them. */
 export const messageJsonSchema = z.custom<z.core.util.JSONType>(isMessageJson);
+
+/** Require named fields before looking up a value, including fields from newer senders. */
+function hasMessageFields<Value>(value: Value): boolean
+{
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    return false;
+  return isMessageJson(value);
+}
+
+/** Validate a whole object without replacing it or dropping keys such as __proto__. */
+export const messageObjectSchema = z.custom<Record<string, z.core.util.JSONType>>(hasMessageFields);

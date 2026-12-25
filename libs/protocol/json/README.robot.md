@@ -8,6 +8,12 @@ exponent can produce infinity. The receiving field decides whether to
 accept that number. Never use the JSON check in place of a money, sequence
 or event check.
 
+## Named messages
+
+`messageObjectSchema` applies the same checks and requires an object at the top.
+Computer uses it before reading Codex replies. A missing reply and a valid
+empty message have different meanings.
+
 ## Containers
 
 Accept dense arrays and plain objects with either a null prototype or the

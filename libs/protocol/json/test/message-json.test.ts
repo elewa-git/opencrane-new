@@ -1,6 +1,6 @@
 import { assert, it } from 'vitest';
 
-import { messageJsonSchema } from '@opencrane/protocol-json';
+import { messageJsonSchema, messageObjectSchema } from '@opencrane/protocol-json';
 
 /** Keep a repeated object and a key with special meaning to JavaScript intact. */
 function preservesFields()
@@ -42,3 +42,19 @@ function rejectsInvalidFields()
 }
 
 it('rejects cycles, sparse arrays and non-JSON fields', rejectsInvalidFields);
+
+/** Require a field map for a message while preserving the order and contents of its keys. */
+function checksNamedFields()
+{
+  const original = { id: 1, ['__proto__']: 'preserved', nested: { ok: true } };
+  const message = messageObjectSchema.parse(original);
+  assert.strictEqual(message, original);
+  assert.strictEqual(message['__proto__'], 'preserved');
+  const malformed = [null, false, 10, 'text', [], { nested: { id: undefined } }];
+  for (const value of malformed) {
+    const invalid = messageObjectSchema.safeParse(value);
+    assert.isFalse(invalid.success);
+  }
+}
+
+it('requires named JSON fields before reading a message', checksNamedFields);
