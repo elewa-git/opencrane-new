@@ -1,11 +1,10 @@
 /** @file Connect Server to assistant computers and resume delivery after a disconnection. */
 
-import { pendingRoutineStarts } from './routines/routine-start.ts';
+import { pendingRoutineStarts } from './routine-start.ts';
 import { createRoutineWake } from './routines/routine-wake.ts';
-import { openBridge, openBridgeSocket, requireWakeLive,
-  type BridgeInput, type WakeControl } from './bridge/bridge-opening.ts';
+import { openBridge, openBridgeSocket, requireWakeLive } from './bridge/bridge-opening.ts';
 import { recallBridge } from './recall-bridge.ts';
-import { privateOutput } from './live/private-output.ts';
+import { privateOutput } from './private-output.ts';
 import { pullArtifact } from '../files/artifacts.ts';
 import { routineBridge } from '../routine-bridge.ts';
 import { memoryBridge } from '../memory/turns/bridge.ts';
@@ -23,7 +22,7 @@ import { WebSocket, type RawData } from 'ws';
 import type { tokenIssuer } from '@opencrane/auth/tokens';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
-import type { WatchOptions } from './turns/bridge-conversation.ts';
+import type { WatchOptions } from './bridge-conversation.ts';
 import type { AgentSession, ChatRows } from '@opencrane/conversations/bridge-input/types';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { assistantProcessor, groupSessions } from './turns/bridge-poll.ts';
@@ -39,12 +38,14 @@ import { recordBridgeReports, canCombineReports, turnStatus } from './reports.ts
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { acknowledgementFrame } from '@opencrane/conversations-frames';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
-import { bridgeApprovals } from './approvals/bridge-approvals.ts';
+import { bridgeApprovals } from './bridge-approvals.ts';
 import { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
 import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations/bridge-report-kind';
 import { resumeBridgeReports } from './bridge/bridge-resume.ts';
 import type { ChatOptions } from './options.ts';
-import type { BridgeOptions, ReportBatch, ReportQueue } from './reports.types.ts';
+import type {
+  BridgeInput, BridgeOptions, ReportBatch, ReportQueue, WakeControl,
+} from './reports.types.ts';
 
 type RoutineStart = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
 type ReportOptions = BridgeOptions & { routineStart: RoutineStart;
@@ -398,8 +399,9 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
         function finishOpening() {
           opening.delete(computerId);
         }
-        const opened = openBridge(options, tokens, kube, proxyUrl, computer, refused, logger,
-          connectBridge, wakeControl);
+        const target = { options, tokens, kube, proxyUrl, computer, refused, logger,
+          connect: connectBridge };
+        const opened = openBridge(target, wakeControl);
         connecting = opened.finally(finishOpening);
         opening.set(computerId, connecting);
       }

@@ -798,7 +798,7 @@ function _approvalRequests()
     './requests': './src/requests.ts',
   });
   write('libs/tools/approvals/src/requests.ts', 'export const approvalRequestEvents = 1;');
-  write('apps/server/src/chat/approvals/approvals.ts', approvalRequestImport);
+  write('apps/server/src/chat/approvals.ts', approvalRequestImport);
 }
 
 /** Keep the existing chat route able to list approval requests. */
@@ -1119,7 +1119,7 @@ const checkedChatRoutes = [
   {
     entry: 'closure-history',
     target: 'turns/history/closure-history.ts',
-    route: 'apps/server/src/chat/commands/close-cleanup.ts',
+    route: 'apps/server/src/chat/close-cleanup.ts',
     guard: 'closure-history-only-in-closed-chat-recovery',
   },
   {
@@ -1215,7 +1215,7 @@ function _bridgeMessageFixture()
 function _allowsMessageDelivery()
 {
   _bridgeMessageFixture();
-  write('apps/server/src/chat/turns/bridge-conversation.ts', bridgeMessageImport);
+  write('apps/server/src/chat/bridge-conversation.ts', bridgeMessageImport);
   write('apps/server/test/saved-upload-guards.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/shared/shared-assistant.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/turns/tools/turn-tools.test.ts', bridgeMessageImport);

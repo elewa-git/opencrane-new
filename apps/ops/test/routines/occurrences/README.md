@@ -9,7 +9,7 @@ Protect the order of saved occurrences across restarts and local clock changes.
 
 ## Main files
 
-- [Due times](routine-due.test.ts) check access before a claim.
+- [Due times](../../routine-due.test.ts) check access before a claim.
 - [Missed times](routine-missed.test.ts) check how far a worker can advance.
 - [Weekly schedules](routine-missed-weekly.test.ts) cover changes to local time.
 - [Skips](routine-skip.test.ts) check that the worker changes only the intended occurrence.

@@ -3,7 +3,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 
-import { privateOutput } from '../src/chat/live/private-output.ts';
+import { privateOutput } from '../src/chat/private-output.ts';
 
 /** Exercise both pending slots before the computer disconnects. */
 function privateFrame(sequence: number): Buffer

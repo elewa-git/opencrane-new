@@ -24,5 +24,5 @@ describe the files. The [package guide](../README.md) links to the checking tool
 Run the queue cases from the root with a disposable PostgreSQL database.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/tools/hosted-image-check.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/hosted-image-check.test.ts
 ```

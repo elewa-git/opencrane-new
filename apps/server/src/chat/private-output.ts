@@ -1,3 +1,4 @@
+/** @file Deliver a private reply once to its requester and never store the text. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { RawData, WebSocket } from 'ws';
@@ -14,7 +15,7 @@ import {
   requireAdmission, savedBinding,
 } from '@opencrane/conversations/private-reply';
 import type { ReplyIdentity } from '@opencrane/conversations/private-reply/types';
-import type { ChatOptions } from '../options.ts';
+import type { ChatOptions } from './options.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 type Options = TurnHistoryOptions & Partial<Pick<ChatOptions, 'binding'>>;
@@ -33,12 +34,14 @@ type Pending = { reply: Reply; bytes: Buffer; recipients: Subscriber[]; clear():
 type Clearance = z.infer<typeof privateOutputClearedSchema>;
 type Delivered = { frame: Clearance; recipient: Subscriber; remove(): void };
 
+/** Match a reply by its complete identity, not by its turn alone. */
 function sameReply(left: ReplyIdentity, right: ReplyIdentity) {
   return left.conversationId === right.conversationId && left.turnId === right.turnId &&
     left.threadId === right.threadId && left.generation === right.generation &&
     left.inputGeneration === right.inputGeneration;
 }
 
+/** Ask the reader to remove a reply that is no longer current. */
 function notifyClearance(entry: Delivered) {
   entry.remove();
   const recipient = entry.recipient;
@@ -55,6 +58,7 @@ function notifyClearance(entry: Delivered) {
 function deliveredReplies() {
   const delivered = new Set<Delivered>();
   const removals = new Map<Subscriber, () => void>();
+  /** Drop the close listener after the last reply for this reader is gone. */
   function releaseSubscription(recipient: Subscriber) {
     for (const entry of delivered) {
       if (entry.recipient === recipient) return;
@@ -63,6 +67,7 @@ function deliveredReplies() {
     if (remove) recipient.socket.off('close', remove);
     removals.delete(recipient);
   }
+  /** Withdraw every delivered reply when the Computer disconnects. */
   function clearAll() {
     for (const entry of delivered) notifyClearance(entry);
   }
@@ -79,6 +84,7 @@ function deliveredReplies() {
       conversationId: binding.conversationId, turnId: binding.turnId, threadId: binding.threadId,
       generation: binding.generation, inputGeneration: binding.inputGeneration };
     const frame = privateOutputClearedSchema.parse(candidate);
+    /** Forget this reply and release its reader when none remain. */
     function remove() {
       delivered.delete(entry);
       releaseSubscription(recipient);
@@ -86,6 +92,7 @@ function deliveredReplies() {
     const entry = { frame, recipient, remove };
     delivered.add(entry);
     if (!removals.has(recipient)) {
+      /** Forget all replies held for a reader who has disconnected. */
       function removeRecipient() {
         for (const entry of delivered) {
           if (entry.recipient === recipient) entry.remove();
@@ -95,6 +102,7 @@ function deliveredReplies() {
       recipient.socket.once('close', removeRecipient);
     }
   }
+  /** Withdraw one reply from the member who asked for it. */
   function clear(binding: ReplyIdentity & { requesterId: string }) {
     for (const entry of delivered) {
       if (entry.recipient.memberId === binding.requesterId && sameReply(entry.frame, binding)) {
@@ -106,6 +114,7 @@ function deliveredReplies() {
 }
 
 
+/** Join the forms in which a socket can deliver one message. */
 function messageBytes(raw: RawData) {
   if (Buffer.isBuffer(raw)) return raw;
   if (Array.isArray(raw)) return Buffer.concat(raw);
@@ -113,9 +122,11 @@ function messageBytes(raw: RawData) {
 }
 
 
+/** Register a connected reader, up to a fixed limit. */
 export function subscribePrivateOutput(subscriber: Subscriber) {
   if (subscribers.size >= 4096) return;
   subscribers.add(subscriber);
+  /** Stop offering replies to a closed socket. */
   function remove() {
     subscribers.delete(subscriber);
   }
@@ -125,6 +136,7 @@ export function subscribePrivateOutput(subscriber: Subscriber) {
 /** Keep no reply bytes after the single release attempt. A fresh connection cannot recover them. */
 export function privateOutput(options: Options, computer: { computerId: string; assistantId: string },
   socket: WebSocket) {
+  /** Refuse delivery if the opening position could not be read. */
   function unavailablePosition() {
     return Infinity;
   }
@@ -139,6 +151,7 @@ export function privateOutput(options: Options, computer: { computerId: string; 
     for (const entry of pending.values()) entry.clear();
   }
   socket.once('close', clear);
+  /** Withdraw a reply whether it is waiting or already delivered. */
   function clearBinding(binding: ReplyIdentity & { requesterId: string }) {
     for (const entry of pending.values()) {
       if (sameReply(entry.reply, binding)) entry.clear();
@@ -224,6 +237,7 @@ export function privateOutput(options: Options, computer: { computerId: string; 
 }
 
 type Binding = Awaited<ReturnType<typeof savedBinding>>;
+/** Check the turn, the reader and the Memory used before one delivery. */
 async function confirmRelease(options: Options, binding: Binding, recipient: Subscriber,
   release: () => boolean) {
   const deadline = performance.now() + 10_000;
@@ -251,10 +265,12 @@ async function confirmRelease(options: Options, binding: Binding, recipient: Sub
   const started = performance.now();
   const authority = await decisionAuthorityFence(options.store, started, [...watched],
     binding.requesterId, binding.assistantId);
+  /** Add the streams whose changes must also refuse this delivery. */
   function include(...subjects: string[]) {
     for (const subject of subjects) watched.add(subject);
     authority.include(...subjects);
   }
+  /** Check the turn again and then the access it depends on. */
   async function confirm() {
     // Check new turn events once. Harmless messages must not restart this check.
     await activity.confirm(authority.deadline, false, true);
@@ -279,6 +295,7 @@ async function confirmRelease(options: Options, binding: Binding, recipient: Sub
   return release();
 }
 
+/** Fix the checked positions so any later change refuses the reply. */
 async function readyPositions(options: Options, binding: Binding, watched: Set<string>,
   scopes: Map<string, StoredEvent[]>, before: number, deadline: number) {
   const relevant = [...watched];
@@ -297,6 +314,7 @@ async function readyPositions(options: Options, binding: Binding, watched: Set<s
   // Check changes during permissions, then changes saved while those rows were read.
   await releaseChanges(options, binding, watched, scopes, checkedPositions, subjects, deadline);
   await releaseChanges(options, binding, watched, scopes, checkedPositions, subjects, deadline);
+  /** Pair each stream with its latest position. */
   async function readPosition(subject: string) {
     const position = await options.store.head(subject, deadline);
     return { subject, position };
@@ -315,6 +333,7 @@ async function readyPositions(options: Options, binding: Binding, watched: Set<s
   return positions;
 }
 
+/** Refuse the reply if access or the turn changed since the last check. */
 async function releaseChanges(options: Options, binding: Binding, watched: Set<string>,
   scopes: Map<string, StoredEvent[]>, positions: Map<string, number>, subjects: string[],
   deadline: number) {
@@ -336,6 +355,7 @@ async function releaseChanges(options: Options, binding: Binding, watched: Set<s
   }
 }
 
+/** Read each Memory scope used in the reply once. */
 async function scopeHistories(options: Options, references: Binding['additions'], deadline: number) {
   const scopes = new Map<string, StoredEvent[]>();
   for (const reference of references) {

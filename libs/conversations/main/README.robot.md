@@ -346,7 +346,7 @@ group after its creator leaves the installation. Read the creator's position
 before checking membership and verify it again within the two-second write
 check. This exception grants no permission to read the conversation.
 
-After a chat closes, [Server](../../../apps/server/src/chat/commands/close-cleanup.ts)
+After a chat closes, [Server](../../../apps/server/src/chat/close-cleanup.ts)
 passes its saved rows to
 [`@opencrane/conversations/closure-history`](src/turns/history/closure-history.ts).
 Import [Assistant and SavedTurns](src/turns/history/closure-history.types.ts)
@@ -384,7 +384,7 @@ checks access before returning any history to a caller.
 
 ### Selecting the next message for a computer
 
-[Server](../../../apps/server/src/chat/turns/bridge-conversation.ts) calls
+[Server](../../../apps/server/src/chat/bridge-conversation.ts) calls
 [`@opencrane/conversations/bridge-input`](src/turns/messages/bridge-input.ts)
 on the saved chat rows. Skip completed, failed and budget-stopped messages.
 A normal Stop skips a waiting message but still needs to reach a started
@@ -447,7 +447,7 @@ See [source visibility tests](../../../apps/server/test/conversations/children/r
 
 ## Starting a side conversation
 
-[Server](../../../apps/server/src/chat/children/child-routes.ts) takes requests from
+[Server](../../../apps/server/src/chat/child-routes.ts) takes requests from
 [`@opencrane/conversations/children/requests`](src/turns/children/child-requests.ts).
 Review checks the
 requester's own human message, the paying group and each participant's join

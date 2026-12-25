@@ -1,3 +1,4 @@
+/** @file Start the bridge watcher through a private Kubernetes proxy. */
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -27,13 +28,16 @@ export async function startBridges(options: ChatOptions & {
   const stop = new AbortController();
   const keyDirectory = process.env['MEMORY_KEY_DIRECTORY']?.trim();
   const bridgeOptions = { ...options, ...(keyDirectory ? { keyDirectory } : {}),
+    /** Let approval routes ask a connected Computer about a waiting call. */
     installRetainedCall(read: NonNullable<ChatOptions['retainedCall']>) {
       options.retainedCall = read;
     },
+    /** Let a due routine wake its Computer through the same watcher. */
     installRoutineWake(wake: NonNullable<ChatOptions['routineWake']>) {
       options.routineWake = wake;
     } };
   const work = watchBridges(bridgeOptions, tokens, new SandboxClient(kubeconfig, namespace), url, stop.signal);
+  /** Restart the Server because no Computer is reachable without the watcher. */
   function watcherFailed(error: unknown) {
     const logger = createLogger('bridge');
     const details = { err: error };

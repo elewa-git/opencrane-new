@@ -39,14 +39,9 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/turns/bridge-conversation.ts": {
+  "apps/server/src/chat/bridge-conversation.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/server/src/chat/bridge/bridge-opening.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "apps/server/src/chat/turns/bridge-poll.ts": {
@@ -95,7 +90,7 @@
       "count": 2
     }
   },
-  "apps/server/src/chat/live/private-output.ts": {
+  "apps/server/src/chat/private-output.ts": {
     "max-lines-per-function": {
       "count": 1
     },

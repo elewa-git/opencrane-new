@@ -19,10 +19,12 @@ type Run = NonNullable<RoutineState['activeRun']>;
 type Missed = ReturnType<typeof missedData>;
 type Occurrence = ReturnType<typeof calculateRoutineOccurrence>;
 class MissedRefused extends Error {
+  /** Give every refusal the same wording so it reveals no private cause. */
   constructor() {
     super('Routine missed refused');
   }
 }
+/** Accept only the six expected fields with valid ids, dates and revisions. */
 function requireInput(input: Input) {
   const names = ['routineId', 'expectedPosition', 'localDate', 'definitionRevision',
     'scheduleRevision', 'controlRevision'];
@@ -43,11 +45,13 @@ function requireInput(input: Input) {
     throw new MissedRefused();
   }
 }
+/** Stop as soon as the worker has been asked to shut down. */
 function requireActive(worker: Worker) {
   if (worker.signal.aborted) {
     throw new MissedRefused();
   }
 }
+/** Read the routine from its creation and refuse records from another silo. */
 async function loadHistory(store: EventStore, worker: Worker, input: Input) {
   const rows: StoredEvent[] = [];
   let state: RoutineState | undefined;
@@ -69,6 +73,7 @@ async function loadHistory(store: EventStore, worker: Worker, input: Input) {
   }
   return { rows, state };
 }
+/** Load the owner's access and require it to cover the same routine history. */
 async function loadClaimAccess(store: EventStore, worker: Worker, input: Input) {
   try {
     if (worker.binding.silo !== worker.silo) {
@@ -92,6 +97,7 @@ async function loadClaimAccess(store: EventStore, worker: Worker, input: Input) 
     throw new MissedRefused();
   }
 }
+/** Confirm that this worker still leads before the deadline. */
 async function requireWorker(worker: Worker, deadline: number) {
   requireActive(worker);
   if (!(await worker.checkCurrent(deadline)) || performance.now() >= deadline) {
@@ -99,6 +105,7 @@ async function requireWorker(worker: Worker, deadline: number) {
   }
   requireActive(worker);
 }
+/** Require the routine's owner to keep permission to manage it. */
 async function requireOwner(access: Awaited<ReturnType<typeof loadClaimAccess>>['access'],
   worker: Worker) {
   if (!(await access.check('manage')).allowed) {
@@ -106,6 +113,7 @@ async function requireOwner(access: Awaited<ReturnType<typeof loadClaimAccess>>[
   }
   requireActive(worker);
 }
+/** Watch the owner's membership so a change before the write refuses it. */
 async function claimWriteAccess(store: EventStore,
   access: Awaited<ReturnType<typeof loadClaimAccess>>['access'], worker: Worker) {
   try {
@@ -117,6 +125,7 @@ async function claimWriteAccess(store: EventStore,
     throw new MissedRefused();
   }
 }
+/** Copy the fields of a real time slot. A time skipped by the clock change has none. */
 function slot(occurrence: Occurrence) {
   if (occurrence.status === 'dst_skip') {
     return null;
@@ -124,6 +133,7 @@ function slot(occurrence: Occurrence) {
   return { localDate: occurrence.localDate, localTime: occurrence.localTime,
     zone: occurrence.zone, at: occurrence.at, offsetMinutes: occurrence.offsetMinutes };
 }
+/** Require an active routine at the reviewed revisions. */
 function checkedDefinition(state: RoutineState | undefined, input: Input, now: number) {
   const saved = state?.definition;
   if (!saved || state.status !== 'active' || !Number.isFinite(now) ||
@@ -135,6 +145,7 @@ function checkedDefinition(state: RoutineState | undefined, input: Input, now: n
   }
   return saved;
 }
+/** Find the first unhandled slot and check it against the saved schedule. */
 function rangeStart(state: RoutineState | undefined, input: Input, now: number) {
   const saved = checkedDefinition(state, input, now);
   const calculation = { silo: state!.silo, routineId: input.routineId,
@@ -159,6 +170,7 @@ function rangeStart(state: RoutineState | undefined, input: Input, now: number) 
   }
   return { saved, occurrence, calculation };
 }
+/** Collect the slots that already have a record so none is counted twice. */
 function consumedOccurrences(rows: StoredEvent[], input: Input) {
   const consumed = new Set<string>();
   for (const row of rows) {
@@ -179,6 +191,7 @@ function consumedOccurrences(rows: StoredEvent[], input: Input) {
   }
   return consumed;
 }
+/** Move past a skipped local time when no real slot was missed. */
 function gapProgress(input: Input, skipped: Occurrence | undefined,
   cursor: ReturnType<typeof slot>, next: Occurrence) {
   if (!skipped) {
@@ -191,6 +204,7 @@ function gapProgress(input: Input, skipped: Occurrence | undefined,
     localDate: skipped.localDate, localTime: skipped.localTime, zone: skipped.zone,
     reason: 'dst' as const, cursor, next: slot(next) };
 }
+/** Count the late slots, up to a fixed limit, and find the next one. */
 function missedData(state: RoutineState | undefined, input: Input,
   rows: StoredEvent[], now: number) {
   const start = rangeStart(state, input, now);
@@ -230,6 +244,7 @@ function missedData(state: RoutineState | undefined, input: Input,
     controlRevision: input.controlRevision, firstLocalDate, lastLocalDate, count,
     reason: 'downtime' as const, cursor, next: slot(occurrence) };
 }
+/** Derive the event id from the range and position so a retry matches it. */
 function envelope(silo: string, input: Input, data: Missed, time: string): EventEnvelope {
   const identity = JSON.stringify([silo, input.expectedPosition, data]);
   const id = `routine-missed-${sha256Hex(identity)}`;
@@ -241,6 +256,7 @@ function envelope(silo: string, input: Input, data: Missed, time: string): Event
     type, subject: `routine-${data.routineId}`, time,
     principal: { kind: 'system', id: 'opencrane-server' }, data });
 }
+/** Rebuild the record from the earlier history before confirming it. */
 function savedReceipt(row: StoredEvent, state: RoutineState | undefined,
   rows: StoredEvent[], input: Input) {
   const data = missedData(state, input, rows, Date.parse(row.event.time));
@@ -251,6 +267,7 @@ function savedReceipt(row: StoredEvent, state: RoutineState | undefined,
   return { status: 'confirmed' as const, eventId: row.event.id, position: row.sequence,
     executionAvailable: false as const };
 }
+/** Find the record saved from this position so a retry returns the same result. */
 function previousReceipt(rows: StoredEvent[], input: Input) {
   let state: RoutineState | undefined;
   const completedRuns = new Map<string, Run>();
@@ -269,6 +286,7 @@ function previousReceipt(rows: StoredEvent[], input: Input) {
   return undefined;
 }
 
+/** Return the saved position and keep a refusal separate from a store failure. */
 function appendedPosition(result: Awaited<ReturnType<EventStore['append']>>) {
   if (result.status === 'conflict' || result.status === 'rejected') {
     throw new MissedRefused();
@@ -307,6 +325,7 @@ export async function recordRoutineMissed(store: EventStore, worker: Worker, inp
     // Finish history before watching only the small streams that grant access.
     const fresh = await claimWriteAccess(store, saved.access, worker);
     const deadline = fresh.deadline;
+    /** Repeat the worker, owner and time checks immediately before saving. */
     async function checkAccess() {
       await requireWorker(worker, deadline);
       try {

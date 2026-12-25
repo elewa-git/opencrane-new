@@ -9,12 +9,12 @@ import { database } from '@opencrane/projections/testing';
 import { createLogger } from '@opencrane/observability';
 import { HandlerRuntime } from '@opencrane/handlers';
 import * as gateway from '@opencrane/models/gateway';
-import * as tools from '../../../../../libs/models/main/src/mcp-dispatch.ts';
-import * as broker from '../../../../../libs/models/main/src/credential-broker.ts';
-import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
+import * as broker from '../../../libs/models/main/src/credential-broker.ts';
+import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { SandboxClient } from '@opencrane/isolation';
-import { withRoutineLeadership } from '../../../src/routines/dispatch/routine-leadership.ts';
-import { scanRoutineCandidates } from '../../../src/routines/dispatch/routine-scan.ts';
+import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';
+import { scanRoutineCandidates } from '../src/routines/dispatch/routine-scan.ts';
 
 let storage: Awaited<ReturnType<typeof database>>;
 let nats: Awaited<ReturnType<typeof natsFixture>>;

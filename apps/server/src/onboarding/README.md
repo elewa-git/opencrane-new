@@ -27,7 +27,7 @@ It uses the [directory diagnostics](../members/directory/read-failure.ts) and
 The [personal onboarding package](../../../../libs/agents/personal/onboarding/README.md)
 checks the saved order, encrypts private answers and records each change.
 The member can reload while the final answer awaits confirmation from Ops.
-The [chat bridge](../chat/turns/bridge-conversation.ts) uses the approved persona
+The [chat bridge](../chat/bridge-conversation.ts) uses the approved persona
 for eligible personal turns.
 
 ```mermaid

@@ -16,7 +16,8 @@ const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer'
 const turn = { conversationId: 'chat', turnId: 'turn', threadId: 'thread',
   requesterId: 'alice', task: 'chat_turn' as const, executionMode: 'restricted' as const };
 
-async function setup() {
+async function setup()
+{
   nats = await natsFixture();
   computer = await fixture(false);
 
@@ -39,7 +40,8 @@ async function setup() {
   await nats.seed([member, assistant, claimed, ready, created, message, admitted]);
 }
 
-async function cleanup() {
+async function cleanup()
+{
   vi.restoreAllMocks();
   await computer?.close();
   await nats?.close();
@@ -47,7 +49,8 @@ async function cleanup() {
 beforeEach(setup);
 afterEach(cleanup);
 
-async function refusesRetryWithoutInitialDependencies(retrySequence: number) {
+async function refusesRetryWithoutInitialDependencies(retrySequence: number)
+{
   const options = { silo: 'test', store: nats.store };
   const signed = vi.spyOn(computer.issuer, 'turn');
   const delivered = vi.fn();
@@ -63,30 +66,38 @@ async function refusesRetryWithoutInitialDependencies(retrySequence: number) {
       acknowledgement, deliverInitial: delivered,
     };
     await releaseTurnCredentials(options, context, computer.issuer, credentialDelivery);
-    expect(acknowledgement).toEqual({ refused: 'memory_context_unavailable' });
+    const outcome = expect(acknowledgement);
+    outcome.toEqual({ refused: 'memory_context_unavailable' });
     const facts = await readChatFacts(nats.store, 'test', 'chat', 'turn');
-    expect(facts.memoryContext).toBeUndefined();
+    const savedMemory = expect(facts.memoryContext);
+    savedMemory.toBeUndefined();
   }
-  expect(signed).not.toHaveBeenCalled();
-  expect(delivered).not.toHaveBeenCalled();
+  const signing = expect(signed);
+  signing.not.toHaveBeenCalled();
+  const initialDelivery = expect(delivered);
+  initialDelivery.not.toHaveBeenCalled();
 }
 it.each([1, 2])('refuses report %i after initial delivery lacked its dependencies',
   refusesRetryWithoutInitialDependencies);
 
-async function selectsProfilesBeforeStartingTheShortAccessCheck() {
+async function selectsProfilesBeforeStartingTheShortAccessCheck()
+{
   const memoryFreeTurn = { ...turn, executionMode: 'memory_free' as const };
   const report = { conversationId: turn.conversationId, turnId: turn.turnId,
     threadId: turn.threadId };
-  function loadOAuthConfiguration() {
+  function loadOAuthConfiguration()
+  {
     return Promise.resolve(undefined);
+  }
+  async function slowRows()
+  {
+    await pause(2_200);
+    return [];
   }
   const binding = { apiUrl: 'http://127.0.0.1:0', storeId: 'test',
     authorizationModelId: 'test', silo: 'test' };
   const options = { silo: 'test', store: nats.store, binding,
-    catalogue: { async rows() {
-      await pause(2_200);
-      return [];
-    } },
+    catalogue: { rows: slowRows },
     loadOAuthConfiguration };
   const acknowledgement: TurnCredentials = {};
   const delivered = vi.fn();
@@ -95,8 +106,10 @@ async function selectsProfilesBeforeStartingTheShortAccessCheck() {
     acknowledgement, deliverInitial: delivered,
   };
   await releaseTurnCredentials(options, context, computer.issuer, credentialDelivery);
-  expect(acknowledgement.refused).toBeUndefined();
-  expect(acknowledgement.token).toBeTruthy();
+  const refusal = expect(acknowledgement.refused);
+  refusal.toBeUndefined();
+  const pass = expect(acknowledgement.token);
+  pass.toBeTruthy();
 }
 it('finishes slow account selection before the two-second turn access check',
   selectsProfilesBeforeStartingTheShortAccessCheck, 30_000);

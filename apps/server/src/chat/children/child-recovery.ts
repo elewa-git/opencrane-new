@@ -1,3 +1,4 @@
+/** @file Resume side conversations left incomplete by an earlier failure. */
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Logger } from '@opencrane/observability';
 import { recoverPage, type Options } from '@opencrane/conversations/child-recovery';

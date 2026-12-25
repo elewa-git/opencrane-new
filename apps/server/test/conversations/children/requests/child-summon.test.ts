@@ -18,7 +18,7 @@ import { childRequests, listConversations } from '@opencrane/projections';
 import { conversations } from '@opencrane/projections';
 import { childReviewResponseSchema } from '@opencrane/protocol/child-requests';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import { processConversation, assistantSnapshot } from '../../../../src/chat/turns/bridge-conversation.ts';
+import { processConversation, assistantSnapshot } from '../../../../src/chat/bridge-conversation.ts';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { watchChildRequests } from '../../../../src/chat/children/child-recovery.ts';
 import { summonFixture } from '../../../support/child-summon.ts';

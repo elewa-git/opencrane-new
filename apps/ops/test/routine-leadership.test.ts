@@ -3,20 +3,20 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { memorySink } from '@opencrane/observability/testing';
 import { connectProjectionDb } from '@opencrane/projections';
-import { withRoutineLeadership } from '../../../src/routines/dispatch/routine-leadership.ts';
-import { captureSession } from '../../support/routine-leadership.ts';
-import { withRoutineFixtureClock } from '../../support/routine-clock.ts';
+import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';
+import { captureSession } from './support/routine-leadership.ts';
+import { withRoutineFixtureClock } from './support/routine-clock.ts';
 
 import * as projections from '@opencrane/projections';
 import * as gateway from '@opencrane/models/gateway';
-import * as tools from '../../../../../libs/models/main/src/mcp-dispatch.ts';
-import * as broker from '../../../../../libs/models/main/src/credential-broker.ts';
+import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
+import * as broker from '../../../libs/models/main/src/credential-broker.ts';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { natsFixture, event } from '@opencrane/event-store/testing';
-import { openfga } from '../../../../../libs/authz/main/test/services.ts';
-import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import { claimRoutineDue } from '../../../src/routines/occurrences/routine-due.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
+import { claimRoutineDue } from '../src/routines/occurrences/routine-due.ts';
 import { SandboxClient } from '@opencrane/isolation';
 
 const databaseUrl = process.env['PG_TEST_URL']!;

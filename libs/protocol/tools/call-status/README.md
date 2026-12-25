@@ -11,8 +11,8 @@ another attempt would be safe.
 
 This [Tools](../README.md) contract describes what the
 [approval reader](../../../tools/approvals/src/original-call-status.ts)
-can return to a participant. [Server](../../../../apps/server/src/chat/approvals/approvals.ts)
-checks the participant's current access. The [computer connection](../../../../apps/server/src/chat/approvals/bridge-approvals.ts)
+can return to a participant. [Server](../../../../apps/server/src/chat/approvals.ts)
+checks the participant's current access. The [computer connection](../../../../apps/server/src/chat/bridge-approvals.ts)
 checks which approval is waiting before asking Tools to read its history.
 [Message names](src/frames.ts) distinguish a pending approval from a decision
 and a request to check the original call.

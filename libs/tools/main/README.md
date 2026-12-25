@@ -11,7 +11,7 @@ attention, the assistant can still use tools from other servers.
 
 This package still supplies [Accounts](../accounts/README.md) operations.
 Server and Ops import [Catalogue](../catalogue/README.md) operations directly
-from the modules that own them. The [chat routes](../../../apps/server/src/chat/approvals/approvals.ts)
+from the modules that own them. The [chat routes](../../../apps/server/src/chat/approvals.ts)
 read the outcome of an approved call directly from [Approvals](../approvals/README.md).
 The [gateway](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 requests descriptions from remote tool servers and uses the
@@ -65,7 +65,7 @@ flowchart LR
 1. **A member connects a tool.** Server checks the saved sign-in request before
    exchanging a code. The [account list](../accounts/README.md) only shows the
    connections that belong to that member.
-2. **A member sends a chat message.** The [chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
+2. **A member sends a chat message.** The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
    asks Tools to prepare personal accounts. A failed renewal removes that server
    from this turn's list before the bridge checks which other tools are allowed.
 

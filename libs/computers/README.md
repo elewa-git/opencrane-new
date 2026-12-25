@@ -11,7 +11,7 @@ the computer can pause until the next request.
 ## Where it fits
 
 [Computers](../../docs/architecture/areas.md#computers) links chat activity
-to the life of an assistant's computer. The [chat bridge](../../apps/server/src/chat/turns/bridge-conversation.ts)
+to the life of an assistant's computer. The [chat bridge](../../apps/server/src/chat/bridge-conversation.ts)
 can request a wake-up. The [worker](../../apps/ops/src/worker.ts) checks the
 actual computer against the saved history in NATS JetStream. Isolation supplies
 the client that talks to Kubernetes.

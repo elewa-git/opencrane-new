@@ -43,14 +43,19 @@ vi.mock('@opencrane/projections', () => ({
 vi.mock('@opencrane/conversations/participation', () => ({ requireLegacyClosesProjected: vi.fn() }));
 vi.mock('../src/chat/children/child-recovery.ts', () => ({ startChildRecovery: vi.fn() }));
 vi.mock('@opencrane/computers-viewing/desktop', () => ({ desktopConnection: vi.fn() }));
-vi.mock('../src/chat/bridge/start.ts', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../src/chat/bridge/start.ts')>();
-  function startBridges(options: ChatOptions) {
+/** Keep the other exports while replacing only the connection to Kubernetes. */
+async function mockBridgeStart(
+  importOriginal: () => Promise<typeof import('../src/chat/bridge/start.ts')>)
+{
+  const original = await importOriginal();
+  function startBridges(options: ChatOptions)
+  {
     options.retainedCall = wiring.read;
     return Promise.resolve(vi.fn());
   }
   return { ...original, startBridges };
-});
+}
+vi.mock('../src/chat/bridge/start.ts', mockBridgeStart);
 vi.mock('../src/server.ts', () => ({
   buildProductionServer: (_config: unknown, options: BuildServerOptions) => {
     wiring.serverOptions = options;

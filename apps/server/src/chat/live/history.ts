@@ -1,3 +1,4 @@
+/** @file Load the part of a conversation that a member may read. */
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readConversation } from '@opencrane/projections';

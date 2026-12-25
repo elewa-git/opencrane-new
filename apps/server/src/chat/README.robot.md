@@ -89,7 +89,7 @@ command id and returns its position with `projection.content: applying`.
 [child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts),
 [tool delivery](../../../../libs/conversations/main/src/turns/tool-delivery.ts),
 [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts),
-`turns/bridge-conversation.ts` and `credentials/turn-credentials.ts` read `sessionConfiguration`
+`bridge-conversation.ts` and `credentials/turn-credentials.ts` read `sessionConfiguration`
 from the events library. Server retains the socket, object reads and delivery.
 Conversations selects a pending message and assembles the text and permitted
 files before Server signs the pass.
@@ -105,7 +105,7 @@ Personal Memory replies, command results and checked files use the ordinary save
 checks the report. The [report mapper](../../../../libs/conversations/reports/src/computer-report.ts)
 selects the event fields. Server checks authority
 and handles replay, file publication and the conditional append.
-`turns/bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
+`bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
 from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary
 tool-list size limit with other reviewed tools. Memory-free, shared and routine turns
 keep their existing offers. Personal Memory tool preparation reuses saved grant and assistant events and reads
@@ -166,7 +166,7 @@ Admins can submit a known group id without learning its content; no administrati
 conversation catalogue is added.
 
 Closing keeps history and authorised saved files readable. The
-[bridge](commands/close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
+[bridge](close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
 which turns ended and which private processes exited. Server reads the computer
 history, records missing endings and sends Stop to the original ready computer. Desktop view checks end access for the closed
 conversation while other conversations keep their own leases.
@@ -182,14 +182,14 @@ once every input and terminal is settled, including chats with more than 32 inpu
 ## Spending stops on the computer connection
 
 Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
-for [new work](turns/bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
-[approval replies](approvals/bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
+for [new work](bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
+[approval replies](bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
 tracks sends on this connection. Wait at least one second between attempts for a turn.
 A successful send cannot prove the computer stopped.
 
 ## Approval cards
 
-[The route](approvals/approvals.ts) checks membership and passes the first visible position
+[The route](approvals.ts) checks membership and passes the first visible position
 to [Tools](../../../../libs/tools/approvals/src/requests.ts). The listing and the
 card reads share one ten-second deadline. Server sets `requesterOnly` for a
 shared child conversation and keeps the origin and CSRF checks on POST.
