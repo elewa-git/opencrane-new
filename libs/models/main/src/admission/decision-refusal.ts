@@ -1,3 +1,5 @@
+/** @file Return a safe decision response and keep the underlying failure in the private log. */
+
 import { ConversationHistoryApplying } from './decision-conversation-catchup.ts';
 import type { ServerResponse } from 'node:http';
 import { errors } from 'jose';
@@ -8,6 +10,7 @@ import { ModelRequestRefused } from '@opencrane/budgets-replay';
 import { ModelAccessRefused } from '@opencrane/authz';
 import { BudgetRefused } from '../budgets/budget-refusal.ts';
 import { LoadedMemoryRefused } from '../loaded-memory.ts';
+import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory/tool-context';
 import { PayingGroupRefused, AuthorityApplying } from '@opencrane/people';
 import { NativeDelegationDisabled } from '../native-call-check.ts';
@@ -117,7 +120,7 @@ export function privateDecisionReason(error: Error | undefined): string
 /** Return the request id or a safe reason without exposing the private diagnosis. */
 export function decisionRefusalBody(error: Error | undefined, requestId: string)
 {
-  if (error instanceof MemoryToolRefused && error.message === 'memory_tool_configuration') {
+  if (error instanceof MemoryToolRefused && error.message === MemoryToolRefusal.Configuration) {
     return { status: 'refused', reason: error.message };
   }
   const body = { requestId, error: decisionError(error) };

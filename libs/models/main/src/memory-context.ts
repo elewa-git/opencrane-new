@@ -1,4 +1,7 @@
+/** @file Check the active turn and current grants before the gateway sends a private Memory call. */
+
 import { measureMemoryStep } from '@opencrane/memory/timing';
+import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
 import { MemoryToolRefused, type MemoryContext, type MemoryDispatch,
   type ThreadIdentity } from '@opencrane/memory/tool-context';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
@@ -83,7 +86,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
     fresh.include('mcp-memory');
     const policy = await readPolicy(checkDeadline);
     if (policy.outcome === 'ask') {
-      throw new MemoryToolRefused('memory_tool_configuration');
+      throw new MemoryToolRefused(MemoryToolRefusal.Configuration);
     }
     if (policy.outcome !== 'allow') {
       throw new Error('Memory tool policy refused');
@@ -102,7 +105,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
       if (parsed.input.operation !== 'recall') {
         // Limit agent writes to the requester, even when shared sources and grants are valid.
         if (scope.scopeKind !== 'person' || scope.ownerId !== claims.requester) {
-          throw new MemoryToolRefused('agent_person_scope_only');
+          throw new MemoryToolRefused(MemoryToolRefusal.PersonOnly);
         }
         resourceTypes = ['memory_read', 'memory_write'];
         if (parsed.input.operation === 'remember') resourceTypes = ['memory_write'];
