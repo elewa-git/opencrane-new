@@ -4366,7 +4366,7 @@ Its final write check includes `inheritedChildSubjects` alongside caller, target
 and child participation streams. `test/conversations/children/requests/child-participants.test.ts` uses real NATS,
 PostgreSQL and OpenFGA to check invitations, refusals, replay, saved retries and
 socket removal. The fixture follows `childSession` in the access regression tests.
-The tests declare the existing OpenFGA SDK 0.9.7, licensed Apache-2.0, as a development dependency.
+The tests declare the existing OpenFGA SDK 0.9.8, licensed Apache-2.0, as a development dependency.
 Origin, summaries, child creation and fresh-install qualification remain NOT RUN.
 
 Saved child self-removal retries are checked before conversation participation. Only the

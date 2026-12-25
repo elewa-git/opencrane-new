@@ -157,11 +157,11 @@ database created through `PG_TEST_URL`. These are test-only credentials.
 See [evidence](evidence.md) for results, revocation latency and untested conditions.
 
 Verified licences: [OpenFGA v1.21.0](https://github.com/openfga/openfga/blob/v1.21.0/LICENSE),
-[@openfga/sdk 0.9.7](https://github.com/openfga/js-sdk/blob/v0.9.7/LICENSE) and
+[@openfga/sdk 0.9.8](https://github.com/openfga/js-sdk/blob/v0.9.8/LICENSE) and
 [@openfga/syntax-transformer 0.2.2](https://github.com/openfga/language/blob/906bdc546a4686c9a31409ac9948c05df9cf8dc6/LICENSE)
 are Apache-2.0 (source/npm metadata and installed LICENSE files).
-The transformer is dev-only. Axios is overridden to **1.20.0 (MIT)** because the
-SDK pins vulnerable 1.19.0. The real-service tests exercise the overridden SDK.
+The transformer is dev-only. Axios is overridden to **1.22.0 (MIT)** because the
+SDK pins vulnerable 1.21.1. The real-service tests exercise the overridden SDK.
 The fixture pins the linux/amd64 server image manifest by digest. The
 [CI download notes](../../../scripts/ci/README.robot.md#test-image-downloads) record
 the original index digest and its selected manifest. No new dependency is used by apps/web.

@@ -162,7 +162,7 @@
   },
   "overrides": {
     "@openfga/sdk": {
-      "axios": "1.20.0"
+      "axios": "1.22.0"
     },
     "decode-uri-component": "0.5.1",
     "@modelcontextprotocol/sdk": "1.31.0",
