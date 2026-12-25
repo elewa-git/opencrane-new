@@ -9,6 +9,7 @@ import { scanHostedImageAttempt } from '@opencrane/tools-images-malware/walk';
 
 const unavailable = Object.freeze({ verdict: MalwareVerdict.Unavailable, reasonCode: 'image_scan_unavailable' });
 
+/** Fetch only the registered image and retain its proof for a second check before use. */
 async function scanCurrentAttempt(store, silo, serverId, prepareImage, readSettings, signal) {
   signal?.throwIfAborted();
   // Read the saved attempt before fetching or unpacking any customer image bytes.
@@ -22,6 +23,7 @@ async function scanCurrentAttempt(store, silo, serverId, prepareImage, readSetti
   const scanned = await scanHostedImageAttempt(attempt, image, settings, undefined, signal);
   if (scanned.verdict === MalwareVerdict.Unavailable) return;
 
+  /** Check that this attempt and the scanner settings are still current after the scan. */
   async function validate() {
     signal?.throwIfAborted();
     const currentAttempt = await readHostedImageScanAttempt(store, silo, serverId);
@@ -36,7 +38,10 @@ async function scanCurrentAttempt(store, silo, serverId, prepareImage, readSetti
   return { attempt, scanned, validate };
 }
 
-// Keep this result private. It does not write an event or admit an image.
+/**
+ * Report the current malware verdict privately without recording an admission decision.
+ * Return unavailable if the input changed or the scan could not finish.
+ */
 export async function runHostedImageScan(store, silo, serverId, prepareImage,
   readSettings, signal) {
   try {
@@ -51,6 +56,7 @@ export async function runHostedImageScan(store, silo, serverId, prepareImage,
   }
 }
 
+/** Confirm the exact recorded checks after a lost reply so the worker avoids a second write. */
 export async function savedResultMatches(store, silo, result) {
   const saved = await readHostedAdmission(store, silo, result.serverId);
   const expected = hostedImageCheckedSchema.safeParse(result);
@@ -60,7 +66,10 @@ export async function savedResultMatches(store, silo, result) {
   return JSON.stringify(saved.checks) === JSON.stringify(expected.data.checks);
 }
 
-// A caller may supply only the three separate image checks. The scanner supplies malware.
+/**
+ * Claim one attempt and combine its scanner proof with the three independent image checks.
+ * Leave the job pending unless the event log confirms this attempt's result.
+ */
 async function writeCurrentImageCheck(store, silo, serverId, attemptId, prepareImage,
   readSettings, readIndependentChecks, signal) {
   try {
@@ -98,6 +107,7 @@ async function writeCurrentImageCheck(store, silo, serverId, attemptId, prepareI
       checks: { signature: checks.signature, licence: checks.licence,
         vulnerability: checks.vulnerability, malware: current.scanned.malware } };
     signal?.throwIfAborted();
+    /** Recheck the original scanner proof just before the writer accepts its receipt. */
     async function validateEvidence() {
       const verdict = await current.validate();
       return { verdict, malware: current.scanned.malware };
@@ -118,6 +128,7 @@ async function writeCurrentImageCheck(store, silo, serverId, attemptId, prepareI
   }
 }
 
+/** Run a queued image check unless cancellation arrived before the worker could claim it. */
 export function runAndWriteHostedImageCheck(store, silo, serverId, attemptId, prepareImage,
   readSettings, readIndependentChecks, signal) {
   if (signal?.aborted) return Promise.resolve({ status: AppendStatus.Unavailable });

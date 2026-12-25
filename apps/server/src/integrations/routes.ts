@@ -349,6 +349,10 @@ async function setBudget(request: FastifyRequest, reply: FastifyReply, config: A
   return reply.code(response.status).send(raw);
 }
 
+/**
+ * Check the browser origin and ask Catalogue to authorise a new scan for this member.
+ * Return the saved request only when Catalogue confirms it. Keep failure details private.
+ */
 async function requestImageCheck(request: FastifyRequest, reply: FastifyReply,
   config: AuthConfig, options: IntegrationOptions, memberId: string)
 {
