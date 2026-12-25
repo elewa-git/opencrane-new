@@ -2,8 +2,9 @@ import { expect, it, vi } from 'vitest';
 import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
 import {
-  BridgeExample, FailureExample, memoryFreeExecution, restrictedExecution,
+  FailureExample, memoryFreeExecution, restrictedExecution,
 } from '../support/bridge-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
 import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
 import { sessionRunnerFixture } from '../support/sessions/session-runner-fixture.ts';
