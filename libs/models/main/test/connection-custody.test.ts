@@ -4634,7 +4634,7 @@ async function waitForDuplicateExpiry(probe: ReturnType<typeof envelope>, sequen
 async function revokeOAuth(test: Awaited<ReturnType<typeof refreshFixture>>,
   input: typeof test.input = { ...test.input, changeRef: 'revoke-first' },
   actorId = test.session.userId, db = pgDb(storage.queue)) {
-  const { revokePersonalOAuth } = await import('@opencrane/tools');
+  const { revokePersonalOAuth } = await import('@opencrane/tools-accounts/oauth/revoke');
   return revokePersonalOAuth(events.store, consentBinding, actorId, input, db);
 }
 

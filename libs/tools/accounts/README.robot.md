@@ -116,6 +116,11 @@ The selection POST calls the exported checked command separately.
 
 ## Admin personal profile metadata
 
+[Read the profile](src/admin-profile.ts) through `@opencrane/tools-accounts/admin-profile`.
+Use `@opencrane/tools-accounts/oauth/revoke` for the [authorised command](src/oauth/revoke-account.ts).
+The [history reader](src/connection-profile-admin-read.ts) is internal because
+it runs before the caller checks the current administrator.
+
 `readAdminConnectionProfile` accepts the authenticated actor separately from strict
 user/server/profile input. It reads exactly the profile, member/server control and server
 histories under one ten-second deadline, then calls `readActiveMember` once for admin
@@ -343,7 +348,7 @@ Fresh-install and live provider qualification: NOT RUN.
 ## Local OAuth revocation
 
 The authenticated [profile route](../../../apps/server/src/integrations/profile-revoke-route.ts)
-asks [revokePersonalOAuth](src/oauth/oauth-revoke.ts) to disconnect an account locally.
+asks [revokePersonalOAuth](src/oauth/revoke-account.ts) to disconnect an account locally.
 It records the change under the profile lock. A member can disconnect their own
 profile. Admin access does not let anyone revoke a different member’s account.
 

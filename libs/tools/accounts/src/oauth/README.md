@@ -28,7 +28,8 @@ account while its settings are changing.
 - [oauth-refresh.ts](oauth-refresh.ts) starts and claims one renewal attempt.
 - [oauth-refresh-worker.ts](oauth-refresh-worker.ts) exchanges it once with the provider.
 - [oauth-refresh-save.ts](oauth-refresh-save.ts) saves the verified replacement.
-- [oauth-revoke.ts](oauth-revoke.ts) disconnects the member’s account locally.
+- [Local revocation](revoke-account.ts) checks the member and locks the current account.
+  [Saved history](oauth-revoke.ts) identifies which generation to disconnect.
 - [oauth-revoke-worker.ts](oauth-revoke-worker.ts) exercises provider revocation only in tests.
 - [oauth-configuration-change.ts](oauth-configuration-change.ts) records the start and end of an edit.
 

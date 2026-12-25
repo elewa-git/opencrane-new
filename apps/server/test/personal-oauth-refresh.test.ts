@@ -4,7 +4,8 @@ import { connectMcpCatalogue, connectionProfiles, type Db } from '@opencrane/pro
 import { myToolsSchema } from '@opencrane/protocol/personal-connections';
 import { registerMyTools } from '../src/integrations/my-tools.ts';
 import { readOwnConnectionProfile } from '@opencrane/tools';
-import { personalOAuthRefresh, revokePersonalOAuth } from '@opencrane/tools';
+import { personalOAuthRefresh } from '@opencrane/tools';
+import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
 import { foldConnection, readConnectionSelection, changeConnectionSelection,
   readToolPolicy, setToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store/model-event';

@@ -9,6 +9,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./admin-profile": "./src/admin-profile.ts",
+    "./oauth/revoke": "./src/oauth/revoke-account.ts",
     "./testing/company": "./src/company/company-oauth.ts",
     "./testing/consent": "./test/consent.ts",
     "./testing/maintenance": "./src/connection-reconciliation.ts",

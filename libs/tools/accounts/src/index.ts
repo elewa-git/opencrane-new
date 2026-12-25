@@ -10,7 +10,6 @@ export { connectionSetup, logConfigurationUnavailable,
   personalConnectionMethod, type ConnectionSetup } from './personal-connection-setup.ts';
 export { readOwnConnectionChange } from './connection-change-read.ts';
 export { readOwnSelectionChange } from './connection-selection-change-read.ts';
-export { readAdminConnectionProfile } from './connection-profile-admin-read.ts';
 export { readAdminDisableChange } from './connection-admin-disable-change-read.ts';
 export { readOwnConnectionProfile } from './connection-profile-read.ts';
 export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput }
@@ -19,7 +18,6 @@ export { startOAuthConfigurationChange, finishOAuthConfigurationChange }
   from './oauth/oauth-configuration-change.ts';
 export { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from './oauth/personal-oauth-actions.ts';
-export { revokePersonalOAuth } from './oauth/oauth-revoke.ts';
 export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
   from './oauth/oauth-refresh-runtime.ts';
 export { handoffSchema as personalOAuthHandoffSchema }

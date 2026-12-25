@@ -16,7 +16,8 @@ For company accounts, check that the verified profile still has its saved creden
 - [Personal key entry](personal/README.md) checks access and identity before saving a member’s key.
 - [OAuth](oauth/README.md) checks sign-in replies and records sign-in settings changes.
 - [Member profiles](connection-profile-read.ts) show the owner’s current profile status.
-- [Admin reads](connection-profile-admin-read.ts) omit personal account labels.
+- [Admin reads](admin-profile.ts) check the current administrator after the
+  [internal lookup](connection-profile-admin-read.ts), even if the profile is missing.
 - [Profile changes](connection-change-read.ts) and [selections](connection-selection-change-read.ts)
   confirm the original request without repeating it.
 - [Admin blocks](connection-admin-disable-change-read.ts) confirm the original admin action.

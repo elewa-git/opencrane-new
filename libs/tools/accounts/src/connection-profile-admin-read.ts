@@ -1,7 +1,7 @@
+/** @file Read the saved profile for member and administrator checks within this package. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { connectionAccount } from '@opencrane/models';
 import { z } from 'zod';
-import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionCreatedDataSchema, connectionRevokedDataSchema,
@@ -12,35 +12,16 @@ import {
 } from '@opencrane/protocol/personal-connections';
 import { connectionServer } from '@opencrane/models';
 import { history } from '@opencrane/event-store/event-history';
-import { readActiveMember } from '@opencrane/people';
 
 const id = recordIdSchema;
-const referenceSchema = z.strictObject({ userId: id, serverId: id, profileId: id });
+/** Identify the exact member, service and profile for a checked lookup. */
+export const referenceSchema = z.strictObject({ userId: id, serverId: id, profileId: id });
 const identitySchema = z.object({ userId: id, serverId: id, profile: id });
 const serverIdentitySchema = z.object({ serverId: id });
 const savedSchema = connectionCreatedDataSchema.required({ activation: true });
-const adminMetadataSchema = metadataSchema.extend({ controlRevision: z.int().nonnegative() });
+/** Include the administrator's control revision without returning credentials. */
+export const adminMetadataSchema = metadataSchema.extend({ controlRevision: z.int().nonnegative() });
 type Reference = z.infer<typeof referenceSchema>;
-
-/** Read one member's saved profile without using their credentials or permissions. */
-export async function readAdminConnectionProfile(store: EventStore, binding: Binding,
-  actorId: string, raw: Partial<z.input<typeof referenceSchema>>) {
-  const reference = referenceSchema.parse(raw);
-  id.parse(actorId);
-  let result: z.infer<typeof adminMetadataSchema> | null = null;
-  let failure: Error | undefined;
-  try {
-    result = await loadPersonalProfileMetadata(store, binding.silo, reference);
-  } catch (error) {
-    failure = new Error('Profile history unavailable', { cause: error });
-  }
-  // Check current admin access once, including when history failed or the target is missing.
-  await readActiveMember(store, binding, actorId, 'admin');
-  if (failure) {
-    throw failure;
-  }
-  return result;
-}
 
 /** Prepare the profile for a caller that checks current access after loading. */
 export async function loadPersonalProfileMetadata(store: EventStore, silo: string,

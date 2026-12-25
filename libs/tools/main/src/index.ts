@@ -9,13 +9,13 @@ export { profileListQuery, readOwnConnectionServers, readOwnConnectionList }
   from '@opencrane/tools-accounts';
 export { connectionSetup, logConfigurationUnavailable,
   personalConnectionMethod, type ConnectionSetup } from '@opencrane/tools-accounts';
-export { readOwnConnectionProfile, readAdminConnectionProfile, readOwnConnectionChange,
+export { readOwnConnectionProfile, readOwnConnectionChange,
   readOwnSelectionChange, readAdminDisableChange } from '@opencrane/tools-accounts';
 export { savePersonalKey, type PersonalKeyDependencies, type PersonalKeySaveInput,
   startOAuthConfigurationChange, finishOAuthConfigurationChange } from '@opencrane/tools-accounts';
 export { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from '@opencrane/tools-accounts';
-export { personalOAuthRefresh, revokePersonalOAuth, type PersonalOAuthRefreshOptions }
+export { personalOAuthRefresh, type PersonalOAuthRefreshOptions }
   from '@opencrane/tools-accounts';
 export { personalOAuthHandoffSchema } from '@opencrane/tools-accounts';
 export type { PersonalOAuthHandoff, PersonalOAuthCallback, PersonalOAuthContext }
