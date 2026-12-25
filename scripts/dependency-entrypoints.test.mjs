@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, it } from 'vitest';
+import applicationTests from '../.dependency-cruiser-tests.mjs';
 
 const require = createRequire(import.meta.url);
 const configuration = require('../.dependency-cruiser.cjs');
@@ -70,6 +71,14 @@ it.each([
 const accountSource = 'libs/tools/accounts/src/';
 const accountCases = [
   {
+    rule: 'account-hint-only-in-needs-and-proof',
+    target: accountSource + 'personal-connection-hint.ts',
+    allowed: [
+      accountSource + 'personal-connection-needs.ts',
+      'apps/server/test/personal-connection-setup.test.ts',
+    ],
+  },
+  {
     rule: 'company-oauth-only-in-custody-tests',
     target: accountSource + 'company/company-oauth.ts',
     allowed: ['libs/models/main/test/connection-custody.test.ts'],
@@ -94,6 +103,8 @@ function restrictAccountImports(example)
     return candidate.name === example.rule;
   }
   const rule = configuration.forbidden.find(matches);
+  const appRule = applicationTests.forbidden.find(matches);
+  expect(appRule).toEqual(rule);
   expect(rule?.severity).toBe('error');
   const target = new RegExp(rule.to.path);
   const matchesTarget = target.test(example.target);
@@ -112,6 +123,8 @@ function restrictAccountImports(example)
   expect(server).toBe(false);
   const worker = allowed.test('apps/ops/src/worker.ts');
   expect(worker).toBe(false);
+  const otherTest = allowed.test('apps/server/test/another.test.ts');
+  expect(otherTest).toBe(false);
   const account = allowed.test(accountSource + 'profile-list.ts');
   expect(account).toBe(false);
 }

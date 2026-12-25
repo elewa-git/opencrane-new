@@ -26,6 +26,8 @@
     "./own-change": "./src/connection-change-read.ts",
     "./own-profile": "./src/connection-profile-read.ts",
     "./personal/key": "./src/personal/personal-key-save.ts",
+    "./personal/needs": "./src/personal-connection-needs.ts",
+    "./personal/setup": "./src/personal-connection-setup.ts",
     "./prepare-oauth-tool-servers": "./src/prepare-oauth-tool-servers.ts",
     "./profile-list": "./src/profile-list.ts",
     "./scan": "./src/connection-scan.ts",
@@ -33,7 +35,7 @@
     "./testing/company": "./src/company/company-oauth.ts",
     "./testing/consent": "./test/consent.ts",
     "./testing/maintenance": "./src/connection-reconciliation.ts",
-    "./testing/needs": "./test/needs.ts",
+    "./testing/needs": "./src/personal-connection-hint.ts",
     "./testing/renewal": "./test/renewal.ts"
   },
   "scripts": {

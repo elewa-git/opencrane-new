@@ -11,7 +11,9 @@ their existing tests can import the account cleanup steps.
 
 ## Main files
 
-- [needs.ts](needs.ts) exposes the check for one missing account to the sign-in tests.
+- [Account hints](../src/personal-connection-hint.ts) check when sign-in can be offered.
+  Only the chat reader and its [setup tests](../../../../apps/server/test/personal-connection-setup.test.ts)
+  import this individual check.
 - [Account cleanup](../src/connection-reconciliation.ts) lets tests check a single private copy or a whole page.
 - [consent.ts](consent.ts) exposes the individual start, claim, exchange and confirmation
   steps to the custody tests.

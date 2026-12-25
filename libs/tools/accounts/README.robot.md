@@ -17,6 +17,7 @@ administrator check and `/oauth/revoke` for the signed-in member's request.
 | Server routes | `/options`, `/profile-list`, `/own-profile`, `/own-change`, `/selection-change`, `/admin-disable`, `/personal/key` |
 | Company account checks | `/company/profile`, `/company/opt-in` |
 | Server startup and sign-in | `/configuration`, `/oauth/actions`, `/oauth/callback`, `/oauth/configuration`, `/oauth/context`, `/oauth/handoff`, `/oauth/refresh` |
+| Account setup and chat notices | `/personal/setup`, `/personal/needs` |
 | Chat bridge | `/prepare-oauth-tool-servers` |
 | Ops worker | `/cleanup`, `/scan` |
 
@@ -64,8 +65,10 @@ only missing connections for otherwise eligible tools.
 An unavailable selection configuration marks that service as `setup_required`.
 An assistant without consent can receive a separate notice only when sign-in
 is available. Always check active membership before returning, even on failure.
-Only [setup tests](../../../apps/server/test/personal-connection-setup.test.ts)
-import `personalConnectionHint` from `@opencrane/tools-accounts/testing/needs`.
+Only the chat reader and its [setup tests](../../../apps/server/test/personal-connection-setup.test.ts)
+can import the [individual check](src/personal-connection-hint.ts). The tests use
+`@opencrane/tools-accounts/testing/needs`. Other callers must use
+`@opencrane/tools-accounts/personal/needs` for the membership check.
 The [notice tests](../../../apps/server/test/personal-key-notice.test.ts) and
 [consent tests](../../../apps/server/test/personal-key-consent.test.ts)
 exercise the shared reader.

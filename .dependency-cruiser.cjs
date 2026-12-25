@@ -133,6 +133,12 @@ function _restrictedEntry(name, target, importers)
 }
 
 // Keep private test operations with their existing callers when using direct package paths.
+const accountHint = _restrictedEntry('account-hint-only-in-needs-and-proof',
+  'libs/tools/accounts/src/personal-connection-hint.ts', [
+    'libs/tools/accounts/src/personal-connection-needs.ts',
+    'apps/server/test/personal-connection-setup.test.ts',
+  ]);
+
 const companyPreparation = _restrictedEntry('company-oauth-only-in-custody-tests',
   'libs/tools/accounts/src/company/company-oauth.ts', [
     'libs/models/main/test/connection-custody.test.ts',
@@ -352,6 +358,7 @@ const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
 
 module.exports = {
   forbidden: [
+    accountHint,
     companyPreparation,
     accountMaintenance,
     imageParts,
