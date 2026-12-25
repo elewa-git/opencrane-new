@@ -528,7 +528,8 @@ async function refusesForget(reason: typeof refusals[number]) {
   if (reason === 'forged-thread') {
     identity.threadId = 'forged';
   }
-  const response = await test.native.call(thread, 'forget', args, {}, reason, identity);
+  const options = { callId: reason, identity };
+  const response = await test.native.call(thread, 'forget', args, options);
   await expectNoForget(test, response);
 }
 it.each(refusals)('refuses native Forget for %s', refusesForget, 120_000);

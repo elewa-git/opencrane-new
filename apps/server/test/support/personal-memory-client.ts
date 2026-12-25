@@ -42,7 +42,8 @@ export function personalMemoryClient(native: Native, runtime: Runtime) {
     return { turn: { id: 'native-personal-turn' } };
   }
   function call(...parameters: Parameters<Native['call']>) {
-    const [thread, name, args, headers = {}, callId = randomUUID(), identity = {}] = parameters;
+    const [thread, name, args, options = {}] = parameters;
+    const { headers = {}, callId = randomUUID(), identity = {} } = options;
     const metadata = { threadId: identity.threadId ?? thread, callId,
       'io.modelcontextprotocol/clientCapabilities': {},
       'io.modelcontextprotocol/protocolVersion': '2026-07-28' };
@@ -52,7 +53,8 @@ export function personalMemoryClient(native: Native, runtime: Runtime) {
   }
   function recall(thread: string, args: MemoryFields, headers: Record<string, string> = {},
     callId: string = randomUUID()) {
-    return call(thread, 'recall', args, headers, callId);
+    const options = { headers, callId };
+    return call(thread, 'recall', args, options);
   }
   async function waitForTurnStarts(expected: number) {
     function started() {

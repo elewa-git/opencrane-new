@@ -21,7 +21,7 @@ import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { parseTurn } from '../../src/turns/input/turn-frame.ts';
 import { record } from '../../src/codex/http.ts';
-import type { CallIdentity, MemoryFields }
+import type { CallIdentity, MemoryCallOptions, MemoryFields }
   from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import { opensPrivateSession } from '../support/sessions/private-connection.ts';
 
@@ -391,8 +391,9 @@ export async function preflightFixture(gateway = 'http://127.0.0.1:1',
     const opened = await sessions.open(launch.turnId, launch.conversation);
     return opened.session;
   }
-  function call(thread: string, name: string, args: MemoryFields, headers: Record<string, string> = {},
-    callId: string = randomUUID(), identity?: CallIdentity) {
+  function call(thread: string, name: string, args: MemoryFields, options: MemoryCallOptions = {})
+  {
+    const { headers = {}, callId = randomUUID(), identity } = options;
     const nativeCall = discovery.calls.get(thread);
     if (!nativeCall) {
       throw new Error('Native thread has not started');
@@ -401,7 +402,8 @@ export async function preflightFixture(gateway = 'http://127.0.0.1:1',
   }
   function recall(thread: string, args: MemoryFields, headers: Record<string, string> = {},
     callId: string = randomUUID()) {
-    return call(thread, 'recall', args, headers, callId);
+    const options = { headers, callId };
+    return call(thread, 'recall', args, options);
   }
   async function waitForTurnStarts(expected: number) {
     function turnStartsReceived() {

@@ -284,7 +284,8 @@ async function refusesCorrection(reason: typeof refusals[number]) {
   if (reason === 'forged-thread') {
     identity.threadId = 'forged';
   }
-  const response = await test.native.call(thread, 'correct', args, {}, reason, identity);
+  const options = { callId: reason, identity };
+  const response = await test.native.call(thread, 'correct', args, options);
   await expectNoCorrection(test, response);
 }
 it.each(refusals)('refuses native Correct for %s', refusesCorrection, 120_000);

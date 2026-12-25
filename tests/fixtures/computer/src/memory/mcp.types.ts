@@ -13,3 +13,13 @@ export type CallIdentity = {
   /** Override the thread recorded in the MCP metadata. */
   threadId?: string;
 };
+
+/** Identify one Memory request without changing the tool's own arguments. */
+export type MemoryCallOptions = {
+  /** Add request headers when testing what the proxy forwards. */
+  headers?: Record<string, string>;
+  /** Reuse a known call identifier when checking replays or uncertain results. */
+  callId?: string;
+  /** Supply a different caller or thread to exercise access checks. */
+  identity?: CallIdentity;
+};
