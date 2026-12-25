@@ -1,50 +1,60 @@
 /** @file Choose a short activity label for a command without exposing its arguments. */
 
+import { CommandLabel } from '@opencrane/events/command-activity-label';
 import type { CommandActivityLabel } from '@opencrane/events/command-activity-label';
 
+/** Identify a package installation in both the activity label and the masked preview. */
+export const installSubcommand = 'install';
+
 const directLabels = new Map<string, CommandActivityLabel>([
-  ['ls', 'Listed files'],
-  ['rg', 'Searched files'],
-  ['grep', 'Searched files'],
-  ['find', 'Searched files'],
-  ['pdfinfo', 'Read a PDF'],
-  ['pdftotext', 'Read a PDF'],
-  ['dot', 'Drew a diagram'],
-  ['mmdc', 'Drew a diagram'],
+  ['ls', CommandLabel.ListedFiles],
+  ['rg', CommandLabel.SearchedFiles],
+  ['grep', CommandLabel.SearchedFiles],
+  ['find', CommandLabel.SearchedFiles],
+  ['pdfinfo', CommandLabel.ReadPdf],
+  ['pdftotext', CommandLabel.ReadPdf],
+  ['dot', CommandLabel.DrewDiagram],
+  ['mmdc', CommandLabel.DrewDiagram],
 ]);
 const pythonPrograms = new Set(['python', 'python3']);
 const packagePrograms = new Set(['npm', 'pip', 'pip3']);
 const informationFlags = new Set(['--help', '--version', '-h', '-V']);
+const dryRunFlag = '--dry-run';
+const pythonExtension = '.py';
 
 /** Recognise commands that only request help or version information. */
-function hasInformationFlag(words: string[]): boolean {
+function hasInformationFlag(words: string[]): boolean
+{
   for (const word of words) {
-    if (informationFlags.has(word)) return true;
+    if (informationFlags.has(word))
+      return true;
   }
   return false;
 }
 
-// Read only a reviewed program name and simple command shape. Never copy command text
-// into the label: arguments may contain private names, tokens or shell code.
-/** Identify the activity that can be safely shown in the conversation. */
-export function commandActivityLabel(command: string): CommandActivityLabel {
-  if (/[;&|`$<>\r\n]/u.test(command)) return 'Ran a command';
+/** Describe only reviewed commands. Never copy arguments, tokens or shell code into the label. */
+export function commandActivityLabel(command: string): CommandActivityLabel
+{
+  if (/[;&|`$<>\r\n]/u.test(command))
+    return CommandLabel.Generic;
 
-  const words = command.trim().split(/\s+/u);
+  const trimmed = command.trim();
+  const words = trimmed.split(/\s+/u);
   const program = words[0];
   const firstArgument = words[1];
-  if (!program) return 'Ran a command';
-  if (hasInformationFlag(words)) return 'Ran a command';
+  if (!program || hasInformationFlag(words))
+    return CommandLabel.Generic;
 
   const directLabel = directLabels.get(program);
-  if (directLabel) return directLabel;
+  if (directLabel)
+    return directLabel;
   if (pythonPrograms.has(program) && firstArgument
-    && !firstArgument.startsWith('-') && firstArgument.endsWith('.py')) {
-    return 'Ran a Python script';
+    && !firstArgument.startsWith('-') && firstArgument.endsWith(pythonExtension)) {
+    return CommandLabel.RanPython;
   }
-  if (packagePrograms.has(program) && firstArgument === 'install'
-    && !words.includes('--dry-run')) {
-    return 'Installed a package';
+  if (packagePrograms.has(program) && firstArgument === installSubcommand
+    && !words.includes(dryRunFlag)) {
+    return CommandLabel.InstalledPackage;
   }
-  return 'Ran a command';
+  return CommandLabel.Generic;
 }
