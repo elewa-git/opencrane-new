@@ -89,7 +89,7 @@ command id and returns its position with `projection.content: applying`.
 [child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts),
 [tool delivery](../../../../libs/conversations/main/src/turns/tool-delivery.ts),
 [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts),
-`bridge-conversation.ts` and `turn-credentials.ts` read `sessionConfiguration`
+`bridge-conversation.ts` and `credentials/turn-credentials.ts` read `sessionConfiguration`
 from the events library. Server retains the socket, object reads and delivery.
 Conversations selects a pending message and assembles the text and permitted
 files before Server signs the pass.
@@ -240,7 +240,7 @@ The [server contract](../../README.robot.md) describes the existing chat command
 The [qualified start contract](../../../../docs/process/p4-15-pr5g/README.robot.md)
 describes personal execution-mode selection, initial input delivery and its checks.
 Qualified personal starts use the existing one-use memory consumer after loaded evidence.
-After signing and checking access again, [Server](turn-credentials.ts) calls
+After signing and checking access again, [Server](credentials/turn-credentials.ts) calls
 [Conversations](../../../../libs/conversations/main/src/turns/history/initial-reply.ts)
 in the same process to prepare the initial input and check the encoded sizes.
 The private bridge acknowledgement carries the rendered input with its short-lived pass.

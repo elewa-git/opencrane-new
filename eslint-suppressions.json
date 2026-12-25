@@ -126,7 +126,7 @@
       "count": 2
     }
   },
-  "apps/server/src/chat/turn-credentials.ts": {
+  "apps/server/src/chat/credentials/turn-credentials.ts": {
     "max-params": {
       "count": 1
     }

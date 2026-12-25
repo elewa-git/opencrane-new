@@ -44,7 +44,7 @@ checks whether the member has finished their welcome. An unavailable
 personal model leaves the organisation's choice intact when its grants
 and spending limit allow a message.
 
-When [Server prepares a turn](../../../../../apps/server/src/chat/turn-credentials.ts),
+When [Server prepares a turn](../../../../../apps/server/src/chat/credentials/turn-credentials.ts),
 it checks the [session settings](../../../../events/main/src/session-configuration.ts)
 and loads the chat through Event Store. The context readers work on the
 supplied events in memory.

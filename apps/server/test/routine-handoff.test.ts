@@ -34,7 +34,7 @@ import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fix
 import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import * as turns from '@opencrane/computers-lifecycle/turns';
-import * as credentials from '../src/chat/turn-credentials.ts';
+import * as credentials from '../src/chat/credentials/turn-credentials.ts';
 import * as routineSession from '../src/routine-session.ts';
 import { stopUnconfirmedRoutine } from '../src/routine-delivery-stop.ts';
 import { createRoutineComposition, createRoutineDelivery } from '../src/routine-composition.ts';

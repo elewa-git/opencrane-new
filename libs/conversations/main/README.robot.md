@@ -176,14 +176,14 @@ permission changes and silo boundaries. The
 [status test](../../../apps/server/test/memory-admission.test.ts) checks
 the message against both private Memory qualification records.
 
-The [bridge](../../../apps/server/src/chat/turn-credentials.ts) calls
+The [bridge](../../../apps/server/src/chat/credentials/turn-credentials.ts) calls
 `@opencrane/conversations/turn-context` to check the original session and
 choose the history for a saved start. It checks for closure before loading
 history and again after Recall preparation. Keep history outside the short
 access check. A conflict between the saved session and sharing mode raises
 `TurnContextUnavailable`. The bridge records the failed turn.
 
-Only [Server](../../../apps/server/src/chat/turn-credentials.ts) calls
+Only [Server](../../../apps/server/src/chat/credentials/turn-credentials.ts) calls
 [`@opencrane/conversations/initial-reply`](src/turns/history/initial-reply.ts).
 Keep the selected history and remembered facts separate from the new message.
 Prepare the reply inside the one-use Memory callback, after signing and

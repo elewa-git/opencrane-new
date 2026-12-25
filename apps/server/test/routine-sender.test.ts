@@ -29,7 +29,7 @@ import { rootTotals } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
 import { joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
-import * as credentials from '../src/chat/turn-credentials.ts';
+import * as credentials from '../src/chat/credentials/turn-credentials.ts';
 import {
   nats,
   binding,

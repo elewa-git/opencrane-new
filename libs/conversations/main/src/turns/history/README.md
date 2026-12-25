@@ -44,7 +44,7 @@ The [history route](../../../../../../apps/server/src/chat/live/history.ts) uses
 same display rules for a page and a live socket. A change of join while
 loading invalidates the page.
 
-[Server](../../../../../../apps/server/src/chat/turn-credentials.ts) checks the saved
+[Server](../../../../../../apps/server/src/chat/credentials/turn-credentials.ts) checks the saved
 session and the first start report before sending any earlier exchanges to a
 computer. A replay cannot turn a shared conversation into a private one.
 

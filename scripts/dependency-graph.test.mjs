@@ -1113,7 +1113,7 @@ const checkedChatRoutes = [
   {
     entry: 'initial-reply',
     target: 'turns/history/initial-reply.ts',
-    route: 'apps/server/src/chat/turn-credentials.ts',
+    route: 'apps/server/src/chat/credentials/turn-credentials.ts',
     guard: 'initial-reply-only-in-turn-credentials',
   },
   {

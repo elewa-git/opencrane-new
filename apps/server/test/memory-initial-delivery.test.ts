@@ -1,5 +1,5 @@
-import type { TurnCredentials } from '../src/chat/turn-credentials.types.ts';
-import { releaseTurnCredentials } from '../src/chat/turn-credentials.ts';
+import type { TurnCredentials } from '../src/chat/credentials/turn-credentials.types.ts';
+import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';
 import { recordReport } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { randomUUID } from 'node:crypto';

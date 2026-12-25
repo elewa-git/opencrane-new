@@ -217,7 +217,7 @@ until Server can supply an actual Memory decision. Conversations can rebuild
 the facts recorded for a turn through the [shared Memory readers](../../libs/memory/main/README.robot.md#shared-readers).
 Keep History, Recall and Changes out of Conversations. They already depend
 on it to check source messages and turns. Server supplies their answers to
-[turn credentials](../../apps/server/src/chat/turn-credentials.ts).
+[turn credentials](../../apps/server/src/chat/credentials/turn-credentials.ts).
 The [route dependency](dependencies.md#how-the-model-process-reaches-the-upload-routes)
 has been removed. Keep the model process free of public route imports when extracting
 the private listeners. Keep the turn schema shared. Test child
@@ -420,7 +420,7 @@ tool policy. Keep `gateway.ts`, budget-dependent egress and decision conversatio
 summaries in Models. Use caller-supplied facts or lower types at
 `egress-admission.ts:9`, `egress-capability.ts:16`, `gateway.ts:4`,
 `memory-context.ts:18`, `memory-preparation.ts:1`, `chatgpt/credentials.ts:8`,
-`chat/access.ts:12` and `chat/turn-credentials.ts:1`. Verify revocation, approval
+`chat/access.ts:12` and `chat/credentials/turn-credentials.ts:1`. Verify revocation, approval
 consumption, configuration updates and agent isolation. Never expose credentials
 in events. Keep the parked features off.
 

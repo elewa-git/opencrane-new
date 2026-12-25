@@ -1,6 +1,6 @@
 import { connectMcpCatalogue } from '@opencrane/projections';
 import { decodeJwt } from 'jose';
-import { releaseTurnCredentials } from '../src/chat/turn-credentials.ts';
+import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';

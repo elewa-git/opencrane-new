@@ -3,7 +3,7 @@ import type { PreparePersonalOAuth } from '@opencrane/models';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
-import type { recallBridge } from './recall-bridge.ts';
+import type { recallBridge } from '../recall-bridge.ts';
 import type { WebSocket } from 'ws';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
 import { logInitialMemoryRefusal } from '@opencrane/memory/operations';
@@ -18,7 +18,7 @@ import { z } from 'zod';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { requireTurnMember, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '../options.ts';
 import type { TurnStartReport } from '@opencrane/conversations/admission/types';
 import { requireOpenConversation, turnContextFor, TurnContextUnavailable }
   from '@opencrane/conversations/turn-context';

@@ -14,7 +14,7 @@ import type { Query } from '@opencrane/projections/db';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 
-import { releaseTurnCredentials } from '../../../../src/chat/turn-credentials.ts';
+import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';
 import { personalMemoryKeysFixture } from '../delivery/personal-memory-keys.ts';
 import type { privatePlanMessages } from '../../private-plan-chats.ts';
 

@@ -15,7 +15,7 @@ settings. Preserve a saved pause when the installation repeats its setup.
 
 ## How it connects
 
-The [server](../../../../../apps/server/src/chat/turn-credentials.ts) uses the task
+The [server](../../../../../apps/server/src/chat/credentials/turn-credentials.ts) uses the task
 choice when the turn has no model binding. [Provider admission](../admission/providers/README.md)
 checks which saved settings can apply. A choice alone grants no permission to send.
 

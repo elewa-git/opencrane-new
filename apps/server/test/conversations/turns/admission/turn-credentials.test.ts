@@ -7,7 +7,7 @@ import { fixture } from '../../../../../computer/test/bridge/bridge-gate-fixture
 
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { recordReport } from '../../../../src/chat/reports.ts';
-import { releaseTurnCredentials } from '../../../../src/chat/turn-credentials.ts';
+import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let computer: Awaited<ReturnType<typeof fixture>>;

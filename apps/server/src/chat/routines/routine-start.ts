@@ -1,7 +1,7 @@
 import type { WebSocket } from 'ws';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
-import { sendAcknowledgement } from '../turn-credentials.ts';
+import { sendAcknowledgement } from '../credentials/turn-credentials.ts';
 
 type Check = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
 type Pending = { check: Check | undefined; cancel: () => void;

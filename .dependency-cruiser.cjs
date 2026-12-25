@@ -266,7 +266,7 @@ const planAccess = _restrictedEntry('plan-access-only-in-chat-route',
 // Only the bridge can prepare a reply with a signed pass after all access checks.
 const initialReply = _restrictedEntry('initial-reply-only-in-turn-credentials',
   'libs/conversations/main/src/turns/history/initial-reply.ts', [
-    'apps/server/src/chat/turn-credentials.ts',
+    'apps/server/src/chat/credentials/turn-credentials.ts',
   ]);
 
 // Only the existing cleanup worker decides whether a closed conversation still needs a Stop.
