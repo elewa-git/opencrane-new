@@ -120,7 +120,7 @@ export interface ToolExchange
 }
 
 /** Continue a call after a member has approved the exact retained request. */
-interface ApprovedAttempt
+export interface ApprovedAttempt
 {
   /** Reference to the member’s approval sent to the gateway. */
   approvalId: string;
