@@ -60,6 +60,7 @@ checks when moving a responsibility between packages.
   of `ComputerReportType` from `@opencrane/events-conversations-reports`,
   `DecisionEventType` from `@opencrane/events-decisions`,
   `EffectEventType` from `@opencrane/events-effects`,
+  `McpInstanceEventType` from `@opencrane/events/mcp-instance`,
   `ApprovalEventType` from `@opencrane/events-tools-approvals/decision`,
   `ToolRegistrationEventType` from `@opencrane/events-tools-registration/server` and
   `ToolPermissionEventType` from `@opencrane/events-tools-permissions`.

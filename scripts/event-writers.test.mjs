@@ -453,3 +453,27 @@ function rejectReportLookalikes()
 
 test('tracks both terminal reports during chat closure', checkTerminalReports);
 test('refuses unrelated and shadowed Computer report names', rejectReportLookalikes);
+
+/** Count instance commands only through the event module that defines the three names. */
+function instanceEvents()
+{
+  const direct = "import { McpInstanceEventType } from '@opencrane/events/mcp-instance';";
+  const alias = direct.replace('McpInstanceEventType', 'McpInstanceEventType as Instance');
+  const start = 'envelope(silo, subject, McpInstanceEventType.StartRequested, data);';
+  const observed = 'envelope(silo, subject, Instance.Observed, data);';
+  const stop = 'envelope(silo, subject, Instance.StopRequested, data);';
+  const unrelated = alias.replace('events/mcp-instance', 'events/hosted-image');
+  const local = alias + 'function write(Instance) { ' + stop + ' }';
+  const startName = recordedType(direct + start);
+  const reportedName = recordedType(alias + observed);
+  const stopName = recordedType(alias + stop);
+  const wrongOwner = recordedType(unrelated + stop);
+  const hidden = recordedType(local);
+  expect(startName).toBe('mcp.instance_start_requested');
+  expect(reportedName).toBe('mcp.instance_observed');
+  expect(stopName).toBe('mcp.instance_stop_requested');
+  expect(wrongOwner).toBe('unresolved Instance.StopRequested');
+  expect(hidden).toBe('unresolved Instance.StopRequested');
+}
+
+test('recognises only instance events from the instance contract', instanceEvents);

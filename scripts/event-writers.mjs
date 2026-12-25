@@ -3,6 +3,7 @@ import ts from 'typescript';
 
 import { ConversationEventType } from '../libs/events/main/src/chat-event-type.ts';
 import { HostedImageEventType } from '../libs/events/main/src/hosted-image.ts';
+import { McpInstanceEventType } from '../libs/events/main/src/mcp-instance.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
@@ -20,6 +21,10 @@ const eventOwners = new Map([
   ['@opencrane/events/hosted-image', {
     symbol: 'HostedImageEventType',
     names: HostedImageEventType,
+  }],
+  ['@opencrane/events/mcp-instance', {
+    symbol: 'McpInstanceEventType',
+    names: McpInstanceEventType,
   }],
   ['@opencrane/events-conversations-reports', {
     symbol: 'ComputerReportType',
