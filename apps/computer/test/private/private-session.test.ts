@@ -1,3 +1,5 @@
+/** @file Check private session capacity and termination during the Computer socket handshake. */
+
 import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import * as net from 'node:net';
@@ -5,40 +7,67 @@ import { tmpdir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
 import { acceptPrivateLaunch } from '../../src/private/private-launch.ts';
 import { openPrivateSession } from '../../src/private/private-session.ts';
 import { proxy } from '../../src/gateway/proxy.ts';
 import { record } from '../../src/codex/http.ts';
+import { parseJson } from '../../src/json/message.ts';
+import { restrictedExecution } from '../support/bridge-examples.ts';
+import { waitForClose } from '../support/socket-close.ts';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
 import { opensPrivateSession } from '../support/sessions/private-connection.ts';
 
 vi.mock('node:net', { spy: true });
 
 type Computer = Awaited<ReturnType<typeof fixture>>;
-type Cancellation = 'Stop' | 'disconnect' | 'socket close';
-const launchKey = 'a'.repeat(64);
 
+const Cancellation = {
+  Stop: 'Stop',
+  Disconnect: 'disconnect',
+  SocketClose: 'socket close',
+} as const;
+type Cancellation = typeof Cancellation[keyof typeof Cancellation];
+
+const firstTurn = 'first';
+const secondTurn = 'second';
+const thirdTurn = 'third';
+const heldTurns = [firstTurn, secondTurn];
+const turnLifetimeMs = 60_000;
+const nativeTurn = 'native-turn';
+const privateExit = 'agent.private_exited';
+const closedConversation = 'conversation_closed';
+const unusedGateway = 'http://127.0.0.1:1';
+const launchKeyLength = 64;
+const launchKey = 'a'.repeat(launchKeyLength);
+
+/** Hold selected sockets before connection to exercise cancellation during startup. */
 async function pendingConnections(holdExit = false, pauseAcknowledgements = true,
-  heldConnections = 2) {
+  heldConnections = heldTurns.length)
+{
   const directory = mkdtempSync(`${tmpdir()}/private-connect-`);
   const socketPath = `${directory}/native.sock`;
   const sockets: net.Socket[] = [];
   const nativeSockets: net.Socket[] = [];
   let nextThread = 0;
-  async function nativeSession(socket: net.Socket) {
+  async function nativeSession(socket: net.Socket)
+  {
     await acceptPrivateLaunch(socket, launchKey);
     const lines = createInterface({ input: socket });
-    function receive(line: string) {
-      const message = record(JSON.parse(line));
-      if (!message['id']) return;
+    function receive(line: string)
+    {
+      const message = record(parseJson(line));
+      if (!message['id'])
+        return;
       let result: JsonObject = {};
-      if (message['method'] === 'thread/start') {
+      if (message['method'] === SessionExample.StartThread) {
         const id = `native-${++nextThread}`;
         result = { thread: { id, ephemeral: true, path: null, environments: [] } };
       }
-      if (message['method'] === 'turn/start') {
-        result = { turn: { id: 'native-turn' } };
+      if (message['method'] === SessionExample.StartTurn) {
+        result = { turn: { id: nativeTurn } };
       }
       const response = { id: message['id'], result };
       socket.write(JSON.stringify(response) + '\n');
@@ -46,39 +75,52 @@ async function pendingConnections(holdExit = false, pauseAcknowledgements = true
     lines.on('line', receive);
     socket.resume();
   }
-  function connected(socket: net.Socket) {
+  function connected(socket: net.Socket)
+  {
     nativeSockets.push(socket);
-    function inputEnded() {
-      if (!holdExit) socket.end();
+    function inputEnded()
+    {
+      if (!holdExit)
+        socket.end();
     }
     socket.on('end', inputEnded);
-    function failed() { socket.destroy(); }
-    void nativeSession(socket).catch(failed);
+    function failed()
+    {
+      socket.destroy();
+    }
+    const pending = nativeSession(socket);
+    void pending.catch(failed);
   }
   const server = net.createServer({ allowHalfOpen: true }, connected);
   server.listen(socketPath);
   await once(server, 'listening');
   const options = { callerPath: `${directory}/caller`,
     controlSocket: `${directory}/control.sock`, port: 0 };
-  const runtimeProxy = await proxy('http://127.0.0.1:1', options);
+  const runtimeProxy = await proxy(unusedGateway, options);
   const nativeNet = await vi.importActual<typeof net>('node:net');
   const connect = nativeNet.connect;
-  function connectPrivate(...args: Parameters<typeof net.connect>) {
+  function connectPrivate(...args: Parameters<typeof net.connect>)
+  {
     if (!opensPrivateSession(args[0]))
       return connect(...args);
-    // Hold only the first two connections before the operating system can connect them.
-    const socket = sockets.length < heldConnections
-      ? new net.Socket({ allowHalfOpen: true })
-      : connect({ path: socketPath, allowHalfOpen: true });
+    // Keep the selected connections pending until the test closes or cancels them.
+    let socket: net.Socket;
+    if (sockets.length < heldConnections)
+      socket = new net.Socket({ allowHalfOpen: true });
+    else
+      socket = connect({ path: socketPath, allowHalfOpen: true });
     sockets.push(socket);
     return socket;
   }
-  const connection = vi.spyOn(net, 'connect').mockImplementation(connectPrivate);
+  const connection = vi.spyOn(net, 'connect');
+  connection.mockImplementation(connectPrivate);
   let computer: Computer;
-  function notification(message: JsonObject) {
+  function notification(message: JsonObject)
+  {
     computer.channel.notification(message);
   }
-  function privateSession() {
+  function privateSession()
+  {
     const sessionOptions = { runtimeProxy, generation: 1, launchKey,
       initialiseParams: {}, notification };
     return openPrivateSession(sessionOptions);
@@ -92,14 +134,18 @@ async function pendingConnections(holdExit = false, pauseAcknowledgements = true
     rmSync(directory, { recursive: true, force: true });
     throw error;
   }
-  if (pauseAcknowledgements) computer.pauseAcks();
-  async function close() {
+  if (pauseAcknowledgements)
+    computer.pauseAcks();
+  async function close()
+  {
     connection.mockRestore();
     await computer.close();
-    for (const socket of sockets) socket.destroy();
-    for (const socket of nativeSockets) socket.destroy();
+    for (const socket of sockets)
+      socket.destroy();
+    for (const socket of nativeSockets)
+      socket.destroy();
     await runtimeProxy.close();
-    const closed = once(server, 'close');
+    const closed = waitForClose(server);
     server.close();
     await closed;
     rmSync(directory, { recursive: true, force: true });
@@ -107,96 +153,130 @@ async function pendingConnections(holdExit = false, pauseAcknowledgements = true
   return { computer, sockets, nativeSockets, close };
 }
 
-function stop(socket: WebSocket, turnId: string, conversationId: string) {
-  const frame = { type: 'stop', turnId, conversationId };
+/** Ask the active bridge to stop only the named conversation and turn. */
+function stop(socket: WebSocket, turnId: string, conversationId: string)
+{
+  const frame = { type: BridgeExample.Stop, turnId, conversationId };
   socket.send(JSON.stringify(frame));
 }
 
+/** Cancel preparation and reconnect only when the test ends the bridge session. */
 async function cancelConnections(test: Awaited<ReturnType<typeof pendingConnections>>,
-  cause: Cancellation) {
+  cause: Cancellation)
+{
   const { computer, sockets } = test;
-  if (cause === 'disconnect') {
-    const closed = once(computer.socket, 'close');
+  if (cause === Cancellation.Disconnect) {
+    const closed = waitForClose(computer.socket);
     computer.socket.terminate();
     await closed;
     return computer.connect();
   }
-  for (const id of ['first', 'second']) {
-    if (cause === 'Stop') stop(computer.socket, id, id);
+  if (cause === Cancellation.Stop) {
+    for (const id of heldTurns)
+      stop(computer.socket, id, id);
   }
-  if (cause === 'socket close') {
-    for (const socket of sockets) socket.destroy();
+  if (cause === Cancellation.SocketClose) {
+    for (const socket of sockets)
+      socket.destroy();
   }
   await computer.flush();
   return computer.socket;
 }
 
-function startReplacement(socket: WebSocket, conversationId: string) {
-  const frame = { type: 'turn', id: `${conversationId}-replacement`, conversationId,
-    assistantId: 'assistant', executionMode: 'restricted', text: 'Hello',
-    token: 'pending', expiresAt: Date.now() + 60_000 };
+/** Tie each replacement turn to its original conversation. */
+function replacementId(conversationId: string)
+{
+  return `${conversationId}-replacement`;
+}
+
+/** Confirm cancellation ended exactly one turn, even if Stop arrived again. */
+function expectOneFailure(computer: Computer, turnId: string)
+{
+  function ended(frame: JsonObject)
+  {
+    return frame['type'] === BridgeExample.Failed && frame['turnId'] === turnId;
+  }
+  const endedReports = expect(computer.frames.filter(ended));
+  endedReports.toHaveLength(1);
+}
+
+/** Try a fresh turn after cancellation to check that the private slots are free. */
+function startReplacement(socket: WebSocket, conversationId: string)
+{
+  const frame = { type: BridgeExample.Turn, id: replacementId(conversationId), conversationId,
+    assistantId: 'assistant', executionMode: restrictedExecution, text: 'Hello',
+    token: 'pending', expiresAt: Date.now() + turnLifetimeMs };
   socket.send(JSON.stringify(frame));
 }
 
-function isStart(frame: JsonObject) {
-  return frame['type'] === 'agent.turn_started';
+/** Match a report that the private turn started. */
+function isStart(frame: JsonObject)
+{
+  return frame['type'] === BridgeExample.Started;
 }
 
-async function checksReleasedCapacity(computer: Computer, socket: WebSocket) {
-  startReplacement(socket, 'first');
-  startReplacement(socket, 'second');
-  function bothStarted() {
+/** Verify each replacement owns its slot until its own Stop arrives. */
+async function checksReleasedCapacity(computer: Computer, socket: WebSocket)
+{
+  startReplacement(socket, firstTurn);
+  startReplacement(socket, secondTurn);
+  function bothStarted()
+  {
     const starts = computer.frames.filter(isStart);
-    expect(starts).toHaveLength(2);
-    expect(starts[0]?.['conversationId']).toBe('first');
-    expect(starts[1]?.['conversationId']).toBe('second');
+    const startedCount = expect(starts);
+    startedCount.toHaveLength(2);
+    const firstConversation = expect(starts[0]?.['conversationId']);
+    firstConversation.toBe(firstTurn);
+    const secondConversation = expect(starts[1]?.['conversationId']);
+    secondConversation.toBe(secondTurn);
   }
   await vi.waitFor(bothStarted);
   // Check repeated cancellation cannot free a slot owned by a replacement turn.
-  stop(socket, 'first', 'first');
-  stop(socket, 'second', 'second');
-  startReplacement(socket, 'third');
+  stop(socket, firstTurn, firstTurn);
+  stop(socket, secondTurn, secondTurn);
+  startReplacement(socket, thirdTurn);
   await computer.flush(socket);
   bothStarted();
-  stop(socket, 'first-replacement', 'first');
-  stop(socket, 'second-replacement', 'second');
-  function replacementsEnded() {
-    for (const id of ['first', 'second']) {
-      function ended(frame: JsonObject) {
-        return frame['type'] === 'agent.turn_failed'
-          && frame['turnId'] === `${id}-replacement`;
-      }
-      expect(computer.frames.filter(ended)).toHaveLength(1);
-    }
+  for (const id of heldTurns)
+    stop(socket, replacementId(id), id);
+  function replacementsEnded()
+  {
+    for (const id of heldTurns)
+      expectOneFailure(computer, replacementId(id));
   }
   await vi.waitFor(replacementsEnded);
 }
 
-async function releasesCancelledConnections(cause: Cancellation) {
+/** Confirm no caller, approval or thread survives after the replacements finish. */
+async function releasesCancelledConnections(cause: Cancellation)
+{
   const test = await pendingConnections();
   const { computer, sockets } = test;
   try {
-    computer.start('first', 'restricted');
-    computer.start('second', 'restricted');
-    function bothConnecting() { expect(sockets).toHaveLength(2); }
+    computer.start(firstTurn, restrictedExecution);
+    computer.start(secondTurn, restrictedExecution);
+    function bothConnecting()
+    {
+      const connecting = expect(sockets);
+      connecting.toHaveLength(2);
+    }
     await vi.waitFor(bothConnecting);
     const socket = await cancelConnections(test, cause);
-    function bothEnded() {
-      for (const id of ['first', 'second']) {
-        function ended(frame: JsonObject) {
-          return frame['type'] === 'agent.turn_failed' && frame['turnId'] === id;
-        }
-        expect(computer.frames.filter(ended)).toHaveLength(1);
-      }
+    function bothEnded()
+    {
+      for (const id of heldTurns)
+        expectOneFailure(computer, id);
     }
     await vi.waitFor(bothEnded);
     await checksReleasedCapacity(computer, socket);
     const gate = await computer.signedGate();
     socket.send(JSON.stringify(gate));
-    function quiet() {
-      const expected = { type: 'bridge_quiet', preparingTurnIds: [], runningTurnIds: [],
+    function quiet()
+    {
+      const expected = { type: BridgeExample.Quiet, preparingTurnIds: [], runningTurnIds: [],
         loadedThreadIds: [], heldApprovalIds: [] };
-      expect(computer.receipt()).toMatchObject(expected);
+      const quietReceipt = expect(computer.receipt());
+      quietReceipt.toMatchObject(expected);
     }
     await vi.waitFor(quiet);
   } finally {
@@ -204,36 +284,47 @@ async function releasesCancelledConnections(cause: Cancellation) {
   }
 }
 
-it.each(['Stop', 'disconnect', 'socket close'] as const)(
+it.each(Object.values(Cancellation))(
   'restores both private slots and bridge quiet after %s before connect',
   releasesCancelledConnections);
 
-async function waitsForSupervisorExit() {
+/** Require the supervisor to close its socket before the bridge reports an exit. */
+async function waitsForSupervisorExit()
+{
   const test = await pendingConnections(true, false, 0);
   try {
     const computer = test.computer;
-    computer.start('first', 'restricted');
-    function started() {
-      expect(test.nativeSockets).toHaveLength(1);
-      expect(computer.frames.some(isStart)).toBe(true);
+    computer.start(firstTurn, restrictedExecution);
+    function started()
+    {
+      const socketCount = expect(test.nativeSockets);
+      socketCount.toHaveLength(1);
+      const startedTurn = expect(computer.frames.some(isStart));
+      startedTurn.toBe(true);
     }
     await vi.waitFor(started);
-    const closeStop = { type: 'stop', turnId: 'first', conversationId: 'first',
-      reason: 'conversation_closed' };
+    const closeStop = { type: BridgeExample.Stop, turnId: firstTurn, conversationId: firstTurn,
+      reason: closedConversation };
     computer.socket.send(JSON.stringify(closeStop));
-    function inputEnded() {
-      expect(test.nativeSockets[0]?.readableEnded).toBe(true);
+    function inputEnded()
+    {
+      const endedInput = expect(test.nativeSockets[0]?.readableEnded);
+      endedInput.toBe(true);
     }
     await vi.waitFor(inputEnded);
-    function isExit(frame: JsonObject) {
-      return frame['type'] === 'agent.private_exited';
+    function isExit(frame: JsonObject)
+    {
+      return frame['type'] === privateExit;
     }
-    expect(computer.frames.filter(isExit)).toEqual([]);
+    const heldExit = expect(computer.frames.filter(isExit));
+    heldExit.toEqual([]);
 
     test.nativeSockets[0]!.end();
-    function exited() {
-      expect(computer.frames.filter(isExit)).toMatchObject([
-        { conversationId: 'first', turnId: 'first' },
+    function exited()
+    {
+      const supervisorExit = expect(computer.frames.filter(isExit));
+      supervisorExit.toMatchObject([
+        { conversationId: firstTurn, turnId: firstTurn },
       ]);
     }
     await vi.waitFor(exited);

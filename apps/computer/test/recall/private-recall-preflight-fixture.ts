@@ -31,6 +31,7 @@ import { record } from '../../src/codex/http.ts';
 import type { JsonValue } from '../../src/json/message.types.ts';
 import { parseJson } from '../../src/json/message.ts';
 import { restrictedExecution } from '../support/bridge-examples.ts';
+import { waitForClose } from '../support/socket-close.ts';
 import { opensPrivateSession } from '../support/sessions/private-connection.ts';
 
 const initialTurn = 'first';
@@ -438,12 +439,6 @@ async function prepareApproval(
   return { ...opened, input, binding, load };
 }
 
-/** Register the close listener before stopping the native socket. */
-async function waitForSocketClose(server: net.Server): Promise<void>
-{
-  await once(server, 'close');
-}
-
 /** Exercise native discovery on an isolated socket, with the real proxy when Server supplies it. */
 export async function preflightFixture(gateway = unusedGateway,
   runtime?: ProxyFixture, remember: boolean | MemoryNames = false)
@@ -471,7 +466,7 @@ export async function preflightFixture(gateway = unusedGateway,
     proxy.callers.close();
     proxy.approvals.stop();
     replacement.mockRestore();
-    const closed = waitForSocketClose(server);
+    const closed = waitForClose(server);
     server.close();
     await closed;
     await endpoint.close();
