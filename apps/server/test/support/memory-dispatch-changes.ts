@@ -8,13 +8,8 @@ import type { fixture } from '@opencrane/models/testing';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, vi } from 'vitest';
 
-export const loadedChanges = ['correct', 'forget', 'member_read', 'assistant_read',
-  'member_mcp', 'assistant_mcp'] as const;
-export type LoadedChange = typeof loadedChanges[number];
-/** A normal append returns the saved record. A concurrent seed only confirms completion. */
-export type MemoryChangeWriter = (
-  subject: string, type: string, data: EventPayload,
-) => Promise<EventEnvelope | void>;
+import type { LoadedChange, MemoryChangeWriter } from './memory-dispatch-changes.types.ts';
+
 type MemoryEventSeed = (events: EventEnvelope[]) => Promise<void>;
 
 export async function writeLoadedMemoryChange(writer: MemoryChangeWriter, scopeId: string,

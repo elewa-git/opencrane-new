@@ -1,5 +1,5 @@
-import { checkDispatchScopeReads, loadedChanges, seedMemoryChange, writeLoadedMemoryChange,
-  type LoadedChange, type MemoryChangeWriter } from './support/memory-dispatch-changes.ts';
+import { checkDispatchScopeReads, seedMemoryChange, writeLoadedMemoryChange } from './support/memory-dispatch-changes.ts';
+import { loadedChanges, type LoadedChange, type MemoryChangeWriter } from './support/memory-dispatch-changes.types.ts';
 /* eslint max-lines: ["error", { max: 1889, skipBlankLines: true, skipComments: true }] */
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 import { once } from 'node:events';
