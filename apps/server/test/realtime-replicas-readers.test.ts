@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 
 function load(url, context, nextLoad) {
   const loaded = nextLoad(url, context);
-  if (!url.endsWith('/chat/child-recovery.ts')) {
+  if (!url.endsWith('/chat/children/child-recovery.ts')) {
     return loaded;
   }
   const source = typeof loaded.source === 'string'

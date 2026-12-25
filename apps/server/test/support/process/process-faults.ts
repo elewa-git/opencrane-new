@@ -14,7 +14,7 @@ const processHooks: RegisterHooksOptions = {
     if (process.env['TEST_CHILD_RECOVERY'] && url.endsWith('/chat/start.ts')) {
       return { ...loaded, source: 'export async function startBridges() { return async () => {}; }' };
     }
-    if (process.env['TEST_CHILD_RECOVERY'] && url.endsWith('/chat/child-recovery.ts')) {
+    if (process.env['TEST_CHILD_RECOVERY'] && url.endsWith('/chat/children/child-recovery.ts')) {
       if (!loaded.source)
         throw new Error('Expected recovery source');
       const original = typeof loaded.source === 'string'
