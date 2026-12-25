@@ -13,7 +13,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
-import { readOwnSelectionChange } from '@opencrane/tools';
+import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 import { oauthConfigurationDigest } from '../src/oauth-configuration.ts';
 import { oauthSelectionFixture } from './support/oauth-selection.ts';
 

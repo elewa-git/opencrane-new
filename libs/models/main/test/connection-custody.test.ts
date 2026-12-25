@@ -4,7 +4,7 @@ import { saveCompanyBearerConnection, foldCompanyConnection } from '../src/compa
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { prepareCompanyOAuthAttempt } from '@opencrane/tools-accounts/testing/company';
-import { changeCompanyOptIn } from '@opencrane/tools';
+import { changeCompanyOptIn } from '@opencrane/tools-accounts/company/opt-in';
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose';
 import { OpenFgaClient } from '@openfga/sdk';
 import { MemberAccessRefused } from '@opencrane/people';
@@ -13,7 +13,7 @@ import { exchangePersonalOAuth } from '@opencrane/tools-accounts/testing/consent
 import { consentConfigurationWaits, consentWaits } from './support/consent-waits.ts';
 import { remoteFixture } from './support/remote-mcp.ts';
 import { open } from 'node:fs/promises';
-import { scanConnections } from '@opencrane/tools';
+import { scanConnections } from '@opencrane/tools-accounts/scan';
 import {
   connectionRevokedDataSchema,
   companyConnectionRefreshedDataSchema,
@@ -26,7 +26,7 @@ import { connectionCustodyFromFile } from '@opencrane/secrets';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionCleanupHandler } from '@opencrane/tools';
+import { connectionCleanupHandler } from '@opencrane/tools-accounts/cleanup';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';

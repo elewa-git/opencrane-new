@@ -15,7 +15,7 @@ import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy } from '../src/mcp.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { changeCompanyOptIn } from '@opencrane/tools';
+import { changeCompanyOptIn } from '@opencrane/tools-accounts/company/opt-in';
 import { foldCompanyOptIn } from '../src/company-opt-in-fold.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
