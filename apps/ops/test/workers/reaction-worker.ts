@@ -211,7 +211,8 @@ export async function reactionWorker(pauseHandlers = false)
     OPENFGA_STORE_ID: '01ARZ3NDEKTSV4RRFFQ69G5FAV', OPENFGA_MODEL_ID: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
     KUBECONFIG: '/unused', KUBE_NAMESPACE: 'test', TOKEN_SIGNING_KEY_FILE: '/unused',
     TOKEN_ISSUER: 'https://test.example', CONNECTION_CUSTODY_FILE: '/synthetic',
-    PERSONAL_KEY_DIRECTORY: '', MEMORY_KEY_DIRECTORY: '', MODEL_DECISION_URL: '',
+    PERSONAL_KEY_DIRECTORY: '', MEMORY_KEY_DIRECTORY: '', BUDGET_SETTLEMENT_URL: '',
+    MODEL_DECISION_URL: '',
     MCP_KUBE_NAMESPACE: '' };
   for (const [name, value] of Object.entries(settings)) {
     vi.stubEnv(name, value);

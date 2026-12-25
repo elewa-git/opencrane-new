@@ -8,10 +8,7 @@ import { maintenanceOrChildRoute } from './decision-maintenance.ts';
 import type { InternalRouteOptions } from './decision-listener.types.ts';
 import { readBody } from '@opencrane/models-decision-request';
 import { signedValue } from '@opencrane/models-decision-request/signed-value';
-import { legacyTurnSchema } from './decision-turn-token.ts';
 import { providerRoutes, providerVerificationPath } from './providers/provider-routes.ts';
-
-const id = legacyTurnSchema.shape.assistant;
 
 /** Handle trusted service requests separately from an assistant's model or tool call. */
 export async function internalRoutes(
@@ -44,14 +41,6 @@ export async function internalRoutes(
   if (isProviderPath(req.url)) {
     const options = { identity, binding, providers };
     return providerRoutes(req, res, actor, options);
-  }
-  if (req.url === '/computer-lost' && req.method === 'POST') {
-    const d = z.object({ subject: z.string().max(300), eventId: z.string().max(300) }).strict().parse(JSON.parse(await readBody(req)));
-    await actor.computerLostRecorded(d.subject, d.eventId); res.end('{}'); return true;
-  }
-  if (req.url === '/settle' && req.method === 'POST') {
-    const d = z.object({ permitId: id, eventId: z.string().max(300) }).strict().parse(JSON.parse(await readBody(req)));
-    await actor.settleRecorded(d.permitId, d.eventId); res.end('{}'); return true;
   }
   const context = { silo: actor.silo, identity };
   return maintenanceOrChildRoute(req, res, context, childStart, maintenancePrepare);

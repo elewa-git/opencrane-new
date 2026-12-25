@@ -1,4 +1,5 @@
-import { freePort } from '@opencrane/event-store/testing';
+/** @file Check private service startup, writer recovery and live gateway reloads. */
+import assert from 'node:assert/strict';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { promisify } from 'node:util';
 import { appendFile, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
@@ -8,47 +9,59 @@ import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { losslessJson } from '@opencrane/events/lossless-json';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { natsFixture } from '@opencrane/event-store/testing';
+
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { freePort, natsFixture } from '@opencrane/event-store/testing';
+import { publicationDigest } from '@opencrane/models/publication';
 import { databases } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { chatCommand } from '@opencrane/conversations/commands';
-
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { tokenIssuer } from '@opencrane/auth';
 
 const modelsMain = resolve('infra/dev-stack/private-services.ts');
 const agentgateway = resolve('spikes/s0-1c-real-model-smoke/.tools/agentgateway-linux-amd64');
 
-it('keeps running through a slow NATS reply and ingests later usage', async () => {
+/** Exercise both private ports before pausing the writer's connection to NATS. */
+async function survivesSlowReply()
+{
   const nats = await natsFixture();
   const dbs = await databases();
   const fixture = await runningModelsFixture(nats, await dbs.postgres());
-  expect((await stat(`${fixture.directory}/egress`)).mode & 0o777).toBe(0o700);
   const laterUsageId = randomUUID();
   try {
+    const directory = await stat(`${fixture.directory}/egress`);
+    assert.equal(directory.mode & 0o777, 0o700);
     await waitForUsageEvent(nats.store, fixture.initialUsageId);
+    const invalidCharge = { method: 'POST', body: '{}' };
+    const budget = await fetch(`http://127.0.0.1:${fixture.settlementPort}/settle`, invalidCharge);
+    assert.equal(budget.status, 403);
+    const approver = await fetch(`http://127.0.0.1:${fixture.decisionPort}/settle`, invalidCharge);
+    assert.equal(approver.status, 404);
     nats.pauseResponses(true);
     await delay(600);
-    expect(fixture.child.exitCode).toBeNull();
+    assert.equal(fixture.child.exitCode, null);
     const readiness = await fetch(`http://127.0.0.1:${fixture.readinessPort}/healthz/ready`);
-    expect(readiness.status).toBe(200);
+    assert.equal(readiness.status, 200);
     nats.pauseResponses(false);
     await appendUsage(fixture.usageFile, { id: laterUsageId, outcome: 'error' });
     await waitForUsageEvent(nats.store, laterUsageId);
-    expect(fixture.child.exitCode).toBeNull();
-    expect((await fetch(`http://127.0.0.1:${fixture.readinessPort}/healthz/ready`)).status).toBe(200);
+    assert.equal(fixture.child.exitCode, null);
+    const recovered = await fetch(`http://127.0.0.1:${fixture.readinessPort}/healthz/ready`);
+    assert.equal(recovered.status, 200);
   } finally {
     nats.pauseResponses(false);
     await stopModelsFixture(fixture);
     await nats.close();
     await dbs.close();
   }
-}, 60_000);
+}
+
+it('keeps running through a slow NATS reply and ingests later usage', survivesSlowReply, 60_000);
 
 it('stops with a non-zero exit when a usage line is malformed', async () => {
   const nats = await natsFixture();
@@ -93,6 +106,7 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
   const initialUsageId = randomUUID();
   await appendUsage(usageFile, { id: initialUsageId, outcome: 'error' });
   const decisionPort = await freePort();
+  const settlementPort = await freePort();
   const gatewayPort = await freePort();
   const readinessPort = await freePort();
   const controlPort = await freePort();
@@ -107,6 +121,7 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
       MODEL_STATE_DIR: directory,
       MODEL_JWKS_FILE: `${directory}/jwks.json`,
       MODEL_DECISION_PORT: String(decisionPort),
+      BUDGET_SETTLEMENT_PORT: String(settlementPort),
       MODEL_GATEWAY_PORT: String(gatewayPort),
       MODEL_READINESS_PORT: String(readinessPort),
       MODEL_GATEWAY_CONTROL_PORT: String(controlPort),
@@ -121,7 +136,10 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
     stdio: 'ignore',
   });
   await waitForReadiness(child, readinessPort);
-  return { child, directory, usageFile, readinessPort, gatewayPort, controlPort, initialUsageId };
+  return {
+    child, directory, usageFile, readinessPort, gatewayPort, controlPort, initialUsageId,
+    decisionPort, settlementPort,
+  };
 }
 
 async function waitForReadiness(child: ChildProcess, port: number) {
@@ -165,34 +183,91 @@ async function stopModelsFixture(fixture: { child: ChildProcess; directory: stri
   await rm(fixture.directory, { recursive: true, force: true });
 }
 
-it.each([undefined, { d: 'not-a-private-key' }, { alg: 'ES384' }, { crv: 'P-384' }, { kty: 'RSA' }, { use: 'enc' }])(
-  'starts with actual issuer public JWKS and rejects invalid key patch %j', async patch => {
-  const nats = await natsFixture(), dbs = await databases();
+const runProcess = promisify(execFile);
+const startupFailure = z.object({ stderr: z.string() });
+
+/** Stop at the untrusted gateway binary and distinguish that failure from invalid issuer keys. */
+async function rejectedStartup(env: NodeJS.ProcessEnv): Promise<string>
+{
+  try
+  {
+    await runProcess(process.execPath, ['--experimental-strip-types', modelsMain], {
+      timeout: 20_000, env,
+    });
+  }
+  catch (error)
+  {
+    const failure = startupFailure.parse(error);
+    return failure.stderr;
+  }
+  throw new Error('An untrusted gateway unexpectedly started');
+}
+
+/** Return one event name for each step in the writer's first startup. */
+function eventName(row: StoredEvent)
+{
+  return row.event.type;
+}
+
+const keyPatches = [
+  undefined, { d: 'not-a-private-key' }, { alg: 'ES384' }, { crv: 'P-384' },
+  { kty: 'RSA' }, { use: 'enc' },
+];
+
+/** Only a valid public signing key may let a new writer initialise its budget. */
+async function checksIssuerKey(patch: typeof keyPatches[number])
+{
+  const nats = await natsFixture();
+  const dbs = await databases();
   const directory = await mkdtemp(`${tmpdir()}/oc-models-startup-`);
   try {
     const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
     await writeFile(`${directory}/key.pem`, key.privateKey, { mode: 0o600 });
     const issuer = await tokenIssuer({ privateKeyPath: `${directory}/key.pem`, issuer: 'https://lifecycle.test/' });
     const jwks = issuer.jwks;
-    await writeFile(`${directory}/jwks.json`, JSON.stringify({ keys: jwks.keys.map(key => ({ ...key, ...patch })) }));
+    const keys = [];
+    for (const publicKey of jwks.keys)
+      keys.push({ ...publicKey, ...patch });
+    await writeFile(`${directory}/jwks.json`, JSON.stringify({ keys }));
     // Stop at binary verification, before the gateway can load any provider credential.
     await writeFile(`${directory}/gateway`, 'deliberately untrusted test binary');
-    const result = await promisify(execFile)(process.execPath, ['--experimental-strip-types', resolve('infra/dev-stack/private-services.ts')], {
-      timeout: 20_000,
-      env: { ...process.env, ...nats.env(), DATABASE_URL: await dbs.postgres(), SILO_ID: 'test',
+    const env = { ...process.env, ...nats.env(), DATABASE_URL: await dbs.postgres(), SILO_ID: 'test',
         TOKEN_ISSUER: 'https://lifecycle.test/', MODEL_STATE_DIR: directory, MODEL_JWKS_FILE: `${directory}/jwks.json`, MODEL_DECISION_PORT: '0',
+        BUDGET_SETTLEMENT_PORT: '0',
         MODEL_GATEWAY_CONTROL_PORT: '43004', MODEL_GATEWAY_PORT: '0', MODEL_READINESS_PORT: '0', AGENTGATEWAY_BINARY: `${directory}/gateway`,
-        OPENFGA_API_URL: 'http://127.0.0.1:1', OPENFGA_STORE_ID: 'test', OPENFGA_MODEL_ID: 'test' },
-    }).then(() => '', (error: unknown) => z.object({ stderr: z.string() }).parse(error).stderr);
-    expect(result).toContain(patch ? 'ZodError' : 'Gateway digest mismatch');
-    expect((await history(nats.store, 'budget-test', 'test')).map(r => r.event.type))
-      .toEqual(patch ? [] : ['budget.ceiling_set', 'budget.period_started']);
-    if (!patch) expect((await history(nats.store, 'budget-test', 'test'))[0]?.event.data).toMatchObject({ defaultPayingGroupId: 'installation-default' });
+        OPENFGA_API_URL: 'http://127.0.0.1:1', OPENFGA_STORE_ID: 'test', OPENFGA_MODEL_ID: 'test' };
+    const result = await rejectedStartup(env);
+    const expectedError = patch ? 'ZodError' : 'Gateway digest mismatch';
+    assert.ok(result.includes(expectedError));
+    const entries = await history(nats.store, 'budget-test', 'test');
+    const events = entries.map(eventName);
+    assert.deepEqual(events, patch ? [] : ['budget.ceiling_set', 'budget.period_started']);
+    if (!patch)
+      assert.partialDeepStrictEqual(entries[0]?.event.data, { defaultPayingGroupId: 'installation-default' });
   } finally { await nats.close(); await dbs.close(); await rm(directory, { recursive: true, force: true }); }
-}, 40_000);
+}
 
-it.each(['startup', 'migration'] as const)('upgrades an existing budget through %s without changing ceilings and admits personal chat', async mode => {
-  const nats = await natsFixture(), dbs = await databases();
+it.each(keyPatches)(
+  'starts with actual issuer public JWKS and rejects invalid key patch %j', checksIssuerKey, 40_000,
+);
+
+const upgradeModes = ['startup', 'migration'] as const;
+const defaultGroup = z.object({ defaultPayingGroupId: z.optional(z.string()) });
+
+/** Identify an explicit payer assignment in the saved ceiling history. */
+function assignsDefault(row: StoredEvent): boolean
+{
+  if (row.event.type !== 'budget.ceiling_set')
+    return false;
+  const saved = defaultGroup.parse(row.event.data);
+  return Boolean(saved.defaultPayingGroupId);
+}
+
+/** A repeated migration must leave existing limits intact and allow the member to start a turn. */
+async function checksBudgetUpgrade(mode: typeof upgradeModes[number])
+{
+  const nats = await natsFixture();
+  const dbs = await databases();
   const directory = await mkdtemp(`${tmpdir()}/oc-budget-upgrade-`);
   try {
     const legacy = new BudgetActor(nats.store, 'test');
@@ -206,23 +281,28 @@ it.each(['startup', 'migration'] as const)('upgrades an existing budget through 
     await writeFile(`${directory}/gateway`, 'deliberately untrusted test binary');
     const env = { ...process.env, ...nats.env(), DATABASE_URL: await dbs.postgres(), SILO_ID: 'test',
       TOKEN_ISSUER: 'https://lifecycle.test/', MODEL_STATE_DIR: directory, MODEL_JWKS_FILE: `${directory}/jwks.json`, MODEL_DECISION_PORT: '0',
+      BUDGET_SETTLEMENT_PORT: '0',
       MODEL_GATEWAY_CONTROL_PORT: '43004', MODEL_GATEWAY_PORT: '0', MODEL_READINESS_PORT: '0', AGENTGATEWAY_BINARY: `${directory}/gateway`,
       DEFAULT_PAYING_GROUP_ID: 'installation-default',
       OPENFGA_API_URL: 'http://127.0.0.1:1', OPENFGA_STORE_ID: 'test', OPENFGA_MODEL_ID: 'test' };
     for (let restart = 0; restart < 2; restart++) {
       if (mode === 'startup') {
-        const result = await promisify(execFile)(process.execPath, ['--experimental-strip-types', resolve('infra/dev-stack/private-services.ts')], { timeout: 20_000, env })
-          .then(() => '', (error: unknown) => z.object({ stderr: z.string() }).parse(error).stderr);
-        expect(result).toContain('Gateway digest mismatch');
-      } else await promisify(execFile)(process.execPath, ['--experimental-strip-types', resolve('apps/ops/src/migrate-budget-default.ts')], { timeout: 20_000, env });
+        const result = await rejectedStartup(env);
+        assert.ok(result.includes('Gateway digest mismatch'));
+      }
+      else
+      {
+        const migrate = resolve('apps/ops/src/migrate-budget-default.ts');
+        await runProcess(process.execPath, ['--experimental-strip-types', migrate], { timeout: 20_000, env });
+      }
     }
     const recovered = new BudgetActor(nats.store, 'test');
     await recovered.start(2000, 20000, 'different-installation-default');
-    expect(recovered.state).toMatchObject({ dailyCeilingCents: 3210, ceilingCents: 45678,
+    assert.partialDeepStrictEqual(recovered.state, { dailyCeilingCents: 3210, ceilingCents: 45678,
       defaultPayingGroupId: 'installation-default', ceilings: legacy.state.ceilings });
-    const defaults = (await history(nats.store, 'budget-test', 'test')).filter(row =>
-      row.event.type === 'budget.ceiling_set' && z.object({ defaultPayingGroupId: z.string().optional() }).parse(row.event.data).defaultPayingGroupId);
-    expect(defaults).toHaveLength(1);
+    const changes = await history(nats.store, 'budget-test', 'test');
+    const defaults = changes.filter(assignsDefault);
+    assert.equal(defaults.length, 1);
     const joined = envelope('test', 'member-alice', 'member.joined', {
       memberId: 'alice', email: 'alice@example.test', displayName: 'Alice',
       role: 'member', invitationId: 'invite-alice',
@@ -233,10 +313,16 @@ it.each(['startup', 'migration'] as const)('upgrades an existing budget through 
 
     await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'create-chat', conversationId: 'chat', assistantId: 'personal' });
     await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'message', conversationId: 'chat', text: 'Hello' });
-    expect(await turnCommand(nats.store, { silo: 'test', assistantId: 'personal', computerId: 'personal' },
-      { conversationId: 'chat', turnId: 'message', threadId: 'thread', status: 'started' })).toMatchObject({ payingGroupId: 'installation-default' });
+    const turn = await turnCommand(nats.store, { silo: 'test', assistantId: 'personal', computerId: 'personal' },
+      { conversationId: 'chat', turnId: 'message', threadId: 'thread', status: 'started' });
+    assert.partialDeepStrictEqual(turn, { payingGroupId: 'installation-default' });
   } finally { await nats.close(); await dbs.close(); await rm(directory, { recursive: true, force: true }); }
-}, 40_000);
+}
+
+it.each(upgradeModes)(
+  'upgrades an existing budget through %s without changing ceilings and admits personal chat',
+  checksBudgetUpgrade, 40_000,
+);
 
 async function restartsLatestWithoutStartupTools() {
   const nats = await natsFixture();
@@ -296,8 +382,3 @@ async function restartsLatestWithoutStartupTools() {
 }
 it('re-delivers only the latest saved generation after restart and ignores startup MCP routes',
   restartsLatestWithoutStartupTools, 40_000);
-
-function publicationDigest(value: unknown) {
-  const encoded = JSON.stringify(value);
-  return losslessJson(encoded).digest;
-}

@@ -7,6 +7,7 @@ import { createRelayListener } from '../../apps/agent-gateway/src/relay-listener
 import { startToolListener } from '../../apps/agent-gateway/src/tool-listener.ts';
 import { startDecision } from '../../apps/approver/src/main.ts';
 import { runBudget } from '../../apps/budget/src/main.ts';
+import { startSettlement } from '../../apps/budget/src/settlement.ts';
 import { runPrivateServices } from '../../apps/server/src/models-main.ts';
 
 import type { ApproverServices, PrivateListeners } from '../../apps/server/src/models-main.types.ts';
@@ -14,7 +15,7 @@ import type { ApproverServices, PrivateListeners } from '../../apps/server/src/m
 import { gatewayServices } from './private-gateway.ts';
 
 /** Keep tool delivery in Agent Gateway and pass only its permit operations to Approver. */
-async function startListeners(services: ApproverServices): Promise<PrivateListeners>
+async function startGatewayListeners(services: ApproverServices): Promise<PrivateListeners>
 {
   const tools = await startToolListener(services.actor, services.dispatchOptions);
   try
@@ -40,6 +41,40 @@ async function startListeners(services: ApproverServices): Promise<PrivateListen
   catch (error)
   {
     await tools.close();
+    throw error;
+  }
+}
+
+/**
+ * Bind Budget first so a failed port assignment cannot leave a working gateway.
+ * Finish all settlement work before the process releases its writer lease.
+ */
+async function startListeners(services: ApproverServices): Promise<PrivateListeners>
+{
+  const port = Number(process.env['BUDGET_SETTLEMENT_PORT']);
+  const budget = await startSettlement(services.actor, port);
+  try
+  {
+    const gateway = await startGatewayListeners(services);
+
+    /** Close Budget even if Agent Gateway or Approver fails during shutdown. */
+    async function close(): Promise<void>
+    {
+      try
+      {
+        await gateway.close();
+      }
+      finally
+      {
+        await budget.close();
+      }
+    }
+
+    return { ...gateway, close };
+  }
+  catch (error)
+  {
+    await budget.close();
     throw error;
   }
 }

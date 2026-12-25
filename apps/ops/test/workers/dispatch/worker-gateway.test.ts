@@ -95,6 +95,7 @@ async function fixture(contentSetting?: string, pausePreparation = false,
     TOKEN_ISSUER: 'https://test.example', LOG_LEVEL: 'info',
     WORKER_TEST_FAULT: selectedFault(),
     CONNECTION_CUSTODY_FILE: '', MEMORY_KEY_DIRECTORY: '', PERSONAL_KEY_DIRECTORY: '',
+    BUDGET_SETTLEMENT_URL: '',
     MODEL_DECISION_URL: '', MCP_KUBE_NAMESPACE: '' };
   if (proxy && pausedConnection === WorkerFault.Pull) {
     env.NATS_URL = `127.0.0.1:${proxy.port}`;

@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { createServer, type RequestListener } from 'node:http';
 
 import type { Binding } from '@opencrane/authz';
+import { settlementReceiver } from '@opencrane/budgets-writer/settlement';
 import { createLogger } from '@opencrane/observability';
 
 import type {
@@ -14,7 +15,7 @@ import { decisionHandler } from '../../src/decision.ts';
 import { mcpDispatch } from '../../src/mcp-dispatch.ts';
 
 /** Allow restart tests to reuse a port and provide only the services needed by each scenario. */
-type TestOptions = Partial<DecisionHandlerOptions> & { port?: number };
+type TestOptions = Partial<DecisionHandlerOptions> & { port?: number; budgetPort?: number };
 
 /** Open a disposable loopback socket for a single HTTP handler. */
 async function listen(handler: RequestListener, port = 0)
@@ -60,18 +61,24 @@ export async function startTestDecision(
   const settings = { ...options, permits, logger };
   const handler = decisionHandler(actor, identity, binding, settings);
   const decision = await listen(handler, options.port);
+  let tools: Awaited<ReturnType<typeof listen>> | undefined;
   try
   {
-    const tools = await listen(receive);
+    tools = await listen(receive);
+    const closeTools = tools.close;
+    const settle = settlementReceiver(actor);
+    const budget = await listen(settle, options.budgetPort);
+
+    /** Release all three test ports before the fixture restarts with a new writer. */
     async function close(): Promise<void>
     {
-      await Promise.all([tools.close(), decision.close()]);
+      await Promise.all([closeTools(), decision.close(), budget.close()]);
     }
-    return { url: decision.url, dispatchUrl: tools.url, close };
+    return { url: decision.url, dispatchUrl: tools.url, budgetUrl: budget.url, close };
   }
   catch (error)
   {
-    await decision.close();
+    await Promise.all([tools?.close(), decision.close()]);
     throw error;
   }
 }

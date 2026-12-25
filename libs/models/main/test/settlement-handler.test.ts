@@ -16,7 +16,7 @@ function refuseQuery(): never
 
 const transaction = { query: refuseQuery };
 
-/** Each example supplies its own response from the decision service. */
+/** Each example supplies its own response from Budget. */
 function restoreRequest()
 {
   vi.restoreAllMocks();
@@ -59,7 +59,7 @@ async function forwardsEffectReferences()
   }
 }
 
-it('passes the recorded permit and event id to the decision service', forwardsEffectReferences);
+it('passes the recorded permit and event id to Budget', forwardsEffectReferences);
 
 /** A computer loss names a stream and has no permit at all. */
 async function forwardsComputerLoss()

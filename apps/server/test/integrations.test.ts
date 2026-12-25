@@ -1,3 +1,7 @@
+/** @file Exercise organisation settings and private service access through the public API. */
+import assert from 'node:assert/strict';
+import { z } from 'zod';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import { checkSpendingEditor } from './support/spending-journey.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
@@ -949,7 +953,17 @@ it('lists 50 unresolved and settled calls and reads their details within two sec
   console.info('Effect HTTP timings (ms)', { listMs, detailMs });
 }, 60_000);
 
-it('exposes safe effect evidence to Owner/Admin, refuses other identities and records a resolution without dispatch', async () => {
+const effectStatus = z.object({ sequence: z.number(), csrf: z.string(), state: z.string() });
+
+/** Replay the resolution only after the operator has supplied evidence. */
+function savedResolution(row: StoredEvent)
+{
+  return row.event.type === 'effect.resolved';
+}
+
+/** Deliver one accepted resolution twice and check the final charge through the public API. */
+async function settlesSavedResolution()
+{
   const permitId = await actor.beginCall({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
     computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private-conversation',
     turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) });
@@ -957,38 +971,47 @@ it('exposes safe effect evidence to Owner/Admin, refuses other identities and re
   const url = `/api/org/effects/${permitId}`;
   const operatorHeaders = headers('oidc-alice');
   const status = await app.inject({ method: 'GET', url, headers: operatorHeaders });
-  expect(status.statusCode).toBe(200);
-  const body = status.json<{ sequence: number; csrf: string; state: string }>();
-  expect(body.state).toBe('outcome_unknown');
-  for (const privateValue of ['private-conversation', 'private-turn', 'private-thread', 'requesterId', 'contextDigest', 'authorization']) expect(status.body).not.toContain(privateValue);
-  expect((await app.inject({ method: 'GET', url: '/api/org/effects', headers: headers('oidc-amina') })).statusCode).toBe(200);
-  expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
-  expect((await app.inject({ method: 'GET', url, headers: headers('oidc-bob') })).statusCode).toBe(403);
-  expect((await app.inject({ method: 'GET', url, headers: headers('oidc-alice', 'other') })).statusCode).toBe(403);
+  assert.equal(status.statusCode, 200);
+  const body = effectStatus.parse(status.json());
+  assert.equal(body.state, 'outcome_unknown');
+  for (const privateValue of ['private-conversation', 'private-turn', 'private-thread', 'requesterId', 'contextDigest', 'authorization'])
+    assert.ok(!status.body.includes(privateValue));
+  assert.equal((await app.inject({ method: 'GET', url: '/api/org/effects', headers: headers('oidc-amina') })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'GET', url })).statusCode, 401);
+  assert.equal((await app.inject({ method: 'GET', url, headers: headers('oidc-bob') })).statusCode, 403);
+  assert.equal((await app.inject({ method: 'GET', url, headers: headers('oidc-alice', 'other') })).statusCode, 403);
   const payload = { commandId: 'resolve-safe', expectedSequence: body.sequence, outcome: 'released', settledCents: 0,
     evidence: [{ kind: 'dispatch_record', reference: 'dispatch-check-1', digest: 'b'.repeat(64), notDispatched: true }] };
-  expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: headers('oidc-alice'), payload })).statusCode).toBe(403);
+  assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: headers('oidc-alice'), payload })).statusCode, 403);
   const head = await nats.store.head('budget-test');
   const resolveHeaders = { ...operatorHeaders, origin: new URL(config.redirectUri).origin, 'x-csrf-token': body.csrf };
   const effectHead = await nats.store.head(`effect-${permitId}`);
+  const receipt = { kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 1 };
+  const example = JSON.stringify({ ...payload, outcome: 'settled', settledCents: 1, evidence: [receipt] });
   for (const fractional of ['0.99999999999999999', '1.00000000000000001', '1e-324']) {
-    const raw = JSON.stringify({ ...payload, outcome: 'settled', settledCents: 1, evidence: [{ kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 1 }] }).replace('"settledCents":1', `"settledCents":${fractional}`);
-    expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: raw })).statusCode).toBe(400);
-    const badReceipt = JSON.stringify({ ...payload, outcome: 'settled', settledCents: 1, evidence: [{ kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 1 }] }).replace('"amountCents":1', `"amountCents":${fractional}`);
-    expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: badReceipt })).statusCode).toBe(400);
-    expect(await nats.store.head(`effect-${permitId}`)).toBe(effectHead);
+    const raw = example.replace('"settledCents":1', `"settledCents":${fractional}`);
+    assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: raw })).statusCode, 400);
+    const badReceipt = example.replace('"amountCents":1', `"amountCents":${fractional}`);
+    assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: badReceipt })).statusCode, 400);
+    assert.equal(await nats.store.head(`effect-${permitId}`), effectHead);
   }
-  expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode).toBe(202);
-  expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode).toBe(202);
-  expect(await nats.store.head('budget-test')).toBe(head); // The command appends only to the effect stream.
+  assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode, 202);
+  assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode, 202);
+  assert.equal(await nats.store.head('budget-test'), head); // The command appends only to the effect stream.
   const after = await app.inject({ method: 'GET', url, headers: headers('oidc-alice') });
-  expect(after.json()).toMatchObject({ state: 'resolution_pending', resolution: { outcome: 'released', settledCents: 0 } });
-  const resolution = (await history(nats.store, `effect-${permitId}`, 'test')).find(row => row.event.type === 'effect.resolved')!.event;
-  await settlementHandler(decision.url).handle(resolution, pgDb(dbs.queue));
-  await settlementHandler(decision.url).handle(resolution, pgDb(dbs.queue));
+  assert.partialDeepStrictEqual(after.json(), { state: 'resolution_pending', resolution: { outcome: 'released', settledCents: 0 } });
+  const evidence = await history(nats.store, `effect-${permitId}`, 'test');
+  const resolution = evidence.find(savedResolution);
+  assert.ok(resolution);
+  const settlement = settlementHandler(decision.budgetUrl);
+  await settlement.handle(resolution.event, pgDb(dbs.queue));
+  await settlement.handle(resolution.event, pgDb(dbs.queue));
   const completed = await app.inject({ method: 'GET', url, headers: operatorHeaders });
-  expect(completed.json()).toMatchObject({ state: 'released', settledCents: 0 });
-});
+  assert.partialDeepStrictEqual(completed.json(), { state: 'released', settledCents: 0 });
+}
+
+it('exposes safe effect evidence to Owner/Admin, refuses other identities and records a resolution without dispatch',
+  settlesSavedResolution);
 
 async function readsSlowEffects(view: 'list' | 'detail') {
   const call = {

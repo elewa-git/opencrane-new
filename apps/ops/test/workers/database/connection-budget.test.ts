@@ -61,6 +61,7 @@ async function installedServicesFitTheDatabase()
   const serverPools = openedPools();
   const environment = { PERSONAL_KEY_DIRECTORY: '/synthetic-personal',
     CONNECTION_CUSTODY_FILE: '/synthetic-custody', MEMORY_KEY_DIRECTORY: '/synthetic-memory',
+    BUDGET_SETTLEMENT_URL: 'http://127.0.0.1:1',
     MODEL_DECISION_URL: 'http://127.0.0.1:1', MCP_KUBE_NAMESPACE: 'synthetic' };
   observed.mockClear();
   const dispatcher = connectDispatcherDb(url, failed, environment);

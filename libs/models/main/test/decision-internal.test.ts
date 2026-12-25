@@ -68,7 +68,7 @@ async function forwardsRecordedEvents()
   lost.mockResolvedValue(undefined);
   settle.mockResolvedValue(undefined);
   const method = 'POST';
-  const base = setup.options.decisionUrl;
+  const base = setup.budgetUrl;
   const loss = base + '/computer-lost';
   const payment = base + '/settle';
   const eventId = 'event:'.padEnd(300, '0');
@@ -79,6 +79,13 @@ async function forwardsRecordedEvents()
   const computer = JSON.stringify({ subject, eventId });
   const wrong = JSON.stringify({ permitId: permitId + '-', eventId });
   const extra = JSON.stringify({ eventId, subject, permitId });
+  const approver = setup.options.decisionUrl;
+  const reference = { method, body };
+  const lostComputer = { method, body: computer };
+  const wrongService = await fetch(approver + '/settle', reference);
+  const wrongLoss = await fetch(approver + '/computer-lost', lostComputer);
+  assert.strictEqual(wrongService.status, 404);
+  assert.strictEqual(wrongLoss.status, 404);
   await rejectsInvalidReferences(payment, loss);
   await checksUnmatchedReference(payment, body);
   await checksUnmatchedReference(loss, computer);

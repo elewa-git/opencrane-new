@@ -210,11 +210,12 @@ try {
       const cleanup = memoryCleanupHandler(commands.store, memoryKeys(memoryDirectory), memoryReadTables);
       available.push(cleanup);
     }
+    const budgetUrl = process.env['BUDGET_SETTLEMENT_URL']?.trim();
+    if (budgetUrl)
+      available.push(settlementHandler(budgetUrl));
     const decisionUrl = process.env['MODEL_DECISION_URL'];
-    if (decisionUrl) {
-      available.push(settlementHandler(decisionUrl));
+    if (decisionUrl)
       available.push(memoryPrepareHandler(decisionUrl));
-    }
     const names = dispatcherHandlerNames(process.env, connectionCleanupAvailable);
     function findHandler(name: HandlerName): Handler {
       function matches(handler: Handler) {

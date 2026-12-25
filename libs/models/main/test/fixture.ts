@@ -273,7 +273,7 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   }
   const runner = new ProjectionRunner(db, nats.store, logger); await runner.initialise(budgets);
   await provisionDispatcher(nats.connection);
-  const runtime = new HandlerRuntime({ db, logger, silo: 'test', handlers: [settlementHandler(decision.url), ...(grants === 'reactions' ? [modelGrantHandler(nats.store), auth.handler] : [])], retryDelay: 1 });
+  const runtime = new HandlerRuntime({ db, logger, silo: 'test', handlers: [settlementHandler(decision.budgetUrl), ...(grants === 'reactions' ? [modelGrantHandler(nats.store), auth.handler] : [])], retryDelay: 1 });
   await runtime.start(); await runtime.work();
   const abort = new AbortController(); const dispatching = dispatch(nats.connection, runtime, abort.signal);
   void dispatching.catch(() => undefined);
@@ -305,7 +305,7 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   };
   // The stub's 1,000 input tokens must fit within the request's byte bound.
   const body = { model: allowedModel, input: real ? 'Say OK.' : 'Say OK.'.repeat(150), max_output_tokens: 128, stream: true, store: false, reasoning: { effort: 'minimal' } };
-  return { databaseUrl: dbs.queue.options.connectionString,
+  return { databaseUrl: dbs.queue.options.connectionString, budgetUrl: decision.budgetUrl,
     gatewayChild: () => gatewayChild,
     dispatchOptions, mcpPrecondition, tokens, stopDispatch, refuseMcpConnection,
     upstreamBody: () => upstreamBody, get actor() { return actor; }, append, headers, t, c, sign, issue, credentials, binding, identity: { jwks: { keys: [jwk] }, issuer, conversationHistory },
@@ -395,12 +395,13 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
     {
       await gateway.stop();
       const decisionPort = Number(new URL(decision.url).port);
+      const budgetPort = Number(new URL(decision.budgetUrl).port);
       await decision.close();
       actor = new BudgetActor(nats.store, 'test', actor.now);
       await actor.start();
       decision = await startTestDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
         binding,
-        { port: decisionPort, dispatchOptions });
+        { port: decisionPort, budgetPort, dispatchOptions });
       // Callers retain the options object when they send the old permit after a restart.
       options.decisionUrl = decision.url;
       options.dispatchUrl = decision.dispatchUrl;
