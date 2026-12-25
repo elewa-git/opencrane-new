@@ -2169,7 +2169,7 @@ five-second deadline and a 1 MiB response limit. It follows no redirects.
 [Protocol](../../libs/protocol/tools/installation/src/registry-query.ts)
 checks the search term before [the route](src/integrations/registry-search.ts)
 performs the HTTP request.
-[Tools](../../libs/tools/catalogue/src/registry-search.ts) checks the reply.
+[Tools](../../libs/tools/registry/src/registry-search.ts) checks the reply.
 A successful search returns `{ rows: [{ name, description, version, locator }] }`.
 The first page supplies at most 20 distinct direct HTTPS addresses for active,
 latest Streamable HTTP entries. The server ignores package commands, icons,

@@ -1,8 +1,10 @@
+/** @file Check public registry replies and select tool addresses for review. */
 import { remoteEndpoint } from '@opencrane/isolation';
 import { z } from 'zod';
 
 const maximumBytes = 1024 * 1024;
 const maximumRows = 20;
+/** Limit both the requested page and the received list, including unsuitable entries. */
 const pageSize = 100;
 const page = z.object({ servers: z.array(z.unknown()).max(pageSize) });
 const label = z.string().trim().min(1).max(200).regex(/^[^\p{Cc}\p{Cf}]+$/u);
