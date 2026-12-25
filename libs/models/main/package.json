@@ -106,6 +106,7 @@
   "devDependencies": {
     "@nats-io/jetstream": "3.4.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
+    "@opencrane/tools-accounts": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
     "@openfga/sdk": "0.9.7"
   }
