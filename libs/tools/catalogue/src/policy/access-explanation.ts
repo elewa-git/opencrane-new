@@ -10,9 +10,8 @@ import {
 } from '@opencrane/protocol-people-inventory/review';
 import type { MemberAccessRow, ToolExplanation } from '@opencrane/protocol-people-inventory/types';
 import type { GroupOptions } from '@opencrane/people';
-import type { memberInventory } from '@opencrane/people/inventory';
 
-type Inventory = Awaited<ReturnType<typeof memberInventory>>;
+import type { Inventory } from './tool-explanation.types.ts';
 
 /** Refuse to explain a policy when rebuilding it would exceed the history limit. */
 const maximumPolicyEvents = 10_000;
