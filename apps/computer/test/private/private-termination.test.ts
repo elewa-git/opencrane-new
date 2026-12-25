@@ -1,44 +1,73 @@
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { fixture } from '../bridge/bridge-gate-fixture.ts';
 import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
 import { reportJournal, wireReport } from '../../src/reports/report-journal.ts';
+import type { JsonObject } from '../../src/json/message.types.ts';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
+import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { fixture } from '../bridge/bridge-gate-fixture.ts';
+import { restrictedExecution, FailureExample } from '../support/bridge-examples.ts';
 
 type Computer = Awaited<ReturnType<typeof fixture>>;
-type Termination = 'failed notification' | 'thread/closed' | 'session EOF'
-  | 'turn/start timeout' | 'restricted tool';
+const End = {
+  Failed: 'failed notification',
+  Closed: SessionExample.ThreadClosed,
+  Disconnected: 'session EOF',
+  Timeout: 'turn/start timeout',
+  Refused: 'restricted tool',
+} as const;
+type Termination = (typeof End)[keyof typeof End];
+const first = 'first';
+const itemStarted = 'item/started';
+const assistantReply = 'agentMessage';
+const reasoningDelta = 'item/reasoning/summaryTextDelta';
+const outputLost = 'agent.output_lost';
+const attemptedShellInput = 'refused';
+const privateExit = 'agent.private_exited';
 
-function output(test: Computer, text: string) {
-  const threadId = 'thread-1';
-  test.channel.notification({ method: 'item/agentMessage/delta',
-    params: { threadId, itemId: 'reply', delta: text } });
-  test.channel.notification({ method: 'item/reasoning/summaryTextDelta',
-    params: { threadId, delta: text } });
-  test.channel.notification({ method: 'item/completed', params: {
-    threadId, item: { id: 'reply', type: 'agentMessage', text } } });
+async function waitForClose(socket: Computer['socket']): Promise<void>
+{
+  await once(socket, 'close');
 }
 
-async function start(test: Computer) {
-  test.start('first', 'restricted');
-  function running() {
-    expect(test.calls).toContain('turn/start:thread-1');
+function output(test: Computer, text: string)
+{
+  const threadId = 'thread-1';
+  test.channel.notification({ method: SessionExample.MessageDelta,
+    params: { threadId, itemId: 'reply', delta: text } });
+  test.channel.notification({ method: reasoningDelta,
+    params: { threadId, delta: text } });
+  test.channel.notification({ method: SessionExample.ItemFinished, params: {
+    threadId, item: { id: 'reply', type: assistantReply, text } } });
+}
+
+async function start(test: Computer)
+{
+  test.start(first, restrictedExecution);
+  function running()
+  {
+    const started = expect(test.calls);
+    started.toContain('turn/start:thread-1');
   }
   await vi.waitFor(running);
   await test.flush();
 }
 
-function holdStartReply(test: Computer) {
+function holdStartReply(test: Computer)
+{
   const response = Promise.withResolvers<{ turn: { id: string } }>();
   const createSession = test.driver.privateSession!.bind(test.driver);
-  async function privateSession() {
+  async function privateSession()
+  {
     const session = await createSession();
     async function rpc<Method extends keyof CodexRequests>(
       method: Method, params: CodexRequests[Method],
     )
     {
       const result = await session.rpc(method, params);
-      if (method === 'turn/start') return response.promise;
+      if (method === SessionExample.StartTurn)
+        return response.promise;
       return result;
     }
     return { ...session, rpc };
@@ -47,60 +76,72 @@ function holdStartReply(test: Computer) {
   return response;
 }
 
-function terminate(test: Computer, cause: Termination, startReply: ReturnType<typeof holdStartReply>) {
-  if (cause === 'session EOF') {
+function terminate(test: Computer, cause: Termination, startReply: ReturnType<typeof holdStartReply>)
+{
+  if (cause === End.Disconnected) {
     test.exitPrivate();
-  } else if (cause === 'turn/start timeout') {
+  } else if (cause === End.Timeout) {
     startReply.reject(new Error('RPC timeout'));
-  } else if (cause === 'thread/closed') {
+  } else if (cause === End.Closed) {
     test.channel.notification({ method: cause, params: { threadId: 'thread-1' } });
-  } else if (cause === 'restricted tool') {
-    test.channel.notification({ method: 'item/started', params: {
-      threadId: 'thread-1', item: { type: 'commandExecution', command: 'refused' } } });
+  } else if (cause === End.Refused) {
+    test.channel.notification({ method: itemStarted, params: {
+      threadId: 'thread-1', item: { type: SessionExample.CommandItem, command: attemptedShellInput } } });
   } else {
-    test.channel.notification({ method: 'turn/completed', params: {
-      threadId: 'thread-1', turn: { id: 'codex-thread-1', status: 'failed' } } });
+    test.channel.notification({ method: SessionExample.FinishTurn, params: {
+      threadId: 'thread-1', turn: { id: 'codex-thread-1', status: SessionExample.Failed } } });
   }
 }
 
-async function acknowledgeDelivered(test: Computer) {
+async function acknowledgeDelivered(test: Computer)
+{
   const delivered = test.frames.splice(0);
   for (const frame of delivered) {
-    test.send({ type: 'ack', sequence: frame['sequence'] });
+    test.send({ type: BridgeExample.Acknowledge, sequence: frame['sequence'] });
   }
   await test.flush();
 }
 
-async function clearsFailedReply(cause: Termination) {
+async function clearsFailedReply(cause: Termination)
+{
   const test = await fixture();
   const removal = Promise.withResolvers<void>();
   const grant = test.driver.grant.bind(test.driver);
   const startReply = holdStartReply(test);
-  if (cause !== 'turn/start timeout') startReply.resolve({ turn: { id: 'codex-thread-1' } });
-  async function heldRemoval(...input: Parameters<typeof grant>) {
+  if (cause !== End.Timeout)
+    startReply.resolve({ turn: { id: 'codex-thread-1' } });
+  async function heldRemoval(...input: Parameters<typeof grant>)
+  {
     await grant(...input);
-    if (!input[2]) await removal.promise;
+    if (!input[2])
+      await removal.promise;
   }
   try {
     await start(test);
     for (let index = 0; index < 20; index++) output(test, 'private-before-ending');
     await test.flush();
-    expect(test.frames).toHaveLength(33);
+    const frames = expect(test.frames);
+    frames.toHaveLength(33);
     test.driver.grant = heldRemoval;
     terminate(test, cause, startReply);
     await test.flush();
-    expect.soft(test.grants.has('thread-1')).toBe(false);
+    const heldGrant = expect.soft(test.grants.has('thread-1'));
+    heldGrant.toBe(false);
     output(test, 'private-after-ending');
     await acknowledgeDelivered(test);
-    expect.soft(JSON.stringify(test.frames)).not.toMatch(/private-before-ending|private-after-ending/u);
-    function lost(frame: Record<string, unknown>) {
-      return frame['type'] === 'agent.output_lost';
+    const delivered = expect.soft(JSON.stringify(test.frames));
+    delivered.not.toMatch(/private-before-ending|private-after-ending/u);
+    function lost(frame: JsonObject)
+    {
+      return frame['type'] === outputLost;
     }
-    expect.soft(test.frames.filter(lost)).toHaveLength(28);
+    const lostEvents = expect.soft(test.frames.filter(lost));
+    lostEvents.toHaveLength(28);
     test.frames.length = 0;
-    test.send({ type: 'resume', since: 33 });
+    test.send({ type: BridgeExample.Resume, since: 33 });
     await test.flush();
-    expect.soft(JSON.stringify(test.frames)).not.toMatch(/private-before-ending|private-after-ending/u);
+    const resumed = expect.soft(JSON.stringify(test.frames));
+    resumed.not.toMatch(/private-before-ending|private-after-ending/u);
     removal.resolve();
     test.finish('thread-1');
     await test.flush();
@@ -108,22 +149,29 @@ async function clearsFailedReply(cause: Termination) {
     test.frames.length = 0;
     const reconnected = await test.connect();
     await test.flush(reconnected);
-    expect.soft(JSON.stringify(test.frames)).not.toMatch(/private-before-ending|private-after-ending/u);
-    expect(test.calls).toEqual(beforeReplay);
+    const reconnectedMessages = expect.soft(JSON.stringify(test.frames));
+    reconnectedMessages.not.toMatch(/private-before-ending|private-after-ending/u);
+    const operations = expect(test.calls);
+    operations.toEqual(beforeReplay);
     const cold = reportJournal(test.driver);
     cold.load();
     const replay = cold.reports.map(wireReport);
-    expect(JSON.stringify(replay)).not.toMatch(/private-before-ending|private-after-ending/u);
-    expect(readFileSync(test.driver.journal, 'utf8'))
+    const coldReplay = expect(JSON.stringify(replay));
+    coldReplay.not.toMatch(/private-before-ending|private-after-ending/u);
+    const journal = expect(readFileSync(test.driver.journal, 'utf8'));
+    journal
       .not.toMatch(/private-before-ending|private-after-ending/u);
-    let reason = 'model_error';
-    if (cause === 'restricted tool') reason = 'restricted_tool_refused';
-    function isTerminal(report: (typeof replay)[number]) {
-      return report.type === 'agent.turn_failed';
+    const reason = cause === End.Refused ? FailureExample.RestrictedTool : FailureExample.Model;
+    function isTerminal(report: (typeof replay)[number])
+    {
+      return report.type === BridgeExample.Failed;
     }
-    expect(replay.filter(isTerminal)).toMatchObject([{ type: 'agent.turn_failed', reason }]);
-    expect(replay.at(-1)?.type).toBe('agent.private_exited');
-    expect(test.grants.has('thread-1')).toBe(false);
+    const failedReply = expect(replay.filter(isTerminal));
+    failedReply.toMatchObject([{ type: BridgeExample.Failed, reason }]);
+    const lastType = expect(replay.at(-1)?.type);
+    lastType.toBe(privateExit);
+    const removedGrant = expect(test.grants.has('thread-1'));
+    removedGrant.toBe(false);
   } finally {
     removal.resolve();
     startReply.resolve({ turn: { id: 'codex-thread-1' } });
@@ -131,51 +179,63 @@ async function clearsFailedReply(cause: Termination) {
   }
 }
 
-const terminations: Termination[] = ['failed notification', 'thread/closed', 'session EOF',
-  'turn/start timeout', 'restricted tool'];
+const terminations: Termination[] = [End.Failed, End.Closed, End.Disconnected,
+  End.Timeout, End.Refused];
 it.each(terminations)('clears queued private text and refuses later output after %s',
   clearsFailedReply);
 
-async function clearsOnConnectionLoss(completed: boolean) {
+async function clearsOnConnectionLoss(completed: boolean)
+{
   const test = await fixture();
   try {
     await start(test);
     output(test, 'private-before-loss');
-    if (completed) test.finish('thread-1');
+    if (completed)
+      test.finish('thread-1');
     await test.flush();
     test.start('ordinary');
-    function ordinaryRunning() {
-      expect(test.calls).toContain('turn/start:thread-2');
+    function ordinaryRunning()
+    {
+      const ordinarySession = expect(test.calls);
+      ordinarySession.toContain('turn/start:thread-2');
     }
     await vi.waitFor(ordinaryRunning);
     const beforeLoss = [...test.calls];
-    const closed = once(test.socket, 'close');
+    const closed = waitForClose(test.socket);
     test.socket.terminate();
     await closed;
     const reconnected = await test.connect();
     await test.flush(reconnected);
-    expect.soft(test.grants.has('thread-1')).toBe(false);
-    expect(test.grants.has('thread-2')).toBe(true);
+    const privateGrant = expect.soft(test.grants.has('thread-1'));
+    privateGrant.toBe(false);
+    const ordinaryGrant = expect(test.grants.has('thread-2'));
+    ordinaryGrant.toBe(true);
     output(test, 'private-after-loss');
-    test.channel.notification({ method: 'item/agentMessage/delta', params: {
+    test.channel.notification({ method: SessionExample.MessageDelta, params: {
       threadId: 'thread-2', itemId: 'ordinary-reply', delta: 'ordinary-after-loss' } });
     await test.flush(reconnected);
-    expect.soft(JSON.stringify(test.frames)).not.toContain('private-after-loss');
+    const lateMessages = expect.soft(JSON.stringify(test.frames));
+    lateMessages.not.toContain('private-after-loss');
     test.frames.length = 0;
-    reconnected.send(JSON.stringify({ type: 'resume', since: 0 }));
+    reconnected.send(JSON.stringify({ type: BridgeExample.Resume, since: 0 }));
     await test.flush(reconnected);
-    expect.soft(JSON.stringify(test.frames)).not.toMatch(/private-before-loss|private-after-loss/u);
-    expect(JSON.stringify(test.frames)).toContain('ordinary-after-loss');
-    expect(test.calls).toEqual(beforeLoss);
-    expect(readFileSync(test.driver.journal, 'utf8'))
+    const privateReplay = expect.soft(JSON.stringify(test.frames));
+    privateReplay.not.toMatch(/private-before-loss|private-after-loss/u);
+    const ordinaryReplay = expect(JSON.stringify(test.frames));
+    ordinaryReplay.toContain('ordinary-after-loss');
+    const operations = expect(test.calls);
+    operations.toEqual(beforeLoss);
+    const journal = expect(readFileSync(test.driver.journal, 'utf8'));
+    journal
       .not.toMatch(/private-before-loss|private-after-loss/u);
-    function terminal(frame: Record<string, unknown>) {
-      return frame['turnId'] === 'first' &&
-        ['agent.turn_failed', 'agent.turn_completed'].includes(String(frame['type']));
+    function terminal(frame: JsonObject)
+    {
+      const type = frame['type'];
+      return frame['turnId'] === first && (type === BridgeExample.Failed || type === BridgeExample.Completed);
     }
-    let type = 'agent.turn_failed';
-    if (completed) type = 'agent.turn_completed';
-    expect.soft(test.frames.filter(terminal)).toMatchObject([{ type }]);
+    const type = completed ? BridgeExample.Completed : BridgeExample.Failed;
+    const terminalReports = expect.soft(test.frames.filter(terminal));
+    terminalReports.toMatchObject([{ type }]);
   } finally {
     await test.close();
   }
@@ -183,33 +243,39 @@ async function clearsOnConnectionLoss(completed: boolean) {
 it.each([false, true])('clears private replies on disconnect, keeping ordinary recovery (completed: %s)',
   clearsOnConnectionLoss);
 
-async function cancelsPreparationOnDisconnect() {
+async function cancelsPreparationOnDisconnect()
+{
   const test = await fixture();
   const release = Promise.withResolvers<void>();
   const preparing = Promise.withResolvers<void>();
   const create = test.driver.privateSession!.bind(test.driver);
-  async function privateSession() {
+  async function privateSession()
+  {
     preparing.resolve();
     await release.promise;
     return create();
   }
   test.driver.privateSession = privateSession;
   try {
-    test.start('first', 'restricted');
+    test.start(first, restrictedExecution);
     await preparing.promise;
-    const closed = once(test.socket, 'close');
+    const closed = waitForClose(test.socket);
     test.socket.terminate();
     await closed;
     const reconnected = await test.connect();
     await test.flush(reconnected);
     release.resolve();
     await test.flush(reconnected);
-    expect.soft(test.calls).not.toContain('turn/start:thread-1');
-    expect.soft(test.grants.size).toBe(0);
-    function failed(frame: Record<string, unknown>) {
-      return frame['turnId'] === 'first' && frame['type'] === 'agent.turn_failed';
+    const created = expect.soft(test.calls);
+    created.not.toContain('turn/start:thread-1');
+    const installedGrants = expect.soft(test.grants.size);
+    installedGrants.toBe(0);
+    function failed(frame: JsonObject)
+    {
+      return frame['turnId'] === first && frame['type'] === BridgeExample.Failed;
     }
-    expect.soft(test.frames.filter(failed)).toHaveLength(1);
+    const failures = expect.soft(test.frames.filter(failed));
+    failures.toHaveLength(1);
   } finally {
     release.resolve();
     await test.close();
