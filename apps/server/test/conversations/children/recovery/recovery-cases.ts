@@ -64,3 +64,21 @@ export const ClosureStream = {
   History: 'conversation',
   Participation: 'participation',
 } as const;
+
+/** Explain why an admitted side conversation needs another attempt. */
+export const ChildStartFailure = {
+  /** Another charge consumed the available capacity. */
+  Capacity: 'capacity',
+  /** The decision service did not accept a request. */
+  Service: 'service',
+  /** The command succeeded but its HTTP reply was lost. */
+  Reply: 'reply',
+} as const;
+
+/** Keep the competing model charge independent of the production receipt choices. */
+export const ChildCharge = {
+  /** Charge the competing call before checking that the child can retry. */
+  Settled: 'settled',
+  /** Supply evidence for exactly one cent. */
+  Receipt: 'provider_receipt',
+} as const;
