@@ -1,6 +1,7 @@
 import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from 'jose';
 import { z } from 'zod';
 import { recordIdSchema as identifier } from '@opencrane/events-fields/ids';
+import type { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { memoryContextLifetimeMs, type personalMemoryTools } from '@opencrane/events/memory-recall';
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);
@@ -26,10 +27,13 @@ type MemoryRequestBinding = {
   bodyDigest: string;
   input: { operation: MemoryToolName; scopeId: string } | undefined;
   request: {
-    method: DiscoveryMethod | 'tools/call';
+    method: DiscoveryMethod | typeof toolCallMethod;
     params: { _meta: { threadId: string; callId: string } };
   };
 };
+
+/** A signed request must name the issuer whose public keys the service trusts. */
+type MemoryIssuer = { jwks: JSONWebKeySet; issuer: string };
 
 const refusalCode = z.enum(['agent_person_scope_only', 'memory_tool_configuration',
   'memory_tool_unavailable']);
@@ -42,7 +46,7 @@ export class MemoryToolRefused extends Error {
 
 /** Check the signature and match this request before checking the caller's current rights. */
 export async function verifyMemoryContext(token: string,
-  identity: { jwks: JSONWebKeySet; issuer: string },
+  identity: MemoryIssuer,
   parsed: MemoryRequestBinding) {
   const keys = createLocalJWKSet(identity.jwks);
   const verified = await jwtVerify(token, keys, { issuer: identity.issuer,
