@@ -10,10 +10,12 @@ import { hostedImageInstallationSchema } from './installation.ts';
 import { hostedLocatorSchema, remoteLocatorSchema } from './locators.ts';
 import { ToolServerSource } from './source.types.ts';
 
-/** Identify the saved request that starts a tool server's history. */
+/** Identify the registration and any refusal recorded against it. */
 export const ToolRegistrationEventType = {
   /** Record the address or pinned image supplied by the registering member. */
   Registered: 'mcp.server_registered',
+  /** Record why a tool could not proceed to discovery or installation. */
+  Rejected: 'mcp.server_rejected',
 } as const;
 
 const mcpServerRegisteredFields = { serverId: id, registeredBy: id, catalogueRef: id.optional() };

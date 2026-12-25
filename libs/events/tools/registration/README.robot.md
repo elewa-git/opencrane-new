@@ -31,6 +31,10 @@ A malformed payload, a remote server or a registration without a first attempt
 returns no installation. Callers check which silo and stream they are reading,
 which command they expect and whether the member may act.
 
+The installer and [startup reviewer](../../../tools/credentials/startup/README.robot.md)
+record a rejection as `mcp.server_rejected`. Use `ToolRegistrationEventType.Rejected`
+when adding the refusal to the event registry or recording a startup refusal.
+
 ## Replay
 
 The [projection](../../../projections/main/src/mcp-catalogue.ts) uses the same

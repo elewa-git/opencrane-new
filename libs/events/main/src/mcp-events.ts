@@ -117,7 +117,7 @@ export const mcpEvents = [
       accountMode: 'none', policyRevision: 1, reviewedBy: 'mem_1', tools: [] },
   ),
   event(
-    'mcp.server_rejected',
+    ToolRegistrationEventType.Rejected,
     'mcp',
     'Validation (SSRF guard or image scan) failed, so the server was rejected.',
     mcpServerRejectedDataSchema,
