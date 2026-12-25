@@ -1,13 +1,14 @@
 /** @file Recheck saved tool grants and membership before selecting a connection for a turn. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { z } from 'zod';
 import {
   connectionSelectionCommandSchema as inputSchema,
+  personalProfileMetadataSchema,
 } from '@opencrane/protocol/personal-connections';
 import { grantStream, memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -29,7 +30,20 @@ import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 export class SelectionInputInvalid extends Error {}
 export class SelectionConflict extends Error {}
 
-const id = recordIdSchema;
+const profileStatus = personalProfileMetadataSchema.shape.status.enum;
+
+/** Decide whether a saved account can serve the next call or only appear in connection notices. */
+export const ConnectionSelectionStatus = {
+  /** No current selection with sufficient access and matching account evidence exists. */
+  Unavailable: profileStatus.unavailable,
+  /** The saved key still needs identity verification before use. */
+  SavedUnverified: profileStatus.saved_unverified,
+  /** The OAuth account is renewable. A turn must still wait for a fresh token. */
+  RefreshRequired: 'refresh_required',
+  /** The account matches the selected identity and its token is current. */
+  Verified: profileStatus.verified,
+} as const;
+
 type Selection = z.infer<typeof connectionSelectedDataSchema>;
 function selectionSubject(userId: string, serverId: string) {
   return `connection-selection-${userId}-${serverId}`;
@@ -103,7 +117,7 @@ async function facts(store: EventStore, silo: string, selection: Selection,
 function profileMatchesSelection(profile: ReturnType<typeof foldConnection>,
   selection: Extract<Selection, { action: 'select' }>) {
   const saved = profile.data;
-  return profile.status === 'saved_unverified' && profile.sequence === selection.profileRevision &&
+  return profile.status === profileStatus.saved_unverified && profile.sequence === selection.profileRevision &&
     saved?.userId === selection.userId && saved.serverId === selection.serverId &&
     saved.profile === selection.profileId &&
     saved.activation.connectionId === selection.connectionId;
@@ -442,7 +456,7 @@ export async function readConnectionSelection(store: EventStore, binding: Bindin
     }
   }
   const { state, checked } = prepared;
-  const unavailable = { status: 'unavailable' as const, sequence: state.sequence };
+  const unavailable = { status: ConnectionSelectionStatus.Unavailable, sequence: state.sequence };
   if (!checked?.available || !state.selected) {
     return unavailable;
   }
@@ -467,31 +481,33 @@ export async function readConnectionSelection(store: EventStore, binding: Bindin
       throw error;
     }
     const status = accountStatus(checked.oauth, serverExpiresAt, options.includeExpiredOAuth === true);
-    if (status === 'unavailable') {
+    if (status === ConnectionSelectionStatus.Unavailable) {
       return unavailable;
     }
     return { status, sequence: state.sequence,
       profileId: state.selected.profileId, profileRevision: checked.oauth.profileRevision,
       generation: checked.oauth.generation, ...savedAssistantConsent(state.selected) };
   }
-  return { status: 'saved_unverified' as const, sequence: state.sequence,
+  return { status: ConnectionSelectionStatus.SavedUnverified, sequence: state.sequence,
     profileId: state.selected.profileId, profileRevision: state.selected.profileRevision };
 }
 
 type AccountEvidence = NonNullable<Awaited<ReturnType<typeof selectedPersonalAccount>>>;
 
-function accountStatus(account: AccountEvidence, serverExpiresAt: number, includeExpiredOAuth: boolean) {
+/** Show renewal only in notices and refuse all accounts after the server review expires. */
+function accountStatus(account: AccountEvidence, serverExpiresAt: number, includeExpiredOAuth: boolean)
+{
   if (Date.now() >= serverExpiresAt) {
-    return 'unavailable' as const;
+    return ConnectionSelectionStatus.Unavailable;
   }
   if (Date.now() < account.expiresAt) {
-    return 'verified' as const;
+    return ConnectionSelectionStatus.Verified;
   }
   // Describe expected renewal only for status reads. This result never permits token release.
   if (includeExpiredOAuth && 'refreshable' in account && account.refreshable) {
-    return 'refresh_required' as const;
+    return ConnectionSelectionStatus.RefreshRequired;
   }
-  return 'unavailable' as const;
+  return ConnectionSelectionStatus.Unavailable;
 }
 
 /** Reuse the same member and grant checks before sending a key for its identity check. */

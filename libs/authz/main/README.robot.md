@@ -5,6 +5,10 @@ access check. Where a change also depends on a saved role, import
 `authorityFence` from `@opencrane/authz/checks/authority` and check the
 relevant streams again before appending the change.
 
+For tool offers, call `use` once for `ResourceSubject.Person` and once for
+`ResourceSubject.Assistant`. Each check needs its own subject id. A grant
+for the requester cannot substitute for a grant to the assistant.
+
 `memberStateTypes` lists events that can affect the membership check used by
 ownership and model access. Keep `member.ownership_confirmed` in this list.
 A paying group has a separate check with different event types.
