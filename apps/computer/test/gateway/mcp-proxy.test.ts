@@ -1044,7 +1044,7 @@ async function stopsBeforeRefusal()
     const driver: TurnDriver = { rpc, grant, credential,
       journal: `${journalDirectory}/reports` };
     const journal = reportJournal(driver);
-    function send(report: import('../../src/reports/report-journal.ts').BridgeReport)
+    function send(report: import('../../src/reports/report-journal.types.ts').BridgeReport)
     {
       function acknowledge()
       {

@@ -7,7 +7,8 @@ export { codexConnection } from '../src/codex/codex-connection.ts';
 export { privateCodexLaunch } from '../src/codex/private-codex.ts';
 export { proxy } from '../src/gateway/proxy.ts';
 export { proxyControl } from '../src/gateway/proxy-control.ts';
-export { reportJournal, type BridgeReport } from '../src/reports/report-journal.ts';
+export { reportJournal } from '../src/reports/report-journal.ts';
+export type { BridgeReport } from '../src/reports/report-journal.types.ts';
 export { PRIVATE_TURN_NOTE, CONTEXT_PREAMBLE, privateTurnInput, turnInput, initialMemoryInput }
   from '../src/turns/input/turn-input.ts';
 export { parseTurn } from '../src/turns/input/turn-frame.ts';

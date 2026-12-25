@@ -9,7 +9,7 @@ import { CodexItem, CodexNotification, CodexTurnStatus } from '../../codex/notif
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';
 import { redactCommand } from '../../reports/command-redaction.ts';
 import { itemReport } from '../../reports/item-reports.ts';
-import type { BridgeReport } from '../../reports/report-journal.ts';
+import type { BridgeReport } from '../../reports/report-journal.types.ts';
 import type { TurnReports } from '../active/turn-reports.ts';
 import type { TurnDriver } from '../driver/turn-driver.types.ts';
 import type { Turn } from '../input/turn-frame.types.ts';

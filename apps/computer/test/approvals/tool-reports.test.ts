@@ -1,7 +1,8 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
-import { reportJournal, wireReport, type BridgeReport } from '../../src/reports/report-journal.ts';
+import { reportJournal, wireReport } from '../../src/reports/report-journal.ts';
+import type { BridgeReport } from '../../src/reports/report-journal.types.ts';
 import { itemReport } from '../../src/reports/item-reports.ts';
 import { nativeRequests } from '../../src/turns/threads/native-requests.ts';
 import { parseTurn } from '../../src/turns/input/turn-frame.ts';

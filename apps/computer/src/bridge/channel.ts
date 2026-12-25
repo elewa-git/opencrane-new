@@ -6,7 +6,8 @@ import { launchBoundRunner } from '../private/private-launch-context.ts';
 import type { approvalHolds } from '../turns/approval-holds.ts';
 import { bridgeSocket } from './bridge-socket.ts';
 import type { BridgeSocketState } from './socket/connection.types.ts';
-import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
+import { reportJournal } from '../reports/report-journal.ts';
+import type { BridgeReport } from '../reports/report-journal.types.ts';
 import { turnRunner } from '../turns/turn-runner.ts';
 import type { TurnDriver } from '../turns/driver/turn-driver.types.ts';
 

@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 import { bridgeSocket } from '../../src/bridge/bridge-socket.ts';
 import type { BridgeSocketState } from '../../src/bridge/socket/connection.types.ts';
 import { approvalHolds } from '../../src/turns/approval-holds.ts';
-import type { BridgeReport } from '../../src/reports/report-journal.ts';
+import type { BridgeReport } from '../../src/reports/report-journal.types.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import { record } from '../../src/codex/http.ts';
 

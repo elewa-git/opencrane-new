@@ -4,7 +4,8 @@ import { expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { fixture } from './bridge-gate-fixture.ts';
 import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
-import { reportJournal, type BridgeReport } from '../../src/reports/report-journal.ts';
+import { reportJournal } from '../../src/reports/report-journal.ts';
+import type { BridgeReport } from '../../src/reports/report-journal.types.ts';
 
 interface GatedTerminalCase {
   status: string;

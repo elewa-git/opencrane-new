@@ -6,7 +6,7 @@ import { nativeRefusal } from '../turns/threads/native-requests.ts';
 import { isToolCallText } from '@opencrane/events/tool-call';
 import { record } from '../codex/http.ts';
 import { commandActivityLabel } from './command-label.ts';
-import type { BridgeReport } from './report-journal.ts';
+import type { BridgeReport } from './report-journal.types.ts';
 import type { Turn } from '../turns/input/turn-frame.types.ts';
 
 /** Build the command activity report from the command and exit status. */

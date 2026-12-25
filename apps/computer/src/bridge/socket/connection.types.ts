@@ -6,7 +6,7 @@ import type { filePackets } from '../../files/files.ts';
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';
 import type { approvalHolds } from '../../turns/approval-holds.ts';
 import type { TurnDriver } from '../../turns/driver/turn-driver.types.ts';
-import type { BridgeReport } from '../../reports/report-journal.ts';
+import type { BridgeReport } from '../../reports/report-journal.types.ts';
 import type { parseTurn } from '../../turns/input/turn-frame.ts';
 
 /** Connection state shared by the bridge and the active socket. */

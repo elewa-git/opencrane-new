@@ -12,7 +12,8 @@ import { CodexPolicy, CodexRequest, codexTextInput } from '../codex/notification
 import type { CodexTurnStart } from '../codex/notifications/requests.types.ts';
 import { jsonObject } from '../json/message.ts';
 import type { JsonObject } from '../json/message.types.ts';
-import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
+import { reportJournal } from '../reports/report-journal.ts';
+import type { BridgeReport } from '../reports/report-journal.types.ts';
 import { turnEnded } from './access/messages.ts';
 import { TurnAccess } from './access/turn-access.ts';
 import { containsTurn, deleteTurn } from './active/active-turns.ts';

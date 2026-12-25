@@ -12,6 +12,7 @@ conversation.
 - [command-label.ts](command-label.ts) prepares an activity label.
 - [command-redaction.ts](command-redaction.ts) withholds sensitive command details.
 - [item-reports.ts](item-reports.ts) describes individual Codex operations.
+- [Report fields](report-journal.types.ts) describe what can travel with a turn.
 - [report-journal.ts](report-journal.ts) saves reports and replays unacknowledged entries.
 
 ## How it connects

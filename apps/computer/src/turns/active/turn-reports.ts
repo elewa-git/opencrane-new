@@ -5,7 +5,8 @@ import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';
-import type { BridgeReport, reportJournal } from '../../reports/report-journal.ts';
+import type { reportJournal } from '../../reports/report-journal.ts';
+import type { BridgeReport } from '../../reports/report-journal.types.ts';
 import type { Turn } from '../input/turn-frame.types.ts';
 import type { TurnDriver } from '../driver/turn-driver.types.ts';
 

@@ -1,6 +1,7 @@
 /** @file Match a Server reply to the pending grant for a Computer report. */
 
-import type { BridgeReport, reportJournal } from '../../reports/report-journal.ts';
+import type { reportJournal } from '../../reports/report-journal.ts';
+import type { BridgeReport } from '../../reports/report-journal.types.ts';
 import { readAcknowledgedGrant } from './grant.ts';
 import type { Grant, TurnRunnerState } from './runner.types.ts';
 

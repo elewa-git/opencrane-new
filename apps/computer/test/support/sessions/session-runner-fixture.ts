@@ -1,7 +1,8 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { vi } from 'vitest';
-import { reportJournal, type BridgeReport } from '../../../src/reports/report-journal.ts';
+import { reportJournal } from '../../../src/reports/report-journal.ts';
+import type { BridgeReport } from '../../../src/reports/report-journal.types.ts';
 import { parseTurn } from '../../../src/turns/input/turn-frame.ts';
 import { turnRunner } from '../../../src/turns/turn-runner.ts';
 import type { TurnDriver } from '../../../src/turns/driver/turn-driver.types.ts';

@@ -7,7 +7,7 @@ import {
 import { CodexNativeRequest } from '../../codex/notifications/native.ts';
 import { jsonObject } from '../../json/message.ts';
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';
-import type { BridgeReport } from '../../reports/report-journal.ts';
+import type { BridgeReport } from '../../reports/report-journal.types.ts';
 
 const methodNotFound = -32601;
 const consentAccepted = 'accept';

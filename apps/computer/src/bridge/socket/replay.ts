@@ -1,7 +1,8 @@
 /** @file Limit unacknowledged Computer reports so that Server can still interrupt a turn. */
 
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';
-import { wireReport, type BridgeReport } from '../../reports/report-journal.ts';
+import { wireReport } from '../../reports/report-journal.ts';
+import type { BridgeReport } from '../../reports/report-journal.types.ts';
 import type { ReportDeliveryOptions } from './connection.types.ts';
 
 const maximumPendingReports = 32;

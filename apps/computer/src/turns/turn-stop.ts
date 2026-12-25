@@ -1,7 +1,7 @@
 /** @file Revoke access granted to a turn that has stopped. */
 
 import { turnEnded } from './access/messages.ts';
-import type { BridgeReport } from '../reports/report-journal.ts';
+import type { BridgeReport } from '../reports/report-journal.types.ts';
 
 /** Withdraw the grant and wait for the required turn cleanup. */
 export async function revokeTurnAccess<Grant>(

@@ -5,7 +5,7 @@ import type { JsonObject } from '../../json/message.types.ts';
 import type { RetainedCallSignal } from '../../gateway/mcp-proxy.ts';
 import type { ThreadLoadDriver } from '../threads/thread-loads.types.ts';
 import type { WorkspaceFile } from '../../files/metadata/files.types.ts';
-import type { BridgeReport } from '../../reports/report-journal.ts';
+import type { BridgeReport } from '../../reports/report-journal.types.ts';
 import type { GateIdentity } from '../../bridge/bridge-gate-authority.ts';
 import type { PrivateSession } from '../threads/routine-threads.types.ts';
 import type { Turn } from '../input/turn-frame.types.ts';

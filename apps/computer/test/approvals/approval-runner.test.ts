@@ -6,7 +6,8 @@ import type { TurnSignal } from '../../src/turns/active/runner.types.ts';
 import { memoryFreeExecution } from '../support/bridge-examples.ts';
 import { turnRunner } from '../../src/turns/turn-runner.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
-import { reportJournal, type BridgeReport } from '../../src/reports/report-journal.ts';
+import { reportJournal } from '../../src/reports/report-journal.ts';
+import type { BridgeReport } from '../../src/reports/report-journal.types.ts';
 
 const chatTurn = 'chat_turn';
 const waitingForApproval = 'approval_waiting';
