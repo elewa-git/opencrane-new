@@ -21,7 +21,7 @@ import {
   childRequestStatusSchema,
   childReviewResponseSchema,
 } from '@opencrane/protocol/child-requests';
-import { watchChildRequests } from '../../../../src/chat/child-recovery.ts';
+import { watchChildRequests } from '../../../../src/chat/children/child-recovery.ts';
 import { summonFixture } from '../../../support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/duplicate-window.ts';

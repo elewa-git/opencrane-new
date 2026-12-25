@@ -447,7 +447,7 @@ See [source visibility tests](../../../apps/server/test/conversations/children/r
 
 ## Starting a side conversation
 
-[Server](../../../apps/server/src/chat/child-routes.ts) takes requests from
+[Server](../../../apps/server/src/chat/children/child-routes.ts) takes requests from
 [`@opencrane/conversations/children/requests`](src/turns/children/child-requests.ts).
 Review checks the
 requester's own human message, the paying group and each participant's join
@@ -470,7 +470,7 @@ for failures or a new attempt on the parent. The append repeats this check
 within the original deadline. A failure record uses its own ten-second
 deadline and checks again for activation before publishing. The requester
 can retry a failed start up to a total of three attempts.
-[Server](../../../apps/server/src/chat/child-recovery.ts) schedules recovery
+[Server](../../../apps/server/src/chat/children/child-recovery.ts) schedules recovery
 and waits for it to stop before closing connections.
 
 [Turn admission](src/turns/children/child-turn.ts) checks the saved start

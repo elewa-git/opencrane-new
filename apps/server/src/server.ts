@@ -6,7 +6,7 @@ import type { OnboardingOptions } from './onboarding/options.ts';
 import { registerOverviewRoutes } from './overview/routes.ts';
 import { registerRoutineReads } from './routine-routes.ts';
 import { registerTakeoverRoutes } from './computers/takeover-routes.ts';
-import { registerChildRoutes } from './chat/child-routes.ts';
+import { registerChildRoutes } from './chat/children/child-routes.ts';
 import { registerPublicationRoutes } from './chat/publications.ts';
 import { registerSurveyRoutes } from './onboarding/routes.ts';
 import { registerAccountRoute } from './onboarding/account.ts';

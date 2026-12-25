@@ -4681,7 +4681,7 @@ chat activity and unavailable or lagging history. Fresh-install qualification: N
 
 ## Child recovery through activation (P4-8 PR 7g)
 
-[Server](src/main.ts) starts [recovery](src/chat/child-recovery.ts) when chat
+[Server](src/main.ts) starts [recovery](src/chat/children/child-recovery.ts) when chat
 is configured and writes are enabled. It stops recovery before its
 connections close. The conversations worker builds `childRequests`.
 [Conversations](../../libs/conversations/main/src/turns/children/recover-child-requests.ts)

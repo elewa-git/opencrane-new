@@ -41,7 +41,7 @@ vi.mock('@opencrane/projections', () => ({
   connectProjectionDb: () => ({ db: {}, close: vi.fn() }),
 }));
 vi.mock('@opencrane/conversations/participation', () => ({ requireLegacyClosesProjected: vi.fn() }));
-vi.mock('../src/chat/child-recovery.ts', () => ({ startChildRecovery: vi.fn() }));
+vi.mock('../src/chat/children/child-recovery.ts', () => ({ startChildRecovery: vi.fn() }));
 vi.mock('@opencrane/computers-viewing/desktop', () => ({ desktopConnection: vi.fn() }));
 vi.mock('../src/chat/start.ts', async (importOriginal) => {
   const original = await importOriginal<typeof import('../src/chat/start.ts')>();

@@ -18,11 +18,11 @@ import {
 import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { requireMember } from '../members/guard.ts';
+import { requireMember } from '../../members/guard.ts';
 import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
 import { ParticipationApplying as ChatAccessApplying }
   from '@opencrane/conversations/participation';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '../options.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import {
   reviewChildRequest,
