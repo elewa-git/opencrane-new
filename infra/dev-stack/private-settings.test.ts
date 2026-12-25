@@ -47,6 +47,9 @@ async function separateSettings() {
       const directory = await fixture(home, id);
       const generated = generate(home, id);
       assert.equal(generated.status, 0, generated.stderr);
+      const ports = await settings(directory, 'settings');
+      const expected = id === '1' ? '25115' : '25215';
+      assert.equal(ports['BUDGET_SETTLEMENT_PORT'], expected);
       const server = await settings(directory, 'server');
       const dispatcher = await settings(directory, 'dispatcher');
       const projection = await settings(directory, 'projection');

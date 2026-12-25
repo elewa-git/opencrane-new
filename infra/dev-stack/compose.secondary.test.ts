@@ -14,7 +14,9 @@ type Mount = {
   target: string;
   read_only?: boolean;
 };
-type Compose = { services: Record<string, { volumes?: Mount[] }> };
+type PublishedPort = { host_ip?: string; published?: string; target: number };
+type Service = { volumes?: Mount[]; ports?: PublishedPort[] };
+type Compose = { services: Record<string, Service> };
 
 async function prepareServiceEnvironment(home: string) {
   const files = {
@@ -45,6 +47,7 @@ async function composeConfiguration(home: string, secondary: boolean): Promise<C
     MINIO_CONSOLE_PORT: '49001',
     MODEL_GATEWAY_PORT: '43000',
     MODEL_DECISION_PORT: '43001',
+    BUDGET_SETTLEMENT_PORT: '25115',
     MODEL_READINESS_PORT: '43002',
     MODEL_STUB_PORT: '43003',
   };
@@ -115,3 +118,34 @@ async function keepsPrivateKeysOffModels() {
 }
 test('secondary models cannot mount personal or memory keys through a parent directory',
   keepsPrivateKeysOffModels);
+
+
+async function limitsBudgetPort()
+{
+  const home = await mkdtemp(`${tmpdir()}/secondary-budget-`);
+  const cleanup = { recursive: true, force: true };
+  try {
+    for (const secondary of [false, true]) {
+      const configuration = await composeConfiguration(home, secondary);
+      const published: string[] = [];
+      for (const [service, definition] of Object.entries(configuration.services)) {
+        for (const port of definition.ports ?? []) {
+          if (port.target !== 25115 && port.published !== '25115')
+            continue;
+
+          assert.equal(port.host_ip, '127.0.0.1');
+          assert.equal(port.published, '25115');
+          assert.equal(port.target, 25115);
+          published.push(service);
+        }
+      }
+      const expected = secondary ? ['nats'] : [];
+      assert.deepEqual(published, expected);
+    }
+  } finally {
+    await rm(home, cleanup);
+  }
+}
+
+test('the secondary Budget port stays on host loopback in the shared NATS network',
+  limitsBudgetPort);

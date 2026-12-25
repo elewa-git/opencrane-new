@@ -889,6 +889,13 @@ operation lock held after the command finishes.
 | Server / browser | 48000 / 44200 | 25105 / 25106 | 25205 / 25206 |
 | Model gateway / decision / readiness / stub | 43000–43003 | 25107–25110 | 25207–25210 |
 | ClamAV | 43310 | 25111 | 25211 |
+| Budget settlement | 43005 | 25115 | 25215 |
+
+Budget binds `BUDGET_SETTLEMENT_PORT` on loopback in the private models process.
+Only the dispatcher receives `BUDGET_SETTLEMENT_URL`. It sends `/settle` and
+`/computer-lost` to this listener. Secondary stacks publish the matching port
+on host loopback, then relay to the listener inside the shared NATS network.
+The Approver keeps its own port for permission decisions.
 
 Relay namespaces append `-gateway`. Each stack has its own namespace-only lifecycle
 ServiceAccount and RBAC, NATS CA/certificates/NKeys, PostgreSQL passwords (including

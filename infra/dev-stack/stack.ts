@@ -218,6 +218,8 @@ async function compose(...args: string[]) {
   }
   const composeEnvironment = { ...base, DEV_STACK_ROOT: root,
     DEV_STACK_UID: String(process.getuid!()), DEV_STACK_GID: String(process.getgid!()),
+    // Older settings files lack the Budget port when Compose first stops the previous stack.
+    BUDGET_SETTLEMENT_PORT: defaultPorts['BUDGET_SETTLEMENT_PORT']!,
     SCANNER_PORT: defaultPorts['SCANNER_PORT']! };
   return run('docker', ['compose', '--project-name', project,
     '--env-file', `${directory}/settings.env`, '-f', 'infra/dev-stack/compose.yaml',
@@ -585,6 +587,7 @@ async function prepareModelsSettings(options: ModelsStartupOptions) {
     MODEL_UPSTREAM: `127.0.0.1:${settings['MODEL_STUB_PORT']}`,
     AGENTGATEWAY_BINARY: gatewayBinary,
     MODEL_DECISION_PORT: settings['MODEL_DECISION_PORT']!,
+    BUDGET_SETTLEMENT_PORT: settings['BUDGET_SETTLEMENT_PORT']!,
     MODEL_GATEWAY_PORT: settings['MODEL_GATEWAY_PORT']!,
     MODEL_READINESS_PORT: settings['MODEL_READINESS_PORT']!,
     MODEL_STUB_PORT: settings['MODEL_STUB_PORT']!,
@@ -799,6 +802,7 @@ async function up(fresh: boolean) {
     { ...await readEnv('dispatcher'), ...ownerMemorySettings, ...binding, ...custody,
       DEV_DISPATCHER_READY_FILE: `${directory}/dispatcher-ready`,
       DEV_JETSTREAM_RECOVERY_FILE: dispatcherRecoveryFile,
+      BUDGET_SETTLEMENT_URL: `http://127.0.0.1:${settings['BUDGET_SETTLEMENT_PORT']}`,
       MODEL_DECISION_URL: `http://127.0.0.1:${settings['MODEL_DECISION_PORT']}`, ...prefixed(await readEnv('command'), 'COMMAND_'),
       CONTENT_DATABASE_URL: (await readEnv('server'))['DATABASE_URL']!,
       KUBECONFIG: computer.kubeconfig, KUBE_NAMESPACE: computer.namespace,
