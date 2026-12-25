@@ -12,7 +12,8 @@
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/memory": "0.1.0"
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/tools-catalogue": "0.1.0"
   },
   "dependencies": {
     "@opencrane/events": "0.1.0",

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { TurnSummary } from '@opencrane/auth/computer-summary';
-import { privateCallers } from '@opencrane/models';
+import { privateCallers } from '@opencrane/models/private-callers';
 import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
@@ -63,9 +63,6 @@ export async function privateCatalogue(callers: ReturnType<typeof privateCallers
   else tools = await assembly.buildPrivateTurnMemoryTools(input);
   return { tools, input, state };
 }
-
-export { checkPrivateTurnTools, buildPrivateTurnMemoryTools, buildRecallOffer,
-  type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
 
 export function privateToolOffer(name: 'recall' | 'remember' | 'correct' | 'forget' | 'all') {
   let definition: typeof recallTool | typeof rememberTool | typeof correctTool | typeof forgetTool;

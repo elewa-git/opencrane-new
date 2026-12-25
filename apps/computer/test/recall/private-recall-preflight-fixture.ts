@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { expect, vi } from 'vitest';
 import { privateCallers } from '@opencrane/models/private-callers';
-import { privateCatalogue, privateToolOffer, checkPrivateTurnTools }
+import { checkPrivateTurnTools } from '@opencrane/tools-catalogue/turn-tools';
+import { privateCatalogue, privateToolOffer }
   from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { acceptPrivateLaunch } from '../../src/private/private-launch.ts';
 import { privateLaunchContext } from '../../src/private/private-launch-context.ts';
