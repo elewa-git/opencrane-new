@@ -23,6 +23,7 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import { viewFixture } from './support/viewing/view-fixture.ts';
 
 type Frame = Record<string, unknown>;
+type LoadedCatalogue = { loadKey: string };
 let fixture: Awaited<ReturnType<typeof budgetBridge>> | undefined;
 function noDesktop(): Promise<never> {
   return Promise.reject(new Error('No viewer is needed'));
@@ -70,8 +71,9 @@ async function budgetBridge(realChannel = false) {
     else revocations.push(thread);
     return Promise.resolve();
   }
-  function catalogue(loadKey: string) {
-    catalogues.add(loadKey);
+  function catalogue(input: LoadedCatalogue)
+  {
+    catalogues.add(input.loadKey);
     return Promise.resolve();
   }
   function dropCatalogue(loadKey: string) {
