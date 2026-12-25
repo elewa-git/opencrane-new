@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createHash, generateKeyPairSync, type ECKeyPairOptions } from 'node:crypto';
 import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import { id as threadIdSchema } from '@opencrane/events-fields';
 import { tokenIssuer } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
@@ -241,7 +242,8 @@ async function startComputer() {
         executedThreads.push(String(threadId));
       }
       if (method === 'turn/interrupt') {
-        interruptedThreads.push(String(params['threadId']));
+        const interruptedThread = threadIdSchema.parse(params['threadId']);
+        interruptedThreads.push(interruptedThread);
       }
       const response = { thread: { id: threadId, ephemeral: true, path: null },
         turn: { id: 'native-turn' } };
