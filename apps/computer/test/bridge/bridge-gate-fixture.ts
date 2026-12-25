@@ -1,4 +1,3 @@
-import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -9,9 +8,11 @@ import { WebSocket } from 'ws';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { bridgeChannel } from '../../src/bridge/channel.ts';
 import { jsonObject, parseJson } from '../../src/json/message.ts';
+import type { ToolCatalogue } from '../../src/turns/threads/thread-loads.types.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
 import type { PrivateSession } from '../../src/turns/threads/routine-threads.types.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
+import { flushBridge } from '../support/bridge-socket.ts';
 import { SessionExample } from '../support/session-examples.ts';
 import { BridgeExample, memoryFreeExecution } from '../support/bridge-examples.ts';
 
@@ -153,15 +154,9 @@ export async function fixture(savedKey = true, privateLifetime?: Promise<void>,
   {
     return frame['type'] === BridgeExample.Quiet;
   }
-  async function waitForPong(current: WebSocket): Promise<void>
+  function flush(current = socket)
   {
-    await once(current, 'pong');
-  }
-  async function flush(current = socket)
-  {
-    const pong = waitForPong(current);
-    current.ping();
-    await pong;
+    return flushBridge(current);
   }
   async function close()
   {

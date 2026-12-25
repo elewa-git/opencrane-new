@@ -10,6 +10,7 @@ the production image. Exercise the real turn parser and Web client.
 
 ## Main files
 - [Session examples](session-examples.ts) identify the Codex requests expected by the bridge.
+- [Bridge socket](bridge-socket.ts) waits for a reply before an assertion reads earlier messages.
 - [Bridge examples](bridge-examples.ts) name the recorded messages expected on a Computer connection.
 
 - [Sessions](sessions/README.md) prepare a turn and simulate workspace output.
