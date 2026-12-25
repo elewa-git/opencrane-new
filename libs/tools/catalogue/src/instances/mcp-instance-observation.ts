@@ -34,6 +34,14 @@ const registrationSchema = runIdentity.extend({
   startChangeRef: id, podUid: id, workerId: id, expectedSequence,
 });
 type Registration = z.infer<typeof registrationSchema>;
+/** End this worker’s right to report at expiry or as soon as it is replaced. */
+interface WorkerPermission
+{
+  /** Use the expiry time in milliseconds from the pass issued by Server. */
+  expiresAt: number;
+  /** Abort pending writes as soon as a replacement takes over this run. */
+  signal: AbortSignal;
+}
 const observationSchema = z.strictObject({
   changeRef: id,
   expectedSequence,
@@ -90,7 +98,7 @@ function checkSavedObservation(saved: StoredEvent, attempted: EventEnvelope)
 
 /** Accept status only from the current worker while its permission remains valid. */
 export async function mcpInstanceObservation(store: EventStore, silo: string,
-  worker: Registration, permission: { expiresAt: number; signal: AbortSignal },
+  worker: Registration, permission: WorkerPermission,
   raw: z.input<typeof observationSchema>)
 {
   const input = observationSchema.parse(raw);
