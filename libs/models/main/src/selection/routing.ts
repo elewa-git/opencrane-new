@@ -36,6 +36,7 @@ export const chatTask = 'chat_turn';
 
 /** Select models by measured task success, latency and spend. */
 export const taskRouting = {
+  /** Use the conversational model when Server has admitted an ordinary assistant turn. */
   [chatTask]: { model: 'gpt-6.1-sol', reason: 'Complex tasks that also need to manage time and cost' },
   ambiguous_problem: { model: 'gpt-6-astra', reason: 'Ambiguous problems needing broad context' },
   deep_analysis: { model: 'gpt-6-astra', reason: 'Demanding analysis with exacting requirements' },
