@@ -4,13 +4,13 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { afterEach, expect, it } from 'vitest';
 
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
-import { proxyRequests } from '../../src/gateway/proxy-requests.ts';
-import { forward } from '../../src/gateway/tools/forward.ts';
+import { proxyRequests } from '../../../src/gateway/proxy-requests.ts';
+import { forward } from '../../../src/gateway/tools/forward.ts';
 import type {
   ApprovedAttempt, Catalogue, ProxyGrant, ToolExchange,
-} from '../../src/gateway/tools/proxy.types.ts';
-import { retainForRetry } from '../../src/turns/approval-holds.ts';
-import type { ToolServer } from '../../src/turns/input/turn-frame.types.ts';
+} from '../../../src/gateway/tools/proxy.types.ts';
+import { retainForRetry } from '../../../src/turns/approval-holds.ts';
+import type { ToolServer } from '../../../src/turns/input/turn-frame.types.ts';
 
 const servers: Server[] = [];
 const approvalId = 'approval';
@@ -70,7 +70,8 @@ async function failApprovedCall(keep: boolean)
   function fail(error: Error)
   {
     failures.push(error);
-    closeServers().catch(rememberFailure);
+    const closing = closeServers();
+    closing.catch(rememberFailure);
   }
   /** Keep a cleanup failure visible in the result. */
   function rememberFailure(error: Error)
@@ -84,8 +85,10 @@ async function failApprovedCall(keep: boolean)
     const expiry = setTimeout(rememberFailure, 60_000, new Error('The call did not finish'));
     const server: ToolServer = { key: 'server', serverId: 'server', connectionId: 'connection',
       definitions: [], modes: { [toolName]: ToolMode.Ask } };
+    const offered = new Map<string, ToolServer>([['server', server]]);
+    const listed = new Set<string>();
     const load: Catalogue = { restricted: false, owner: 'chat', turnId: 'turn',
-      conversation: 'chat', servers: new Map(), listed: new Set(), expiry };
+      conversation: 'chat', servers: offered, listed, expiry };
     const selection = { load, server, thread: 'thread', name: toolName };
     const exchange: ToolExchange = { incoming, response, gateway, selection, id: 1,
       requests: proxyRequests() };
@@ -100,7 +103,8 @@ async function failApprovedCall(keep: boolean)
   /** Start each call without returning its promise to the HTTP server. */
   function accept(incoming: IncomingMessage, response: ServerResponse)
   {
-    receive(incoming, response).catch(fail);
+    const reply = receive(incoming, response);
+    reply.catch(fail);
   }
   const caller = createServer(accept);
   const address = await listen(caller);
