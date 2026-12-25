@@ -9,6 +9,7 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { chatDisplayData } from '@opencrane/conversations/display';
 import { recordBridgeReports } from '../../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
+import type { TurnCredentials } from '../../src/chat/credentials/turn-credentials.types.ts';
 import { releaseTurnCredentials } from '../../src/chat/credentials/turn-credentials.ts';
 import { personalPlanOptions } from '../../src/models-route.ts';
 import { buildServer } from '../../src/server.ts';
@@ -59,7 +60,7 @@ export async function privatePlanChats(linkOnly = false, managedModel?: string,
     const admitted = await turnCommand(store, computer, report);
     if (!admitted) throw new Error('Turn not admitted');
     const options = { store, silo, binding };
-    const acknowledgement: { token?: string; model?: string } = {};
+    const acknowledgement: TurnCredentials = {};
     /** Memory-free turns always receive an ordinary acknowledgement. */
     function unexpectedMemory() {
       throw new Error('Unexpected Memory delivery');

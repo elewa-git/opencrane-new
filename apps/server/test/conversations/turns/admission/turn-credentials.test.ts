@@ -7,6 +7,7 @@ import { fixture } from '../../../../../computer/test/bridge/bridge-gate-fixture
 
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { recordReport } from '../../../../src/chat/reports.ts';
+import type { TurnCredentials } from '../../../../src/chat/credentials/turn-credentials.types.ts';
 import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
@@ -56,7 +57,7 @@ async function refusesRetryWithoutInitialDependencies(retrySequence: number) {
       executionMode: turn.executionMode, sequence, previousSequence: sequence - 1 };
     const result = await recordReport(nats.store, context, report);
     const delivery = { ...report, replay: result === 'duplicate' };
-    const acknowledgement: Record<string, unknown> = {};
+    const acknowledgement: TurnCredentials = {};
     const credentialDelivery = {
       report: delivery, binding: turn,
       acknowledgement, deliverInitial: delivered,
@@ -87,7 +88,7 @@ async function selectsProfilesBeforeStartingTheShortAccessCheck() {
       return [];
     } },
     loadOAuthConfiguration };
-  const acknowledgement: { token?: string; refused?: string } = {};
+  const acknowledgement: TurnCredentials = {};
   const delivered = vi.fn();
   const credentialDelivery = {
     report, binding: memoryFreeTurn,

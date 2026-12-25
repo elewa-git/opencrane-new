@@ -1,5 +1,6 @@
 import { connectMcpCatalogue } from '@opencrane/projections';
 import { decodeJwt } from 'jose';
+import type { TurnCredentials } from '../src/chat/credentials/turn-credentials.types.ts';
 import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
@@ -103,7 +104,7 @@ async function assertIssuedSelections(runtime: Awaited<ReturnType<typeof fixture
   const report = { conversationId: 'conversation', turnId: 'turn', threadId: 'thread' };
   const turn = { ...report, requesterId: 'alice', task: 'chat_turn' as const,
     executionMode: 'memory_free' as const };
-  const acknowledgement: { token?: string; refused?: string } = {};
+  const acknowledgement: TurnCredentials = {};
   function delivered() {
     throw new Error('Memory-free turn needs no initial delivery');
   }
