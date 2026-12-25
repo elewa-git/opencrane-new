@@ -9,7 +9,7 @@ import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { mcpOAuthConfigurationDataSchema } from '@opencrane/events/mcp-events';
 import type { RoutineState } from '@opencrane/events/routine-fold';
-import { readCurrentCompanyProfile } from '@opencrane/tools';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 import { companySelectionFacts, foldCompanyConnection, foldConnectionSelection,
   type CompanyProfileReader, toolPolicyFromRows, type OAuthConfigurationLoader }
   from '@opencrane/models';

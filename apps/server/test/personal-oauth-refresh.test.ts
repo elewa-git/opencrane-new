@@ -3,8 +3,8 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { connectMcpCatalogue, connectionProfiles, type Db } from '@opencrane/projections';
 import { myToolsSchema } from '@opencrane/protocol/personal-connections';
 import { registerMyTools } from '../src/integrations/my-tools.ts';
-import { readOwnConnectionProfile } from '@opencrane/tools';
-import { personalOAuthRefresh } from '@opencrane/tools';
+import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
+import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
 import { foldConnection, readConnectionSelection, changeConnectionSelection,
   readToolPolicy, setToolPolicy } from '@opencrane/models';

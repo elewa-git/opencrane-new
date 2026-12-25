@@ -30,7 +30,8 @@ import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, type Db } from '@opencrane/projections';
 import { connectionCustodyFromFile, providerSecrets } from '@opencrane/secrets';
-import { oauthConfigurationFromFile, personalOAuthRefresh } from '@opencrane/tools';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
+import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 

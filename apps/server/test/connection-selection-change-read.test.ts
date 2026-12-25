@@ -8,7 +8,7 @@ import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz'
 import { databases, openfga } from '@opencrane/authz/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { saveBearerConnection } from '@opencrane/models';
-import { readOwnSelectionChange } from '@opencrane/tools';
+import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { changeConnectionSelection, readConnectionSelection }

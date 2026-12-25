@@ -8,9 +8,10 @@ import { registerPersonalKeyRoutes } from './personal-key-routes.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readAdminConnectionProfile } from '@opencrane/tools-accounts/admin-profile';
-import { readOwnConnectionProfile, readOwnConnectionChange,
-  readOwnSelectionChange, readAdminDisableChange }
-  from '@opencrane/tools';
+import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
+import { readOwnConnectionChange } from '@opencrane/tools-accounts/own-change';
+import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
+import { readAdminDisableChange } from '@opencrane/tools-accounts/admin-disable';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

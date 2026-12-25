@@ -14,8 +14,8 @@ import { sameOrigin } from '../members/guard.ts';
 import { invalidBody } from './instance-routes.ts';
 import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
-  from '@opencrane/tools';
-import { personalOAuthCallbackPath } from '@opencrane/tools';
+  from '@opencrane/tools-accounts/oauth/actions';
+import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
 import { sameAttempt, oauthSessionDigest, readOAuthHandoff, saveOAuthHandoff }
   from './personal-oauth-context.ts';
 import type { PersonalOAuthContext, PersonalOAuthCallback }

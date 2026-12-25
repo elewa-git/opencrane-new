@@ -28,8 +28,9 @@ import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts
 import { foldCompanyConnection } from '../../../libs/models/main/src/company-bearer.ts';
 import { foldConnectionSelection } from '../../../libs/models/main/src/connection-selection.ts';
 import { companySelectionFacts } from '../../../libs/models/main/src/company-selection.ts';
-import { readCurrentCompanyProfile, startOAuthConfigurationChange,
-  finishOAuthConfigurationChange } from '@opencrane/tools';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
+import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
+  from '@opencrane/tools-accounts/oauth/configuration';
 import * as routineSession from '../src/routine-session.ts';
 import { createRoutineComposition, createRoutineCompanyDelivery }
   from '../src/routine-composition.ts';

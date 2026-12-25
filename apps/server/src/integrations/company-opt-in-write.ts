@@ -5,7 +5,7 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import { changeCompanyOptIn, CompanyOptInConflict, CompanyOptInInputInvalid }
-  from '@opencrane/tools';
+  from '@opencrane/tools-accounts/company/opt-in';
 import { z } from 'zod';
 import { sameOrigin } from '../members/guard.ts';
 

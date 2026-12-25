@@ -12,8 +12,9 @@ import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
 import { oauthConfigurationDigest } from '@opencrane/models';
 import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
-import { readCurrentCompanyProfile, startOAuthConfigurationChange,
-  finishOAuthConfigurationChange } from '@opencrane/tools';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
+import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
+  from '@opencrane/tools-accounts/oauth/configuration';
 import * as toolPolicy from '../../../libs/models/main/src/tool-policy.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }
