@@ -832,6 +832,7 @@ all tool choices, the existing policy revision checked and the human reviewer.
 The resulting policy revision comes from the saved event position.
 
 ## Personal instance records
+
 Import `McpInstanceEventType`, `McpObservation`, `McpObservationReason` and
 `McpStopReason` directly from `@opencrane/events/mcp-instance`.
 The worker and the reader share these saved values.

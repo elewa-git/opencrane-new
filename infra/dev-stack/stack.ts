@@ -204,6 +204,8 @@ async function run(command: string, args: string[],
     disposeProgress?.();
   }
 }
+
+/** Remember which services this startup owns so a failure leaves earlier containers alone. */
 async function compose(...args: string[]) {
   if (ownerStartup && args[0] === 'up') {
     const current = await compose('ps', '--services', '--status', 'running');
@@ -565,6 +567,7 @@ export type ModelsStartupOptions = {
   gatewayBinary: string;
 };
 
+/** Give the private services their separate ports, credentials and event store settings. */
 async function prepareModelsSettings(options: ModelsStartupOptions) {
   const { settings, custody, binding, approvalRoute, approvalRevision, gatewayBinary } = options;
   const memoryGateway = await prepareMemoryGateway(settings['SERVER_PORT']!);
