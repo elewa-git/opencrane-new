@@ -6,7 +6,7 @@ import { memoryFixtureDirectory, memoryFixtureKeys } from './support/memory-dire
 import { request, type IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as pause } from 'node:timers/promises';
-import { proxy } from '../../computer/test/server.ts';
+import { localTestProxy } from '../../computer/test/support/bridge/local-proxy.ts';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { encodeSession } from '@opencrane/auth';
 import { EventStore } from '@opencrane/event-store/jetstream';
@@ -1172,8 +1172,8 @@ it('recalls through the thread proxy, real gateway and backend with replaced cre
   async function completePath() {
     const directory = memoryFixtureDirectory(setup);
     const controlSocket = `${directory}/memory-control.sock`;
-    const options = { callerPath: `${directory}/memory-caller`, controlSocket, port: 0 };
-    const local = await proxy(`http://127.0.0.1:${setup.options.port}`, options);
+    const gateway = `http://127.0.0.1:${setup.options.port}`;
+    const local = await localTestProxy(gateway, `${directory}/memory-caller`, controlSocket);
     try {
       const loadKey = 'a'.repeat(32);
       const toolKey = 'oc_0123456789';

@@ -13,6 +13,9 @@ the listener when the case finishes.
 [Channel setup](channel.ts) attaches the Computer driver before the first
 connection. It can reuse a server when the test needs to observe an upgrade.
 
+[Local proxy](local-proxy.ts) binds one control socket to an ephemeral gateway proxy
+for checking grant and catalogue removal.
+
 ## How it connects
 
 The [shared Computer fixtures](../../../../../tests/fixtures/computer/src/README.md)

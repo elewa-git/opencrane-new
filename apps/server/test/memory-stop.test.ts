@@ -7,7 +7,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryScopeId } from '@opencrane/projections';
 import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
-import { proxy, proxyControl, reportJournal } from '../../computer/test/server.ts';
+import { reportJournal } from '../../computer/test/server.ts';
+import { localTestProxy } from '../../computer/test/support/bridge/local-proxy.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 import { stopInvalidatedMemory } from '../src/memory/turns/stop.ts';
@@ -267,8 +268,8 @@ it('ignores unrelated facts, messages, uploads and loaded evidence', unrelatedAc
 async function removesProxyAuthority() {
   const directory = dirname(computer.driver.journal);
   const controlSocket = `${directory}/control.sock`;
-  const proxyOptions = { callerPath: `${directory}/caller`, controlSocket, port: 0 };
-  const local = await proxy('http://127.0.0.1:1', proxyOptions);
+  const callerPath = `${directory}/caller`;
+  const local = await localTestProxy('http://127.0.0.1:1', callerPath, controlSocket);
   const owner = { turnId: 'turn', conversation: 'chat', generation: 1,
     inputGeneration: 1, expires: Date.now() + 60_000 };
   const session = local.privateCaller(owner);
@@ -279,7 +280,7 @@ async function removesProxyAuthority() {
     turnId: string) {
     const path = token ? '/grant' : '/drop';
     const data = { ...owner, thread, conversation, token, expires, turnId, computer: 'fixture' };
-    await proxyControl(path, data, controlSocket);
+    await local.control(path, data);
     if (!token) {
       removing.resolve();
       await release.promise;
@@ -303,17 +304,17 @@ async function removesProxyAuthority() {
   }
   try {
     await startTurn();
-    await proxyControl('/catalogue', catalogue, controlSocket);
+    await local.control('/catalogue', catalogue);
     expect(await listTools()).toContain('recall');
-    await proxyControl('/catalogue/ready', { loadKey }, controlSocket);
+    await local.control('/catalogue/ready', { loadKey });
     expect(await react(await invalidated())).toBe('sent');
     await removing.promise;
     expect(computer.calls).not.toContain('turn/interrupt:thread-1');
     expect(await listTools()).not.toContain('recall');
-    await expect(proxyControl('/catalogue/ready', { loadKey }, controlSocket)).rejects.toThrow();
+    await expect(local.control('/catalogue/ready', { loadKey })).rejects.toThrow();
     const lateGrant = { ...owner, thread: 'thread-1', token: 'late', computer: 'fixture' };
-    await expect(proxyControl('/grant', lateGrant, controlSocket)).rejects.toThrow();
-    await expect(proxyControl('/catalogue', catalogue, controlSocket)).rejects.toThrow();
+    await expect(local.control('/grant', lateGrant)).rejects.toThrow();
+    await expect(local.control('/catalogue', catalogue)).rejects.toThrow();
   } finally {
     release.resolve();
     await computer.channel.close();
