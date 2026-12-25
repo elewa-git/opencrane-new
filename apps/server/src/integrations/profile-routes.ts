@@ -13,7 +13,7 @@ import { readOwnConnectionProfile, readOwnConnectionChange,
   from '@opencrane/tools';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { registerConnectionProfileRevoke } from './profile-revoke-route.ts';
 import { registerConnectionSelection } from './selection-route.ts';

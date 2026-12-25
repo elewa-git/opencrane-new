@@ -18,7 +18,7 @@ import { database } from '../../../../../libs/projections/main/test/database.ts'
 import { memberInventory } from '@opencrane/people/inventory';
 import { removalCommand } from '@opencrane/people/removal';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { buildServer } from '../../../src/server.ts';
 import { MemberRecord, MemberReply } from '../wire/membership.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

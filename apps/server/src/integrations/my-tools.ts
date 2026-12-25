@@ -7,7 +7,7 @@ import { myToolsSchema, type MyTool } from '@opencrane/protocol/personal-connect
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { logPersonalConnectionFailure, personalConnectionRefusal }
   from './personal-connection-failure.ts';

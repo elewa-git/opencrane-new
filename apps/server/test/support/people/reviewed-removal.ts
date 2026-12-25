@@ -12,7 +12,7 @@ import {
   computers, conversations, members, routines, type ProjectionRunner,
 } from '@opencrane/projections';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { MemberRecord, MemberReply } from '../../people/wire/membership.ts';
 
 const defaultMember = 'alice';

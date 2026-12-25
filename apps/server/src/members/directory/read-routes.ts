@@ -19,7 +19,7 @@ import {
   memberDirectoryRowSchema, memberDirectorySchema, memberGroupLimit, memberHeaderSchema,
   memberPageQuerySchema,
 } from '@opencrane/protocol-people-members';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 
 import { registerToolExplanation } from '../../integrations/explanation-routes.ts';
 import { memberRefused, memberUnavailable } from '../shared/member-http.ts';

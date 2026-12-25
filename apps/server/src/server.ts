@@ -28,7 +28,7 @@ import { registerAssistantRoutes } from './assistants/routes.ts';
 import { registerScreenshots } from './computers/screenshots.ts';
 import { registerEffectRoutes } from './effects/routes.ts';
 import { registerGroupRoutes } from './members/group-routes.ts';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { registerBootstrapRoutes } from './members/bootstrap.ts';
 import { registerBudgetStopRoutes } from './chat/budgets/budget-stops.ts';
 import { registerApprovalRoutes } from './chat/approvals/approvals.ts';

@@ -12,7 +12,7 @@ import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol-p
 import { ToolSection } from '@opencrane/protocol-people-inventory/review';
 import { MemberChangeResult } from '@opencrane/protocol-people-members';
 import { extendToolAvailability } from '@opencrane/tools-catalogue/member-availability';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 
 import { memberRefused, memberUnavailable } from '../shared/member-http.ts';
 

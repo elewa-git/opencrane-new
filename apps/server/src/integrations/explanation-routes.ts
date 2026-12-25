@@ -7,7 +7,7 @@ import { integrationFailureSchema } from './integration-failure.ts';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember, sameOrigin } from '../members/guard.ts';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { explanationViewerIsAdmin, loadExplanation } from '@opencrane/tools-catalogue/explanation';
 
 const parameters = z.object({ serverId: idSchema }).strict();

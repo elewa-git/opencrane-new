@@ -7,7 +7,7 @@ import { isToolPolicyAvailable } from '@opencrane/projections';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import type { Query } from '@opencrane/projections';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { buildOverview, invalidOverviewCursor } from '@opencrane/admin-overview';
 import type { OverviewRow, OverviewSource } from '@opencrane/admin-overview/types';

@@ -4,7 +4,7 @@ import type { z } from 'zod';
 
 import type { Query } from '@opencrane/projections';
 import type { OverviewSourceName } from '@opencrane/protocol-organisation-overview/values';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 
 /** Read general views and optionally the spending view under one deadline. */
 export type ReadOptions = GroupOptions & {

@@ -10,7 +10,7 @@ import { BearerIdentityRefused, foldConnectionSelection, requirePersonalConnecti
 import { MemberAccessRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { connectionSetup, personalConnectionMethod, savePersonalKey } from '@opencrane/tools';
 import { sameOrigin } from '../members/guard.ts';
