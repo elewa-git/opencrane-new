@@ -38,3 +38,11 @@ export const CodexSandbox = {
 
 /** Send the authorised user input as one text item without extra elements. */
 export const codexTextInput = 'text';
+
+/** Complete the same handshake before the bridge or a private child accepts work. */
+export const CodexHandshake = {
+  /** Send the Computer identity and the client capabilities to Codex. */
+  Initialise: 'initialize',
+  /** Tell Codex it may start sending events after the initial reply. */
+  Ready: 'initialized',
+} as const;

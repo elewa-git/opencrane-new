@@ -13,6 +13,7 @@ still check the turn identity, permissions and message fields before using an up
 [Request fields](requests.types.ts) bind each operation to its permitted arguments.
 [Reply checks](request-reply.ts) reject malformed JSON before a turn reads its reply.
 [Notifications](methods.ts) name incoming updates, their items and the final turn states.
+[Native requests](native.ts) identify local approvals and private Memory consent.
 
 ## How it connects
 

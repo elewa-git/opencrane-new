@@ -1,49 +1,68 @@
 /** @file Answer native Codex requests according to the restrictions of the current session. */
 
+import {
+  NativeRequestKind,
+  NativeRequestOutcome,
+} from '@opencrane/events-conversations-reports/native';
+import { CodexNativeRequest } from '../../codex/notifications/native.ts';
+import { jsonObject } from '../../json/message.ts';
+import type { JsonObject, JsonValue } from '../../json/message.types.ts';
 import type { BridgeReport } from '../../reports/report-journal.ts';
 
+const methodNotFound = -32601;
+const consentAccepted = 'accept';
+const requestDeclined = 'decline';
+
 /** Choose the safe report category and outcome for a native method. */
-export function nativeRefusal(method: string): Pick<BridgeReport, 'requestKind' | 'outcome'> {
+export function nativeRefusal(method: string): Pick<BridgeReport, 'requestKind' | 'outcome'>
+{
   switch (method) {
-    case 'item/commandExecution/requestApproval':
-      return { requestKind: 'shell', outcome: 'declined' };
-    case 'item/fileChange/requestApproval':
-      return { requestKind: 'file_change', outcome: 'declined' };
-    case 'item/permissions/requestApproval':
-      return { requestKind: 'permissions', outcome: 'unsupported' };
-    case 'item/tool/requestUserInput':
-      return { requestKind: 'user_input', outcome: 'unsupported' };
+    case CodexNativeRequest.CommandApproval:
+      return { requestKind: NativeRequestKind.Shell, outcome: NativeRequestOutcome.Declined };
+    case CodexNativeRequest.FileChange:
+      return { requestKind: NativeRequestKind.FileChange, outcome: NativeRequestOutcome.Declined };
+    case CodexNativeRequest.Permissions:
+      return { requestKind: NativeRequestKind.Permissions, outcome: NativeRequestOutcome.Unsupported };
+    case CodexNativeRequest.UserInput:
+      return { requestKind: NativeRequestKind.UserInput, outcome: NativeRequestOutcome.Unsupported };
     default:
-      return { requestKind: 'other', outcome: 'unsupported' };
+      return { requestKind: NativeRequestKind.Other, outcome: NativeRequestOutcome.Unsupported };
   }
 }
 
 /** Answer each native request once per connection. */
-export function nativeRequests(send: (reply: Record<string, unknown>) => void,
-  report: (message: Record<string, unknown>) => void, privateTurn = false,
-  permitPrivateConsent?: (message: Record<string, unknown>) => boolean) {
+export function nativeRequests(send: (reply: JsonObject) => void,
+  report: (message: JsonObject) => void, privateTurn = false,
+  permitPrivateConsent?: (message: JsonObject) => boolean)
+{
   // Retain ids for the lifetime of this Codex connection, including after a turn ends.
-  const answered = new Set<unknown>();
+  const answered = new Set<JsonValue>();
   /** Check the private consent exception or return the appropriate refusal. */
-  function handle(message: Record<string, unknown>) {
-    const id = message['id'];
-    const method = message['method'];
-    if (id === undefined || typeof method !== 'string') return false;
-    if (answered.has(id)) return true;
+  function handle(frame: Record<string, JsonValue | undefined>)
+  {
+    const id = frame['id'];
+    const method = frame['method'];
+    if (id === undefined || typeof method !== 'string')
+      return false;
+    if (answered.has(id))
+      return true;
+    const message = jsonObject(frame);
     answered.add(id);
     const refusal = nativeRefusal(method);
-    if (privateTurn && method === 'mcpServer/elicitation/request'
+    if (privateTurn && method === CodexNativeRequest.Consent
       && permitPrivateConsent?.(message)) {
-      send({ id, result: { action: 'accept' } });
+      send({ id, result: { action: consentAccepted } });
       return true;
     }
-    if (!privateTurn && refusal.outcome === 'declined') {
-      send({ id, result: { decision: 'decline' } });
+    if (!privateTurn && refusal.outcome === NativeRequestOutcome.Declined) {
+      send({ id, result: { decision: requestDeclined } });
     } else {
       let text = 'Native request is not supported';
-      if (method === 'mcpServer/elicitation/request') text = 'Native consent is not supported';
-      if (privateTurn) text = 'Not available in a private turn';
-      send({ id, error: { code: -32601, message: text } });
+      if (method === CodexNativeRequest.Consent)
+        text = 'Native consent is not supported';
+      if (privateTurn)
+        text = 'Not available in a private turn';
+      send({ id, error: { code: methodNotFound, message: text } });
     }
     report(message);
     return true;
