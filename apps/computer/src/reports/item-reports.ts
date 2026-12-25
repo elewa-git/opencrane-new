@@ -1,111 +1,143 @@
 /** @file Describe Codex command and tool activity without copying raw private requests. */
 
+import { BridgeFailure } from '@opencrane/events/bridge-failure-reason';
 import { sha256Hex } from '@opencrane/events/digest';
-import { computerSessionConfiguration } from '../codex/codex-config.ts';
-import { nativeRefusal } from '../turns/threads/native-requests.ts';
 import { isToolCallText } from '@opencrane/events/tool-call';
-import { record } from '../codex/http.ts';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
+import { computerSessionConfiguration } from '../codex/codex-config.ts';
+import { CodexItem, CodexNotification, CodexTurnStatus } from '../codex/notifications/methods.ts';
+import { CodexNativeRequest } from '../codex/notifications/native.ts';
+import { notificationFields } from '../json/message.ts';
+import type { JsonObject, JsonValue } from '../json/message.types.ts';
+import type { Turn } from '../turns/input/turn-frame.types.ts';
+import { nativeRefusal } from '../turns/threads/native-requests.ts';
 import { commandActivityLabel } from './command-label.ts';
 import type { BridgeReport } from './report-journal.types.ts';
-import type { Turn } from '../turns/input/turn-frame.types.ts';
 
-/** Build the command activity report from the command and exit status. */
-function commandReport(command: string, exitCode: number, preview?: string) {
+type ItemReport = {
+  /** Activity that the bridge can send to Server. */
+  type: (typeof ComputerReportType)[keyof typeof ComputerReportType];
+  /** Include only the fields needed to describe this activity. */
+  data: Partial<BridgeReport>;
+};
+
+/** Describe a local command without copying its raw text to the conversation. */
+function commandReport(command: string, exitCode: number): ItemReport
+{
   const commandDigest = sha256Hex(command);
   const activityLabel = commandActivityLabel(command);
-  return { type: 'agent.command_ran', data: { commandDigest, exitCode, activityLabel,
-    ...(preview ? { preview } : {}) } };
+  const data = { commandDigest, exitCode, activityLabel };
+  return { type: ComputerReportType.CommandRan, data };
 }
 
-/** Identify a tool operation against the servers available to this turn. */
-function toolReport(input: Turn, item: Record<string, unknown>, finished: boolean) {
-  if (input.executionMode === 'restricted' || item['type'] !== 'mcpToolCall') return;
-  /** Match a server by the key supplied to Codex. */
-  function hasServerKey(server: NonNullable<Turn['tools']>[number]) {
-    return server.key === item['server'];
+/** Find an admitted tool server by the key supplied to Codex. */
+function admittedServer(input: Turn, key: JsonValue | undefined)
+{
+  /** Require an exact key match before attributing a report to this server. */
+  function hasServerKey(server: NonNullable<Turn['tools']>[number])
+  {
+    return server.key === key;
   }
-  const server = input.tools?.find(hasServerKey);
+  return input.tools?.find(hasServerKey);
+}
+
+/** Describe an admitted tool call without arguments, results or Codex error text. */
+function toolReport(input: Turn, item: JsonObject, finished: boolean): ItemReport | undefined
+{
+  if (input.executionMode === TurnExecutionMode.Restricted || item['type'] !== CodexItem.McpToolCall)
+    return;
+  const server = admittedServer(input, item['server']);
   const callId = item['id'];
   const toolName = item['tool'];
-  if (!server || !isToolCallText(callId) || !isToolCallText(toolName)) {
+  if (!server || !isToolCallText(callId) || !isToolCallText(toolName))
     return;
-  }
-  // Keep arguments, results and Codex error text out of the saved report.
-  const report: Partial<BridgeReport> = { callId, serverId: server.serverId, toolName };
-  if (finished) {
-    report.status = 'failed';
-    if (item['status'] === 'completed') report.status = 'completed';
-    const durationMs = item['durationMs'];
-    if (typeof durationMs === 'number' && Number.isSafeInteger(durationMs) && durationMs >= 0) {
-      report.durationMs = durationMs;
-    }
-  }
-  return report;
+  const data: Partial<BridgeReport> = { callId, serverId: server.serverId, toolName };
+  if (!finished)
+    return { type: ComputerReportType.ToolCallStarted, data };
+
+  data.status = TurnStatus.Failed;
+  if (item['status'] === CodexTurnStatus.Completed)
+    data.status = TurnStatus.Completed;
+  const durationMs = item['durationMs'];
+  if (typeof durationMs === 'number' && Number.isSafeInteger(durationMs) && durationMs >= 0)
+    data.durationMs = durationMs;
+  return { type: ComputerReportType.ToolCallFinished, data };
 }
 
 /** Translate a supported Codex item into a bridge report. */
-export function itemReport(input: Turn, params: Record<string, unknown>, method: unknown,
-  requestId?: unknown, codexTurnId?: string, preview?: string) {
-  if (method === 'mcpServer/elicitation/request') {
-    const data = nativeConsentReport(input, params, requestId, codexTurnId);
-    if (data) return { type: 'agent.native_consent_refused', data };
+export function itemReport(input: Turn, params: JsonObject, method: JsonValue | undefined,
+  requestId?: JsonValue, codexTurnId?: string): ItemReport | undefined
+{
+  if (method === CodexNativeRequest.Consent)
+    return nativeConsentReport(input, params, requestId, codexTurnId);
+
+  const native = nativeRequestReport(input, params, method, requestId, codexTurnId);
+  if (native)
+    return native;
+  if (method !== CodexNotification.ItemStarted && method !== CodexNotification.ItemCompleted)
     return;
-  }
-  const nativeData = nativeRequestReport(input, params, method, requestId, codexTurnId);
-  if (nativeData) return { type: 'agent.native_request_refused', data: nativeData };
-  if (method !== 'item/started' && method !== 'item/completed') return;
-  const item = record(params['item']);
-  const finished = method === 'item/completed';
-  const toolData = toolReport(input, item, finished);
-  if (toolData) {
-    let type = 'agent.tool_call_started';
-    if (finished) type = 'agent.tool_call_finished';
-    return { type, data: toolData };
-  }
-  if (!finished) return;
+  const item = notificationFields(params['item']);
+  const finished = method === CodexNotification.ItemCompleted;
+  const activity = toolReport(input, item, finished);
+  if (activity || !finished)
+    return activity;
   const command = item['command'];
   const exitCode = item['exitCode'];
-  if (computerSessionConfiguration(input).localTools && item['type'] === 'commandExecution'
-    && typeof command === 'string' && typeof exitCode === 'number') {
-    return commandReport(command, exitCode, preview);
-  }
-  if (item['type'] === 'agentMessage' && typeof item['text'] === 'string') {
-    return { type: 'agent.message_completed', data: {
-      messageId: String(item['id']), text: item['text'],
-    } };
+  if (computerSessionConfiguration(input).localTools && item['type'] === CodexItem.CommandExecution
+    && typeof command === 'string' && typeof exitCode === 'number')
+    return commandReport(command, exitCode);
+  if (item['type'] === CodexItem.AgentMessage && typeof item['text'] === 'string') {
+    const id = item['id'];
+    if (typeof id !== 'string' && typeof id !== 'number')
+      return;
+    const data = { messageId: String(id), text: item['text'] };
+    return { type: ComputerReportType.MessageCompleted, data };
   }
   return;
 }
 
-/** Report a consent request only for a recognised tool server. */
-function nativeConsentReport(input: Turn, params: Record<string, unknown>,
-  requestId: unknown, codexTurnId: string | undefined) {
-  if (params['turnId'] !== undefined && params['turnId'] !== null &&
-      params['turnId'] !== codexTurnId) return;
-  if (typeof requestId !== 'string' && !Number.isSafeInteger(requestId)) return;
-  const nativeRequestId = String(requestId);
-  const serverName = params['serverName'];
-  if (!isToolCallText(nativeRequestId) || !isToolCallText(serverName)) return;
-  /** Check whether the request identifies the admitted server. */
-  function namesServer(server: NonNullable<Turn['tools']>[number]) {
-    return server.key === serverName;
-  }
-  const server = input.tools?.find(namesServer);
-  const data: Partial<BridgeReport> = { nativeRequestId, serverName,
-    reason: 'unsupported_native_consent' };
-  if (server) data.serverId = server.serverId;
-  return data;
+/** Accept text and safe integer identifiers shared by native permission and consent requests. */
+function nativeId(value: JsonValue | undefined)
+{
+  if (typeof value !== 'string' && (typeof value !== 'number' || !Number.isSafeInteger(value)))
+    return;
+  const id = String(value);
+  if (isToolCallText(id))
+    return id;
+  return;
 }
 
-/** Prepare the safe outcome of a native permission request. */
-function nativeRequestReport(input: Turn, params: Record<string, unknown>, method: unknown,
-  requestId: unknown, codexTurnId: string | undefined) {
-  if (requestId === undefined || typeof method !== 'string') return;
-  if (input.executionMode === 'restricted' || !codexTurnId ||
-      params['turnId'] !== codexTurnId) return;
-  if (typeof requestId !== 'string' &&
-      (typeof requestId !== 'number' || !Number.isSafeInteger(requestId))) return;
-  const nativeRequestId = String(requestId);
-  if (!isToolCallText(nativeRequestId)) return;
-  return { nativeRequestId, ...nativeRefusal(method) };
+/** Report refused consent, adding a server identifier only for a recognised key. */
+function nativeConsentReport(input: Turn, params: JsonObject, requestId: JsonValue | undefined,
+  codexTurnId: string | undefined): ItemReport | undefined
+{
+  const turnId = params['turnId'];
+  if (turnId !== undefined && turnId !== null && turnId !== codexTurnId)
+    return;
+  const nativeRequestId = nativeId(requestId);
+  const serverName = params['serverName'];
+  if (!nativeRequestId || !isToolCallText(serverName))
+    return;
+  const server = admittedServer(input, serverName);
+  const data: Partial<BridgeReport> = { nativeRequestId, serverName, reason: BridgeFailure.Consent };
+  if (server)
+    data.serverId = server.serverId;
+  return { type: ComputerReportType.NativeConsentRefused, data };
+}
+
+/** Report a native permission refusal only for the active Codex turn. */
+function nativeRequestReport(input: Turn, params: JsonObject, method: JsonValue | undefined,
+  requestId: JsonValue | undefined, codexTurnId: string | undefined): ItemReport | undefined
+{
+  if (requestId === undefined || typeof method !== 'string')
+    return;
+  if (input.executionMode === TurnExecutionMode.Restricted || !codexTurnId ||
+    params['turnId'] !== codexTurnId)
+    return;
+  const nativeRequestId = nativeId(requestId);
+  if (!nativeRequestId)
+    return;
+  const data = { nativeRequestId, ...nativeRefusal(method) };
+  return { type: ComputerReportType.NativeRequestRefused, data };
 }

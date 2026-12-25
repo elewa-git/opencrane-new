@@ -12,6 +12,7 @@ The Computer holds the request and reports its outcome. Server decides whether i
 - [Approval runner](approval-runner.test.ts)
 - [Native requests](native-requests.test.ts)
 - [Tool reports](tool-reports.test.ts)
+- [Assistant message reports](message-reports.test.ts)
 
 ## How it connects
 

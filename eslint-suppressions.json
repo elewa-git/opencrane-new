@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "apps/computer/src/reports/item-reports.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/computer/src/gateway/mcp-proxy.ts": {
     "max-lines-per-function": {
       "count": 2

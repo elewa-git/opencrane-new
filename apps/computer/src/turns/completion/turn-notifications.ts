@@ -178,9 +178,12 @@ export class TurnNotifications
         if (!this.isUnfinishedTurn(input))
           return;
         const report = itemReport(input, params, event['method'], event['id'],
-          this.progress.state.codexTurns.get(input.id), preview ?? undefined);
-        if (report)
-          this.reports.appendReport(input, report.type, report.data);
+          this.progress.state.codexTurns.get(input.id));
+        if (!report)
+          return;
+        if (report.type === ComputerReportType.CommandRan && preview)
+          report.data.preview = preview;
+        this.reports.appendReport(input, report.type, report.data);
       }
       const clear = this.pendingCommandReports.delete.bind(this.pendingCommandReports, threadId);
       const saving = saveReport.call(this);
