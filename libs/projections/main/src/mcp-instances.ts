@@ -7,10 +7,12 @@ import {
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Projection } from './runner.ts';
 
+import type { z } from 'zod';
+
 type Start = ReturnType<typeof mcpInstanceStartSchema.parse>;
 const identitySchema = mcpInstanceStartSchema.pick({ siloId: true, userId: true,
   profileId: true, serverId: true, startupAccessGeneration: true });
-export function mcpInstanceId(raw: unknown): string {
+export function mcpInstanceId(raw: z.input<typeof identitySchema>): string {
   const key = identitySchema.parse(raw);
   const fields = [key.siloId, key.userId, key.profileId, key.serverId, key.startupAccessGeneration];
   return sha256HexOfJson(fields);

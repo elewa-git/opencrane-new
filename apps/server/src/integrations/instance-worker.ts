@@ -10,6 +10,9 @@ import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { instanceError, invalidBody } from './instance-routes.ts';
 import type { InstanceLease, InstanceWorker } from './instance.types.ts';
 
+/** Defer validation of the report body to Tools until the worker pass has been checked. */
+type ObservationRoute = { Body: Parameters<typeof mcpInstanceObservation>[4] };
+
 const parameters = z.strictObject({ instanceId: idSchema.regex(/^[a-f0-9]{64}$/u) });
 
 /** Accept reports only from the current worker with an unexpired pass. */
@@ -18,7 +21,7 @@ export function registerMcpInstanceWorkerRoutes(app: FastifyInstance, store: Eve
 {
   const leases = new Map<string, InstanceLease>();
   const routeOptions = { bodyLimit: 4096, errorHandler: invalidBody };
-  app.post('/internal/mcp/instances/:instanceId/observations', routeOptions, observe);
+  app.post<ObservationRoute>('/internal/mcp/instances/:instanceId/observations', routeOptions, observe);
   app.addHook('onClose', clear);
 
   /** Stop pending reports before dropping the registration. */
@@ -73,7 +76,7 @@ export function registerMcpInstanceWorkerRoutes(app: FastifyInstance, store: Eve
   }
 
   /** Check the pass and run before forwarding the report to Tools. */
-  async function observe(request: FastifyRequest, reply: FastifyReply)
+  async function observe(request: FastifyRequest<ObservationRoute>, reply: FastifyReply)
   {
     reply.header('cache-control', 'no-store');
     const digest = credentialDigest(request.headers.authorization ?? '');

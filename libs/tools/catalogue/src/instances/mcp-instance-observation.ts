@@ -37,7 +37,7 @@ function checkWorker(silo: string, worker: Registration, state: McpInstanceState
 }
 
 /** Check a worker against the instance before accepting observations. */
-export async function mcpInstanceWorkerRegistration(store: EventStore, silo: string, raw: unknown) {
+export async function mcpInstanceWorkerRegistration(store: EventStore, silo: string, raw: Registration) {
   const worker = registrationSchema.parse(raw);
   const reference = { instanceId: worker.instanceId, profileId: worker.profileId,
     serverId: worker.serverId };
@@ -68,7 +68,7 @@ function checkSavedObservation(saved: StoredEvent, attempted: EventEnvelope) {
 
 /** Accept status only from the current worker while its permission remains valid. */
 export async function mcpInstanceObservation(store: EventStore, silo: string,
-  worker: Registration, permission: { expiresAt: number; signal: AbortSignal }, raw: unknown) {
+  worker: Registration, permission: { expiresAt: number; signal: AbortSignal }, raw: z.input<typeof observationSchema>) {
   const input = observationSchema.parse(raw);
   const observation = { instanceId: worker.instanceId,
     runGeneration: worker.runGeneration, startChangeRef: worker.startChangeRef,
