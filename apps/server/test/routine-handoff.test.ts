@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, expect, it, onTestFailed, vi } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { generateKeyPairSync, type ECKeyPairOptions } from 'node:crypto';
 import { z } from 'zod';
@@ -33,7 +31,7 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import * as turns from '@opencrane/computers-lifecycle/turns';
 import * as credentials from '../src/chat/turn-credentials.ts';
@@ -175,7 +173,6 @@ async function setup() {
   traceRoutineAppends(dispatchObservation, nats.store);
 }
 async function startComputer() {
-  const server = createServer();
   const executedThreads: string[] = [];
   const frames: Record<string, unknown>[] = [];
   let nativeStarts = 0;
@@ -211,13 +208,8 @@ async function startComputer() {
     return Promise.resolve(session);
   }
   const driver = { rpc: forbidden, grant, credential, privateSession, journal: `${directory}/journal` };
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') {
-    throw new Error('Fixture unavailable');
-  }
+  const { server, channel, listen } = computerChannel(driver);
+  const address = await listen();
   const keyOptions: ECKeyPairOptions<'pem', 'pem'> = { namedCurve: 'P-256',
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' } };

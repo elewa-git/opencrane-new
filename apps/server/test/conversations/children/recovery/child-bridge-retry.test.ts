@@ -1,6 +1,5 @@
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { createServer } from 'node:http';
-import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
@@ -11,7 +10,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
-import { bridgeChannel, type PrivateSession } from '../../../../../computer/test/server.ts';
+import { computerChannel } from '../../../../../computer/test/support/bridge/channel.ts';
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';
 import { addChildFirstInput, createRequestedChild, requestChild }
@@ -34,7 +33,7 @@ async function preservesPreparedChild(failure: Failure) {
   const server = createServer();
   let link: Awaited<ReturnType<typeof connectBridge>> | undefined;
   let decision: Awaited<ReturnType<typeof startTestDecision>> | undefined;
-  let channel: ReturnType<typeof bridgeChannel> | undefined;
+  let channel: ReturnType<typeof computerChannel>['channel'] | undefined;
   let closeSession: (() => void) | undefined;
   let available = failure !== 'service';
   let attempts = 0;
@@ -111,7 +110,8 @@ async function preservesPreparedChild(failure: Failure) {
       }
       vi.spyOn(globalThis, 'fetch').mockImplementation(loseFirstReply);
     }
-    function privateSession(): Promise<PrivateSession> {
+    function privateSession()
+    {
       let finish!: () => void;
       const closed = new Promise<void>(function keepSession(resolve) { finish = resolve; });
       closeSession = finish;
@@ -133,12 +133,10 @@ async function preservesPreparedChild(failure: Failure) {
       throw new Error('Persistent native process must not run');
     }
     const journal = `${context.directory}/child-retry-journal`;
-    channel = bridgeChannel(server, { journal, credential, grant, privateSession,
-      rpc: unexpectedRpc });
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    const address = server.address();
-    if (!address || typeof address === 'string') throw new Error('Missing computer address');
+    const driver = { journal, credential, grant, privateSession, rpc: unexpectedRpc };
+    const bridge = computerChannel(driver, server);
+    channel = bridge.channel;
+    const address = await bridge.listen();
     const connection = { url: `ws://127.0.0.1:${address.port}/bridge`,
       computerId: selected.computerId, assistantId: 'helper', generation: 1,
       bearer: 'computer-pass' };

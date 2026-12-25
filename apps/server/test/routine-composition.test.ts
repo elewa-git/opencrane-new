@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
 import { createHash, generateKeyPairSync, type ECKeyPairOptions } from 'node:crypto';
 import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
@@ -19,7 +17,7 @@ import { history } from '@opencrane/event-store/event-history';
 
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
 import { expectRoutineInput } from './support/routine-prose.ts';
@@ -211,7 +209,6 @@ async function setup() {
   sessionSpy.mockImplementation(projectSession);
 }
 async function startComputer() {
-  const server = createServer();
   const executedThreads: string[] = [];
   const interruptedThreads: string[] = [];
   const frames: Record<string, unknown>[] = [];
@@ -253,13 +250,8 @@ async function startComputer() {
     return Promise.resolve(session);
   }
   const driver = { rpc: forbidden, grant, credential, privateSession, journal: `${directory}/journal` };
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') {
-    throw new Error('Fixture unavailable');
-  }
+  const { server, channel, listen } = computerChannel(driver);
+  const address = await listen();
   const keyOptions: ECKeyPairOptions<'pem', 'pem'> = { namedCurve: 'P-256',
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' } };

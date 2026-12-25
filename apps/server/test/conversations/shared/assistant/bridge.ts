@@ -1,9 +1,7 @@
 /** @file Verify that rejecting an individual turn leaves the shared Computer connection open. */
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
-import { once } from 'node:events';
 
 import { WebSocket } from 'ws';
 import { z } from 'zod';
@@ -16,7 +14,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections';
 
-import { bridgeChannel } from '../../../../../computer/test/server.ts';
+import { computerChannel } from '../../../../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import {
   assistantReply, type AssistantReply, threadRequest, turnStarted,
@@ -78,7 +76,6 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false)
       conversationId: `${prefix}-alice`, closedBy: ActorId.Alice,
     });
   }
-  const server = createServer();
   const executedThreads: string[] = [];
   let threadCount = 0;
   function rpc<Params>(method: string, params: Params)
@@ -107,12 +104,8 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false)
     {}) });
   }
   const driver = { rpc, privateSession, grant, credential, journal: `${directory}/${prefix}-reports` };
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string')
-    throw new Error('Missing computer port');
+  const { server, channel, listen } = computerChannel(driver);
+  const address = await listen();
   const key = generateKeyPairSync('ec', { namedCurve: 'P-256',
     privateKeyEncoding: { type: SigningFormat.Private, format: 'pem' },
     publicKeyEncoding: { type: SigningFormat.Public, format: 'pem' } });

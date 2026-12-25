@@ -4,13 +4,11 @@ import { routineEvent as record } from '../routine-event.ts';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
 import { generateKeyPairSync } from 'node:crypto';
 import { tokenIssuer } from '@opencrane/auth';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { until } from '@opencrane/authz/testing';
-import { bridgeChannel } from '../../../../computer/test/server.ts';
+import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import {
   conversationId, input, messageId, selection, SenderIdentity, SenderTurn, turnId,
@@ -262,7 +260,6 @@ export async function recordingComputer(computerId: string = SenderIdentity.Comp
 
 async function startComputer(computerId: string = SenderIdentity.Computer)
 {
-  const server = createServer();
   let starts = 0;
   let sends = 0;
   let nativeStarts = 0;
@@ -341,12 +338,10 @@ async function startComputer(computerId: string = SenderIdentity.Computer)
     return Promise.resolve(session);
   }
   const driver = { rpc: forbidden, grant, credential, privateSession, journal: `${directory}/journal` };
-  let channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string')
-    throw new Error('Fixture unavailable');
+  const bridge = computerChannel(driver);
+  const { server, listen } = bridge;
+  let channel = bridge.channel;
+  const address = await listen();
   const pair = generateKeyPairSync('ec', { namedCurve: 'P-256',
     privateKeyEncoding: { type: privateKeyFormat, format: 'pem' },
     publicKeyEncoding: { type: publicKeyFormat, format: 'pem' } });
@@ -383,7 +378,7 @@ async function startComputer(computerId: string = SenderIdentity.Computer)
     link.socket.terminate();
     await link.settled();
     await channel.close();
-    channel = bridgeChannel(server, driver);
+    channel = bridge.restore();
     link = await connectBridge(options, connection, tokens);
     trackFrames();
   }
