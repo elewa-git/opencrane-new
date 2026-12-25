@@ -1,6 +1,6 @@
 /** @file Add the current tool explanations to the member inventory requested by Server. */
 import type { GroupOptions } from '@opencrane/people/group-options';
-import { maximumToolExplanations } from '@opencrane/protocol-people-inventory/review';
+import { maximumToolExplanations, ToolSection } from '@opencrane/protocol-people-inventory/review';
 import type { ToolExplanation } from '@opencrane/protocol-people-inventory/types';
 
 import { checkedToolGrants, explainTool, explanationPolicy } from './access-explanation.ts';
@@ -44,10 +44,10 @@ export async function extendToolAvailability(options: GroupOptions, memberId: st
       row.eligibility.toolExplanationTotal = explanations.length;
     }
     if (!completePolicy) {
-      inventory.unavailableSections.push('tool_policy');
+      inventory.unavailableSections.push(ToolSection.Policy);
     }
     if (overflow) {
-      inventory.unavailableSections.push('tool_limits');
+      inventory.unavailableSections.push(ToolSection.Limits);
     }
   }
 }

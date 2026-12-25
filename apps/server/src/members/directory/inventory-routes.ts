@@ -9,6 +9,7 @@ import { MemberRole } from '@opencrane/events-people-membership';
 import { currentMembership, readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { memberInventory, reviewedRevision } from '@opencrane/people/inventory';
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol-people-inventory';
+import { ToolSection } from '@opencrane/protocol-people-inventory/review';
 import { MemberChangeResult } from '@opencrane/protocol-people-members';
 import { extendToolAvailability } from '@opencrane/tools-catalogue/member-availability';
 import type { GroupOptions } from '@opencrane/tools';
@@ -21,8 +22,6 @@ const reviewUnavailable = 'Inventory unavailable';
 
 /** Identify which part of a review the server could not verify. */
 const UnavailableSection = {
-  /** Access to a tool does not guarantee that it can be used now. */
-  UseAvailability: 'use_availability',
   /** A membership or ownership change invalidated the departure review. */
   ChangedMembership: 'changed_membership',
 } as const;
@@ -120,7 +119,7 @@ async function sendInventory(reply: FastifyReply, request: FastifyRequest, optio
       return reply;
     const unavailableSections = [...inventory.unavailableSections];
     if (rows.length)
-      unavailableSections.push(UnavailableSection.UseAvailability);
+      unavailableSections.push(ToolSection.Availability);
     const body = { checkedAt, complete: unavailableSections.length === 0, unavailableSections,
       rows };
     return reply.send(memberAccessSchema.parse(body));
