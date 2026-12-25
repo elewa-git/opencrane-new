@@ -15,7 +15,9 @@ fixtures do not enable semantic Recall or change the saved facts.
 Its `privateToolOffer` helper lists the tools the Computer expects to discover.
 
 [Memory MCP](mcp.ts) names the protocol version, discovery steps and tool calls
-that these fixtures expect on the wire.
+that these fixtures expect on the wire. Its helpers build requests and check that a
+reply has named fields. The [call settings](mcp.types.ts) let a test try different
+credentials, threads and call identifiers with the same arguments.
 
 ## How it connects
 

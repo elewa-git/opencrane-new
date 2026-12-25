@@ -21,6 +21,8 @@ import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { parseTurn } from '../../src/turns/input/turn-frame.ts';
 import { record } from '../../src/codex/http.ts';
+import { Method, memoryCall, memoryReply, wireVersion }
+  from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
 import type { CallIdentity, MemoryCallOptions, MemoryFields }
   from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import { opensPrivateSession } from '../support/sessions/private-connection.ts';
@@ -95,16 +97,16 @@ async function startMcpListener(proxy: ProxyFixture) {
 }
 
 function mcpSender(origin: string) {
-  async function send(endpoint: string, caller: string, method = 'tools/list',
+  async function send(endpoint: string, caller: string, method: string = Method.Tools,
     params: MemoryFields = {}, extraHeaders: Record<string, string> = {}) {
     const headers = { ...extraHeaders, authorization: `Bearer ${caller}`, 'mcp-method': method,
-      'mcp-protocol-version': '2026-07-28' };
-    const metadata = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' };
+      'mcp-protocol-version': wireVersion };
+    const metadata = { 'io.modelcontextprotocol/protocolVersion': wireVersion };
     const request = { jsonrpc: '2.0', id: 1, method, params: { _meta: metadata, ...params } };
     const body = JSON.stringify(request);
     const options = { method: 'POST', headers, body };
     const response = await fetch(origin + new URL(endpoint).pathname, options);
-    return record(await response.json());
+    return memoryReply(response);
   }
   return send;
 }
@@ -158,32 +160,29 @@ function handleNativeProtocol(
       const server = Object.values(servers)[0];
       if (server) {
         endpoint = String(record(server)['url']);
-        expect(await send(endpoint, caller, 'server/discover')).toHaveProperty('error');
+        expect(await send(endpoint, caller, Method.Discover)).toHaveProperty('error');
       }
       async function callMemory(name: string, args: MemoryFields,
         headers: Record<string, string>, callId: string, identity: CallIdentity = {}) {
-        const metadata = { threadId: identity.threadId ?? thread.id, callId,
-          'io.modelcontextprotocol/clientCapabilities': {},
-          'io.modelcontextprotocol/protocolVersion': '2026-07-28' };
-        const params = { name, arguments: args, _meta: metadata };
+        const params = memoryCall(name, args, identity.threadId ?? thread.id, callId);
         const callHeaders = { ...headers, 'mcp-name': name };
-        return send(endpoint, identity.caller ?? caller, 'tools/call', params, callHeaders);
+        return send(endpoint, identity.caller ?? caller, Method.Call, params, callHeaders);
       }
       discovery.calls.set(thread.id, callMemory);
       result = { thread };
     }
-    if (method === 'config/mcpServer/reload' && discovery.loseReload) {
+    if (method === Method.Reload && discovery.loseReload) {
       socket.destroy();
       return;
     }
-    if (method === 'mcpServerStatus/list' && endpoint) {
+    if (method === Method.Inventory && endpoint) {
       if (discovery.holdDiscovery) {
         await discovery.resume.promise;
       }
       if (socket.destroyed) {
         return;
       }
-      await send(endpoint, caller, 'server/discover');
+      await send(endpoint, caller, Method.Discover);
       result = await send(endpoint, caller);
       const offered = record(record(result)['result']);
       const expectedTools: unknown[] = [];

@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
 import type { recallProxy } from '../../../computer/test/memory/recall-proxy-fixture.ts';
+import { Method, memoryCall, memoryReply, wireVersion }
+  from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
 import type { MemoryFields } from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import type { preflightFixture } from '../../../computer/test/recall/private-recall-preflight-fixture.ts';
 
@@ -15,13 +17,13 @@ export function personalMemoryClient(native: Native, runtime: Runtime) {
   const received: string[] = [];
   async function request(method: string, params: MemoryFields = {}, headers: Record<string, string> = {}) {
     if (!endpoint) throw new Error('Memory tool was not offered');
-    const metadata = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' };
+    const metadata = { 'io.modelcontextprotocol/protocolVersion': wireVersion };
     const body = { jsonrpc: '2.0', id: 1, method, params: { _meta: metadata, ...params } };
     const options = { method: 'POST', body: JSON.stringify(body), headers: {
       authorization: `Bearer ${runtime.caller}`, 'mcp-method': method,
-      'mcp-protocol-version': '2026-07-28', ...headers } };
+      'mcp-protocol-version': wireVersion, ...headers } };
     const response = await fetch(runtime.url + new URL(endpoint).pathname, options);
-    return record.parse(await response.json());
+    return memoryReply(response);
   }
   async function rpc(method: string, params: MemoryFields) {
     received.push(method);
@@ -32,8 +34,8 @@ export function personalMemoryClient(native: Native, runtime: Runtime) {
         const server = Object.values(servers)[0];
         if (server) {
           endpoint = z.string().parse(record.parse(server)['url']);
-          await request('server/discover');
-          await request('tools/list');
+          await request(Method.Discover);
+          await request(Method.Tools);
         }
       }
       return { thread: { id: 'returned-native-1', ephemeral: false } };
@@ -44,11 +46,8 @@ export function personalMemoryClient(native: Native, runtime: Runtime) {
   function call(...parameters: Parameters<Native['call']>) {
     const [thread, name, args, options = {}] = parameters;
     const { headers = {}, callId = randomUUID(), identity = {} } = options;
-    const metadata = { threadId: identity.threadId ?? thread, callId,
-      'io.modelcontextprotocol/clientCapabilities': {},
-      'io.modelcontextprotocol/protocolVersion': '2026-07-28' };
-    const params = { name, arguments: args, _meta: metadata };
-    return request('tools/call', params, { ...headers, 'mcp-name': name,
+    const params = memoryCall(name, args, identity.threadId ?? thread, callId);
+    return request(Method.Call, params, { ...headers, 'mcp-name': name,
       authorization: `Bearer ${identity.caller ?? runtime.caller}` });
   }
   function recall(thread: string, args: MemoryFields, headers: Record<string, string> = {},
