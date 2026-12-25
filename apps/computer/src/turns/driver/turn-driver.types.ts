@@ -1,6 +1,7 @@
 /** @file Describe the operations the Computer bridge supplies to the active turn. */
 
 import type { BridgeFailure } from '@opencrane/events/bridge-failure-reason';
+import type { FileDeliveryOutcome } from '@opencrane/events/file-delivery';
 import type { JsonObject } from '../../json/message.types.ts';
 import type { RetainedCallSignal } from '../../gateway/mcp-proxy.ts';
 import type { ThreadLoadDriver } from '../threads/thread-loads.types.ts';
@@ -29,7 +30,7 @@ export interface TurnDriver extends ThreadLoadDriver {
   /** Open an isolated session for restricted work. */
   privateSession?(): Promise<PrivateSession>;
   /** Deliver checked bytes to a workspace file. */
-  file?(file: WorkspaceFile, bytes: Buffer): Promise<void | 'kept_existing'>;
+  file?(file: WorkspaceFile, bytes: Buffer): Promise<void | typeof FileDeliveryOutcome.KeptExisting>;
   /** Install or withdraw turn access for the selected conversation and thread. */
   grant(thread: string, conversation: string, token: string, expiresAt: number,
     turnId: string): Promise<void>;
