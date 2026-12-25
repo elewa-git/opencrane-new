@@ -8,7 +8,7 @@ import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { jsonObject } from '../json/message.ts';
 import type { JsonObject, JsonValue } from '../json/message.types.ts';
 import type { ToolCatalogue } from '../turns/threads/thread-loads.types.ts';
-import { approvalHolds } from '../turns/approval-holds.ts';
+import { approvalHolds, retainForRetry } from '../turns/approval-holds.ts';
 import { json } from '../codex/http.ts';
 import { parseTools } from '../turns/input/turn-frame.ts';
 import type { ToolServer } from '../turns/input/turn-frame.types.ts';
@@ -29,7 +29,6 @@ interface Catalogue {
 const rpcVersion = '2.0';
 const approvalRequested = 'approval_requested';
 const textContent = 'text';
-const retainForRetry = 'retained';
 const completeDiscovery = 'complete';
 const privateCache = 'private';
 const missingPath = '';
