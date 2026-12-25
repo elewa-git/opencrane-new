@@ -38,7 +38,7 @@
     "@opencrane/observability": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/secrets": "0.1.0",
-    "@opencrane/tools": "0.1.0",
+    "@opencrane/tools-accounts": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
     "@opencrane/tools-images-contracts": "0.1.0",
     "@opencrane/tools-images-inputs": "0.1.0",
