@@ -7,6 +7,19 @@ with optional key handling, OAuth services and a reader for the current configur
 [Server](../../../apps/server/src/server.ts) supplies those services.
 The options describe dependencies only. They grant no access.
 
+Import each operation from its own `@opencrane/tools-accounts` path in the
+[package exports](package.json). The source modules for loading a profile
+and preparing a revocation remain private. Use `/admin-profile` for the
+administrator check and `/oauth/revoke` for the signed-in member's request.
+
+| Caller | Paths |
+| --- | --- |
+| Server routes | `/options`, `/profile-list`, `/own-profile`, `/own-change`, `/selection-change`, `/admin-disable`, `/personal/key` |
+| Company account checks | `/company/profile`, `/company/opt-in` |
+| Server startup and sign-in | `/configuration`, `/oauth/actions`, `/oauth/callback`, `/oauth/configuration`, `/oauth/context`, `/oauth/handoff`, `/oauth/refresh` |
+| Chat bridge | `/prepare-oauth-tool-servers` |
+| Ops worker | `/cleanup`, `/scan` |
+
 ## Saving a personal key
 
 [savePersonalKey](src/personal/personal-key-save.ts) takes the authenticated member
