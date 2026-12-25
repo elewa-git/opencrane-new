@@ -32,7 +32,7 @@ import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
 
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { reportPosition } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
@@ -142,7 +142,7 @@ it.each([true, false])('acknowledges completed-start duplicates and keeps other 
 });
 
 it('replays an older Alice/Bob journal in its global computer sequence', async () => {
-  const fixture = await replayFixture(), directory = await mkdtemp(`${tmpdir()}/old-journal-`), server = createServer();
+  const fixture = await replayFixture(), directory = await mkdtemp(`${tmpdir()}/old-journal-`);
   const reports = ['alice', 'bob', 'alice', 'bob'].map((conversationId, index) => ({
     sequence: index + 1, conversationId, turnId: `message-${conversationId}`, assistantId: 'assistant',
     type: 'agent.message_delta', messageId: 'reply', text: `Report ${index + 1}`,
@@ -151,12 +151,11 @@ it('replays an older Alice/Bob journal in its global computer sequence', async (
   function refuseReplayTurn(): Promise<never> {
     return Promise.reject(new Error('Replay must not execute a turn'));
   }
-  const channel = bridgeChannel(server, { journal: `${directory}/reports`,
+  const { channel, listen, server } = computerChannel({ journal: `${directory}/reports`,
     credential: () => ({ value: 'test', expiresAt: Date.now() + 60_000 }),
     rpc: refuseReplayTurn, grant: () => Promise.resolve(),
   });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
+  const address = await listen();
   const connect = () => connectBridge({ silo: 'test', store: fixture.store },
     { ...fixture.context, url: `ws://127.0.0.1:${address.port}/bridge`, bearer: 'test' });
   let link = await connect();
@@ -211,7 +210,7 @@ it('reconnects after credential expiry and delivers the pending message once', a
     request.url = '/bridge';
   }
   server.on('upgrade', proxyRequest);
-  const channel = bridgeChannel(server, {
+  const { channel, listen } = computerChannel({
     journal: `${fixture.directory}/reports`, credential: () => credentials.at(-1)!,
     grant: () => Promise.resolve(),
     async rpc<Params>(method: string, input: Params) {
@@ -223,9 +222,8 @@ it('reconnects after credential expiry and delivers the pending message once', a
       }
       return { thread: { id: 'thread' } };
     },
-  });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
+  }, server);
+  const address = await listen();
   const kube = new SandboxClient('/unused-test-kubeconfig', 'test');
   const delivery = vi.spyOn(kube, 'credentials').mockImplementation((_computerId, token) => {
     credentials.push({ value: token.value, expiresAt: Date.now() + (credentials.length ? 60_000 : 150) });
@@ -1568,7 +1566,6 @@ it('returns the saved provider model in a bridge token after reconnect and a bin
 async function deliversSavedModelToComputer(mode: 'memory_free' | 'restricted') {
   const kind = mode === 'restricted' ? 'team' : 'personal';
   const fixture = await replayFixture(['alice'], kind);
-  const server = createServer();
   const requests: SelectedThread[] = [];
   const grants: string[] = [];
   const privateClosed = Promise.withResolvers<void>();
@@ -1596,7 +1593,7 @@ async function deliversSavedModelToComputer(mode: 'memory_free' | 'restricted') 
   const driver = {
     rpc, credential, grant, privateSession, journal: `${fixture.directory}/model-reports`,
   };
-  const channel = bridgeChannel(server, driver);
+  const { channel, listen, server } = computerChannel(driver);
   let link: Awaited<ReturnType<typeof connectBridge>> | undefined;
   try {
     const tokens = await bridgeTokens(fixture);
@@ -1614,12 +1611,7 @@ async function deliversSavedModelToComputer(mode: 'memory_free' | 'restricted') 
       envelope('test', 'computer-assistant', 'computer.ready', ready),
       envelope('test', 'computer-assistant', 'computer.turn_started', started),
     ]);
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    const address = server.address();
-    if (!address || typeof address === 'string') {
-      throw new Error('No computer port');
-    }
+    const address = await listen();
     const connection = {
       ...fixture.context, bearer: 'computer-pass',
       url: `ws://127.0.0.1:${address.port}/bridge`,
@@ -2001,11 +1993,8 @@ async function cancelsPrivateWorkBeforeShutdownWaits() {
     request.url = '/bridge';
   }
   server.on('upgrade', proxyPath);
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('No computer port');
+  const { channel, listen } = computerChannel(driver, server);
+  const address = await listen();
   const proxyUrl = `http://127.0.0.1:${address.port}`;
   const computer = { assistantId: 'assistant', computerId: 'computer', generation: 1 };
   const started = { assistantId: 'assistant', computerId: 'computer',
