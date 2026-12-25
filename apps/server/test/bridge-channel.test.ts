@@ -4,7 +4,7 @@ import { BudgetActor } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store/model-event';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { tokenIssuer } from '@opencrane/auth';
-import { createServer, IncomingMessage } from 'node:http';
+import { IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -12,20 +12,19 @@ import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
-import { approvalHolds } from '../../computer/test/server.ts';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel, pendingApprovals } from '../../computer/test/support/bridge/channel.ts';
 
 type ThreadStartReply = { thread: { id: string } };
 type TurnStartReply = { turn: { id: string } };
 
 it('authenticates, overlaps conversations and replays a strict report sequence after disconnect', async () => {
-  const directory = await mkdtemp(`${tmpdir()}/bridge-`), server = createServer();
+  const directory = await mkdtemp(`${tmpdir()}/bridge-`);
   let calls = 0;
-  const approvals = approvalHolds({ waiting: () => true, renew: async () => {} });
+  const approvals = pendingApprovals();
   const approvalResume = vi.spyOn(approvals, 'resume');
   const approvalSettled = vi.spyOn(approvals, 'settle');
   const turnModels: unknown[] = [];
-  const channel = bridgeChannel(server, {
+  const { server, channel, listen } = computerChannel({
     rpc(method, input: Record<string, z.core.util.JSONType>) {
       if (method === 'thread/start') return Promise.resolve({ thread: { id: `thread-${++calls}` } });
       if (method === 'turn/start') { turnModels.push(input['model']); }
@@ -34,9 +33,8 @@ it('authenticates, overlaps conversations and replays a strict report sequence a
     },
     async grant() {},
     credential: () => ({ value: 'short-lived-test-capability', expiresAt: Date.now() + 60_000 }), journal: `${directory}/reports`,
-  }, approvals);
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
+  }, undefined, approvals);
+  const address = await listen();
   const url = `ws://127.0.0.1:${address.port}/bridge`;
   let socket: WebSocket | undefined;
   const reports: { sequence: number; conversationId: string; type: string;
@@ -103,7 +101,7 @@ it('recovers the server connector from the NATS report sequence without gaps or 
   const { chatCommand, chatHistory } = await import('@opencrane/conversations/commands');
   const { connectBridge } = await import('../src/chat/bridge.ts');
   const { reportPosition } = await import('../src/chat/reports.ts');
-  const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/bridge-restart-`), server = createServer();
+  const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/bridge-restart-`);
 
   const options = { silo: 'test', store: nats.store }, context = { silo: 'test', memberId: 'alice' };
   const joined = envelope('test', 'member-alice', 'member.joined', {
@@ -113,10 +111,9 @@ it('recovers the server connector from the NATS report sequence without gaps or 
   await nats.seed([joined]);
   await chatCommand(nats.store, context, { id: 'create', conversationId: 'conversation', assistantId: 'assistant' });
   await chatCommand(nats.store, context, { id: 'message', conversationId: 'conversation', text: 'Hello' });
-  const channel = bridgeChannel(server, { rpc: () => Promise.resolve({ thread: { id: 'thread' } }), grant: () => Promise.resolve(),
+  const { server, channel, listen } = computerChannel({ rpc: () => Promise.resolve({ thread: { id: 'thread' } }), grant: () => Promise.resolve(),
     credential: () => ({ value: 'short-lived-test', expiresAt: Date.now()+60_000 }), journal: `${directory}/reports` });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
+  const address = await listen();
   const connection = { url: `ws://127.0.0.1:${address.port}/bridge`, computerId: 'computer', assistantId: 'assistant', bearer: 'short-lived-test' };
   const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
   await writeFile(`${directory}/key.pem`, key.privateKey, { mode: 0o600 });
@@ -173,10 +170,10 @@ it('recovers the server connector from the NATS report sequence without gaps or 
 }, 30_000);
 
 it('reconnects after 121 seconds and executes the pending message once with a fresh grant', async () => {
-  const directory = await mkdtemp(`${tmpdir()}/bridge-refresh-`), server = createServer();
+  const directory = await mkdtemp(`${tmpdir()}/bridge-refresh-`);
   const initial = Date.now(); let now = initial, runs = 0;
   const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
-  const channel = bridgeChannel(server, {
+  const { server, channel, listen } = computerChannel({
     rpc: method => { if (method === 'turn/start') runs++; return Promise.resolve({ thread: { id: 'thread' } }); },
     grant: (_thread, _conversation, token, expiry) => {
       if (token !== 'fresh' || expiry <= now) return Promise.reject(new Error('Expired grant'));
@@ -184,8 +181,7 @@ it('reconnects after 121 seconds and executes the pending message once with a fr
     },
     credential: () => ({ value: 'computer', expiresAt: now + 600_000 }), journal: `${directory}/reports`,
   });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
+  const address = await listen();
   const connect = async () => {
     const socket = new WebSocket(`ws://127.0.0.1:${address.port}/bridge`, { headers: { 'x-bridge-token': 'computer' } });
     await once(socket, 'open'); return socket;
@@ -208,9 +204,9 @@ it('reconnects after 121 seconds and executes the pending message once with a fr
 });
 
 it('interrupts the requested Codex turn and retains the partial report', async () => {
-  const directory = await mkdtemp(`${tmpdir()}/bridge-stop-`), server = createServer();
+  const directory = await mkdtemp(`${tmpdir()}/bridge-stop-`);
   const reports: { type: string; text?: string | undefined }[] = [];
-  const channel = bridgeChannel(server, {
+  const { server, channel, listen } = computerChannel({
     rpc(method, params) {
       if (method === 'thread/start') return Promise.resolve({ thread: { id: 'thread' } });
       if (method === 'turn/start') {
@@ -223,8 +219,7 @@ it('interrupts the requested Codex turn and retains the partial report', async (
     },
     async grant() {}, credential: () => ({ value: 'test', expiresAt: Date.now() + 60_000 }), journal: `${directory}/reports`,
   });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
+  const address = await listen();
   const socket = new WebSocket(`ws://127.0.0.1:${address.port}/bridge`, { headers: { 'x-bridge-token': 'test' } });
   socket.on('message', raw => {
     const row = z.object({ sequence: z.number(), type: z.string(), text: z.string().optional() }).parse(JSON.parse(Buffer.isBuffer(raw) ? raw.toString() : ''));
@@ -242,7 +237,6 @@ it('interrupts the requested Codex turn and retains the partial report', async (
 
 it('replays reports written before a channel restart without executing the turn again', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-restart-journal-`);
-  const server = createServer();
   const journal = `${directory}/reports`;
   let starts = 0;
   const artifact = { id: 'a'.repeat(64), name: 'report.txt', size: 5, sha256: 'b'.repeat(64) };
@@ -266,11 +260,13 @@ it('replays reports written before a channel restart without executing the turn 
     credential: testCredential,
     journal,
   };
-  let channel = bridgeChannel(server, driver);
+  const bridge = computerChannel(driver);
+  const { server, connect } = bridge;
+  let channel = bridge.channel;
   const reports: BridgeReportSummary[] = [];
   let socket: WebSocket | undefined;
   try {
-    socket = await openBridgeSocket(server);
+    socket = await connect('test');
     addReportCollector(socket, reports, acknowledgeReport);
     const initialResume = { type: 'resume', since: 0 };
     const firstTurn = { ...testTurn };
@@ -288,9 +284,9 @@ it('replays reports written before a channel restart without executing the turn 
     socket = undefined;
     await channel.close();
 
-    channel = bridgeChannel(server, driver);
+    channel = bridge.restore();
     reports.length = 0;
-    socket = await openBridgeSocket(server);
+    socket = await connect('test');
     addReportCollector(socket, reports, acknowledgeReport);
     const replayResume = { type: 'resume', since: 1 };
     socket.send(JSON.stringify(replayResume));
@@ -316,7 +312,6 @@ it('replays reports written before a channel restart without executing the turn 
 
 it('marks an executing turn failed when the channel restarts', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-crash-recovery-`);
-  const server = createServer();
   const journal = `${directory}/reports`;
   const startedReport = {
     sequence: 1,
@@ -336,9 +331,9 @@ it('marks an executing turn failed when the channel restarts', async () => {
     credential: testCredential,
     journal,
   };
-  const channel = bridgeChannel(server, driver);
+  const { server, channel, connect } = computerChannel(driver);
   const reports: BridgeReportSummary[] = [];
-  const socket = await openBridgeSocket(server);
+  const socket = await connect('test');
   addReportCollector(socket, reports);
   try {
     const resume = { type: 'resume', since: 1 };
@@ -367,7 +362,6 @@ function readReportType(line: string) {
 
 it('recovers a started turn from a legacy journal without execution markers', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-legacy-journal-`);
-  const server = createServer();
   const journal = `${directory}/reports`;
   const legacyStartedReport = {
     sequence: 1,
@@ -380,14 +374,14 @@ it('recovers a started turn from a legacy journal without execution markers', as
   const legacyStartedPacket = `${JSON.stringify(legacyStartedReport)}\n`;
   await writeFile(journal, legacyStartedPacket);
 
-  const channel = bridgeChannel(server, {
+  const { server, channel, connect } = computerChannel({
     rpc: rejectUnexpectedExecution,
     async grant() {},
     credential: testCredential,
     journal,
   });
   const reports: BridgeReportSummary[] = [];
-  const socket = await openBridgeSocket(server);
+  const socket = await connect('test');
   addReportCollector(socket, reports);
   try {
     const resumeAfterFirstReport = { type: 'resume', since: 1 };
@@ -404,7 +398,6 @@ it('recovers a started turn from a legacy journal without execution markers', as
 
 it('stops a turn while thread start is pending before it can execute', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-stop-preparing-`);
-  const server = createServer();
   let releaseThreadStart!: (value: ThreadStartReply) => void;
   let turnStarts = 0;
   function captureThreadStartRelease(resolve: (value: ThreadStartReply) => void) {
@@ -412,7 +405,7 @@ it('stops a turn while thread start is pending before it can execute', async () 
   }
   const threadStart = new Promise<ThreadStartReply>(captureThreadStartRelease);
   const reports: BridgeReportSummary[] = [];
-  const channel = bridgeChannel(server, {
+  const { server, channel, connect } = computerChannel({
     rpc(method) {
       if (method === 'thread/start') {
         return threadStart;
@@ -426,7 +419,7 @@ it('stops a turn while thread start is pending before it can execute', async () 
     credential: testCredential,
     journal: `${directory}/reports`,
   });
-  const socket = await openBridgeSocket(server);
+  const socket = await connect('test');
   addReportCollector(socket, reports, acknowledgeReport);
   try {
     socket.send(JSON.stringify({ type: 'resume', since: 0 }));
@@ -436,7 +429,7 @@ it('stops a turn while thread start is pending before it can execute', async () 
     socket.send(JSON.stringify({ type: 'invalid' }));
     await socketClosed;
     releaseThreadStart({ thread: { id: 'thread' } });
-    const resumedSocket = await openBridgeSocket(server);
+    const resumedSocket = await connect('test');
     addReportCollector(resumedSocket, reports, acknowledgeReport);
     resumedSocket.send(JSON.stringify({ type: 'resume', since: 0 }));
     await until(reportContainsType(reports, 'agent.turn_failed'));
@@ -451,14 +444,13 @@ it('stops a turn while thread start is pending before it can execute', async () 
 
 it('refuses a different turn delivered to an occupied conversation', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-occupied-conversation-`);
-  const server = createServer();
   let releaseTurnStart!: (value: TurnStartReply) => void;
   let threadStarts = 0;
   function captureTurnStartRelease(resolve: (value: TurnStartReply) => void) {
     releaseTurnStart = resolve;
   }
   const turnStart = new Promise<TurnStartReply>(captureTurnStartRelease);
-  const channel = bridgeChannel(server, {
+  const { server, channel, connect } = computerChannel({
     rpc(method) {
       if (method === 'thread/start') {
         threadStarts++;
@@ -474,7 +466,7 @@ it('refuses a different turn delivered to an occupied conversation', async () =>
     journal: `${directory}/reports`,
   });
   const reports: BridgeReportSummary[] = [];
-  let socket = await openBridgeSocket(server);
+  let socket = await connect('test');
   addReportCollector(socket, reports, acknowledgeReport);
   try {
     socket.send(JSON.stringify({ type: 'resume', since: 0 }));
@@ -491,7 +483,7 @@ it('refuses a different turn delivered to an occupied conversation', async () =>
       method: 'turn/completed',
       params: { threadId: 'thread', turn: { status: 'completed' } },
     });
-    socket = await openBridgeSocket(server);
+    socket = await connect('test');
     addReportCollector(socket, reports, acknowledgeReport);
     const replay = { type: 'resume', since: 0 };
     socket.send(JSON.stringify(replay));
@@ -507,9 +499,8 @@ it('refuses a different turn delivered to an occupied conversation', async () =>
 
 it('refuses turn dispatch before the socket has resumed', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-dispatch-before-resume-`);
-  const server = createServer();
   let rpcCalls = 0;
-  const channel = bridgeChannel(server, {
+  const { server, channel, connect } = computerChannel({
     rpc() {
       rpcCalls++;
       return Promise.resolve({});
@@ -518,7 +509,7 @@ it('refuses turn dispatch before the socket has resumed', async () => {
     credential: testCredential,
     journal: `${directory}/reports`,
   });
-  const socket = await openBridgeSocket(server);
+  const socket = await connect('test');
   try {
     const closed = once(socket, 'close');
     socket.send(JSON.stringify(testTurn));
@@ -559,21 +550,6 @@ const testStop = {
 
 function rejectUnexpectedExecution() {
   return Promise.reject(new Error('Recovery must not execute a turn'));
-}
-
-async function openBridgeSocket(server: ReturnType<typeof createServer>) {
-  if (!server.listening) {
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-  }
-  const address = server.address();
-  if (!address || typeof address === 'string') {
-    throw new Error('No port');
-  }
-  const url = `ws://127.0.0.1:${address.port}/bridge`;
-  const socket = new WebSocket(url, { headers: { 'x-bridge-token': 'test' } });
-  await once(socket, 'open');
-  return socket;
 }
 
 function addReportCollector(
@@ -650,7 +626,6 @@ function isAdditionalTurnStartedReport(report: BridgeReportSummary) {
 
 it('retries a failed Stop after turn/start returns, retaining the active turn and its reports', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bridge-stop-race-`);
-  const server = createServer();
   let releaseTurnStart!: (value: TurnStartReply) => void;
   let interrupts = 0;
   function captureTurnStartRelease(resolve: (value: TurnStartReply) => void) {
@@ -658,7 +633,7 @@ it('retries a failed Stop after turn/start returns, retaining the active turn an
   }
   const turnStart = new Promise<TurnStartReply>(captureTurnStartRelease);
   const reports: BridgeReportSummary[] = [];
-  const channel = bridgeChannel(server, {
+  const { server, channel, connect } = computerChannel({
     rpc(method) {
       if (method === 'thread/start') {
         return Promise.resolve({ thread: { id: 'thread' } });
@@ -684,7 +659,7 @@ it('retries a failed Stop after turn/start returns, retaining the active turn an
     credential: testCredential,
     journal: `${directory}/reports`,
   });
-  let socket = await openBridgeSocket(server);
+  let socket = await connect('test');
   addReportCollector(socket, reports, acknowledgeReport);
   const stop = { ...testStop };
   try {
@@ -704,7 +679,7 @@ it('retries a failed Stop after turn/start returns, retaining the active turn an
     await until(interruptSent);
     expect(reports.some(isFailedTurnReport)).toBe(false);
     socket.terminate();
-    socket = await openBridgeSocket(server);
+    socket = await connect('test');
     addReportCollector(socket, reports, acknowledgeReport);
     socket.send(JSON.stringify(resume));
     channel.notification({
@@ -729,7 +704,6 @@ function isFailedTurnReport(report: BridgeReportSummary) {
 
 async function keepsBridgeOpenAfterInvalidToolNotification() {
   const directory = await mkdtemp(`${tmpdir()}/bridge-invalid-tool-`);
-  const server = createServer();
   let turnStarted = false;
   function rpc(method: string) {
     if (method === 'thread/start') {
@@ -743,8 +717,8 @@ async function keepsBridgeOpenAfterInvalidToolNotification() {
   async function discovered() {}
   const driver = { rpc, grant, catalogue, discovered, credential: testCredential,
     journal: `${directory}/reports` };
-  const channel = bridgeChannel(server, driver);
-  const socket = await openBridgeSocket(server);
+  const { server, channel, connect } = computerChannel(driver);
+  const socket = await connect('test');
   const reports: BridgeReportSummary[] = [];
   addReportCollector(socket, reports, acknowledgeReport);
   try {

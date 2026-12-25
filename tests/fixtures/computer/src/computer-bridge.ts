@@ -34,5 +34,12 @@ export function computerListener(server = createServer())
     return address;
   }
 
-  return { server, listen };
+  /** Connect a test client after a new channel starts or the previous one is restored. */
+  async function connect(credential: string)
+  {
+    const address = await listen();
+    return openComputerBridge(`http://127.0.0.1:${address.port}`, credential);
+  }
+
+  return { server, listen, connect };
 }
