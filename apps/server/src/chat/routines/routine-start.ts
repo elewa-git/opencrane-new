@@ -1,5 +1,6 @@
 import type { WebSocket } from 'ws';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
+import { acknowledgementFrame } from '@opencrane/conversations-frames';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { sendAcknowledgement } from '../credentials/turn-credentials.ts';
 
@@ -104,7 +105,7 @@ async function acknowledgeRoutineStart(socket: WebSocket, pending: Pending | und
     pending?.cancel();
   }
   if (!sent) {
-    const refusal = { type: 'ack', refused: 'Routine start unavailable' };
+    const refusal = { type: acknowledgementFrame, refused: 'Routine start unavailable' };
     sendAcknowledgement(socket, sequences, refusal);
   }
 }

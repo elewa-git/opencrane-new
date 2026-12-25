@@ -11,6 +11,12 @@ Use `ComputerFrame` from `@opencrane/conversations-frames/types`. Its only
 declared property is `readonly type: string`. Parse the complete object
 again with the selected validator before using any other field.
 
+## Report acknowledgements
+
+Use `acknowledgementFrame` when replying to a Computer report. The sequence
+identifies the saved report. Check the result fields before treating an
+acknowledgement as permission to continue.
+
 ## Stop requests
 
 Server sends `stopFrame` with the original turn and conversation ids.

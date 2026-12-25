@@ -2,6 +2,9 @@
 import { z } from 'zod';
 import type { ComputerFrame } from './computer-frame.types.ts';
 
+/** Match a received report to its reply by the Computer journal sequence. */
+export const acknowledgementFrame = 'ack';
+
 /** Interrupt the matching turn on the Computer that received it. */
 export const stopFrame = 'stop';
 

@@ -37,6 +37,7 @@ import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recordBridgeReports, canCombineReports, turnStatus } from './reports.ts';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
+import { acknowledgementFrame } from '@opencrane/conversations-frames';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { bridgeApprovals } from './approvals/bridge-approvals.ts';
 import { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
@@ -94,7 +95,9 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   await options.output.release(report.sequence, result === 'recorded');
   // Keep computer suspend protection until the private process is confirmed gone.
   const waitForPrivateExit = await needsPrivateExit(options.store, options.silo, report);
-  const acknowledgement: ReportAcknowledgement = { type: 'ack', sequence: report.sequence };
+  const acknowledgement: ReportAcknowledgement = {
+    type: acknowledgementFrame, sequence: report.sequence,
+  };
   let initialReleased = false;
   /** Acknowledge the batch once the computer may start with its initial credentials. */
   function releaseInitial(reply: object) {
