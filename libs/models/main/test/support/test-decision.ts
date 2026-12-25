@@ -18,6 +18,24 @@ import { mcpDispatch } from '../../src/mcp-dispatch.ts';
 /** Allow restart tests to reuse a port and provide only the services needed by each scenario. */
 type TestOptions = Partial<DecisionHandlerOptions> & { port?: number; budgetPort?: number };
 
+// Settlement keeps its own address, so remember which one belongs to each decision port.
+const settlementPorts = new Map<number, number>();
+
+/** A replacement on the same decision port also takes over the settlement address in use. */
+function settlementPort(options: TestOptions): number | undefined
+{
+  if (options.budgetPort !== undefined || options.port === undefined)
+    return options.budgetPort;
+  return settlementPorts.get(options.port);
+}
+
+/** Read the port assigned to a loopback listener from its address. */
+function portOf(url: string): number
+{
+  const address = new URL(url);
+  return Number(address.port);
+}
+
 /** Open a disposable loopback socket for a single HTTP handler. */
 async function listen(handler: RequestListener, port = 0)
 {
@@ -74,7 +92,8 @@ export async function startTestDecision(
     {
       void settle(request, response);
     }
-    const budget = await listen(handleSettlement, options.budgetPort);
+    const budget = await listen(handleSettlement, settlementPort(options));
+    settlementPorts.set(portOf(decision.url), portOf(budget.url));
 
     /** Release all three test ports before the fixture restarts with a new writer. */
     async function close(): Promise<void>

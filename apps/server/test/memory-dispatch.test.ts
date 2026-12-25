@@ -173,7 +173,7 @@ function dispatchMemory(permit: string, body: unknown) {
   const requestHeaders = { 'content-type': 'application/json',
     'x-opencrane-mcp-permit': permit };
   const request = { method: 'POST', headers: requestHeaders, body: JSON.stringify(body) };
-  return fetch(`${setup.options.decisionUrl}/dispatch${route}`, request);
+  return fetch(`${setup.options.dispatchUrl}/dispatch${route}`, request);
 }
 
 const dispatchChanges = ['block', 'hold', 'generation', 'catalogue'] as const;
@@ -922,7 +922,7 @@ async function refusesAfterColdReplay() {
     const dispatchHeaders = { 'x-opencrane-mcp-permit': pending };
     const dispatchRequest = { method: 'POST', headers: dispatchHeaders,
       body: JSON.stringify(recallCall('pending')) };
-    const replay = await fetch(`${decision.url}/dispatch${route}`, dispatchRequest);
+    const replay = await fetch(`${decision.dispatchUrl}/dispatch${route}`, dispatchRequest);
     expect(replay.status).toBe(403);
     expect(setup.actor.state.reservations).toHaveLength(0);
     expect(setup.received()).toBe(0);

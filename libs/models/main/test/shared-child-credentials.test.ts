@@ -189,7 +189,7 @@ async function admitPrivateToolControl(setup: ToolFixture, route: ToolRoute) {
   const dispatchHeaders = { 'content-type': 'application/json',
     'x-opencrane-mcp-permit': permit! };
   const dispatchRequest = { method: 'POST', headers: dispatchHeaders, body };
-  const dispatched = await fetch(`${setup.options.decisionUrl}${dispatchPath}`, dispatchRequest);
+  const dispatched = await fetch(`${setup.options.dispatchUrl}${dispatchPath}`, dispatchRequest);
   expect(dispatched.status, await dispatched.text()).toBe(200);
   expect(setup.received()).toBe(1);
 }
