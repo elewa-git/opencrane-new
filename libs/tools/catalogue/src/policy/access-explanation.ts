@@ -6,7 +6,7 @@ import { MemberAccessRefused } from '@opencrane/people';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import {
-  CheckedGrant, ProfileStatus, ReviewStatus, maximumToolExplanations,
+  CheckedGrant, ProfileStatus, ReviewStatus,
 } from '@opencrane/protocol-people-inventory/review';
 import type { MemberAccessRow, ToolExplanation } from '@opencrane/protocol-people-inventory/types';
 import type { GroupOptions } from '@opencrane/people';
@@ -189,50 +189,4 @@ export function toolReviewRevision(inventoryRevision: string, policy: ToolPolicy
 {
   const positions = [inventoryRevision, policy.sequence, policy.policyRevision];
   return sha256HexOfJson(positions);
-}
-
-/** Add bounded explanations without reporting incomplete results as totals. */
-export async function extendToolAvailability(options: GroupOptions, memberId: string,
-  inventory: Inventory, deadline: number)
-{
-  for (const row of inventory.rows) {
-    if (row.resourceType !== 'mcp_server') {
-      continue;
-    }
-    const policy = await explanationPolicy(options, row.resourceId, deadline);
-    const completePolicy = policy.catalogue !== null &&
-      policy.catalogue.toolCount === policy.tools.length;
-    const explanations: ToolExplanation[] = [];
-    let overflow = false;
-    for (const assistant of row.eligibility.assistants) {
-      const grants = await checkedToolGrants(options, inventory, memberId, row.resourceId,
-        assistant.assistantId);
-      for (const tool of policy.tools) {
-        if (explanations.length >= maximumToolExplanations) {
-          overflow = true;
-          break;
-        }
-        if (performance.now() >= deadline) {
-          throw new Error('Tool explanation deadline exceeded');
-        }
-        const explanation = explainTool(inventory, assistant.assistantId, tool.name,
-          policy, grants);
-        explanations.push(explanation);
-      }
-      if (overflow) {
-        break;
-      }
-    }
-    row.eligibility.toolExplanations = explanations;
-    row.eligibility.toolExplanationTotal = null;
-    if (!overflow && completePolicy) {
-      row.eligibility.toolExplanationTotal = explanations.length;
-    }
-    if (!completePolicy) {
-      inventory.unavailableSections.push('tool_policy');
-    }
-    if (overflow) {
-      inventory.unavailableSections.push('tool_limits');
-    }
-  }
 }

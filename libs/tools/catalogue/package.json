@@ -35,7 +35,8 @@
     "./instances/observation": "./src/instances/mcp-instance-observation.ts",
     "./addon-requests": "./src/addon-requests.ts",
     "./memory-policy": "./src/memory-policy.ts",
-    "./hosted-registration": "./src/hosted/hosted-registration.ts"
+    "./hosted-registration": "./src/hosted/hosted-registration.ts",
+    "./member-availability": "./src/policy/member-availability.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

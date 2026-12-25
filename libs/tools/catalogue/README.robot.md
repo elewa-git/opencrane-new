@@ -15,6 +15,7 @@ Import the operations from their own modules. Each row is a subpath of
 | `/instances/observation` | Check a worker registration or record an observation. |
 | `/addon-requests` | Request a service or record the administrator’s decision. |
 | `/memory-policy` | Install the initial Memory tool policy in a silo. |
+| `/member-availability` | Explain saved tool choices for the checked member inventory. |
 | `/monitor` | Check whether a published catalogue is still current. |
 
 ## Public registry search

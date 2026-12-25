@@ -17,6 +17,7 @@ remain distinguishable from a confirmed missing grant.
   for chat offers and missing account notices.
 - [tool-explanation.ts](tool-explanation.ts) checks the viewer and the
   [requested person, assistant and tool](tool-explanation.types.ts).
+- [member-availability.ts](member-availability.ts) adds bounded tool explanations to a checked inventory.
 - [access-explanation.ts](access-explanation.ts) checks grants and explains policy decisions.
 - [Grant changes](access-changes.ts) check the tool and recipient before saving one change.
 - [The grant reader](access-reads.ts) checks the original events before reporting their status

@@ -11,5 +11,5 @@ export { mcpInstanceWorkerRegistration, mcpInstanceObservation }
 export { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
 export { requestAddon, decideAddon } from './addon-requests.ts';
 export { installMemoryPolicy } from './memory-policy.ts';
-export { extendToolAvailability } from './policy/access-explanation.ts';
+export { extendToolAvailability } from './policy/member-availability.ts';
 export { registerHosted, hostedRegistrationChange } from './hosted/hosted-registration.ts';
