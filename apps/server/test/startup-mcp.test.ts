@@ -6,7 +6,7 @@ import { readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
-import { discoveryStatus } from '@opencrane/tools';
+import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
 
 const imageDigest = 'a'.repeat(64);
 const locator = `registry.example.test/startup@sha256:${imageDigest}`;

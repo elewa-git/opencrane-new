@@ -13,7 +13,7 @@ import { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections';
 import { startDiscovery } from '../../apps/agent-gateway/src/discovery/main.ts';
 import { buildServer } from '../../apps/server/src/server.ts';
 import { attachWebSocketServer } from '../../apps/server/src/websocket.ts';
-import { remoteReference } from '@opencrane/tools';
+import { remoteReference } from '@opencrane/tools-catalogue/registration';
 import { completeProviderSignIn, testUsers } from './browser-signin.ts';
 import { authEnv, directory, readEnv, root } from './config.ts';
 import { secondary } from './identity.ts';

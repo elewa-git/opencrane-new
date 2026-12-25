@@ -7,7 +7,8 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { captureHostedStart, type HostedCaptureTransport } from '@opencrane/tools';
+import { captureHostedStart, type HostedCaptureTransport }
+  from '@opencrane/tools-catalogue/hosted-capture';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 
 const serverId = 'hosted-fixture';

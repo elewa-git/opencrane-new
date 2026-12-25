@@ -15,7 +15,7 @@ import { emptyToolPolicy, mcpCatalogue, pgDb, ProjectionRunner } from '@opencran
 import { createLogger } from '@opencrane/observability';
 import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
-import { discoveryStatus } from '@opencrane/tools';
+import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };

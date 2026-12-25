@@ -3,7 +3,7 @@ import { assert, it, onTestFinished, vi } from 'vitest';
 
 import { natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';
-import { discoveryStatus, registerRemote } from '@opencrane/tools-catalogue';
+import { discoveryStatus, registerRemote } from '@opencrane/tools-catalogue/registration';
 
 import { startToolListener } from '../../src/tool-listener.ts';
 

@@ -12,11 +12,13 @@ import {
   hostedCheckCommandSchema, missingHostedImage, requestHostedCheck,
 } from '@opencrane/tools-catalogue/hosted-request';
 import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
-import { registerHosted, hostedRegistrationChange } from '@opencrane/tools';
+import { registerHosted, hostedRegistrationChange }
+  from '@opencrane/tools-catalogue/hosted-registration';
 import { AuthorityApplying } from '@opencrane/people';
 import { activeMember, readActiveMember, GroupRefused } from '@opencrane/people';
 import { searchRegistry } from './registry-search.ts';
-import { registerRemote, discoveryStatus, remoteReference } from '@opencrane/tools';
+import { registerRemote, discoveryStatus, remoteReference }
+  from '@opencrane/tools-catalogue/registration';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';

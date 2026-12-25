@@ -10,7 +10,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
 import { parseEventByType } from '@opencrane/events/parse';
-import { hostedRegistrationChange } from '@opencrane/tools';
+import { hostedRegistrationChange } from '@opencrane/tools-catalogue/hosted-registration';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -18,7 +18,7 @@ import { emptyToolPolicy, mcpCatalogue, pgDb, ProjectionRunner } from '@opencran
 import { createLogger } from '@opencrane/observability';
 import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
-import { discoveryStatus } from '@opencrane/tools';
+import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };

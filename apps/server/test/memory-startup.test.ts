@@ -8,7 +8,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
-import { discoveryStatus } from '@opencrane/tools';
+import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const imageDigest = 'a'.repeat(64);
