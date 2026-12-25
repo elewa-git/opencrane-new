@@ -4,19 +4,34 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
+import { z } from 'zod';
 
 const exec = promisify(execFile);
-const bundle = '/etc/ssl/certs/ca-certificates.crt';
+const filesystemRoot = '/';
+const certificatesPath = '/etc/ssl/certs';
+const bundle = `${certificatesPath}/ca-certificates.crt`;
+const privateModels = 'models';
+const settlementPort = 25115;
+const settlementPortText = String(settlementPort);
 
-type Mount = {
-  type: string;
-  source: string;
-  target: string;
-  read_only?: boolean;
-};
-type PublishedPort = { host_ip?: string; published?: string; target: number };
-type Service = { volumes?: Mount[]; ports?: PublishedPort[] };
-type Compose = { services: Record<string, Service> };
+const mountSchema = z.object({
+  type: z.string(),
+  source: z.string(),
+  target: z.string(),
+  read_only: z.optional(z.boolean()),
+});
+const publishedPort = z.object({
+  host_ip: z.optional(z.string()),
+  published: z.optional(z.string()),
+  target: z.int(),
+});
+const serviceSchema = z.object({
+  volumes: z.optional(z.array(mountSchema)),
+  ports: z.optional(z.array(publishedPort)),
+});
+const composeSchema = z.object({ services: z.record(z.string(), serviceSchema) });
+type Mount = z.output<typeof mountSchema>;
+type Compose = z.output<typeof composeSchema>;
 
 async function prepareServiceEnvironment(home: string) {
   const files = {
@@ -47,7 +62,7 @@ async function composeConfiguration(home: string, secondary: boolean): Promise<C
     MINIO_CONSOLE_PORT: '49001',
     MODEL_GATEWAY_PORT: '43000',
     MODEL_DECISION_PORT: '43001',
-    BUDGET_SETTLEMENT_PORT: '25115',
+    BUDGET_SETTLEMENT_PORT: settlementPortText,
     MODEL_READINESS_PORT: '43002',
     MODEL_STUB_PORT: '43003',
   };
@@ -58,15 +73,20 @@ async function composeConfiguration(home: string, secondary: boolean): Promise<C
   args.push('config', '--format', 'json');
   const options = { env: environment };
   const result = await exec('docker', args, options);
-  return JSON.parse(result.stdout) as Compose;
+  return readCompose(result.stdout);
+}
+
+function readCompose(text: string): Compose
+{
+  return composeSchema.parse(JSON.parse(text));
 }
 
 function exposesCertificateStore(mount: Mount) {
   const source = mount.source;
   const target = mount.target;
-  return source === '/' || '/etc/ssl/certs'.startsWith(`${source}/`) ||
-    source === '/etc/ssl/certs' || source.startsWith('/etc/ssl/certs/') ||
-    target === '/etc/ssl/certs' || target.startsWith('/etc/ssl/certs/');
+  return source === filesystemRoot || certificatesPath.startsWith(`${source}/`) ||
+    source === certificatesPath || source.startsWith(`${certificatesPath}/`) ||
+    target === certificatesPath || target.startsWith(`${certificatesPath}/`);
 }
 
 async function limitsCertificateMount() {
@@ -78,7 +98,7 @@ async function limitsCertificateMount() {
       for (const [name, service] of Object.entries(configuration.services)) {
         const mounts = service.volumes ?? [];
         const certificates = mounts.filter(exposesCertificateStore);
-        if (secondary && name === 'models') {
+        if (secondary && name === privateModels) {
           assert.equal(certificates.length, 1);
           const mount = certificates[0]!;
           assert.equal(mount.type, 'bind');
@@ -90,7 +110,7 @@ async function limitsCertificateMount() {
         }
       }
       if (secondary) {
-        assert.ok(configuration.services['models']);
+        assert.ok(configuration.services[privateModels]);
       }
     }
   } finally {
@@ -104,7 +124,7 @@ async function keepsPrivateKeysOffModels() {
   const home = await mkdtemp(`${tmpdir()}/private-compose-`);
   try {
     const configuration = await composeConfiguration(home, true);
-    const mounts = configuration.services['models']!.volumes ?? [];
+    const mounts = configuration.services[privateModels]!.volumes ?? [];
     for (const suffix of ['personal-keys', 'memory-keys']) {
       const privatePath = `${home}/${suffix}`;
       for (const mount of mounts) {
@@ -119,7 +139,6 @@ async function keepsPrivateKeysOffModels() {
 test('secondary models cannot mount personal or memory keys through a parent directory',
   keepsPrivateKeysOffModels);
 
-
 async function limitsBudgetPort()
 {
   const home = await mkdtemp(`${tmpdir()}/secondary-budget-`);
@@ -130,12 +149,12 @@ async function limitsBudgetPort()
       const published: string[] = [];
       for (const [service, definition] of Object.entries(configuration.services)) {
         for (const port of definition.ports ?? []) {
-          if (port.target !== 25115 && port.published !== '25115')
+          if (port.target !== settlementPort && port.published !== settlementPortText)
             continue;
 
           assert.equal(port.host_ip, '127.0.0.1');
-          assert.equal(port.published, '25115');
-          assert.equal(port.target, 25115);
+          assert.equal(port.published, settlementPortText);
+          assert.equal(port.target, settlementPort);
           published.push(service);
         }
       }
@@ -149,3 +168,17 @@ async function limitsBudgetPort()
 
 test('the secondary Budget port stays on host loopback in the shared NATS network',
   limitsBudgetPort);
+
+function rejectsUncheckedPorts()
+{
+  const invalid = '{"services":{"nats":{"ports":[{"host_ip":"127.0.0.1","target":"25115"}]}}}';
+
+  function readInvalid()
+  {
+    readCompose(invalid);
+  }
+
+  assert.throws(readInvalid, /target/u);
+}
+
+test('reject malformed Compose ports before checking listener isolation', rejectsUncheckedPorts);
