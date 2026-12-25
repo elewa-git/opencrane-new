@@ -278,6 +278,20 @@ const toolExplanation = _restrictedEntry('tool-explanation-only-in-checked-route
     'apps/server/src/integrations/explanation-routes.ts',
   ]);
 
+// A saved tool run becomes visible only through member checks or the registered worker.
+const instanceHistory = _restrictedEntry('instance-history-only-in-checked-operations',
+  'libs/tools/catalogue/src/instances/mcp-instance.ts', [
+    'libs/tools/catalogue/src/instances/commands.ts',
+    'libs/tools/catalogue/src/instances/mcp-instance-observation.ts',
+  ]);
+
+// Only the checked member inventory and the single-tool viewer can read grants and policy.
+const explanationHistory = _restrictedEntry('tool-history-only-in-checked-explanations',
+  'libs/tools/catalogue/src/policy/access-explanation.ts', [
+    'libs/tools/catalogue/src/policy/member-availability.ts',
+    'libs/tools/catalogue/src/policy/tool-explanation.ts',
+  ]);
+
 // Limit registration to the Admin listener, the current Server host and its route test.
 const settingsRoute = 'libs/admin/permissions/src/models/access-routes.ts';
 const adminSettings = _restrictedEntry('admin-settings-only-at-checked-entry-points',
@@ -344,6 +358,8 @@ module.exports = {
     planAccess,
     personalToolChoice,
     toolExplanation,
+    instanceHistory,
+    explanationHistory,
     adminSettings,
     permissionRoutes,
     domainSettings,

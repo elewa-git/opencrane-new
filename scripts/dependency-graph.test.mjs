@@ -628,6 +628,51 @@ function _refusesRegistrationReview()
 }
 test('refuses hosted registration review in every other caller', _refusesRegistrationReview);
 
+const policySource = 'libs/tools/catalogue/src/policy/';
+const instanceSource = 'libs/tools/catalogue/src/instances/';
+const directPolicy = "import './access-explanation.ts';";
+const directInstance = "import './mcp-instance.ts';";
+
+/** Supply private readers and the checked operations that rely on them. */
+function catalogueChecks()
+{
+  library('tools/catalogue', '@opencrane/tools-catalogue');
+  write(policySource + 'access-explanation.ts', 'export const policy = 1;');
+  write(instanceSource + 'mcp-instance.ts', 'export const instance = 1;');
+  write(policySource + 'member-availability.ts', directPolicy);
+  write(policySource + 'tool-explanation.ts', directPolicy);
+  write(instanceSource + 'commands.ts', directInstance);
+  write(instanceSource + 'mcp-instance-observation.ts', directInstance);
+}
+
+/** Keep the member, viewer and worker checks directly in front of the readers. */
+function allowsCatalogueChecks()
+{
+  catalogueChecks();
+  const violations = ruleNames(['libs']);
+  const result = expect(violations);
+  result.toEqual([]);
+}
+test('allows private catalogue reads behind the checked operations', allowsCatalogueChecks);
+
+/** A similar name or a forwarding export must never open either reader to a new caller. */
+function refusesUncheckedCatalogueReads()
+{
+  catalogueChecks();
+  write(policySource + 'member-availability-copy.ts', directPolicy);
+  write(instanceSource + 'commands-copy.ts', directInstance);
+  const policy = "export * from './policy/access-explanation.ts';";
+  const instance = "export * from './instances/mcp-instance.ts';";
+  write('libs/tools/catalogue/src/index.ts', policy + '\n' + instance);
+  const privateInstance = 'instance-history-only-in-checked-operations';
+  const privatePolicy = 'tool-history-only-in-checked-explanations';
+  const violations = ruleNames(['libs']);
+  violations.sort();
+  const result = expect(violations);
+  result.toEqual([privateInstance, privateInstance, privatePolicy, privatePolicy]);
+}
+test('refuses private catalogue reads in lookalikes and re-exports', refusesUncheckedCatalogueReads);
+
 const changeImport = "import '@opencrane/tools-catalogue/access-changes';";
 
 /** The route checks membership and access both before and after the target checks. */
