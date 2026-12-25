@@ -6,6 +6,7 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import type { BridgeGate } from '../../bridge/bridge-gate.ts';
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';
 import { CodexItem, CodexNotification, CodexTurnStatus } from '../../codex/notifications/methods.ts';
+import { notificationFields } from '../../json/message.ts';
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';
 import { redactCommand } from '../../reports/command-redaction.ts';
 import { itemReport } from '../../reports/item-reports.ts';
@@ -21,15 +22,6 @@ const privateItems = new Set<string>([
   CodexItem.UserMessage, CodexItem.AgentMessage, CodexItem.Reasoning, CodexItem.ContextCompaction,
 ]);
 const commandReportFailureCode = 1011;
-
-/** Read an object from an already checked notification without walking the message again. */
-function notificationFields(value: JsonValue | undefined): JsonObject
-{
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('Expected object');
-
-  return value;
-}
 
 /** Hold later messages until command text is safe and finish each turn at most once. */
 export class TurnNotifications

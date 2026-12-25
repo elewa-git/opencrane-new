@@ -10,7 +10,9 @@ has to check the fields it needs.
 
 ## Main files
 
-[Message readers](message.ts) decode text and check objects.
+[Message readers](message.ts) decode text and check objects. After checking a
+whole notification, use `notificationFields` for a child object. It checks the
+container without reading every field again.
 [Message types](message.types.ts) describe what those readers can return.
 
 ## How it connects

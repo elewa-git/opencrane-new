@@ -17,3 +17,12 @@ export function jsonObject<Value>(value: Value): JsonObject
     throw new Error('Expected object', { cause: parsed.error });
   return parsed.data;
 }
+
+/** Read an object from an already checked notification without walking the message again. */
+export function notificationFields(value: JsonValue | undefined): JsonObject
+{
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Expected object');
+
+  return value;
+}
