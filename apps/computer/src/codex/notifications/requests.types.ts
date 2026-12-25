@@ -1,6 +1,6 @@
 /** @file Match each Codex turn and thread operation to the fields the Computer supplies. */
 
-import type { JsonObject } from '../../json/message.types.ts';
+import type { JsonObject, JsonValue } from '../../json/message.types.ts';
 import type { CodexPolicy, CodexRequest, CodexSandbox, codexTextInput } from './requests.ts';
 
 /** A single approved block of text for the model. */
@@ -75,3 +75,9 @@ export interface CodexRequests
   /** Check tool discovery for the specified thread. */
   [CodexRequest.ListToolServers]: ExistingThread;
 }
+
+/** Send the arguments for one method and validate the wire value before reading its fields. */
+export type CodexRpc = <Method extends keyof CodexRequests>(
+  method: Method,
+  params: CodexRequests[Method],
+) => Promise<JsonValue | undefined>;
