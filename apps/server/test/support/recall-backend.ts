@@ -1,28 +1,33 @@
-import { personalMemoryClient } from './personal-memory-client.ts';
+/** @file Exercise exact Recall through a real Server, gateway, Computer bridge and fact store. */
+
 import { once } from 'node:events';
-import { personalMemoryKeysFixture } from './personal-memory-keys.ts';
-import { privateToolOffer } from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
-import { z } from 'zod';
-import { expect, onTestFinished, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
-import { losslessJson } from '@opencrane/events/lossless-json';
+
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { decodeJwt } from 'jose';
+import { expect, onTestFinished, vi } from 'vitest';
+import { z } from 'zod';
+
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { grantStream } from '@opencrane/authz';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { history } from '@opencrane/event-store/event-history';
-import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
-import { fixture as bridgeFixture } from '../../../computer/test/bridge/bridge-gate-fixture.ts';
-import { preflightFixture } from '../../../computer/test/recall/private-recall-preflight-fixture.ts';
-import { connectBridge } from '../../src/chat/bridge.ts';
-import { assistantSnapshot, processConversation } from '../../src/chat/bridge-conversation.ts';
+import { losslessJson } from '@opencrane/events/lossless-json';
 import {
   memoryRecallTool as recallTool, rememberTool, correctTool, forgetTool,
 } from '@opencrane/events/memory-recall';
-import { registerMemoryMcp } from '../../src/memory/mcp.ts';
-import Fastify from 'fastify';
-import { initialQualificationFixture } from './initial-qualification.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
+import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
+
+import { privateToolOffer } from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import { fixture as bridgeFixture } from '../../../computer/test/bridge/bridge-gate-fixture.ts';
 import { recallProxy } from '../../../computer/test/memory/recall-proxy-fixture.ts';
+import { preflightFixture } from '../../../computer/test/recall/private-recall-preflight-fixture.ts';
+import { connectBridge } from '../../src/chat/bridge.ts';
+import { assistantSnapshot, processConversation } from '../../src/chat/bridge-conversation.ts';
+import { registerMemoryMcp } from '../../src/memory/mcp.ts';
+import { initialQualificationFixture } from './initial-qualification.ts';
+import { personalMemoryClient } from './personal-memory-client.ts';
+import { personalMemoryKeysFixture } from './personal-memory-keys.ts';
 
 export const scopeId = memoryScopeId('test', 'person', 'alice');
 export const factText = 'My favourite walking destination is the winter garden.';
@@ -99,14 +104,14 @@ function observeDeliveries(setup: Setup) {
   const deliveries: Awaited<ReturnType<typeof readChatFacts>>[] = [];
   const requests: Record<string, unknown>[] = [];
   const wire = { paths: [] as string[], statuses: [] as number[], results: 0, executing: false };
-  function observeRequest(request: import('fastify').FastifyRequest,
-    _reply: import('fastify').FastifyReply, done: () => void) {
+  function observeRequest(request: FastifyRequest,
+    _reply: FastifyReply, done: () => void) {
     wire.paths.push(request.url);
     wire.executing = request.url === '/mcp/memory/server';
     done();
   }
-  async function observeReply(request: import('fastify').FastifyRequest,
-    reply: import('fastify').FastifyReply, payload: unknown) {
+  async function observeReply(request: FastifyRequest,
+    reply: FastifyReply, payload: unknown) {
     wire.executing = false;
     wire.statuses.push(reply.statusCode);
     if (request.url.endsWith('/prepare') || reply.statusCode !== 200) {
