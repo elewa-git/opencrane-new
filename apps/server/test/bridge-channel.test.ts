@@ -436,10 +436,9 @@ async function stopWithPartialReply()
         });
         return Promise.resolve({ turn: { id: 'codex-turn' } });
       }
-      const interruptMethod = expect(method);
-      interruptMethod.toBe(SessionExample.InterruptTurn);
-      const interrupted = expect(params);
-      interrupted.toEqual({ threadId: 'thread', turnId: 'codex-turn' });
+      assert.strictEqual(method, SessionExample.InterruptTurn);
+      const interrupted = { threadId: 'thread', turnId: 'codex-turn' };
+      assert.deepEqual(params, interrupted);
       channel.notification({
         method: SessionExample.FinishTurn,
         params: { threadId: 'thread', turn: { status: SessionExample.Interrupted } }
