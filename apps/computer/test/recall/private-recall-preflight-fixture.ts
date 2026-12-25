@@ -21,9 +21,9 @@ import type { ProxyGrant } from '../../src/gateway/tools/proxy.types.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { parseTurn } from '../../src/turns/input/turn-frame.ts';
 import { record } from '../../src/codex/http.ts';
-import { Method, memoryCall, memoryReply, wireVersion }
+import { memoryCall, memoryReply, wireVersion }
   from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
-import type { CallIdentity, MemoryCallOptions, MemoryFields }
+import { Method, type CallIdentity, type MemoryCallOptions, type MemoryFields }
   from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import { opensPrivateSession } from '../support/sessions/private-connection.ts';
 

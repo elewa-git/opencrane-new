@@ -14,10 +14,10 @@ fixtures do not enable semantic Recall or change the saved facts.
 [Private catalogue](private-catalogue.ts) sets up a caller and its turn grant.
 Its `privateToolOffer` helper lists the tools the Computer expects to discover.
 
-[Memory MCP](mcp.ts) names the protocol version, discovery steps and tool calls
-that these fixtures expect on the wire. Its helpers build requests and check that a
-reply has named fields. The [call settings](mcp.types.ts) let a test try different
-credentials, threads and call identifiers with the same arguments.
+[Memory MCP](mcp.ts) builds requests and checks that a reply has named fields.
+The [call settings](mcp.types.ts) describe the expected discovery methods and
+let tests try different credentials, threads and call identifiers with the same
+arguments.
 
 ## How it connects
 

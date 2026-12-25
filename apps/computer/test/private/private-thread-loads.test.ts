@@ -9,7 +9,8 @@ import { checkPrivateTurnTools, buildPrivateTurnMemoryTools }
 import { privateCallers } from '@opencrane/models/private-callers';
 import { MemoryExample, privateCatalogue, privateToolOffer }
   from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
-import { Method, wireVersion } from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
+import { Method, type ProxyMethod } from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
+import { wireVersion } from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
 import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import type { CodexRpc } from '../../src/codex/notifications/requests.types.ts';
 import type { JsonObject, JsonValue } from '../../src/json/message.types.ts';
@@ -43,8 +44,6 @@ const permitted = 'allow';
 const blockedPolicy = 'block';
 const needsConfirmation = 'ask';
 const failedCheck = 'FAIL';
-
-type ProxyMethod = typeof Method.Tools | typeof Method.Discover | typeof Method.Call;
 
 const LoadStage = {
   Catalogue: 'catalogue',

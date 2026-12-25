@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
 import type { recallProxy } from '../../../computer/test/memory/recall-proxy-fixture.ts';
-import { Method, memoryCall, memoryReply, wireVersion }
+import { memoryCall, memoryReply, wireVersion }
   from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
-import type { MemoryFields } from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
+import { Method, type MemoryFields } from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import type { preflightFixture } from '../../../computer/test/recall/private-recall-preflight-fixture.ts';
 
 const record = z.record(z.string(), z.unknown());
