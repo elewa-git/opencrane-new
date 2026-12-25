@@ -7,11 +7,14 @@ import {
 import { basename, dirname } from 'node:path';
 
 const temporaryDirectory = '/tmp';
-const processDirectoryRoot = '/proc';
+/** Read the kernel's process records when checking which desktop is running. */
+export const processDirectoryRoot = '/proc';
 const missingPath = 'ENOENT';
 const existingPath = 'EEXIST';
-const displayProcess = 'Xvnc';
-const displayName = ':1';
+/** Match the display process started by the desktop launcher. */
+export const displayProcess = 'Xvnc';
+/** Use display one for both startup and checks of a previous desktop. */
+export const displayName = ':1';
 const displaySocketPermissions = 0o711;
 
 /** Recognise a missing lock file without swallowing other errors. */

@@ -1,65 +1,107 @@
 /** @file Start the display and read-only terminal for the assistant's computer. */
 
-import { startTerminal } from './terminal/terminal-desktop.ts';
-// Run the desktop with temporary passwords under its own trusted user ID.
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
+import { setTimeout as wait } from 'node:timers/promises';
+import { startTerminal } from './terminal/terminal-desktop.ts';
 import {
+  displayName, displayProcess, processDirectoryRoot,
   prepareDisplaySocketDirectory, removeStaleDisplayLock, restrictDisplaySocketDirectory,
 } from './terminal/display-lock.ts';
 
-// Clear a lock left in disk-backed /tmp when this container restarts in its Pod.
-removeStaleDisplayLock('/tmp/.X1-lock', '/proc', 1002);
+const desktopUserId = 1002;
+const passwordBytes = 24;
+const socketReadyTimeoutMs = 5000;
+const socketPollIntervalMs = 50;
+const permissionCheckIntervalMs = 250;
 
-if (!process.setgroups || !process.setgid || !process.setuid) throw new Error('Linux required');
-process.setgroups([]); process.setgid(1002); process.setuid(1002);
+const DesktopAccount = {
+  /** Watch the session without sending any keyboard or pointer input. */
+  Viewer: 'viewer',
+  /** Allow the person who took control to send input. */
+  Requester: 'requester',
+} as const;
+
+// Clear a lock left in disk-backed /tmp when this container restarts in its Pod.
+removeStaleDisplayLock('/tmp/.X1-lock', processDirectoryRoot, desktopUserId);
+
+if (!process.setgroups || !process.setgid || !process.setuid)
+  throw new Error('Linux required');
+process.setgroups([]);
+process.setgid(desktopUserId);
+process.setuid(desktopUserId);
 prepareDisplaySocketDirectory('/tmp/.X11-unix');
 process.env['HOME'] = '/home/desktop';
 mkdirSync('/home/desktop/.vnc', { recursive: true, mode: 0o700 });
-const passwords = Object.fromEntries(['viewer', 'requester'].map(name => [name, randomBytes(24).toString('hex')]));
+
+/** Give each desktop account a different password for the lifetime of this process. */
+function desktopPassword(): string
+{
+  const bytes = randomBytes(passwordBytes);
+  return bytes.toString('hex');
+}
+
+const passwords = {
+  [DesktopAccount.Viewer]: desktopPassword(),
+  [DesktopAccount.Requester]: desktopPassword(),
+};
 for (const [name, password] of Object.entries(passwords)) {
-  execFileSync('kasmvncpasswd', ['-u', name, ...(name === 'viewer' ? ['-r'] : ['-r', '-w'])], { input: `${password}\n${password}\n` });
+  const permissions = name === DesktopAccount.Viewer ? ['-r'] : ['-r', '-w'];
+  const options = { input: `${password}\n${password}\n` };
+  execFileSync('kasmvncpasswd', ['-u', name, ...permissions], options);
 }
 writeFileSync('/home/desktop/credentials.json', JSON.stringify(passwords), { mode: 0o600 });
-const child = spawn('Xvnc', [':1', '-geometry', '800x600', '-depth', '24', '-interface', '0.0.0.0',
+const child = spawn(displayProcess, [displayName, '-geometry', '800x600', '-depth', '24', '-interface', '0.0.0.0',
   '-websocketPort', '6901', '-httpd', '/usr/share/kasmvnc/www', '-disableBasicAuth', '0',
   '-KasmPasswordFile', '/home/desktop/.kasmpasswd', '-SecurityTypes', 'None',
   '-publicIP', '127.0.0.1', '-sslOnly', '0', '-localhost', '0', '-AcceptKeyEvents', '1', '-AcceptPointerEvents', '1',
   '-AlwaysShared', '-ac', '-Log', '*:stdout:30'], { stdio: 'inherit' });
-child.on('error', () => process.exit(1));
-child.on('exit', () => process.exit(1));
-process.on('SIGTERM', () => child.kill('SIGTERM'));
+child.on('error', exitAfterDisplayLoss);
+child.on('exit', exitAfterDisplayLoss);
+process.on('SIGTERM', terminateDisplay);
 
-/** Wait until the display can serve the desktop. */
-function wait(milliseconds: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, milliseconds));
+/** Ask the display to shut down when the desktop receives a termination signal. */
+function terminateDisplay(): void
+{
+  child.kill('SIGTERM');
+}
+
+/** Stop the desktop if the display process fails or exits. */
+function exitAfterDisplayLoss(): never
+{
+  process.exit(1);
 }
 
 /** Restrict the display socket directory while starting the server. */
-async function protectDisplaySocketDirectory(): Promise<void> {
+async function protectDisplaySocketDirectory(): Promise<void>
+{
   const socketPath = '/tmp/.X11-unix/X1';
-  const deadline = Date.now() + 5000;
+  const deadline = Date.now() + socketReadyTimeoutMs;
   while (!existsSync(socketPath)) {
-    if (Date.now() >= deadline) throw new Error('Xvnc did not create its display socket');
-    await wait(50);
+    if (Date.now() >= deadline)
+      throw new Error('Xvnc did not create its display socket');
+    await wait(socketPollIntervalMs);
   }
   restrictDisplaySocketDirectory('/tmp/.X11-unix');
   startTerminal(stopDisplayServer);
-  const permissionTimer = setInterval(restoreDisplaySocketPermissions, 250);
+  const permissionTimer = setInterval(restoreDisplaySocketPermissions, permissionCheckIntervalMs);
   permissionTimer.unref();
 }
 
 /** Restore the expected access mode once the display socket exists. */
-function restoreDisplaySocketPermissions(): void {
+function restoreDisplaySocketPermissions(): void
+{
   restrictDisplaySocketDirectory('/tmp/.X11-unix');
 }
 
-protectDisplaySocketDirectory().catch(stopDisplayServer);
+const displayReady = protectDisplaySocketDirectory();
+displayReady.catch(stopDisplayServer);
 
 /** Terminate the display server when the required desktop process stops. */
-function stopDisplayServer(): void {
-  child.kill('SIGTERM');
-  process.exit(1);
+function stopDisplayServer(): void
+{
+  terminateDisplay();
+  exitAfterDisplayLoss();
 }
 
