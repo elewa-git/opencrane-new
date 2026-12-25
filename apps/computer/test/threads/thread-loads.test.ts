@@ -1,8 +1,9 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
+import type { JsonObject, JsonValue } from '../../src/json/message.types.ts';
 import { reportJournal, type BridgeReport } from '../../src/reports/report-journal.ts';
-import { parseTurn } from '../../src/turns/input/turn-frame.ts';
+import { parseTurn, requiredString } from '../../src/turns/input/turn-frame.ts';
 import { turnRunner } from '../../src/turns/turn-runner.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import type { ToolServer } from '../../src/turns/input/turn-frame.types.ts';
@@ -20,7 +21,7 @@ function fixture() {
   let staysLoaded = false;
   let refuseBinding = false;
   let missingDiscovery = false;
-  function rpc(method: string, params: Record<string, unknown>) {
+  function rpc(method: string, params: JsonObject): Promise<JsonValue> {
     operations.push({ method, params });
     if (method === 'thread/loaded/list') {
       return Promise.resolve({ data: staysLoaded ? ['thread-chat-A', 'thread-chat-B'] : ['thread-chat-B'] });
@@ -31,7 +32,10 @@ function fixture() {
       if (operations.some(isThreadBLoad)) threadId = 'thread-chat-B';
       return Promise.resolve({ thread: { id: threadId } });
     }
-    if (method === 'thread/resume') return Promise.resolve({ thread: { id: params['threadId'] } });
+    if (method === 'thread/resume') {
+      const id = requiredString(params, 'threadId');
+      return Promise.resolve({ thread: { id } });
+    }
     return Promise.resolve({ turn: { id: 'codex-turn' } });
   }
   function isThreadBLoad(operation: typeof operations[number]) {

@@ -1,6 +1,9 @@
 import { once } from 'node:events';
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { expect, it, vi } from 'vitest';
+import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
+import type { JsonObject } from '../../src/json/message.types.ts';
+import { requiredString } from '../../src/turns/input/turn-frame.ts';
 import { proxy } from '../../src/gateway/proxy.ts';
 import { proxyControl } from '../../src/gateway/proxy-control.ts';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
@@ -55,13 +58,18 @@ async function stopFixture() {
   const revoked = Promise.withResolvers<void>();
   const interrupted = Promise.withResolvers<void>();
   const rpc = computer.driver.rpc.bind(computer.driver);
-  function recordRpc(method: string, params: Record<string, unknown>) {
+  function recordRpc<Method extends keyof CodexRequests>(
+    method: Method, params: CodexRequests[Method],
+  )
+  {
     const result = rpc(method, params);
+    const fields: JsonObject = params;
     if (method === 'thread/resume') {
-      computer.loaded.add(String(params['threadId']));
-      return Promise.resolve({ thread: { id: params['threadId'] } });
+      const id = requiredString(fields, 'threadId');
+      computer.loaded.add(id);
+      return Promise.resolve({ thread: { id } });
     }
-    if (method === 'turn/start') started.get(String(params['threadId']))?.resolve();
+    if (method === 'turn/start') started.get(String(fields['threadId']))?.resolve();
     if (method === 'turn/interrupt') interrupted.resolve();
     return result;
   }
