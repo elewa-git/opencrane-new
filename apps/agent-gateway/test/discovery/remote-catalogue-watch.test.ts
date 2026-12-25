@@ -6,7 +6,7 @@ import { databases } from '@opencrane/authz/testing';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { installMemoryPolicy } from '@opencrane/tools';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store/model-event';

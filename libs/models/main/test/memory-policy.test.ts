@@ -7,7 +7,7 @@ import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/r
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { memoryPolicyLocator, memoryRecallCatalogue } from '@opencrane/events/memory-recall';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { installMemoryPolicy } from '@opencrane/tools';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';

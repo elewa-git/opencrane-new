@@ -6,7 +6,7 @@ import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { prepareGatewayConfiguration, PublicationUnavailable } from '../src/admission/gateway-generation.ts';
-import { mcpCatalogueWatch } from '@opencrane/tools';
+import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { publicationDigest, publicationEntry } from '../src/publication.ts';
 import { readToolPolicy } from '../src/tool-policy.ts';
 import { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';

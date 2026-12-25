@@ -10,7 +10,7 @@ import { JetStreamApiError } from '@nats-io/jetstream';
 import { createStore } from '@opencrane/authz';
 import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { installMemoryPolicy } from '@opencrane/tools';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 
 const execute = promisify(execFile);

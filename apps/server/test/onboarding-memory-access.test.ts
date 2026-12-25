@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { grantGivenDataSchema } from '@opencrane/events-grants';
-import { installMemoryPolicy } from '@opencrane/tools';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { modelGrantHandler } from '@opencrane/models';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { history } from '@opencrane/event-store/event-history';

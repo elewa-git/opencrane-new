@@ -2,7 +2,7 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { turnTokenAudience } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
-import { installMemoryPolicy } from '@opencrane/tools';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { expect, vi } from 'vitest';

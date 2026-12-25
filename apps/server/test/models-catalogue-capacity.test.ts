@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { installMemoryPolicy } from '@opencrane/tools';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { readToolPolicy } from '@opencrane/models';
 import { history } from '@opencrane/event-store/event-history';
 import { connectProjectionDb, mcpCatalogue } from '@opencrane/projections';

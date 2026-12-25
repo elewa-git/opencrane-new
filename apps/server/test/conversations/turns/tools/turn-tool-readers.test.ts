@@ -4,7 +4,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { seedMemoryHistory } from '../../../support/memory-history-seed.ts';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
-import { installMemoryPolicy } from '@opencrane/tools';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store/model-event';
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
