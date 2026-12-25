@@ -53,7 +53,7 @@ conditions, keeping each expected result with its scenario.
 - [WebSocket helpers](sockets/README.md) validate each received message, close code and reason.
 - [Process tests](process/README.md) start Server, read its output and inject shutdown faults.
   Pass a validator to `parseJsonLines` to collect only the checked fields needed by a test.
-- [memory-dispatch-changes.ts](memory-dispatch-changes.ts) saves Memory changes during
+- [memory-dispatch-changes.ts](memory/dispatch/memory-dispatch-changes.ts) saves Memory changes during
   dispatch and checks the scope history read positions.
 - [stalled-storage.ts](stalled-storage.ts) delays a storage operation.
 

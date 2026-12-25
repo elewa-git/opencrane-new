@@ -16,6 +16,8 @@ or forgetting a fact. Each test still chooses who has access.
 
 - [Memory fact fixtures](facts/README.md) prepare temporary keys, saved history and exact search examples.
 
+- [Memory dispatch checks](dispatch/README.md) save changes between preparation and final permission checks.
+
 ## How it connects
 
 The [Models helpers](../../../../../libs/models/main/test/support/catalogue-evidence.ts)
