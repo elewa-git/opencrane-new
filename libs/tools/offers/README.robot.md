@@ -22,6 +22,7 @@ list cannot reuse an approval. Server still owns the private connection and
 ## Turn access
 
 Import `turnToolReaders` from `@opencrane/tools-offers/turn-readers`.
+Import its [options](src/turn-tools.types.ts) from `@opencrane/tools-offers/types`.
 The [readers](src/turn-tool-readers.ts) use the supplied store, silo and
 access binding. The policy and assistant reads each have a ten-second deadline.
 The caller checks the requester and assistant grants separately.

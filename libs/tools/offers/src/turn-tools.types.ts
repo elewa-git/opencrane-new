@@ -1,11 +1,16 @@
 /** @file Describe the discovery and policy fields used to choose the tools in one chat. */
 import type { z } from 'zod';
 
+import type { Binding } from '@opencrane/authz/client';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import type { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 
 type Catalogue = z.output<typeof mcpServerDiscoveredDataSchema>;
-type ReportedTool = NonNullable<Catalogue['tools']>[number];
+/** Preserve the checked fields of a single definition reported during discovery. */
+export type ReportedTool = NonNullable<Catalogue['tools']>[number];
 
 /** Compare the discovered definitions with the reviewed policy before offering a service. */
 export interface TurnToolServerState {
@@ -48,4 +53,20 @@ export interface TurnToolServerState {
     /** Apply the member’s choice within the limits set by the administrator. */
     mode: typeof ToolMode[keyof typeof ToolMode];
   }[];
+}
+
+/** Use the silo and binding of the signed-in member to check the current offer. */
+export interface TurnToolReaderOptions {
+  /** Let connection notices recognise renewable accounts without offering expired tokens. */
+  includeExpiredOAuth?: boolean;
+  /** Refresh a personal account before checking whether this turn can use it. */
+  preparePersonalOAuth?: PreparePersonalOAuth;
+  /** Scope the policy and assistant reads to one installation. */
+  silo: string;
+  /** Read the latest saved choices and grants. */
+  store: EventStore;
+  /** Check requester and assistant permissions in the same silo. */
+  binding: Binding;
+  /** Read the current sign-in settings when checking the selected account. */
+  loadOAuthConfiguration?: OAuthConfigurationLoader;
 }

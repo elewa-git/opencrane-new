@@ -18,12 +18,11 @@ const maximumTurnBytes = 120 * 1024;
 const maximumServers = 20;
 const rootFieldBytes = Buffer.byteLength(',"tools":[]', 'utf8');
 
-interface TurnToolInput {
-  rows: { serverId: string }[];
+/** Check account and permission facts shared by normal chat and private Memory turns. */
+interface TurnToolAccess {
   requesterId: string;
   assistantId: string;
   baseMessageBytes: number;
-  approvalWaiting?: boolean;
   readServer: (serverId: string, requesterId?: string) => Promise<TurnToolServerState | undefined>;
   canUse: (serverId: string, kind: 'person' | 'assistant', subject: string) =>
     Promise<boolean>;
@@ -33,6 +32,12 @@ interface TurnToolInput {
     profileId: string; profileRevision: number; selectionRevision: number;
     generation: number;
   } | undefined>;
+}
+
+/** Include only catalogue candidates and approval handling specific to this turn. */
+interface TurnToolInput extends TurnToolAccess {
+  rows: { serverId: string }[];
+  approvalWaiting?: boolean;
 }
 
 const logger = createLogger('bridge');
@@ -57,7 +62,7 @@ export function buildRecallOffer(input: TurnToolInput)
   return assembleTurnTools(restricted, personalMemoryTools);
 }
 
-type PersonalMemoryInput = Omit<TurnToolInput, 'rows' | 'approvalWaiting'> & {
+type PersonalMemoryInput = TurnToolAccess & {
   silo: string;
   scopeId: string;
 };
@@ -422,7 +427,7 @@ async function canUseServer(input: TurnToolInput, serverId: string)
 function reviewedDefinitions(state: TurnToolServerState, approvalWaiting: boolean)
 {
   const definitions: string[] = [];
-  const modes: Record<string, 'allow' | 'ask'> = {};
+  const modes: TurnToolServer['modes'] = {};
   for (const policyTool of state.policyTools) {
     if (!policyTool.reviewed || policyTool.costCents !== 0 || policyTool.mode === 'block') {
       continue;
