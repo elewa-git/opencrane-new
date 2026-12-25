@@ -7,9 +7,10 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-focus.store';
 import { OwnershipStore } from '../../../../../state/people/ownership/ownership.store';
-import { ScreenState } from '../../../../../state/people/members/members.types';
+import { ScreenState } from '../../../../../state/connection/reads/read-state.types';
+import { PeopleNotice } from '../../../../../state/people/people.types';
 import {
-  OwnershipReview, OwnershipRole, OwnershipStatus, type OwnershipView,
+  ownersLoaded, OwnershipReview, OwnershipRole, OwnershipStatus, type OwnershipView,
 } from '../../../../../state/people/ownership/ownership.types';
 import { ownershipOwnerSummary, ownershipRecordedAt,
   transferSuccessMessage } from './ownership-screen-view';
@@ -36,6 +37,8 @@ export class OwnershipScreenComponent implements OnInit, OnDestroy
     transferSuccessMessage,
   };
   protected readonly listStates = ScreenState;
+  protected readonly notices = PeopleNotice;
+  protected readonly ownersLoaded = ownersLoaded;
   protected readonly roles = OwnershipRole;
   protected readonly reviews = OwnershipReview;
   protected readonly statuses = OwnershipStatus;

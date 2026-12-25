@@ -1,10 +1,17 @@
 # Agent tool request contracts
 
+## Catalogue discovery
+
+`InventoryMethod` from `@opencrane/protocol-tools-requests/inventory` names
+`server/discover` and `tools/list`. Import the same name as a type to limit
+a discovery callback to these two operations.
+
 ## Request and reply identifiers
 
-Use `jsonRpcVersion` and `requestIdSchema` from
+Use `jsonRpcVersion`, `toolProtocolVersion` and `requestIdSchema` from
 `@opencrane/protocol-tools-requests/request` for the request and its response.
-The version is `2.0`. An identifier is an integer or text of at most 200
+The JSON-RPC version is `2.0` and the MCP version is `2026-07-28`.
+An identifier is an integer or text of at most 200
 characters. A matching response must preserve the type of the identifier.
 
 ## Calls and turn binding
@@ -16,7 +23,7 @@ fields and keeps number text in `args.canonical`. Use the decoded `call` for
 validation. Do not reconstruct the bytes for an approval from that decoded copy.
 
 Require `tools/call`, a non-empty name, object arguments and client metadata.
-The client protocol version is `2026-07-28`. Allow at most 32 capability entries
+Allow at most 32 capability entries
 and 16,384 characters when encoded as JSON. Compare `threadId` and, when present,
 `x-codex-turn-metadata.thread_id` against the verified turn before reading policy.
 

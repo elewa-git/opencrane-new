@@ -8,11 +8,12 @@ import { declarationName, recordDeclarations, transferredDeclarations } from './
 import { priorTree, regressions, reportFindings, workingTree } from './ci/quality-files.mjs';
 import { requireWebCoverage, styleProgram } from './style-sources.mjs';
 import { inspectTemplate } from './template-decisions.mjs';
-import { sameImplementation } from './whole-stream-moves.mjs';
+import { movedSources } from './ci/module-moves.mjs';
 
 const roots = [
   'apps', 'libs', 'tests', 'infra', 'tools', 'scripts',
-  'tsconfig.base.json', 'tsconfig.lint.json', 'package.json', 'spikes', 'vitest.config.ts',
+  'tsconfig.base.json', 'tsconfig.lint.json', 'package.json', 'package-lock.json',
+  'spikes', 'vitest.config.ts',
 ];
 const typescript = /\.(?:[cm]?ts|tsx)$/u;
 // Web has its own compiler projects. Separate experiments and upstream code have separate installs.
@@ -79,7 +80,7 @@ function inspect(path, source, checker, web, findings)
 }
 
 /** Include the installation, operator scripts and test fixtures in the same review as the apps. */
-function scan(files)
+function scan(files, installed = files)
 {
   const findings = [];
   const declarations = new Map();
@@ -100,7 +101,7 @@ function scan(files)
   {
     if (!names.length)
       continue;
-    const program = styleProgram(files, names, names === syntax);
+    const program = styleProgram(files, names, names === syntax, installed);
     const checker = program.getTypeChecker();
     for (const name of names)
     {
@@ -112,32 +113,6 @@ function scan(files)
     }
   }
   return { findings, declarations, files: backend.length + syntax.length };
-}
-
-/** An unchanged file can move once. An existing path cannot give its findings to a copy. */
-function movedSources(saved, proposed)
-{
-  const removed = new Map();
-  for (const [path, content] of saved)
-  {
-    if (typescript.test(path) && !proposed.has(path))
-      removed.set(path, content);
-  }
-  const moved = new Map();
-  for (const [path, content] of proposed)
-  {
-    if (!typescript.test(path) || saved.has(path))
-      continue;
-    for (const [original, before] of removed)
-    {
-      if (!sameImplementation(before, content))
-        continue;
-      moved.set(original, path);
-      removed.delete(original);
-      break;
-    }
-  }
-  return moved;
 }
 
 /** Skip the second compiler pass if the source tree and configuration are identical. */
@@ -159,7 +134,7 @@ function compare(current, proposed)
   const saved = priorTree(qualityBase(), selected, roots);
   if (unchanged(saved, proposed))
     return [];
-  const prior = scan(saved);
+  const prior = scan(saved, proposed);
   const moves = movedSources(saved, proposed);
   const declarations = transferredDeclarations(prior.declarations, current.declarations);
   for (const finding of prior.findings)

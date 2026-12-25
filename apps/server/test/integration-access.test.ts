@@ -1,14 +1,15 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { members, pgDb, ProjectionRunner, rebuildMemberProjection } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const subject = grantStream('mcp_server', 'fixture');
@@ -25,7 +26,7 @@ let counter = 0;
 export interface FixtureAppendOptions {
   stream: string;
   type: string;
-  data: unknown;
+  data: EventPayload;
   silo?: string;
 }
 

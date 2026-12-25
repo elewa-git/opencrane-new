@@ -1,6 +1,6 @@
 /** @file Limit what file submission can ask of the event store, object store and scanner. */
 
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { ScanVerdict } from './scanner.ts';
 
 /** Allow submission to store the checked bytes without access to downloads or deletion. */

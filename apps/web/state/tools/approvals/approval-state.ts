@@ -1,6 +1,6 @@
 /** @file Match checked approval cards to the last choice made during this visit. */
 
-import type { ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 
 import { ApprovalStatus, CardState, type Decision, type LocalState } from './approval-cards.types';
 

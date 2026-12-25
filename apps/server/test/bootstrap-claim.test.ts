@@ -1,21 +1,30 @@
+/** @file Check the first owner claim, retries and access to the assigned assistant. */
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as crypto from 'node:crypto';
+import { z } from 'zod';
 import { encodeSession, type SessionData } from '@opencrane/auth';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { createEventStore, type EventStore } from '@opencrane/event-store';
+import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
+import { history } from '@opencrane/event-store/event-history';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { appendEvent, manualClock, natsFixture } from '@opencrane/event-store/testing';
+import { lifecycleHandlers } from '@opencrane/computers';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { BudgetActor, modelGrantHandler } from '@opencrane/models';
+import { models } from '@opencrane/models-pricing';
 import { ownershipSeedHandler } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
-import { firstInvitation as invitation } from './support/first-owner.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { firstInvitation as invitation } from './support/people/first-owner.ts';
 
 vi.mock('node:crypto', { spy: true });
 
@@ -50,17 +59,47 @@ function claim(identity = session, presented = token) {
     headers: { origin: 'https://app.example.test', cookie: `${config.cookieName}=${encodeSession(config, identity)}` } });
 }
 
-it('claims the first owner with one durable event and no token in history', async () => {
+// Keep independent examples of the stored event and HTTP replies.
+const claimAccepted = 'claimed';
+const firstOwnerEvent = 'silo.owner_bootstrapped';
+const humanPrincipal = 'human';
+const ClaimRole = {
+  Owner: 'owner',
+  Member: 'member',
+} as const;
+const claimRefused = 'refused';
+const concurrentClaim = 'concurrent_claim';
+const existingMembers = 'members_exist';
+
+async function claimFirstOwner()
+{
   const response = await claim();
-  expect(response.statusCode).toBe(201);
-  expect(response.json()).toMatchObject({ status: 'claimed', memberId: 'bootstrap-owner' });
-  const rows = [];
-  for await (const row of nats.store.readStream('member-*')) rows.push(row);
-  expect(rows).toHaveLength(1);
-  expect(rows[0]?.event).toMatchObject({ type: 'silo.owner_bootstrapped', subject: 'member-bootstrap-owner', silo: 'test',
-    principal: { kind: 'human', id: 'alice' }, data: { memberId: 'bootstrap-owner', role: 'owner', identity: { issuer: config.issuerUrl, sub: 'alice' } } });
-  expect(JSON.stringify(rows)).not.toContain(token);
-});
+  assert.equal(response.statusCode, 201);
+  const receipt = z.json();
+  const accepted = receipt.parse(response.json());
+  assert.partialDeepStrictEqual(accepted, { status: claimAccepted, memberId: 'bootstrap-owner' });
+  const rows: StoredEvent[] = [];
+  for await (const row of nats.store.readStream('member-*'))
+    rows.push(row);
+  assert.equal(rows.length, 1);
+  const expectedOwner = {
+    type: firstOwnerEvent,
+    subject: 'member-bootstrap-owner',
+    silo: 'test',
+    principal: { kind: humanPrincipal, id: 'alice' },
+    data: {
+      memberId: 'bootstrap-owner',
+      role: ClaimRole.Owner,
+      identity: { issuer: config.issuerUrl, sub: 'alice' },
+    },
+  };
+  assert.partialDeepStrictEqual(rows[0]?.event, expectedOwner);
+  const historyText = JSON.stringify(rows);
+  assert.equal(historyText.includes(token), false);
+}
+
+it('claims the first owner with one durable event and no token in history',
+  claimFirstOwner);
 
 function invite(identity: SessionData) {
   const headers = {
@@ -238,47 +277,77 @@ it('allows exactly one winner across two HTTP servers racing the same token', as
   } finally { await other.close(); }
 });
 
-it.each(['alice', 'bob'])('refuses a claim by %s when a member binds after the history read', async sub => {
+async function refuseConcurrentClaim(sub: string)
+{
   const { event } = await import('@opencrane/event-store/testing');
-  let reachedAppend!: () => void, resumeAppend!: () => void;
-  const reached = new Promise<void>(resolve => { reachedAppend = resolve; });
-  const resume = new Promise<void>(resolve => { resumeAppend = resolve; });
+  const reached = Promise.withResolvers<void>();
+  const resume = Promise.withResolvers<void>();
   await app.close();
-  app = buildServer(config, { membership: { silo: 'test', now: () => clock, store: {
+  const store: Pick<EventStore, 'head' | 'readStream' | 'clock' | 'append'> = {
     head: nats.store.head.bind(nats.store),
     clock: nats.store.clock,
-    readStream: (...args) => nats.store.readStream(...args),
-    async append(command) {
-      reachedAppend();
-      await resume;
+    readStream: nats.store.readStream.bind(nats.store),
+    async append(command)
+    {
+      reached.resolve();
+      await resume.promise;
       return nats.store.append(command);
     },
-  } } });
-  const claiming = claim({ ...session, sub }).then(response => response);
-  try {
-    await reached;
-    expect((await nats.store.append({ expectedSequence: 0, event: {
-      ...event('invite-racing-alice', 'member-alice', 'member.invited'), silo: 'test',
-      data: { memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test', role: 'member',
-        invitedBy: 'admin', invitedIdentity: { issuer: config.issuerUrl, sub: session.sub },
-        expiresAt: new Date(clock.getTime() + 60_000).toISOString() },
-    } })).status).toBe('appended');
-    expect((await nats.store.append({ expectedSequence: 1, event: {
-      ...event('join-racing-alice', 'member-alice', 'member.joined'), silo: 'test',
-      principal: { kind: 'human', id: session.sub },
-      data: { memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test',
-        displayName: 'Alice', role: 'member' },
-    } })).status).toBe('appended');
-  } finally { resumeAppend(); }
+  };
+  const membership = { silo: 'test', now: () => clock, store };
+  app = buildServer(config, { membership });
+  const claimant = { ...session, sub };
+  const claiming = Promise.resolve(claim(claimant));
+  try
+  {
+    await reached.promise;
+    const expiry = new Date(clock.getTime() + 60_000);
+    const invited = await nats.store.append({
+      expectedSequence: 0,
+      event: {
+        ...event('invite-racing-alice', 'member-alice', 'member.invited'),
+        silo: 'test',
+        data: {
+          memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test',
+          role: ClaimRole.Member, invitedBy: 'admin',
+          invitedIdentity: { issuer: config.issuerUrl, sub: session.sub },
+          expiresAt: expiry.toISOString(),
+        },
+      },
+    });
+    assert.equal(invited.status, 'appended');
+    const joined = await nats.store.append({
+      expectedSequence: 1,
+      event: {
+        ...event('join-racing-alice', 'member-alice', 'member.joined'),
+        silo: 'test',
+        principal: { kind: humanPrincipal, id: session.sub },
+        data: {
+          memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test',
+          displayName: 'Alice', role: ClaimRole.Member,
+        },
+      },
+    });
+    assert.equal(joined.status, 'appended');
+  }
+  finally
+  {
+    resume.resolve();
+  }
   const response = await claiming;
-  expect(response.statusCode).toBe(409);
-  expect(response.json()).toEqual({ status: 'refused', reason: 'concurrent_claim' });
-  expect(await nats.store.head()).toBe(2);
-  const bootstrap = [];
-  for await (const row of nats.store.readStream('member-bootstrap-owner')) bootstrap.push(row);
-  expect(bootstrap).toEqual([]);
-  expect((await claim()).json()).toEqual({ status: 'refused', reason: 'members_exist' });
-});
+  assert.equal(response.statusCode, 409);
+  assert.deepEqual(response.json(), { status: claimRefused, reason: concurrentClaim });
+  assert.equal(await nats.store.head(), 2);
+  const bootstrap: StoredEvent[] = [];
+  for await (const row of nats.store.readStream('member-bootstrap-owner'))
+    bootstrap.push(row);
+  assert.deepEqual(bootstrap, []);
+  const retry = await claim();
+  assert.deepEqual(retry.json(), { status: claimRefused, reason: existingMembers });
+}
+
+it.each(['alice', 'bob'])('refuses a claim by %s when a member binds after the history read',
+  refuseConcurrentClaim);
 
 it('limits failed guesses across authenticated identities and allows attempts after one minute', async () => {
   for (let i = 0; i < 5; i++) expect((await claim({ ...session, sub: `guesser-${i}` }, 'wrong')).statusCode).toBe(409);
@@ -366,68 +435,83 @@ async function seedsAfterAContendedClaim() {
 it('saves ownership in the first token claim delivery after two slow scans and a conflict',
   seedsAfterAContendedClaim);
 
-it('claim reactions seed ownership once and replay identity, IAM, assistant and model grants', async () => {
-  const { databases, openfga } = await import('@opencrane/authz/testing');
-  const { createStore, memberAuthorisation, rebuildMembers } = await import('@opencrane/authz');
-  const { connectMemberFeed, members, pgDb, ProjectionRunner } = await import('@opencrane/projections');
-  const { BudgetActor, modelGrantHandler, models } = await import('@opencrane/models');
-  const { lifecycleHandlers } = await import('@opencrane/computers');
-  const { createLogger } = await import('@opencrane/observability');
-  const dbs = await databases(), fga = await openfga();
+async function replaysOwnerGrants()
+{
+  const dbs = await databases();
+  const fga = await openfga();
   const db = pgDb(dbs.queue);
   const feed = await connectMemberFeed(String(dbs.queue.options.connectionString));
-  const runner = new ProjectionRunner(db, nats.store, createLogger('bootstrap-test', { level: 'silent' }));
+  const logger = createLogger('bootstrap-test', { level: 'silent' });
+  const runner = new ProjectionRunner(db, nats.store, logger);
+  const owner = 'bootstrap-owner';
   try {
     await runner.initialise(members);
-    expect((await claim()).statusCode).toBe(201);
-    const rows = [];
+    const response = await claim();
+    assert.equal(response.statusCode, 201);
+    const rows: StoredEvent[] = [];
     for await (const row of nats.store.readStream('member-bootstrap-owner')) rows.push(row);
     const trigger = rows[0]!.event;
     await runner.run(members);
-    expect(await feed.memberId('test', config.issuerUrl, 'alice')).toBe('bootstrap-owner');
-    expect(await feed.memberId('test', config.issuerUrl, 'bob')).toBeUndefined();
+    assert.equal(await feed.memberId('test', config.issuerUrl, 'alice'), owner);
+    assert.equal(await feed.memberId('test', config.issuerUrl, 'bob'), undefined);
     await runner.rebuild(members);
-    expect(await feed.memberId('test', config.issuerUrl, 'alice')).toBe('bootstrap-owner');
-    const binding = await createStore(fga.apiUrl, 'test'), auth = memberAuthorisation(binding);
+    assert.equal(await feed.memberId('test', config.issuerUrl, 'alice'), owner);
+    const binding = await createStore(fga.apiUrl, 'test');
+    const auth = memberAuthorisation(binding);
     await auth.handler.handle(trigger, db);
-    expect((await auth.check('bootstrap-owner', 'owner')).allowed).toBe(true);
-    expect((await auth.check('bootstrap-owner', 'admin')).allowed).toBe(true);
+    const authOwner = await auth.check(owner, 'owner');
+    assert.equal(authOwner.allowed, true);
+    const authAdmin = await auth.check(owner, 'admin');
+    assert.equal(authAdmin.allowed, true);
     const assistant = lifecycleHandlers(nats.store)[0];
-    await assistant.handle(trigger, db); await assistant.handle(trigger, db);
-    await modelGrantHandler(nats.store).handle(trigger, db);
-    await modelGrantHandler(nats.store).handle(trigger, db);
+    await assistant.handle(trigger, db);
+    await assistant.handle(trigger, db);
+    const grants = modelGrantHandler(nats.store);
+    await grants.handle(trigger, db);
+    await grants.handle(trigger, db);
     const seed = ownershipSeedHandler(nats.store);
     await seed.handle(trigger, db);
     await seed.handle(trigger, db);
-    const ownership = [];
+    const ownership: StoredEvent[] = [];
     for await (const row of nats.store.readStream('ownership-test')) {
       ownership.push(row);
       await auth.handler.handle(row.event, db);
     }
-    expect(ownership).toHaveLength(1);
-    expect(ownership[0]?.event.data).toEqual({ ownerIds: ['bootstrap-owner'] });
+    assert.equal(ownership.length, 1);
+    assert.deepEqual(ownership[0]?.event.data, { ownerIds: [owner] });
     await runner.run(members);
     await runner.rebuild(members);
-    expect(await feed.memberId('test', config.issuerUrl, 'alice')).toBe('bootstrap-owner');
-    const assistants = [];
+    assert.equal(await feed.memberId('test', config.issuerUrl, 'alice'), owner);
+    const assistants: EventEnvelope[] = [];
     for await (const { event } of nats.store.readStream('assistant-*')) {
       assistants.push(event);
       await auth.handler.handle(event, db);
-      await modelGrantHandler(nats.store).handle(event, db);
+      await grants.handle(event, db);
     }
-    expect(assistants).toHaveLength(1);
-    expect(assistants[0]?.data).toMatchObject({ kind: 'personal', ownerId: 'bootstrap-owner' });
+    assert.equal(assistants.length, 1);
+    const assigned = expect(assistants[0]?.data);
+    assigned.toMatchObject({ kind: AssistantKind.Personal, ownerId: owner });
     for await (const { event } of nats.store.readStream('grant-*')) await auth.handler.handle(event, db);
-    for (const model of models.filter(m => !m.retired)) {
-      expect((await auth.use('person', 'bootstrap-owner', 'model', model.id)).allowed).toBe(true);
+    for (const model of models) {
+      if (model.retired)
+        continue;
+      const permission = await auth.use('person', owner, 'model', model.id);
+      assert.equal(permission.allowed, true);
     }
     const replay = await rebuildMembers(fga.apiUrl, 'test', nats.store, { verifyAgainst: binding });
-    expect((await replay.check('bootstrap-owner', 'owner')).allowed).toBe(true);
+    const replayOwner = await replay.check(owner, 'owner');
+    assert.equal(replayOwner.allowed, true);
     const budget = new BudgetActor(nats.store, 'test');
     await budget.start(2000, 20000, 'installation-default');
-    expect(budget.state.defaultPayingGroupId).toBe('installation-default');
-  } finally { await feed.close(); await dbs.close(); await fga.close(); }
-}, 60_000);
+    assert.equal(budget.state.defaultPayingGroupId, 'installation-default');
+  } finally {
+    await feed.close();
+    await dbs.close();
+    await fga.close();
+  }
+}
+it('claim reactions seed ownership once and replay identity, IAM, assistant and model grants',
+  replaysOwnerGrants, 60_000);
 
 it('keeps tokens out of success, refusal, malformed-body and dependency-error logs', async () => {
   const { vi } = await import('vitest');

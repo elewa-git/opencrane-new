@@ -13,7 +13,7 @@ may use.
 This package supplies the [Models domain](../README.md) with the checks
 that decide whether an assistant can spend money or use a tool.
 [Conversations](../../conversations/main/src/turns/admission.ts) uses it
-to prepare chat turns. The [computer proxy](../../../apps/computer/src/proxy.ts)
+to prepare chat turns. The [computer proxy](../../../apps/computer/src/gateway/proxy.ts)
 uses its routing rules. The welcome flow in `libs/agents` uses the same identity
 for the member's personal assistant.
 
@@ -30,6 +30,7 @@ forwarding traffic if the assistant loses access.
 the writer to settle, meaning it replaces the amount held with the final charge.
 [Request checks](../decision-request/README.md) preserve the original text of each signed command.
 [Decision audit](../decision-audit/README.md) saves the outcome before a caller can use a permit.
+[Spending limits](../../budgets/ceilings/README.md) checks each retry against the saved change.
 [Spending cursors](../spending/cursors/README.md) check the saved position before a page read.
 [Model usage](../../events/models/usage/README.md) checks the token counts on each report.
 
@@ -51,7 +52,7 @@ flowchart LR
   owner["apps/budget<br/>budget writer"] -.-> models
   conversations["libs/conversations<br/>turn preparation"] -.-> models
   models -.-> access["libs/authz and libs/people<br/>access and membership"]
-  models -.-> history["libs/events, libs/event-store and libs/projections<br/>usage, approvals and views"]
+  models -.-> history["libs/budgets, libs/events, libs/event-store and libs/projections<br/>limits, receipts and usage"]
   models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
 
@@ -63,11 +64,11 @@ flowchart LR
 - Check current membership, model grants, permissions and the payer for the turn.
 - Ask [Authz](../../authz/main/src/checks/mcp-position.ts) to check for changes before
   releasing a tool credential or sending a call.
-- Keep earlier [prices](src/selection/pricing.ts) for calls made before a model was retired.
+- Keep earlier [prices](../pricing/src/pricing.ts) for calls made before a model was retired.
 - Hold money before paid work, count reported usage once and show spending in euro cents.
-- List [groups and assistants](src/budgets/budget-choices.ts) an administrator
-  can give a spending limit. A missing limit and a failed lookup lead to different answers.
-- Tell [Server](../../../apps/server/src/chat/bridge-budget-stops.ts) which turns
+- Ask [Budgets](../../budgets/choices/README.md) whether a chosen group or assistant
+  can still receive a limit before allowing the change.
+- Tell [Server](../../../apps/server/src/chat/budgets/bridge-budget-stops.ts) which turns
   still need a [saved spending stop](src/budgets/pending-budget-stops.ts).
 - Check [who may review or resolve a charge](src/budgets/settlement/effect-access.ts).
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
@@ -97,8 +98,9 @@ flowchart LR
    [budget writer](src/budgets/actor.ts) to hold money before a paid call. If a limit
    prevents the hold, the gateway cannot send the request.
 2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
-   records the report. A [background job](src/budgets/settlement/settlement-handler.ts)
-   sends the saved event ID for settlement, so a repeated job cannot double the charge.
+   records the report. A [background job](../../budgets/writer/src/settlement-handler.ts)
+   sends the event ID to [Budget](../../../apps/budget/README.md).
+   Budget checks the saved amount and charges once even if the job repeats.
    An uncertain charge stays available for review.
 3. **An assistant needs a tool.** Models checks the reviewed definition, the
    organisation's rules and the member's choice. If approval is needed, only

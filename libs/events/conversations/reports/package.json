@@ -6,9 +6,15 @@
   "description": "Name the reports an agent can send to a conversation from its Computer.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/computer-report-type.ts"
+    ".": "./src/computer-report-type.ts",
+    "./native": "./src/native.ts",
+    "./private": "./src/private-reports.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0"
   }
 }

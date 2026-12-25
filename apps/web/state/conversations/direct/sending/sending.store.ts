@@ -1,7 +1,7 @@
 /** @file Keep creation and its first message together until the member has a receipt. */
 
 import { computed, signal } from '@angular/core';
-import type { Colleague } from '../../recipient-picker.types';
+import type { Colleague } from '../recipients/recipient-picker.types';
 import {
   type DirectSendScreen, type PendingChange, type RecipientSend, SendPhase, SendState,
 } from './sending.types';
@@ -9,8 +9,9 @@ import { newDirectCommandId } from '../requests/command-id';
 import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage,
 } from '../requests/chat-api';
-import { ConversationMode } from '../../conversation-list.types';
-import { ChangeState, DirectEvent, DirectResult, type DirectFailure } from '../requests/chat-api.types';
+import { ConversationMode } from '../../list/conversation-list.types';
+import { ConversationEvent } from '../../conversation-event.types';
+import { ChangeState, DirectResult, type DirectFailure } from '../requests/chat-api.types';
 
 const checkingMessage = 'Checking the original change status…';
 const unconfirmedMessage = 'We still cannot confirm this change. Check its status again.';
@@ -103,7 +104,7 @@ export class DirectChatSendingStore
       this.screen.status.set(unconfirmedMessage);
       return;
     }
-    const expectedType = pending.phase === SendPhase.Creating ? DirectEvent.Created : DirectEvent.Posted;
+    const expectedType = pending.phase === SendPhase.Creating ? ConversationEvent.Created : ConversationEvent.Posted;
     if (result.value.type !== expectedType) {
       this.screen.status.set(unconfirmedMessage);
       return;

@@ -2,25 +2,27 @@
 
 ## What this is
 
-Discover remote tools, prepare gateway settings and renew personal tool access.
+Prepare tool accounts for a chat and renew personal access.
 An admin can review what an external service offers before an assistant uses it.
 A member may also need to connect their own account. If that account needs
 attention, the assistant can still use tools from other servers.
 
 ## Where it fits
 
-This package exposes [Catalogue](../catalogue/README.md) and
-[Accounts](../accounts/README.md) operations. The [chat routes](../../../apps/server/src/chat/approvals.ts)
+This package still supplies [Accounts](../accounts/README.md) operations.
+Server and Ops import [Catalogue](../catalogue/README.md) operations directly
+from the modules that own them. The [chat routes](../../../apps/server/src/chat/approvals/approvals.ts)
 read the outcome of an approved call directly from [Approvals](../approvals/README.md).
-The [server](../../../apps/server/src/integrations/install-worker.ts)
+The [gateway](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 requests descriptions from remote tool servers and uses the
-[catalogue parser](../catalogue/src/inventory.ts) directly to check the replies.
-[Hosted startup checks](../catalogue/src/startup-credentials.ts) also belong to Catalogue.
+[catalogue parser](../discovery/README.md) directly to check the replies.
+The [startup credential reader](../credentials/startup/README.md) checks whether a hosted tool requires a lasting secret.
 The [Ops worker](../../../apps/ops/src/worker.ts)
 prepares gateway settings after an admin publishes a reviewed list. It also runs
 [cleanup](../accounts/src/connection-cleanup.ts) when a member replaces or removes a key.
-The [models process](../../../apps/server/src/models-main.ts) uses Tools to keep
-that list current and deliver the latest gateway settings.
+The [budget leader](../../../apps/server/src/models-main.ts) uses Agent Gateway’s
+[remote monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) to keep
+that list current. Tools delivers the latest gateway settings.
 The [AI gateway](../../../GLOSSARY.md#agentgateway-ai-gateway) routes the assistant's calls.
 
 The publication and requested gateway settings are events in NATS JetStream.
@@ -32,7 +34,7 @@ flowchart LR
   server["apps/server<br/>catalogue, chat and approvals"] -.-> tools["libs/tools/main"]
   server -.->|checks replies| catalogue["libs/tools/catalogue"]
   ops["apps/ops<br/>publication and cleanup"] -.-> tools
-  tools -.-> catalogue
+  ops -.-> catalogue
   tools -.-> accounts["libs/tools/accounts"]
   server -.-> approvals["libs/tools/approvals"]
   catalogue -.-> models["libs/models<br/>connections and gateway"]
@@ -43,15 +45,6 @@ flowchart LR
 ## What it is responsible for
 
 - Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
-- Record a remote service once per silo and show its discovery result.
-- Request tool descriptions without forwarding a member’s credentials.
-- Refresh the current silo’s remote tool lists while the models process holds leadership.
-- Register a hosted tool and show the decision for its current image.
-- Check hosted images against the operator’s trust and package review.
-- Stop only the saved run that matches the stop request.
-- Confirm that a publication job matches the complete saved event.
-- Include permission details in the member inventory. [Catalogue](../catalogue/src/policy/README.md)
-  checks the viewer before explaining one tool.
 - Renew a selected account before use and disconnect it when its owner asks.
 - Record an admin’s choice about company accounts for this installation.
 - Define which account and session details Server can keep in the consent cookie.
@@ -69,13 +62,10 @@ flowchart LR
 
 ## Processes it handles
 
-1. **An admin adds a tool server.** The server requests the catalogue and checks
-   the reply before offering tools for review. A reply with a different request
-   ID cannot supply the catalogue.
-2. **The admin publishes the reviewed list.** Ops checks the saved
-   `mcp.server_published` event. Under the database lock it asks
-   [Models](../../models/main/src/admission/gateway-generation.ts) to record the settings for delivery.
-3. **A member sends a chat message.** The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
+1. **A member connects a tool.** Server checks the saved sign-in request before
+   exchanging a code. The [account list](../accounts/README.md) only shows the
+   connections that belong to that member.
+2. **A member sends a chat message.** The [chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
    asks Tools to prepare personal accounts. A failed renewal removes that server
    from this turn's list before the bridge checks which other tools are allowed.
 
@@ -87,16 +77,19 @@ Run these commands from the repository root. The gateway test needs
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/main
 nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/server/test/bridge-turn-tools.test.ts
-nice -n 10 npx vitest run apps/ops/test/gateway-configuration.test.ts
+nice -n 10 npx vitest run apps/ops/test/gateway/gateway-configuration.test.ts
 ```
 
-Given a saved server address, a network client and a cancellation signal,
-request the first page of tool definitions.
+Check the saved details before continuing a member's OAuth sign-in.
 
 ```ts
-import { remoteRequest } from '@opencrane/tools';
+import { personalOAuthHandoffSchema } from '@opencrane/tools';
 
-const page = await remoteRequest(locator, 'tools/list', undefined, network, signal);
+export function canResumeSignIn(fields: object)
+{
+  const handoff = personalOAuthHandoffSchema.safeParse(fields);
+  return handoff.success && !handoff.data.cancelled;
+}
 ```
 
 ## Where to read more

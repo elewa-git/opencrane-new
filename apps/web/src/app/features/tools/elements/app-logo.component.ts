@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { appLogo } from '../../../../../state/tools/featured-apps';
+/** @file Match app names in tool lists to locally bundled logos. */
 
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { appLogo } from '../../../../../state/tools/register/featured-apps';
+
+/** Show the same logo for a tool in the register and its shortcut. */
 @Component({
   selector: 'oc-app-logo',
   host: { 'aria-hidden': 'true' },
@@ -19,6 +22,7 @@ import { appLogo } from '../../../../../state/tools/featured-apps';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppLogoComponent {
+  /** Use the catalogue name to find the matching logo. */
   readonly name = input.required<string>();
   protected readonly logo = computed(this.resolveLogo.bind(this));
 

@@ -1,9 +1,12 @@
 /** @file Guide one member through the survey and confirm each saved answer. */
 import { computed, signal } from '@angular/core';
+import { OnboardingState, progressSchema } from '@opencrane/protocol-agents-onboarding/progress';
+import type { Progress } from '@opencrane/protocol-agents-onboarding/types';
 import {
-  progressSchema, savedName, savedStyle, savedTasks, surveyReceiptSchema,
-  unknownSurveyStatusSchema, type Progress, type SurveyAction, type SurveyCommand,
-} from '@opencrane/protocol';
+  savedName, savedStyle, savedTasks, surveyReceiptSchema, unknownSurveyStatusSchema,
+} from '@opencrane/protocol-agents-survey';
+import { SurveySaveStatus, SurveyStep } from '@opencrane/protocol-agents-survey/choices';
+import type { SurveyAction, SurveyCommand } from '@opencrane/protocol-agents-survey/types';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { Navigate } from '../../../src/app/core/navigate';
 import { emptyDraft } from '../onboarding.types';
@@ -15,10 +18,8 @@ import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { SurveyChoicesStore, sameStyleAnswers, sameTaskAnswers } from './drafts/survey-choices.store';
 import { SurveyNameStore } from './drafts/survey-name.store';
 import { SurveyWorkStore } from './drafts/survey-work.store';
-import { SaveSubject, SurveyState, SurveyStep, WorkDecision } from './survey.types';
+import { SaveSubject, SurveyState, WorkDecision } from './survey.types';
 
-const confirmedSave = 'confirmed';
-const awaitingReview = 'review';
 
 /** Resume the first unfinished step and protect drafts until Server confirms the result. */
 export class SurveyStore
@@ -246,7 +247,7 @@ export class SurveyStore
   /** Show the review link only after a confirmed survey and outside the task editor. */
   canReview(): boolean
   {
-    return this.progress()?.state === awaitingReview && !this.choices.editingCompletedTasks();
+    return this.progress()?.state === OnboardingState.Review && !this.choices.editingCompletedTasks();
   }
 
   /** Reopen the final answer after the survey has reached review. */
@@ -441,7 +442,7 @@ export class SurveyStore
     const receipt = surveyReceiptSchema.parse(await response.json());
     if (request.signal.aborted || request !== this.request)
       return;
-    if (receipt.status !== confirmedSave) {
+    if (receipt.status !== SurveySaveStatus.Confirmed) {
       this.stateValue.set(SurveyState.Unconfirmed);
       return;
     }

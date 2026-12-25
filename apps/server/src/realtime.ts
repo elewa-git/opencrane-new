@@ -4,13 +4,13 @@ import type { WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
 import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import type { connectMemberFeed } from '@opencrane/projections';
 import { MemberFeed } from '@opencrane/protocol-people-updates/values';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 
-import type { ChatOptions } from './chat/routes.ts';
+import type { ChatOptions } from './chat/options.ts';
 
 /** Supply the member projection, its access checks and optional conversation settings. */
 export interface RealtimeOptions

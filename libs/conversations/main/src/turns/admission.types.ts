@@ -1,12 +1,14 @@
+/** @file Describe the conversation and Computer facts required to admit a turn. */
 import type { z } from 'zod';
-import type { ComputerSummary, TurnSummary, ThreadSummary } from '@opencrane/auth';
+import type { ComputerSummary, TurnSummary, ThreadSummary } from '@opencrane/auth/computer-summary';
 import type { Binding } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
-import type { MessagePostedData } from '@opencrane/events';
-import type { SessionConfiguration } from '@opencrane/events/session-configuration';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
+import type { TurnStatus } from '@opencrane/events-conversations-turns/fields';
+import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
 import type { providerTurnAdmission } from '@opencrane/models';
 
-import type { ParticipationOptions } from '../participation/options.ts';
+import type { ParticipationOptions } from '@opencrane/people/group-options';
 import type { binding } from './admission.schema.ts';
 import type { ChildStartAdmission } from './children/child-turn.types.ts';
 
@@ -45,7 +47,8 @@ export type TurnInput = {
   conversationId: string;
   turnId: string;
   threadId?: string | undefined;
-  status: 'started' | 'completed' | 'failed';
+  /** Open the turn once or record its final outcome. */
+  status: typeof TurnStatus[keyof typeof TurnStatus];
   replay?: boolean;
 };
 

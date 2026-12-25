@@ -17,25 +17,28 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { applyToolPolicy, mcpCatalogue, readPublication,
   rebuildMcpCatalogueProjection, memoryScopeId } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { gatewayObservationSchema, mcpConfigurationObservationSchema } from '@opencrane/events';
+import { gatewayObservationSchema, mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { publicationDigest } from '../src/publication.ts';
 import { startTestDecision } from './support/test-decision.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { toolObservation } from '@opencrane/tools-dispatch/observation';
 import { recordAdapterObservation, recordToolObservation } from '../src/tool-dispatch.ts';
-import { gatewayDelivery } from '@opencrane/tools';
-import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
+import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { mcpCatalogueWatch } from '@opencrane/tools';
+import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { auditTrail, conversations } from '@opencrane/projections';
 import { budgetStopHandler } from '../src/index.ts';
 import { grantStream } from '@opencrane/authz';
-import { decideApproval, ingestUsage, priceTableId, readApproval, readToolPolicy,
-  setToolPolicy } from '../src/index.ts';
-import { history } from '@opencrane/event-store';
+import {
+  decideApproval, ingestUsage, readApproval, readToolPolicy, setToolPolicy,
+} from '../src/index.ts';
+import { priceTableId } from '@opencrane/models-pricing';
+import { history } from '@opencrane/event-store/event-history';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from './fixture.ts';
 import capture from './fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };
 import { type oauthSelectionFixture, refreshPersonalFixture }
@@ -2214,8 +2217,10 @@ async function cancelsApprovalOnSavedReload(approve: boolean, readPending: boole
   expect(record.generation).toBe(first.generation + 1);
   expect(await delivery.observe()).toBeNull();
   await expect(delivery.deliver(first)).rejects.toThrow('Gateway delivery unavailable');
-  await setup.append('mcp-fixture', 'mcp.configuration_observed',
-    before.configurationObservation);
+  const previousObservation = before.configurationObservation;
+  if (!previousObservation)
+    throw new Error('Expected the first Gateway configuration to have been observed');
+  await setup.append('mcp-fixture', 'mcp.configuration_observed', previousObservation);
   await watch.check('fixture');
   function requireCurrent() {
     watch.requireCurrent('fixture');
@@ -3242,7 +3247,7 @@ const saveFault = {
   LostReply: 'lost_reply',
   Outage: 'outage',
   LostStart: 'lost_start',
-  Decision: 'decision',
+  ChangedApproval: 'decision',
   Silo: 'silo',
   Start: 'start',
   Generation: 'generation',
@@ -3283,7 +3288,7 @@ async function checksRemoteEvidence(mode: typeof remoteSaveFailures[number])
         }
         if (mode === saveFault.Silo)
           copy.event.silo = 'other';
-        if (mode === saveFault.Decision && copy.event.type === DecisionEventType.Recorded) {
+        if (mode === saveFault.ChangedApproval && copy.event.type === DecisionEventType.Recorded) {
           copy.event.id = 'foreign-decision';
         }
         if (copy.event.type === DecisionEventType.ToolDispatchStarted) {

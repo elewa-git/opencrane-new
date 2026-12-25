@@ -11,7 +11,8 @@ The server needs to recognise both before it can act on their behalf.
 
 Auth implements the [Identity domain](../../docs/architecture/areas.md#identity).
 The [main package](main/README.md) handles sign-in, browser sessions and passes.
-It runs inside its callers. [Server](../../apps/server/README.md) uses it to
+The [workload keys package](workloads/README.md) defines the signature algorithm
+for those passes. Both packages run inside their callers. [Server](../../apps/server/README.md) uses it to
 check the response from [Zitadel](../../GLOSSARY.md#zitadel-sign-in-service),
 the sign-in service. [Ops](../../apps/ops/src/worker.ts) issues computer passes.
 
@@ -24,6 +25,7 @@ flowchart LR
   server["apps/server<br/>browser requests"] -.-> auth["libs/auth<br/>identity and sessions"]
   ops["apps/ops<br/>computer setup"] -.-> auth
   models["libs/models<br/>model call checks"] -.-> auth
+  auth -.-> keys["Workload keys<br/>token signatures"]
   auth -->|checks sign-in responses| login["Zitadel<br/>organisation sign-in"]
   auth -.-> store["libs/event-store<br/>saved computer activity"]
   server -.-> people["libs/people<br/>current membership"]

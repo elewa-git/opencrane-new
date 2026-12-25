@@ -4,15 +4,15 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const canary = 'company-credential-canary';

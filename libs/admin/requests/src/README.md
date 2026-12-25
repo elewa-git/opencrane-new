@@ -11,6 +11,7 @@ consistent when an operation refuses access or cannot confirm a change.
 
 - [permission-routes.ts](permission-routes.ts) registers each path and checks the caller.
 - [permission-routes.types.ts](permission-routes.types.ts) defines the host's ten operations.
+- [restore.ts](restore.ts) refuses a write while the installation is under review after a restore.
 
 ## How it connects
 

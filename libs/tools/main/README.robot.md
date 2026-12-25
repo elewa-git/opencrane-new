@@ -1,6 +1,6 @@
 # Tools imports
 
-The [entry point](src/index.ts) exposes the following operations through
+The [entry point](src/index.ts) exposes the account operations through
 `@opencrane/tools`. Applications supply network clients, deadlines and database
 connections. This package starts no service.
 
@@ -12,21 +12,31 @@ second call. Models still owns approval decisions and saved retry requests.
 
 ## Catalogue
 
+Import [each operation](../catalogue/README.robot.md#direct-imports) from its
+own subpath. The Tools account package no longer loads the catalogue.
+
 [Registration](../catalogue/README.robot.md#registration) supplies
 `remoteReference`, `registerRemote` and `discoveryStatus`.
 For a startup contract, import `startupContractRejection` directly from
-[`@opencrane/tools-catalogue/startup-credentials`](../catalogue/src/startup-credentials.ts).
-[Discovery and gateway preparation](../catalogue/README.robot.md) cover
-`remoteRequest`, `version`, `RemoteNetwork` and `prepareGatewayConfigurationHandler`.
+[`@opencrane/tools-credentials-startup/registration`](../credentials/startup/src/startup-credentials.ts).
+Use `prepareGatewayConfigurationHandler` from `@opencrane/tools-catalogue/gateway/prepare`. For
+[discovery](../catalogue/README.robot.md#remote-catalogue), import `remoteRequest`
+from `@opencrane/tools-discovery/remote` and `RemoteNetwork` from `@opencrane/isolation`.
 To check the returned tool list, import `discoverInventory` directly from
-[`@opencrane/tools-catalogue/inventory`](../catalogue/README.robot.md#reviewing-a-catalogue).
+[`@opencrane/tools-discovery/inventory`](../catalogue/README.robot.md#reviewing-a-catalogue).
 `captureHostedStart` requires a trusted `HostedCaptureTransport`. Ops supplies the
 workload client to `stopMcpInstanceHandler`.
 
+Agent Gateway supplies the monitor to the private launcher.
+Use the [worker](../catalogue/src/gateway/configuration-worker.ts),
+[delivery](../catalogue/src/gateway/gateway-delivery.ts) and
+[renderer](../catalogue/src/gateway/gateway-renderer.ts) directly from
+`@opencrane/tools-catalogue/gateway/worker`, `/delivery` and `/renderer`.
 The [catalogue guide](../catalogue/README.robot.md) also covers `mcpCatalogueWatch`,
-`remoteCatalogueWatch`, `gatewayConfigurationWorker`, `gatewayDelivery`, `renderGatewayConfiguration`,
-`GatewayRenderSettings`, instance commands and observations, add-on requests
+`gatewayConfigurationWorker`, `gatewayDelivery`, `renderGatewayConfiguration`,
+`GatewayRenderSettings`, instance commands and observations
 and installation of the Memory tool policy.
+[Add-on requests](../addons/README.robot.md) belong to `@opencrane/tools-addons`.
 
 `extendToolAvailability` adds explanations to the member inventory.
 For one tool, the [Server route](../../../apps/server/src/integrations/explanation-routes.ts)
@@ -35,10 +45,10 @@ The public Tools entry does not expose the individual policy or grant readers.
 
 ## Hosted images
 
-[Ops](../../../apps/ops/src/hosted-image-inputs.ts) calls `verifyHostedImage`,
-`inspectHostedLicences` and `inspectHostedVulnerabilities` with the current
-image and operator settings. [Catalogue](../catalogue/README.robot.md#hosted-publisher-verification)
-returns the check results. [Hosted admission](../catalogue/README.robot.md#hosted-image-admission-receipts)
+The [image reader](../images/inputs/README.md) calls [publisher verification](../images/verification/README.md),
+then calls `inspectHostedLicences` and `inspectHostedVulnerabilities` directly
+with the current image and operator settings. The [worker](../../../infra/clamav/image-worker.mjs)
+collects those checks before it can report a result. [Hosted admission](../catalogue/README.robot.md#hosted-image-admission-receipts)
 provides `registerHosted`, `hostedRegistrationChange`, `requestHostedCheck`,
 `readHostedAdmission`, `readHostedImageScanAttempt` and `foldHostedAdmission`.
 The scanner’s private writer is separate.

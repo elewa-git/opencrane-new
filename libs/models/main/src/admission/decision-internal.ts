@@ -3,15 +3,12 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
 import type { BudgetActor } from '../budgets/actor.ts';
 import { configureBudget } from '../budgets/budget-config.ts';
-import { respondBudgetRefusal } from '../budgets/budget-scope.ts';
+import { respondBudgetRefusal } from '@opencrane/budgets-choices/refusal';
 import { maintenanceOrChildRoute } from './decision-maintenance.ts';
 import type { InternalRouteOptions } from './decision-listener.types.ts';
 import { readBody } from '@opencrane/models-decision-request';
-import { signedValue } from './signed-value.validator.ts';
-import { legacyTurnSchema } from './decision-turn-token.ts';
+import { signedValue } from '@opencrane/models-decision-request/signed-value';
 import { providerRoutes, providerVerificationPath } from './providers/provider-routes.ts';
-
-const id = legacyTurnSchema.shape.assistant;
 
 /** Handle trusted service requests separately from an assistant's model or tool call. */
 export async function internalRoutes(
@@ -31,23 +28,19 @@ export async function internalRoutes(
       res.writeHead(result.status === 'appended' ? 200 : 409);
       res.end(JSON.stringify(result));
     }
-    catch (error)
+    catch (cause)
     {
-      respondBudgetRefusal(res, error);
+      // A Zod validation error can have its own prototype without extending Error.
+      const failure: Error = cause instanceof Error || cause instanceof z.ZodError
+        ? cause
+        : new Error('Budget change failed', { cause });
+      respondBudgetRefusal(res, failure);
     }
     return true;
   }
   if (isProviderPath(req.url)) {
     const options = { identity, binding, providers };
     return providerRoutes(req, res, actor, options);
-  }
-  if (req.url === '/computer-lost' && req.method === 'POST') {
-    const d = z.object({ subject: z.string().max(300), eventId: z.string().max(300) }).strict().parse(JSON.parse(await readBody(req)));
-    await actor.computerLostRecorded(d.subject, d.eventId); res.end('{}'); return true;
-  }
-  if (req.url === '/settle' && req.method === 'POST') {
-    const d = z.object({ permitId: id, eventId: z.string().max(300) }).strict().parse(JSON.parse(await readBody(req)));
-    await actor.settleRecorded(d.permitId, d.eventId); res.end('{}'); return true;
   }
   const context = { silo: actor.silo, identity };
   return maintenanceOrChildRoute(req, res, context, childStart, maintenancePrepare);

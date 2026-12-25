@@ -27,7 +27,7 @@ A refusal clears the list and removes the menu links.
 The [overview](../../src/app/features/organisation/overview/README.md) opens
 a store for one visit. It reads `GET /api/org/overview` from the
 [server](../../../server/src/overview/README.md) and checks the reply with
-[Protocol](../../../../libs/protocol/main/src/overview.ts). The
+[Protocol](../../../../libs/protocol/organisation/overview/src/overview.ts). The
 [page list](../navigation/organisation/organisation-pages.ts) matches the permissions to
 destinations. Each page still checks access when it opens.
 

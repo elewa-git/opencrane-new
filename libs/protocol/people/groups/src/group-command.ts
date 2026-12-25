@@ -1,7 +1,7 @@
 /** @file Check which parts of a group change come from the request path and from its body. */
 import { z } from 'zod';
 
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 import {
   GroupAction, addMemberCommandSchema, createGroupCommandSchema, removeMemberCommandSchema,

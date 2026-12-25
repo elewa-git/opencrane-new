@@ -3,17 +3,18 @@ import { once } from 'node:events';
 import { dirname } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
-import { testAuthConfig } from '@opencrane/auth/testing';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { fixture } from '@opencrane/models/testing';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz';
 import { connectMemberFeed, conversations, computers, memoryKeys, memoryScopeId, readConversation }
   from '@opencrane/projections';
-import { privateReplySchema } from '@opencrane/protocol';
+import { privateReplySchema } from '@opencrane/protocol/chat';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
@@ -116,7 +117,7 @@ async function session(conversationId: string, requesterId = 'alice') {
     additions: requesterId === 'alice' ? [reference] : [], scopePositions: [scopePosition] };
   await contextRecord(conversationId, loaded);
 }
-async function contextRecord(conversationId: string, data: object) {
+async function contextRecord(conversationId: string, data: EventPayload) {
   const id = randomUUID();
   const records = [{ id, commandId: id, type: 'agent.memory_context_recorded',
     silo: 'test', subject: `conversation-${conversationId}`, source: 'opencrane-server',

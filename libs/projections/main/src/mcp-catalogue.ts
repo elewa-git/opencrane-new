@@ -1,14 +1,18 @@
 /** @file Rebuild the tool register and show each server's latest policy and availability. */
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
-import { toolPolicySchema } from '@opencrane/protocol';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import { HostedImageEventType } from '@opencrane/events/hosted-image';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { IntegrationRow, SharedStateKind, ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
+import type { SharedStateKind } from '@opencrane/protocol-status/types';
 import type { Projection } from './runner.ts';
 
 const eventTypes = new Set<string>([
-  'mcp.image_check_requested', 'mcp.image_checked', 'mcp.configuration_observed',
+  HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.configuration_observed',
   'mcp.dispatch_admitted', 'mcp.catalogue_checked', 'mcp.hosted_start_observed',
   'mcp.server_registered',
   'mcp.server_discovered', 'mcp.server_rejected', 'mcp.server_reviewed',
@@ -16,7 +20,7 @@ const eventTypes = new Set<string>([
   'mcp.oauth_configuration_recorded',
 ]);
 const policyOnlyEvents = new Set([
-  'mcp.image_check_requested', 'mcp.image_checked', 'mcp.catalogue_checked',
+  HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.catalogue_checked',
   'mcp.hosted_start_observed',
   'mcp.server_reviewed', 'mcp.dispatch_admitted',
   'mcp.oauth_configuration_recorded',
@@ -143,7 +147,7 @@ export const replayMcpCatalogue = mcpCatalogueProjection('mcp catalogue-replay',
 
 export interface McpCatalogueRow extends Record<string, unknown> {
   server_id: string;
-  source_kind: 'remote' | 'hosted';
+  source_kind: ToolServerSource;
   locator: string;
   catalogue_ref: string | null;
   server_name: string | null;
@@ -159,11 +163,12 @@ function words(serverId: string): string {
   return value.replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
 }
 
+/** Identify a catalogue entry, remote host or pinned image without exposing a private URL. */
 function source(row: McpCatalogueRow): IntegrationRow['source'] {
   if (row.catalogue_ref !== null) {
     return { kind: 'catalogue', label: 'Catalogue', detail: row.catalogue_ref };
   }
-  if (row.source_kind === 'remote') {
+  if (row.source_kind === ToolServerSource.Remote) {
     return { kind: 'remote_url', label: 'Remote URL', detail: new URL(row.locator).host };
   }
   const [image = row.locator, digest = ''] = row.locator.split('@sha256:');
@@ -194,7 +199,7 @@ function catalogueRowStatus(row: McpCatalogueRow): IntegrationRow['status'] {
       row.lifecycle === 'published') {
     return status('discovered', row.changed_at);
   }
-  if (row.source_kind === 'remote' && row.lifecycle === 'rejected') {
+  if (row.source_kind === ToolServerSource.Remote && row.lifecycle === 'rejected') {
     switch (row['rejection_reason']) {
       case 'discovery_sign_in':
         return { kind: 'needs_input', label: 'Needs input',
@@ -240,7 +245,7 @@ function serverVersion(row: McpCatalogueRow): string
   if (row.server_version !== null && row.server_version !== undefined) {
     return row.server_version;
   }
-  if (row.source_kind === 'hosted') {
+  if (row.source_kind === ToolServerSource.Hosted) {
     const start = -imageDigestLength;
     const prefix = row.locator.slice(start, start + visibleDigestLength);
     return `Digest ${prefix}`;

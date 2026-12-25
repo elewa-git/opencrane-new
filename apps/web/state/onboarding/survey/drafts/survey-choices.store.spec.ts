@@ -1,5 +1,5 @@
 import { assert, it } from 'vitest';
-import type { TaskAnswers } from '@opencrane/protocol';
+import type { TaskAnswers } from '@opencrane/protocol-agents-survey/types';
 import { sameTaskAnswers, SurveyChoicesStore } from './survey-choices.store';
 
 /** A malformed task list must not discard a valid earlier style answer. */

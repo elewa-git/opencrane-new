@@ -1,22 +1,23 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { BudgetActor, budgets, initialiseBudgetProjection, priceTableId,
-  rebuildBudgetProjection, type SpendingCall } from '@opencrane/models';
+import {
+  BudgetActor, budgets, initialiseBudgetProjection, rebuildBudgetProjection, type SpendingCall,
+} from '@opencrane/models';
+import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { spendingCallsResponseSchema } from '@opencrane/protocol-models-spending/responses';
-import { budgetSummarySchema } from '@opencrane/protocol/budgets';
+import { budgetSummarySchema } from '@opencrane/protocol-models-budgets';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { loadSource } from '../src/overview/routes.ts';
-import type { OverviewRow } from '../src/overview/rows.ts';
+import type { OverviewRow } from '@opencrane/admin-overview/types';
 import type { IntegrationOptions } from '../src/integrations/routes.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const logger = createLogger('spending-test', { level: 'silent' });

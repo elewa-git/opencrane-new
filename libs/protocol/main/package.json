@@ -4,32 +4,46 @@
   "private": true,
   "type": "module",
   "description": "Shared message shapes for the OpenCrane browser app and back end.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./budgets": "./src/budgets.ts",
-    "./approvals": "./src/approvals.ts",
-    "./append-receipt": "./src/append-receipt.ts",
-    "./memory/save": "./src/memory/save.ts"
+    "./chat": "./src/chat.ts",
+    "./messages": "./src/messages.ts",
+    "./integrations": "./src/integrations.ts",
+    "./tool-publication": "./src/tool-publication.ts",
+    "./child-requests": "./src/child-requests.ts",
+    "./personal-connections": "./src/personal-connections.ts",
+    "./personal-connections/types": "./src/personal-connections.types.ts",
+    "./chat-context": "./src/chat-context.ts",
+    "./addon-requests": "./src/addon-requests.ts",
+    "./addon-requests/types": "./src/addon-requests.types.ts",
+    "./chatgpt": "./src/chatgpt.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@opencrane/events": "^0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
-    "@opencrane/events-tools-approvals": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
-    "@opencrane/protocol-agents-onboarding": "0.1.0",
-    "@opencrane/protocol-computers-inventory": "0.1.0",
-    "@opencrane/protocol-models-spending": "0.1.0",
+    "@opencrane/events-tools-gateway": "0.1.0",
+    "@opencrane/protocol-connection-checks": "0.1.0",
+    "@opencrane/protocol-conversations": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-models-budgets": "0.1.0",
     "@opencrane/protocol-people-updates": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
+    "@opencrane/protocol-tools-access": "0.1.0",
+    "@opencrane/protocol-tools-register": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "@opencrane/protocol-identity-sessions": "0.1.0"
+    "@opencrane/protocol-agents-shared": "0.1.0",
+    "@opencrane/protocol-models-access": "0.1.0",
+    "@opencrane/protocol-models-providers": "0.1.0"
   }
 }

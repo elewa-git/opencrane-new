@@ -19,7 +19,7 @@ refusals, incomplete replies and the links that may be shown.
 
 ## How it connects
 
-[Page selection](../../app-page.component.ts) opens history. The
+[Page selection](../../navigation/app-page.component.ts) opens history. The
 [server](../../../../../server/README.md) checks access for each request.
 The [history store](../../../../state/record/README.md) checks each reply with
 [Protocol](../../../../../../libs/protocol/main/README.md) and displays

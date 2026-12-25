@@ -13,11 +13,20 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
-The [phone width](viewport.ts) keeps menu navigation, the participant picker
-and file drops in step when the layout changes.
+[Grant choices](access/README.md) name the resources, recipients and actions
+shown by the directory and access editors.
+
+[Dialog focus](dialogs/README.md) remembers which button should receive focus when
+a nested dialog closes. Each dialog has its own store.
+
+Use [the same browser checks](viewport.ts) for phone widths and page visibility.
+Menus, participant selection and file drops follow the same breakpoint.
+A hidden workspace cannot mark messages as read.
 
 [Presentation](presentation.ts) gives screens shared status names and shows saved
 actions in UTC so approvals, screenshots and closed conversations agree.
+The directory and integration register use a 24-hour UTC clock for the last
+successful read.
 The short time on a file card, a recovery message or a live announcement
 uses the reader's local clock.
 Claim, provider status and grant messages use a label from the page’s own

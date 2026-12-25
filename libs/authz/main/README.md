@@ -20,6 +20,9 @@ use the event history and the record of changes already applied to
 [permission update](src/members.ts) as a background job. It copies changes
 from the event log into OpenFGA. Operators can rebuild the permission
 records from that history.
+[Server recovery tests](../../../apps/server/test/conversations/children/recovery/child-recovery.test.ts)
+use the [OpenFGA client](src/client.ts) to check what happens while a saved
+change is still waiting for permission updates.
 
 ```mermaid
 flowchart LR
@@ -36,7 +39,7 @@ flowchart LR
 
 - Match a signed turn to the recorded request and the computer that started it.
 - Check the latest model grants for a person, assistant or team. Read earlier
-  references using the [original conversion](../../events/main/src/legacy-identifier.ts).
+  references using the [original conversion](../../events/grants/src/legacy-identifier.ts).
 - Recheck catalogue renewals before a pending tool request can proceed.
 - Let another call to the same tool server start without overlooking a change to
   its [access rules](src/checks/mcp-position.ts).

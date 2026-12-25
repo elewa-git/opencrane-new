@@ -5,13 +5,13 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, connectionProfiles } from '@opencrane/projections';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('connection-list-test', { level: 'silent' });

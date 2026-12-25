@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { isDeepStrictEqual, promisify } from 'node:util';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import { assertComputerLabels, assertHomeOwnership, isFullySuspended }
   from '@opencrane/isolation';

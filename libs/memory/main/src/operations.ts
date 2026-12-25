@@ -1,5 +1,8 @@
+/** @file Report Memory timings and recognised refusal reasons without logging private facts. */
+
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
+import { MemoryToolRefusal } from './tool-reply.types.ts';
 import { RefusalReason } from './operations.types.ts';
 
 const logger = createLogger('server-memory');
@@ -16,7 +19,7 @@ const safeReasons = new Map<string, RefusalReason>([
   ['Memory turn ended', RefusalReason.TurnEnded],
   ['Computer control is pending', RefusalReason.ComputerControlPending],
   ['Memory tool policy refused', RefusalReason.ToolPolicyRefused],
-  ['memory_tool_configuration', RefusalReason.ToolConfigurationRefused],
+  [MemoryToolRefusal.Configuration, RefusalReason.ToolConfigurationRefused],
   ['memory_context_unavailable', RefusalReason.MemoryContextUnavailable],
   ['MCP context unavailable', RefusalReason.McpContextUnavailable],
   ['Initial Memory dependencies unavailable', RefusalReason.DependenciesUnavailable],

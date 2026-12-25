@@ -4,9 +4,10 @@ import { once } from 'node:events';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { routineDefinitionSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { routineDefinitionSchema } from '@opencrane/events/routines';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines, type Query } from '../src/index.ts';
@@ -36,8 +37,8 @@ async function cleanup() {
 }
 afterEach(cleanup);
 
-function record(type: string, overrides: Record<string, unknown> = {}): EventEnvelope {
-  const example: unknown = getEventDefinition(type)?.example;
+function record(type: string, overrides: EventPayload = {}): EventEnvelope {
+  const example = getEventDefinition(type)?.example;
   if (!example || typeof example !== 'object') throw new Error('Missing example');
   const data = { ...example, ...overrides };
   const definition: unknown = Reflect.get(data, 'definition');
@@ -109,7 +110,7 @@ async function rebuildsRoutineInstructions() {
     'routine.due', 'routine.retired']) {
     const oldEvent = record(type);
     oldEvent.subject = 'routine-old';
-    const fields: Record<string, unknown> = { routineId: 'old' };
+    const fields: Record<string, string> = { routineId: 'old' };
     if (type === 'routine.updated') {
       fields['schedule'] = '* * * * *';
       fields['updatedBy'] = 'alice';

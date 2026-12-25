@@ -1,11 +1,11 @@
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { Readable } from 'node:stream';
 import { WebSocket } from 'ws';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { assistantSnapshot, processConversation } from '../src/chat/bridge-conversation.ts';
+import { assistantSnapshot, processConversation } from '../src/chat/turns/bridge-conversation.ts';
 import { turnMessage } from '@opencrane/conversations/bridge-input';
-import type { ExecutionMode } from '@opencrane/computers-lifecycle/turns';
+import type { ExecutionMode } from '@opencrane/conversations/admission/types';
 import { saveInput, saveSession, saveUpload, savedSessionFixture }
   from './support/saved-session.ts';
 

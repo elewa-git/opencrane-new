@@ -170,6 +170,95 @@ test.each([
   ['models/main', 'tools-approvals', 'library-order-models'],
 ])('rejects the tool dependency from %s to %s', refusesToolCycle);
 
+/** Exercise the tariff and signature readers without pulling Models into budget replay. */
+function budgetPackages()
+{
+  library('models/pricing', '@opencrane/models-pricing');
+  library('models/decision-request', '@opencrane/models-decision-request');
+  library('models/main', '@opencrane/models');
+  library('budgets/replay', '@opencrane/budgets-replay');
+  library('budgets/ceilings', '@opencrane/budgets-ceilings');
+  library('budgets/choices', '@opencrane/budgets-choices');
+}
+
+/** Let Models check the saved end of a turn without loading conversation commands. */
+function allowsTurnEndReader()
+{
+  library('conversations/turns', '@opencrane/conversations-turns');
+  library('models/main', '@opencrane/models');
+  write('libs/conversations/turns/src/index.ts', "import '@opencrane/events';");
+  write('libs/models/main/src/check.ts', "import '@opencrane/conversations-turns';");
+  const violations = ruleNames(['libs']);
+  const result = expect(violations);
+  result.toEqual([]);
+}
+
+test('allows Models to check turn endings from Events', allowsTurnEndReader);
+
+/** Keep the small turn reader independent of both authorisation and command execution. */
+function refusesTurnReaderDependency(dependency)
+{
+  library('conversations/turns', '@opencrane/conversations-turns');
+  library('conversations/main', '@opencrane/conversations');
+  library('models/main', '@opencrane/models');
+  const statement = "import type {Value} from '@opencrane/" + dependency + "';";
+  write('libs/conversations/turns/src/read.ts', statement);
+  const violations = ruleNames(['libs']);
+  const result = expect(violations);
+  result.toContain('library-order-conversations-turns');
+}
+
+/** A turn lookup must never give Models the conversation command implementation. */
+function refusesConversationCommands()
+{
+  library('conversations/turns', '@opencrane/conversations-turns');
+  library('conversations/main', '@opencrane/conversations');
+  library('models/main', '@opencrane/models');
+  write('libs/models/main/src/check.ts', "import '@opencrane/conversations';");
+  const violations = ruleNames(['libs']);
+  const result = expect(violations);
+  result.toContain('library-order-models');
+}
+
+test('keeps conversation commands out of Models when reading turn endings', refusesConversationCommands);
+
+const turnReaderDependency = test.each(['models', 'conversations']);
+turnReaderDependency('blocks turn endings from importing %s', refusesTurnReaderDependency);
+
+/** The writer uses replayed ceilings, while the editor can check a signed choice. */
+function allowsBudgetReaders()
+{
+  budgetPackages();
+  write('libs/budgets/replay/src/apply.ts', "import '@opencrane/models-pricing';");
+  write('libs/budgets/ceilings/src/load.ts', "import '@opencrane/budgets-replay';");
+  write('libs/budgets/choices/src/input.ts', "import '@opencrane/models-decision-request';");
+  write('libs/models/main/src/check.ts', "import '@opencrane/budgets-ceilings';");
+  const violations = ruleNames(['libs']);
+  expect(violations).toEqual([]);
+}
+test('allows budget replay to price calls before Models uses a ceiling', allowsBudgetReaders);
+
+/** Reject a reverse dependency even when the caller imports only a type. */
+function refusesBudgetCycle(caller, dependency, rule)
+{
+  budgetPackages();
+  const statement = "import type {Value} from '@opencrane/" + dependency + "';";
+  write('libs/' + caller + '/src/use.ts', statement);
+  const violations = ruleNames(['libs']);
+  expect(violations).toEqual([rule]);
+}
+
+const reverseBudgetImports = [
+  ['models/pricing', 'budgets-replay', 'library-order-models-pricing'],
+  ['models/decision-request', 'budgets-choices', 'library-order-models-decision-request'],
+  ['models/pricing', 'models', 'library-order-models-pricing'],
+  ['budgets/ceilings', 'models', 'library-order-budgets'],
+  ['budgets/choices', 'models', 'library-order-budgets'],
+  ['budgets/replay', 'models', 'library-order-budgets'],
+];
+const reverseBudgetImport = test.each(reverseBudgetImports);
+reverseBudgetImport('rejects a budget type from %s into %s', refusesBudgetCycle);
+
 /** Models and Conversations read saved evidence before Recall can check a particular turn. */
 function memoryPackages() {
   library('memory/main', '@opencrane/memory');
@@ -232,21 +321,22 @@ function refusesNewApplicationImports() {
 }
 test('protects app source from tests in new apps', refusesNewApplicationImports);
 
+/** Use a regular nested sibling for these examples. Turn readers can only import Events. */
 function conversations() {
   library('conversations/main', '@opencrane/conversations');
-  library('conversations/turns/history', '@opencrane/history', {
+  library('conversations/messages/history', '@opencrane/history', {
     './summary': './src/sub/summary.ts',
     './testing': './test/fixture.ts',
   });
-  write('libs/conversations/turns/history/src/sub/summary.ts', 'export type Summary = string;');
-  write('libs/conversations/turns/history/test/fixture.ts', 'export const fixture = {};');
+  write('libs/conversations/messages/history/src/sub/summary.ts', 'export type Summary = string;');
+  write('libs/conversations/messages/history/test/fixture.ts', 'export const fixture = {};');
 }
 
 function allowsSiblingImports() {
   conversations();
   write('libs/conversations/main/src/use.ts',
     "export type {Summary} from '@opencrane/history/summary';");
-  write('libs/conversations/turns/history/src/use.ts',
+  write('libs/conversations/messages/history/src/use.ts',
     "import type {Value} from '@opencrane/people';");
   write('libs/conversations/main/test/use.ts',
     "import '@opencrane/history/testing'; import '@opencrane/agents';");
@@ -256,10 +346,10 @@ test('allows public npm subpaths and earlier domains in a mixed layout', allowsS
 
 function refusesPrivateSiblingImports() {
   conversations();
-  write('libs/conversations/turns/history/src/sub/private.ts', 'export type Private = string;');
+  write('libs/conversations/messages/history/src/sub/private.ts', 'export type Private = string;');
   write('libs/conversations/main/src/use.ts',
-    "export type {Private} from '../../turns/history/src/sub/private.ts';");
-  expect(ruleNames(['libs'])).toEqual(['public-entry-only-libs-conversations-turns-history']);
+    "export type {Private} from '../../messages/history/src/sub/private.ts';");
+  expect(ruleNames(['libs'])).toEqual(['public-entry-only-libs-conversations-messages-history']);
 }
 test('keeps private types inside a workspace even within the same domain', refusesPrivateSiblingImports);
 
@@ -267,7 +357,7 @@ function refusesNestedProductionImports() {
   conversations();
   write('scripts/helper.ts', 'export const value = 1;');
   write('apps/server/src/main.ts', 'export const value = 1;');
-  write('libs/conversations/turns/history/src/use.ts', [
+  write('libs/conversations/messages/history/src/use.ts', [
     "import '@opencrane/history/testing';",
     "export type {Value} from '@opencrane/agents';",
     "import '../../../../../scripts/helper.ts';",
@@ -285,7 +375,7 @@ test('applies all production boundaries in a nested workspace', refusesNestedPro
 function refusesSiblingCycle() {
   conversations();
   write('libs/conversations/main/src/use.ts', "export type {Value} from '@opencrane/history';");
-  write('libs/conversations/turns/history/src/use.ts',
+  write('libs/conversations/messages/history/src/use.ts',
     "import type {Value} from '@opencrane/conversations';");
   expect(ruleNames(['libs'])).toEqual(['no-library-cycles', 'no-library-cycles']);
 }
@@ -333,7 +423,7 @@ function refusesSubpathCycle() {
   conversations();
   write('libs/conversations/main/src/use.ts',
     "export type {Summary} from '@opencrane/history/summary';");
-  write('libs/conversations/turns/history/src/use.ts',
+  write('libs/conversations/messages/history/src/use.ts',
     "import type {Value} from '@opencrane/conversations';");
   expect(ruleNames(['libs'])).toEqual(['no-library-cycles']);
 }
@@ -342,6 +432,60 @@ test('keeps cycles visible through a public subpath in a subfolder', refusesSubp
 const imageWriteImport = "import '@opencrane/tools-catalogue/image-admission-writer';";
 const hostedCommandImport = "import '@opencrane/models/hosted-tool-command';";
 const hostedFolder = 'libs/tools/catalogue/src/hosted/';
+
+const malwareFolder = 'libs/tools/images/malware/src/';
+const walkImport = "import '@opencrane/tools-images-malware/walk';";
+const partImport = "import '@opencrane/tools-images-malware/client';";
+
+/** Model the image scanner without starting a service or issuing a pass. */
+function malwareEntries()
+{
+  library('tools/catalogue', '@opencrane/tools-catalogue');
+  library('tools/images/malware', '@opencrane/tools-images-malware', {
+    './walk': './src/image-walk.ts',
+    './client': './src/image-client.ts',
+  });
+  write(malwareFolder + 'image-client.ts', 'export const part = 1;');
+  write(malwareFolder + 'image-walk.ts', "import './image-client.ts';");
+}
+
+/** Only the private worker and admission check may consult the scanner directly. */
+function acceptsMalwareCallers()
+{
+  malwareEntries();
+  write('infra/clamav/image-worker.mjs', walkImport);
+  write(hostedFolder + 'image-admission-writer.ts', walkImport);
+  write('libs/tools/catalogue/test/hosted-admission-proof.test.ts', walkImport);
+  write('scripts/hosted-image-worker-guards.test.mjs', walkImport);
+  write('scripts/hosted-image-walk.test.mjs', walkImport);
+  write('scripts/clamav-image-client.test.mjs', partImport);
+  expect(ruleNames(['libs', 'infra', 'scripts'])).toEqual([]);
+}
+test('keeps the private malware scan with its worker and evidence check', acceptsMalwareCallers);
+
+/** Reject public routes, neighbouring files and direct reads inside the package. */
+function refusesMalwareCallers()
+{
+  malwareEntries();
+  write('apps/server/src/images.ts', [walkImport, partImport].join('\n'));
+  write('infra/clamav/image-worker-copy.mjs', walkImport);
+  write(hostedFolder + 'hosted-request.ts', walkImport);
+  write(hostedFolder + 'image-scan-evidence.ts', walkImport);
+  write('libs/tools/catalogue/test/hosted-admission-proof-copy.test.ts', walkImport);
+  write(malwareFolder + 'unrelated.mjs', "import './image-client.ts';");
+  const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
+  problems.sort();
+  expect(problems).toEqual([
+    'image-part-client-only-in-walk',
+    'image-part-client-only-in-walk',
+    'image-walk-only-in-worker-and-proof',
+    'image-walk-only-in-worker-and-proof',
+    'image-walk-only-in-worker-and-proof',
+    'image-walk-only-in-worker-and-proof',
+    'image-walk-only-in-worker-and-proof',
+  ]);
+}
+test('refuses direct malware scans from a route or a neighbouring module', refusesMalwareCallers);
 
 /** Keep these published paths narrower than ordinary public library exports. */
 function _hostedEntries()
@@ -365,9 +509,10 @@ function _acceptsHostedWriters()
   write('libs/tools/catalogue/test/hosted-admission.test.ts', imageWriteImport);
   write('libs/tools/catalogue/test/hosted-admission-proof.test.ts', imageWriteImport);
   write(hostedFolder + 'hosted-registration.ts', hostedCommandImport);
-  write(hostedFolder + 'hosted-admission.ts', hostedCommandImport);
-  write(hostedFolder + 'hosted-capture.ts', "import './hosted-admission.ts';");
-  write('libs/tools/catalogue/src/index.ts', "import './hosted/hosted-admission.ts';");
+  write(hostedFolder + 'hosted-admission.ts', 'export const rowsFor = 1;');
+  write(hostedFolder + 'hosted-request.ts',
+    [hostedCommandImport, "import './hosted-admission.ts';"].join('\n'));
+  write(hostedFolder + 'hosted-image-reader.ts', "import './hosted-admission.ts';");
   write(hostedFolder + 'image-admission-writer.ts', "import './hosted-admission.ts';");
   expect(ruleNames(['libs', 'infra', 'scripts'])).toEqual([]);
 }
@@ -385,10 +530,15 @@ function _rejectsOtherHostedWriters()
   write(hostedFolder + 'internal.ts', "import './image-admission-writer.ts';");
   write(hostedFolder + 'hosted-admission.ts', hostedCommandImport);
   write(hostedFolder + 'other.ts', "import './hosted-admission.ts';");
+  write('libs/tools/catalogue/src/index.ts', "import './hosted/hosted-admission.ts';");
+  write(hostedFolder + 'hosted-capture.ts', "import './hosted-admission.ts';");
   const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
   problems.sort();
   expect(problems).toEqual([
     'hosted-admission-only-in-catalogue-callers',
+    'hosted-admission-only-in-catalogue-callers',
+    'hosted-admission-only-in-catalogue-callers',
+    'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',
     'hosted-image-writer-only-in-scanner',
@@ -442,24 +592,25 @@ function _refusesCatalogueReaders()
 }
 test('refuses the catalogue readers outside their access checks', _refusesCatalogueReaders);
 
+const startupSource = 'libs/tools/credentials/startup/src/';
 const registrationReview =
-  "import { reviewHostedRegistration } from '@opencrane/tools-catalogue/hosted-registration-review';";
+  "import { reviewHostedRegistration } from '@opencrane/tools-credentials-startup/review';";
 
 /** The installation worker reviews a registration it has already checked. */
 function _registrationReview()
 {
-  library('tools/catalogue', '@opencrane/tools-catalogue', {
-    './hosted-registration-review': './src/hosted/hosted-registration-review.ts',
+  library('tools/credentials/startup', '@opencrane/tools-credentials-startup', {
+    './review': './src/hosted-registration-review.ts',
   });
-  write(hostedFolder + 'hosted-registration-review.ts', 'export const reviewHostedRegistration = 1;');
-  write('apps/server/src/integrations/install-worker.ts', registrationReview);
+  write(startupSource + 'hosted-registration-review.ts', 'export const reviewHostedRegistration = 1;');
+  write('apps/agent-gateway/src/discovery/install-worker.ts', registrationReview);
 }
 
 /** The existing installation worker can still record a refusal. */
 function _allowsRegistrationReview()
 {
   _registrationReview();
-  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([]);
+  expect(ruleNames(['libs', 'apps'])).toEqual([]);
 }
 test('allows hosted registration review in the installation worker', _allowsRegistrationReview);
 
@@ -467,14 +618,60 @@ test('allows hosted registration review in the installation worker', _allowsRegi
 function _refusesRegistrationReview()
 {
   _registrationReview();
-  write('apps/server/src/integrations/install-worker-copy.ts', registrationReview);
-  write(hostedFolder + 'other.ts', "import './hosted-registration-review.ts';");
-  const publish = "export * from './hosted/hosted-registration-review.ts';";
-  write('libs/tools/catalogue/src/index.ts', publish);
+  write('apps/server/src/integrations/install-worker.ts', registrationReview);
+  write('apps/agent-gateway/src/discovery/copy.ts', registrationReview);
+  write(startupSource + 'other.ts', "import './hosted-registration-review.ts';");
+  const publish = "export * from './hosted-registration-review.ts';";
+  write(startupSource + 'index.ts', publish);
   const rule = 'hosted-registration-review-only-in-install-worker';
-  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([rule, rule, rule]);
+  expect(ruleNames(['libs', 'apps'])).toEqual([rule, rule, rule, rule]);
 }
 test('refuses hosted registration review in every other caller', _refusesRegistrationReview);
+
+const policySource = 'libs/tools/catalogue/src/policy/';
+const instanceSource = 'libs/tools/catalogue/src/instances/';
+const directPolicy = "import './access-explanation.ts';";
+const directInstance = "import './mcp-instance.ts';";
+
+/** Supply private readers and the checked operations that rely on them. */
+function catalogueChecks()
+{
+  library('tools/catalogue', '@opencrane/tools-catalogue');
+  write(policySource + 'access-explanation.ts', 'export const policy = 1;');
+  write(instanceSource + 'mcp-instance.ts', 'export const instance = 1;');
+  write(policySource + 'member-availability.ts', directPolicy);
+  write(policySource + 'tool-explanation.ts', directPolicy);
+  write(instanceSource + 'commands.ts', directInstance);
+  write(instanceSource + 'mcp-instance-observation.ts', directInstance);
+}
+
+/** Keep the member, viewer and worker checks directly in front of the readers. */
+function allowsCatalogueChecks()
+{
+  catalogueChecks();
+  const violations = ruleNames(['libs']);
+  const result = expect(violations);
+  result.toEqual([]);
+}
+test('allows private catalogue reads behind the checked operations', allowsCatalogueChecks);
+
+/** A similar name or a forwarding export must never open either reader to a new caller. */
+function refusesUncheckedCatalogueReads()
+{
+  catalogueChecks();
+  write(policySource + 'member-availability-copy.ts', directPolicy);
+  write(instanceSource + 'commands-copy.ts', directInstance);
+  const policy = "export * from './policy/access-explanation.ts';";
+  const instance = "export * from './instances/mcp-instance.ts';";
+  write('libs/tools/catalogue/src/index.ts', policy + '\n' + instance);
+  const privateInstance = 'instance-history-only-in-checked-operations';
+  const privatePolicy = 'tool-history-only-in-checked-explanations';
+  const violations = ruleNames(['libs']);
+  violations.sort();
+  const result = expect(violations);
+  result.toEqual([privateInstance, privateInstance, privatePolicy, privatePolicy]);
+}
+test('refuses private catalogue reads in lookalikes and re-exports', refusesUncheckedCatalogueReads);
 
 const changeImport = "import '@opencrane/tools-catalogue/access-changes';";
 
@@ -525,16 +722,19 @@ function restrictPermissionRoutes()
   write('libs/admin/permissions/src/models/access-routes.ts', register);
   write('apps/server/src/server.ts', settings);
   write('apps/server/test/permission-routes.test.ts', settings);
+  write('apps/admin-api/src/permission-setter/listener.ts', settings);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
 
+  write('apps/admin-api/src/other.ts', settings);
+  write('apps/admin-api/src/permission-setter/direct.ts', register);
   write('apps/server/src/other.ts', settings);
   write('libs/admin/permissions/src/index.ts', "export * from './models/access-routes.ts';");
   write('apps/server/src/routes.ts', "await import('@opencrane/admin-requests');");
   write('libs/admin/requests/src/other.ts', "import './permission-routes.ts';");
-  const mount = 'admin-settings-only-in-server-and-route-test';
+  const mount = 'admin-settings-only-at-checked-entry-points';
   const routes = 'permission-routes-only-in-admin-settings-and-test';
   const problems = ruleNames(['libs', 'apps']);
-  expect(problems.sort()).toEqual([mount, mount, routes, routes]);
+  expect(problems.sort()).toEqual([mount, mount, mount, routes, routes, routes]);
 }
 test('restricts registration of Admin permission routes to their owners', restrictPermissionRoutes);
 
@@ -598,7 +798,7 @@ function _approvalRequests()
     './requests': './src/requests.ts',
   });
   write('libs/tools/approvals/src/requests.ts', 'export const approvalRequestEvents = 1;');
-  write('apps/server/src/chat/approvals.ts', approvalRequestImport);
+  write('apps/server/src/chat/approvals/approvals.ts', approvalRequestImport);
 }
 
 /** Keep the existing chat route able to list approval requests. */
@@ -613,7 +813,7 @@ test('allows approval requests in the chat route', _allowsApprovalRequests);
 function _refusesApprovalRequests()
 {
   _approvalRequests();
-  write('apps/server/src/chat/approvals-copy.ts', approvalRequestImport);
+  write('apps/server/src/chat/approvals/approvals-copy.ts', approvalRequestImport);
   write('libs/tools/approvals/src/other.ts', "import './requests.ts';");
   write('libs/tools/approvals/src/index.ts', "export * from './requests.ts';");
   const rule = 'approval-requests-only-in-chat-route';
@@ -853,9 +1053,9 @@ function _allowsPauseOperations()
 {
   _pauseFixtures();
   const both = pausingImport + '\n' + pauseTimeImport;
-  write('apps/server/src/chat/bridge-control.ts', both);
-  write('apps/server/src/chat/bridge-deadline.ts', both);
-  write('apps/server/src/chat/bridge-poll.ts', pauseTimeImport);
+  write('apps/server/src/chat/bridge/bridge-control.ts', both);
+  write('apps/server/src/chat/bridge/bridge-deadline.ts', both);
+  write('apps/server/src/chat/turns/bridge-poll.ts', pauseTimeImport);
   write('apps/server/test/bridge-control.test.ts', pausingImport);
   write('apps/server/test/bridge-gate.test.ts', pausingImport);
   write('apps/server/test/bridge-pausing.test.ts', pausingImport);
@@ -869,8 +1069,8 @@ test('keeps pause state and the original deadline with their callers', _allowsPa
 function _refusesOtherPauseCallers()
 {
   _pauseFixtures();
-  write('apps/server/src/chat/bridge-poll.ts', pausingImport);
-  write('apps/server/src/chat/bridge-control-copy.ts', pauseTimeImport);
+  write('apps/server/src/chat/turns/bridge-poll.ts', pausingImport);
+  write('apps/server/src/chat/bridge/bridge-control-copy.ts', pauseTimeImport);
   write('libs/computers/viewing/src/index.ts', "export * from './control/bridge-pause-time.ts';");
   const rules = ruleNames(['apps', 'libs']);
   expect(rules.sort()).toEqual([pauseClockGuard, pauseTimeGuard, pauseWriterGuard]);
@@ -895,13 +1095,13 @@ const checkedChatRoutes = [
   {
     entry: 'child-publication',
     target: 'turns/children/publications.ts',
-    route: 'apps/server/src/chat/publications.ts',
+    route: 'apps/server/src/chat/commands/publications.ts',
     guard: 'child-publication-only-in-checked-route',
   },
   {
     entry: 'history-rows',
     target: 'turns/history/rows.ts',
-    route: 'apps/server/src/chat/history.ts',
+    route: 'apps/server/src/chat/live/history.ts',
     guard: 'history-rows-only-in-checked-route',
   },
   {
@@ -913,13 +1113,13 @@ const checkedChatRoutes = [
   {
     entry: 'initial-reply',
     target: 'turns/history/initial-reply.ts',
-    route: 'apps/server/src/chat/turn-credentials.ts',
+    route: 'apps/server/src/chat/credentials/turn-credentials.ts',
     guard: 'initial-reply-only-in-turn-credentials',
   },
   {
     entry: 'closure-history',
     target: 'turns/history/closure-history.ts',
-    route: 'apps/server/src/chat/close-cleanup.ts',
+    route: 'apps/server/src/chat/commands/close-cleanup.ts',
     guard: 'closure-history-only-in-closed-chat-recovery',
   },
   {
@@ -974,7 +1174,7 @@ function _refusesDirectChatTest(operation)
 {
   const name = _chatRouteFixture(operation);
   const dynamic = 'await import(' + name + ');';
-  write('apps/server/test/chat-http.test.ts', dynamic);
+  write('apps/server/test/conversations/messages/chat-http.test.ts', dynamic);
   expect(ruleNames(['apps'], testConfig)).toEqual([operation.guard]);
 }
 test.each(checkedChatRoutes)('rejects a direct chat test import for $entry', _refusesDirectChatTest);
@@ -1015,10 +1215,10 @@ function _bridgeMessageFixture()
 function _allowsMessageDelivery()
 {
   _bridgeMessageFixture();
-  write('apps/server/src/chat/bridge-conversation.ts', bridgeMessageImport);
+  write('apps/server/src/chat/turns/bridge-conversation.ts', bridgeMessageImport);
   write('apps/server/test/saved-upload-guards.test.ts', bridgeMessageImport);
-  write('apps/server/test/shared-assistant.test.ts', bridgeMessageImport);
-  write('apps/server/test/turn-tools.test.ts', bridgeMessageImport);
+  write('apps/server/test/conversations/shared/shared-assistant.test.ts', bridgeMessageImport);
+  write('apps/server/test/conversations/turns/tools/turn-tools.test.ts', bridgeMessageImport);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
   expect(ruleNames(['apps'], testConfig)).toEqual([]);
 }
@@ -1028,7 +1228,7 @@ test('allows the bridge input and delivery checks', _allowsMessageDelivery);
 function _refusesOtherMessageCallers()
 {
   _bridgeMessageFixture();
-  write('apps/server/src/chat/bridge-conversation-copy.ts', bridgeMessageImport);
+  write('apps/server/src/chat/turns/bridge-conversation-copy.ts', bridgeMessageImport);
   expect(ruleNames(['libs', 'apps'])).toEqual([bridgeMessageGuard]);
   const barrel = "export * from './turns/messages/bridge-input.ts';";
   write('libs/conversations/main/src/index.ts', barrel);

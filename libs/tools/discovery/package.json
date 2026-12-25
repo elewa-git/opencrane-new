@@ -1,0 +1,26 @@
+{
+  "name": "@opencrane/tools-discovery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read a tool server’s capabilities and collect every page of its catalogue for review.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./inventory": "./src/inventory.ts",
+    "./remote": "./src/remote.ts",
+    "./types": "./src/inventory.types.ts",
+    "./validation": "./src/inventory.validator.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/isolation": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-tools-requests": "0.1.0",
+    "ajv": "8.20.0",
+    "zod": "4.6.6"
+  }
+}

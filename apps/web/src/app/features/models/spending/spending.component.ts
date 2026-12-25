@@ -1,21 +1,24 @@
+/** @file Connect spending totals and limits to the calls awaiting a decision. */
+
 import {
   ChangeDetectionStrategy, Component, viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
-import { BudgetScope } from '@opencrane/protocol-models-spending/values';
+import { BudgetScope } from '../../../../../state/models/spending/limits/budget-limit.types';
 import { SpendingReadState } from '../../../../../state/models/spending/spending.types';
 import { SpendingStore } from '../../../../../state/models/spending/spending.store';
 import {
   heldEffects, spendingLoaded, waitingCount,
 } from '../../../../../state/models/spending/spending-view';
-import { OrgOpenAiConnectionComponent } from '../providers/org-openai-connection.component';
+import { OrgOpenAiConnectionComponent } from '../providers/spending/org-openai-connection.component';
 import { ChatGptConnectionComponent } from '../../account/elements/connection/chatgpt-connection.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
-import { BudgetLimitEditorComponent } from './budget-limit-editor.component';
-import { EffectResolutionDrawerComponent } from './effect-resolution-drawer.component';
-import { HeldEffectsListComponent } from './held-effects-list.component';
-import { MoneyCardComponent } from './money-card.component';
+import { BudgetLimitEditorComponent } from './limits/budget-limit-editor.component';
+import { EffectResolutionDrawerComponent } from './effects/resolution/effect-resolution-drawer.component';
+import { HeldEffectsListComponent } from './effects/held-effects-list.component';
+import { MoneyCardComponent } from './elements/money/money-card.component';
 
+/** Keep the selected charge review alongside the organisation’s current spending. */
 @Component({
   selector: 'oc-spending',
   imports: [

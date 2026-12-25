@@ -1,11 +1,13 @@
+/** @file Check the effect of retiring a provider on existing connections. */
 import { expect, it, onTestFinished, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { applyProvider } from '@opencrane/projections';
 import { decisionProvider } from '../src/admission/providers/decision-provider.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { managedFixture, provider, credential } from './managed-fixture.ts';
-import { data } from '@opencrane/events/envelope';
+import { data } from '@opencrane/events-envelope/fields';
 import { until } from '@opencrane/authz/testing';
 
 const choice = { kind: 'assistant', dependantId: 'assistant', task: 'chat_turn',
@@ -13,7 +15,7 @@ const choice = { kind: 'assistant', dependantId: 'assistant', task: 'chat_turn',
   next: { state: 'paused', model: 'gpt-6-luna' } };
 const retirement = { ...provider, expectedProviderSequence: 7, choices: [choice] };
 
-function retiredEvent(payload: unknown = retirement) {
+function retiredEvent(payload: EventPayload = retirement) {
   return envelope('test', 'provider-primary', 'provider.retired', payload);
 }
 

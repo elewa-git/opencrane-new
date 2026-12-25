@@ -1,7 +1,8 @@
 /** @file Track pending tool decisions and check saved approval cards for one conversation. */
 
 import { computed, effect, signal, untracked, type EffectCleanupRegisterFn } from '@angular/core';
-import { approvalPageSchema, type ApprovalCard, type ApprovalPage } from '@opencrane/protocol';
+import { approvalPageSchema } from '@opencrane/protocol-tools-approvals';
+import type { ApprovalCard, ApprovalPage } from '@opencrane/protocol-tools-approvals/types';
 import {
   ApprovalStatus, CardState, Decision, ReadPurpose,
   type ApprovalConversation, type ApprovalMessages, type ApprovalRead, type ApprovalReadPurpose,

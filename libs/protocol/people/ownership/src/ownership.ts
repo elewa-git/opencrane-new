@@ -1,9 +1,27 @@
 /** @file Validate the owner list, proposed changes and saved receipts for People. */
-import { ownershipSteppedDownSchema, ownershipTransferredSchema } from '@opencrane/events';
-import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 
+import { MemberRole } from '@opencrane/events-people-membership';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import {
+  OwnershipEventType,
+  ownershipSteppedDownSchema,
+  ownershipTransferredSchema,
+} from '@opencrane/events-people-ownership';
+import {
+  appendStatusSchema, projectionProgressSchema, projectionState,
+} from '@opencrane/protocol-record-receipts/progress';
+
 const memberId = recordIdSchema;
+const text = z.string();
+const changeId = text.min(1);
+const timeZone = { offset: true };
+const recordedAt = text.datetime(timeZone);
+
+// A new ownership stream starts at zero before the first appointment.
+const numericPosition = z.number();
+const integer = numericPosition.int();
+const sequence = integer.nonnegative();
 
 /** Keep the two changes distinct when preparing a command for the ownership stream. */
 export const OwnershipAction = {
@@ -16,56 +34,56 @@ export const OwnershipAction = {
 /** Identify one owner as shown to an authorised reader. */
 export const ownershipOwnerSchema = z.object({
   memberId,
-  displayName: z.string(),
-  role: z.literal('owner'),
+  displayName: text,
+  role: z.literal(MemberRole.Owner),
 });
+
+const viewerRoles = [MemberRole.Owner, MemberRole.Admin] as const;
+const viewer = z.object({ memberId, role: z.enum(viewerRoles) });
 
 /** Keep the list position and readiness flag Web needs before offering a change. */
 export const ownershipResponseSchema = z.object({
-  status: z.literal('current'),
+  status: z.literal(projectionState.enum.current),
   owners: z.array(ownershipOwnerSchema),
-  sequence: z.number().int().nonnegative(),
-  viewer: z.object({ memberId, role: z.enum(['owner', 'admin']) }),
+  sequence,
+  viewer,
   ready: z.boolean(),
 });
 
+const transfer = z.strictObject({
+  action: z.literal(OwnershipAction.Transfer),
+  commandId: memberId,
+  expectedSequence: sequence,
+  successorId: memberId,
+});
+const stepDown = z.strictObject({
+  action: z.literal(OwnershipAction.StepDown),
+  commandId: memberId,
+  expectedSequence: sequence,
+});
+
 /** Reject extra fields and require a successor only when appointing a new owner. */
-export const ownershipCommandSchema = z.discriminatedUnion('action', [
-  z.object({
-    action: z.literal(OwnershipAction.Transfer),
-    commandId: memberId,
-    expectedSequence: z.number().int().nonnegative(),
-    successorId: memberId,
-  }).strict(),
-  z.object({
-    action: z.literal(OwnershipAction.StepDown),
-    commandId: memberId,
-    expectedSequence: z.number().int().nonnegative(),
-  }).strict(),
-]);
+export const ownershipCommandSchema = z.discriminatedUnion('action', [transfer, stepDown]);
 
 /** A receipt can precede both the list update and the permission check. */
 const receipt = z.object({
-  status: z.literal('appended'),
+  status: appendStatusSchema,
   commandId: memberId,
-  changeId: z.string().min(1),
-  sequence: z.number().int().nonnegative(),
-  recordedAt: z.string().datetime({ offset: true }),
+  changeId,
+  sequence,
+  recordedAt,
   actorId: memberId.optional(),
-  projection: z.object({
-    content: z.enum(['current', 'applying']),
-    iam: z.enum(['current', 'applying']),
-  }).optional(),
+  projection: projectionProgressSchema.optional(),
 });
 
 /** Read each receipt with the same data checks used when recording its event. */
 export const ownershipChangeSchema = z.discriminatedUnion('type', [
   receipt.extend({
-    type: z.literal('ownership.transferred'),
+    type: z.literal(OwnershipEventType.Transferred),
     data: ownershipTransferredSchema,
   }),
   receipt.extend({
-    type: z.literal('ownership.stepped_down'),
+    type: z.literal(OwnershipEventType.SteppedDown),
     data: ownershipSteppedDownSchema,
   }),
 ]);

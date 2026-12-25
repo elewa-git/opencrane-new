@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest';
-import { foldRoutine, routineDefinitionSchema } from '../src/index.ts';
+import { foldRoutine } from '../src/routine-fold.ts';
+import { routineDefinitionSchema } from '../src/routines.ts';
 import { getEventDefinition } from '../src/event-lookup.ts';
-import type { EventEnvelope } from '../src/envelope.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
-function record(type: string, data: unknown): EventEnvelope {
+function record(type: string, data: EventPayload): EventEnvelope {
   return { id: type, commandId: type, type, data, silo: 'test',
     subject: 'routine-orders', source: 'opencrane-server', time: '2026-10-11T07:00:00Z',
     principal: { kind: 'system', id: 'opencrane-server' }, correlation: {} };
@@ -21,8 +23,8 @@ function legacyReplayHasNoAuthority() {
 }
 it('keeps legacy replay without owner authority or firing eligibility', legacyReplayHasNoAuthority);
 
-function example(type: string): Record<string, unknown> {
-  const data: unknown = getEventDefinition(type)?.example;
+function example(type: string): EventPayload {
+  const data = getEventDefinition(type)?.example;
   if (typeof data !== 'object' || data === null) throw new Error('Missing routine example');
   return { ...data };
 }

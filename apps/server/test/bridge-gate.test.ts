@@ -1,7 +1,9 @@
+/** @file Exercise the access checks required before a bridge can carry a turn. */
 import { once } from 'node:events';
-import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
-import { socketInbox } from './support/socket-inbox.ts';
-import { socketClose } from './support/socket-close.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { computerFrameSchema } from '@opencrane/conversations-frames';
+import { socketInbox } from './support/sockets/socket-inbox.ts';
+import { socketClose } from './support/sockets/socket-close.ts';
 import { createServer } from 'node:http';
 
 import { z } from 'zod';
@@ -9,20 +11,20 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { afterEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { computerTokenAudience, readComputerControl, computerSummary } from '@opencrane/auth';
+import { computerTokenAudience } from '@opencrane/auth';
+import { readComputerControl, computerSummary } from '@opencrane/auth/computer-summary';
 import { databases, until } from '@opencrane/authz/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { fixture as computerFixture } from '../../computer/test/bridge-gate-fixture.ts';
-import { requireBridgeGateAuthority } from '../../computer/test/server.ts';
+import { fixture as computerFixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 import type { StopExecution, StopInput } from '@opencrane/computers';
 import { SandboxClient } from '@opencrane/isolation';
 import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
 import { takeoverClock, waitForControl } from './support/takeover-clock.ts';
-import { assistantProcessor } from '../src/chat/bridge-poll.ts';
+import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';
 import { savePausing } from '@opencrane/computers-viewing/pausing';
-import { readyBridgePass } from '../src/chat/bridge-control.ts';
+import { readyBridgePass } from '../src/chat/bridge/bridge-control.ts';
 
 
 const gateFields = z.object({ gate: z.json().optional() });
@@ -65,7 +67,7 @@ async function setup(real = false, stopExecution?: StopExecution,
   const options = { store: nats.store, silo: 'test', stopExecution };
   const input = { url, computerId: 'computer', assistantId: 'assistant', bearer: 'test' };
   const links: Awaited<ReturnType<typeof connectBridge>>[] = [];
-  async function append(subject: string, type: string, data: z.core.util.JSONType) {
+  async function append(subject: string, type: string, data: EventPayload) {
     await nats.seed([envelope('test', subject, type, data)]);
   }
   cleanup = close;
@@ -177,7 +179,7 @@ async function firstOnReconnect() {
     expect(test.frames[1]?.type).toBe('resume');
     const gates = test.frames.filter(isGate);
     expect(gates.length).toBe(1);
-    const binding = requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
+    const binding = test.computer.verifyGate(test.frames[0]?.gate);
     expect(binding).toEqual({ takeoverId: 'takeover', generation: 1,
       affectedTurnIds: ['first', 'second'] });
     link.socket.terminate();
@@ -392,7 +394,7 @@ async function gateDuringSlowChat(connected: boolean) {
     await until(gated, 2000);
     expect(performance.now() - start).toBeLessThan(2000);
     const gate = test.frames.find(isGate);
-    const binding = requireBridgeGateAuthority(gate?.gate, test.computer.gateIdentity);
+    const binding = test.computer.verifyGate(gate?.gate);
     expect(binding).toEqual({ takeoverId: 'takeover', generation: 1, affectedTurnIds: [] });
     expect(test.frames.filter(isGate)).toHaveLength(1);
   } finally {
@@ -428,7 +430,7 @@ async function gateDuringReplay(savedBefore: boolean) {
     function gated() { return test.frames.some(isGate); }
     await until(gated, 500);
     expect(test.frames.map(frameType)).toEqual(['bridge_gate']);
-    const binding = requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
+    const binding = test.computer.verifyGate(test.frames[0]?.gate);
     expect(binding).toEqual({ takeoverId: 'takeover', generation: 1,
       affectedTurnIds: ['first', 'second'] });
   } finally {
@@ -463,7 +465,7 @@ async function gateAfterTurnCloses() {
   await until(resumed, 2000);
   expect(changed).toBe(true);
   expect(test.frames.map(frameType)).toEqual(['bridge_gate', 'resume']);
-  const binding = requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
+  const binding = test.computer.verifyGate(test.frames[0]?.gate);
   expect(binding).toEqual({ takeoverId: 'takeover', generation: 1,
     affectedTurnIds: ['first', 'second'] });
 }
@@ -508,7 +510,7 @@ async function gateSigningDuringReplay() {
   function resumed() { return test.frames.some(isResume); }
   await until(resumed, 2000);
   expect(test.frames.map(frameType)).toEqual(['bridge_gate', 'resume']);
-  requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
+  test.computer.verifyGate(test.frames[0]?.gate);
 }
 it('waits for one in-flight gate when intent arrives during report replay',
   gateSigningDuringReplay);

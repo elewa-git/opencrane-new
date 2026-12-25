@@ -13,7 +13,8 @@ ownership confirmation when it changes the evidence for the member's role.
 - [authority.ts](authority.ts) rechecks permissions and the streams that can change them.
 - [mcp-position.ts](mcp-position.ts) checks what changed since a tool call was approved.
 - [catalogue-renewal.ts](catalogue-renewal.ts) rechecks tool availability after a catalogue change.
-- [decision-grants.ts](decision-grants.ts) reads model grants and keeps the order of their receipts.
+- [decision-grants.ts](decision-grants.ts) reads model grants, identifies the teams that affect access
+  and keeps the order of their receipts.
 - [turn-binding-check.ts](turn-binding-check.ts) matches a signed turn to its saved start.
 - [member-state-types.ts](member-state-types.ts) lists changes to a member's recorded state.
 
@@ -22,7 +23,7 @@ ownership confirmation when it changes the evidence for the member's role.
 The [AI access library](../../../../models/README.md) uses the list for ownership
 and turn checks. [Events](../../../../events/README.md) defines the event data.
 The grant and turn checks name the fields they need when they
-[read saved events](../../../../events/main/src/envelope.ts).
+[read saved events](../../../../events/envelope/src/fields.ts).
 
 ## How to run or test it
 

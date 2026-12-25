@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { legacyParticipation, participation, chatMembership, ParticipationRefused }
   from '../participation/participation.ts';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Query } from '@opencrane/projections';
 
 const explicitJoin = z.object({

@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/events-tools-registration",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Identify a tool server by a remote address or a pinned image.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./installation": "./src/installation.ts",
+    "./locators": "./src/locators.ts",
+    "./platform": "./src/platform.ts",
+    "./server": "./src/server.ts",
+    "./source": "./src/source.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-credentials": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

@@ -2,11 +2,11 @@
 
 import type {
   ChatConversation, chatListSchema, chatParticipantCommandSchema, chatStateCommandSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/chat';
 import type { z } from 'zod';
-import { ConversationMode, ConversationReadFailure } from '../../conversation-list.types';
-import type { HistoryPage } from '../../chat-history.types';
-import type { PendingChatMessage } from '../../pending-message.types';
+import { ConversationMode, ConversationReadFailure } from '../../list/conversation-list.types';
+import type { HistoryPage } from '../../requests/history-page.types';
+import type { PendingChatMessage } from '../../requests/pending-message.types';
 
 /** Begin a colleague search before the server has returned a cursor. */
 export const firstColleaguePage = '';
@@ -33,16 +33,6 @@ export const DirectResult = {
 
 /** Limit the sender to a human conversation. */
 export type DirectMode = typeof ConversationMode.Colleague | typeof ConversationMode.Group;
-
-/** Confirm the saved event matches the change being checked. */
-export const DirectEvent = {
-  /** The requested conversation now exists. */
-  Created: 'conversation.created',
-  /** The message was recorded, independently of delivery. */
-  Posted: 'message.posted',
-  /** The member's archive choice was saved. */
-  Archived: 'conversation.archive_set',
-} as const;
 
 /** Keep a command until the member knows whether it was saved. */
 export const ChangeState = {

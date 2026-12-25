@@ -3,12 +3,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { SessionData } from '@opencrane/auth';
 import { loadAuthConfig } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { WebSocket } from 'ws';
 import type { RealtimeOptions } from '../src/realtime.ts';
 import { memberSubscription } from '../src/realtime.ts';
 import { createLogger } from '@opencrane/observability';
-import { TEST_OIDC_ENV } from './support/process.ts';
+import { TEST_OIDC_ENV } from './support/process/process.ts';
 
 const access = vi.hoisted(() => ({ readActiveMember: vi.fn() }));
 

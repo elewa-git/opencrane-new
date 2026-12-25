@@ -1,17 +1,18 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { grantRevokedDataSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { grantRevokedDataSchema } from '@opencrane/events-grants';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, modelAccess, pgDb, ProjectionRunner,
   rebuildModelAccessProjection, rebuildMemberProjection } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const path = '/api/org/integrations/fixture/access';
@@ -29,7 +30,7 @@ let counter = 0;
 export interface FixtureAppendOptions {
   stream: string;
   type: string;
-  data: unknown;
+  data: EventPayload;
   silo?: string;
   apply?: boolean;
 }

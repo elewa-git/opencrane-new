@@ -5,22 +5,22 @@ import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { encodeSession, type AuthConfig } from '@opencrane/auth';
-import { testAuthConfig } from '@opencrane/auth/testing';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { welcomeAnswerRecordedDataSchema } from '@opencrane/events';
+import { welcomeAnswerRecordedDataSchema } from '@opencrane/events/survey';
 import { conversationKeys, pgDb, personalSettings, readSurvey, conversations, computers,
   ProjectionRunner }
   from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { chatListWithWelcomeSchema } from '@opencrane/protocol';
+import { chatListWithWelcomeSchema } from '@opencrane/protocol/chat';
 import { buildServer } from '../src/server.ts';
 import {
   welcomeCompletionHandler,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
-import { DEFAULT_MOCK_USER, startMockOidcProvider } from './support/mock-oidc-provider.ts';
-import { loginWithReturnPath } from './support/onboarding-login.ts';
+import { DEFAULT_MOCK_USER, startMockOidcProvider } from '../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
+import { loginWithReturnPath } from './support/onboarding/onboarding-login.ts';
 import type { PositionReceipt, RevisionDetail, RevisionList, RevisionReceipt }
   from './survey/receipts.types.ts';
 

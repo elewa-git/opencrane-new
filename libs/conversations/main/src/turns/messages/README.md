@@ -7,18 +7,22 @@ See [Conversation turns](../README.md) for the surrounding code.
 ## What it is responsible for
 
 Check the sender, attachments and saved message before accepting a retry.
+A member can attach one to 100 files. A post with no text needs at least one file.
+The [saved message](../../../../../events/conversations/turns/README.robot.md)
+uses the same upper limit and allows an empty list for text alone.
 Only the person who requested a turn can stop it. Stop waits for active reports
 to finish saving and then goes ahead of queued reports in that conversation.
 
 ## Main files
 
 - [Bridge input](bridge-input.ts) chooses the next message and the files that
-  were available when it was posted. A computer only confirms its own deliveries.
+  were available when it was posted. It names the frame that starts a turn.
+  A computer only confirms its own deliveries.
 - [Bridge input types](bridge-input.types.ts) describe the session, saved chat rows
   and files used to prepare a turn.
-- [commands.ts](commands.ts) handles conversation creation, messages, Stop and saved history.
+- [Chat commands](commands.ts) check [submitted fields](../../../../commands/README.md)
+  before handling conversation creation, messages, Stop and saved history.
 - [display.ts](display.ts) selects the saved fields a chat page may show.
-- [write-priority.ts](write-priority.ts) orders writes in memory for each store and conversation.
 
 ## How it connects
 
@@ -26,16 +30,17 @@ to finish saving and then goes ahead of queued reports in that conversation.
 check. The command loads the [saved facts](../history/chat-summary.ts) first.
 It asks Event Store to append one event at the expected position, then verifies
 the saved result. Changed retries cause a conflict. [Computer reports](../../../../../../apps/server/src/chat/reports.ts)
-use the same local ordering as Stop.
+and Stop share [the same write order](../../../../turns/src/write-priority.ts)
+for each store and conversation.
 
 ## How to run or test it
 
-Run [the write priority test](../../../../../../apps/server/test/write-priority.test.ts)
+Run [the write priority test](../../../../turns/test/write-priority.test.ts)
 from the repository root. This test checks independent Stops in two chats.
 The [saved upload checks](../../../../../../apps/server/test/saved-upload-guards.test.ts)
 cover restrictions on shared assistant files.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/write-priority.test.ts
+nice -n 10 npx vitest run libs/conversations/turns/test/write-priority.test.ts
 nice -n 10 npx vitest run apps/server/test/saved-upload-guards.test.ts
 ```

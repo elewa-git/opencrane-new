@@ -1,20 +1,21 @@
 import { computed, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
-import {
-  accountResponseSchema, addonRequestsSchema, egressDomainsStateSchema, myToolsSchema,
-  type IntegrationRow, type IntegrationsResponse,
-} from '@opencrane/protocol';
+import { addonRequestsSchema } from '@opencrane/protocol/addon-requests';
+import { myToolsSchema } from '@opencrane/protocol/personal-connections';
+import type { IntegrationRow, IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
+import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
+import { accountResponseSchema } from '@opencrane/protocol-people-members';
 import { groupsResponseSchema } from '@opencrane/protocol-people-groups';
 import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
-import type { AppReply } from '../../test/support/app-reply.types';
-import { exampleAccount, idleAccountSocket } from '../../test/support/account-fixture';
+import type { AppReply } from '../../test/support/shell/app-reply.types';
+import { exampleAccount, idleAccountSocket } from '../../test/support/shell/account-fixture';
 import { deferredReply } from '../../test/support/deferred-reply';
 import { fixtureElement as root } from '../../test/support/fixture-element';
 import { AppComponent } from './app.component';
 import { NAVIGATE } from './core/navigate';
 import { SOCKET_FACTORY } from '../../state/connection/socket-factory';
-import { WebSocketService } from '../../state/connection/websocket.service';
+import { WebSocketStore } from '../../state/connection/websocket.store';
 
 const row = (serverId: string, kind: IntegrationRow['status']['kind'], detail: string): IntegrationRow => ({
   serverId, name: serverId[0]!.toUpperCase() + serverId.slice(1),
@@ -75,7 +76,7 @@ function configureAppTestBed(): void {
   const providers = [
     { provide: NAVIGATE, useValue: vi.fn() },
     { provide: SOCKET_FACTORY, useValue: idleAccountSocket },
-    { provide: WebSocketService, useValue: webSocketService },
+    { provide: WebSocketStore, useValue: webSocketService },
   ];
   const testModule = { imports: [AppComponent], providers };
   TestBed.configureTestingModule(testModule);

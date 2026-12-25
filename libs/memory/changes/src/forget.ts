@@ -1,11 +1,11 @@
-import {
-  type MemoryChangeTarget,
-  memoryForgetCommandSchema as forgetInput,
-  type MemoryForgetCommand as Input,
-} from '@opencrane/protocol';
+import { memoryForgetCommandSchema } from '@opencrane/protocol-memory-changes/forget';
+import type {
+  MemoryChangeTarget,
+  MemoryForgetCommand as Input,
+} from '@opencrane/protocol-memory-changes/types';
 import { readChangeTarget, readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memoryReferences } from '@opencrane/memory/references';
 import { readActiveMember } from '@opencrane/people';
@@ -13,7 +13,7 @@ import { authorityFence } from '@opencrane/authz';
 import { memoryErasureHistory, memoryIdentity, memoryKeys } from '@opencrane/projections';
 import { memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
   memoryValueEventSchema, memoryCorrectedEventSchema, memoryWrittenEventSchema } from '@opencrane/events/memory';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
@@ -154,7 +154,7 @@ export async function forget(options: MemoryOptions, requester: string,
   const initialAccess = await scopeAccess(options, requester, scope, true);
   requireForgetAccess(initialAccess);
   const { memoryId } = target;
-  const input = readCommandBody(raw, forgetInput);
+  const input = readCommandBody(raw, memoryForgetCommandSchema);
   // Refuse unknown ids before reading private history. The events still decide the revision.
   const known = await options.db.query(`SELECT memory_id FROM memory_facts
     WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, [options.silo, scope.scopeId, memoryId]);

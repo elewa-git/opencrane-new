@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
-import { legacyIdentifierTextSchema, providerIdSchema } from '../src/index.ts';
-import { recordIdPattern, recordIdSchema } from '../src/ids.ts';
-import { assistantGrantSchema } from '../src/data.ts';
+import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
+import { providerKeySchema } from '@opencrane/events-models-providers';
+import { recordIdPattern, recordIdSchema } from '@opencrane/events-fields/ids';
+import { assistantGrantSchema } from '@opencrane/events-agents/grants';
 
 const oldPatterns = [/^[\w-]{1,200}$/u, /^[A-Za-z0-9_-]{1,200}$/u];
 const cases = [
@@ -33,7 +34,8 @@ function preservesOldIdPatterns() {
 }
 
 function sharesProviderIdSchema() {
-  expect(providerIdSchema).toBe(recordIdSchema);
+  const providerId = expect(providerKeySchema.shape.providerId);
+  providerId.toBe(recordIdSchema);
 }
 
 function distinguishesModelGrantIds() {
@@ -46,7 +48,7 @@ function distinguishesModelGrantIds() {
 }
 
 it('preserves both old ID patterns at length and character boundaries', preservesOldIdPatterns);
-it('keeps the provider ID schema as the shared schema alias', sharesProviderIdSchema);
+it('checks provider IDs with the shared record ID schema', sharesProviderIdSchema);
 it('keeps model grant IDs distinct from record IDs', distinguishesModelGrantIds);
 
 /** Preserve old receipt lookups without making today's record ids more permissive. */

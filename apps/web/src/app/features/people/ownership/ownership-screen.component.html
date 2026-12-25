@@ -31,15 +31,15 @@
     {{ store.statusMessage() }}. Reading again is safe.
   } @else if (store.statusKind() !== statuses.None) {
     {{ store.statusMessage() }}. {{ store.statusDetail() }}
-  } @else if (store.statusMessage() === 'Owners loaded') {
-    Owners loaded.
+  } @else if (store.statusMessage() === ownersLoaded) {
+    {{ ownersLoaded }}.
   }
 </p>
 
 @if (store.state() === listStates.Loading) {
-  <oc-shared-state kind="checking" message="Loading owners…" [announce]="false" />
+  <oc-shared-state [kind]="notices.Checking" message="Loading owners…" [announce]="false" />
 } @else if (store.state() === listStates.Access) {
-  <oc-shared-state kind="access_changed" [message]="store.statusMessage()"
+  <oc-shared-state [kind]="notices.AccessChanged" [message]="store.statusMessage()"
     [detail]="store.statusDetail()" [showAction]="false" [announce]="false" />
 } @else if (store.state() === listStates.Failed && store.owners().length === 0) {
   <section class="notice notice-error">

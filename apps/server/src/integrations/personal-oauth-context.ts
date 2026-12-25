@@ -1,8 +1,8 @@
 import { createEnvelopeCodec, cookieValues, readSessionCookie, serializeCookie,
   type AuthConfig } from '@opencrane/auth';
 import { sha256Hex } from '@opencrane/events/digest';
-import { personalOAuthHandoffSchema as handoffSchema, type PersonalOAuthHandoff }
-  from '@opencrane/tools';
+import { handoffSchema } from '@opencrane/tools-accounts/oauth/handoff';
+import type { PersonalOAuthHandoff } from '@opencrane/tools-accounts/oauth/context';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 
 const cookiePath = '/api/my/tools';

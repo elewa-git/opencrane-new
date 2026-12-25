@@ -11,12 +11,11 @@ remain distinguishable from a confirmed missing grant.
 
 - [tool-permissions.ts](tool-permissions.ts) records Allow, Ask or Block for the
   [member signed in to Server](../../../../../apps/server/src/integrations/tool-permissions.ts).
-  The [choice](../../../../protocol/main/src/tool-permissions.types.ts) cannot
+  The [choice](../../../../protocol/tools/permissions/src/tool-permissions.types.ts) cannot
   name another member or server.
-- [turn-tool-readers.ts](turn-tool-readers.ts) checks tool choices and account consent
-  for chat offers and missing account notices.
 - [tool-explanation.ts](tool-explanation.ts) checks the viewer and the
   [requested person, assistant and tool](tool-explanation.types.ts).
+- [member-availability.ts](member-availability.ts) adds bounded tool explanations to a checked inventory.
 - [access-explanation.ts](access-explanation.ts) checks grants and explains policy decisions.
 - [Grant changes](access-changes.ts) check the tool and recipient before saving one change.
 - [The grant reader](access-reads.ts) checks the original events before reporting their status
@@ -28,7 +27,7 @@ remain distinguishable from a confirmed missing grant.
 The [Server route](../../../../../apps/server/src/integrations/explanation-routes.ts)
 checks the session and query. Only that route can ask Catalogue to check the
 viewer and load an explanation. [People](../../../../people/README.md) supplies
-the inventory. The [member routes](../../../../../apps/server/src/members/inventory-routes.ts)
+the inventory. The [member routes](../../../../../apps/server/src/members/directory/inventory-routes.ts)
 can include a limited list of explanations for each tool server.
 [Member review values](../../../../protocol/people/inventory/src/review-values.ts)
 give Catalogue and Web the same list limit and permission results.
@@ -39,5 +38,5 @@ refreshing it. Offering a tool for use requires a current account.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/member-inventory.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/people/inventory/member-inventory.test.ts`
 from the repository root with the disposable NATS, PostgreSQL and OpenFGA fixtures.

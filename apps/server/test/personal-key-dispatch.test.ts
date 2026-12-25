@@ -1,11 +1,12 @@
-import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
-import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
+import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
+import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
-import { oauthConfigurationFromFile, savePersonalKey } from '@opencrane/tools';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
+import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { changeConnectionSelection } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { personalKeyFixture } from './support/personal-key.ts';
 
 async function releaseOwnVerifiedKey() {

@@ -1,11 +1,11 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
-import type { TurnSummary } from '@opencrane/auth';
+import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { privateCallers } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
-import { buildPrivateTurnRecallTools, buildTurnTools,
-  type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
+import { buildPrivateTurnRecallTools, buildTurnTools } from '@opencrane/tools-offers/turn-tools';
+import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 
@@ -330,7 +330,7 @@ const invalidQualifications = [
 ] as const;
 async function refusesQualification(change: typeof invalidQualifications[number]) {
   const { input } = fixture();
-  let qualification: unknown = input.qualification;
+  let qualification: typeof input.qualification | undefined = input.qualification;
   let runtime: typeof input.runtime | undefined = input.runtime;
   if (change === 'missing qualification') qualification = undefined;
   if (change === 'missing runtime') runtime = undefined;

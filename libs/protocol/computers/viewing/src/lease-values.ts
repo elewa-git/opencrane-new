@@ -1,4 +1,10 @@
-/** @file Share desktop viewing notices, time limits and WebSocket close codes. */
+/** @file Share desktop request markers, notices, time limits and WebSocket close codes. */
+
+/** Require Web to mark each request to see or capture the desktop. */
+export const viewRequestHeader = 'x-opencrane-view';
+
+/** Distinguish a deliberate request from a plain form submission. Server still checks access. */
+export const viewRequestMarker = '1';
 
 /** Bound the time an old picture can stay visible after access changes. */
 export const viewLeaseMs = 1_500;

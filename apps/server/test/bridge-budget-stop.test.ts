@@ -1,7 +1,8 @@
+/** @file Check that a budget stop reaches the intended turn and survives a reconnect. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -13,14 +14,16 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerListener } from '../../../tests/fixtures/computer/src/computer-bridge.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { assistantProcessor } from '../src/chat/bridge-poll.ts';
-import type { AgentSession } from '../src/chat/bridge-conversation.ts';
+import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 
 type Frame = Record<string, unknown>;
+type LoadedCatalogue = { loadKey: string };
 let fixture: Awaited<ReturnType<typeof budgetBridge>> | undefined;
 function noDesktop(): Promise<never> {
   return Promise.reject(new Error('No viewer is needed'));
@@ -56,7 +59,7 @@ async function budgetBridge(realChannel = false) {
     const ready = { assistantId, computerId: 'desktop', generation: 1, podUid: 'fixture' };
     await view.append(`computer-${assistantId}`, 'computer.ready', ready);
   }
-  const server = createServer();
+  const { server, listen } = computerListener();
   const frames: Frame[] = [];
   const interrupts: unknown[] = [];
   const grants: unknown[] = [];
@@ -68,8 +71,9 @@ async function budgetBridge(realChannel = false) {
     else revocations.push(thread);
     return Promise.resolve();
   }
-  function catalogue(loadKey: string) {
-    catalogues.add(loadKey);
+  function catalogue(input: LoadedCatalogue)
+  {
+    catalogues.add(input.loadKey);
     return Promise.resolve();
   }
   function dropCatalogue(loadKey: string) {
@@ -89,7 +93,8 @@ async function budgetBridge(realChannel = false) {
   }
   const driver = { rpc, grant, catalogue, dropCatalogue, credential,
     journal: `${directory}/reports` };
-  const channel = realChannel ? bridgeChannel(server, driver) : undefined;
+  const bridge = realChannel ? computerChannel(driver, server) : undefined;
+  const channel = bridge?.channel;
   const socketOptions = { server };
   const computers = realChannel ? undefined : new WebSocketServer(socketOptions);
   function connected(socket: WebSocket) {
@@ -104,10 +109,7 @@ async function budgetBridge(realChannel = false) {
     socket.on('message', receive);
   }
   computers?.on('connection', connected);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Missing bridge port');
+  const address = await listen();
   const options = { ...view, store: view.nats.store, silo: 'test' };
   const input = { url: `ws://127.0.0.1:${address.port}/bridge`,
     computerId: 'desktop', assistantId, bearer: 'test' };
@@ -295,7 +297,7 @@ async function retriesUntilTerminal(terminal: string) {
   expect(fixture.frames.filter(isTurn)).toEqual([]);
   const subject = terminal === 'computer.turn_closed'
     ? `computer-${fixture.assistantId}` : 'conversation-first';
-  let data: Frame = turn;
+  let data: EventPayload = turn;
   if (terminal === 'computer.turn_closed') {
     data = { ...turn, assistantId: fixture.assistantId, computerId: 'desktop',
       requesterId: 'alice', task: 'chat_turn', status: 'completed' };

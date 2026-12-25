@@ -57,5 +57,6 @@ const reply = memorySaveResultSchema.safeParse({ outcome: 'saved' });
 ## Where to read more
 
 - [Reply fields](README.robot.md) lists the expected identifiers and times.
-- [Memory commands](../../main/src/memory/README.md) describes the input checks.
+- [Saving](../save/README.md) checks a new fact.
+- [Changes](../changes/README.md) describes the other input checks.
 - [Memory reads](../reads/README.md) explains which sources can still be shown.

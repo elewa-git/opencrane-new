@@ -2,22 +2,22 @@ import { randomUUID } from 'node:crypto';
 import * as observability from '@opencrane/observability';
 import { encodeSession } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { gatewayConfigurationWorker } from '@opencrane/tools';
-import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
+import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { prepareGatewayConfiguration, publishToolPolicy, readToolPolicy, reviewToolPolicy,
   readApproval, decideApproval } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture, fga } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { groups, members, mcpCatalogue } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { buildServer } from '../src/server.ts';
-import { remoteCatalogueWatch } from '@opencrane/tools';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;
 const grantSubject = grantStream('mcp_server', 'fixture');
@@ -100,7 +100,7 @@ async function gatewayFixture(mode: 'allow' | 'ask' = 'allow') {
     await mcpCatalogue.apply(setup.db, row.event, row.sequence);
   }
   const requireLeader = setup.dispatchOptions.requireLeader.bind(setup.dispatchOptions);
-  const watch = remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
+  const watch = gatewayServices.remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
     requireLeader, remote.network);
   onTestFinished(watch.close);
   await watch.check();

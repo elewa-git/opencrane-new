@@ -1,10 +1,15 @@
 /** @file Map each background handler to the event names that can schedule its work. */
+import { ProviderEventType } from '@opencrane/events-models-providers/choices';
+import { OwnershipEventType } from '@opencrane/events-people-ownership';
+import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
+
+import { HostedImageEventType } from './hosted-image.ts';
 import { ConversationEventType } from './chat-event-type.ts';
 
 /** List the triggers for each handler. A worker must register the handler before it can run. */
 export const handlerSubscriptions = {
   /** Check a hosted tool image after registration or a request for another inspection. */
-  "check-hosted-image": ["mcp.server_registered", "mcp.image_check_requested"],
+  "check-hosted-image": [ToolRegistrationEventType.Registered, HostedImageEventType.CheckRequested],
   /** Prepare the published tool settings for the agent gateway. */
   "prepare-gateway-configuration": ["mcp.server_published"],
   /** Stop the tool instance named by a saved stop request. */
@@ -26,8 +31,10 @@ export const handlerSubscriptions = {
     "member.invited",
     "member.joined", "silo.owner_bootstrapped",
     "member.role_changed",
-    "member.removed", "member.ownership_confirmed",
-    "ownership.seeded", "ownership.transferred", "ownership.stepped_down",
+    "member.removed", OwnershipEventType.Confirmed,
+    OwnershipEventType.Seeded,
+    OwnershipEventType.Transferred,
+    OwnershipEventType.SteppedDown,
   ],
   /** Update access relationships in OpenFGA after a change to membership or grants. */
   "update-openfga": [
@@ -35,24 +42,29 @@ export const handlerSubscriptions = {
     "provider.created",
     "member.joined", "silo.owner_bootstrapped",
     "member.role_changed",
-    "member.removed", "member.ownership_confirmed",
-    "ownership.seeded", "ownership.transferred", "ownership.stepped_down",
+    "member.removed", OwnershipEventType.Confirmed,
+    OwnershipEventType.Seeded,
+    OwnershipEventType.Transferred,
+    OwnershipEventType.SteppedDown,
     "team.created",
     "team.member_added",
     "team.member_removed",
     "assistant.created",
     ConversationEventType.Created,
-    "participant.added",
-    "participant.removed",
+    ConversationEventType.ParticipantAdded,
+    ConversationEventType.ParticipantRemoved,
     "grant.given",
     "grant.revoked",
   ],
   /** Confirm the new owner after a transfer. */
-  "confirm-ownership": ["ownership.transferred"],
+  "confirm-ownership": [OwnershipEventType.Transferred],
   /** Record the initial owner when the silo is set up. */
   "seed-ownership": ["silo.owner_bootstrapped"],
   /** Choose the first verified provider default without replacing a saved choice. */
-  "seed-provider-default": ["provider.verification_recorded", "provider.models_selected"],
+  "seed-provider-default": [
+    ProviderEventType.VerificationRecorded,
+    ProviderEventType.ModelsSelected,
+  ],
   /** Set up initial access for a member or assistant without overriding later revocations. */
   "seed-model-grants": ["member.joined", "silo.owner_bootstrapped", "assistant.created",
     "onboarding.completed"],

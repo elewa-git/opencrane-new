@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { emptyBudget, type BudgetState } from '../src/budgets/state.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
+import { priceTableId } from '@opencrane/models-pricing';
 import { memberBudgetSummary } from '../src/budgets/member-budget.ts';
 
 const now = new Date('2026-12-10T12:00:00.000Z');

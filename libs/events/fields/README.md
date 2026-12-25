@@ -6,7 +6,8 @@ Check common event fields before saving or replaying a change.
 A price of 150 means €1.50. The same check protects a provider receipt,
 a budget reservation and a tool catalogue from fractional cents.
 A separate text check rejects characters that PostgreSQL cannot store
-when a worker rebuilds the chat history.
+when a worker rebuilds the chat history. The Computer and Server share
+the [record ID check](src/ids.ts) so that both accept the same upload references.
 
 ## Where it fits
 
@@ -18,7 +19,9 @@ database calls. Each event still decides which fields are required.
 ```mermaid
 flowchart LR
   budget["Budget events<br/>spending limits"] -.-> fields["Fields<br/>shared value checks"]
-  providers["Provider events<br/>price tables"] -.-> fields
+  web["Web<br/>budget editor"] -.-> protocol["Protocol<br/>budget requests"]
+  protocol -.-> scope["Budget scope<br/>payer names"]
+  budget -.-> scope
   commands["Command activity<br/>saved digests"] -.-> fields
   chat["Conversations<br/>messages and reports"] -.-> fields
   fields -.-> zod["Zod<br/>input validation"]
@@ -27,6 +30,8 @@ flowchart LR
 ## What it is responsible for
 
 - Check whole euro cents and non-empty identifiers.
+- Keep the [request reference](../envelope/README.md) readable when replaying a saved event.
+- Name the organisation, paying group or assistant whose limit applies.
 - Reject NUL characters in team and assistant names.
 - Require a lower-case SHA-256 digest when the original value must stay private.
 - Keep free text out of a field intended for a short reason code.
@@ -63,5 +68,5 @@ const priceCents = centsSchema.parse(150);
 ## Where to read more
 
 - [Field limits](README.robot.md) explains the exact formats.
-- [Provider events](../main/src/provider-events.ts) apply the amount check to prices.
+- [Provider events](../models/providers/src/providers.ts) check reserved and settled amounts.
 - [Command activity](../main/src/command-activity.ts) records a digest of a command.

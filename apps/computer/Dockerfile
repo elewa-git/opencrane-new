@@ -66,10 +66,14 @@ COPY --from=project scripts/private-memory-qualification/native-process-proof.ts
   /scripts/private-memory-qualification/native-process-proof.ts
 COPY --from=project scripts/private-memory-qualification/native-checks.ts \
   /scripts/private-memory-qualification/native-checks.ts
+COPY --from=project scripts/private-memory-qualification/persistence-tools.types.ts \
+  /scripts/private-memory-qualification/persistence-tools.types.ts
+COPY --from=project scripts/private-memory-qualification/native-persistence-request.ts \
+  /scripts/private-memory-qualification/native-persistence-request.ts
 COPY --from=project scripts/private-memory-qualification/native-persistence.ts \
   /scripts/private-memory-qualification/native-persistence.ts
-COPY --from=project apps/computer/src/private-codex.ts \
-  /apps/computer/src/private-codex.ts
+COPY --from=project apps/computer/src/codex/private-codex.ts \
+  /apps/computer/src/codex/private-codex.ts
 COPY --from=process-protection-build /runner-protection.node \
   /app/libs/isolation/src/protection/runner-protection.node
 RUN ln -s /app/libs/isolation/src/protection/runner-protection.node \
@@ -101,19 +105,58 @@ COPY --from=project libs/models/main/package.json /app/libs/models/package.json
 COPY --from=project LICENSE /app/libs/models/LICENSE
 COPY --from=project libs/models/main/src/selection/routing.ts /app/libs/models/src/selection/routing.ts
 COPY --from=project libs/models/main/src/admission/private-callers.ts /app/libs/models/src/admission/private-callers.ts
+# Share only the entry points for assistant kinds, turns, tool modes and approval messages.
+COPY --from=project libs/events/agents/package.json /app/libs/events-agents/package.json
+COPY --from=project libs/events/computers/control/package.json /app/libs/events-computers-control/package.json
+COPY --from=project LICENSE /app/libs/events-agents/LICENSE
+COPY --from=project LICENSE /app/libs/events-computers-control/LICENSE
+COPY --from=project libs/events/agents/src/kinds.ts /app/libs/events-agents/src/kinds.ts
+COPY --from=project libs/events/computers/control/src/stop-proof.ts /app/libs/events-computers-control/src/stop-proof.ts
+COPY --from=project libs/events/conversations/turns/package.json /app/libs/events-conversations-turns/package.json
+COPY --from=project LICENSE /app/libs/events-conversations-turns/LICENSE
+COPY --from=project libs/events/conversations/turns/src/fields.ts /app/libs/events-conversations-turns/src/fields.ts
+COPY --from=project libs/events/tools/catalogue/package.json /app/libs/events-tools-catalogue/package.json
+COPY --from=project LICENSE /app/libs/events-tools-catalogue/LICENSE
+COPY --from=project libs/events/tools/catalogue/src/modes.ts /app/libs/events-tools-catalogue/src/modes.ts
+COPY --from=project libs/protocol/tools/call-status/package.json /app/libs/protocol-tools-call-status/package.json
+COPY --from=project LICENSE /app/libs/protocol-tools-call-status/LICENSE
+COPY --from=project libs/protocol/tools/call-status/src/frames.ts /app/libs/protocol-tools-call-status/src/frames.ts
+COPY --from=project libs/events/fields/src/fields.ts /app/libs/events-fields/src/fields.ts
+# Validate deeply nested messages with the same reader used by Protocol.
+COPY --from=project libs/events/conversations/reports/package.json /app/libs/events-conversations-reports/package.json
+COPY --from=project libs/protocol/json/package.json /app/libs/protocol-json/package.json
+COPY --from=project LICENSE /app/libs/events-conversations-reports/LICENSE
+COPY --from=project LICENSE /app/libs/protocol-json/LICENSE
+COPY --from=project libs/events/conversations/reports/src/computer-report-type.ts /app/libs/events-conversations-reports/src/computer-report-type.ts
+COPY --from=project libs/events/conversations/reports/src/native.ts /app/libs/events-conversations-reports/src/native.ts
+COPY --from=project libs/protocol/json/src/message-json.ts /app/libs/protocol-json/src/message-json.ts
 # Share the event checks used by the computer through their separate entry points.
 COPY --from=project libs/events/main/package.json /app/libs/events/package.json
 COPY --from=project LICENSE /app/libs/events/LICENSE
-COPY --from=project libs/events/main/src/ids.ts /app/libs/events/src/ids.ts
+COPY --from=project libs/events/fields/package.json /app/libs/events-fields/package.json
+COPY --from=project LICENSE /app/libs/events-fields/LICENSE
+COPY --from=project libs/events/fields/src/ids.ts /app/libs/events-fields/src/ids.ts
 COPY --from=project libs/events/main/src/digest.ts /app/libs/events/src/digest.ts
 COPY --from=project libs/events/main/src/memory-text.ts /app/libs/events/src/memory-text.ts
 COPY --from=project libs/events/main/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
 COPY --from=project libs/events/main/src/tool-call.ts /app/libs/events/src/tool-call.ts
+COPY --from=project libs/events/main/src/file-delivery.ts /app/libs/events/src/file-delivery.ts
+COPY --from=project libs/events/main/src/recall-receipt.ts /app/libs/events/src/recall-receipt.ts
+COPY --from=project libs/events/main/src/memory-server-id.ts /app/libs/events/src/memory-server-id.ts
+COPY --from=project libs/events/main/src/session-configuration.types.ts /app/libs/events/src/session-configuration.types.ts
 COPY --from=project libs/events/main/src/bridge-failure-reason.ts /app/libs/events/src/bridge-failure-reason.ts
 COPY --from=project libs/events/main/src/command-activity-label.ts /app/libs/events/src/command-activity-label.ts
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
     ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation && \
+    ln -s ../../libs/events-agents /app/node_modules/@opencrane/events-agents && \
+    ln -s ../../libs/events-computers-control /app/node_modules/@opencrane/events-computers-control && \
+    ln -s ../../libs/events-conversations-turns /app/node_modules/@opencrane/events-conversations-turns && \
+    ln -s ../../libs/events-tools-catalogue /app/node_modules/@opencrane/events-tools-catalogue && \
+    ln -s ../../libs/protocol-tools-call-status /app/node_modules/@opencrane/protocol-tools-call-status && \
+    ln -s ../../libs/events-conversations-reports /app/node_modules/@opencrane/events-conversations-reports && \
+    ln -s ../../libs/protocol-json /app/node_modules/@opencrane/protocol-json && \
+    ln -s ../../libs/events-fields /app/node_modules/@opencrane/events-fields && \
     ln -s ../../libs/events /app/node_modules/@opencrane/events
 # Codex starts a pipe connector; only the root supervisor starts the native host.
 RUN mkdir -p /usr/local/libexec && \
@@ -121,12 +164,12 @@ RUN mkdir -p /usr/local/libexec && \
     printf '#!/bin/sh\nexec /usr/bin/env -u NODE_OPTIONS /usr/local/bin/node --disable-sigusr1 --experimental-strip-types /app/src/entrypoint.ts connect-host\n' > /spike/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host && \
     chmod 0555 /spike/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex-code-mode-host /usr/local/libexec/codex-code-mode-host
 COPY src ./src
-RUN ln -s /app/src/opencrane-web.py /usr/local/bin/opencrane-web && \
+RUN ln -s /app/src/web/opencrane-web.py /usr/local/bin/opencrane-web && \
     find /app/src /app/libs /scripts/private-memory-qualification /apps/computer/src \
       -type d -exec chmod 0555 {} + && \
     find /app/src /app/libs /scripts/private-memory-qualification /apps/computer/src \
       -type f -exec chmod 0444 {} + && \
     chmod 0444 /app/package.json /app/package-lock.json /app/LICENSE && \
-    chmod 0555 /usr/local/bin/tool-user /app/src/opencrane-web.py
+    chmod 0555 /usr/local/bin/tool-user /app/src/web/opencrane-web.py
 ENV PATH="/opt/python/bin:/usr/local/bin:/usr/bin:/bin"
 CMD ["/usr/bin/prlimit", "--core=0:0", "--", "/usr/bin/env", "-u", "NODE_OPTIONS", "/usr/local/bin/node", "--disable-sigusr1", "--experimental-strip-types", "/app/src/entrypoint.ts"]

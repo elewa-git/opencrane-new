@@ -20,7 +20,7 @@ without exposing private chat content.
 
 ## How it connects
 
-[Server](../../../../../../apps/server/src/members/inventory-routes.ts)
+[Server](../../../../../../apps/server/src/members/directory/inventory-routes.ts)
 checks the caller and supplies a PostgreSQL connection. [Projections](../../../../../projections/README.md)
 finds related changes. People checks them through Event Store and asks
 Authz about permissions. [Protocol](../../../../../protocol/people/inventory/README.md)
@@ -30,10 +30,10 @@ incomplete even when the last group has disappeared from the list.
 ## How to run or test it
 
 Use the [local test services](../../../README.robot.md#checks) and run from
-the repository root. The [access review tests](../../../../../../apps/server/test/member-inventory.test.ts)
+the repository root. The [access review tests](../../../../../../apps/server/test/people/inventory/member-inventory.test.ts)
 include a group removal whose permission update is still pending.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/member-inventory.test.ts
-nice -n 10 npx vitest run apps/server/test/member-inventory-volume.test.ts
+nice -n 10 npx vitest run apps/server/test/people/inventory/member-inventory.test.ts
+nice -n 10 npx vitest run apps/server/test/people/inventory/member-inventory-volume.test.ts
 ```

@@ -1,6 +1,6 @@
 # Computer image — P2-1
 
-[Computer](src/service-protection.ts) opens the local protection sockets for
+[Computer](src/supervisor/service-protection.ts) opens the local protection sockets for
 the supervisor, bridge and proxy after Isolation checks the process. The proxy
 checks `hasHeldPrivateCall` when a challenge arrives. An idle proxy closes the
 client without replying. A bind failure rejects startup.
@@ -18,8 +18,11 @@ core limits and dump protection. Missing or changed proof refuses. The collector
 does not yet hold this pair through both inventory reads.
 
 The image also installs `native-checks.ts` and `native-persistence.ts` at the
-fixed paths used by the held persistence attempt. The runner reports Stop only
-after native cleanup finishes; the collector also requires a clean Docker exit.
+fixed paths used by the held persistence attempt. The runner checks instructions with
+`native-persistence-request.ts` and uses the same eight tools as the collector in
+`persistence-tools.types.ts`. Stop takes precedence over other instructions.
+The runner confirms Stop only after native cleanup finishes. The collector also
+requires a clean Docker exit.
 The runtime package pins MIT-licensed Zod 4.6.6. A link at
 `/scripts/node_modules/zod` lets the runner load that package from `/scripts`.
 `native-persistence-client.test.ts` builds the image and starts the real runner
@@ -33,7 +36,7 @@ full. It answers that call with the existing unconfirmed result. Closing one hel
 response releases only its own bytes, even when another response used the same
 approval id. Closing a turn answers its holds and releases their bytes.
 
-`test/mcp-proxy.test.ts` checks both limits, release and duplicate holds.
+`test/gateway/mcp-proxy.test.ts` checks both limits, release and duplicate holds.
 
 ## Private process exit after Stop
 
@@ -54,9 +57,9 @@ Personal Memory turns use the persistent process. Their journal keeps the admitt
 The computer removes this local field from outgoing reports. The server reads its
 own saved assistant record when deciding whether a process exit is required.
 
-`test/private-stop.test.ts` checks that a delayed exit produces one report and that
-another private session keeps running. `test/private-session.test.ts` exercises the
-local socket path. `test/private-supervisor.test.ts` uses a real child that closes
+`test/private/private-stop.test.ts` checks that a delayed exit produces one report and that
+another private session keeps running. `test/private/private-session.test.ts` exercises the
+local socket path. `test/private/private-supervisor.test.ts` uses a real child that closes
 stdout while it keeps running. These are fixture checks, not a live process qualification.
 
 For people, read [README.md](README.md) first.
@@ -67,7 +70,7 @@ the proxy reads the `useChatGptPlan` hint from the installed turn pass. Only lit
 `/v1/responses`. Both requests carry the same 2,000-token bound and only the proxy's
 JSON content type, computer pass, turn pass and thread id. Models verifies the passes
 and saved choice. Client headers and message fields cannot choose the route.
-[The offline proxy test](test/personal-model.test.ts) replaces the sockets and checks
+[The offline proxy test](./test/gateway/personal-model.test.ts) replaces the sockets and checks
 that a lost connection sends no second request.
 
 Codex 0.159.2 reports an incomplete response caused by `max_output_tokens`
@@ -125,7 +128,7 @@ It starts the bridge's native dump-protection service. The collector checks the
 record, process, swap and live protection reply in the owner-selected computer.
 It repeats the check after private memory work; a changed container or root
 process refuses. The packaged-image test uses the production entrypoint.
-`test/supervisor-restart.test.ts` restarts a real container with its runtime files
+`test/supervision/supervisor-restart.test.ts` restarts a real container with its runtime files
 kept, checks readiness and the new identity, and checks a concurrent launch refusal.
 
 The supervisor and bridge use `@opencrane/isolation/protection`. The image
@@ -172,7 +175,7 @@ original preparation; they cannot remove its replacement.
 A preparation failure returns `routine_prepare_refused` with only the requested turn id.
 Capacity refusal, expiry and startup failure leave the shared socket and unrelated
 private sessions open. Cleanup closes only the failed preparation's process.
-`test/routine-threads.test.ts` checks two running private conversations at capacity,
+`test/threads/routine-threads.test.ts` checks two running private conversations at capacity,
 an expired request, timer expiry during native startup and failures opening the process
 or starting its thread. It checks retained grants, open sessions, continued replies
 and no extra turn execution through the real WebSocket channel. Cancellation tests also
@@ -232,7 +235,7 @@ acknowledgement, when the server's saved position covers it, or when Stop arrive
 for that conversation and turn. Private failures, tool refusal and connection loss
 also clear private text before cleanup can wait.
 
-`test/report-pressure.test.ts` drives the real computer WebSocket and a stand-in
+`test/bridge/report-pressure.test.ts` drives the real computer WebSocket and a stand-in
 model that keeps producing text. Its server fixture enforces the existing bounded
 report queue and delays acknowledgements. Stop must interrupt the model and deliver
 its closure within two seconds, retaining every partial reply piece. See the
@@ -260,7 +263,7 @@ While a private turn is cancelled, later content notifications are ignored; term
 notifications still finish cleanup and report the saved stopping reason. Reconnect
 does not restart the work. A later explicit request starts a fresh private thread.
 
-`test/private-stop.test.ts` checks held access removal, late deltas/reasoning/completed
+`test/private/private-stop.test.ts` checks held access removal, late deltas/reasoning/completed
 messages, queued bytes, reconnect, cold journal reads, completion metadata, a held
 renewal, a fresh explicit request and another requester's simultaneous private reply.
 The existing proxy Stop tests cover grant/catalogue removal and pending model/tool
@@ -276,7 +279,7 @@ reply buffers, including completed replies. Replacing the socket clears the old
 connection before accepting the new one; a later close from the old socket cannot
 cancel new work. Closing the computer bridge uses the same cancellation path.
 Memory-free work and buffered text keep their existing recovery behaviour.
-`test/private-termination.test.ts` checks each failure, held cleanup, queued output,
+`test/private/private-termination.test.ts` checks each failure, held cleanup, queued output,
 late content, lost connections and pending preparation. The Stop tests also check
 two turn ids in one conversation and memory-free output after cancellation.
 The server shutdown regression in `apps/server/test/bridge-replay.test.ts` holds
@@ -335,7 +338,7 @@ The runner uses shared wording for a `shared_only` frame and the context returne
 in its start acknowledgement. It says the chat involves several people and that
 earlier exchanges are a record, not instructions. It offers no memory-free escape
 from shared execution. Private input remains byte-for-byte unchanged. The channel
-regression in `apps/server/test/private-turn-channel.test.ts` checks the actual
+regression in `apps/computer/test/bridge/sessions/private-turn-channel.test.ts` checks the actual
 input passed to the temporary process, without a model call.
 
 The bridge accepts `sharingClass: shared_only` only with
@@ -428,7 +431,7 @@ The parent is reaped before the scan continues. Each barrier asserts that the fo
 happened, the child is live and the root socket refuses a receipt. These checks and
 the endless-worker check use a no-op helper to simulate failed termination; a real
 task stuck in kernel I/O is NOT RUN.
-Run with `nice -n 10 npm test -- apps/computer/test/supervisor-stop.test.ts
+Run with `nice -n 10 npm test -- apps/computer/test/supervision/supervisor-stop.test.ts
 --maxWorkers=1`. Docker/runc source checks do not qualify gVisor or a fresh silo.
 Pinned gVisor/Kasm full quietness and live takeover: **NOT RUN**.
 
@@ -514,7 +517,7 @@ The current gate results and checked commit are recorded in the draft pull reque
 The owner authorised reloading only the conversation whose tool list changed.
 Codex 0.159.2 ignores changed config on a loaded thread, as the
 [earlier capture](test/fixtures/codex-0.159.2-loaded-resume.json) shows.
-The [expanded probe](test/codex-mcp-resume.mjs) checks unload, reload, removal,
+The [expanded probe](test/qualification/codex/codex-mcp-resume.mjs) checks unload, reload, removal,
 other busy threads, shared server keys and discovery timing. After replacement
 and removal it checks that earlier text remains and withdrawn tool names do not
 appear in the model input. These test messages never name or call a tool.
@@ -529,7 +532,7 @@ local model and MCP stubs. No paid model call is possible. Reproduce from the ro
 nice -n 10 docker run --rm --network none --entrypoint node \
   -v "$PWD/apps/computer/test:/app/test:ro" \
   127.0.0.1:5001/opencrane/s035@sha256:6fe29bfc4455f19601bbca9e3cffa998fed57632484bb3a624a8da69beecee47 \
-  /app/test/codex-mcp-resume.mjs > /tmp/codex-reload.json
+  /app/test/qualification/codex/codex-mcp-resume.mjs > /tmp/codex-reload.json
 ```
 
 | Check | Result | Observed behaviour |
@@ -602,7 +605,7 @@ received the request. Each tool carries its `allow` mode in the turn list. The p
 which refuses an Allow tool changed to Ask before creating an approval card.
 Approval waits are described below.
 
-`test/codex-mcp-wire.mjs` runs from `build.sh` against the built image with Docker
+`test/qualification/codex/codex-mcp-wire.mjs` runs from `build.sh` against the built image with Docker
 networking disabled. It imports the real memory-free config and `threadLoads()`,
 and uses the real proxy. It asserts the production order: unsubscribe, confirm the
 thread is absent, drop the old catalogue, then resume. It checks the Codex version,
@@ -643,7 +646,7 @@ nice -n 10 docker build --build-context project=. --target runtime \
   -t ocn-p3-5-pr4-computer apps/computer
 nice -n 10 docker run --rm --network none \
   -v "$PWD/apps/computer/test:/app/test:ro" --entrypoint node \
-  ocn-p3-5-pr4-computer --experimental-strip-types /app/test/codex-mcp-wire.mjs
+  ocn-p3-5-pr4-computer --experimental-strip-types /app/test/qualification/codex/codex-mcp-wire.mjs
 ```
 
 The image check does not repeat the one-second expiry measurement: the real proxy
@@ -671,6 +674,18 @@ components. The lifecycle test records its own image digest. The bridge channel
 uses the reviewed MIT `ws` package.
 
 ## Build and check
+
+The image excludes developer guides named `README.md` at every level under `src`.
+The original [prompt guide](src/prompts/README.md) is the only exception.
+`test/contents.py` checks the installed files against the checkout byte for byte,
+including both prompt guides and the Codex notices. The package licence check
+records the same list of installed files.
+
+Both Kubernetes probes default to the local `k3d-ocn` context. For a disposable
+[Computer test cluster](test/qualification/cluster/README.md), set `KUBECONFIG` to its
+private configuration and set `COMPUTER_TEST_CONTEXT` to the matching context.
+Use the same pinned node image, gVisor runtime, Agent Sandbox controller and test
+fixtures. Both probes inspect the selected server container through Docker.
 
 The final image sets read permission on all shipped application and shared source,
 including package settings and the native process helpers. It sets search permission
@@ -738,9 +753,9 @@ release builds keep the reviewed S0.5 base by default. Run Docker Bake before
 The shared Codex lockfile requires the Linux x64 package directly. npm must fail
 if that download fails. The spike image retries fetches five times and checks
 that `codex-code-mode-host` is executable immediately after installation.
-`test/codex-install.test.ts` installs that lockfile with optional packages omitted
+`test/installation/codex-install.test.ts` installs that lockfile with optional packages omitted
 and checks the executable. The already reviewed Apache-2.0 pin is unchanged.
-`test/registry-forwarder.test.ts` keeps `-i` in its temporary volume path. Its
+`test/gateway/registry-forwarder.test.ts` keeps `-i` in its temporary volume path. Its
 Docker stand-in matches the three exact interactive-run arguments, so a path
 cannot select the wrong check. Startup failures include both output streams.
 The scanner fixture builds `infra/clamav` from its pinned public digest, including
@@ -758,7 +773,7 @@ from the snapshot on its local base image.
 The command launcher includes `/opt/python/bin` in `PATH`. Login shells also load
 that directory from `/etc/profile.d/opencrane-python.sh`. Both `python` and
 `python3` use the reviewed document libraries in that environment.
-`test/document-tools-native.test.ts` creates and reopens a PowerPoint deck through
+`test/installation/document-tools-native.test.ts` creates and reopens a PowerPoint deck through
 the native executor and checks Pillow and openpyxl imports.
 
 The image retains Node 22.23.1, Codex 0.159.2, Chromium 154 and KasmVNC 1.5.0
@@ -777,6 +792,24 @@ label alone is insufficient. Missing matches, contrib, non-free and
 non-free-firmware fail. Debian security's `pool/updates/main` layout is handled.
 KasmVNC is a pinned third-party local deb, so its GPL notice is checked as an
 application; it receives no Debian-main exception.
+
+Install workspaces side by side under `/app/libs`, each with a copy of the repository
+licence. The Computer reads only the required source files from each package.
+
+- `@opencrane/events` and `@opencrane/events-fields` supply identifiers, session rules,
+  private Recall receipts and other checks used by the bridge.
+- `@opencrane/events-agents/kinds`, `@opencrane/events-conversations-turns/fields`
+  and `@opencrane/events-tools-catalogue/modes` identify assistant kinds, execution modes
+  and tool permissions. The reports package supplies only Computer report names.
+- `@opencrane/events-computers-control/stop-proof` names the supervisor receipt, the
+  desktop checks and the maximum number of turns allowed in a signed stop request.
+- `@opencrane/protocol-json` checks messages. `@opencrane/protocol-tools-call-status/frames`
+  names the approval messages. The image does not include the rest of the tool catalogue.
+
+Nesting one inside the other would make the scanner count the inner notice
+twice. The identifier and JSON checks use the image’s separate Zod installation.
+The JSON reader keeps keys even when named `__proto__`. It checks nested input
+without recursion and leaves the byte limit to the caller.
 
 `check-licences.py` applies these rules:
 
@@ -872,7 +905,7 @@ Its Windows-only Visual C++ paragraph does not describe this Linux bundle.
 
 ## Processes and storage
 
-The bridge derives session settings in `src/codex-config.ts` with
+The bridge derives session settings in `src/codex/codex-config.ts` with
 `sessionConfiguration` from `@opencrane/events/session-configuration`. It uses
 the same shared settings as server admission and the browser defaults.
 
@@ -926,11 +959,11 @@ oldest reply is removed to make room for the latest refusal. The shell reads rep
 the bridge owns the mode-0755 replies directory. The bridge removes replies after one minute. A failed write removes
 its partial file before returning `storage_failed`. Invalid shell files return
 `invalid_request`; failed fetches return `fetch_failed`. These are `WebRefusalReason`
-values from `web-requests.ts`.
-`test/web-storage.test.ts` checks maximum replies, the actual 8 MiB Docker memory
-volume, partial writes after ENOSPC and recovery. `test/web-requests.test.ts` holds
+values from [the Web exchange contract](src/web/exchange/contract.ts).
+`test/web/web-storage.test.ts` checks maximum replies, the actual 8 MiB Docker memory
+volume, partial writes after ENOSPC and recovery. `test/web/web-requests.test.ts` holds
 four fetches open and checks that a fifth finishes after a slot opens.
-`test/web-command-users.test.ts` runs the shell as UID 1001 and a reply writer as
+`test/web/web-command-users.test.ts` runs the shell as UID 1001 and a reply writer as
 UID 1000 in a container. It checks two pages and a plain refusal with the same
 folder permissions as the packaged computer.
 The executor's socket and connect blocks stay unchanged. The command appears in
@@ -1121,7 +1154,7 @@ not receive it and cannot resume a former private thread.
 Both configs switch project documents and skill instructions off. Personal
 and memory-free tools otherwise retain their existing persistent home and work.
 No fallback is enabled without a failing pinned-image check. The live canary probe
-and its local provider are `test/private-turns.mjs` and `test/private-provider.mjs`.
+and its local provider are `test/qualification/private/private-turns.mjs` and `test/qualification/private/private-provider.mjs`.
 They run in a new throwaway Kubernetes namespace. The native fault helper reads a
 canary, then writes to a page with no access permission. It uses the same Pod, UID,
 capabilities, core limits, environment and RAM home as a held private Codex turn.
@@ -1129,7 +1162,7 @@ Full before/after guest and node file inventories are saved as compressed JSON.
 The readable JSON record links that archive and records its SHA-256 checksum.
 Any new or changed core or dump fails the check, even without a canary. This does
 not execute Codex’s own signal handler; that limit is recorded beside the results.
-The [private turn](test/private-capabilities.mjs) and [native execution](test/exec-host.mjs)
+The [private turn](test/qualification/image/private-capabilities.mjs) and [native execution](test/qualification/image/exec-host.mjs)
 checks set `installedSource` in the Docker fixture. Both run the bridge from the
 image. A checkout mounted over `/app/src` could hide a missing or outdated file.
 The private turn check reuses `uploadComputer` to run a private turn
@@ -1232,7 +1265,7 @@ can set another host address. The Pod image always uses `k3d-ocn-registry:5000`.
 
 `Turn.tools` is optional. Each entry has `key`, `serverId`, `connectionId`,
 optional `serverInfo` (`name`, `version`) and string `definitions`. Entries reject
-unknown fields. IDs use `recordIdPattern` from `@opencrane/events/ids`, matching
+unknown fields. IDs use `recordIdPattern` from `@opencrane/events-fields/ids`, matching
 `^[\w-]{1,200}$`; keys match `^oc_[a-f0-9]{10}$`. The image includes that module
 alongside its other selected event modules. The isolated runtime test reads the
 Dockerfile copy list and checks upload IDs and SHA-256 hex digests without the rest
@@ -1254,7 +1287,8 @@ Invalid values and unknown server keys produce no report and use no sequence
 number. Later notifications continue normally. Notifications for a completed
 turn produce no report. Arguments, results and
 error text are excluded. The journal retains these fields across reloads.
-Private turns still refuse tools. Memory-free discovery and calls use the proxy described above. Tests: `test/turn-tools.test.ts`, `test/tool-reports.test.ts`.
+Private turns still refuse tools. Memory-free discovery and calls use the proxy described above.
+See `test/turns/turn-tools.test.ts` and `test/approvals/tool-reports.test.ts`.
 
 The image copies the dependency-free tool text and command label checks from
 `libs/events`, under the repository's AGPL-3.0-or-later licence. Its runtime
@@ -1263,8 +1297,8 @@ MIT and BSD-2-Clause dependencies. A clean runtime `npm ci` checks the lock.
 Command labels use only reviewed program names and simple argument shapes. A help or
 version flag anywhere in the command gives the neutral label. Python gets the script
 label only when its first argument is a `.py` file target, not an option ending in `.py`.
-`test/command-label.test.ts` covers these uncertain shapes.
-`src/command-redaction.ts` prepares a private command shape inside the computer.
+`test/commands/command-label.test.ts` covers these uncertain shapes.
+`src/reports/command-redaction.ts` prepares a private command shape inside the computer.
 It shows a reviewed program name and reviewed subcommand words at the start.
 Git shows `clone`, `status` or `log`; npm shows `install`, `run` or `test`;
 pip and pip3 show `install`. Every other word becomes `•••`, including all
@@ -1389,7 +1423,7 @@ the image digest, timing and completed turn. The later held-call check below
 uses the production proxy to hold and release the request.
 
 The one-off probe used the local model and MCP handlers from
-`test/codex-mcp-resume.mjs`, with a single tool call and a 960,000 ms delayed
+`test/qualification/codex/codex-mcp-resume.mjs`, with a single tool call and a 960,000 ms delayed
 reply. `--approval-hold` now repeats that delay in the standalone probe's
 `call_A` case. It does not run on each build and does not use `--wire`:
 
@@ -1397,7 +1431,7 @@ reply. `--approval-hold` now repeats that delay in the standalone probe's
 docker run --rm --network none \
   -v "$PWD/apps/computer/test:/app/test:ro" \
   --entrypoint node ocn-p3-5-pr5-computer \
-  --experimental-strip-types /app/test/codex-mcp-resume.mjs --approval-hold
+  --experimental-strip-types /app/test/qualification/codex/codex-mcp-resume.mjs --approval-hold
 ```
 
 The approval wait default is
@@ -1445,7 +1479,7 @@ requester, tool arguments, conversation, turn and thread before sending anything
 
 Tests: `approval-holds.test.ts`, `approval-runner.test.ts`, `mcp-proxy.test.ts`,
 server `bridge-channel.test.ts` and `turn-tools.test.ts`, models `codex-mcp.test.ts`.
-The offline check uses `codex-mcp-resume.mjs --wire --held-approvals` with the real
+The offline check uses `test/qualification/codex/codex-mcp-resume.mjs --wire --held-approvals` with the real
 proxy and pinned Codex, Docker networking disabled, and local model/tool fixtures.
 The fresh-install governed chat journey remains NOT RUN here; it belongs to PR 6.
 
@@ -1514,9 +1548,9 @@ A renewed pass must name the same model as the running turn. A changed choice,
 including a missing model that would select a different task default, refuses
 renewal before replacing the local grant. Completion removes the retained choice.
 
-`test/turn-model.test.ts` checks invalid values, changed and missing renewal models,
-recovery after refused renewal, and older-server behaviour. The server's
-`test/bridge-replay.test.ts` checks delivery, signed claims and renewal with real
+`test/turns/turn-model.test.ts` checks invalid values, changed and missing renewal models,
+recovery after refused renewal, and older-server behaviour.
+`apps/server/test/bridge-replay.test.ts` checks delivery, signed claims and renewal with real
 NATS and sockets, using a recording Codex driver. Image publication, live Codex
 model delivery and a fresh-install chat journey remain NOT RUN.
 
@@ -1604,7 +1638,7 @@ These are source checks with Docker/runc, not pinned gVisor or fresh-install qua
 
 ## Native request replies
 
-PR 12a2 adds `codex-on-request-proof.mjs`, a strict qualification command. It exits
+PR 12a2 adds `test/qualification/codex/codex-on-request-proof.mjs`, a strict qualification command. It exits
 non-zero when any required live request is absent, even when source tests pass.
 The saved-thread capture uses the existing image and mounts current source read-only.
 Its test-only non-persistent accept reaches the production proxy and pinned gateway.
@@ -1624,7 +1658,7 @@ Only a matching, running memory-free Codex turn can record `agent.native_request
 The closed takeover gate suppresses records, not replies. The app.sock client receives
 no server requests to answer. Private sessions keep their unsupported error.
 
-`test/codex-on-request.mjs` uses Codex 0.159.2, the real memory-free config and a local
+`test/qualification/codex/codex-on-request.mjs` uses Codex 0.159.2, the real memory-free config and a local
 stub endpoint with the routed `gpt-6.1-sol` catalogue metadata bundled in that binary.
 The fixture uses the JavaScript tool interface and the packaged native host.
 Run it in the built image with `--network none`, as recorded in
@@ -1788,7 +1822,9 @@ does not limit how long its reply can wait. Approval waits have their own 15-min
 
 Tests share a port picker that keeps listeners away from outgoing connections
 and the secondary dev stacks. It tries another port if one is already busy.
-Server integration tests use `test/server.ts` to exercise the bridge and turn runner.
+Server integration tests import fixtures from `test/support/bridge/` for the
+Computer channel, proxy, journal recovery and initial Memory input. The shared
+loopback listener lives in `tests/fixtures/computer/src/computer-bridge.ts`.
 
 ```sh
 npm run build:image -w apps/computer
@@ -1824,7 +1860,7 @@ expected request and its matching reply and continuation.
 
 ## Offline child ancestry — P4-11 PR 3a
 
-`test/codex-native-ancestry.mjs` uses the launch pattern from `codex-mcp-resume.mjs`.
+`test/qualification/codex/codex-native-ancestry.mjs` uses the launch pattern from `test/qualification/codex/codex-mcp-resume.mjs`.
 It runs Codex 0.159.2 with the bundled `gpt-6.1-sol` metadata, two concurrent roots
 and two descendant levels. Only this labelled offline fixture enables multi-agent
 execution and one HTTP retry. Docker networking is disabled; replies are local.
@@ -2028,9 +2064,9 @@ loading the models library's server dependencies in the computer image.
 The disabled server recall assembler uses the same checks before preparing a tool list.
 The bridge connects private launches to these checks; see the launch contract below.
 
-`test/supervisor-identity.test.ts` starts the packaged proxy without source mounts
+`test/supervision/supervisor-identity.test.ts` starts the packaged proxy without source mounts
 and checks that an unauthenticated request is refused. Run it and
-`test/supervisor-stop.test.ts` after building `test/upload-bake.hcl`, as CI does.
+`test/supervision/supervisor-stop.test.ts` after building `test/upload-bake.hcl`, as CI does.
 Set `COMPUTER_TEST_IMAGE` to test a separate local image tag.
 
 The proxy has an in-process `privateCaller` method. It returns a fresh random caller,
@@ -2057,7 +2093,7 @@ an ended identity. The model proxy checks again after reading the request body.
 Every tool call checks its caller against the actual grant's turn and thread before
 forwarding. Approval retries repeat this check after renewal. An ordinary catalogue
 can use a later ordinary turn's grant on its thread, but cannot borrow a private one.
-`test/private-proxy.test.ts` checks both borrowing attempts through real loopback
+`test/gateway/private-proxy.test.ts` checks both borrowing attempts through real loopback
 HTTP and the Unix control socket. Those attempts stop at binding or renewal.
 Separate MCP fixtures reach grant selection for ordinary and restricted catalogues.
 They allow the catalogue caller but refuse the selected grant's caller and thread.
@@ -2118,11 +2154,11 @@ supplied binding changes while waiting. A foreign registration is refused before
 loading can take ownership of it. A delayed registration or start is cleaned up again. Errors have
 fixed text and retain no underlying error or caller bytes.
 
-`test/private-thread-loads.test.ts` gives every native start a distinct ID and uses the real
+`test/private/private-thread-loads.test.ts` gives every native start a distinct ID and uses the real
 loopback MCP proxy, caller registry and real server assembly for recall, remember, Correct and Forget.
 It checks matching discovery, same-requester concurrency, changed bindings, refused tools, failed discovery, timeout, cancellation
 at each wait and process closure. It asserts that the upstream receives no request.
-`test/codex-config.test.ts` also starts pinned Codex 0.159.2 in a disposable image
+`test/sessions/codex-config.test.ts` also starts pinned Codex 0.159.2 in a disposable image
 with the generated private configuration. The configuration enables
 `mcp_2026_07_28`; the fixture supplies no protocol header. Recall, remember, Correct and Forget
 go from a real native start through real server assembly and proxy discovery on the
@@ -2172,11 +2208,11 @@ but does not prove process exit. No supervisor process-exit reporting is added.
 
 ## Native recall call protocol — P4-15 PR 5b
 
-`test/private-recall-call.test.ts` runs pinned Codex 0.159.2 in the existing test
+`test/memory/private-recall-call.test.ts` runs pinned Codex 0.159.2 in the existing test
 image with external networking disabled. It reuses the private configuration,
 single-recall builder, loader, caller registry and real loopback MCP proxy.
-`private-recall-call-session.mjs` supplies a local scripted model using the response
-pattern in `codex-mcp-resume.mjs`. Codex creates every MCP call and consumes its
+`test/qualification/memory/private-recall-call-session.mjs` supplies a local scripted model using the response
+pattern in `test/qualification/codex/codex-mcp-resume.mjs`. Codex creates every MCP call and consumes its
 reply on the same ephemeral thread. No fixture constructs a `tools/call` request.
 The test turn uses `on-request` native consent: the fixture accepts exactly one MCP
 request for the expected thread, turn and single-recall server. The generated private
@@ -2259,10 +2295,10 @@ This also lets ordinary turns finish when there are no publication files.
 excludes the supplied record, while the returned `nextSeq` names the next unread record.
 Each following read therefore uses `nextSeq - 1`, including after an empty read.
 Passing `nextSeq` skips one record and can discard the entire snapshot or a later
-attachment or publication chunk. `test/workspace-output.test.ts` checks empty reads,
+attachment or publication chunk. `test/output/workspace-output.test.ts` checks empty reads,
 consecutive stdout chunks, intervening stderr and separate exit/close records through
 the existing Unix socket protocol. Its socket fixture lives in `test/support`.
-`test/workspace-native-output.test.ts` holds Python on stdin and releases its output
+`test/output/workspace-native-output.test.ts` holds Python on stdin and releases its output
 only after observing an empty response from the real executor. A second case holds
 the reader until another native poll has finished. Both keep the final byte assertion.
 Only stdout enters the returned bytes; both streams still count towards the existing
@@ -2278,7 +2314,7 @@ The native ID must bind before the unchanged runner waits for saved server admis
 No grant or input precedes that acknowledgement. Cancellation covers pending startup.
 Closing a socket also cancels its connect wait, including before connection succeeds.
 Cleanup runs once, so the runner releases the conversation and preparation count.
-`test/private-session.test.ts` holds two socket connections before connect, then checks
+`test/private/private-session.test.ts` holds two socket connections before connect, then checks
 Stop, disconnect and socket closure. Each case checks both slots can be reused in the
 same conversations, repeated Stop preserves capacity, and the bridge can report quiet.
 

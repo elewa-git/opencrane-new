@@ -1,20 +1,22 @@
 import {
-  memoryAgentCorrectionCommandSchema as agentInputSchema,
-  type MemoryChangeTarget,
-  memoryCorrectionCommandSchema as inputSchema,
-  type MemoryAgentCorrectionCommand,
-  type MemoryCorrectionCommand as Input,
-} from '@opencrane/protocol';
+  memoryAgentCorrectionCommandSchema,
+  memoryCorrectionCommandSchema,
+} from '@opencrane/protocol-memory-changes/correct';
+import type {
+  MemoryChangeTarget,
+  MemoryAgentCorrectionCommand,
+  MemoryCorrectionCommand as Input,
+} from '@opencrane/protocol-memory-changes/types';
 import { readChangeTarget, readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memoryReferences } from '@opencrane/memory/references';
 import { readActiveMember } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
 import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
@@ -104,7 +106,7 @@ async function correctionTarget(options: MemoryOptions, requester: string,
 export async function correct(options: MemoryOptions, requester: string,
   params: MemoryInput<MemoryChangeTarget>, raw: MemoryInput<Input>, agent?: AgentChange) {
   const { scope, memoryId } = await correctionTarget(options, requester, params, agent);
-  const validator = agent ? agentInputSchema : inputSchema;
+  const validator = agent ? memoryAgentCorrectionCommandSchema : memoryCorrectionCommandSchema;
   const input = readCommandBody(raw, validator);
   const principalKind: 'agent' | 'human' = agent ? 'agent' : 'human';
   if (!options.keyDirectory || !options.db.lock) {
@@ -175,7 +177,9 @@ async function correctLocked(options: MemoryOptions, requester: string, scope: S
   reference: string, state: State, previous: ReturnType<typeof targetValue>,
   fresh: WriteAuthority, agent?: AgentChange) {
   const principalKind: 'agent' | 'human' = agent ? 'agent' : 'human';
-  const dependencies = agent ? agentInputSchema.parse(input).dependsOn : previous.dependsOn;
+  const dependencies = agent
+    ? memoryAgentCorrectionCommandSchema.parse(input).dependsOn
+    : previous.dependsOn;
   const journal = commandJournal(options.keyDirectory!, reference);
   const memoryId = previous.memoryId;
   const reservation = factReservation(options, scope.scopeId, requester, memoryId);

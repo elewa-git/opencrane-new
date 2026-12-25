@@ -5,17 +5,18 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { loadAuthConfig } from '@opencrane/auth';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, pgDb, ProjectionRunner, rebuildMemberProjection, type EventSource } from '@opencrane/projections';
-import { memberDirectorySchema, memberDetailSchema } from '@opencrane/protocol';
+import { memberDirectorySchema, memberDetailSchema } from '@opencrane/protocol-people-members';
 import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
-import { startServer, TEST_OIDC_ENV, type RunningServer } from './support/process.ts';
+import { startServer, TEST_OIDC_ENV } from './support/process/process.ts';
+import type { RunningServer } from './support/process/process.types.ts';
 
 const env = { ...TEST_OIDC_ENV, OIDC_EXPECTED_ORG_ID: 'org-acme', SILO_ID: 'test',
   // The owner signs in from their own organisation and is allowed by name.

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, it } from 'vitest';
+import applicationTests from '../.dependency-cruiser-tests.mjs';
 
 const require = createRequire(import.meta.url);
 const configuration = require('../.dependency-cruiser.cjs');
@@ -10,26 +11,46 @@ function checksEventEntrypoints(rule) {
   return rule.name === 'public-entry-only-libs-events';
 }
 
-function allowsTheSharedFailureContract() {
+/** Compare a published contract with a private Bridge implementation. */
+function checkEventVisibility(publicEntrypoints)
+{
+  const privateBridge = publicEntrypoints.test(eventsSource + 'bridge-events.ts');
+  const restricted = expect(privateBridge);
+  restricted.toBe(false);
+  const sharedData = publicEntrypoints.test(eventsSource + 'data.ts');
+  const published = expect(sharedData);
+  published.toBe(true);
+}
+
+/** Check that consumers can load the public failure contract. */
+function allowsTheSharedFailureContract()
+{
   const rule = configuration.forbidden.find(checksEventEntrypoints);
   expect(rule?.severity).toBe('error');
   const publicEntrypoints = new RegExp(rule.to.pathNot);
   expect(publicEntrypoints.test(eventsSource + 'bridge-failure-reason.ts')).toBe(true);
-  expect(publicEntrypoints.test(eventsSource + 'data.ts')).toBe(false);
+  checkEventVisibility(publicEntrypoints);
 }
 
 it('allows the public bridge failure contract and refuses private event modules',
   allowsTheSharedFailureContract);
 
-function allowsTheSharedMemoryContract() {
+/** Match the four declared Memory contracts and reject private paths with the same name. */
+function allowsTheSharedMemoryContract()
+{
   const rule = configuration.forbidden.find(checksEventEntrypoints);
   expect(rule?.severity).toBe('error');
   const publicEntrypoints = new RegExp(rule.to.pathNot);
-  expect(publicEntrypoints.test(eventsSource + 'memory-recall.ts')).toBe(true);
-  expect(publicEntrypoints.test(eventsSource + 'memory.ts')).toBe(false);
+  const modules = ['memory.ts', 'memory-recall.ts', 'memory-context.ts', 'memory-text.ts'];
+  for (const name of modules)
+  {
+    expect(publicEntrypoints.test(eventsSource + name)).toBe(true);
+    expect(publicEntrypoints.test(eventsSource + 'internal/' + name)).toBe(false);
+  }
+  checkEventVisibility(publicEntrypoints);
 }
 
-it('allows the public Memory recall contract and refuses private Memory event modules',
+it('allows declared Memory contracts and refuses private event modules',
   allowsTheSharedMemoryContract);
 
 function checksLibraryBoundary(name, from, allowed) {
@@ -46,3 +67,66 @@ it.each([
   ['events-are-independent', 'libs/events/src/index.ts', 'libs/events/src/data.ts'],
   ['web-only-uses-browser-contracts', 'apps/web/src/main.ts', 'libs/protocol/src/index.ts'],
 ])('%s also rejects model and future backend imports', checksLibraryBoundary);
+
+const accountSource = 'libs/tools/accounts/src/';
+const accountCases = [
+  {
+    rule: 'account-hint-only-in-needs-and-proof',
+    target: accountSource + 'personal-connection-hint.ts',
+    allowed: [
+      accountSource + 'personal-connection-needs.ts',
+      'apps/server/test/personal-connection-setup.test.ts',
+    ],
+  },
+  {
+    rule: 'company-oauth-only-in-custody-tests',
+    target: accountSource + 'company/company-oauth.ts',
+    allowed: ['libs/models/main/test/connection-custody.test.ts'],
+  },
+  {
+    rule: 'account-maintenance-only-in-cleanup-and-proof',
+    target: accountSource + 'connection-reconciliation.ts',
+    allowed: [
+      accountSource + 'connection-cleanup.ts',
+      accountSource + 'connection-scan.ts',
+      'libs/models/main/test/connection-custody.test.ts',
+      'libs/models/main/test/bearer-connections.test.ts',
+    ],
+  },
+];
+
+/** Check both the named test callers and attempts to bypass them from product code. */
+function restrictAccountImports(example)
+{
+  function matches(candidate)
+  {
+    return candidate.name === example.rule;
+  }
+  const rule = configuration.forbidden.find(matches);
+  const appRule = applicationTests.forbidden.find(matches);
+  expect(appRule).toEqual(rule);
+  expect(rule?.severity).toBe('error');
+  const target = new RegExp(rule.to.path);
+  const matchesTarget = target.test(example.target);
+  expect(matchesTarget).toBe(true);
+  const allowed = new RegExp(rule.from.pathNot);
+  for (const path of example.allowed)
+  {
+    const exact = allowed.test(path);
+    expect(exact).toBe(true);
+    const prefixed = allowed.test('apps/server/src/' + path);
+    expect(prefixed).toBe(false);
+    const suffixed = allowed.test(path + '.ts');
+    expect(suffixed).toBe(false);
+  }
+  const server = allowed.test('apps/server/src/main.ts');
+  expect(server).toBe(false);
+  const worker = allowed.test('apps/ops/src/worker.ts');
+  expect(worker).toBe(false);
+  const otherTest = allowed.test('apps/server/test/another.test.ts');
+  expect(otherTest).toBe(false);
+  const account = allowed.test(accountSource + 'profile-list.ts');
+  expect(account).toBe(false);
+}
+
+it.each(accountCases)('limits direct imports of $target', restrictAccountImports);

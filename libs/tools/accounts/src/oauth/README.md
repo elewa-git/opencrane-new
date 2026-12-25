@@ -14,7 +14,8 @@ account while its settings are changing.
 - [callback-path.ts](callback-path.ts) defines the path where Server expects the reply.
 - [Saved consent](personal-oauth-handoff.validator.ts) checks the shape of the encrypted cookie’s contents.
 - [Sign-in types](personal-oauth-context.types.ts) describe the session and the provider’s reply.
-- [oauth-attempt.ts](oauth-attempt.ts) requests permissions for enabled, reviewed tools.
+- [oauth-attempt.ts](oauth-attempt.ts) checks the server, callback and identity settings
+  before requesting permissions for enabled, reviewed tools.
 - [oauth-redirect.ts](oauth-redirect.ts) checks the address where the browser will return.
 - [Sign-in actions](personal-oauth-actions.ts) start, finish or cancel consent and read its status.
 - [oauth-start.ts](oauth-start.ts) records the request before returning a sign-in link.
@@ -28,7 +29,8 @@ account while its settings are changing.
 - [oauth-refresh.ts](oauth-refresh.ts) starts and claims one renewal attempt.
 - [oauth-refresh-worker.ts](oauth-refresh-worker.ts) exchanges it once with the provider.
 - [oauth-refresh-save.ts](oauth-refresh-save.ts) saves the verified replacement.
-- [oauth-revoke.ts](oauth-revoke.ts) disconnects the member’s account locally.
+- [Local revocation](revoke-account.ts) checks the member and locks the current account.
+  [Saved history](oauth-revoke.ts) identifies which generation to disconnect.
 - [oauth-revoke-worker.ts](oauth-revoke-worker.ts) exercises provider revocation only in tests.
 - [oauth-configuration-change.ts](oauth-configuration-change.ts) records the start and end of an edit.
 

@@ -15,17 +15,28 @@ In the [Record domain](../../../docs/architecture/areas.md#record), this
 package checks data in memory. [Event Store](../../event-store/main/src/contract.ts)
 uses those checks when it saves and reads changes.
 
-Use [Budget events](../budgets/README.md) for limits and final charges.
-The [reservation checks](src/budget-reservations.ts) also require the provider
-selected for a turn.
+Choose the [reader for the record](README.robot.md#choose-the-event-reader) you handle.
+For example, a worker claiming a scan uses `@opencrane/events/hosted-image`.
+The event store uses the registry because it must recognise every event type.
 
-Use [the envelope](src/envelope.ts) to read shared metadata without loading every event.
+Use [Definitions](../definitions/README.md) to describe the records that this package collects.
+Use [Assistant records](../agents/README.md) to check creation, grants and settings.
+Use [Conversation checks](../conversations/main/README.md) for participants and preferences.
+Use [Assistant turns](../conversations/turns/README.md) for messages, outcomes and stops.
+Use [Conversation text](../conversations/prose/README.md) for saved messages and summaries.
+Use [Grants](../grants/README.md) to check who received or lost access to a resource.
+Use [Budget events](../budgets/README.md) for limits and final charges.
+The [reservation checks](src/budget-reservations.ts) use the
+[saved provider choice](src/turn-binding.ts) from the turn. Earlier turns
+can lack that choice. A provider ID alone cannot identify the saved selection.
+
+Use [the envelope](../envelope/src/envelope.ts) to read shared metadata without loading every event.
 Use [the parser](src/parse.ts) to validate a record, or [look up a definition](src/event-lookup.ts)
 to inspect one type. The [module guide](README.robot.md#choose-the-event-reader) lists the
 direct imports.
 
 For example, when someone accepts an invitation, the
-[member record](src/identity-events.ts) defines the fields of `member.joined`.
+[member record](../people/membership/src/membership.ts) defines the fields of `member.joined`.
 The [list of reactions](src/handlers.ts) says which jobs follow that change.
 When [Authz](../../authz/main/src/members.ts) registers its permission job,
 [Handlers](../../handlers/main/src/registration.ts) looks up which events
@@ -36,17 +47,19 @@ uses the same records to build tables for readers.
 flowchart LR
   store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
   handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
+  events -.-> agents["libs/events/agents<br/>assistant records"]
   events -.-> budgets["libs/events/budgets<br/>spending records"]
-  events -.-> computers["libs/events/computers<br/>lifecycle and desktop checks"]
-  events -.-> reports["libs/events/conversations/reports<br/>agent reports"]
+  events -.-> computers["Computer records<br/>lifecycle, views and reports"]
   events -.-> fields["libs/events/fields<br/>shared value checks"]
   events -.-> tools["libs/events/tools<br/>tool discovery and credential checks"]
 ```
 
 ## What it is responsible for
 
-- Define each event's type, data and shared details, such as its id and time.
+- Pair each event's own fields with the [shared record checks](../envelope/README.md).
 - Match [Computer reports](../conversations/reports/README.md) to their saved conversation fields.
+- Register [outbound connection records](../egress/README.md) checked by Egress.
+- Check [Effects](../effects/README.md) for call results and decisions about uncertain charges.
 - Check [model usage](../models/usage/README.md) on reported calls and settled charges.
 - Register [membership checks](../people/membership/README.md) for organisation and team changes.
 - Define which tool list a running gateway has confirmed it loaded.
@@ -57,12 +70,12 @@ flowchart LR
   sent to an assistant for a private turn.
 - Check [tool credential evidence](../tools/credentials/README.md) during registration and replay.
 - Share record ID checks with the apps and libraries that accept the same format.
-- Keep the original [identifier conversion](src/legacy-identifier.ts) for older access records.
+- Keep the original [identifier conversion](../grants/src/legacy-identifier.ts) for older access records.
 - Share the short failure reasons that computers report to the server.
 - Share the same text checks for approved personas and saved memories.
 - Share SHA-256 hex digests through a separate Node entrypoint.
 - Reject unknown event types and badly formed records.
-- Check [selected event fields](src/envelope.ts) using the schema supplied by their reader.
+- Look up the right payload check for a registered event name.
 - Record when the virus list was overdue for a member's attachment.
 - Keep older records readable during [replay](../../../GLOSSARY.md#replay).
 - Name the background jobs that follow each kind of saved change.

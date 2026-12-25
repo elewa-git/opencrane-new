@@ -14,26 +14,16 @@ recorded changes and the filters a reader may apply.
 16,384 characters. The server sends it only after decrypting a saved view for a
 current conversation member. Older rows omit it.
 
-`accountResponseSchema` checks the reply to `GET /api/account`. Missing name
-and verified email are null. It accepts the public provider label, role and
-the name and membership source of up to 100 groups, as in the member directory.
-A null group list means the group projection is still catching up.
-It rejects member ids, group ids and grants. `assistant` uses the welcome assignment values. `next` is `survey`,
-`persona` or null. The website reads the organisation name from its page.
+[Members](../people/members/README.robot.md) checks the account, directory,
+invitations, role changes and removal receipts.
 
-`memberHeaderSchema` requires literal false role and removal flags.
-`memberDetailSchema` accepts booleans for those flags. The directory accepts a
-boolean `permissions.invite`; it does not give a Member directory access.
-The role command and invitation share the Member and Admin choices from
-[People events](../../events/people/membership/README.md). Ownership changes
-separately. An invitation receipt uses the [append status](src/append-receipt.ts)
-with the saved sequence. Its directory progress can still be pending.
-`memberRoleCommandSchema` also checks the member position.
-`memberRoleReceiptSchema` checks the saved event reply. `memberRoleStatusSchema`
-also checks the effect and separate content and IAM progress from the status GET.
+Chat accepts older contexts without a role. When present, the role must be one of
+the [membership choices](../../events/people/membership/README.robot.md).
 
 [Chat replies](src/chat.ts) use `ComputerReportType` from
 `@opencrane/events-conversations-reports` to check command, consent and tool rows.
+The chat list uses [`chatConversationSchema`](../conversations/main/src/rows.ts) from
+`@opencrane/protocol-conversations/rows` for ordinary conversations.
 Use `@opencrane/events/chat-event-type` for conversation creation and
 `@opencrane/events-decisions` for permission and dispatch records.
 `chatStateCommandSchema` strictly checks archive/read command ids and join ids.
@@ -64,69 +54,34 @@ or event business rules. Both [web](../../../apps/web/README.md) and
 Command activity rows carry an optional label from the closed event list. Older rows
 without it still parse; other label text is refused before the website shows it.
 
-## Organisation overview
-
-[Organisation overview](src/overview.ts) checks `GET /api/org/overview` for
-each task and source, a string or null cursor and both menu fields. The
-[overview values](src/overview-values.types.ts) name each supported priority,
-source, action and status. Missing source dates fail the read. Dates supplied
-as strings still need a valid time before Web can show a check as current.
-A missing or invalid read flag grants no links. The menu uses `readOwn`
-for routines, `read` for other destinations and ignores management flags.
-[Navigation](../../../apps/web/state/navigation/organisation/organisation-pages.ts) decides
-which links to show from the viewer and capabilities. The server still
-checks each destination. [Reply tests](test/overview.test.ts) cover missing
-menu fields, invalid cursors and unsupported task values.
+[Organisation overview](../organisation/overview/README.robot.md) checks
+tasks, menu permissions and source times.
 
 ## Welcome survey
 
 [Entry](../agents/onboarding/README.robot.md#entry) exports
 `onboardingEntrySchema` for checking the next page after sign-in.
 
-The public entry point re-exports `savedName`, `savedWork`, `savedStyle` and
-`savedTasks` with their inferred answer types from
-[Onboarding](../agents/onboarding/README.robot.md). `progressSchema` checks
-the surrounding reply. `SurveyAction` and `SurveyCommand` describe the browser’s
-two operations. `surveyCommandSchema` checks those operations as well as
-restart, revision and approval. The store checks [the signed-in name](../identity/sessions/README.robot.md)
-for suggestions. It uses `surveyReceiptSchema` and `unknownSurveyStatusSchema`
-for save results.
-The [survey tests](test/survey.test.ts)
-check these exports. [Personal onboarding](../../agents/personal/onboarding/README.robot.md)
-handles commands and saved results.
+[Onboarding](../agents/onboarding/README.robot.md) checks progress using
+[Survey](../agents/survey/README.robot.md). The [survey tests](../agents/onboarding/test/survey.test.ts)
+exercise those direct imports alongside the name suggestion from Identity.
 
 ## Persona review
 
-[Review contracts](../agents/onboarding/README.robot.md#persona-review) check
-progress for review, revision IDs, the current version and the confirmations
-for approval, revision and restart. [Review tests](test/persona.test.ts)
-import these objects from the main package.
+[Persona](../agents/persona/README.robot.md) checks progress, revision IDs and
+the confirmations for approval, revision and restart. Its [tests](../agents/persona/test/persona.test.ts)
+call that package directly.
 
 ## Welcome chat
 
-[Welcome contracts](../agents/onboarding/README.robot.md#welcome-chat) check the
+[Welcome contracts](../agents/welcome/README.robot.md#welcome-chat) check the
 saved question, progress, commands and receipts for starting, answering and archiving
-the welcome. [Welcome tests](test/welcome.test.ts) use these exports.
+the welcome. [Welcome tests](../agents/welcome/test/welcome.test.ts) use the direct package.
 
 ## Shared assistant administration
 
-[The shared assistant contracts](src/shared-assistants.ts) check four replies.
-`sharedAssistantListSchema` accepts team assistants with lifecycle state,
-computer details and availability. `sharedAssistantModelsSchema` keeps each
-model ID and optional retirement flag. Both preserve extra row fields.
-
-The member picker uses `sessionAssistantListSchema` on the same assistant list.
-It checks the team, computer status, payer when present and permission to start.
-It discards grants and extra fields. [SessionAssistant](src/session-assistant.types.ts)
-comes from the checked fields. The picker reads `ComputerStatus` from
-[Computer inventory](../computers/inventory/src/status.ts). Both lists share
-[the status check](../computers/inventory/src/status-schema.ts).
-
-`SharedAssistantCreateCommand` carries the name, owning and paying groups,
-grants and original assistant and command IDs. `sharedAssistantReceiptSchema`
-requires an appended result. `sharedAssistantChangeSchema` also requires the
-content and permission progress. Both must be current before Web clears the
-pending choice. [Public tests](test/shared-assistants.test.ts) cover both replies.
+Use [Shared assistant messages](../agents/shared/README.robot.md) to check
+lists, model choices and creation receipts.
 
 ## Personal tool sign-in
 
@@ -156,15 +111,15 @@ between a saved revocation and confirmation of the exact event type.
 
 ## Saved command positions
 
-[Append receipts](src/append-receipt.ts) require `appended` and a positive, safe integer
+[Append receipts](../record/receipts/src/append-receipt.ts) require `appended` and a positive, safe integer
 sequence. Chat and personal tool choices use `appendReceiptSchema` from
-`@opencrane/protocol/append-receipt`. A saved position alone cannot prove
+`@opencrane/protocol-record-receipts`. A saved position alone cannot prove
 that a publication has taken effect.
 
 For uploads and screenshots, `fileUploadReceiptSchema` also checks `fileId` and
 the optional `scanWarning` against the [file event](../../events/main/src/file-events.ts).
 Both a new save and a retry return the original file id and stream position.
-[Receipt tests](test/file-upload-receipt.test.ts) cover incomplete replies,
+[Receipt tests](../record/receipts/test/file-upload-receipt.test.ts) cover incomplete replies,
 invalid positions and damaged warnings.
 
 ## Personal tool choices
@@ -174,28 +129,17 @@ with its ID and whether the member can start a session. A saved change reference
 alone keeps the choice pending. The [receipt](test/key-assistants.test.ts)
 must also have a positive revision before the browser can update the list.
 
-[PersonalToolChoice](src/tool-permissions.types.ts) comes from the strict
-`personalToolChoiceSchema` that [Events](../../events/main/src/tool-permissions.ts)
-supplies. A command contains only `toolName`, `mode`, `expectedSequence` and
-`commandId`. [Server](../../../apps/server/src/integrations/tool-permissions.ts)
-and [Tools](../../tools/catalogue/src/policy/tool-permissions.ts) use that same
-schema. The caller must supply a non-negative integer sequence and a UUID.
-
-Tool permission rows accept Allow, Ask, Block or no saved choice. The saved-choice
-receipt schema is shared by Settings and chat. Only the requester's pending
-approval card includes `personalChoice`, with its server id, latest saved position
-and `canAllowAlways`. That flag requires admin Allow and personal Ask. It is a
-display hint; the save and dispatch commands check the current rules again.
-The [approval API](../../../docs/api/approvals.md) describes the two separate commands.
+[Personal tool choices](../tools/permissions/README.robot.md) describe what a member
+can save in Settings or when reviewing a request.
 
 ## Decisions for a single tool call
 
-Import the [approval checks](src/approvals.ts) from `@opencrane/protocol/approvals`.
+Import the [approval checks](../tools/approvals/src/approvals.ts) from `@opencrane/protocol-tools-approvals`.
 The computer connection uses the card states and retry command from these
 checks when a waiting call can continue. A page pairs the cards with the current
 conversation's CSRF token. `approvalDecisionSchema` accepts just the reviewed
 digest and a decision of `approved`, `rejected` or `retry`. Server checks
-the requester and whether a retry is available. The [contract tests](test/approvals.test.ts)
+the requester and whether a retry is available. The [contract tests](../tools/approvals/test/approvals.test.ts)
 require `status: 'appended'` for the decision. Only a lasting permission
 also needs a positive sequence.
 
@@ -208,14 +152,27 @@ is described in the [approval API](../../../docs/api/approvals.md).
 
 ## Public contract and usage
 
-Import `@opencrane/protocol` through [src/index.ts](src/index.ts).
+Choose a path under `@opencrane/protocol` from the message being checked.
+
+- [`/messages`](src/messages.ts) checks WebSocket frames. [`/chat`](src/chat.ts) covers
+  chat history and live changes. [`/chat-context`](src/chat-context.ts) checks subscriptions.
+- [`/integrations`](src/integrations.ts) checks the tool policy and facts about a server.
+  [`/tool-publication`](src/tool-publication.ts) checks which tools are ready to publish.
+- [`/child-requests`](src/child-requests.ts) checks requests to start or review work.
+  [`/addon-requests`](src/addon-requests.ts) checks add-on requests and their decisions.
+  Import row and result types from [`/addon-requests/types`](src/addon-requests.types.ts).
+- [`/personal-connections`](src/personal-connections.ts) checks account settings and consent.
+  Import profile and connection types from
+  [`/personal-connections/types`](src/personal-connections.types.ts).
+  [`/chatgpt`](src/chatgpt.ts) checks ChatGPT account replies and usage readings.
+
 Browser callers import `isRecordId` from
 [the identifier package](../record/ids/README.robot.md). Backend validators import
-`recordIdSchema` from `@opencrane/events/ids`. Other ID formats keep their own schemas.
+`recordIdSchema` from `@opencrane/events-fields/ids`. Other ID formats keep their own schemas.
 From the repository root:
 
 ```sh
-node --experimental-strip-types --input-type=module -e "import { clientMessageSchema } from '@opencrane/protocol'; console.log(clientMessageSchema.parse({type: 'hello', text: 'Hello'}))"
+node --experimental-strip-types --input-type=module -e "import { clientMessageSchema } from '@opencrane/protocol/messages'; console.log(clientMessageSchema.parse({type: 'hello', text: 'Hello'}))"
 ```
 
 Client messages are `hello`, `validateEvent` or `subscribe`; resumed subscriptions
@@ -223,10 +180,12 @@ carry a projection generation, and every members reply carries that generation.
 Server messages include hello echoes, errors, validation results and versioned members updates. See
 [messages.ts](src/messages.ts), [member updates](../people/updates/README.robot.md) and the
 [subscription contract](../../../apps/server/README.robot.md#members-realtime-and-shutdown).
-The event-validation request carries `unknown` data: the server must validate it
+The [event request](../connection/checks/README.robot.md) carries JSON.
+Server validates it
 against the [event catalogue package](../../events/README.md) before accepting it.
-`integrationsResponseSchema` defines MCP register rows and their shared state kinds;
-`integrationsRefusalSchema` names the admin-only refusal without trusting cookie roles.
+The [register contract](../tools/register/README.robot.md) checks admin replies and
+refusals. Personal tool replies use its name check. Each row uses the
+[shared status contract](../status/README.robot.md) on the admin list.
 
 `chatContextSchema` includes the authorised member’s optional display name and
 role (`owner`, `admin` or `member`), and personal assistant id.
@@ -253,10 +212,11 @@ member to the authenticated session; the request accepts no member or assistant 
 `memberHeaderSchema`; older replies may omit it. `ChatContext` is the shared reply type. Chat feed and live reply schemas type the computer state
 as ready, starting, recovering or not applicable. They may include the time of
 the latest computer loss. `sessionSlug` formats the first message consistently for
-the server list, rail and header. The browser derives its default mode with
-`sessionDefaults(assistantKind)`, which calls the shared event-library configuration
-with memory disabled. Personal sessions default to memory-free; team sessions
-default to restricted. No authority or turn configuration is accepted from the browser.
+the server list, rail and header. Read `sessionDefaults(assistantKind)` and
+`sessionDefaultsSchema` from `@opencrane/protocol-conversations/session-defaults`. The schema
+uses the [saved turn modes](../../events/conversations/turns/src/fields.ts) and accepts
+only `executionMode`. The default is memory-free for personal sessions and restricted
+for team sessions. Only the server can authorise a turn.
 Conversation list status distinguishes `stopped` from
 `done`; both are derived from events, never a separate stored status.
 
@@ -279,7 +239,7 @@ Browser and Node callers use Zod with checks from [Events](../../events/README.m
 and [Onboarding](../agents/onboarding/README.md).
 See the [repository architecture](../../../README.md) and [plan](../../../plan.md).
 
-The [validateEvent message](src/messages.ts) checks that the payload is JSON.
+The [validateEvent message](../connection/checks/src/checks.ts) uses the [JSON check](../json/README.robot.md).
 Pass the original JSON value to the event registry. Parsing a copy can discard
 a field before the registry checks it. Extra fields on chat data, administrative
 assistant rows, models and bindings must also be JSON. The
@@ -326,64 +286,27 @@ It reuses the event's field validators for `conversationId`, `turnId`, `callId`,
 `startedAt`, `durationMs`, `outcome` and `evidence`. These are exactly the dispatch
 fields retained by `chatDisplayData`. It refuses `adapter` and all other extra fields.
 The stored event still requires full adapter evidence for adapter outcomes.
-`apps/server/test/chat-display.test.ts` reproduces the fourth local live run for #574
+`apps/server/test/conversations/display/chat-display.test.ts` reproduces the fourth local live run for #574
 with made-up identifiers. It checks the saved event, display selection, HTTP
 feed, socket message and completed transcript, plus extra-field and invalid-value refusals.
 Running tool lines and attempt lists are not rendered yet. Tests are in
 `test/chat-mode.test.ts`.
 
-## Member reads
+## Provider replies
 
-[Membership events](../../events/people/membership/README.robot.md) supply
-the role, membership source and personal assistant choices for member replies.
-
-Strict header, detail, directory and query schemas follow the
-[member API](../../../docs/api/members.md), including separate pages and silo counts.
-
-`memberAccessApplyingSchema` accepts only `{ status: 'access_applying' }`.
-Web retries a directory or member detail read only for that body on HTTP 425.
-`memberChangeConflictSchema` reads the optional string reason on a role or
-removal conflict. [MemberRemovalCommand](src/member-removal.types.ts) comes
-from `memberRemovalCommandSchema`. It requires a command ID, a non-negative
-safe integer membership position and a review revision of 64 lower-case
-hexadecimal digits. The [request tests](test/member-removal.test.ts)
-also check for extra fields. `memberRemovalReceiptSchema` requires
-`recorded`, a UTC removal time and `revoked` access. If `projection` is present,
-both `iam` and `content` must be `applying` or `current`. The
-[member reply tests](test/members.test.ts) cover these distinctions.
-
-[Invitation acceptance](test/invitation-join.test.ts) checks two replies.
-[The session check](../identity/sessions/README.robot.md) keeps only the boolean `authenticated` field from
-`GET /auth/me`. `invitationJoinReplySchema` checks the status and optional
-string reason from `POST /members/join`. Both a first join and an already
-accepted invitation can proceed to the entry check.
-`InvitationJoinStatus` names the four outcomes. The browser needs only the
-outcome to continue. The package journey uses `invitationJoinReceiptSchema`
-to confirm the member ID too. Only a successful or previously accepted
-invitation supplies a receipt. Ignore extra fields in either reply.
-
-`invitationEmailInputSchema` checks the Admin's email input.
-`invitationEmailSchema` checks the [reply](../../../docs/api/members.md#invitation-email),
-which says that the person is confirmed when they accept. It carries no account
-existence, verification or organisation claims.
-
-`invitationCommandSchema` and `invitationStatusParamsSchema` follow the
-[member API](../../../docs/api/members.md#create-and-renew-email-invitations).
-`apps/server/test/invitations.test.ts` tests both routes.
-
-[Provider replies](src/providers/README.md) have three readers. The registry
+[Provider replies](../models/providers/README.md) have three readers. The registry
 checks rows, routing and command receipts. The chat setup page reads the saved
 default and the provider position. The model table reads rows and assistant
 names from the same service. Keep those two views of the bindings response
 separate. A list can describe model use without supplying a default.
 
-[Setup](src/providers/setup.ts) checks the fields used by development and package
+[Setup](../models/chat-default/src/setup.ts) checks the fields used by development and package
 setup. Both wait for a saved `silo_default` row with a positive event position.
 An empty list means the worker has not yet saved the choice. Direct setup also
 needs `expectedProviderSequence` from that same reply. The next command uses
 the saved receipt revision. Drain and switch-on take their revision, provider
 position and drain position from one status read. The strict
-[command](src/providers/chat-default.ts) requires a provider command id,
+[command](../models/chat-default/src/chat-default.ts) requires a provider command id,
 a positive revision and both non-negative positions. `ProviderSwitchOnCommand`
 comes from that same validator.
 
@@ -393,24 +316,8 @@ the reason before showing its message. `providerForbiddenSchema` also accepts
 `unknown_price` for a refused model test. An unrecognised or malformed reason
 leaves the HTTP refusal in place without claiming a specific cause.
 
-Model access reads use `modelAccessResponseSchema` and
-`modelAccessCandidatesResponseSchema`. A grant response carries at most 100 rows
-and an exact `grantTotal`; it does not repeat the grant rows inside explanations.
-Grant rows name the grantee kind, safe display name, source, latest event and
-whether the content table has applied it. Personal assistant names use the owner's
-display name and the words `personal assistant`.
-The response keeps provider binding, enabled-model, key and verification facts as
-`not_available_yet` until those event-backed records are available.
-Candidate reads require a kind and use an optional id cursor and a limit from 1 to
-100. Group candidates include only the count of current joined members.
-
-Model grant writes use `modelAccessCommandSchema` and return
-`modelAccessReceiptSchema`. The [HTTP contract](../../../apps/server/README.robot.md#model-grant-changes)
-defines permission checks, conflicts and recovery. The editor uses
-`modelAccessWriteReplySchema` to read a complete receipt or just the status
-and optional refusal reason. An incomplete receipt cannot confirm a change,
-even when it reports `appended`. Match the operation, command and model before
-checking whether the saved grant has been applied.
+[Model access](../models/access/README.robot.md) checks recipient searches
+and saved grant changes. The tool editor also uses its grant rows.
 
 `chatGroupsSchema` and `chatGroupSnapshotSchema` check the member-facing group
 picker replies. `chatListSchema` accepts human group rows with their explicit
@@ -427,21 +334,12 @@ results, registration and discovery replies before Web displays them.
 
 ## Tool audience and first review
 
-[Tool access](src/tool-access.ts) defines separate checks for audience
-editing and confirmation. The editor can show up to 100 grants, including
-permission changes still applying. A saved reference holds only the original
-command ID and action. A receipt identifies the server, command and operation.
-
-First publication needs current content and permissions. Each grant carries
-a current permission result and a recognised membership status or null.
-This check has no limit of 100 grants. The
-[confirmation store](../../../apps/web/state/tools/initial-review-confirmation.store.ts)
-also requires a complete reply for this server before accepting confirmation.
-
-A tool name in an explanation link contains 1 to 100 ASCII letters, digits,
-underscores, full stops or hyphens. The [reply](../people/inventory/src/member-inventory.ts)
-can omit private details after a missing grant. The [tests](test/tool-access.test.ts)
-check these name limits and the different audience rules.
+[Tool access](../tools/access/README.robot.md) checks the original permission
+command and the grant list needed to confirm a first publication.
+[Integration facts](src/integrations.ts) share the
+[membership field](../tools/access/src/membership.ts) with the first review
+and the same recipient choices as
+[model access](../models/access/README.md).
 
 ## Tool publication
 
@@ -459,7 +357,7 @@ First publication also requires the matching gateway observation for that
 server, generation and configuration. Its source position must follow the
 expected sequence and cannot exceed the policy sequence.
 [Contract tests](test/tool-publication.test.ts) check malformed replies.
-[Web tests](../../../apps/web/src/app/features/tools/integrations/publication-ready.spec.ts)
+[Web tests](../../../apps/web/src/app/features/tools/integrations/review/checks/publication-ready.spec.ts)
 check command and revision matching and late replies.
 
 ## Hosted tool policy
@@ -504,9 +402,7 @@ replay; parsing a browser reply does not authorise a tool call.
 
 `myToolsSchema` checks the member view of the integrations register. Each row
 has a tool server id, a name, the member’s status and a connection action flag.
-`personalToolPermissionsSchema` returns tool names, nullable Ask/Block choices
-and event positions. `personalToolChoiceSchema` accepts only a tool name, mode,
-expected position and command id. The caller cannot supply a member id.
+[Personal permissions](../tools/permissions/README.md) check each tool choice separately.
 
 `chatListSchema` accepts optional nullable `nextCursor` alongside the existing rows.
 New list replies include it; older replies remain valid. A non-null value requests the
@@ -569,7 +465,7 @@ the observation date. It is a saved fact, not a live Ready status or call permis
 ## Personal monthly budget
 
 `chatContextSubscribeSchema` accepts optional `budget: true`. Only requesting
-subscriptions receive `budget` in `chatContextMessageSchema`. `memberBudgetSchema`
+subscriptions receive `budget` in `chatContextMessageSchema`. [`memberBudgetSchema`](../models/budgets/README.robot.md#private-monthly-budget)
 contains nullable `limitCents` and `leftCents`, non-negative integer `usedCents`,
 a UTC `resetAt` date and model rows with integer `usedCents`. Null means no assigned
 limit; zero remains a configured hard stop. All amounts belong to the authenticated
@@ -695,14 +591,15 @@ Never infer entitlement to send a message from this display.
 
 Import the [budget and charge choices](../models/spending/README.robot.md#budget-and-charge-choices)
 from `@opencrane/protocol-models-spending/values`.
-`BudgetScope` names the organisation, group and assistant limits.
+Use `BudgetScope` from `@opencrane/events-fields/budget` for organisation, group and assistant limits.
 `EffectState` distinguishes a call with a missing outcome from a recorded
 decision awaiting application. Only `settled` or `released` is valid on a
 resolution or its receipt. `EffectEvidenceKind` selects the fields of each
 proof. `ObservationOutcome` records each attempt independently of its charge.
 `EffectReason` names the reasons a call needs review.
 
-Import the saved limits through `@opencrane/protocol/budgets`.
+Import the [saved limits](../models/budgets/README.robot.md) through
+`@opencrane/protocol-models-budgets`.
 `budgetResponseSchema` reads the `budget` field in a response to GET or POST
 `/api/org/models`. It ignores other top-level fields. Only a 422 reply matching
 `spendingChoiceRefusalSchema` exactly (`status` set to `refused` and `reason` set
@@ -772,6 +669,8 @@ The strict `private_reply` notification has no saved position. It reuses chat da
 fields `text` and `turnId`, with conversationId, turnId, threadId, generation and
 inputGeneration. See the [server contract](../../../docs/process/p4-15-pr3j/README.robot.md).
 
+Import `privateReplySchema` and `privateOutputClearedSchema` directly from
+`@opencrane/protocol/chat` for the two private frames.
 `privateOutputClearedSchema` strictly checks `private_output_cleared`: version 1,
 topic conversation, conversationId, turnId, threadId, positive generation and
 inputGeneration. It accepts no payload, position or additional fields.
@@ -788,8 +687,11 @@ a position but must include the turn id.
 
 ## Add-on requests
 
-`addonRequestInputSchema` and `addonDecisionInputSchema` share the event field
-checks. `addonRequestsSchema` returns rows with the requester name and time,
+Web and Server use `addonSubmission.path` for the signed-in member’s own requests.
+Administrators list requests at `addonReview.queue`. Server registers `addonReview.route`
+and Web calls `addonReview.path(requestId)` to encode one request ID.
+`addonSubmission.input` and `addonReview.input` use the same validators as
+[the saved events](../../events/main/src/addon-requests.ts). `addonRequestsSchema` returns rows with the requester name and time,
 a nullable added or declined decision, and the admin's reviewed tool choices.
 The member list has no tool choices. Neither input accepts a caller-supplied
 member id. The server binds the actor to the signed-in session.
@@ -801,22 +703,9 @@ reject extra fields such as the internal failure cause.
 
 ## Memory commands
 
-[Memory changes](../../memory/changes/README.robot.md) uses the
-[save](src/memory/save.ts), [correction](src/memory/correct.ts) and
-[forget](src/memory/forget.ts) input checks. The first two reuse the text
-and content checks from Events. Both correction and removal require a
-positive expected revision. The path must contain only a string `scopeId`
-and a `memoryId` that passes the Events record id check. Memory resolves
-the scope and checks access before reading the body.
-
-Web imports `commandInput` from `@opencrane/protocol/memory/save`.
-Its `shape.text` field checks the draft before the member has chosen
-all the other fields. [Web](../../../apps/web/state/memory/README.md)
-provides feedback. Server checks the full command again.
-
-Use `memoryAgentCorrectionCommandSchema` for assistant corrections. It
-requires `dependsOn`, even for an empty list. A human correction refuses
-this field. The [target tests](test/memory-target.test.ts) cover both forms.
+Use [saving](../memory/save/README.robot.md) for a new fact or preference.
+Use [changes](../memory/changes/README.robot.md) for the target path,
+human and assistant corrections, and requests to forget a fact.
 
 Use [the receipt contracts](../memory/receipts/README.robot.md) to check
 which fact changed and whether cleanup is complete. Use

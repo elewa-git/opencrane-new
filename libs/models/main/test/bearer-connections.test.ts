@@ -1,14 +1,17 @@
+/** @file Exercise bearer connections across changes of membership and ownership. */
 import { OpenFgaClient } from '@openfga/sdk';
 import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { type Db, pgDb } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { saveBearerConnection, foldConnection, changePersonalConnection }
   from '../src/bearer-connections.ts';
 import { withConnectionStage } from '@opencrane/secrets';
@@ -166,7 +169,11 @@ async function incompleteClosed() {
   await test.save();
   const rows = await history(nats.store, test.subject, 'test');
   const incomplete = structuredClone(rows);
-  const dataSchema = z.object({ activation: z.object({ uid: z.string().optional() }).loose() }).loose();
+  const uid = z.string();
+  const details = z.object({ uid: uid.optional() });
+  const activation = details.catchall(savedEventFields.valueType);
+  const envelope = z.object({ activation });
+  const dataSchema = envelope.catchall(savedEventFields.valueType);
   const data = dataSchema.parse(incomplete[0]!.event.data);
   delete data.activation.uid;
   incomplete[0]!.event.data = data;
@@ -608,7 +615,7 @@ async function losesMembershipDuringHistory(change: typeof membershipChanges[num
     }
     changed = true;
     let type = 'member.removed';
-    let data: unknown = { memberId: actorId, removedBy: 'admin' };
+    let data: EventPayload = { memberId: actorId, removedBy: 'admin' };
     if (change.action === 'disable') {
       type = 'member.role_changed';
       data = { memberId: actorId, previousRole: 'admin', newRole: 'member', changedBy: 'admin' };
@@ -750,10 +757,11 @@ it.each(['rotate', 'revoke', 'race', 'create'] as const)(
   'orders a lost save against closure and supports the next %s', lateAppendCannotFollowDeletion);
 
 function assertInvalidClosuresUnavailable(rows: StoredEvent[]) {
-  const recordSchema = z.record(z.string(), z.unknown());
-  const profileSchema = z.looseObject({
+  const identity = z.object({
     userId: z.string(), serverId: z.string(), profile: z.string() });
-  const activationSchema = z.looseObject({ activation: recordSchema });
+  const profileSchema = identity.catchall(savedEventFields.valueType);
+  const activated = z.object({ activation: savedEventFields });
+  const activationSchema = activated.catchall(savedEventFields.valueType);
   const patches = [
     { userId: 'foreign' }, { serverId: 'foreign' }, { profile: 'foreign' },
     { expectedSequence: 0 }, { generation: 1 }, { appendUntil: Date.now() + 60_000 },
@@ -762,7 +770,7 @@ function assertInvalidClosuresUnavailable(rows: StoredEvent[]) {
   for (const patch of patches) {
     const changed = structuredClone(rows);
     const closure = changed.at(-1)!;
-    const data = recordSchema.parse(closure.event.data);
+    const data = savedEventFields.parse(closure.event.data);
     closure.event.data = { ...data, ...patch };
     expect(foldConnection(changed).status).toBe('unavailable');
   }
@@ -790,7 +798,7 @@ function assertInvalidClosuresUnavailable(rows: StoredEvent[]) {
     expect(foldConnection(changed).status).toBe('unavailable');
   }
   const closed = rows.at(-1)!;
-  const closureData = recordSchema.parse(closed.event.data);
+  const closureData = savedEventFields.parse(closed.event.data);
   const repeated = structuredClone(closed);
   repeated.sequence += 1;
   repeated.event.data = { ...closureData, expectedSequence: closed.sequence, generation: 3 };
@@ -806,7 +814,8 @@ function assertInvalidClosuresUnavailable(rows: StoredEvent[]) {
   const saved = activationSchema.parse(activation.event.data);
   activation.sequence = closed.sequence + 1;
   activation.event.type = 'connection.refreshed';
-  activation.event.id = String(closureData['operationId']);
+  const operationId = z.string();
+  activation.event.id = operationId.parse(closureData['operationId']);
   saved.activation = { ...saved.activation, operationId: activation.event.id,
     generation: 3, reason: 'bearer_rotation', expectedSequence: closed.sequence };
   activation.event.data = saved;

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
-import { foldRoutine, type RoutineState } from '@opencrane/events';
+import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRootStopEvidence } from '@opencrane/models';
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';

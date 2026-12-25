@@ -7,12 +7,13 @@ import { mkdir, readFile, rm } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { loadAuthConfig } from '@opencrane/auth';
-import { connectEventStore } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
+import { history } from '@opencrane/event-store/event-history';
 import { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections';
+import { startDiscovery } from '../../apps/agent-gateway/src/discovery/main.ts';
 import { buildServer } from '../../apps/server/src/server.ts';
 import { attachWebSocketServer } from '../../apps/server/src/websocket.ts';
-import { remoteReference } from '@opencrane/tools';
+import { remoteReference } from '@opencrane/tools-catalogue/registration';
 import { completeProviderSignIn, testUsers } from './browser-signin.ts';
 import { authEnv, directory, readEnv, root } from './config.ts';
 import { secondary } from './identity.ts';
@@ -48,12 +49,18 @@ const catalogue = connectMcpCatalogue(server['DATABASE_URL']!);
 const authBinding = { silo, apiUrl: binding['OPENFGA_API_URL']!, storeId: binding['OPENFGA_STORE_ID']!, authorizationModelId: binding['OPENFGA_MODEL_ID']! };
 const app = buildServer(config, {
   membership: { silo, store: events.store },
-  integrations: { silo, store: events.store, feed, catalogue, binding: authBinding,
-    discovery: { ...remote.network, resolve: async host => {
-      assert.equal(host, 'mcp.example.test', 'Only the local fixture may be discovered');
-      return remote.network.resolve!(host);
-    } } },
+  integrations: { silo, store: events.store, feed, catalogue, binding: authBinding },
 });
+
+/** Confine the installation agent to the local fixture. */
+function resolveFixture(host: string)
+{
+  assert.equal(host, 'mcp.example.test', 'Only the local fixture may be discovered');
+  return remote.network.resolve!(host);
+}
+
+const transport = { ...remote.network, resolve: resolveFixture };
+const installer = await startDiscovery(events.store, silo, transport);
 const browser = await chromium.launch({ headless: true });
 const sockets = attachWebSocketServer(app.server, app.log, config, { feed, binding: authBinding });
 try {
@@ -141,6 +148,7 @@ try {
   await browser.close();
   for (const socket of sockets.clients) socket.terminate();
   await new Promise<void>(resolve => sockets.close(() => resolve()));
+  await installer.close();
   await app.close();
   await Promise.all([feed.close(), catalogue.close(), events.close(), remote.close()]);
 }

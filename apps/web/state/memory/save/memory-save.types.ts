@@ -1,5 +1,5 @@
 /** @file Keep a new Memory fact tied to its original collection and save request. */
-import type { MemorySaveCommand } from '@opencrane/protocol';
+import type { MemorySaveCommand } from '@opencrane/protocol-memory-save/types';
 import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';
 import type { MemoryScope, MemorySource } from '@opencrane/protocol-memory-reads/types';
 

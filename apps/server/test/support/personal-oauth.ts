@@ -5,7 +5,7 @@ import { encodeSession } from '@opencrane/auth';
 import { onTestFinished } from 'vitest';
 import type { fixture } from '@opencrane/models/testing';
 import { registerPersonalOAuthRoutes } from '../../src/integrations/personal-oauth-routes.ts';
-import { testAuthConfig } from './test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const session = { sub: 'signed-in', orgId: 'org-acme', roles: [],
@@ -29,6 +29,8 @@ export async function personalOAuthFixture(accessToken?: string,
   onTestFinished(closeProvider);
   onTestFinished(storage.close);
   const policy = await setup.publish();
+  if (policy.connectionId === null)
+    throw new Error('Published OAuth policy has no connection');
   await setup.grant('alice');
   const tools: Record<string, string[]> = {};
   for (const tool of policy.tools) {
@@ -40,7 +42,7 @@ export async function personalOAuthFixture(accessToken?: string,
     issuer: provider.issuer, consentEndpoint: `${provider.issuer}authorize`,
     tokenEndpoint: `${provider.issuer}token`, redirectUri: callbackUri,
     clientId: provider.clientId, protocolScopes: ['openid'], toolScopes: tools,
-    identityVerification: { algorithm: 'RS256', publicKey: provider.publicKey } };
+    identityVerification: { algorithm: 'RS256' as const, publicKey: provider.publicKey } };
   function loadConfiguration() {
     return Promise.resolve(configuration);
   }

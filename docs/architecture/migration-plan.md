@@ -101,7 +101,7 @@ Keep the [local build settings](../../tsconfig.base.json) and the agreed store b
    result from it. A validator can change the input, so return the checked value.
    See the [onboarding reader](../../apps/web/state/onboarding/requests/onboarding-reply.ts).
    Once the input is checked, keep its value type through collections as in
-   [the tool comparison](../../apps/web/state/tools/tool-changes.ts).
+   [the tool comparison](../../apps/web/state/tools/comparison/tool-changes.ts).
    Inspect uninitialised variables at their use sites and fix missing imports
    before counting findings. Review literal comparisons, switch cases, unions
    and validators by domain. Include tests and Web stores. Distinguish values we
@@ -147,7 +147,7 @@ relevant structure has moved.
 | `members/invitations.ts:244` | Keep the case that needs no projection. |
 | `members/ownership-routes.ts:110` | Preserve the separate confirmation and identity check. |
 
-Leave the multi-table rules in [the budget choice reader](../../libs/models/main/src/budgets/budget-choices.ts), `models/access-routes.ts:227`
+Leave the multi-table rules in [the budget choice reader](../../libs/budgets/choices/src/budget-choices.ts), `models/access-routes.ts:227`
 and `integrations/access-reads.ts:48` intact. Overview, participation and bridge
 answer different questions. Check lost replies and retries by command ID.
 
@@ -217,7 +217,7 @@ until Server can supply an actual Memory decision. Conversations can rebuild
 the facts recorded for a turn through the [shared Memory readers](../../libs/memory/main/README.robot.md#shared-readers).
 Keep History, Recall and Changes out of Conversations. They already depend
 on it to check source messages and turns. Server supplies their answers to
-[turn credentials](../../apps/server/src/chat/turn-credentials.ts).
+[turn credentials](../../apps/server/src/chat/credentials/turn-credentials.ts).
 The [route dependency](dependencies.md#how-the-model-process-reaches-the-upload-routes)
 has been removed. Keep the model process free of public route imports when extracting
 the private listeners. Keep the turn schema shared. Test child
@@ -227,7 +227,7 @@ turns, uploads, refusal after access loss and archive recovery without duplicate
 
 [Conversations](../../libs/conversations/main/src/turns/tool-delivery.ts) decides whether
 a session can receive an offer and reuses it on repeated delivery. The
-[tool catalogue](../../libs/tools/catalogue/src/turns/README.md) selects reviewed
+[tool offer package](../../libs/tools/offers/src/README.md) selects reviewed
 definitions and checks account access. The installation check for private definitions
 belongs with that selection. Its only other caller collects deployment evidence.
 This keeps the check outside Memory and avoids a dependency from Tools to Memory.
@@ -302,6 +302,13 @@ active budget writer per silo, including during upgrades and recovery.
 
 ### Separate the current paths
 
+The [Admin API](../../apps/admin-api/README.md) serves model grants, tool grants
+and website permissions on a local listener. The [replica check](../../apps/admin-api/test/permission-setter.test.ts)
+repeats the same command on another port and checks a demotion before OpenFGA
+catches up. A second test starts a separate Node process, saves a setting and
+reopens it read-only after shutdown. Ingress, gateway permission checks and
+independently deployed replicas still need verification.
+
 The [private launcher](../../infra/dev-stack/private-services.ts) connects
 [Budget](../../apps/budget/README.md), [Agent Gateway](../../apps/agent-gateway/README.md)
 and Approver. Budget holds the lease and starts the writer. The gateway
@@ -330,15 +337,17 @@ share a process until a permit can be checked safely across replicas.
    Routines can ask for permission when reopened. Approver must never depend on
    the scheduler, routine callbacks or Routines code.
 3. **Keep traffic with the gateway.** Preserve the separation between permission
-   and dispatch during startup and catalogue changes. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts),
-   [catalogue discovery](../../apps/server/src/integrations/install-worker.ts)
-   and [refresh](../../libs/tools/catalogue/src/remote-catalogue-watch.ts)
-   behind the agent-only MCP path. Preserve reviewed destinations, credential
+   and dispatch during startup and catalogue changes. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts)
+   behind the agent-only MCP path. Agent Gateway now owns both
+   [catalogue refresh](../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) and the
+   [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts).
+   It reads registrations from the event log and opens no public port. Preserve reviewed destinations, credential
    isolation, approvals and the final access check before a send.
 4. **Separate settlement and recovery.** The current
-   [worker](../../libs/models/main/src/budgets/settlement/settlement-handler.ts)
-   sends saved references through [the private routes](../../libs/models/main/src/admission/decision-internal.ts)
-   at `/settle` and `/computer-lost`. Route those references to Budget instead.
+   [worker](../../libs/budgets/writer/src/settlement-handler.ts)
+   sends saved references to [Budget](../../apps/budget/src/settlement.ts)
+   at `/settle` and `/computer-lost`. Approver returns 404 on both paths.
+   Keep the dispatcher's private route to Budget when separating the Pods.
    The [writer](../../libs/models/main/src/budgets/README.md) checks the original
    evidence and applies a charge only once. Replay restores its holds, limits and
    charges. [Projections](../../libs/projections/main/src/budgets/README.md)
@@ -411,24 +420,24 @@ tool policy. Keep `gateway.ts`, budget-dependent egress and decision conversatio
 summaries in Models. Use caller-supplied facts or lower types at
 `egress-admission.ts:9`, `egress-capability.ts:16`, `gateway.ts:4`,
 `memory-context.ts:18`, `memory-preparation.ts:1`, `chatgpt/credentials.ts:8`,
-`chat/access.ts:12` and `chat/turn-credentials.ts:1`. Verify revocation, approval
+`chat/access.ts:12` and `chat/credentials/turn-credentials.ts:1`. Verify revocation, approval
 consumption, configuration updates and agent isolation. Never expose credentials
 in events. Keep the parked features off.
 
 The [source inventory](backend-moves.csv) keeps `bridge-pause-time.ts` in
 Server. Its [deadline](../../libs/computers/viewing/src/control/bridge-pause-time.ts)
 belongs with the [pause writer](../../libs/computers/viewing/src/control/bridge-pausing.ts)
-in Computers so that the [bridge](../../apps/server/src/chat/bridge-control.ts),
-the [watcher](../../apps/server/src/chat/bridge-deadline.ts) and the writer use
+in Computers so that the [bridge](../../apps/server/src/chat/bridge/bridge-control.ts),
+the [watcher](../../apps/server/src/chat/bridge/bridge-deadline.ts) and the writer use
 the same first observation. Server keeps the socket, polling and shutdown.
 
 The [source inventory](backend-moves.csv) marks `integrations/startup-credentials.ts`
 as **Keep** in Server. That file only checks the declared credential contract
 and the image digest. Both [registration](../../libs/tools/catalogue/src/registration.ts)
-and the [startup review](../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts)
-need the same answer. The [check](../../libs/tools/catalogue/src/startup-credentials.ts)
-therefore lives with registration in Tools. Server keeps the HTTP routes and
-[installation worker](../../apps/server/src/integrations/install-worker.ts).
+and the [startup review](../../libs/tools/credentials/startup/src/hosted-registration-review.ts)
+need the same answer. The [check](../../libs/tools/credentials/startup/src/startup-credentials.ts)
+therefore lives in Tools with the startup review. Server keeps the HTTP routes.
+Agent Gateway runs the [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts).
 The worker reads the original registration. Tools records any refusal against it.
 
 The [hosted image handler](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
@@ -436,7 +445,7 @@ checks the saved attempt and restores jobs in Catalogue. Its recovery query
 still names the image queue and matches its payload to the saved event.
 The inventory proposes moving shared recovery into Handlers. Keep these checks
 together until a shared operation can preserve both the job and receipt checks.
-[Ops](../../apps/ops/src/hosted-image-inputs.ts) supplies the private settings.
+[Ops](../../apps/ops/src/dispatcher/hosted-image-inputs.ts) supplies the private settings.
 
 The inventory keeps the [tool explanation route](../../apps/server/src/integrations/explanation-routes.ts)
 in Server. Server checks the session, origin and query and limits the wait.
@@ -562,7 +571,7 @@ reshape it at any time, while onboarding happens once.
 | --- | --- |
 | `libs/agents/identity` | The survey, the draft made from its answers, persona revisions, approval, encryption and size checks. Read the approved persona when a turn starts. |
 | `libs/agents/personal/onboarding` | The choice to skip setup, the next step after sign-in and the welcome with its recovery. It imports Identity, never the reverse. |
-| `apps/computer` | The [base soul](../../apps/computer/src/prompts/soul.md) and the [session file](../../apps/computer/src/assistant-brief.ts) that combines it with the approved persona. |
+| `apps/computer` | The [base soul](../../apps/computer/src/prompts/soul.md) and the [session file](../../apps/computer/src/codex/assistant-brief.ts) that combines it with the approved persona. |
 
 The [saved history](../../libs/agents/personal/onboarding/src/survey/history.ts)
 combines survey, persona, skip and welcome events. A survey change also clears an

@@ -17,7 +17,7 @@ answer through this package in NATS JetStream. [Ops](../../../../apps/ops/README
 completion handler. It asks [People](../../../people/README.md) for the
 expected assistant ID and checks membership and the saved assignment before
 recording completion. The job queue and delivery receipts live in PostgreSQL.
-Web and Server use [Protocol](../../../protocol/agents/onboarding/README.md)
+Web and Server use [Protocol](../../../protocol/agents/README.md)
 to check what the member sent. This package checks the request against the
 member’s saved progress before recording a change.
 
@@ -61,7 +61,7 @@ Run from the repository root with NATS, PostgreSQL and Docker available.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/agents-personal-onboarding
-nice -n 10 npx vitest run apps/server/test/survey-http.test.ts apps/ops/test/welcome-recovery.test.ts
+nice -n 10 npx vitest run apps/server/test/survey-http.test.ts apps/ops/test/onboarding/welcome-recovery.test.ts
 ```
 
 ```ts

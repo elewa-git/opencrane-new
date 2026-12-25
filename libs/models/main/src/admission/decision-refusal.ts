@@ -1,19 +1,25 @@
+/** @file Return a safe decision response and keep the underlying failure in the private log. */
+
 import { ConversationHistoryApplying } from './decision-conversation-catchup.ts';
 import type { ServerResponse } from 'node:http';
 import { errors } from 'jose';
 import { z, ZodError } from 'zod';
-import { isEventStoreUnavailable } from '@opencrane/event-store';
-import { ModelRequestRefused } from '../budgets/state.ts';
+import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { DecisionRefusal } from '@opencrane/models-decision-audit';
+import { ModelRequestRefused } from '@opencrane/budgets-replay';
 import { ModelAccessRefused } from '@opencrane/authz';
 import { BudgetRefused } from '../budgets/budget-refusal.ts';
 import { LoadedMemoryRefused } from '../loaded-memory.ts';
+import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory/tool-context';
 import { PayingGroupRefused, AuthorityApplying } from '@opencrane/people';
 import { NativeDelegationDisabled } from '../native-call-check.ts';
 import { RoutineDispatchRefused } from '../routine-dispatch.ts';
 
-// A directly constructed ZodError need not inherit from Error.
-// Keep the original instance and its cause. Other rejections get the generic refusal.
+/**
+ * Keep the original failure and cause for private logs, including a ZodError
+ * that does not inherit from Error. Give other rejections a generic refusal.
+ */
 export const decisionFailureSchema = z.union([z.instanceof(Error), z.instanceof(ZodError)]);
 
 /** Show a message only when its error class is safe to share with the caller. */
@@ -26,7 +32,7 @@ function decisionError(error: Error | undefined)
       error instanceof ConversationHistoryApplying) {
     return error.message;
   }
-  return 'Request refused or decision service unavailable';
+  return DecisionRefusal.Message;
 }
 
 const unavailableReasons = new Set([
@@ -116,7 +122,7 @@ export function privateDecisionReason(error: Error | undefined): string
 /** Return the request id or a safe reason without exposing the private diagnosis. */
 export function decisionRefusalBody(error: Error | undefined, requestId: string)
 {
-  if (error instanceof MemoryToolRefused && error.message === 'memory_tool_configuration') {
+  if (error instanceof MemoryToolRefused && error.message === MemoryToolRefusal.Configuration) {
     return { status: 'refused', reason: error.message };
   }
   const body = { requestId, error: decisionError(error) };

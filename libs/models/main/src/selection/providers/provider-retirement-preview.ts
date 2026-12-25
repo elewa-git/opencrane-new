@@ -1,19 +1,18 @@
 import { z } from 'zod';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
-import {
-  providerIdSchema,
-  providerModelIdSchema,
-  assistantCreatedDataSchema,
-} from '@opencrane/events';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
+import { recordIdSchema as providerIdSchema } from '@opencrane/events-fields/ids';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
-import { readStreamSummary, type EventStore, type StoredEvent,
-  type SummaryKind } from '@opencrane/event-store';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ProviderState, Query } from '@opencrane/projections';
 import { readActiveMember } from '@opencrane/people';
 import { MemberAccessRefused } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { providerRoutinePresence } from '@opencrane/projections';
-import { isActiveModel } from '../pricing.ts';
+import { isActiveModel } from '@opencrane/models-pricing';
 import { ProviderConflict, ProviderRefused, providerPermission,
   providerSecretRef } from './providers.ts';
 import { choiceKey, checkedHistory, inventory, providerCreation, type Choice } from './provider-bindings.ts';

@@ -1,12 +1,13 @@
-import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
-import { legacyMemberRole } from '@opencrane/events';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, ownershipWriteAccess } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { currentMembership, currentOwnershipMembership,
   ownershipSubject } from './ownership.ts';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 
 const identifier = recordIdSchema;
 const common = { commandId: identifier, expectedSequence: z.int().nonnegative().safe() };

@@ -1,7 +1,8 @@
-import { systemClock, type StoredEvent } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { systemClock } from '@opencrane/event-store/clock';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';
-import type { z } from 'zod';
 import { grantStream, readDecisionGrants } from '../src/index.ts';
 
 const silo = 'test';
@@ -10,7 +11,7 @@ const subject = grantStream('model', modelId);
 const resource = { resourceType: 'model', resourceId: 17 };
 
 /** Recreate saved fields without first applying today's writer validation. */
-function saved(sequence: number, type: string, data: z.core.util.JSONType): StoredEvent
+function saved(sequence: number, type: string, data: EventPayload): StoredEvent
 {
   const event = {
     id: 'receipt-' + sequence, type, data, silo, subject, source: 'models',

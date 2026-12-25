@@ -15,11 +15,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/files-storage": "0.1.0",
     "@opencrane/files-submission": "0.1.0",
+    "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0"
   }
 }

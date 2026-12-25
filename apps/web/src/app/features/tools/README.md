@@ -43,5 +43,5 @@ the register, access explanations and links to the other screens.
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
   --include='src/app/features/tools/**/*.spec.ts' --include='src/app/app.component.spec.ts' \
-  --include='../state/tools/*.spec.ts'
+  --include='../state/tools/**/*.spec.ts'
 ```

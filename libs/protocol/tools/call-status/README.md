@@ -11,9 +11,11 @@ another attempt would be safe.
 
 This [Tools](../README.md) contract describes what the
 [approval reader](../../../tools/approvals/src/original-call-status.ts)
-can return to a participant. [Server](../../../../apps/server/src/chat/approvals.ts)
-checks the participant's current access. The [computer connection](../../../../apps/server/src/chat/bridge-approvals.ts)
+can return to a participant. [Server](../../../../apps/server/src/chat/approvals/approvals.ts)
+checks the participant's current access. The [computer connection](../../../../apps/server/src/chat/approvals/bridge-approvals.ts)
 checks which approval is waiting before asking Tools to read its history.
+[Message names](src/frames.ts) distinguish a pending approval from a decision
+and a request to check the original call.
 The contract runs in memory, with
 no direct connection to an agent, tool or event store.
 
@@ -21,14 +23,15 @@ no direct connection to an agent, tool or event store.
 flowchart LR
   server["apps/server<br/>chat requests"] -.-> reader["Tools Approvals<br/>saved attempts"]
   reader -.-> status["Protocol Tools<br/>call status"]
-  server -.->|checks waiting calls and retry results| status
+  computer["apps/computer<br/>tool waits"] -.->|approval message names| status
+  server -.->|reads approval messages and retry results| status
   status -.-> zod["Zod<br/>field checks"]
   status -.-> dispatch["Events<br/>dispatch outcomes and evidence"]
 ```
 
 ## What it is responsible for
 
-- Check a waiting call before Server looks up its approval history.
+- Name the receipts exchanged while a Computer holds the original tool call.
 - Keep the original request, approval, requester and turn together.
 - Preserve the dates and evidence recorded for each attempt.
 - Exclude arguments, results and credentials from the status.

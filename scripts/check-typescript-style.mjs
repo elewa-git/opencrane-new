@@ -1,11 +1,15 @@
 /** @file Identify unchecked TypeScript contracts and literal decisions in repository source. */
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
 import { importedBinding, original } from './ci/bindings.mjs';
+
+const compilerLibrary = dirname(ts.getDefaultLibFilePath({}));
+const standardTypes = join(compilerLibrary, 'lib.es5.d.ts');
 
 /** Include loose equality so switching operators cannot hide a decision from the audit. */
 const equality = new Set([
@@ -282,13 +286,13 @@ function _assignedLiteral(expression)
 }
 
 /** Find values used to distinguish replies, including branches selected by Extract or Exclude. */
-function _literalType(literal)
+function _literalType(literal, checker)
 {
   let type = literal;
   while (ts.isParenthesizedTypeNode(type.parent))
     type = type.parent;
   const parent = type.parent;
-  if (ts.isUnionTypeNode(parent))
+  if (ts.isUnionTypeNode(parent) && !_pickedField(parent, literal.literal, checker))
     return 'union';
   if (!ts.isPropertySignature(parent) || parent.type !== type)
     return;
@@ -303,6 +307,30 @@ function _literalType(literal)
     return 'discriminant';
 }
 
+/** Recognise a named field selected by TypeScript's Pick only when the compiler can prove it. */
+function _pickedField(keys, literal, checker)
+{
+  const reference = keys.parent;
+  if (!checker || !ts.isTypeReferenceNode(reference) || reference.typeArguments?.[1] !== keys)
+    return false;
+
+  const name = reference.typeName;
+  if (!ts.isIdentifier(name) || name.text !== 'Pick')
+    return false;
+
+  const symbol = checker.getSymbolAtLocation(name);
+  const declarations = symbol?.getDeclarations();
+  if (declarations?.length !== 1)
+    return false;
+
+  const source = declarations[0].getSourceFile();
+  if (resolve(source.fileName) !== standardTypes)
+    return false;
+
+  const record = checker.getTypeFromTypeNode(reference.typeArguments[0]);
+  return checker.getPropertyOfType(record, literal.text) !== undefined;
+}
+
 /** Classify the use of a string, including choices inside template substitutions. */
 export function decisionLiteral(node, checker)
 {
@@ -311,7 +339,7 @@ export function decisionLiteral(node, checker)
   if (ts.isCaseClause(parent) && parent.expression === expression)
     return 'case';
   if (ts.isLiteralTypeNode(parent))
-    return _literalType(parent);
+    return _literalType(parent, checker);
   if (_isSchemaLiteral(expression, checker))
     return 'schema';
   if (ts.isBinaryExpression(parent))
@@ -333,7 +361,8 @@ function _location(source, node)
 export function inspectStyle(source, checker, audit, report)
 {
   const usesFactories = source.text.includes('@angular/core') || source.text.includes('zod');
-  const literalChecker = audit && usesFactories ? checker : undefined;
+  const needsBindings = usesFactories || source.text.includes('Pick');
+  const literalChecker = audit && needsBindings ? checker : undefined;
 
   /** Visit nested type arguments, casts and defaults as well as direct annotations. */
   function _visit(node)

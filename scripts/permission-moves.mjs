@@ -12,25 +12,24 @@ const modelsIndex = 'libs/models/main/src/index.ts';
 const publishErrors = "export { ChangeUnknown, TargetConflict } from './admission/access-change-errors.ts';";
 const errorNames = new Set(['ChangeUnknown', 'TargetReason', 'TargetConflict']);
 const importErrors = "import { ChangeUnknown, TargetConflict } from '@opencrane/models';";
-const modelImports = `import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+const modelImports = `import { serverEvent } from '@opencrane/event-store/server-event';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import {
-  assistantCreatedDataSchema,
-  legacyMemberRole,
-  providerModelIdSchema,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { models, providerAuthority, ProviderConflict, ProviderRefused }
-  from '@opencrane/models';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
+import { models } from '@opencrane/models-pricing';
 ${importErrors}
 import { readActiveMember } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
-  modelAccessChangeSchema } from '@opencrane/protocol';
-import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+  modelAccessChangeSchema } from '@opencrane/protocol-models-access';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';`;
 
 /** Keep all checks in the handler and follow only the three extracted error declarations. */

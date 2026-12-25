@@ -1,12 +1,12 @@
 import { conversationParticipation } from '@opencrane/people/initial-joins';
 import { adminGroupCloseAccess } from '../turns/group-close-access.ts';
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
-import { readEventAt } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { ChatRefused, writeChatAccess } from './access.ts';
-import type { ChatOptions } from './options.ts';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { ChatConflict, matchesHumanChatCommand } from '../turns/messages/commands.ts';
 import { readChatCommandFacts } from '../turns/history/chat-summary.ts';
 import { privateSessionCreation, requirePrivateReader } from '../sessions/private-session.ts';

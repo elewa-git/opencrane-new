@@ -44,14 +44,14 @@ They also check that PostgreSQL records the renewed Member role.
 | `npm run lint:changelog` | Branch release note is valid | Passed | PASS |
 
 The focused run covered `main.test.ts`, `shutdown.test.ts`,
-`organisation-check.test.ts`, `member-joined.test.ts`, `invitations.test.ts`,
-`email-admission.test.ts` and `groups.test.ts` in `apps/server/test`, plus
+`organisation-check.test.ts`, `apps/server/test/people/invitations/member-joined.test.ts`, `apps/server/test/people/invitations/invitations.test.ts`,
+`email-admission.test.ts` and `apps/server/test/people/groups/groups.test.ts` in `apps/server/test`, plus
 `libs/event-store/test/history-checked.test.ts`. Its log is
 `/tmp/p4-3-round2-tests-pass1.log`.
 That run used `48b62309`. The final source above adds a test for the member-position
 read deadline; its 17 account-read tests passed in
 `/tmp/p4-3-round2-admission-final.log` before the repeated acceptance run.
-The repeated run covered `member-joined.test.ts`, `invitations.test.ts` and
+The repeated run covered `apps/server/test/people/invitations/member-joined.test.ts`, `apps/server/test/people/invitations/invitations.test.ts` and
 `email-admission.test.ts`; its log is `/tmp/p4-3-round2-tests-pass2.log`.
 
 The guard checks removed one check at a time. They cover checkpoint validity,

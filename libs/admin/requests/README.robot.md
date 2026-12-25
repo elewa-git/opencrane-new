@@ -9,6 +9,13 @@ Supply Fastify, the Auth configuration, ten
 silo. [Permissions](../permissions/src/models/access-routes.ts) supplies all
 ten operations. The package opens no port or database connection.
 
+## Restored installations
+
+Use `refuseRestoredWrite(reply)` from `@opencrane/admin-requests/restore` before
+dispatching a blocked request. It returns HTTP 503 with status `unavailable` and
+reason `restore_read_only`. Each host decides which requests can change state.
+Server also blocks sign-in callbacks that exchange a code for a provider account.
+
 ## Browser checks
 
 [The registrar](src/permission-routes.ts) marks replies `no-store`. It uses

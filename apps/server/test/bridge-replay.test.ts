@@ -1,18 +1,25 @@
+/** @file Replay Computer reports across interruptions without repeating delivery. */
 /* eslint max-lines: ["error", { max: 2073, skipBlankLines: true, skipComments: true }] */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { BudgetActor } from '@opencrane/models';
-import { envelope, type StoredEvent } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { assistantReply, type AssistantReply } from './support/shared-assistant-messages.ts';
-import { socketClose } from './support/socket-close.ts';
-import { readSocketMessage, socketInbox } from './support/socket-inbox.ts';
+import { socketClose } from './support/sockets/socket-close.ts';
+import { readSocketMessage, socketInbox } from './support/sockets/socket-inbox.ts';
 import {
-  isConversationQuery, observeFourPasses, replayedInput, selectedThread,
-  type ReplayedReport, type ReplayedInput, type SelectedThread,
-} from './support/bridge-replay.ts';
+  isConversationQuery, observeFourPasses, selectedThread,
+} from './support/bridge/replay.ts';
+import type { ReplayedReport, SelectedThread } from './support/bridge/replay.types.ts';
+import { legacyChannel } from './support/bridge/legacy-journal.ts';
+import { expiryChannel, publishReadyComputer } from './support/bridge/expiry.ts';
+import { expectReplacement, finishHeldTurn } from './support/bridge/credential-checks.ts';
+import { BridgeExample } from '../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
 import { tokenIssuer, turnTokenAudience } from '@opencrane/auth';
 import { createLogger } from '@opencrane/observability';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
@@ -29,7 +36,7 @@ import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
 
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { reportPosition } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
@@ -138,121 +145,114 @@ it.each([true, false])('acknowledges completed-start duplicates and keeps other 
   } finally { link?.socket.terminate(); await link?.settled(); await fixture.close(); }
 });
 
-it('replays an older Alice/Bob journal in its global computer sequence', async () => {
-  const fixture = await replayFixture(), directory = await mkdtemp(`${tmpdir()}/old-journal-`), server = createServer();
-  const reports = ['alice', 'bob', 'alice', 'bob'].map((conversationId, index) => ({
-    sequence: index + 1, conversationId, turnId: `message-${conversationId}`, assistantId: 'assistant',
-    type: 'agent.message_delta', messageId: 'reply', text: `Report ${index + 1}`,
-  }));
-  await writeFile(`${directory}/reports`, reports.map(report => JSON.stringify(report)).join('\n') + '\n');
-  function refuseReplayTurn(): Promise<never> {
-    return Promise.reject(new Error('Replay must not execute a turn'));
-  }
-  const channel = bridgeChannel(server, { journal: `${directory}/reports`,
-    credential: () => ({ value: 'test', expiresAt: Date.now() + 60_000 }),
-    rpc: refuseReplayTurn, grant: () => Promise.resolve(),
-  });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
-  const connect = () => connectBridge({ silo: 'test', store: fixture.store },
-    { ...fixture.context, url: `ws://127.0.0.1:${address.port}/bridge`, bearer: 'test' });
-  let link = await connect();
-  try {
-    await until(async () => await reportPosition(fixture.store, 'test', 'computer') === 4 || link.socket.readyState === 3, 2000);
-    expect(link.socket.readyState).toBe(link.socket.OPEN);
-    expect(await reportPosition(fixture.store, 'test', 'computer')).toBe(4);
-    link.socket.terminate(); await once(link.socket, 'close'); await link.settled();
-    link = await connect();
-    for (const [conversationId, sequences] of [['alice', [1, 3]], ['bob', [2, 4]]] as const) {
-      expect((await chatHistory(fixture.store, 'test', conversationId)).filter(row => row.event.report).map(row => row.event.report?.sequence)).toEqual(sequences);
-    }
-    expect(link.socket.readyState).toBe(link.socket.OPEN);
-  } finally { link.socket.terminate(); await link.settled(); await channel.close(); server.close(); await fixture.close(); await rm(directory, { recursive: true, force: true }); }
-});
+function reported(row: StoredEvent)
+{
+  return row.event.report;
+}
 
-it('reconnects after credential expiry and delivers the pending message once', async () => {
-  const fixture = await replayFixture(['alice']), dbs = await databases(), stop = new AbortController(), server = createServer();
+function sequenceOf(row: StoredEvent)
+{
+  return row.event.report?.sequence;
+}
+
+function reportType(row: StoredEvent)
+{
+  return row.event.type;
+}
+
+async function replaysOlderJournal()
+{
+  const fixture = await replayFixture();
+  const computer = await legacyChannel();
+  const options = { silo: 'test', store: fixture.store };
+  const input = { ...fixture.context, url: computer.url, bearer: 'test' };
+  let link = await connectBridge(options, input);
+
+  async function journalReceived()
+  {
+    const position = await reportPosition(fixture.store, 'test', 'computer');
+    return position === 4 || link.socket.readyState === WebSocket.CLOSED;
+  }
+
+  try {
+    await until(journalReceived, 2000);
+    const before = expect(link.socket.readyState);
+    before.toBe(link.socket.OPEN);
+    const position = await reportPosition(fixture.store, 'test', 'computer');
+    const finalSequence = expect(position);
+    finalSequence.toBe(4);
+    link.socket.terminate();
+    await once(link.socket, 'close');
+    await link.settled();
+    link = await connectBridge(options, input);
+    const expected = [['alice', [1, 3]], ['bob', [2, 4]]] as const;
+    for (const [conversationId, sequences] of expected) {
+      const history = await chatHistory(fixture.store, 'test', conversationId);
+      const reports = history.filter(reported);
+      const saved = reports.map(sequenceOf);
+      const actual = expect(saved);
+      actual.toEqual(sequences);
+    }
+    const after = expect(link.socket.readyState);
+    after.toBe(link.socket.OPEN);
+  } finally {
+    link.socket.terminate();
+    await link.settled();
+    await computer.close();
+    await fixture.close();
+    await computer.remove();
+  }
+}
+it('replays an older Alice/Bob journal in its global computer sequence', replaysOlderJournal);
+
+async function deliversAfterExpiry()
+{
+  const fixture = await replayFixture(['alice']);
+  const dbs = await databases();
+  const stop = new AbortController();
   const tokens = await bridgeTokens(fixture);
   const loggerLines: string[] = [];
-  const logger = createLogger('bridge-expiry', { level: 'info', destination: { write: line => { loggerLines.push(line); } } });
-  const db = pgDb(dbs.queue), runner = new ProjectionRunner(db, fixture.store, logger);
-  await runner.initialise(conversations); await runner.run(conversations);
-  let sequence = 0;
-  for (const type of ['computer.claimed', 'computer.ready']) {
-    const result = await fixture.store.append({ expectedSequence: sequence, event: { id: type, commandId: type, type,
-      silo: 'test', subject: 'computer-assistant', source: 'test', principal: { kind: 'system', id: 'test' }, time: new Date().toISOString(),
-      data: { computerId: 'computer', assistantId: 'assistant', generation: 1, ...(type === 'computer.claimed' ? { tokenId: 'token:test' } : { podUid: 'pod' }) } } });
-    if (result.status !== 'appended') throw new Error('Computer fixture failed'); sequence = result.sequence;
+  function write(line: string)
+  {
+    loggerLines.push(line);
   }
-  const credentials: { value: string; expiresAt: number }[] = [];
-  const connections: string[] = [];
-  const delivered: ReplayedInput[] = [];
-  const deliveryCredentials: Array<string | undefined> = [];
-  type ExpiryClose = { closedAt: number };
-  let resolveExpiryClose!: (close: ExpiryClose) => void;
-  function captureExpiryResolver(resolve: (close: ExpiryClose) => void) {
-    resolveExpiryClose = resolve;
+  const settings = { level: 'info', destination: { write } } as const;
+  const logger = createLogger('bridge-expiry', settings);
+  const db = pgDb(dbs.queue);
+  const runner = new ProjectionRunner(db, fixture.store, logger);
+  await runner.initialise(conversations);
+  await runner.run(conversations);
+  await publishReadyComputer(fixture.store);
+  const computer = await expiryChannel(fixture.directory);
+  const options = { silo: 'test', store: fixture.store, db };
+  const work = watchBridges(options, tokens, computer.kube, computer.proxyUrl, stop.signal, logger);
+  async function reportsReceived()
+  {
+    const position = await reportPosition(fixture.store, 'test', 'computer');
+    return position === 2;
   }
-  const expired = new Promise<ExpiryClose>(captureExpiryResolver);
-  function recordExpiryClose() {
-    resolveExpiryClose({ closedAt: Date.now() });
-  }
-  function listenForExpiryClose(socket: import('ws').WebSocket) {
-    socket.once('close', recordExpiryClose);
-  }
-  server.once('connection', listenForExpiryClose);
-  // Stand in for the Kubernetes proxy path; the real channel handles authentication and expiry.
-  function proxyRequest(request: import('node:http').IncomingMessage) {
-    const bearer = z.string().parse(request.headers['x-bridge-token']);
-    connections.push(bearer);
-    request.url = '/bridge';
-  }
-  server.on('upgrade', proxyRequest);
-  const channel = bridgeChannel(server, {
-    journal: `${fixture.directory}/reports`, credential: () => credentials.at(-1)!,
-    grant: () => Promise.resolve(),
-    async rpc<Params>(method: string, input: Params) {
-      if (method === 'thread/start') await expired; // Keep the message pending across expiry.
-      if (method === 'turn/start') {
-        const turn = replayedInput.parse(input);
-        delivered.push(turn.input);
-        deliveryCredentials.push(connections.at(-1));
-      }
-      return { thread: { id: 'thread' } };
-    },
-  });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
-  const kube = new SandboxClient('/unused-test-kubeconfig', 'test');
-  const delivery = vi.spyOn(kube, 'credentials').mockImplementation((_computerId, token) => {
-    credentials.push({ value: token.value, expiresAt: Date.now() + (credentials.length ? 60_000 : 150) });
-    return Promise.resolve();
-  });
-  const work = watchBridges({ silo: 'test', store: fixture.store, db }, tokens, kube, `http://127.0.0.1:${address.port}`, stop.signal, logger);
   try {
-    const expiryClose = await expired;
-    expect(delivered).toEqual([]);
-    expect(connections).toEqual([credentials[0]!.value]);
-    const credentialExpiryTimerToleranceMs = 5;
-    // Allow timer clock rounding: Node's timer can run before Date.now() advances by 1 ms.
-    expect(credentials[0]!.expiresAt - expiryClose.closedAt)
-      .toBeLessThanOrEqual(credentialExpiryTimerToleranceMs);
-    await vi.waitFor(() => expect(connections).toHaveLength(2), { timeout: 2000 });
-    expect(credentials).toHaveLength(2);
-    expect(connections).toEqual(credentials.map(credential => credential.value));
-    expect(credentials[1]!.value).not.toBe(credentials[0]!.value);
-    expect(credentials[1]!.expiresAt).toBeGreaterThan(Date.now());
-    await until(() => delivered.length > 0, 2000);
-    await delay(800); // Repeated watcher polls must not execute the pending turn again.
-    expect(delivered).toEqual([[{ type: 'text', text: 'Hello', text_elements: [] }]]);
-    expect(deliveryCredentials).toEqual([credentials[1]!.value]);
-    channel.notification({ method: 'turn/completed', params: { threadId: 'thread', turn: { status: 'completed' } } });
-    await until(async () => await reportPosition(fixture.store, 'test', 'computer') === 2, 2000);
-    expect((await chatHistory(fixture.store, 'test', 'alice')).filter(row => row.event.report).map(row => row.event.type))
-      .toEqual(['agent.turn_started', 'agent.turn_completed']);
-    expect(loggerLines.join('')).not.toContain('Bridge recovery stopped');
-  } finally { stop.abort(); await work; delivery.mockRestore(); await channel.close(); server.close(); await fixture.close(); await dbs.close(); }
-}, 30_000);
+    await expectReplacement(computer);
+    await finishHeldTurn(computer);
+    await until(reportsReceived, 2000);
+    const rows = await chatHistory(fixture.store, 'test', 'alice');
+    const reports = rows.filter(reported);
+    const eventTypes = reports.map(reportType);
+    const types = expect(eventTypes);
+    types.toEqual([BridgeExample.Started, BridgeExample.Completed]);
+    const log = loggerLines.join('');
+    const messages = expect(log);
+    messages.not.toContain('Bridge recovery stopped');
+  } finally {
+    stop.abort();
+    await work;
+    await computer.close();
+    await fixture.close();
+    await dbs.close();
+  }
+}
+it('reconnects after credential expiry and delivers the pending message once',
+  deliversAfterExpiry, 30_000);
 
 it('surfaces a permanent report rejection and stops automatic reconnect attempts', async () => {
   const fixture = await replayFixture(), dbs = await databases(), stop = new AbortController();
@@ -1159,7 +1159,7 @@ async function approvalWatcherFixture() {
     socket.on('message', inbox.receive);
   }
   fixture.wss.on('connection', captureComputer);
-  async function append(subject: string, type: string, data: z.core.util.JSONType) {
+  async function append(subject: string, type: string, data: EventPayload) {
     const event = envelope('test', subject, type, data);
     const expectedSequence = await fixture.store.head(subject);
     const command = { event, expectedSequence };
@@ -1565,7 +1565,6 @@ it('returns the saved provider model in a bridge token after reconnect and a bin
 async function deliversSavedModelToComputer(mode: 'memory_free' | 'restricted') {
   const kind = mode === 'restricted' ? 'team' : 'personal';
   const fixture = await replayFixture(['alice'], kind);
-  const server = createServer();
   const requests: SelectedThread[] = [];
   const grants: string[] = [];
   const privateClosed = Promise.withResolvers<void>();
@@ -1593,7 +1592,7 @@ async function deliversSavedModelToComputer(mode: 'memory_free' | 'restricted') 
   const driver = {
     rpc, credential, grant, privateSession, journal: `${fixture.directory}/model-reports`,
   };
-  const channel = bridgeChannel(server, driver);
+  const { channel, listen, server } = computerChannel(driver);
   let link: Awaited<ReturnType<typeof connectBridge>> | undefined;
   try {
     const tokens = await bridgeTokens(fixture);
@@ -1611,12 +1610,7 @@ async function deliversSavedModelToComputer(mode: 'memory_free' | 'restricted') 
       envelope('test', 'computer-assistant', 'computer.ready', ready),
       envelope('test', 'computer-assistant', 'computer.turn_started', started),
     ]);
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    const address = server.address();
-    if (!address || typeof address === 'string') {
-      throw new Error('No computer port');
-    }
+    const address = await listen();
     const connection = {
       ...fixture.context, bearer: 'computer-pass',
       url: `ws://127.0.0.1:${address.port}/bridge`,
@@ -1998,11 +1992,8 @@ async function cancelsPrivateWorkBeforeShutdownWaits() {
     request.url = '/bridge';
   }
   server.on('upgrade', proxyPath);
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('No computer port');
+  const { channel, listen } = computerChannel(driver, server);
+  const address = await listen();
   const proxyUrl = `http://127.0.0.1:${address.port}`;
   const computer = { assistantId: 'assistant', computerId: 'computer', generation: 1 };
   const started = { assistantId: 'assistant', computerId: 'computer',

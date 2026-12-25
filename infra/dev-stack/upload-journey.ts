@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isBridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { createLogger } from '@opencrane/observability';
-import { chatFeedSchema, type ChatRow } from '@opencrane/protocol';
-import { uploadPdf } from '../../apps/server/test/support/upload-pdf.ts';
+import { chatFeedSchema, type ChatRow } from '@opencrane/protocol/chat';
+import { uploadPdf } from '../../tests/fixtures/files/src/upload-pdf.ts';
 
 type UploadHeaders = { origin: string; cookie: string };
 const logger = createLogger('upload-journey');

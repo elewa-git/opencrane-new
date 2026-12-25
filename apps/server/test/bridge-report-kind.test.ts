@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { needsPrivateExit } from '@opencrane/conversations';
+import { needsPrivateExit } from '@opencrane/conversations/bridge-report-kind';
 
 const personal = { conversationId: 'chat', assistantId: 'assistant', createdBy: 'alice',
   mode: 'agent_session' };

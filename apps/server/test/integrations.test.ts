@@ -1,18 +1,28 @@
-import { checkSpendingEditor } from './support/spending-journey.ts';
+/** @file Exercise organisation settings and private service access through the public API. */
+import assert from 'node:assert/strict';
+import { EffectEventType } from '@opencrane/events-effects';
+import { EffectEvidenceKind, EffectResolution } from '@opencrane/events-effects/values';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
+import {
+  beginPrivateCall, checkSpendingEditor, checkSpendingEffects, observedCall,
+} from './support/spending-journey.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { Writable } from 'node:stream';
 import { prepareGatewayConfiguration, gatewayConfigurationCurrent, publicationEntry } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { installWorker } from '../src/integrations/install-worker.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { budgets, BudgetActor, readBudget, settlementHandler, priceTableId } from '@opencrane/models';
+import { budgets, BudgetActor } from '@opencrane/models';
+import { readBudget } from '@opencrane/budgets-pages';
+import { priceTableId } from '@opencrane/models-pricing';
 import { startTestDecision } from '@opencrane/models/testing/decision';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -30,19 +40,20 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMemberFeed,
   isToolPolicyAvailable, mcpCatalogue, members, pgDb, ProjectionRunner, type Query
 } from '@opencrane/projections';
-import { integrationsResponseSchema, toolPolicySchema } from '@opencrane/protocol';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import { integrationsResponseSchema } from '@opencrane/protocol-tools-register';
 import {
   effectDetailResponseSchema, effectListResponseSchema,
 } from '@opencrane/protocol-models-effects';
 import { computersResponseSchema } from '@opencrane/protocol-computers-inventory';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -901,16 +912,18 @@ it('projects protected discovery as Needs input and replays inventory without an
   } finally { await remote.close(); }
 });
 
-it('lists 50 unresolved and settled calls and reads their details within two seconds', async () => {
+/** Check both ends of the effects list within the same response time budget. */
+async function listsPendingAndSettledCalls()
+{
   const permits: string[] = [];
   for (let index = 0; index < 50; index++) {
-    const permitId = await actor.beginCall({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
-      computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private-conversation',
-      turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) });
+    const permitId = await beginPrivateCall(actor);
     permits.push(permitId);
     await actor.effect(permitId, index < 25 ? undefined : { inputTokens: 1, outputTokens: 1 });
     if (index >= 25) {
-      const observed = (await history(nats.store, `effect-${permitId}`, 'test')).find(row => row.event.type === 'effect.observed')!;
+      const entries = await history(nats.store, `effect-${permitId}`, 'test');
+      const observed = entries.find(observedCall);
+      assert.ok(observed);
       await actor.settleRecorded(permitId, observed.event.id);
     }
   }
@@ -918,82 +931,92 @@ it('lists 50 unresolved and settled calls and reads their details within two sec
   const started = performance.now();
   const response = await app.inject({ url: '/api/org/effects', headers: headers('oidc-alice') });
   const listMs = performance.now() - started;
-  expect(response.statusCode).toBe(200);
-  expect(listMs).toBeLessThan(2000);
-  expect(response.headers['cache-control']).toBe('no-store');
-  const parsedList = effectListResponseSchema.parse(response.json());
-  const effects = parsedList.effects;
-  expect(effects).toHaveLength(50);
-  expect(effects.map(effect => effect.permitId)).toEqual(permits);
-  for (const effect of effects.slice(0, 25)) {
-    expect(effect).toMatchObject({ state: 'outcome_unknown', reservedCents: 0, settledCents: null, reasons: ['settle_timeout'] });
-  }
-  for (const effect of effects.slice(25)) {
-    expect(effect).toMatchObject({ state: 'settled', reservedCents: 0, settledCents: 1, reasons: [] });
-  }
+  assert.equal(response.statusCode, 200);
+  assert.ok(listMs < 2000);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  const { effects } = effectListResponseSchema.parse(response.json());
+  checkSpendingEffects(effects, permits);
   const detailMs: number[] = [];
   for (const index of [0, 49]) {
     const detailStarted = performance.now();
     const detail = await app.inject({ url: `/api/org/effects/${permits[index]!}`, headers: headers('oidc-amina') });
-    detailMs.push(performance.now() - detailStarted);
-    expect(detail.statusCode).toBe(200);
-    expect(detailMs.at(-1)).toBeLessThan(2000);
+    const elapsed = performance.now() - detailStarted;
+    detailMs.push(elapsed);
+    assert.equal(detail.statusCode, 200);
+    assert.ok(elapsed < 2000);
     const parsedDetail = effectDetailResponseSchema.parse(detail.json());
-    expect(parsedDetail).toMatchObject(effects[index]!);
+    assert.partialDeepStrictEqual(parsedDetail, effects[index]!);
   }
-  expect(await nats.store.head()).toBe(head);
+  assert.equal(await nats.store.head(), head);
   console.info('Effect HTTP timings (ms)', { listMs, detailMs });
-}, 60_000);
+}
 
-it('exposes safe effect evidence to Owner/Admin, refuses other identities and records a resolution without dispatch', async () => {
-  const permitId = await actor.beginCall({ model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
-    computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice', conversationId: 'private-conversation',
-    turnId: 'private-turn', threadId: 'private-thread', payingGroupId: 'installation-default', contextDigest: '0'.repeat(64) });
+it('lists 50 unresolved and settled calls and reads their details within two seconds',
+  listsPendingAndSettledCalls, 60_000);
+
+/** Replay the resolution only after the operator has supplied evidence. */
+function savedResolution(row: StoredEvent)
+{
+  return row.event.type === EffectEventType.Resolved;
+}
+
+/** Deliver one accepted resolution twice and check the final charge through the public API. */
+async function settlesSavedResolution()
+{
+  const permitId = await beginPrivateCall(actor);
   await actor.effect(permitId);
   const url = `/api/org/effects/${permitId}`;
   const operatorHeaders = headers('oidc-alice');
   const status = await app.inject({ method: 'GET', url, headers: operatorHeaders });
-  expect(status.statusCode).toBe(200);
-  const body = status.json<{ sequence: number; csrf: string; state: string }>();
-  expect(body.state).toBe('outcome_unknown');
-  for (const privateValue of ['private-conversation', 'private-turn', 'private-thread', 'requesterId', 'contextDigest', 'authorization']) expect(status.body).not.toContain(privateValue);
-  expect((await app.inject({ method: 'GET', url: '/api/org/effects', headers: headers('oidc-amina') })).statusCode).toBe(200);
-  expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
-  expect((await app.inject({ method: 'GET', url, headers: headers('oidc-bob') })).statusCode).toBe(403);
-  expect((await app.inject({ method: 'GET', url, headers: headers('oidc-alice', 'other') })).statusCode).toBe(403);
-  const payload = { commandId: 'resolve-safe', expectedSequence: body.sequence, outcome: 'released', settledCents: 0,
-    evidence: [{ kind: 'dispatch_record', reference: 'dispatch-check-1', digest: 'b'.repeat(64), notDispatched: true }] };
-  expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: headers('oidc-alice'), payload })).statusCode).toBe(403);
+  assert.equal(status.statusCode, 200);
+  const body = effectDetailResponseSchema.parse(status.json());
+  assert.equal(body.state, 'outcome_unknown');
+  for (const privateValue of ['private-conversation', 'private-turn', 'private-thread', 'requesterId', 'contextDigest', 'authorization'])
+    assert.ok(!status.body.includes(privateValue));
+  assert.equal((await app.inject({ method: 'GET', url: '/api/org/effects', headers: headers('oidc-amina') })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'GET', url })).statusCode, 401);
+  assert.equal((await app.inject({ method: 'GET', url, headers: headers('oidc-bob') })).statusCode, 403);
+  assert.equal((await app.inject({ method: 'GET', url, headers: headers('oidc-alice', 'other') })).statusCode, 403);
+  const payload = { commandId: 'resolve-safe', expectedSequence: body.sequence, outcome: EffectResolution.Released, settledCents: 0,
+    evidence: [{ kind: EffectEvidenceKind.DispatchRecord, reference: 'dispatch-check-1', digest: 'b'.repeat(64), notDispatched: true }] };
+  assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: headers('oidc-alice'), payload })).statusCode, 403);
   const head = await nats.store.head('budget-test');
   const resolveHeaders = { ...operatorHeaders, origin: new URL(config.redirectUri).origin, 'x-csrf-token': body.csrf };
   const effectHead = await nats.store.head(`effect-${permitId}`);
+  const receipt = { kind: EffectEvidenceKind.ProviderReceipt, reference: 'receipt', digest: 'a'.repeat(64), amountCents: 1 };
+  const example = JSON.stringify({ ...payload, outcome: EffectResolution.Settled, settledCents: 1, evidence: [receipt] });
   for (const fractional of ['0.99999999999999999', '1.00000000000000001', '1e-324']) {
-    const raw = JSON.stringify({ ...payload, outcome: 'settled', settledCents: 1, evidence: [{ kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 1 }] }).replace('"settledCents":1', `"settledCents":${fractional}`);
-    expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: raw })).statusCode).toBe(400);
-    const badReceipt = JSON.stringify({ ...payload, outcome: 'settled', settledCents: 1, evidence: [{ kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 1 }] }).replace('"amountCents":1', `"amountCents":${fractional}`);
-    expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: badReceipt })).statusCode).toBe(400);
-    expect(await nats.store.head(`effect-${permitId}`)).toBe(effectHead);
+    const raw = example.replace('"settledCents":1', `"settledCents":${fractional}`);
+    assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: raw })).statusCode, 400);
+    const badReceipt = example.replace('"amountCents":1', `"amountCents":${fractional}`);
+    assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: { ...resolveHeaders, 'content-type': 'application/json' }, payload: badReceipt })).statusCode, 400);
+    assert.equal(await nats.store.head(`effect-${permitId}`), effectHead);
   }
-  expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode).toBe(202);
-  expect((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode).toBe(202);
-  expect(await nats.store.head('budget-test')).toBe(head); // The command appends only to the effect stream.
+  assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode, 202);
+  assert.equal((await app.inject({ method: 'POST', url: `${url}/resolve`, headers: resolveHeaders, payload })).statusCode, 202);
+  assert.equal(await nats.store.head('budget-test'), head); // The command appends only to the effect stream.
   const after = await app.inject({ method: 'GET', url, headers: headers('oidc-alice') });
-  expect(after.json()).toMatchObject({ state: 'resolution_pending', resolution: { outcome: 'released', settledCents: 0 } });
-  const resolution = (await history(nats.store, `effect-${permitId}`, 'test')).find(row => row.event.type === 'effect.resolved')!.event;
-  await settlementHandler(decision.url).handle(resolution, pgDb(dbs.queue));
-  await settlementHandler(decision.url).handle(resolution, pgDb(dbs.queue));
+  const pending = effectDetailResponseSchema.parse(after.json());
+  assert.equal(pending.state, 'resolution_pending');
+  assert.equal(pending.resolution?.outcome, 'released');
+  assert.equal(pending.resolution?.settledCents, 0);
+  const evidence = await history(nats.store, `effect-${permitId}`, 'test');
+  const resolution = evidence.find(savedResolution);
+  assert.ok(resolution);
+  const settlement = settlementHandler(decision.budgetUrl);
+  await settlement.handle(resolution.event, pgDb(dbs.queue));
+  await settlement.handle(resolution.event, pgDb(dbs.queue));
   const completed = await app.inject({ method: 'GET', url, headers: operatorHeaders });
-  expect(completed.json()).toMatchObject({ state: 'released', settledCents: 0 });
-});
+  const settled = effectDetailResponseSchema.parse(completed.json());
+  assert.equal(settled.state, 'released');
+  assert.equal(settled.settledCents, 0);
+}
+
+it('exposes safe effect evidence to Owner/Admin, refuses other identities and records a resolution without dispatch',
+  settlesSavedResolution);
 
 async function readsSlowEffects(view: 'list' | 'detail') {
-  const call = {
-    model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
-    computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice',
-    conversationId: 'private-conversation', turnId: 'private-turn', threadId: 'private-thread',
-    payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
-  };
-  const permitId = await actor.beginCall(call);
+  const permitId = await beginPrivateCall(actor);
   await actor.effect(permitId);
   const readStream = nats.store.readStream.bind(nats.store);
   type StreamArguments = Parameters<typeof nats.store.readStream>;
@@ -1026,13 +1049,7 @@ it.each(['list', 'detail'] as const)(
 );
 
 async function refusesAdminRemovedDuringEffectRead(view: 'list' | 'detail') {
-  const call = {
-    model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
-    computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice',
-    conversationId: 'private-conversation', turnId: 'private-turn', threadId: 'private-thread',
-    payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
-  };
-  const permitId = await actor.beginCall(call);
+  const permitId = await beginPrivateCall(actor);
   await actor.effect(permitId);
   const readStream = nats.store.readStream.bind(nats.store);
   type StreamArguments = Parameters<typeof nats.store.readStream>;
@@ -1117,7 +1134,7 @@ async function resolvesAfterBudgetRead(removeDuringRead: boolean) {
     expect(result.statusCode).toBe(removeDuringRead ? 403 : 202);
     const rows = await history(nats.store, `effect-${permitId}`, 'test');
     function isResolution(row: (typeof rows)[number]) {
-      return row.event.type === 'effect.resolved';
+      return row.event.type === EffectEventType.Resolved;
     }
     expect(rows.filter(isResolution)).toHaveLength(removeDuringRead ? 0 : 1);
   } finally {
@@ -1179,7 +1196,7 @@ async function refusesHoldReleasedDuringBudgetRead() {
     const result = await app.inject(request);
     const rows = await history(nats.store, `effect-${permitId}`, 'test');
     function isResolution(row: (typeof rows)[number]) {
-      return row.event.type === 'effect.resolved';
+      return row.event.type === EffectEventType.Resolved;
     }
     expect.soft(result.statusCode).toBe(409);
     expect(rows.filter(isResolution)).toHaveLength(0);
@@ -1228,7 +1245,7 @@ async function refusesResolutionWithoutOpenFgaAdminPermission() {
   const result = await app.inject(request);
   const rows = await history(nats.store, `effect-${permitId}`, 'test');
   function isResolution(row: (typeof rows)[number]) {
-    return row.event.type === 'effect.resolved';
+    return row.event.type === EffectEventType.Resolved;
   }
   expect.soft(result.statusCode).toBe(403);
   expect(rows.filter(isResolution)).toHaveLength(0);

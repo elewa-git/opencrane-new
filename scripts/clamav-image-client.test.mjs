@@ -6,14 +6,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { tokenIssuer } from '@opencrane/auth';
-import { readHostedAdmission } from '@opencrane/tools-catalogue';
+import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { sharedCertificates } from '../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
-import { scanImagePart } from '../infra/clamav/image-client.mjs';
+import { scanImagePart } from '@opencrane/tools-images-malware/client';
 import { runHostedImageScan, runAndWriteHostedImageCheck, savedResultMatches }
   from '../infra/clamav/image-worker.mjs';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { hostedImageCheckHandler } from '@opencrane/tools-catalogue/hosted-image-check';
 
 async function filesystem(importOriginal) {

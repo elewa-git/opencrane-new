@@ -1,12 +1,13 @@
-import { systemClock } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { systemClock } from '@opencrane/event-store/clock';
 import { expect, it } from 'vitest';
-import { readStreamSummary } from '@opencrane/event-store';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { event } from '@opencrane/event-store/testing';
-import { computerSummary, type ComputerSummary } from '../src/index.ts';
+import { computerSummary, type ComputerSummary } from '../src/computer-summary.ts';
 
 const binding = { assistantId: 'assistant', computerId: 'computer', conversationId: 'chat',
   requesterId: 'alice', threadId: 'thread', task: 'chat_turn' };
-function rowEvent(id: string, type: string, data: Record<string, unknown>) {
+function rowEvent(id: string, type: string, data: EventPayload) {
   return { ...event(id, 'computer-assistant', type), data };
 }
 

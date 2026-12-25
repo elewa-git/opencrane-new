@@ -6,7 +6,7 @@ import { homedir, userInfo } from 'node:os';
 import { rootCertificates } from 'node:tls';
 import * as files from 'node:fs/promises';
 import { registerHooks } from 'node:module';
-import { systemClock } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
 import { parseEventByType } from '@opencrane/events/parse';
 import { readToolPolicy } from '@opencrane/models';
 
@@ -22,7 +22,7 @@ for (const name of ['event-store', 'authz', 'handlers']) {
 // Load the real service packages before replacing calls to disposable services.
 // Keep their own imports and workspace links subject to Node's normal resolution.
 for (const name of ['pg', '@opencrane/authz',
-  '@opencrane/handlers/dispatcher', '@opencrane/events', '@opencrane/models',
+  '@opencrane/handlers/dispatcher', '@opencrane/events/registry', '@opencrane/models',
   '@nats-io/jetstream']) {
   await import(name);
 }
@@ -151,7 +151,7 @@ const services = {
       return { check, applied };
     },
   },
-  '@opencrane/event-store': {
+  '@opencrane/event-store/nats-connection': {
     /** Supply the NATS management operations needed during bootstrap. */
     async connectNats() {
       /** Answer a management request locally. */
@@ -166,13 +166,15 @@ const services = {
       async function close() {}
       return { request, close };
     },
-    /** Use the same policy history for the write and its verification. */
-    async createEventStore() {
-      return policyStore;
-    },
     /** Treat failures in this fixture as errors in the setup procedure. */
     isEventStoreUnavailable() {
       return false;
+    },
+  },
+  '@opencrane/event-store/jetstream': {
+    /** Use the same policy history for the write and its verification. */
+    async createEventStore() {
+      return policyStore;
     },
     /** Provide a separate event history for first owner setup. */
     async connectEventStore() {

@@ -5,7 +5,8 @@ import {
 } from '@angular/core';
 import { AccountNotice } from '../../../../../../state/account/account.types';
 import { AccountBudgetStore } from '../../../../../../state/account/account-budget.store';
-import { ConnectionState, WebSocketService } from '../../../../../../state/connection/websocket.service';
+import { WebSocketStore } from '../../../../../../state/connection/websocket.store';
+import { ConnectionState } from '../../../../../../state/connection/websocket.types';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { money } from '../../../../../../state/models/spending-money';
 
@@ -17,7 +18,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 @Component({
   selector: 'oc-account-budget',
   imports: [SharedStateComponent],
-  providers: [WebSocketService],
+  providers: [WebSocketStore],
   templateUrl: './account-budget.component.html',
   styleUrl: './account-budget.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

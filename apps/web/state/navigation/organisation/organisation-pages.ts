@@ -1,16 +1,20 @@
 /** @file Match browser addresses and access decisions to organisation menu entries. */
 
-import type { OverviewReply } from '@opencrane/protocol';
+import type { OverviewReply } from '@opencrane/protocol-organisation-overview/types';
 import { isOwnerOrAdmin } from '../../../src/app/core/organisation-menu';
 import { OrganisationPage } from './organisation-pages.types';
 
 /** Use the same address in the menu and in links from invitation tasks. */
 export const peopleAddress = '/org/people';
 
-/** Recognise addresses that belong to a menu item without appearing in the menu. */
-const organisationRoot = '/org';
-const ownerAddress = '/org/people/owners';
-const newIntegrationAddress = '/org/integrations/new';
+/** Select the organisation shell for the root page and every address below it. */
+export const organisationRoot = '/org';
+
+/** Keep ownership settings inside the People menu. */
+export const ownerAddress = '/org/people/owners';
+
+/** Distinguish the installation screen from an existing integration. */
+export const newIntegrationAddress = '/org/integrations/new';
 
 /** Keep links in the order shown by both the sidebar and the phone menu. */
 export const organisationPages = [

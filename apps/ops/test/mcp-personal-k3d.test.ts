@@ -1,22 +1,26 @@
+/** @file Set up saved member choices for the personal tool checks on Kubernetes. */
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { mcpInstanceObservedSchema, mcpInstanceStopSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop,
-  stopMcpInstanceHandler } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { mcpInstanceId, mcpInstances, ProjectionRunner } from '@opencrane/projections';
+import { mcpInstanceObservedSchema, mcpInstanceStopSchema } from '@opencrane/events/mcp-instance';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop }
+  from '@opencrane/tools-catalogue/instances/commands';
+import { stopMcpInstanceHandler } from '@opencrane/tools-catalogue/instances/stop';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { mcpInstanceId, mcpInstances } from '@opencrane/projections/mcp-instances';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { database } from '../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections/testing';
 import { McpKubernetes, kubectl } from '@opencrane/isolation';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 
@@ -100,7 +104,7 @@ async function fixture(reason = 'owner_stop', recordPod = true) {
     installGeneration: 1, upstreamBindingDigest: 'b'.repeat(64), workloadSpecDigest: 'c'.repeat(64),
     runGeneration: 1, changeRef: randomUUID(), requestedAt,
     deadline: new Date(Date.parse(requestedAt) + 20_000).toISOString() };
-  async function save(type: string, data: unknown) {
+  async function save(type: string, data: EventPayload) {
     const event = envelope('test', subject, type, data);
     const result = await nats.store.append({ event, expectedSequence: await nats.store.head(subject) });
     expect(result.status).toBe('appended');
@@ -285,7 +289,7 @@ async function ignoresInvalidTriggers() {
   }
   expect(other.calls).toHaveLength(0);
   expect(await nats.store.head(other.subject)).toBe(before);
-  const wake = { action: 'wake', changeRef: randomUUID(), expectedSequence: before };
+  const wake = { action: 'wake' as const, changeRef: randomUUID(), expectedSequence: before };
   await expect(mcpInstanceCommand(nats.store, binding, 'alice', other.reference, wake))
     .rejects.toThrow('profile_or_admission_unavailable');
 }

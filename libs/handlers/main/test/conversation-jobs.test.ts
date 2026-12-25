@@ -4,7 +4,7 @@ import { HandlerRuntime, registerHandler, upgradeHandlers } from '../src/index.t
 import { handlerJobKey } from '../src/job-key.ts';
 import { fixture, until } from './helpers.ts';
 import { createLogger } from '@opencrane/observability';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 async function acceptsQueuedLegacyJobs() {
   const storage = await fixture();

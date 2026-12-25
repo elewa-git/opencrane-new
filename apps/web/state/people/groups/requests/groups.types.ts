@@ -6,6 +6,17 @@ import {
   type groupChangeSchema, type groupReceiptSchema,
 } from '@opencrane/protocol-people-groups';
 
+/** Distinguish a refused read from a single command the caller cannot make. */
+export const GroupMethod = {
+  /** Read groups or check the result of an earlier command. */
+  Read: 'GET',
+  /** Ask for a new group or a membership change. */
+  Change: 'POST',
+} as const;
+
+/** Only group reads and commands take part in status classification. */
+export type GroupMethod = typeof GroupMethod[keyof typeof GroupMethod];
+
 /** Create a group under the same id used for status checks. */
 export type CreateGroup = z.output<typeof createGroupCommandSchema>;
 /** Add a local member with the original command reference. */
@@ -73,6 +84,12 @@ export type Outcome<T> =
     /** Preserve an HTTP refusal when the service supplies one. */
     status?: number
   };
+
+/** Explain an unsuccessful group command without depending on one particular request. */
+export type GroupFailure = Exclude<Outcome<Receipt>, {
+  /** Leave a checked receipt to the successful command path. */
+  kind: typeof GroupReply.Ok
+}>;
 
 /** Confirm membership only when the group and access records are current. */
 export type ChangeCheck =

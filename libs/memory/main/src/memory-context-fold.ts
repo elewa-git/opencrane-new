@@ -1,5 +1,5 @@
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events/memory-context';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 type Reference = MemoryContextRecord['additions'][number];
 export type MemoryContextState = {

@@ -1,8 +1,10 @@
-import { agentCommandRanDataSchema } from '@opencrane/events';
+import { agentCommandRanDataSchema } from '@opencrane/events/command-activity';
 import { z } from 'zod';
-import { conversationCreatedDataSchema, fileUploadedDataSchema,
-  readConversationProse, childResultPublishedDataSchema } from '@opencrane/events';
-import { chatRowSchema } from '@opencrane/protocol';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { childResultPublishedDataSchema } from '@opencrane/events/child-publication';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
+import { chatRowSchema } from '@opencrane/protocol/chat';
 import { ChatRefused } from '../../participation/access.ts';
 import { isPublicChatId } from '../../sessions/public-id.ts';
 
@@ -53,7 +55,7 @@ export function chatDisplayData(type: string, input: unknown) {
   // Require a safe display contract before a new event can enter an HTTP or socket reply.
   if (!displayTypes.has(type)) throw new Error('Chat display unavailable');
   const display = displayData.parse(input);
-  if (hasDisplayText(type)) return { ...display, text: readConversationProse(input) };
+  if (hasDisplayText(type)) return { ...display, text: conversationUtteranceSchema.parse(input) };
   if (type === 'agent.command_ran') {
     const command = agentCommandRanDataSchema.parse(input);
     return { ...display, preview: command.view?.preview };

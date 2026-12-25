@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
 import { expect, vi } from 'vitest';
-import { connectNats } from '../src/index.ts';
+import { connectNats } from '../src/nats-connection.ts';
 import { certificates, issueCertificate, sharedCertificates } from './certificates.ts';
 import { reservePort } from './ports.ts';
 

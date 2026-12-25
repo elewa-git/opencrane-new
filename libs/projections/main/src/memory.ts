@@ -7,11 +7,11 @@ import {
   memoryForgottenDataSchema,
   memoryMaintenanceRecordedDataSchema,
 } from '@opencrane/events/memory';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { memoryTextSchema } from '@opencrane/events/memory-text';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryErasureHistory } from './memory-erasure.ts';
 import { memoryIdentity } from './memory-keys.ts';
 import { shouldReplaceMemoryRevision } from './memory-revision.ts';

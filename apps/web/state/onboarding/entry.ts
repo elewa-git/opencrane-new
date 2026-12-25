@@ -1,7 +1,8 @@
 /** @file Read the saved welcome step and restrict redirects to known browser pages. */
 
 import { z } from 'zod';
-import { onboardingEntrySchema } from '@opencrane/protocol';
+import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/entry';
+import { WorkspaceAddress } from '../navigation/workspace/workspace-addresses';
 import { EntryKind, type EntryPage, type EntryResult } from './entry.types';
 
 /** Bound the initial check, retries and body reads together. */
@@ -32,7 +33,7 @@ export const entryPaths = {
   /** Open the last welcome conversation. */
   welcome: '/welcome',
   /** Open the workspace when the member can leave setup. */
-  workspace: '/workspace',
+  workspace: WorkspaceAddress.Assistant,
 } as const;
 
 class EntryRequestError extends Error

@@ -1,17 +1,17 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { budgetExhaustedDataSchema } from '@opencrane/events-budgets/limits';
 import {
   budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
-import { routineActivationSchema } from '@opencrane/events';
+import { routineActivationSchema } from '@opencrane/events/routines';
 import { rootStartBudget } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
-import { verifySaved } from '@opencrane/conversations/children';
+import { history } from '@opencrane/event-store/event-history';
+import { verifySaved } from '@opencrane/conversations/children/requests';
 import { loadRoutineRootPreparation } from './routine-root.ts';
 
 type Arguments = Parameters<typeof loadRoutineRootPreparation>;

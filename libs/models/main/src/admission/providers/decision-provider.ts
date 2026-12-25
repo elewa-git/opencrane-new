@@ -1,17 +1,18 @@
 import { z } from 'zod';
-import type { ModelCall } from '../../budgets/state.ts';
+import type { ModelCall } from '@opencrane/budgets-replay/types';
 import type { legacyTurnSchema } from '../decision-turn-token.ts';
 import type { ProviderVerificationOptions } from './provider-verification.ts';
 import { setTimeout as wait } from 'node:timers/promises';
-import { readStreamSummary, type EventStore, type StoredEvent,
-  type SummaryKind } from '@opencrane/event-store';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { providerSecretRef } from '../../selection/providers/providers.ts';
 import { chatRouting, managedProviderCallsEnabled } from './provider-turns.ts';
 import { modelForTask } from '../../selection/routing.ts';
 import type { ProviderSecrets } from '@opencrane/secrets';
-import { isActiveModel } from '../../selection/pricing.ts';
-import { readEventFields } from '@opencrane/events/envelope';
+import { isActiveModel } from '@opencrane/models-pricing';
+import { readEventFields } from '@opencrane/events-envelope/fields';
 
 // Check only the model in use. Other entries do not change its availability.
 const savedSelection = z.object({

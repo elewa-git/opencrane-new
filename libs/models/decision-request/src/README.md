@@ -12,6 +12,10 @@ number and the order of the fields intact.
 [The request reader](decision-request-body.ts) also checks for a disconnected
 client and shares the response size limit with the personal provider route.
 
+[Signed values](signed-value.validator.ts) keep extra fields and the original
+order while the receiving route checks the signature.
+[The command type](signed-value.types.ts) follows the same validator.
+
 ## How it connects
 
 The [private routes](../../main/src/admission/README.md) pass an existing request.

@@ -22,11 +22,13 @@ flowchart LR
   web -.-> checks["Protocol<br/>history checks"]
   server -.-> checks
   views -.-> checks
+  checks -.-> fields["Events<br/>request references"]
 ```
 
 ## What it is responsible for
 
 - Check a search and limit the number of entries on each page.
+- Use the same [request reference](../../../events/fields/README.md) in searches and results.
 - Reject private fields and unverified claims about who acted.
 - Keep saved decisions, observed results and current charges separate.
 

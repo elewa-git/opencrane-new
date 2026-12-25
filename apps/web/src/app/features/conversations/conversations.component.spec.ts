@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { chatListWithWelcomeSchema } from '@opencrane/protocol';
+import { chatListWithWelcomeSchema } from '@opencrane/protocol/chat';
 import { dialogFixture } from '../../../../test/support/dialog-fixture';
 import { fixtureElement } from '../../../../test/support/fixture-element';
 import { ConversationsComponent } from './conversations.component';

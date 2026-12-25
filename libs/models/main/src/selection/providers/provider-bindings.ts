@@ -1,21 +1,20 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { z } from 'zod';
 import { registerHandler } from '@opencrane/handlers';
-import {
-  assistantCreatedDataSchema,
-  providerBindingSchema,
-  providerRetiredSchema,
-  providerIdSchema,
-  providerModelIdSchema,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { providerBindingSchema, providerRetiredSchema } from '@opencrane/events-models-providers';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Binding } from '@opencrane/authz';
-import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider, retirementBinding, type ProviderState, type Query } from '@opencrane/projections';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { readActiveMember } from '@opencrane/people';
 import { modelForTask } from '../routing.ts';
-import { models } from '../pricing.ts';
+import { models } from '@opencrane/models-pricing';
 import { providerRoutinePresence } from '@opencrane/projections';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
@@ -25,7 +24,7 @@ import {
 const sequence = z.int().nonnegative();
 const automaticDefaultCommandId = 'system:seed-provider-default';
 const positions = {
-  commandId: providerIdSchema,
+  commandId: recordIdSchema,
   expectedProviderSequence: sequence,
   expectedRevision: z.int().positive(),
   expectedSourceRevision: z.int().positive().optional(),
@@ -33,7 +32,7 @@ const positions = {
 };
 const identity = {
   kind: z.enum(['assistant', 'silo_default']),
-  dependantId: providerIdSchema,
+  dependantId: recordIdSchema,
   task: z.literal('chat_turn'),
 };
 const common = { ...positions, ...identity };
@@ -124,7 +123,7 @@ function requireSelectable(target: ProviderState, model: string, needsAnswer: bo
 /** Bind a requested model change to the current installation. */
 export async function providerBindingCommand(store: EventStore, binding: Binding,
   memberId: string, providerId: string, raw: unknown) {
-  providerIdSchema.parse(providerId);
+  recordIdSchema.parse(providerId);
   const command = commandSchema.parse(raw);
   // Use this installation so the request cannot name a default in another one.
   const input = command.action === 'select_chat_default'
@@ -437,7 +436,7 @@ export function providerDefaultHandler(store: EventStore, binding: Binding) {
     if (target?.retired || !target?.enabledModels.includes(model)) {
       return;
     }
-    const actorSchema = z.object({ changedBy: providerIdSchema });
+    const actorSchema = z.object({ changedBy: recordIdSchema });
     const changedBy = actorSchema.parse(trigger.data).changedBy;
     // Reserve an id containing a colon, which user provider commands cannot supply.
     const command: BindingInput = {

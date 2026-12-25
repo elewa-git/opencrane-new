@@ -1,7 +1,7 @@
 /** @file Describe the exact text, audience and request ids used throughout a direct chat send. */
 
 import type { WritableSignal } from '@angular/core';
-import type { Colleague, ReviewedSnapshot } from '../../recipient-picker.types';
+import type { Colleague, ReviewedSnapshot } from '../recipients/recipient-picker.types';
 import { ChangeState, DirectResult, type DirectMode } from '../requests/chat-api.types';
 
 /** Identify the part of a send that still needs a receipt. */

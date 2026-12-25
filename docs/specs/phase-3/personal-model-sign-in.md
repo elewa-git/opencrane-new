@@ -107,8 +107,8 @@ unknown count distinct from zero. Reading the page must never use a reset.
   receipt. The [app-server example](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server)
   hands a credential to a child process, which would cross this boundary here.
 - **Inference.** Keep the authenticated computer proxy. Its current request path sets
-  `max_output_tokens` in [proxy.ts](../../../apps/computer/src/proxy.ts).
-  The [organisation reservation](../../../libs/models/main/src/budgets/state.ts) uses this bound.
+  `max_output_tokens` in [proxy.ts](../../../apps/computer/src/gateway/proxy.ts).
+  The [organisation reservation](../../../libs/budgets/replay/src/state.ts) uses this bound.
   The [plan API](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
   requires streaming without storage and rejects that field. Give an eligible personal
   request its own provider serialisation in models. Preserve model permissions,

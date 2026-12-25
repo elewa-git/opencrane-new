@@ -1,11 +1,14 @@
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz';
-import { isEventStoreUnavailable, readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
-import { conversationCreatedDataSchema, type RoutineState } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { BudgetActor } from './budgets/actor.ts';
-import { withinBudgetDeadline } from './budgets/budget-writer.ts';
-import { data } from '@opencrane/events/envelope';
+import { withinBudgetDeadline } from '@opencrane/budgets-writer';
+import { data } from '@opencrane/events-envelope/fields';
 
 type Identity = { requester: string; assistant: string; computer: string; generation: number;
   conversation: string; turn: string; thread: string };

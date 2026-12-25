@@ -2,8 +2,24 @@
 
 Import checks directly from `@opencrane/events-people-membership`.
 [Membership](src/membership.ts) checks the data inside a saved event.
-[Events](../../main/src/identity-events.ts) owns the connection between stream,
-event type and validator. These checks grant no permission and append no event.
+[Membership records](src/records.ts) pairs each event type with its stream,
+validator and example. These checks grant no permission and append no event.
+
+## Replay and audit
+
+Import `identityEvents`, `legacyMemberRole`, `memberCommandRefusedSchema` and
+`departureCleanupCompletedSchema` directly from
+`@opencrane/events-people-membership/records`. The registry uses the definitions
+in catalogue order. The role reader accepts earlier role text, returns an
+empty string for removal and returns no value for unrelated events. It rejects
+a missing or non-text role on a join, installation or role change. Confirmation
+on the ownership stream identifies an owner.
+
+`MemberEvent` names membership changes. `MemberOperation` separates inviting
+someone from accepting an invitation. A refusal records two digests and a
+reason from `MemberRefusal`. A departure
+lists up to 100 completed actions in each of four groups covering teams,
+grants, the assistant and the Computer.
 
 ## Shared choices
 
@@ -30,7 +46,8 @@ of 64 lower-case hexadecimal characters.
 
 ## Teams
 
-`team.created` rejects a NUL character in its name. The creation and addition
+Import `teamCreated` from `@opencrane/events-people-membership` to identify
+`team.created`. The team name cannot contain a NUL character. The creation and addition
 records can identify the membership source as `local` or `identity_provider`.
 A removal requires the member who removed the person. All records reject extra fields.
 

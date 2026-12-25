@@ -31,9 +31,9 @@ Import `ComputerRow` and `ComputersResponse` as types from
 
 ## Shared assistant choices
 
-The [shared assistant list](../../main/src/shared-assistants.ts) checks `status`
+The [shared assistant list](../../agents/shared/src/shared-assistants.ts) checks `status`
 using `computerStatusSchema` from `@opencrane/protocol-computers-inventory/status-schema`.
-[Web](../../../../apps/web/state/conversations/session-assistants.ts) imports
+[Web](../../../../apps/web/state/conversations/shared/session-assistants.ts) imports
 `ComputerStatus` from `@opencrane/protocol-computers-inventory/status` without
 loading the row checks. A retired computer cannot start a new session.
 Other statuses still require `canStartSession`.

@@ -1,6 +1,7 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import type { z } from 'zod';
-import { providerSwitchOnCommandSchema, type ProviderSwitchOnCommand } from '@opencrane/protocol';
+import { providerSwitchOnCommandSchema } from '@opencrane/protocol-models-chat-default';
+import { type ProviderSwitchOnCommand } from '@opencrane/protocol-models-chat-default/types';
 import type { Binding } from '@opencrane/authz';
 import {
   budgetCallDispatchAdmittedDataSchema,
@@ -10,18 +11,22 @@ import { budgetSettledDataSchema } from '@opencrane/events-budgets/settlements';
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
+} from '@opencrane/events/data';
+import {
   providerBindingSchema,
   providerDrainSchema,
   providerRetiredSchema,
-  providerIdSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-models-providers';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { readEventAt, readStreamSummary, type EventStore, type StoredEvent,
-  type SummaryKind } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider, retirementBinding, type ProviderState } from '@opencrane/projections';
-import { models } from '../../selection/pricing.ts';
-import { appendCheckedState } from '@opencrane/event-store';
+import { models } from '@opencrane/models-pricing';
+import { appendCheckedState } from '@opencrane/event-store/append-checked-state';
 import { ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, reconcileProvider } from '../../selection/providers/providers.ts';
 
@@ -248,7 +253,7 @@ async function switchStateUnchanged(store: EventStore, silo: string,
 export async function providerSwitchOn(store: EventStore, binding: Binding,
   memberId: string, providerId: string, raw: ProviderSwitchOnCommand)
 {
-  providerIdSchema.parse(providerId);
+  recordIdSchema.parse(providerId);
   // Keep the public Models operation strict for callers outside the HTTP route.
   const input = providerSwitchOnCommandSchema.parse(raw);
   const deadline = performance.now() + 10_000;

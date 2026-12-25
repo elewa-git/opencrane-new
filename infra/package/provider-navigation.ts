@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import type { APIResponse, Browser, BrowserContext, CDPSession, Page, Request, Response }
   from 'playwright';
-import { invitationJoinReceiptSchema, InvitationJoinStatus } from '@opencrane/protocol';
+import {
+  invitationJoinReceiptSchema, InvitationJoinStatus,
+} from '@opencrane/protocol-people-members';
 import { inspectDirectJourneyReplies } from '../dev-stack/browser-api.ts';
 import { ReplyCoverage, ReplyCoverageFailure, type ExpectedBrowserReplies,
   type ReplyOperation } from './provider-reply-coverage.ts';

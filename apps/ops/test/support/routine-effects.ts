@@ -1,5 +1,5 @@
 import { mock } from 'node:test';
-import { EventStore } from '@opencrane/event-store';
+import { EventStore } from '@opencrane/event-store/jetstream';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { SandboxClient } from '@opencrane/isolation';
 import * as auth from '@opencrane/auth';

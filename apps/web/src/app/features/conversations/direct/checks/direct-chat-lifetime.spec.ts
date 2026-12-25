@@ -1,11 +1,17 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, expect, it, vi } from 'vitest';
+import { assert, afterEach, it, vi } from 'vitest';
+import { computerStateSchema } from '@opencrane/protocol/chat';
+import { ChatEndpoint } from '../../../../../../test/support/conversations/chat-endpoints';
+import { ConversationMode } from '../../../../../../state/conversations/list/conversation-list.types';
 
 import { SOCKET_FACTORY } from '../../../../../../state/connection/socket-factory';
-import { BrowserSession } from '../../../../../../state/identity/browser-session';
-import { idleAccountSocket } from '../../../../../../test/support/account-fixture';
+import { BrowserSessionStore } from '../../../../../../state/identity/browser-session.store';
+import { idleAccountSocket } from '../../../../../../test/support/shell/account-fixture';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
-import { root, settle, waitForText } from '../../../../../../test/support/direct-chat-controls';
+import { fixtureElement as root } from '../../../../../../test/support/fixture-element';
+import {
+  findControl, settle, waitForText,
+} from '../../../../../../test/support/conversations/direct/direct-chat-controls';
 import { DirectChatComponent } from '../direct-chat.component';
 
 const current = { memberId: 'active', displayName: 'Current member', assistantId: null };
@@ -17,13 +23,13 @@ function _directory(input: RequestInfo | URL): Promise<Response>
 {
   if (typeof input !== 'string')
     throw new Error('Expected a path');
-  if (input === '/api/chat')
+  if (input === ChatEndpoint.Context)
     return Promise.resolve(Response.json(current));
-  if (input.startsWith('/api/chat/colleagues?'))
+  if (input.startsWith(`${ChatEndpoint.Colleagues}?`))
     return Promise.resolve(Response.json({ rows: [colleague], next: null }));
-  if (input.startsWith('/api/chat/groups?'))
+  if (input.startsWith(`${ChatEndpoint.Groups}?`))
     return Promise.resolve(Response.json({ rows: [], next: null }));
-  if (input === '/api/conversations')
+  if (input === ChatEndpoint.Conversations)
     return Promise.resolve(Response.json({ rows: [], nextCursor: null }));
   throw new Error('Unexpected conversation request');
 }
@@ -45,7 +51,7 @@ function _pendingVisit()
   vi.stubGlobal('fetch', request);
   TestBed.configureTestingModule({ imports: [DirectChatComponent] });
   const first = _open();
-  expect(request.mock.calls[0]?.[0]).toBe('/api/chat');
+  assert.strictEqual(request.mock.calls[0]?.[0], '/api/chat');
   return { first, request, held };
 }
 
@@ -61,32 +67,32 @@ async function _leavesPage()
   const { first, request, held } = _pendingVisit();
   const signal = request.mock.calls[0]?.[1]?.signal;
   first.destroy();
-  expect(signal?.aborted).toBe(true);
+  assert.strictEqual(signal?.aborted, true);
   const second = _open();
   await waitForText(second, colleague.displayName);
   await settle(second);
   const reads = request.mock.calls.length;
   held.release(Response.json(previous));
   await settle(second);
-  expect(request).toHaveBeenCalledTimes(reads);
-  expect(root(second).textContent).toContain(colleague.displayName);
-  expect(root(second).textContent).not.toContain(previous.displayName);
+  assert.lengthOf(request.mock.calls, reads);
+  assert.include(root(second).textContent, colleague.displayName);
+  assert.notInclude(root(second).textContent, previous.displayName);
 }
 it('keeps a late identity reply from reading colleagues after leaving the page', _leavesPage);
 
 async function _endsSession()
 {
   const { first, request, held } = _pendingVisit();
-  const session = TestBed.inject(BrowserSession);
+  const session = TestBed.inject(BrowserSessionStore);
   session.signOut();
   await waitForText(first, 'You no longer have access');
   const reads = request.mock.calls.length;
   held.release(Response.json(previous));
   await settle(first);
-  expect(request).toHaveBeenCalledTimes(reads);
-  expect(root(first).textContent).toContain('You no longer have access');
-  expect(root(first).textContent).not.toContain(previous.displayName);
-  expect(root(first).querySelector('textarea')).toBeNull();
+  assert.lengthOf(request.mock.calls, reads);
+  assert.include(root(first).textContent, 'You no longer have access');
+  assert.notInclude(root(first).textContent, previous.displayName);
+  assert.isNull(findControl(first, 'textarea'));
 }
 it('clears access before a pending identity reply can restore a signed-out chat', _endsSession);
 
@@ -101,23 +107,24 @@ function _readOnlyView()
   ];
   for (const field of displayed)
   {
-    expect(field).toBeTypeOf('function');
-    expect(field).not.toHaveProperty('set');
-    expect(field).not.toHaveProperty('update');
+    assert.strictEqual(typeof field, 'function');
+    assert.notProperty(field, 'set');
+    assert.notProperty(field, 'update');
   }
 }
 it('gives the direct chat view read-only page and conversation list signals', _readOnlyView);
 
 const groupConversation = {
-  conversationId: 'team', createdBy: current.memberId, mode: 'group',
+  conversationId: 'team', createdBy: current.memberId, mode: ConversationMode.Group,
   createdAt: '2026-10-06T09:00:00Z', participantIds: [current.memberId, colleague.memberId, 'third'],
 };
 const directConversation = {
-  conversationId: 'personal', createdBy: current.memberId, mode: 'direct',
+  conversationId: 'personal', createdBy: current.memberId, mode: ConversationMode.Colleague,
   createdAt: groupConversation.createdAt, participantIds: [current.memberId, colleague.memberId],
 };
-const transcript = { rows: [], position: 0, generation: 1, computerState: 'not_applicable' };
+const transcript = { rows: [], position: 0, generation: 1, computerState: computerStateSchema.enum.not_applicable };
 const assistantsPath = '/api/assistants';
+const personalHistoryPath = '/api/conversations/personal/messages?since=0';
 const firstHistoryPath = '/api/conversations/team/messages?since=0';
 
 /** Delay just the first matching request, even if the member reopens the same group. */
@@ -137,9 +144,9 @@ async function _switchableVisit(delayedPath: string)
       waiting = false;
       return held.promise;
     }
-    if (input === '/api/conversations')
+    if (input === ChatEndpoint.Conversations)
       return Promise.resolve(Response.json({ rows: [groupConversation, directConversation] }));
-    if (input === firstHistoryPath || input === '/api/conversations/personal/messages?since=0')
+    if (input === firstHistoryPath || input === personalHistoryPath)
       return Promise.resolve(Response.json(transcript));
     if (input === assistantsPath)
       return Promise.resolve(Response.json({ rows: [] }));
@@ -155,7 +162,7 @@ async function _switchableVisit(delayedPath: string)
   const page = visit.componentInstance['page'];
   const opening = page.selectConversation(groupConversation.conversationId);
   await settle(visit);
-  expect(requests).toContain(delayedPath);
+  assert.include(requests, delayedPath);
   await page.selectConversation(directConversation.conversationId);
   await settle(visit);
   return { visit, page, opening, requests, held };
@@ -164,13 +171,13 @@ async function _switchableVisit(delayedPath: string)
 async function _abandonedHistory()
 {
   const { page, opening, requests, held } = await _switchableVisit(firstHistoryPath);
-  expect(requests).not.toContain(assistantsPath);
+  assert.notInclude(requests, assistantsPath);
   await page.selectConversation(groupConversation.conversationId);
-  expect(requests).toContain(assistantsPath);
+  assert.include(requests, assistantsPath);
   const currentReads = requests.length;
   held.release(Response.json(transcript));
   await opening;
-  expect(requests).toHaveLength(currentReads);
+  assert.lengthOf(requests, currentReads);
 }
 it('does not start another assistant read from an earlier visit to the same group', _abandonedHistory);
 
@@ -193,17 +200,17 @@ async function _abandonedAssistants()
   const { visit, page, opening, held } = await _switchableVisit(assistantsPath);
   const requestFocus = vi.spyOn(page['view'], 'focusComposer');
   await _nextFrame();
-  const button = root(visit).querySelector<HTMLButtonElement>('.conversation-row');
+  const button = findControl<HTMLButtonElement>(visit, '.conversation-row');
   if (!button)
     throw new Error('Expected the conversation list');
-  expect(root(visit).querySelector('textarea')).not.toBeNull();
+  assert.isNotNull(findControl(visit, 'textarea'));
   button.focus();
-  expect(document.activeElement).toBe(button);
+  assert.strictEqual(document.activeElement, button);
   held.release(Response.json({ rows: [] }));
   await opening;
   await settle(visit);
   await _nextFrame();
-  expect(requestFocus).not.toHaveBeenCalled();
-  expect(document.activeElement).toBe(button);
+  assert.lengthOf(requestFocus.mock.calls, 0);
+  assert.strictEqual(document.activeElement, button);
 }
 it('keeps keyboard focus when an earlier group assistant reply arrives', _abandonedAssistants);

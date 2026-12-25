@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { privateOutputClearedSchema, privateReplySchema, serverMessageSchema } from '../src/index.ts';
+import { privateOutputClearedSchema, privateReplySchema } from '../src/chat.ts';
+import { serverMessageSchema } from '../src/messages.ts';
 
 const frame = { version: 1, topic: 'conversation', type: 'private_output_cleared',
   conversationId: 'chat', turnId: 'turn', threadId: 'thread', generation: 1,

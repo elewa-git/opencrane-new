@@ -31,28 +31,31 @@ when the result is uncertain.
 
 | File | What it does |
 | --- | --- |
-| `integration-register.component.*`, `integration-detail.component.*` | Draw the list, details, tool comparison and publication status. |
+| [Register](integration-register.component.ts) and [details](details/README.md) | Draw the list, details, tool comparison and publication status. |
+| [Web access](web/README.md) | Review and change the domains allowed for web requests. |
 | [Access notice](../elements/integrations-access-lost.component.ts) | Show a refusal when permission ends. |
-| `account-review.component.*`, `initial-review-confirmation.component.*` | Confirm the current settings and audience. |
+| [Review](review/README.md) | Confirm the current settings and audience. |
 | [Review and publication](../../../../../state/tools/README.md) | Compare tools, keep command references and check saved results. |
-| `tool-access-explanation.component.*`, [setup steps](../elements/add-flow-steps.component.ts) | Explain access and show progress through setup. |
+| [Access explanation](explanation/README.md), [setup steps](../elements/steps/add-flow-steps.component.ts) | Explain access and show progress through setup. |
 
 ## How it connects
 
 [Organisation](../../organisation/README.md) supplies navigation.
-The [detail store](../../../../../state/tools/integration-detail.store.ts)
+The [detail store](../../../../../state/tools/details/integration-detail.store.ts)
 loads a server's rules and checks the saved review before publication.
 [Protocol](../../../../../../../libs/protocol/main/src/tool-publication.ts)
 checks the evidence that those exact rules have taken effect.
-The [register store](../../../../../state/tools/integration-register.store.ts)
+The [register store](../../../../../state/tools/register/integration-register.store.ts)
 keeps search text and filters with the current list. The
-[web access store](../../../../../state/tools/web-domains.store.ts) checks the
+[tab helper](../../../elements/tabs/README.md) keeps the selected filter and keyboard
+focus together. The
+[web access store](../../../../../state/tools/access/web/web-domains.store.ts) checks the
 saved revision before another edit. The
-[explanation store](../../../../../state/tools/tool-access-explanation.store.ts)
+[explanation store](../../../../../state/tools/access/tool-access-explanation.store.ts)
 checks the person, assistant and tool against the reply. The page uses
 [member access types](../../../../../state/people/members/members.types.ts) for the
 same grants shown on a person's profile. The
-[confirmation store](../../../../../state/tools/initial-review-confirmation.store.ts)
+[confirmation store](../../../../../state/tools/publication/initial-review-confirmation.store.ts)
 requires a fresh acknowledgement each time the first review opens.
 [Add an integration](../installation/README.md) registers servers; [Tools & access](../policy/README.md)
 sets tool rules and initial permissions. [Models](../../models/providers/README.md) uses the same
@@ -63,8 +66,11 @@ Browse [all website pages and shared controls](../../../README.md).
 
 ## How to run or test it
 
+The [register test](integration-register.component.spec.ts) checks the arrow keys,
+Home and End while the initial read is still pending.
+
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/tools/integrations/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/tools/integrations/**/*.spec.ts'
 ```

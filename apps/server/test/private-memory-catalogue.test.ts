@@ -1,8 +1,8 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { privateCatalogue, privateToolOffer } from './support/private-catalogue.ts';
-import { buildPrivateTurnMemoryTools, checkPrivateTurnTools } from '@opencrane/tools-catalogue/turn-tools';
+import { privateCatalogue, privateToolOffer } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import { buildPrivateTurnMemoryTools, checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
 
 async function fixture() {
   function dropped() { /* No proxy is needed for server assembly. */ }

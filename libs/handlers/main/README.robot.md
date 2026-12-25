@@ -8,13 +8,13 @@ Import `provisionDispatcher`, `prepareDispatcher` and `dispatch` from
 [`@opencrane/handlers/dispatcher`](src/dispatcher.ts).
 Tests import the shared PostgreSQL and NATS fixtures from
 [`@opencrane/handlers/testing`](test/helpers.ts).
+`clockDatabase(pool)` returns the pg-boss test adapter. Pass the fixture pool
+and share one adapter between schedulers using the same clock. It applies
+the clock statements before each query on that same client and returns
+the client to the pool even if a statement fails. The fixture closes the pool.
 Commands still append only to the
 [event store](../../event-store/README.md); business rules remain TypeScript.
 The host owns PostgreSQL/NATS connections, TLS, credentials and telemetry.
-
-The exported `Scan` type describes the function Ops calls for one hosted image check.
-[The image worker](../../../infra/clamav/README.robot.md) uses the same type to declare
-`runAndWriteHostedImageCheck`. The declaration adds no runtime dependency.
 
 ```ts
 import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
@@ -86,7 +86,8 @@ the usual checkpoint checks. If a healthy pull is empty, the dispatcher checks
 the durable's saved acknowledgement position. The SDK acknowledgement timeout
 remains five seconds.
 
-Each recovery operation has up to four retries, after 100, 200, 400 and 800 ms.
+Each [recovery operation](../recovery/README.robot.md) has up to four retries,
+after 100, 200, 400 and 800 ms.
 It logs the cause of each retry and its outcome. Exhaustion rejects with the last
 cause. A closed NATS connection stops the dispatcher. The ops computer watcher uses the
 same recovery policy around incremental reads. Live projection workers use it
@@ -144,7 +145,7 @@ Job ids, stream order and saved completion receipts remain unchanged.
 Repair with `runtime.replay(name, originalJobId)`: it retries the original
 job once, preserving order. Other callers keep this single retry unless they explicitly
 request the reset. Never redrive the diagnostic copy. An operator can deliberately cancel a failed
-original with `npm run ops -- jobs --cancel <id>`. This records a cancelled job,
+original with [the jobs command](../jobs/README.robot.md#cancellation). This records a cancelled job,
 keeps receipts and allows later jobs on that stream to run. There is no automatic skip.
 The pinned pg-boss adapter sets queued event jobs' `keep_until` to infinity
 inside enqueue's transaction and disables finished-job deletion. This uses
@@ -287,7 +288,7 @@ subscription changes, parked jobs, resume, timeouts, locks, connected sessions,
 failed-job reports, cancellation and ordering with live jobs. It also checks
 incompatible resume records, foreign-silo history, retry exhaustion and SIGKILL
 inside a chunk, inside final publication and just after publication commits.
-The worker process check is `apps/ops/test/worker-subscriptions.test.ts`. Million-event throughput and
+The worker process check is `apps/ops/test/workers/dispatch/worker-subscriptions.test.ts`. Million-event throughput and
 fresh-install upgrade qualification are NOT RUN.
 
 The package's `upgrade-recovery*.test.ts` files reuse the committed-chunk crash
@@ -354,6 +355,8 @@ New owners need `member.ownership_confirmed`: see the [ownership contract](../..
 
 ## Native nightly trigger
 
+Ops tests import `scheduleNightly` from [`@opencrane/handlers/queue`](src/queue.ts)
+to register the production schedule against a disposable PostgreSQL database.
 `runtime.startNightly(scan)` registers the plain `dream-nightly` queue and worker,
 then saves `0 2 * * *`, UTC, key=silo, missed=skip through pg-boss 12.35.0.
 A second pg-boss instance in the same host enables only the native timekeeper;

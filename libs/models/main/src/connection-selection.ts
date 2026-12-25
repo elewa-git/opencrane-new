@@ -1,20 +1,28 @@
-import { serverEvent } from '@opencrane/event-store';
+/** @file Recheck saved tool grants and membership before selecting a connection for a turn. */
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema as id } from '@opencrane/events-fields/ids';
+import { GrantEventType } from '@opencrane/events-grants/changes';
+import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { z } from 'zod';
-import { connectionSelectionCommandSchema as inputSchema } from '@opencrane/protocol';
+import {
+  connectionSelectionCommandSchema as inputSchema,
+  personalProfileMetadataSchema,
+} from '@opencrane/protocol/personal-connections';
 import { grantStream, memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionSelectedDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from './bearer-connections.ts';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { connectionServer } from './connection-server.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
-import { data } from '@opencrane/events/envelope';
+import { data } from '@opencrane/events-envelope/fields';
 import { selectedPersonalAccount } from './personal-account.ts';
 import { savedAssistantConsent } from './personal-key-consent.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
@@ -22,7 +30,20 @@ import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 export class SelectionInputInvalid extends Error {}
 export class SelectionConflict extends Error {}
 
-const id = recordIdSchema;
+const profileStatus = personalProfileMetadataSchema.shape.status.enum;
+
+/** Decide whether a saved account can serve the next call or only appear in connection notices. */
+export const ConnectionSelectionStatus = {
+  /** No current selection with sufficient access and matching account evidence exists. */
+  Unavailable: profileStatus.unavailable,
+  /** The saved key still needs identity verification before use. */
+  SavedUnverified: profileStatus.saved_unverified,
+  /** The OAuth account is renewable. A turn must still wait for a fresh token. */
+  RefreshRequired: 'refresh_required',
+  /** The account matches the selected identity and its token is current. */
+  Verified: profileStatus.verified,
+} as const;
+
 type Selection = z.infer<typeof connectionSelectedDataSchema>;
 function selectionSubject(userId: string, serverId: string) {
   return `connection-selection-${userId}-${serverId}`;
@@ -96,26 +117,29 @@ async function facts(store: EventStore, silo: string, selection: Selection,
 function profileMatchesSelection(profile: ReturnType<typeof foldConnection>,
   selection: Extract<Selection, { action: 'select' }>) {
   const saved = profile.data;
-  return profile.status === 'saved_unverified' && profile.sequence === selection.profileRevision &&
+  return profile.status === profileStatus.saved_unverified && profile.sequence === selection.profileRevision &&
     saved?.userId === selection.userId && saved.serverId === selection.serverId &&
     saved.profile === selection.profileId &&
     saved.activation.connectionId === selection.connectionId;
 }
-async function grantFacts(store: EventStore, binding: Binding, userId: string, serverId: string) {
+/** Read direct and team grant receipts before confirming the connection's access. */
+async function grantFacts(store: EventStore, binding: Binding, userId: string, serverId: string)
+{
   const deadline = performance.now() + 10_000;
   const subject = grantStream('mcp_server', serverId);
   const grants = await history(store, subject, binding.silo, deadline);
   const positions = new Map([[subject, grants.at(-1)?.sequence ?? 0]]);
   const teams = new Set<string>();
   const receipts: StoredEvent[] = [];
-  let allowed = savedGrant(grants, serverId, 'member', userId);
+  let allowed = savedGrant(grants, serverId, GranteeKind.Member, userId);
   for (const row of grants) {
     const fields = data(row.event);
-    if (fields['granteeKind'] === 'team') {
-      teams.add(String(fields['granteeId']));
+    const team = fields['granteeKind'] === GranteeKind.Team;
+    if (team) {
+      const teamId = legacyIdentifierTextSchema.parse(fields['granteeId']);
+      teams.add(teamId);
     }
-    if (fields['granteeId'] === userId || fields['granteeKind'] === 'team' ||
-        fields['granteeKind'] === undefined) {
+    if (fields['granteeId'] === userId || team || fields['granteeKind'] === undefined) {
       receipts.push(row);
     }
   }
@@ -125,7 +149,7 @@ async function grantFacts(store: EventStore, binding: Binding, userId: string, s
     positions.set(teamSubject, rows.at(-1)?.sequence ?? 0);
     const membership = savedTeamMembership(rows, userId);
     receipts.push(...membership.receipts);
-    if (membership.member && savedGrant(grants, serverId, 'team', team)) {
+    if (membership.member && savedGrant(grants, serverId, GranteeKind.Team, team)) {
       allowed = true;
     }
   }
@@ -147,8 +171,15 @@ function savedTeamMembership(rows: StoredEvent[], userId: string) {
   }
   return { member, receipts };
 }
-function savedGrant(rows: StoredEvent[], serverId: string, kind: 'member' | 'team',
-  granteeId: string) {
+
+/** Apply the latest matching grant or revocation, including older untyped revocations. */
+function savedGrant(
+  rows: StoredEvent[],
+  serverId: string,
+  kind: typeof GranteeKind.Member | typeof GranteeKind.Team,
+  granteeId: string,
+)
+{
   let allowed = false;
   for (const row of rows) {
     const fields = data(row.event);
@@ -156,14 +187,14 @@ function savedGrant(rows: StoredEvent[], serverId: string, kind: 'member' | 'tea
         fields['granteeId'] !== granteeId) {
       continue;
     }
-    const untypedRevoke = row.event.type === 'grant.revoked' &&
+    const untypedRevoke = row.event.type === GrantEventType.Revoked &&
       fields['granteeKind'] === undefined;
     if (fields['granteeKind'] !== kind && !untypedRevoke) {
       continue;
     }
-    if (row.event.type === 'grant.given') {
+    if (row.event.type === GrantEventType.Given) {
       allowed = true;
-    } else if (row.event.type === 'grant.revoked') {
+    } else if (row.event.type === GrantEventType.Revoked) {
       allowed = false;
     }
   }
@@ -425,7 +456,7 @@ export async function readConnectionSelection(store: EventStore, binding: Bindin
     }
   }
   const { state, checked } = prepared;
-  const unavailable = { status: 'unavailable' as const, sequence: state.sequence };
+  const unavailable = { status: ConnectionSelectionStatus.Unavailable, sequence: state.sequence };
   if (!checked?.available || !state.selected) {
     return unavailable;
   }
@@ -450,31 +481,33 @@ export async function readConnectionSelection(store: EventStore, binding: Bindin
       throw error;
     }
     const status = accountStatus(checked.oauth, serverExpiresAt, options.includeExpiredOAuth === true);
-    if (status === 'unavailable') {
+    if (status === ConnectionSelectionStatus.Unavailable) {
       return unavailable;
     }
     return { status, sequence: state.sequence,
       profileId: state.selected.profileId, profileRevision: checked.oauth.profileRevision,
       generation: checked.oauth.generation, ...savedAssistantConsent(state.selected) };
   }
-  return { status: 'saved_unverified' as const, sequence: state.sequence,
+  return { status: ConnectionSelectionStatus.SavedUnverified, sequence: state.sequence,
     profileId: state.selected.profileId, profileRevision: state.selected.profileRevision };
 }
 
 type AccountEvidence = NonNullable<Awaited<ReturnType<typeof selectedPersonalAccount>>>;
 
-function accountStatus(account: AccountEvidence, serverExpiresAt: number, includeExpiredOAuth: boolean) {
+/** Show renewal only in notices and refuse all accounts after the server review expires. */
+function accountStatus(account: AccountEvidence, serverExpiresAt: number, includeExpiredOAuth: boolean)
+{
   if (Date.now() >= serverExpiresAt) {
-    return 'unavailable' as const;
+    return ConnectionSelectionStatus.Unavailable;
   }
   if (Date.now() < account.expiresAt) {
-    return 'verified' as const;
+    return ConnectionSelectionStatus.Verified;
   }
   // Describe expected renewal only for status reads. This result never permits token release.
   if (includeExpiredOAuth && 'refreshable' in account && account.refreshable) {
-    return 'refresh_required' as const;
+    return ConnectionSelectionStatus.RefreshRequired;
   }
-  return 'unavailable' as const;
+  return ConnectionSelectionStatus.Unavailable;
 }
 
 /** Reuse the same member and grant checks before sending a key for its identity check. */

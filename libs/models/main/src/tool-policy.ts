@@ -1,12 +1,14 @@
 /** @file Check and save administrative tool reviews, publications and mode changes. */
-import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readCataloguePolicy, authorityFence } from '@opencrane/authz';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { currentMembership } from '@opencrane/people';
 import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import {
   ToolMode,
@@ -18,14 +20,16 @@ import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogu
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable, isToolReviewCurrent,
   reviewedToolChoices } from '@opencrane/projections';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
+/** Include current publication availability with the saved tool choices. */
 export function toolPolicyFromRows(rows: StoredEvent[]) {
   const policy = foldPolicy(rows);
   return { ...policy, published: isToolPolicyAvailable(policy) };
 }
 
+/** Apply policy events in stream order so that each choice keeps its revision. */
 function foldPolicy(rows: StoredEvent[]) {
   let policy = emptyToolPolicy();
   for (const row of rows) {
@@ -34,6 +38,7 @@ function foldPolicy(rows: StoredEvent[]) {
   return policy;
 }
 
+/** Load the tool policy and its saved position for the next command. */
 export async function readToolPolicy(store: EventStore, silo: string, serverId: string,
   deadline = Infinity) {
   return readCataloguePolicy(store, silo, serverId, deadline);
@@ -50,6 +55,7 @@ const input = z.strictObject({
 const reviewFields = mcpServerReviewedDataSchema.omit({ serverId: true, reviewedBy: true });
 const reviewInput = reviewFields.extend(commandFields);
 
+/** Save the administrator’s review against the definitions they inspected. */
 export async function reviewToolPolicy(store: EventStore, binding: Binding, memberId: string,
   serverId: string, raw: unknown) {
   const command = reviewInput.parse(raw);
@@ -74,12 +80,14 @@ export async function reviewToolPolicy(store: EventStore, binding: Binding, memb
 
 const publicationInput = z.strictObject({ ...commandFields, reviewRevision: z.int().positive() });
 
+/** Record the intent to publish a reviewed catalogue. */
 export async function publishToolPolicy(store: EventStore, binding: Binding, memberId: string,
   serverId: string, raw: unknown) {
   const command = publicationInput.parse(raw);
   const rows = await history(store, `mcp-${serverId}`, binding.silo, performance.now() + 10_000);
   const state = foldPolicy(rows);
   const entry = publicationEntry(state);
+  /** Find a previous attempt with the same command identifier. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === command.commandId;
   }
@@ -112,6 +120,7 @@ export async function setToolPolicy(store: EventStore, binding: Binding, memberI
   const state = foldPolicy(rows);
   const payload = { serverId, connectionId: command.connectionId, toolName: command.toolName,
     toolRevision: command.toolRevision, mode: command.mode, setBy: memberId };
+  /** Find the tool whose mode the administrator wants to change. */
   function matchesName(tool: { name: string }) {
     return tool.name === command.toolName;
   }
@@ -131,10 +140,11 @@ export async function setToolPolicy(store: EventStore, binding: Binding, memberI
     'mcp.tool_mode_set', payload, rows, result.sequence);
 }
 
+/** Refuse a retry if the saved request, actor or starting position differs. */
 async function savedToolPolicyResult(store: EventStore, silo: string, memberId: string,
   serverId: string, command: { commandId: string; expectedSequence: number },
   type: 'mcp.tool_mode_set' | 'mcp.server_reviewed' | 'mcp.server_published',
-  payload: Record<string, unknown>,
+  payload: EventPayload,
   rows: StoredEvent[], sequence: number) {
   // Read the stored event so broker deduplication cannot confirm a different save.
   const saved = await store.readEvent(sequence, performance.now() + 10_000);
@@ -157,6 +167,7 @@ async function savedToolPolicyResult(store: EventStore, silo: string, memberId: 
   return { status: 'appended', sequence, receipt };
 }
 
+/** Select the receipt that matches the saved change and the person who made it. */
 function toolChangeReceipt(row: StoredEvent, silo: string, serverId: string,
   memberId: string, changeRef: string) {
   const event = row.event;
@@ -178,6 +189,7 @@ function toolChangeReceipt(row: StoredEvent, silo: string, serverId: string,
   return toolModeReceipt(row, serverId, memberId, changeRef);
 }
 
+/** Confirm the saved choice for one tool and the revision it applied to. */
 function toolModeReceipt(row: StoredEvent, serverId: string, memberId: string,
   changeRef: string) {
   const event = row.event;
@@ -192,6 +204,7 @@ function toolModeReceipt(row: StoredEvent, serverId: string, memberId: string,
     mode: data.mode, setBy: data.setBy };
 }
 
+/** Confirm the saved review without exposing the tool definitions. */
 function toolReviewReceipt(row: StoredEvent, serverId: string, memberId: string,
   changeRef: string) {
   const parsed = mcpServerReviewedDataSchema.safeParse(row.event.data);
@@ -205,6 +218,7 @@ function toolReviewReceipt(row: StoredEvent, serverId: string, memberId: string,
     policyRevision: data.policyRevision, reviewRevision: row.sequence, reviewedBy: data.reviewedBy };
 }
 
+/** Confirm the publication request without promising gateway acceptance. */
 function toolPublicationReceipt(row: StoredEvent, serverId: string, memberId: string,
   changeRef: string) {
   const parsed = mcpPublicationIntentDataSchema.safeParse(row.event.data);
@@ -219,13 +233,16 @@ function toolPublicationReceipt(row: StoredEvent, serverId: string, memberId: st
     publishedBy: data.publishedBy };
 }
 
+/** Collect every matching change so that duplicate references can be refused. */
 function referencedToolChanges(rows: StoredEvent[], changeRef: string) {
+  /** Match the recorded request to the supplied change reference. */
   function matchesReference(row: StoredEvent) {
     return row.event.id === changeRef || row.event.commandId === changeRef;
   }
   return rows.filter(matchesReference);
 }
 
+/** Check the caller’s access again after loading the saved change. */
 export async function readToolModeChange(store: EventStore, binding: Binding, memberId: string,
   serverId: string, changeRef: string) {
   try {
@@ -236,6 +253,7 @@ export async function readToolModeChange(store: EventStore, binding: Binding, me
   }
 }
 
+/** Recover the original choice independently of current tool availability. */
 async function loadToolModeChange(store: EventStore, silo: string, memberId: string,
   serverId: string, changeRef: string) {
   const deadline = performance.now() + 10_000;
@@ -266,8 +284,9 @@ async function loadToolModeChange(store: EventStore, silo: string, memberId: str
   return { status: 'appended', receipt, availability };
 }
 
+/** Recheck administrator access and save at most one change before expiry. */
 export async function saveToolCommand(store: EventStore, binding: Binding, memberId: string,
-  serverId: string, type: string, payload: Record<string, unknown>,
+  serverId: string, type: string, payload: EventPayload,
   command: { commandId: string; expectedSequence: number }, rows: StoredEvent[], valid: boolean,
   expiresAt = Infinity) {
   const auth = memberAuthorisation(binding);
@@ -285,6 +304,7 @@ export async function saveToolCommand(store: EventStore, binding: Binding, membe
       throw new Error('IAM projection behind');
     }
   }
+  /** Find a previous attempt with the same command identifier. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === command.commandId;
   }

@@ -1,6 +1,6 @@
 /** @file Describe the capture request and evidence shown beside a screenshot. */
 
-import { TurnAuthor } from '../../conversations/chat-state.types';
+import { TurnAuthor } from '../../conversations/turns/chat-state.types';
 import { PresentationState } from '../../../src/app/core/presentation.types';
 
 /** Track the browser's request separately from the saved screenshot in the transcript. */

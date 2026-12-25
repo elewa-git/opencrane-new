@@ -1,14 +1,17 @@
 /** @file Keep a group assistant draft available until creation and access are confirmed. */
 
-import { bothProjectionsCurrent } from '../../projections';
-import { signal, type Signal } from '@angular/core';
+import { computed, signal, type Signal } from '@angular/core';
 import {
-  sharedAssistantReceiptSchema, sharedAssistantChangeSchema, type SharedAssistantRow,
-  type SharedAssistantGrant, type SharedAssistantCreateCommand,
-} from '@opencrane/protocol';
+  sharedAssistantNameLength, sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
+} from '@opencrane/protocol-agents-shared';
+import type {
+  SharedAssistantRow, SharedAssistantGrant, SharedAssistantCreateCommand,
+} from '@opencrane/protocol-agents-shared/types';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
+import { bothProjectionsCurrent } from '../../projections';
 import { classifyStatus } from '../groups/requests/groups-api';
-import { GroupReply } from '../groups/requests/groups.types';
+import { GroupMethod, GroupReply } from '../groups/requests/groups.types';
+import { hasGrant, isDifferentGrant, isGrantAvailable, mapGroupGrants } from './grant-choices';
 import { readAdminChoices } from './shared-assistant-choices';
 import {
   PendingStage, ChoiceState, type AdminChoices, type PendingCreate, type SharedAssistantView,
@@ -50,6 +53,10 @@ export class SharedAssistantAdminStore
   readonly selectedGrants = this.selectedGrantsValue.asReadonly();
   /** Identify the group proposed to pay for usage. */
   readonly selectedPayer = this.selectedPayerValue.asReadonly();
+  /** Keep the name field and the command review within the same length limit. */
+  readonly nameLimit = sharedAssistantNameLength.maximum;
+  /** Show exactly the proposed name that will be submitted. */
+  readonly proposedName = computed(this.trimmedName.bind(this));
   /** Keep the draft name separate from saved assistants. */
   readonly name = this.nameValue.asReadonly();
   /** Wait for the initial group and assistant choices. */
@@ -172,6 +179,22 @@ export class SharedAssistantAdminStore
     this.syncGrantChoices(currentGroup, choices.models, previousGroup !== undefined);
   }
 
+  /** Leave the original text in the input and review the trimmed name. */
+  private trimmedName(): string
+  {
+    const name = this.name();
+    return name.trim();
+  }
+
+  /** Apply the length checks from the saved assistant without changing the typed text. */
+  private invalidLength(name: string): boolean
+  {
+    const minimum = sharedAssistantNameLength.minimum;
+    if (minimum !== null && name.length < minimum)
+      return true;
+    return this.nameLimit !== null && name.length > this.nameLimit;
+  }
+
   /** Keep the assistant name ready for review. */
   setName(value: string): void
   {
@@ -191,13 +214,16 @@ export class SharedAssistantAdminStore
     const current = this.selectedGrants();
     if (checked)
     {
-      const alreadySelected = current.some(hasGrant.bind(null, grant));
+      const matchesGrant = hasGrant.bind(null, grant);
+      const alreadySelected = current.some(matchesGrant);
       if (alreadySelected)
         return;
       this.selectedGrantsValue.set([...current, grant]);
       return;
     }
-    this.selectedGrantsValue.set(current.filter(isDifferentGrant.bind(null, grant)));
+    const keepGrant = isDifferentGrant.bind(null, grant);
+    const remaining = current.filter(keepGrant);
+    this.selectedGrantsValue.set(remaining);
   }
 
   /** Review the name, payer and permissions before creating the assistant. */
@@ -222,10 +248,10 @@ export class SharedAssistantAdminStore
     if (this.isBlocked() || this.pending())
       return;
     const currentGroup = this.group();
-    const name = this.name().trim();
+    const name = this.proposedName();
     const payer = this.selectedPayer();
     const grants = this.selectedGrants();
-    if (!currentGroup || name.length < 1 || name.length > 200 || !payer || grants.length < 1)
+    if (!currentGroup || this.invalidLength(name) || !payer || grants.length < 1)
     {
       this.errorValue.set('Enter a name, choose a paying group and select at least one grant.');
       return;
@@ -260,12 +286,12 @@ export class SharedAssistantAdminStore
       const command = createCommand(pendingCreate);
       const body = JSON.stringify(command);
       const response = await fetch('/api/assistants', {
-        method: 'POST', headers: { 'content-type': 'application/json' },
+        method: GroupMethod.Change, headers: { 'content-type': 'application/json' },
         body, signal: this.request.signal,
       });
       if (this.request.signal.aborted)
         return;
-      const failureKind = classifyStatus(response.status, 'POST');
+      const failureKind = classifyStatus(response.status, GroupMethod.Change);
       const resourceRefusal = failureKind === GroupReply.Refused;
       if (failureKind === GroupReply.AccessChanged)
       {
@@ -393,7 +419,9 @@ export class SharedAssistantAdminStore
   /** Distinguish an empty group from a list containing assistants for other groups. */
   hasAssistants(): boolean
   {
-    return this.assistants().some(this.rowForGroup.bind(this));
+    const assistants = this.assistants();
+    const belongsToGroup = this.rowForGroup.bind(this);
+    return assistants.some(belongsToGroup);
   }
 
   /** Show the name of the group that pays when the list includes it. */
@@ -401,14 +429,18 @@ export class SharedAssistantAdminStore
   {
     if (!payerId)
       return 'Not recorded';
-    const payer = this.groups().find(findGroup.bind(null, payerId));
+    const groups = this.groups();
+    const isPayer = findGroup.bind(null, payerId);
+    const payer = groups.find(isPayer);
     return payer?.name ?? payerId;
   }
 
   /** Match a permission by both resource kind and ID. */
   isGrantSelected(grant: SharedAssistantGrant): boolean
   {
-    return this.selectedGrants().some(hasGrant.bind(null, grant));
+    const selected = this.selectedGrants();
+    const matchesGrant = hasGrant.bind(null, grant);
+    return selected.some(matchesGrant);
   }
 
   /** Keep selected permissions only while the group can still grant them. */
@@ -422,7 +454,8 @@ export class SharedAssistantAdminStore
       this.selectedGrantsValue.set([]);
       return;
     }
-    const availableSelections = currentSelections.filter(isGrantAvailable.bind(null, choices));
+    const isAvailable = isGrantAvailable.bind(null, choices);
+    const availableSelections = currentSelections.filter(isAvailable);
     this.selectedGrantsValue.set(availableSelections);
   }
 
@@ -512,54 +545,8 @@ function createCommand(pending: PendingCreate): SharedAssistantCreateCommand
     grants: pending.grants };
 }
 
-/** Offer each active model and each group tool grant for use at most once. */
-function mapGroupGrants(grants: GroupRow['access']['grants'], modelIds: string[]): SharedAssistantGrant[]
-{
-  const choices: SharedAssistantGrant[] = [];
-  for (const resourceId of modelIds)
-  {
-    choices.push({ resourceType: 'model', resourceId });
-  }
-  for (const grant of grants)
-  {
-    if (grant.relation !== 'use')
-      continue;
-    if (grant.resourceType === 'mcp_server')
-    {
-      choices.push({ resourceType: 'mcp_server', resourceId: grant.resourceId });
-    }
-  }
-  const uniqueChoices: SharedAssistantGrant[] = [];
-  for (const grant of choices)
-  {
-    const alreadyIncluded = uniqueChoices.some(hasGrant.bind(null, grant));
-    if (alreadyIncluded)
-      continue;
-    uniqueChoices.push(grant);
-  }
-  return uniqueChoices;
-}
-
-/** Exclude the chosen permission without removing other resource types. */
-function isDifferentGrant(grant: SharedAssistantGrant, candidate: SharedAssistantGrant): boolean
-{
-  return grant.resourceType !== candidate.resourceType || grant.resourceId !== candidate.resourceId;
-}
-
-/** Check the kind and ID together when matching a permission. */
-function hasGrant(grant: SharedAssistantGrant, candidate: SharedAssistantGrant): boolean
-{
-  return grant.resourceType === candidate.resourceType && grant.resourceId === candidate.resourceId;
-}
-
 /** Find the group named by the saved payer ID. */
 function findGroup(groupId: string, group: GroupRow): boolean
 {
   return group.groupId === groupId;
-}
-
-/** Keep a selected permission only while it remains an available choice. */
-function isGrantAvailable(choices: SharedAssistantGrant[], selected: SharedAssistantGrant): boolean
-{
-  return choices.some(hasGrant.bind(null, selected));
 }

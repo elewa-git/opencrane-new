@@ -14,9 +14,9 @@ vi.mock('@opentelemetry/sdk-node', () => ({
 }));
 vi.mock('@opentelemetry/exporter-trace-otlp-http', () => ({ OTLPTraceExporter: class {} }));
 
-const { startTelemetry } = await import('@opencrane/observability');
+const { startTelemetry } = await import('@opencrane/observability/telemetry');
 const { buildServer } = await import('../src/server.ts');
-const { testAuthConfig } = await import('./support/test-auth-config.ts');
+const { testAuthConfig } = await import('@opencrane/auth/testing/fixtures');
 
 afterEach(() => {
   vi.unstubAllEnvs();

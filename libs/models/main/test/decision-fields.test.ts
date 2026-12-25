@@ -1,3 +1,4 @@
+import { damageEventData } from '@opencrane/events-envelope/testing';
 import { event } from '@opencrane/event-store/testing';
 import { expect, it } from 'vitest';
 import { ZodError } from 'zod';
@@ -38,7 +39,8 @@ function checksComputerActivity()
     expect(changesDecisionActivity(matching, '7', false)).toBe(true);
     expect(changesDecisionActivity(different, '7', false)).toBe(false);
   }
-  const change = { ...start, subject: 'computer-assistant', data: null };
+  const change = { ...start, subject: 'computer-assistant' };
+  damageEventData(change, null);
   expect(changesDecisionActivity(change, '7', false)).toBe(true);
 }
 
@@ -92,13 +94,17 @@ function rejectsMalformedRecords()
   /** Read an invalid Memory change on the path that allows new loads. */
   function readMemory()
   {
-    return changesDecisionActivity({ ...memory, data: null }, '7', false);
+    const damaged = { ...memory };
+    damageEventData(damaged, null);
+    return changesDecisionActivity(damaged, '7', false);
   }
 
   /** Read a malformed message before changing the retained payer facts. */
   function retainMessage()
   {
-    decisionChatSummary.add(summary, { event: { ...message, data: [] }, sequence: 5 });
+    const damaged = { ...message };
+    damageEventData(damaged, []);
+    decisionChatSummary.add(summary, { event: damaged, sequence: 5 });
   }
 
   expect(readMemory).toThrow(ZodError);

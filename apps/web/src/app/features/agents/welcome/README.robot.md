@@ -24,7 +24,7 @@ as well as the earlier survey states. Reopening those saved answers reads progre
 without sending a command. A recovery installation still refuses writes at the server.
 
 The stores import the [welcome contracts](../../../../../../../libs/protocol/agents/onboarding/README.robot.md)
-through `@opencrane/protocol`. [OnboardingProgressStore](../../../../../state/onboarding/progress/onboarding-progress.store.ts)
+and [survey fields](../../../../../../../libs/protocol/agents/survey/README.robot.md) directly. [OnboardingProgressStore](../../../../../state/onboarding/progress/onboarding-progress.store.ts)
 reads and checks progress. SurveyStore reads that signal and keeps the draft
 separate so a conflict can be reviewed without losing an edit.
 
@@ -52,7 +52,7 @@ of competing edits and browser checks. The tests in `survey.component.spec.ts`,
 
 [PersonaReviewStore](../../../../../state/onboarding/persona/persona-review.store.ts)
 uses the same progress reader with the
-[review contract](../../../../../../../libs/protocol/agents/onboarding/README.robot.md#persona-review).
+[review contract](../../../../../../../libs/protocol/agents/persona/README.robot.md#persona-review).
 The component reads its signals, forwards text with `edit(text)` and handles
 focus and keyboard events in the dialog. The store owns the pending command,
 including the original ID if the browser loses a reply. Leaving the page
@@ -105,7 +105,7 @@ Run `npm run visual:screen-p4-19-edit` for edit, restart and problem captures.
 
 [WelcomeChatStore](../../../../../state/onboarding/chat/welcome-chat.store.ts)
 reads the saved question and uses the shared progress reader with the
-[welcome contract](../../../../../../../libs/protocol/agents/onboarding/README.robot.md#welcome-chat).
+[welcome contract](../../../../../../../libs/protocol/agents/welcome/README.robot.md#welcome-chat).
 An active question that already includes its survey generation needs no
 extra progress request. The component handles keyboard focus and passes the
 answer to the store. Closing the screen cancels the request, stops checks

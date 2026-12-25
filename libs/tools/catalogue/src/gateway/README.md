@@ -8,16 +8,21 @@ Check that this process loaded those exact settings before an assistant can use 
 Build a route for each reviewed server and limit it to the tools the review allows.
 Keep the current file until the replacement has passed its final checks. A gateway
 restart clears the confirmation, even when the saved list is unchanged.
+[Event Store receipts](../../../../event-store/receipts/README.md) tell the worker
+when the observation is saved and when it must check again.
 
 ## Main files
 
-- [gateway-renderer.ts](gateway-renderer.ts) builds the file and calculates its digest.
+- [report-check.ts](report-check.ts) keeps the cause of a failed scheduled check.
+- [configuration-worker.ts](configuration-worker.ts) checks the lease before each delivery.
+- [gateway-renderer.ts](gateway-renderer.ts) checks the routes and calculates their digest.
+- [Delivery options](gateway-delivery.types.ts) identify the child process and its lease.
 - [gateway-delivery.ts](gateway-delivery.ts) installs the file and checks the running process.
 
 ## How it connects
 
 [Ops](../../../../../apps/ops/src/worker.ts) prepares the reviewed list in the silo event log.
-The [worker](../gateway-configuration-worker.ts) runs in the
+The [worker](configuration-worker.ts) runs in the
 [models process](../../../../../apps/server/src/models-main.ts). Both workers take the
 same PostgreSQL lock so an older list cannot replace a newer one.
 

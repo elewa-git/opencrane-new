@@ -1,18 +1,18 @@
 import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
-import { fileUploadedDataSchema } from '@opencrane/events';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { parseEventByType } from '@opencrane/events/parse';
 import { PassThrough, Duplex } from 'node:stream';
 import { expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { files, conversations } from '@opencrane/projections';
 import { Client } from 'minio/dist/esm/minio.mjs';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { buildServer } from '../src/server.ts';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 import type { FileOptions } from '../src/files/routes.ts';
-import { uploadServices } from './support/upload-services.ts';
-import { sharedChildChat, teamViewChat, viewHeaders } from './support/view-requests.ts';
+import { uploadServices } from './support/uploads/upload-services.ts';
+import { sharedChildChat, teamViewChat, viewHeaders } from './support/viewing/view-requests.ts';
 
 // Record desktop traffic through the authenticated connection and use known red pixels.
 function desktop(width = 2, height = 2) {

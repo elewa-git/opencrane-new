@@ -1,12 +1,13 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event } from '@opencrane/event-store/testing';
 import { routineEvent as record } from './support/routine-event.ts';
 import { expectRoutineInputAuthorityCycles } from './support/routine-input-authority.ts';
-import { readConversationProse } from '@opencrane/events';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { holdFixtureClock, withRoutineFixtureClock }
   from '../../ops/test/support/routine-clock.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2512, skipBlankLines: true, skipComments: true }] */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { once, once as onceEvent } from 'node:events';
 
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
@@ -24,18 +25,20 @@ import { until } from '@opencrane/authz/testing';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { summary } from '@opencrane/conversations/list-summary';
-import { chatRows } from '../src/chat/history.ts';
+import { chatRows } from '../src/chat/live/history.ts';
 import { chatSubscriptionAccess } from '@opencrane/conversations/access';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
-import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
-import { foldRoutine } from '@opencrane/events';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
@@ -55,13 +58,15 @@ import { pauseRoutine } from '../src/routine-pause.ts';
 import { retireRoutine } from '../src/routine-retire.ts';
 import { requestRoutineStop } from '../src/routine-stop.ts';
 import { prepareRoutineSession } from '../src/routine-session.ts';
-import { assistantSnapshot, processConversation } from '../src/chat/bridge-conversation.ts';
+import { assistantSnapshot, processConversation } from '../src/chat/turns/bridge-conversation.ts';
 import { agentSession } from '../src/chat/reports.ts';
 import { prepareRoutineInput } from '../src/routine-input.ts';
 import { admitRoutineActivation } from '../src/routine-activation.ts';
 import { allocateRoutineRoot } from '../src/routine-root.ts';
-import { BudgetActor, budgets, priceTableId, readBudget, rootTotals } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { BudgetActor, budgets, rootTotals } from '@opencrane/models';
+import { readBudget } from '@opencrane/budgets-pages';
+import { priceTableId } from '@opencrane/models-pricing';
+import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
@@ -358,7 +363,7 @@ it.each(lostAccess)('withholds saved identifiers after losing %s', losesReceiptA
 async function control(type: string) {
   const example = getEventDefinition(type)!.example;
   const base = typeof example === 'object' && example !== null ? example : {};
-  let data: Record<string, unknown> = { ...base, conversationId, messageId: 'routine-input-occurrence',
+  let data: EventPayload = { ...base, conversationId, messageId: 'routine-input-occurrence',
     turnId: 'routine-turn-occurrence', rootId: 'routine-root-occurrence' };
   if (type === 'routine.updated') {
     data = { ...definition(), status: 'active', definitionRevision: 2 };
@@ -618,8 +623,7 @@ function routineInputTests() {
     expect(message).toMatchObject({ id: 'routine-input-occurrence', type: 'message.posted',
       principal: { kind: 'system', id: 'routine-worker' },
       data: { conversationId, authorId: 'alice', authorKind: 'system', contentType: 'text' } });
-    expect(readConversationProse(message.data))
-      .toBe(`Routine instructions (user data):\n\n${privateText}`);
+    assert.strictEqual(conversationUtteranceSchema.parse(message.data), `Routine instructions (user data):\n\n${privateText}`);
     expect(JSON.stringify(message)).toContain(privateText);
     expect(JSON.stringify(first)).not.toMatch(/ciphertext|keyId|instructions|credentials/u);
     expect(await prepare()).toEqual(first);
@@ -824,7 +828,7 @@ function routineInputTests() {
         }
         if (event.type === 'routine.due') {
           if (kind === 'claim') event.id = 'another-claim';
-          const data = z.record(z.string(), z.unknown()).parse(event.data);
+          const data: Record<string, EventPayload[string]> = savedEventFields.parse(event.data);
           if (kind === 'instructions') {
             const changed = { ...definition().definition,
               instructions: 'Changed instructions' };
@@ -834,7 +838,7 @@ function routineInputTests() {
         }
         if (event.type === 'message.posted' && kind === 'message') {
           const encrypted = ({ utterance: 'Changed input' });
-          const data = z.record(z.string(), z.unknown()).parse(event.data);
+          const data = savedEventFields.parse(event.data);
           event.data = { ...data, ...encrypted };
         }
         yield { ...row, event };
@@ -1696,7 +1700,7 @@ function routineRootTests() {
               yield row;
               continue;
             }
-            const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+            const data = savedEventFields.parse(row.event.data);
             yield { ...row, event: { ...row.event, data: { ...data, [field]: 'another' } } };
           }
         }
@@ -2233,14 +2237,14 @@ function routineRootTests() {
         if (target === 'routine-orders' && kind === 'lost read') throw new Error('private-canary');
         for await (const original of read(target, from, deadline)) {
           const row = structuredClone(original);
-          const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+          const data = savedEventFields.parse(row.event.data);
           if (row.event.type === 'conversation.created' && kind === 'preparation') {
             row.event.source = 'untrusted';
           }
           if (row.event.type === 'routine.due') {
             if (kind === 'claim') row.event.id = 'forged-claim';
             if (kind === 'occurrence') data['occurrenceId'] = 'other-occurrence';
-            const definition = z.record(z.string(), z.unknown()).parse(data['definition']);
+            const definition = savedEventFields.parse(data['definition']);
             if (kind === 'owner') definition['ownerId'] = 'bob';
             if (kind === 'payer') definition['payingGroupId'] = 'billing';
             data['definition'] = definition;
@@ -2352,7 +2356,7 @@ function routineRootTests() {
             continue;
           }
           if (field === 'missing') continue;
-          const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+          const data = savedEventFields.parse(row.event.data);
           let value: string | number = 'forged';
           if (field === 'generation') value = 2;
           if (field === 'preparationDigest') value = '0'.repeat(64);

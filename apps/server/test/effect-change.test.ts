@@ -3,18 +3,18 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { effectResolvedDataSchema } from '@opencrane/events';
+import { effectResolvedDataSchema } from '@opencrane/events-effects';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { BudgetActor, priceTableId, readEffectChange,
-  resolveEffect } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { BudgetActor, readEffectChange, resolveEffect } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models-pricing';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import type { IntegrationOptions } from '../src/integrations/routes.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/duplicate-window.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;

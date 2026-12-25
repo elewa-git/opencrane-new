@@ -5,7 +5,8 @@ import { connect as tcpConnect } from "node:net";
 import { afterAll, beforeAll, expect, it, onTestFinished } from "vitest";
 import { connect, nkeyAuthenticator, nkeys, PermissionViolationError, type NatsConnection } from "@nats-io/transport-node";
 import { AckPolicy, DeliverPolicy, jetstream, jetstreamManager } from "@nats-io/jetstream";
-import { connectNats, createEventStore } from "../src/index.ts";
+import { connectNats } from "../src/nats-connection.ts";
+import { createEventStore } from "../src/jetstream.ts";
 import { event, natsFixture } from "./testing.ts";
 
 let fixture: Awaited<ReturnType<typeof natsFixture>>;

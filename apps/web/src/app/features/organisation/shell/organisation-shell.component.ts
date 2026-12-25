@@ -1,3 +1,5 @@
+/** @file Keep organisation navigation in step with the permissions of the active page. */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import {
   organisationPageLabel,
@@ -13,7 +15,7 @@ import { PaperSurface } from '../../../elements/appearance/paper';
   selector: 'oc-organisation-shell',
   imports: [NavigationMenuComponent, PaperSurface, BrandMarkComponent],
   templateUrl: './organisation-shell.component.html',
-  styleUrls: ['../../../elements/shell.css', './organisation-shell.component.css'],
+  styleUrl: './organisation-shell.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'store.menu.resized()' },
 })

@@ -1,14 +1,15 @@
-import { computerSummary, type ComputerSummary } from '@opencrane/auth';
-import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import {
   computerTurnStartedDataSchema,
   conversationCreatedDataSchema,
-  routineControlSchema,
-  routineStopSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/data';
+import { routineControlSchema, routineStopSchema } from '@opencrane/events/routines';
 import { readRootStopEvidence } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

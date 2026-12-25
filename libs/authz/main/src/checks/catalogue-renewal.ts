@@ -1,7 +1,8 @@
-import { readStreamSummary, type EventStore, type StoredEvent,
-  type SummaryKind } from '@opencrane/event-store';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 
 type PolicySummary = { policy: ToolPolicy; registration?: StoredEvent };
 

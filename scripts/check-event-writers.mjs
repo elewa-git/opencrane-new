@@ -58,7 +58,9 @@ function responsibleDomains(file, paths, inventory) {
   if (legacy) return legacy;
   let prefix = '';
   for (const path of paths.keys()) {
-    if (file.startsWith(path) && path.length > prefix.length) prefix = path;
+    const matches = path.endsWith('/') ? file.startsWith(path) : file === path;
+    if (matches && path.length > prefix.length)
+      prefix = path;
   }
   return new Set([paths.get(prefix)]);
 }

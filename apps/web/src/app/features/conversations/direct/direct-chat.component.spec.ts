@@ -3,21 +3,21 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { ChatComposerComponent } from '../elements/chat-composer.component';
 import { DirectChatComponent } from './direct-chat.component';
-import { WebSocketService } from '../../../../../state/connection/websocket.service';
+import { WebSocketStore } from '../../../../../state/connection/websocket.store';
 import {
   readSubscription, reply, requestId, requestText,
-} from '../../../../../test/support/direct-chat-http';
-import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
+} from '../../../../../test/support/conversations/direct/direct-chat-http';
+import type { RequestRecord } from '../../../../../test/support/conversations/direct/direct-chat-http.types';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { fixtureElement as root } from '../../../../../test/support/fixture-element';
 import {
-  buttonNamed, chooseColleague, enterMessage, messageField, root, searchField, settle,
-  typeDraft, waitForText,
-} from '../../../../../test/support/direct-chat-controls';
+  buttonNamed, chooseColleague, enterMessage, messageField, searchField, settle, typeDraft, waitForText,
+} from '../../../../../test/support/conversations/direct/direct-chat-controls';
 import {
   createFetchFixture, conversation, mountWithoutReady, cleanUpDirectChatTest, mount,
   openExisting, messagePosts, eventRow, assertOnlyHumanRequests, isPost, isListRead,
   waitForEmptyDraft, isCreatePost, colleagues, settleAnimationFrames,
-} from '../../../../../test/support/direct-chat-fixture';
+} from '../../../../../test/support/conversations/direct/direct-chat-fixture';
 
 it('moves a confirmed chat from the server row and clears it when archive access is denied', async () => {
   const api = createFetchFixture();
@@ -1056,7 +1056,7 @@ async function purgesSocketHistoryAndIgnoresLatePrivateEvents(): Promise<void> {
     conversationId: 'existing', position: 3, generation: 1 };
   receive(new MessageEvent('message', { data: JSON.stringify(refused) }));
   await settle(fixture);
-  const socketService = fixture.debugElement.injector.get(WebSocketService);
+  const socketService = fixture.debugElement.injector.get(WebSocketStore);
   expect(root(fixture).textContent).toContain('You no longer have access');
   expect(root(fixture).textContent).not.toContain('Private socket text');
   expect(socketService.messages()).toEqual([]);

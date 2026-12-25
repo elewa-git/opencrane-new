@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import { eventRegistry } from '@opencrane/events/registry';
-import { chatRowSchema, chatMessageSchema, chatFeedSchema, type ChatRow } from '../src/index.ts';
+import { chatContextSchema } from '../src/chat.ts';
+import { chatRowSchema, chatMessageSchema, chatFeedSchema, type ChatRow } from '../src/chat.ts';
 
 it('validates mode-correct creation in HTTP rows and realtime envelopes', () => {
   const row = {
@@ -116,3 +117,23 @@ function identifiesInvalidDisplayFields(): void
   }
 }
 it('points to the rejected field inside each chat event', identifiesInvalidDisplayFields);
+
+function contextRoles()
+{
+  const context = { memberId: 'alice', assistantId: null };
+  const legacy = chatContextSchema.parse(context);
+  assert.isUndefined(legacy.role);
+  const expected = ['owner', 'admin', 'member'] as const;
+  for (const role of expected)
+  {
+    const reply = { ...context, role };
+    const parsed = chatContextSchema.parse(reply);
+    assert.strictEqual(parsed.role, role);
+  }
+  const administrator = 'administrator';
+  const unsupported = { ...context, role: administrator };
+  const result = chatContextSchema.safeParse(unsupported);
+  assert.isFalse(result.success);
+}
+
+it('accepts the three member roles and older chat contexts without a role', contextRoles);

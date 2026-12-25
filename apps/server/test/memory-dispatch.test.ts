@@ -1,13 +1,13 @@
-import { checkDispatchScopeReads, loadedChanges, seedMemoryChange, writeLoadedMemoryChange,
-  type LoadedChange, type MemoryChangeWriter } from './support/memory-dispatch-changes.ts';
+import { checkDispatchScopeReads, seedMemoryChange, writeLoadedMemoryChange } from './support/memory/dispatch/memory-dispatch-changes.ts';
+import { loadedChanges, type LoadedChange, type MemoryChangeWriter } from './support/memory/dispatch/memory-dispatch-changes.types.ts';
 /* eslint max-lines: ["error", { max: 1889, skipBlankLines: true, skipComments: true }] */
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 import { once } from 'node:events';
 import { WebSocketServer, type WebSocket, type RawData } from 'ws';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
@@ -20,13 +20,13 @@ import { ingestUsage, parseMemoryRequest, readToolPolicy, BudgetActor }
   from '@opencrane/models';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { memoryHistory } from '@opencrane/memory/access-history';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import * as decisionAccess from '../../../libs/models/main/src/decision-activity.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 let setup: Awaited<ReturnType<typeof fixture>>;
 let app: ReturnType<typeof buildServer>;

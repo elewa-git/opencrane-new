@@ -24,7 +24,28 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "public"
+                "input": "public",
+                "ignore": ["app-logos/*/*.svg", "app-logos/*/README.md"]
+              },
+              {
+                "glob": "*.svg",
+                "input": "public/app-logos/google",
+                "output": "app-logos"
+              },
+              {
+                "glob": "*.svg",
+                "input": "public/app-logos/microsoft",
+                "output": "app-logos"
+              },
+              {
+                "glob": "*.svg",
+                "input": "public/app-logos/odoo",
+                "output": "app-logos"
+              },
+              {
+                "glob": "*.svg",
+                "input": "public/app-logos/collaboration",
+                "output": "app-logos"
               }
             ],
             "styles": [
@@ -113,6 +134,7 @@
                 "@opencrane/protocol-agents-onboarding",
                 "@opencrane/protocol-computers-inventory",
                 "@opencrane/protocol-computers-viewing",
+                "@opencrane/protocol-conversations",
                 "@opencrane/protocol-identity-sessions",
                 "@opencrane/protocol-memory-reads",
                 "@opencrane/protocol-memory-receipts",

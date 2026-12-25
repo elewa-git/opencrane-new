@@ -8,20 +8,28 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./computer-summary": "./src/computer-summary.ts",
     "./tokens": "./src/tokens.ts",
     "./request-session": "./src/request-session.ts",
     "./storage-lease": "./src/storage-lease.ts",
-    "./testing": "./test/testing.ts"
+    "./testing/fixtures": "./test/fixtures.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/auth-workloads": "0.1.0",
     "jose": "6.2.12",
     "openid-client": "6.8.8",
     "zod": "4.6.6",
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/events": "0.1.0"
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-computers-control": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
+    "@opencrane/events-fields": "0.1.0"
   },
   "devDependencies": {
     "@types/node": "22.20.4",

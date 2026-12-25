@@ -76,6 +76,6 @@ nice -n 10 npm test -- apps/server/test/memory.test.ts
 - [History](history/README.md) explains search, paging and links to messages.
 - [Recall](recall/README.md) explains which facts may support a later change.
 - [Changes](changes/README.md) explains write limits, recovery and maintenance settings.
-- [Memory contracts](../protocol/main/src/memory/README.md) describe the replies Web checks.
+- [Memory contracts](../protocol/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.
 - [Implementation guide](README.robot.md) records the current packages and callers.

@@ -49,7 +49,7 @@ and [welcome chat](chat/README.md) follow the same saved setup.
 ## How it connects
 
 [Entry checks](../../../../../state/onboarding/README.md#entry-after-sign-in) determine which screen to open.
-[The website](../../../app-page.component.ts) supplies the current route. The
+[The website](../../../navigation/app-page.component.ts) supplies the current route. The
 [server](../../../../../../server/src/onboarding/README.md) checks access and
 confirms each saved answer. The three screens use
 [Protocol](../../../../../../../libs/protocol/agents/onboarding/README.md)

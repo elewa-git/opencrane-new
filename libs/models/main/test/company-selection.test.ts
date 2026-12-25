@@ -1,17 +1,19 @@
+/** @file Check saved company connections against the current member and server. */
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { companyConnectionCreatedDataSchema } from '@opencrane/events/connections';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { pgDb } from '@opencrane/projections';
-import { data } from '@opencrane/events/envelope';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { data } from '@opencrane/events-envelope/fields';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
-import { readOwnSelectionChange } from '@opencrane/tools';
+import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 import { oauthConfigurationDigest } from '../src/oauth-configuration.ts';
 import { oauthSelectionFixture } from './support/oauth-selection.ts';
 
@@ -166,7 +168,7 @@ async function changedHistory(kind: string, duringAppend: boolean) {
   const test = await fixture();
   let subject = test.subject;
   let type = 'connection.revoked';
-  let fields: object = { userId: 'admin', serverId: test.serverId, profile: 'shared',
+  let fields: EventPayload = { userId: 'admin', serverId: test.serverId, profile: 'shared',
     revokedBy: 'admin' };
   if (kind === 'opt-in') {
     subject = test.optInSubject;

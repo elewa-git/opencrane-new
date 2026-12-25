@@ -1,13 +1,13 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
-import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencrane/events/survey';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversations/access';
-import type { ParticipationOptions } from '@opencrane/conversations';
+import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { welcomeArchiveCommandSchema as archiveInput }
-  from '@opencrane/protocol-agents-onboarding';
+  from '@opencrane/protocol-agents-welcome';
 import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';
 import { savedCommand, surveyHistory, surveyReceipt } from '../survey/history.ts';
 

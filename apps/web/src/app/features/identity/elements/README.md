@@ -15,7 +15,7 @@ and calls the browser session when the member submits it.
 
 ## How it connects
 
-[Browser session](../../../../../state/identity/browser-session.ts) notifies
+[Browser session](../../../../../state/identity/browser-session.store.ts) notifies
 the other tabs. [Server](../../../../../../server/README.md) ends the session.
 [Sign-in](../sign-in/README.md) and
 [invitations](../../people/invitations/README.md) use the same control.
@@ -23,8 +23,8 @@ the other tabs. [Server](../../../../../../server/README.md) ends the session.
 ## How to run or test it
 
 Run the [form check](../sign-in/sign-in.component.spec.ts)
-and [tab checks](../../../../../state/identity/browser-session.spec.ts) from the repository root.
+and [tab checks](../../../../../state/identity/browser-session.store.spec.ts) from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='**/sign-in.component.spec.ts' --include='../state/identity/browser-session.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='**/sign-in.component.spec.ts' --include='../state/identity/browser-session.store.spec.ts'
 ```

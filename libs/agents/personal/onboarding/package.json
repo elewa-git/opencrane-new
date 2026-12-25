@@ -26,11 +26,15 @@
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
-    "@opencrane/protocol-agents-onboarding": "0.1.0",
+    "@opencrane/protocol-agents-survey": "0.1.0",
+    "@opencrane/protocol-agents-welcome": "0.1.0",
     "zod": "4.6.6"
   }
 }

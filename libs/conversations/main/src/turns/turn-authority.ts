@@ -1,7 +1,7 @@
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { authorityFence } from '@opencrane/authz';
 import { chatMembership } from '../participation/participation.ts';
-import { ReportRejected } from './report-rejected.ts';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 
 export class TurnAdmissionRejected extends ReportRejected {}
 export class BudgetAdmissionRejected extends TurnAdmissionRejected {

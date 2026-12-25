@@ -1,6 +1,7 @@
 import { TimeoutError } from '@nats-io/transport-node';
 import { afterEach, expect, it } from 'vitest';
-import { readStreamSummary, WrongSiloError, type SummaryKind, type StoredEvent } from '../src/index.ts';
+import { readStreamSummary, WrongSiloError, type SummaryKind } from '../src/stream-summary.ts';
+import type { StoredEvent } from '../src/contract.ts';
 import { countReads, event, manualClock, natsFixture } from './testing.ts';
 
 let fixture: Awaited<ReturnType<typeof natsFixture>>;

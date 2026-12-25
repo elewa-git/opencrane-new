@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { jetstream, jetstreamManager } from '@nats-io/jetstream';
-import { EventStore } from '../src/index.ts';
+import { EventStore } from '../src/jetstream.ts';
 import { event, natsFixture } from './testing.ts';
 
 async function checksAccountPositionAtNats() {

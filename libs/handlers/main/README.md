@@ -57,7 +57,8 @@ flowchart LR
   copy on a separate failure list for operators.
 - Save completion in the same database step as a reaction's table changes,
   so a repeated job does not apply those changes twice.
-- Let operators retry or deliberately cancel a failed job after checking its cause.
+- Let operators retry a failed job after checking its cause.
+  The [jobs package](../jobs/README.md) handles an operator's request to cancel it.
 - Add jobs for older events when a release introduces a new subscription.
 - Let workers restart with queued jobs when their subscriptions have not changed.
 - Resume pulling from the same event consumer after brief interruptions. Report
@@ -104,7 +105,7 @@ its own tables through the same transaction. The name must come from the reactio
 list in `libs/events`.
 
 ```ts
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers';
 import type { Query } from '@opencrane/projections';
 
@@ -116,6 +117,12 @@ const handler = registerHandler('claim-computer', checkEvent);
 ```
 
 Tests that need a real queue can import `fixture` from `@opencrane/handlers/testing`.
+Use `clockDatabase` from the same module to apply the test clock to jobs
+without opening a second connection pool.
+The [nightly memory tests](../../../apps/ops/test/memory/maintenance/nightly-memory.test.ts) import
+`scheduleNightly` from [the queue module](src/queue.ts) through
+`@opencrane/handlers/queue`. This lets them check how Ops retries a missed
+scan using the same schedule as the worker.
 
 ## Where to read more
 

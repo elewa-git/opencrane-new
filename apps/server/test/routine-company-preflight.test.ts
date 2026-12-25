@@ -1,18 +1,20 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { modernRoutineExamples } from '../../../libs/events/main/src/routine-events.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
 import { oauthConfigurationDigest } from '@opencrane/models';
 import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
-import { readCurrentCompanyProfile, startOAuthConfigurationChange,
-  finishOAuthConfigurationChange } from '@opencrane/tools';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
+import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
+  from '@opencrane/tools-accounts/oauth/configuration';
 import * as toolPolicy from '../../../libs/models/main/src/tool-policy.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }
@@ -541,6 +543,17 @@ async function teamGrantRevokedDuringLaterRead() {
 it('refuses a team grant revoked during a later team position read',
   teamGrantRevokedDuringLaterRead);
 
+/** Repeat one saved change so its stream position advances during the access check. */
+function repeatCompanyChange(subject: string, rows: readonly StoredEvent[])
+{
+  const previous = rows.at(-1)?.event;
+  if (!previous) {
+    throw new Error('Expected a saved company change');
+  }
+  const fields = savedEventFields.parse(previous.data);
+  return envelope('test', subject, previous.type, fields);
+}
+
 async function changedCompanyStreamDuringRead() {
   const clock = holdRaceClocks();
   try {
@@ -556,8 +569,7 @@ async function changedCompanyStreamDuringRead() {
         let change: ReturnType<typeof envelope> | undefined;
         if (changedSubject) {
           const rows = await history(nats.store, changedSubject, 'test');
-          const previous = rows.at(-1)!.event;
-          change = envelope('test', changedSubject, previous.type, previous.data);
+          change = repeatCompanyChange(changedSubject, rows);
         }
         async function changeCompany() {
           if (change) {
@@ -611,8 +623,7 @@ async function changedCompanyStreamBeforeWrite() {
     let change: ReturnType<typeof envelope> | undefined;
     if (changedSubject) {
       const rows = await history(nats.store, changedSubject, 'test');
-      const previous = rows.at(-1)!.event;
-      change = envelope('test', changedSubject, previous.type, previous.data);
+      change = repeatCompanyChange(changedSubject, rows);
       await nats.seed([change]);
     } else {
       current.configuration.toolScopes.read = ['write'];

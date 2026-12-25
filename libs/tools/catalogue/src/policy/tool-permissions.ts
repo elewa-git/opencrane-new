@@ -1,7 +1,10 @@
 import { toolDecision } from '@opencrane/models';
 import type { Binding } from '@opencrane/authz';
-import { serverEvent, type EventStore } from '@opencrane/event-store';
-import { personalToolChoiceSchema, type PersonalToolChoice } from '@opencrane/protocol';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { ToolPermissionEventType } from '@opencrane/events-tools-permissions';
+import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions';
+import type { PersonalToolChoice } from '@opencrane/protocol-tools-permissions/types';
 import { requirePersonalConnectionAccess } from '@opencrane/models';
 import { readToolPolicy } from '@opencrane/models';
 import { choiceSubject } from '@opencrane/models';
@@ -26,9 +29,11 @@ export async function setPersonalToolChoice(store: EventStore, binding: Binding,
   }
   const subject = choiceSubject(binding.silo, memberId, serverId, command.toolName);
   const { commandId, ...choice } = command;
-  const fields = { silo: binding.silo, subject, type: 'permission.tool_mode_set',
+  const fields = {
+    silo: binding.silo, subject, type: ToolPermissionEventType.ModeSet,
     commandId, principal: { kind: 'human' as const, id: memberId },
-    data: { ...choice, memberId, serverId } };
+    data: { ...choice, memberId, serverId },
+  };
   const event = serverEvent(fields);
   const fresh = await requirePersonalConnectionAccess(store, binding, memberId, serverId, true);
   if (!fresh) {

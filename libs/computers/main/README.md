@@ -12,7 +12,7 @@ connection read-only. Both operations are available from this package.
 Use this [Computers](../README.md) entry point for lifecycle and viewing.
 The web settings route calls [Destinations](../destinations/README.md) directly.
 The [Ops worker](../../../apps/ops/src/worker.ts) imports the background jobs
-and watches the running computers. The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
+and watches the running computers. The [chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
 requests a wake-up. The [desktop route](../../../apps/server/src/computers/view.ts)
 asks Viewing who may watch before connecting the viewer.
 
@@ -53,13 +53,13 @@ access again before it saves the file.
 
 ## How to run or test it
 
-Run from the repository root. The [wake-up tests](../../../apps/ops/test/wake.test.ts)
+Run from the repository root. The [wake-up tests](../../../apps/ops/test/computers/wake.test.ts)
 and [control tests](../../../apps/server/test/writer-lease.test.ts) use a local
 NATS server. Install its binary first with [`sh scripts/fetch-nats.sh`](../../../scripts/fetch-nats.sh).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers
-nice -n 10 npx vitest run apps/ops/test/wake.test.ts apps/server/test/writer-lease.test.ts
+nice -n 10 npx vitest run apps/ops/test/computers/wake.test.ts apps/server/test/writer-lease.test.ts
 ```
 
 Ops supplies its event store when it registers the jobs for a new assistant

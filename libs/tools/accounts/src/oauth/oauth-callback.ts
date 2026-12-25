@@ -1,15 +1,16 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { unknownOAuthResult } from './oauth-failure.ts';
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Db } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/models';
 import type { connectionCustody } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
@@ -52,7 +53,7 @@ function callbackParameters(parameters: URLSearchParams) {
 /** Accept trusted session and configuration from server code. No public route calls this. */
 export async function claimPersonalOAuthCallback(store: EventStore, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
-  loadConfiguration: (serverId: string) => Promise<unknown>, db: Pick<Db, 'lock'>) {
+  loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>) {
   try {
     const session = sessionSchema.parse(rawSession);
     const input = callbackSchema.parse(raw);

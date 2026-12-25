@@ -3,10 +3,12 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { z } from 'zod';
 
-import { envelope, history, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   remoteDispatchAdapter,
   ToolDispatchEvidence,

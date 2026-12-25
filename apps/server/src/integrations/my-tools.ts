@@ -3,15 +3,17 @@ import { readConnectionSelection, SelectionConfigurationUnavailable,
   requirePersonalConnectionAccess } from '@opencrane/models';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { isToolPolicyAvailable } from '@opencrane/projections';
-import { myToolsSchema, type MyTool, type IntegrationRow } from '@opencrane/protocol';
+import { myToolsSchema, type MyTool } from '@opencrane/protocol/personal-connections';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { logPersonalConnectionFailure, personalConnectionRefusal }
   from './personal-connection-failure.ts';
-import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod } from '@opencrane/tools';
-import { readOwnConnectionServers } from '@opencrane/tools';
+import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod }
+  from '@opencrane/tools-accounts/personal/setup';
+import { readOwnConnectionServers } from '@opencrane/tools-accounts/profile-list';
 import type { IntegrationOptions } from './routes.ts';
 
 const emptyQuery = z.strictObject({});

@@ -1,7 +1,7 @@
 import { catalogue } from '../../../tests/fixtures/demo-mcp/src/tools.ts';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import type { CorrelationIds } from '@opencrane/events/envelope';
+import type { CorrelationIds } from '@opencrane/events-envelope/types';
 import type { StageBApprovalEvidence } from '../stage-b-evidence.ts';
 
 export function approvalEvidence(): StageBApprovalEvidence {

@@ -66,7 +66,8 @@
         {
           "name": "Turns",
           "paths": [
-            "libs/conversations/main/src/turns/"
+            "libs/conversations/main/src/turns/",
+            "libs/conversations/turns/"
           ]
         }
       ],
@@ -194,7 +195,10 @@
         {
           "name": "Tool catalogue",
           "paths": [
-            "libs/tools/catalogue/src/"
+            "libs/tools/catalogue/src/",
+            "libs/tools/addons/src/addon-requests.ts",
+            "libs/tools/credentials/startup/src/hosted-registration-review.ts",
+            "apps/agent-gateway/src/discovery/install-worker.ts"
           ]
         },
         {
@@ -260,7 +264,8 @@
         {
           "name": "Model selection",
           "paths": [
-            "libs/models/main/src/selection/"
+            "libs/models/main/src/selection/",
+            "libs/models/pricing/src/"
           ]
         },
         {
@@ -274,6 +279,11 @@
         {
           "name": "Budget and settlement",
           "paths": [
+            "libs/budgets/ceilings/src/",
+            "libs/budgets/choices/src/",
+            "libs/budgets/pages/src/",
+            "libs/budgets/replay/src/",
+            "libs/budgets/reservations/src/",
             "libs/models/main/src/budgets/",
             "libs/models/spending/cursors/src/"
           ]
@@ -378,7 +388,10 @@
         {
           "name": "Schedule",
           "paths": [
-            "libs/routines/schedule/src/"
+            "libs/routines/schedule/src/",
+            "apps/ops/src/routines/occurrences/routine-due.ts",
+            "apps/ops/src/routines/occurrences/routine-missed.ts",
+            "apps/ops/src/routines/occurrences/routine-skip.ts"
           ]
         },
         {

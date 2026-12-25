@@ -1,8 +1,9 @@
-import type { EventStore } from '../src/index.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { EventStore } from '../src/jetstream.ts';
 import { vi } from 'vitest';
 
 export function substituteStoredContent(store: EventStore, type: string,
-  patch: Record<string, unknown>) {
+  patch: EventPayload) {
   const read = store.readStream.bind(store);
   async function* substituted(...args: Parameters<typeof read>) {
     for await (const row of read(...args)) {

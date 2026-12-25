@@ -10,12 +10,14 @@ the browser's state.
 ## Main files
 
 [Review checks](effects.ts) validate the charge and distinguish receipts from
-proof that a call was never sent.
+proof that a call was never sent. [Review types](effects.types.ts) give Web the
+fields of the list and the detailed reply.
 
 ## How it connects
 
-Use the [spending choices](../../spending/src/spending.types.ts) and
-[event identifiers](../../../../events/main/src/ids.ts) to check each field.
+Use the [spending choices](../../spending/src/spending.types.ts),
+[event identifiers](../../../../events/fields/src/ids.ts) and
+[amounts and digests](../../../../events/fields/README.md) to check each field.
 The [Web stores](../../../../../apps/web/state/models/spending/README.md)
 load the reply and decide when to read again.
 

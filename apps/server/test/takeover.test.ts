@@ -1,15 +1,15 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
-import { computerSummary, readComputerControl } from '@opencrane/auth';
+import { computerSummary, readComputerControl } from '@opencrane/auth/computer-summary';
 import { auditTrail, readAudit } from '@opencrane/projections';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { requestControl, startRequesterWriter, renewRequesterWriter,
   returnRequesterWriter, requesterWriterSlot }
   from '@opencrane/computers-viewing/control';
 import { writerProxyInstanceId } from '@opencrane/computers';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { viewAccess } from '@opencrane/computers-viewing/access';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 
 let fixture: Awaited<ReturnType<typeof viewFixture>>;
 function noDesktop(): Promise<never> {

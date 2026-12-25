@@ -1,6 +1,6 @@
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 /// <reference lib="dom" />
-import { rfbViewer } from './support/rfb-viewer.ts';
+import { rfbViewer } from './support/viewing/rfb-viewer.ts';
 import { createServer } from 'node:net';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -11,9 +11,9 @@ import { chromium } from 'playwright';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { desktopPod } from './support/desktop-pod.ts';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 import { desktopConnection } from '@opencrane/computers-viewing/desktop';
 
 it.runIf(process.env['LIVE_VIEW_K3D'] === '1')('opens desktop pixels with the deployed service account and refuses permissions outside its namespace', async () => {

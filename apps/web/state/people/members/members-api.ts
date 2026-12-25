@@ -1,17 +1,19 @@
 /** @file Read member access and follow role changes and removals by command ID. */
 
+import type { z } from 'zod';
 import {
   memberDetailSchema, memberHeaderSchema, memberRoleCommandSchema, memberRoleReceiptSchema,
   memberRoleStatusSchema, memberRemovalReceiptSchema, memberChangeConflictSchema,
-  type MemberRemovalCommand,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-people-members';
+import type { MemberRemovalCommand } from '@opencrane/protocol-people-removal/types';
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol-people-inventory';
-import type { z } from 'zod';
 import { fetchMemberRead } from './search/member-search-api';
 import {
   MemberResult, type Access, type Departure, type Detail, type Header, type ReadResult,
   type RemovalResult, type RoleCommand, type RoleReceipt, type RoleResult, type RoleStatus,
 } from './members.types';
+
+const noConflictDetails = '';
 
 // A restricted header must never trigger a separate access read.
 const memberReply = memberDetailSchema.or(memberHeaderSchema);
@@ -102,8 +104,8 @@ async function conflictReason(response: Response): Promise<string>
 {
   const parsed = memberChangeConflictSchema.safeParse(await response.json());
   if (!parsed.success)
-    return '';
-  return parsed.data.reason ?? '';
+    return noConflictDetails;
+  return parsed.data.reason ?? noConflictDetails;
 }
 
 /** Distinguish the recorded removal from a conflict or an uncertain result. */
@@ -179,7 +181,7 @@ async function roleReply<T>(response: Response,
     }
     catch
     {
-      return { kind: MemberResult.Conflict, reason: '' };
+      return { kind: MemberResult.Conflict, reason: noConflictDetails };
     }
   }
   if (!response.ok)

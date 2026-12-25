@@ -1,19 +1,20 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { BudgetActor, budgets, initialiseBudgetProjection, priceTableId,
-  rebuildBudgetProjection } from '@opencrane/models';
+import {
+  BudgetActor, budgets, initialiseBudgetProjection, rebuildBudgetProjection,
+} from '@opencrane/models';
+import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { spendingCallsResponseSchema, spendingEffectsResponseSchema }
   from '@opencrane/protocol-models-spending/responses';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import type { IntegrationOptions } from '../src/integrations/routes.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const logger = createLogger('spending-effects-test', { level: 'silent' });
@@ -48,10 +49,10 @@ async function saveEffect(index: number, silo = 'acme') {
     { permitId, reservationId: permitId, resolvedBy: 'owner', outcome: 'settled',
       settledCents: 0, evidence: [{ kind: 'provider_receipt', reference: 'private-receipt',
         digest: '0'.repeat(64), amountCents: 0 }] },
-  ];
+  ] as const;
   const { event: record } = await appendEvent(nats.store, {
     silo: silo, subject: `effect-${permitId}`,
-    type: type, data: payloads[index % 3],
+    type: type, data: payloads[index % 3]!,
     id: `spending-effect-${++serial}`, commandId: `change-${serial}`,
     source: 'opencrane-server', principal: { kind: 'human', id: 'owner' }
   });

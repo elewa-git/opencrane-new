@@ -13,10 +13,10 @@ Keep reports and untrusted files out of the results returned to Ops.
 - [Private proof](hosted-admission-proof.test.ts) checks that invented evidence is refused.
 - [Entry points](hosted-admission-boundary.test.ts) keep the writer out of the application imports.
 - [gateway-renderer.test.ts](gateway-renderer.test.ts) checks routes, headers and usage reporting.
-- [hosted-verification.test.ts](hosted-verification.test.ts) tests signatures and image bytes.
-- [hosted-licence-policy.test.ts](hosted-licence-policy.test.ts) runs the checker in a temporary directory.
-- [hosted-licences.test.ts](hosted-licences.test.ts) checks packages and notices against the review.
-- [hosted-vulnerabilities.test.ts](hosted-vulnerabilities.test.ts) tests scanner reports.
+- [Publisher tests](../../images/verification/test/README.md) check signatures and image bytes.
+- [The licence policy test](../../images/licences/test/README.md) runs the checker in a temporary directory.
+- [The inventory tests](../../images/inputs/test/hosted-licences.test.ts) checks packages and notices against the review.
+- [The vulnerability suite](../../images/vulnerabilities/test/README.md) tests scanner reports.
 
 ## How it connects
 
@@ -24,8 +24,8 @@ The renderer builds routes offline. The [live delivery tests](../../../models/ma
 need the private Models fixture that owns the child process, NATS JetStream and PostgreSQL.
 
 The [image checks](../src/hosted/README.md) use Cosign, Syft and Grype.
-The tests share an [image fixture](../../../models/main/test/support/hosted-licence-fixture.py)
-with the [Ops worker tests](../../../../apps/ops/test/hosted-image-local-tools.test.ts).
+The tests share an [image fixture](../../images/licences/test/hosted-licence-fixture.py)
+with the [Ops worker tests](../../../../apps/ops/test/tools/hosted-image-local-tools.test.ts).
 A local database fixture stands in for a deployed vulnerability database.
 
 ## How to run or test it

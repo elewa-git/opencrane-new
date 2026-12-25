@@ -5,11 +5,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { z } from 'zod';
 import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { databases, until } from '@opencrane/authz/testing';
 import { pgDb, type Db } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '../src/bearer-connections.ts';
 import { authorityFence } from '@opencrane/authz';
 import { connectionCustody, type ConnectionStage } from '@opencrane/secrets';
@@ -369,7 +371,7 @@ async function invalidDecision(kind: string) {
         if (row.event.type !== 'connection.created') {
           continue;
         }
-        const activation: Record<string, unknown> = { ...test.saved.activation,
+        const activation: Record<string, EventPayload[string]> = { ...test.saved.activation,
           reason: 'bearer_create', expectedSequence: 0 };
         delete activation['account'];
         delete activation['configurationDigest'];
@@ -380,7 +382,7 @@ async function invalidDecision(kind: string) {
         if (kind === 'missing') {
           continue;
         }
-        const data = z.record(z.string(), z.unknown()).parse(copy.event.data);
+        const data = savedEventFields.parse(copy.event.data);
         if (kind === 'deny') {
           data['outcome'] = 'deny';
         } else {

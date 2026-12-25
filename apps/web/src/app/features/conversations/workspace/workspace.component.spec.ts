@@ -1,23 +1,27 @@
+import { By } from '@angular/platform-browser';
+import { SessionNavigationComponent } from './navigation/session-navigation.component';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
-import type { ChatRow } from '@opencrane/protocol';
-import { readPostedMessage, readSessionCreation } from '../../../../../test/support/workspace-command.validator';
-import type { DownloadScenario } from '../../../../../test/support/workspace-capture.types';
+import type { ChatRow } from '@opencrane/protocol/chat';
+import { readPostedMessage, readSessionCreation } from '../../../../../test/support/conversations/workspace/workspace-command.validator';
+import type { DownloadScenario } from '../../../../../test/support/conversations/workspace/workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
 import { WorkspaceComponent } from './workspace.component';
 import { closePanelDialog, openPanelDialog } from '../../../../../test/support/dialog-fixture';
-import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
-import { appendedChatResponse, savedFileReceipt } from '../../../../../test/support/workspace-message';
+import { SOCKET_FACTORY } from '../../../../../state/connection/socket-factory';
+import type { SocketLike } from '../../../../../state/connection/websocket.types';
+import { appendedChatResponse, savedFileReceipt } from '../../../../../test/support/conversations/workspace-message';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, screenshotRow,
   politeStatusText,
-} from '../../../../../test/support/workspace-capture';
+} from '../../../../../test/support/conversations/workspace/workspace-capture';
 
 installWorkspaceBrowser();
 
 async function showSavedSessionStatus(): Promise<void>
 {
   const { fixture } = await createCaptureWorkspace();
-  const screen = fixture.componentInstance;
+  const navigation = fixture.debugElement.query(By.directive(SessionNavigationComponent));
+  const screen = navigation.injector.get(SessionNavigationComponent);
   expect(screen['words']('working')).toBe('Working');
   expect(screen['words']('done')).toBe('Done');
   expect(screen['words']('stopped')).toBe('Stopped');
@@ -371,33 +375,38 @@ it('clears the preview, screenshot rows and counts when access is denied', async
   context.fixture.destroy();
 });
 
-it('clears an open session after a bare policy close without another socket', async () => {
+async function clearsSessionOnPolicyClose(): Promise<void>
+{
   const context = await createCaptureWorkspace([screenshotRow(1)]);
   context.fixture.componentInstance['chat'].drafts.edit('Private draft');
   context.fixture.detectChanges();
   const transcript = context.root.querySelector<HTMLElement>('.transcript');
-  if (!transcript) throw new Error('Expected a transcript');
+  if (!transcript)
+    throw new Error('Expected a transcript');
   Object.defineProperty(transcript, 'scrollHeight', { configurable: true, value: 1500 });
   transcript.scrollTop = 200;
   const socketCount = context.socketFactory.mock.calls.length;
 
+  vi.useFakeTimers();
   context.socket.onclose?.(new CloseEvent('close', { code: 1008 }));
   context.fixture.detectChanges();
-  expect(context.root.textContent).toContain('You no longer have access');
+  assert.include(context.root.textContent, 'You no longer have access');
+  // Run the focus change and pass the first possible reconnect without waiting on the browser.
+  await vi.advanceTimersByTimeAsync(550);
   await context.fixture.whenStable();
   context.fixture.detectChanges();
-  await new Promise(requestAnimationFrame);
 
-  expect(context.root.textContent).toContain('You no longer have access');
-  expect(context.root.textContent).not.toContain('screen.png');
-  expect(context.root.textContent).not.toContain('Private draft');
-  expect(context.root.querySelector('oc-chat-composer')).toBeNull();
-  expect(transcript.scrollTop).toBe(0);
-  expect(document.activeElement).toBe(context.root.querySelector('.access-lock'));
-  await new Promise<void>(resolve => setTimeout(resolve, 550));
-  expect(context.socketFactory).toHaveBeenCalledTimes(socketCount);
+  assert.include(context.root.textContent, 'You no longer have access');
+  assert.notInclude(context.root.textContent, 'screen.png');
+  assert.notInclude(context.root.textContent, 'Private draft');
+  assert.isNull(context.root.querySelector('oc-chat-composer'));
+  assert.strictEqual(transcript.scrollTop, 0);
+  assert.strictEqual(document.activeElement, context.root.querySelector('.access-lock'));
+  assert.lengthOf(context.socketFactory.mock.calls, socketCount);
   context.fixture.destroy();
-});
+}
+it('clears an open session after a bare policy close without another socket',
+  clearsSessionOnPolicyClose);
 
 it('resets the capture state when the conversation changes', async () => {
   const context = await createCaptureWorkspace();

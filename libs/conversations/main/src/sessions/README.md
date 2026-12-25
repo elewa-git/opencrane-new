@@ -23,10 +23,12 @@ was lost appears as incomplete.
 - [session-creation.ts](session-creation.ts) checks permission to use the assistant
   and whether the requested payer matches its settings.
 - [private-session.ts](private-session.ts) checks the requester and their access to a group assistant.
-- [private-context.ts](private-context.ts) excludes other people's questions and
+- [private-context.ts](../../../context/src/private-context.ts) excludes other people's questions and
   assistant replies from turns that used Memory.
-- [shared-context.ts](shared-context.ts) stops at the first start of the current turn.
-- [public-id.ts](public-id.ts) keeps internal routine IDs out of public chat requests.
+- [shared-context.ts](../../../context/src/shared-context.ts) stops at the first start of the current turn.
+- [Public ids](public-id.ts) keeps internal routine ids out of public chat requests.
+  Routes, live updates and Computer viewing import this check from
+  `@opencrane/conversations/public-id`.
 
 ## How it connects
 
@@ -42,7 +44,7 @@ checks whether the member has finished their welcome. An unavailable
 personal model leaves the organisation's choice intact when its grants
 and spending limit allow a message.
 
-When [Server prepares a turn](../../../../../apps/server/src/chat/turn-credentials.ts),
+When [Server prepares a turn](../../../../../apps/server/src/chat/credentials/turn-credentials.ts),
 it checks the [session settings](../../../../events/main/src/session-configuration.ts)
 and loads the chat through Event Store. The context readers work on the
 supplied events in memory.
@@ -50,15 +52,15 @@ If the session type conflicts with the saved turn, Server refuses to prepare its
 
 ## How to run or test it
 
-Run [the assignment tests](../../../../../apps/server/test/chat-context-live.test.ts)
+Run [the assignment tests](../../../../../apps/server/test/conversations/access/chat-context-live.test.ts)
 to check when an assistant appears in chat and when access is lost.
-Run [the private context test](../../../../../apps/server/test/private-context.test.ts)
+Run [the private context test](../../../context/test/private-context.test.ts)
 from the repository root. This test uses in-memory exchanges.
-The [group assistant test](../../../../../apps/server/test/shared-assistant.test.ts)
+The [group assistant test](../../../../../apps/server/test/conversations/shared/shared-assistant.test.ts)
 uses the [local test services](../../README.robot.md#tests).
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/private-context.test.ts
+nice -n 10 npx vitest run libs/conversations/context/test/private-context.test.ts
 nice -n 10 npx vitest run apps/server/test/personal-chat-setup.test.ts
-nice -n 10 npx vitest run apps/server/test/shared-assistant.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/shared/shared-assistant.test.ts
 ```

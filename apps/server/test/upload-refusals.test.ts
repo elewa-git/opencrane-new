@@ -1,7 +1,7 @@
 import { encodeSession } from '@opencrane/auth';
 import { expect, it } from 'vitest';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 it('refuses an upload over 20 MiB with HTTP 413 and a clear size message', async () => {
   const config = { ...testAuthConfig(), expectedOrgId: 'org' };

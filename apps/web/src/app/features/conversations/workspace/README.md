@@ -37,7 +37,7 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
   allows it. A closed chat keeps its saved history and files, with a read only notice
   in place of the message box.
 - Opens assistant sessions at the newest messages. The
-  [history store](../../../../../state/conversations/chat-history.store.ts) loads earlier
+  [history store](../../../../../state/conversations/history/chat-history.store.ts) loads earlier
   messages as the member scrolls up. The workspace keeps the visible message in
   place. Reconnecting starts after the newest saved position.
 - Offers three editable starting points in an empty personal draft. Choosing one fills and focuses the message box. The member can change the text or clear it to see the suggestions again. Only sending starts the session. Browse apps opens My tools in a new tab so the current draft stays on this page.
@@ -52,27 +52,39 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 
 | File | What it does |
 | --- | --- |
-| [Workspace](workspace.component.ts), [template](workspace.component.html), [draft suggestions](draft-welcome.component.ts) and [message box](../elements/README.md) | Draw the assistant workspace, side panel and message box. |
-| [Chat requests](../../../../../state/conversations/chat-session-http.ts) and their [command types](../../../../../state/conversations/chat-session-http.types.ts) | Check each Server reply with [Protocol](../../../../../../../libs/protocol/main/README.md) before the workspace clears a draft. |
-| [Assistant session](../../../../../state/conversations/chat-session.ts), [transcript](../../../../../state/conversations/chat-state.ts), [announcements](../../../../../state/conversations/chat-announcement.ts) | Load history, send messages with files, derive reply status and announce new activity. |
+| [Session panel](panel/content/README.md) | Show files, activity and memory on the desktop or in a drawer. |
+| [Workspace styles](workspace.component.css) and [grid](workspace-layout.css) | Arrange the transcript and side panels at each screen width. |
+| [Header](header/README.md) | Show session status, a waiting decision and controls for the menu and panel. |
+| [Session navigation](navigation/README.md) and [shared styles](elements/README.md) | List saved sessions and show account actions in the rail or phone menu. |
+| [Workspace](workspace.component.ts), [template](workspace.component.html), [draft suggestions](welcome/draft-welcome.component.ts) and [message box](../elements/README.md) | Draw the assistant workspace, side panel and message box. |
+| [Chat requests](../../../../../state/conversations/requests/chat-session-http.ts) and their [command types](../../../../../state/conversations/requests/chat-session-http.types.ts) | Check each Server reply with [Protocol](../../../../../../../libs/protocol/main/README.md) before the workspace clears a draft. |
+| [Assistant session](../../../../../state/conversations/session/chat-session.store.ts), [transcript](../../../../../state/conversations/turns/chat-state.ts), [announcements](../../../../../state/conversations/turns/chat-announcement.ts) | Load history, send messages with files, derive reply status and announce new activity. |
 | [Assistant session state](../../../../../state/conversations/README.md) | Check upload availability and keep private replies and paying group names tied to the selected chat. |
 | [Direct chat](../direct/README.md) | Share the message editor and close dialog with the colleague chat screen. |
-| [Close dialog](../elements/close/close-review-dialog.component.ts) | Ask for confirmation and return focus. [Conversation state](../../../../../state/conversations/close-review.store.ts) checks the original request. |
-| [Conversation screen](../conversations.component.ts), [conversation list](../../../../../state/conversations/conversation-list.store.ts) | Show Recent and Archived chats and find saved links. |
-| [Session details](../../../../../state/conversations/conversations-data.ts), [read marker](../../../../../state/conversations/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
-| [Approval cards](../../tools/approvals/README.md), [activity row](tool-activity-line.component.ts) | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
+| [Close dialog](../elements/close/close-review-dialog.component.ts) | Ask for confirmation and return focus. [Conversation state](../../../../../state/conversations/controls/close-review.store.ts) checks the original request. |
+| [Conversation screen](../conversations.component.ts), [conversation list](../../../../../state/conversations/list/conversation-list.store.ts) | Show Recent and Archived chats and find saved links. |
+| [Session details](../../../../../state/conversations/conversations-data.ts), [read marker](../../../../../state/conversations/history/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
+| [Approval cards](../../tools/approvals/README.md), [activity row](activity/tool-activity-line.component.ts) | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
 | [Uploads and screenshots](../../../../../state/files/README.md), [file cards](../../files/README.md), [capture status](../../computers/capture-status.component.ts) | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
-| [Shared assistant picker](../shared/README.md), [recovery](recovery-notice.component.ts) and [Memory notices](memory-free-notice.component.ts), [spending stop](../../models/spending/budget-stop-notice.component.ts) | Explain shared sessions, recovery, privacy choices and spending stops. |
+| [Shared assistant picker](../shared/README.md), [recovery](recovery/recovery-notice.component.ts) and [Memory notices](memory/memory-free-notice.component.ts), [spending stop](../../models/spending/stops/budget-stop-notice.component.ts) | Explain shared sessions, recovery, privacy choices and spending stops. |
 
-The [session panel](../../../../../state/conversations/workspace-panel.store.ts)
+The [focus store](../../../../../state/conversations/workspace/workspace-focus.store.ts)
+remembers where to return after an interruption. The component moves focus only
+when the target is visible and the member has not chosen another control.
+
+The [scroll store](../../../../../state/conversations/workspace/transcript-scroll.store.ts)
+holds the visible position while earlier messages arrive. The component measures
+the transcript and restores that position after the browser draws the messages.
+
+The [session panel](../../../../../state/conversations/workspace/workspace-panel.store.ts)
 keeps its desktop preference separate from the temporary drawer on a phone.
 The workspace reports window changes and restores focus when the drawer closes.
 
-The [activity panel](../../../../../state/conversations/activity-panel.store.ts) tracks the expanded action for this
+The [activity panel](../../../../../state/conversations/workspace/activity-panel.store.ts) tracks the expanded action for this
 session. The workspace keeps the original button for focus. The panel only
 uses the latest detail check while that request is still open.
-The [usage button](usage-toggle.component.ts) opens the selected
-plan or budget. The [recovery options](usage-recovery.component.ts) show
+The [usage button](usage/usage-toggle.component.ts) opens the selected
+plan or budget. The [recovery options](usage/usage-recovery.component.ts) show
 which plan changes the member can make.
 
 ### Replies and Stop
@@ -177,21 +189,21 @@ Browse [all website pages and shared controls](../../../README.md).
 ## How to run or test it
 
 The workspace tests cover [files and screenshots](workspace.component.spec.ts),
-[activity and stopping a turn](workspace-activity.spec.ts),
-[session recovery and sending](workspace-session.spec.ts) and
-[history and reconnection](workspace-history.spec.ts). They share a
-[test browser](../../../../../test/support/workspace-capture.ts). Each suite
+[activity and stopping a turn](panel/workspace-activity.spec.ts),
+[session recovery and sending](session/workspace-session.spec.ts) and
+[history and reconnection](session/workspace-history.spec.ts). They share a
+[test browser](../../../../../test/support/conversations/workspace/workspace-capture.ts). Each suite
 restores its own dialogs, timers and network mocks after every case.
 
-[Private reply tests](../../../../../state/conversations/private-reply.spec.ts) check that Stop clears the text before the
+[Private reply tests](../../../../../state/conversations/personal/private-reply.spec.ts) check that Stop clears the text before the
 server confirms the request. A delayed copy of the same reply must stay hidden.
 
 Run the workspace checks from the repository root. The
-[draft tests](session-drafts.spec.ts) exercise the selected session and its
+[draft tests](session/session-drafts.spec.ts) exercise the selected session and its
 attachments through the real page.
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='app/features/conversations/workspace/*.spec.ts' \
-  --include='../state/conversations/private-reply.spec.ts' \
-  --include='../state/conversations/session-configuration.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/conversations/workspace/**/*.spec.ts' \
+  --include='../state/conversations/personal/private-reply.spec.ts' \
+  --include='../state/conversations/personal/session-configuration.spec.ts'
 ```

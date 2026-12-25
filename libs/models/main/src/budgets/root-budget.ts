@@ -1,6 +1,8 @@
+import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { history } from '@opencrane/event-store/event-history';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import {
@@ -8,12 +10,13 @@ import {
   type budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
 import type { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
-import { applyBudget, budgetStopId, chatGptPlan, emptyBudget, exceededReasons,
-  requireDispatchReservation, settledUnits, wholeCents,
-  type BudgetState, type ModelCall } from './state.ts';
-import { roundedCents } from '../selection/pricing.ts';
+import { applyBudget, budgetStopId, exceededReasons } from '@opencrane/budgets-replay';
+import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
+import { chatGptPlan, requireDispatchReservation } from '@opencrane/budgets-reservations/dispatch';
+import { settledUnits, wholeCents } from '@opencrane/budgets-replay/totals';
+import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';
+import { roundedCents } from '@opencrane/models-pricing';
 
-type Append = (type: string, payload: unknown) => Promise<void>;
 type Root = BudgetState['roots'][number];
 type Reservation = BudgetState['reservations'][number];
 const allowanceInput = budgetRootAllowanceSetDataSchema.omit({ rootId: true });
@@ -67,7 +70,7 @@ function findRoot(state: BudgetState, rootId: string) {
  * describes the same run and allowance.
  */
 export async function setRootAllowance(state: BudgetState, silo: string, now: Date,
-  raw: unknown, append: Append) {
+  raw: unknown, append: AppendBudgetChange) {
   const parsed = allowanceInput.safeParse(raw);
   if (!parsed.success) {
     throw new Error('Invalid root allowance');
@@ -139,7 +142,7 @@ export function rootStartBudget(rows: StoredEvent[]) {
 }
 /** Save the first reason a run stopped and report that same reason on repeated attempts. */
 async function stopRoot(state: BudgetState,
-  payload: z.infer<typeof budgetRootStoppedDataSchema>, append: Append) {
+  payload: z.infer<typeof budgetRootStoppedDataSchema>, append: AppendBudgetChange) {
   const root = findRoot(state, payload.rootId);
   if (!root.stop) await append('budget.root_stopped', payload);
   const availableCents = rootTotals(state, root.rootId).availableCents;
@@ -147,7 +150,7 @@ async function stopRoot(state: BudgetState,
 }
 /** Attach a spending stop to the whole run when the call belongs to one. */
 export async function stopRootAtCeiling(state: BudgetState, root: Root | undefined,
-  stopId: string, append: Append) {
+  stopId: string, append: AppendBudgetChange) {
   if (!root) return;
   const stop = { rootId: root.rootId, reason: 'ceiling_stop' as const, stopId };
   await stopRoot(state, stop, append);
@@ -234,7 +237,7 @@ export async function checkRootReservation(state: BudgetState, call: ModelCall,
 /** Recheck the run just before sending. On refusal ask the caller to close the unused permit. */
 export async function checkRootDispatch(state: BudgetState,
   input: z.infer<typeof budgetCallDispatchAdmittedDataSchema>, now: Date,
-  fresh: () => Promise<void>, append: Append, release: (id: string) => Promise<void>,
+  fresh: () => Promise<void>, append: AppendBudgetChange, release: (id: string) => Promise<void>,
   admittedAt: number | undefined, rootTurn?: Pick<ModelCall, 'turnId' | 'threadId'>) {
   // Order Stop and dispatch in the actor queue, after checking current access.
   try {
@@ -254,7 +257,7 @@ export async function checkRootDispatch(state: BudgetState,
  * before refusing the call.
  */
 export async function checkRootGrant(state: BudgetState, call: ModelCall,
-  rootId: string | undefined, now: Date, fresh: (() => Promise<void>) | undefined, append: Append,
+  rootId: string | undefined, now: Date, fresh: (() => Promise<void>) | undefined, append: AppendBudgetChange,
   admittedAt: number | undefined, rootTurn?: Pick<ModelCall, 'turnId' | 'threadId'>,
   paid = false) {
   const turnRoot = turnRootId(state, call.conversationId, rootTurn?.turnId ?? call.turnId);

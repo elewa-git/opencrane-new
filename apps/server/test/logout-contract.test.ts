@@ -11,7 +11,7 @@ vi.mock('@opencrane/auth', async (importOriginal) => ({
 
 const { buildLogoutUrl, encodeSession } = await import('@opencrane/auth');
 const { buildServer } = await import('../src/server.ts');
-const { testAuthConfig } = await import('./support/test-auth-config.ts');
+const { testAuthConfig } = await import('@opencrane/auth/testing/fixtures');
 const authConfig = testAuthConfig({ expectedOrgId: 'org' });
 
 function logoutRequest() {

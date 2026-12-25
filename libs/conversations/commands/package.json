@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/conversations-commands",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check chat commands and the separate choice to use a personal plan.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/request.ts",
+    "./types": "./src/request.types.ts",
+    "./write-check": "./src/write-check.ts",
+    "./write-check.types": "./src/write-check.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/protocol": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

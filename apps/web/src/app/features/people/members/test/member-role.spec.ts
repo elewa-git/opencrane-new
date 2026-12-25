@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { memberRoleCommandSchema } from '@opencrane/protocol';
+import { memberRoleCommandSchema } from '@opencrane/protocol-people-members';
 import type { RoleCommand } from '../../../../../../state/people/members/members.types';
 import {
   installQuietDialog, replacesAndRestoresDialogMethod,

@@ -1,11 +1,13 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { computerSummary, isComputerLifecycle, type ComputerSummary } from '@opencrane/auth';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { foldRoutineHistory } from '@opencrane/authz';
-import type { AppendResult, EventStore, StoredEvent } from '@opencrane/event-store';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
   budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema,
@@ -13,10 +15,10 @@ import {
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
-  type RoutineState,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { history } from '@opencrane/event-store';
+} from '@opencrane/events/data';
+import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { history } from '@opencrane/event-store/event-history';
 import { proveRoutineSuccess, successEvidenceSchema } from './routine-success.ts';
 
 const id = recordIdSchema;

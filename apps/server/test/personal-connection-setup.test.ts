@@ -3,14 +3,18 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { oauthConfigurationFromFile } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+import { envelope } from '@opencrane/event-store/model-event';
 import { connectionCustody } from '@opencrane/secrets';
 import { emptyToolPolicy } from '@opencrane/projections';
-import { myToolsSchema, personalConnectionNeedsSchema } from '@opencrane/protocol';
+import {
+  myToolsSchema,
+  personalConnectionNeedsSchema,
+} from '@opencrane/protocol/personal-connections';
 import { personalConnectionHint } from '@opencrane/tools-accounts/testing/needs';
-import { personalConnectionMethod } from '@opencrane/tools';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const target = { serverId: 'orders', connectionId: 'installed' };
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
@@ -21,7 +25,7 @@ const oauth = { ...target, issuer: 'https://accounts.example.test/',
   toolScopes: { read: ['orders.read'] },
   redirectUri: 'https://app.example.test/api/my/tools/oauth/callback',
   tokenEndpoint: 'https://accounts.example.test/token',
-  identityVerification: { algorithm: 'RS256', publicKey: 'test' } };
+  identityVerification: { algorithm: 'RS256' as const, publicKey: 'test' } };
 
 function readCatalogue() {
   const policy = emptyToolPolicy();
@@ -52,7 +56,7 @@ async function keySupport() {
 }
 
 async function oauthSupport() {
-  let settings: unknown = oauth;
+  let settings: Awaited<ReturnType<OAuthConfigurationLoader>> = oauth;
   function loadOAuthConfiguration() {
     return Promise.resolve(settings);
   }

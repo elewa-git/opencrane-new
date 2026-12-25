@@ -4,10 +4,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { setTimeout as delay } from 'node:timers/promises';
 import { grantStream } from '@opencrane/authz';
 import { z } from 'zod';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
 

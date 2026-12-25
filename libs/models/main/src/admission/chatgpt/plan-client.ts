@@ -1,13 +1,14 @@
-import { messagePostedDataSchema } from '@opencrane/events';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { modelForTask } from '../../selection/routing.ts';
 import type { ChatGptPlanCommand } from './plan.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import { chatGptAccountSchema, chatGptResultSchema, chatGptUsageSchema,
-  currentChatGptUsage, chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema,
-  type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
+  currentChatGptUsage,
+  type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol/chatgpt';
+import { chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol/chat';
 import { z } from 'zod';
-import { MemberRefusal } from '@opencrane/people';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
 import type { PersonalPlanClientOptions } from './verification-options.types.ts';
 
 type Member = { silo: string; memberId: string };

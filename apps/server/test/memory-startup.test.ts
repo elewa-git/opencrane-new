@@ -4,12 +4,12 @@ import { grantStream } from '@opencrane/authz';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
 import { readToolPolicy } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { installWorker } from '../src/integrations/install-worker.ts';
-import { discoveryStatus } from '@opencrane/tools';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
+import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const imageDigest = 'a'.repeat(64);
 const memoryLocator = `registry.example.test/opencrane/server@sha256:${imageDigest}`;

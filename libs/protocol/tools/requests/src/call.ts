@@ -5,10 +5,7 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import { isToolCallText } from '@opencrane/events/tool-call';
 
-import { jsonRpcVersion, requestIdSchema } from './request.ts';
-
-/** Require the protocol version agreed with the installed client. */
-export const toolProtocolVersion = '2026-07-28';
+import { jsonRpcVersion, requestIdSchema, toolProtocolVersion } from './request.ts';
 
 /** Separate calls from discovery and list requests on the same tool connection. */
 export const toolCallMethod = 'tools/call';

@@ -1,10 +1,10 @@
-import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
-import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
+import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
+import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { personalKeyFixture } from './support/personal-key.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
-import { personalConnectionNeeds } from '@opencrane/tools';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { personalConnectionNeeds } from '@opencrane/tools-accounts/personal/needs';
 
 async function missingKeyExplainsConnection() {
   const runtime = await fixture();

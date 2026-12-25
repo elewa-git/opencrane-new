@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { files, listFiles, ProjectionRunner } from '../src/index.ts';
 import { database } from './database.ts';
@@ -31,7 +32,7 @@ async function appendFileEvent(
   store: Awaited<ReturnType<typeof natsFixture>>['store'],
   subject: string,
   type: string,
-  data: unknown,
+  data: EventPayload,
 ): Promise<void> {
   const id = `event-${await store.head()}`;
   const event: EventEnvelope = {

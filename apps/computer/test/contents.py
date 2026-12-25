@@ -4,8 +4,8 @@ from pathlib import Path
 for source in Path('/expected/src').rglob('*'):
     if source.is_file():
         relative = source.relative_to('/expected/src')
-        if relative == Path('README.md'):
-            assert not Path('/app/src/README.md').exists(), 'The source guide belongs outside the runtime'
+        if relative.name == 'README.md' and relative != Path('prompts/README.md'):
+            assert not Path('/app/src', relative).exists(), f'Developer guide in image: {relative}'
             continue
         assert Path('/app/src', relative).read_bytes() == source.read_bytes(), relative
 assert Path('/app/src/prompts').stat().st_mode & 0o111 == 0o111
@@ -18,6 +18,31 @@ assert helper.samefile(protection / 'runner-protection.node')
 assert Path('/app/libs/events/src/memory-text.ts').is_file()
 assert Path('/app/libs/models/src/selection/routing.ts').read_bytes() == Path('/expected/routing.ts').read_bytes()
 assert Path('/app/libs/events/src/tool-call.ts').read_bytes() == Path('/expected/tool-call.ts').read_bytes()
+# Check the individual files reached through the exact workspace links Node follows.
+for package, module in [
+    ('events-agents', 'kinds.ts'),
+    ('events-computers-control', 'stop-proof.ts'),
+    ('events-conversations-reports', 'native.ts'),
+    ('events-conversations-turns', 'fields.ts'),
+    ('events-tools-catalogue', 'modes.ts'),
+    ('protocol-tools-call-status', 'frames.ts'),
+    ('events-fields', 'fields.ts'),
+]:
+    installed = Path('/app/node_modules/@opencrane', package, 'src', module)
+    expected = Path('/expected', package, module)
+    assert installed.read_bytes() == expected.read_bytes(), installed
+report_names = Path('/app/node_modules/@opencrane/events-conversations-reports/src/computer-report-type.ts')
+json_reader = Path('/app/node_modules/@opencrane/protocol-json/src/message-json.ts')
+assert report_names.read_bytes() == Path('/expected/computer-report-type.ts').read_bytes()
+assert json_reader.read_bytes() == Path('/expected/message-json.ts').read_bytes()
+file_delivery = Path('/app/libs/events/src/file-delivery.ts')
+assert file_delivery.read_bytes() == Path('/expected/file-delivery.ts').read_bytes()
+recall_receipt = Path('/app/libs/events/src/recall-receipt.ts')
+assert recall_receipt.read_bytes() == Path('/expected/recall-receipt.ts').read_bytes()
+memory_server_id = Path('/app/libs/events/src/memory-server-id.ts')
+assert memory_server_id.read_bytes() == Path('/expected/memory-server-id.ts').read_bytes()
+session_types = Path('/app/libs/events/src/session-configuration.types.ts')
+assert session_types.read_bytes() == Path('/expected/session-configuration.types.ts').read_bytes()
 activity_labels = Path('/app/libs/events/src/command-activity-label.ts')
 expected_labels = Path('/expected/command-activity-label.ts')
 assert activity_labels.read_bytes() == expected_labels.read_bytes()
@@ -38,7 +63,7 @@ for name in ['/usr/local/bin/opencrane-web', '/usr/local/bin/node', '/usr/local/
         st = part.stat()
         assert st.st_uid == 0 and not st.st_mode & 0o022, part
 web_command = Path('/usr/local/bin/opencrane-web')
-assert web_command.resolve(strict=True) == Path('/app/src/opencrane-web.py')
+assert web_command.resolve(strict=True) == Path('/app/src/web/opencrane-web.py')
 assert web_command.stat().st_mode & 0o111 == 0o111
 assert Path('/workspace').is_symlink()
 assert Path('/workspace').readlink() == Path('/home/agent/workspace')

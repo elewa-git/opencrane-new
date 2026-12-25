@@ -1,6 +1,7 @@
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { approvalDecisionSchema, type ApprovalCard, type ApprovalDecision } from '@opencrane/protocol';
+import { approvalDecisionSchema } from '@opencrane/protocol-tools-approvals';
+import type { ApprovalCard, ApprovalDecision } from '@opencrane/protocol-tools-approvals/types';
 import { ApprovalsComponent } from './approvals.component';
 
 const approvalId = 'a'.repeat(64);

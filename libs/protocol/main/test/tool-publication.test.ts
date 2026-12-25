@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { isReadyPublication, toolPolicySchema, toolPublicationStatusSchema } from '../src/index.ts';
+import { isReadyPublication, toolPublicationStatusSchema } from '../src/tool-publication.ts';
+import { toolPolicySchema } from '../src/integrations.ts';
 
 function publicationReceipt() {
   const status = {

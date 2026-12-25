@@ -1,12 +1,13 @@
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { conversationEventId } from '@opencrane/events/conversation';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import {
-  conversationEventId,
-  legacyMemberRole,
   ownershipSeededSchema,
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+} from '@opencrane/events-people-ownership';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 function value(event: EventEnvelope, name: string): unknown {
   if (typeof event.data !== 'object' || event.data === null) {

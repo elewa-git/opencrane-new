@@ -1,4 +1,4 @@
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { personalMemoryReadiness } from '@opencrane/isolation';
 import type { readRecallContext } from '@opencrane/memory-recall/delivery';
 import type { memoryRights, parseMemoryRequest, prepareLoadedMemory } from '@opencrane/models';

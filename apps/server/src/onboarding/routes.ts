@@ -5,8 +5,12 @@ import type { AuthConfig } from '@opencrane/auth';
 import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
-import { chatAccess, isChatRefused, ChatAccessApplying } from '@opencrane/conversations/access';
-import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
+import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
+import { ParticipationApplying as ChatAccessApplying }
+  from '@opencrane/conversations/participation';
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
 import { onboardingDestination } from '@opencrane/agents-personal-onboarding/entry';
 import {
   surveyCommand,
@@ -34,7 +38,10 @@ import {
   welcomeArchiveCommand,
   WelcomeNotFound,
 } from '@opencrane/agents-personal-onboarding/welcome/archive';
-import { welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema } from '@opencrane/events';
+import {
+  welcomeStartedDataSchema,
+  welcomeAnswerRecordedDataSchema,
+} from '@opencrane/events/survey';
 
 const parameters = z.strictObject({ commandId: idSchema });
 const revisionParameters = z.strictObject({ revisionId: idSchema });

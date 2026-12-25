@@ -262,7 +262,7 @@ test('follows local value exports and leaves private values and re-exports alone
 
 function checkReviewedModules()
 {
-  const reviewed = 'apps/web/state/tools/tool-changes.types.ts';
+  const reviewed = 'apps/web/state/tools/comparison/tool-changes.types.ts';
   write(reviewed, 'export const kind = "new";');
   write(modulePath, 'export const outside = 1;');
   const base = commitBase(repository);

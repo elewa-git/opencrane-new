@@ -42,7 +42,8 @@ flowchart LR
 - Record confirmed model costs and stop affected work at a spending limit.
 - Use [Tools](../../libs/tools/README.md) to prepare reviewed gateway settings in saved order.
 - Run [image checks](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
-  with the operator’s settings and restore missing jobs after a restart.
+  for [supported platforms](../../libs/events/tools/registration/src/platform.ts)
+  using [local files](../../libs/tools/images/inputs/README.md) and restore missing jobs after a restart.
 - Prepare private answer keys. Use [Agents](../../libs/agents/README.md)
   to confirm welcome answers and recover unfinished work.
 - Remove forgotten memory keys and old personal connection copies when configured.
@@ -67,7 +68,7 @@ Not built yet:
    removal and save each change. It ends that person's group memberships and
    personal grants, disables their assistant and asks Computers to pause its work.
    If the computer is busy or permissions are still changing, the job retries.
-   [Server](../server/src/members/role-routes.ts) reports progress to administrators.
+   [Server](../server/src/members/directory/role-routes.ts) reports progress to administrators.
 4. **A computer sits idle.** The watcher checks activity before pausing it. A new
    member's computer stays awake while they set up, for up to an hour after joining.
    Their first chat message ends that extra time, wherever they send it.
@@ -87,6 +88,9 @@ Not built yet:
    upgrade tool adds jobs for changed subscriptions while retaining completed work.
    Startup and upgrades use the same list of jobs from [Handlers](../../libs/handlers/README.md).
    Startup waits for the required upgrade before starting workers.
+8. **A job uses its last retry.** An operator checks the
+   [failed jobs report](../../libs/handlers/jobs/README.md). Cancelling an original
+   lets later work on that stream proceed. A diagnostic copy stays available.
 
 ## How to run or test it
 

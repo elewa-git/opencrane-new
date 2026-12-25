@@ -1,20 +1,41 @@
-import { readConversationProse } from '@opencrane/events';
-import { createServer } from 'node:http';
+/** @file Check streaming throughput, Stop latency and report retries on a live bridge. */
 import { once } from 'node:events';
-import { setTimeout as delay } from 'node:timers/promises';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { performance } from 'node:perf_hooks';
+import { setTimeout as delay } from 'node:timers/promises';
+
+import { assert, expect, it } from 'vitest';
 import { WebSocketServer, type RawData } from 'ws';
-import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { natsFixture } from '@opencrane/event-store/testing';
-import { connectBridge } from '../src/chat/bridge.ts';
 
-import { recordReport, recordReports, reportPosition } from '../src/chat/reports.ts';
 import { chatCommand } from '@opencrane/conversations/commands';
+import { natsFixture } from '@opencrane/event-store/testing';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 
-it('saves 2700 streaming reports through the bridge within ten seconds', async () => {
+import { connectBridge } from '../src/chat/bridge.ts';
+import { recordReport, recordReports, reportPosition } from '../src/chat/reports.ts';
+
+const reportCount = 2700;
+const inFlightLimit = 32;
+const streamingLimitMs = 10_000;
+const stopLimitMs = 2000;
+const accessLifetimeMs = 2000;
+const accessLatencyMs = 100;
+const reportWord = 'word ';
+const expectedAcknowledgement = 'ack';
+
+/** Subscribe before connecting so even a fast local handshake wakes the test. */
+async function waitForConnection(sockets: WebSocketServer): Promise<void>
+{
+  await once(sockets, 'connection');
+}
+
+async function saveStreamingReports()
+{
   const nats = await natsFixture();
   const directory = await mkdtemp(`${tmpdir()}/bridge-throughput-`);
 
@@ -29,8 +50,9 @@ it('saves 2700 streaming reports through the bridge within ten seconds', async (
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('No test port');
-  const connection = once(sockets, 'connection');
+  if (!address || typeof address === 'string')
+    throw new Error('No test port');
+  const connection = waitForConnection(sockets);
   const link = await connectBridge({ silo: 'test', store: nats.store }, {
     url: `ws://127.0.0.1:${address.port}`, computerId: 'computer',
     assistantId: 'assistant', bearer: 'test',
@@ -41,42 +63,53 @@ it('saves 2700 streaming reports through the bridge within ten seconds', async (
   let sent = 0;
   let acknowledged = 0;
   const acknowledgement = z.object({ type: z.string() });
-  function reportFor(sequence: number, text = 'word ') {
+  function reportFor(sequence: number, text = reportWord)
+  {
     return { sequence, previousSequence: sequence - 1,
       conversationId: 'long', turnId: 'request-long', assistantId: 'assistant',
-      type: 'agent.message_delta', messageId: 'reply', text };
+      type: ComputerReportType.MessageDelta, messageId: 'reply', text };
   }
-  function sendReport() {
+  function sendReport()
+  {
     sent++;
     socket.send(JSON.stringify(reportFor(sent)));
   }
-  function receive(raw: RawData) {
-    if (!Buffer.isBuffer(raw)) throw new Error('Unexpected test frame');
+  function receive(raw: RawData)
+  {
+    if (!Buffer.isBuffer(raw))
+      throw new Error('Unexpected test frame');
     const value = acknowledgement.parse(JSON.parse(raw.toString()));
-    if (value.type !== 'ack') return;
+    if (value.type !== expectedAcknowledgement)
+      return;
     acknowledged++;
-    if (sent < 2700) sendReport();
-    if (acknowledged === 2700) finished.resolve();
+    if (sent < reportCount)
+      sendReport();
+    if (acknowledged === reportCount)
+      finished.resolve();
   }
   socket.on('message', receive);
-  function closed(code: number) {
+  function closed(code: number)
+  {
     finished.reject(new Error(`Bridge closed with ${code} after ${acknowledged} reports`));
   }
   socket.once('close', closed);
   let appends = 0;
   let stopMs = 0;
   let stopped: ReturnType<typeof chatCommand> | undefined;
-  async function checkStopAccess() {
-    await delay(100);
-    return performance.now() + 2000;
+  async function checkStopAccess()
+  {
+    await delay(accessLatencyMs);
+    return performance.now() + accessLifetimeMs;
   }
   const append = nats.store.append.bind(nats.store);
-  async function timedAppend(...args: Parameters<typeof append>) {
+  async function timedAppend(...args: Parameters<typeof append>)
+  {
     appends++;
     if (appends === 5) {
       const stopStarted = performance.now();
       const stop = { id: 'stop-long', conversationId: 'long', stopTurnId: 'request-long' };
-      async function stopWhileStreaming() {
+      async function stopWhileStreaming()
+      {
         const result = await chatCommand(nats.store, context, stop, checkStopAccess);
         stopMs = performance.now() - stopStarted;
         return result;
@@ -89,35 +122,35 @@ it('saves 2700 streaming reports through the bridge within ten seconds', async (
   const started = performance.now();
   try {
     // Keep a bounded window like a streaming computer, without overflowing its bridge queue.
-    for (let index = 0; index < 32; index++) sendReport();
+    for (let index = 0; index < inFlightLimit; index++)
+      sendReport();
     await finished.promise;
     const elapsedMs = performance.now() - started;
     process.stdout.write(`${JSON.stringify({ reports: acknowledged, elapsedMs, stopMs })}\n`);
-    expect((await stopped)?.status).toBe('appended');
-    expect(elapsedMs).toBeLessThan(10_000);
-    expect(stopMs).toBeLessThan(2000);
-    expect(await reportPosition(nats.store, 'test', 'computer')).toBe(2700);
+    assert.strictEqual((await stopped)?.status, 'appended');
+    assert.isBelow(elapsedMs, streamingLimitMs);
+    assert.isBelow(stopMs, stopLimitMs);
+    assert.strictEqual(await reportPosition(nats.store, 'test', 'computer'), reportCount);
     let savedText = '';
     for await (const row of nats.store.readStream('conversation-long')) {
-      if (row.event.type === 'agent.message_delta') {
-        savedText += readConversationProse(row.event.data);
+      if (row.event.type === ComputerReportType.MessageDelta) {
+        savedText += conversationUtteranceSchema.parse(row.event.data);
       }
     }
-    expect(savedText).toBe('word '.repeat(2700));
+    assert.strictEqual(savedText, reportWord.repeat(reportCount));
     const reportContext = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };
     const mismatches = [{ turnId: 'other' }, { conversationId: 'other' },
       { assistantId: 'other' }, { messageId: 'other' }, { threadId: 'other' },
-      { requesterId: 'other' }, { executionMode: 'restricted' }, { previousSequence: 99 }];
+      { requesterId: 'other' }, { executionMode: TurnExecutionMode.Restricted }, { previousSequence: 99 }];
     for (const mismatch of mismatches) {
-      const values = [reportFor(2701), { ...reportFor(2702), ...mismatch }];
-      await expect(recordReports(nats.store, reportContext, values))
-        .rejects.toThrow('Report batch mismatch');
+      const values = [reportFor(reportCount + 1), { ...reportFor(reportCount + 2), ...mismatch }];
+      const invalidBatchCheck = expect(recordReports(nats.store, reportContext, values));
+      await invalidBatchCheck.rejects.toThrow('Report batch mismatch');
     }
-    for (const sequence of [1, 12, 31, 1350, 2700]) {
-      expect(await recordReport(nats.store, reportContext, reportFor(sequence)))
-        .toBe('duplicate');
-      await expect(recordReport(nats.store, reportContext, reportFor(sequence, 'changed')))
-        .rejects.toThrow('Report sequence reused');
+    for (const sequence of [1, 12, inFlightLimit - 1, reportCount / 2, reportCount]) {
+      assert.strictEqual(await recordReport(nats.store, reportContext, reportFor(sequence)), 'duplicate');
+      const changedReportCheck = expect(recordReport(nats.store, reportContext, reportFor(sequence, 'changed')));
+      await changedReportCheck.rejects.toThrow('Report sequence reused');
     }
   } finally {
     socket.off('close', closed);
@@ -129,4 +162,7 @@ it('saves 2700 streaming reports through the bridge within ten seconds', async (
     await nats.close();
     await rm(directory, { recursive: true, force: true });
   }
-}, 120_000);
+}
+
+it('saves 2700 streaming reports through the bridge within ten seconds',
+  saveStreamingReports, 120_000);

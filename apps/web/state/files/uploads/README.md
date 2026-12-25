@@ -13,13 +13,14 @@ key so a missing reply cannot create two attachments.
 
 The [batch store](upload-batch.store.ts) tracks [selections](upload-batch.types.ts)
 and saved file ids.
-The [upload request](upload.ts) checks the receipt and waits for the file list.
+The [upload request](upload.ts) checks the 20 MiB limit before a new chat is created.
+It checks the receipt and waits for the file list.
 The composer reads [the same stages](upload-batch.types.ts) as the store.
 Only the store writes progress or decides when the next file can start.
 
 ## How it connects
 
-The [chat session](../../conversations/chat-session.ts) supplies conversation
+The [chat session](../../conversations/session/chat-session.store.ts) supplies conversation
 history and sends each file. The [composer](../../../src/app/features/conversations/elements/chat-composer.component.ts)
 offers removal, retry and Send according to the batch status.
 

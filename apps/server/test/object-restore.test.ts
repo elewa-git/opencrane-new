@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { collectEventBackup } from '../../../infra/package/event-backup.ts';
 import { restoreEventBackup } from '../../../infra/package/event-restore.ts';
 import { collectObjectBackup } from '../../../infra/package/object-backup.ts';

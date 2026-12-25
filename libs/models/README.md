@@ -4,19 +4,22 @@
 
 Models decides which AI service an assistant can use and who pays for it.
 A member may be able to open a chat even when the group paying for it has
-reached its spending limit. Each paid request needs both permission and
+reached its spending limit. [Budget replay](../budgets/replay/README.md) checks
+the saved holds and charges. Each paid request needs both permission and
 enough money left in the budget.
 
 ## Where it fits
 
 [Models and spending](../../docs/architecture/areas.md#models-and-spending)
-connects a chat to a provider.
+connects a chat to a provider. [Pricing](pricing/README.md) supplies the model
+list and the tariff used for an earlier reservation or a new call.
+[Shutdown](lifecycle/README.md) lets the gateway finish saving work before the silo releases storage.
 [Private requests](decision-request/README.md) check the incoming bytes before a route uses them.
 [Decision audit](decision-audit/README.md) saves each permission outcome before a permit is released.
 [Spending reports](spending/README.md) use [signed cursors](spending/cursors/README.md)
 to keep each page tied to the same filters.
 [Conversations](../conversations/main/src/turns/admission.ts)
-checks whether a turn can start. The [computer proxy](../../apps/computer/src/proxy.ts)
+checks whether a turn can start. The [computer proxy](../../apps/computer/src/gateway/proxy.ts)
 uses the task to choose a model. Both import the [main package](main/README.md),
 which supplies the selection, access and spending rules.
 

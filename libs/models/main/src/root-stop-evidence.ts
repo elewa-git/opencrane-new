@@ -1,25 +1,29 @@
+/** @file Check the saved reason for stopping spending on a root task and its children. */
 import { isDeepStrictEqual } from 'node:util';
+import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
 import { foldRoutineHistory } from '@opencrane/authz';
-import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
 import {
   routineActivationSchema,
   routineControlSchema,
   routineStopSchema,
-  type RoutineState,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+} from '@opencrane/events/routines';
+import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from '@opencrane/people';
-import { type BudgetState } from './budgets/state.ts';
-import { data } from '@opencrane/events/envelope';
-import { withinBudgetDeadline } from './budgets/budget-writer.ts';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
+import { data } from '@opencrane/events-envelope/fields';
+import { withinBudgetDeadline } from '@opencrane/budgets-writer';
 
 type Root = BudgetState['roots'][number];
 export type RootStopReason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';
 type StopEvidence = StoredEvent & { routine?: RoutineState };
-type Append = (type: string, payload: unknown) => Promise<void>;
 
+/** Load a stop within the deadline and withhold private event details on failure. */
 export async function readRootStopEvidence(store: EventStore, subject: string, position: number,
   deadline = performance.now() + 10_000) {
   try {
@@ -34,6 +38,7 @@ export async function readRootStopEvidence(store: EventStore, subject: string, p
   }
 }
 
+/** Check the subject and recover the affected run when a routine stops. */
 async function readEvidence(store: EventStore, subject: string, position: number,
   deadline: number): Promise<StopEvidence> {
   const saved = await readEventAt(store, subject, position, deadline);
@@ -50,10 +55,12 @@ async function readEvidence(store: EventStore, subject: string, position: number
   return { ...source, routine };
 }
 
+/** Recognise a pause or retirement that prevents a routine from continuing. */
 function isLifecycleProhibition(event: EventEnvelope) {
   return event.type === 'routine.paused' || event.type === 'routine.retired';
 }
 
+/** Identify the run that was active before a pause or retirement. */
 function lifecycleRun(state: RoutineState | undefined, event: EventEnvelope) {
   const control = routineControlSchema.parse(event.data);
   const saved = state?.definition;
@@ -69,6 +76,7 @@ function lifecycleRun(state: RoutineState | undefined, event: EventEnvelope) {
   return { control, state };
 }
 
+/** Verify that the saved approval decision applies to the run being stopped. */
 async function requireApprovalStop(store: EventStore, state: RoutineState | undefined,
   source: StoredEvent, claimPosition: number, deadline: number) {
   const stop = routineStopSchema.parse(source.event.data);
@@ -84,6 +92,7 @@ async function requireApprovalStop(store: EventStore, state: RoutineState | unde
   }
 }
 
+/** Check the delivery decision against the run that requested it. */
 async function requireDeliveryStop(store: EventStore, state: RoutineState | undefined,
   source: StoredEvent, deadline: number) {
   const stop = routineStopSchema.parse(source.event.data);
@@ -102,6 +111,7 @@ async function requireDeliveryStop(store: EventStore, state: RoutineState | unde
   }
 }
 
+/** Find the saved permission to deliver before accepting a delivery stop. */
 async function readDeliveryAdmission(store: EventStore, subject: string, silo: string,
   cause: { eventId: string; position: number }, deadline: number) {
   const saved = await readEventAt(store, subject, cause.position, deadline);
@@ -113,6 +123,7 @@ async function readDeliveryAdmission(store: EventStore, subject: string, silo: s
   return routineActivationSchema.parse(saved.event.data);
 }
 
+/** Validate the run and the authority behind its change of status. */
 async function requireLifecycleRun(store: EventStore, state: RoutineState | undefined,
   source: StoredEvent, claimPosition: number, deadline: number) {
   if (source.event.type === 'routine.run_stop_requested') {
@@ -145,6 +156,7 @@ async function requireLifecycleRun(store: EventStore, state: RoutineState | unde
   }
 }
 
+/** Verify the administrator’s authority at the time of the pause. */
 async function requireAdminPause(store: EventStore, source: StoredEvent, deadline: number) {
   const control = routineControlSchema.parse(source.event.data);
   if (source.event.type !== 'routine.paused' || control.reason !== 'admin_requested') {
@@ -176,6 +188,7 @@ async function requireAdminPause(store: EventStore, source: StoredEvent, deadlin
   }
 }
 
+/** Check the member’s admission using the facts available at that position. */
 function hasActiveAdmission(facts: StoredEvent[], actorId: string) {
   let active = false;
   for (const row of facts) {
@@ -193,6 +206,7 @@ function hasActiveAdmission(facts: StoredEvent[], actorId: string) {
   return active;
 }
 
+/** Compare the active run’s definition with the saved routine. */
 function sameFrozenDefinition(state: RoutineState) {
   const run = state.activeRun!;
   const saved = state.definition!;
@@ -201,6 +215,7 @@ function sameFrozenDefinition(state: RoutineState) {
     saved.definitionRevision === run.definitionRevision &&
     saved.scheduleRevision === run.scheduleRevision && saved.controlRevision === run.controlRevision;
 }
+/** Tie an access pause to the run already claimed at that position. */
 function accessPauseRun(state: RoutineState | undefined, position: number, claimPosition: number) {
   if (!state?.activeRun || !state.definition || state.status === 'retired' || claimPosition < 1 ||
       position <= claimPosition || position <= (state.activation?.admission.position ?? 0) ||
@@ -209,6 +224,7 @@ function accessPauseRun(state: RoutineState | undefined, position: number, claim
   }
   return state.activeRun;
 }
+/** Reject membership evidence from another stream or after the deadline. */
 function requireMemberRow(row: StoredEvent, silo: string, subject: string, deadline: number) {
   const parsed = parseEventByType(row.event);
   if (!parsed.success || row.event.silo !== silo || row.event.subject !== subject ||
@@ -276,6 +292,7 @@ export async function readRoutineDeactivation(store: EventStore, state: RoutineS
   return new Map([[subject, position]]);
 }
 
+/** Replay only as far as the recorded stop to identify its original run. */
 async function readRoutineThroughStop(store: EventStore, source: StoredEvent, deadline: number) {
   let routine: RoutineState | undefined;
   let claimPosition = 0;
@@ -298,6 +315,7 @@ async function readRoutineThroughStop(store: EventStore, source: StoredEvent, de
   throw new Error('Missing routine history');
 }
 
+/** Check that the stopped routine was paying for this root. */
 function matchesRoutineStop(root: Root, source: StopEvidence) {
   const routine = source.routine;
   const run = routine?.activeRun;
@@ -312,15 +330,18 @@ function matchesRoutineStop(root: Root, source: StopEvidence) {
     run.definition.payingGroupId === root.payingGroupId;
 }
 
+/** Match the turn recorded when the root was opened. */
 function matchesTurn(root: Root, fields: Record<string, unknown>) {
   return fields['conversationId'] === root.conversationId && fields['turnId'] === root.turnId;
 }
+/** Confirm that the requester stopped the same turn. */
 function matchesRequesterStop(root: Root, event: EventEnvelope) {
   const fields = data(event);
   return event.subject === `conversation-${root.conversationId}` &&
     event.type === 'agent.turn_stop_requested' && matchesTurn(root, fields) &&
     fields['requestedBy'] === root.requesterId;
 }
+/** Recognise a terminal event for the turn using this root. */
 function matchesTurnEnd(root: Root, event: EventEnvelope) {
   const fields = data(event);
   if (!matchesTurn(root, fields)) return false;
@@ -332,6 +353,7 @@ function matchesTurnEnd(root: Root, event: EventEnvelope) {
   return event.subject === `conversation-${root.conversationId}` &&
     (event.type === 'agent.turn_completed' || event.type === 'agent.turn_failed');
 }
+/** Check whether access was withdrawn from a participant in this root. */
 function matchesAccessLoss(root: Root, event: EventEnvelope) {
   const fields = data(event);
   if (event.type === 'member.removed') {
@@ -344,6 +366,7 @@ function matchesAccessLoss(root: Root, event: EventEnvelope) {
   return event.type === 'conversation.closed' ||
     (event.type === 'participant.removed' && fields['participantId'] === root.requesterId);
 }
+/** Require the kind of evidence appropriate to the requested stop. */
 function matchesReason(root: Root, reason: RootStopReason, source: StopEvidence) {
   const event = source.event;
   switch (reason) {
@@ -354,8 +377,10 @@ function matchesReason(root: Root, reason: RootStopReason, source: StopEvidence)
     default: return false;
   }
 }
+/** Reject unrelated evidence and keep the first valid reason for stopping the root. */
 export async function saveRootStop(state: BudgetState, silo: string, rootId: string,
-  reason: RootStopReason, source: StopEvidence, append: Append) {
+  reason: RootStopReason, source: StopEvidence, append: AppendBudgetChange) {
+  /** Find the spending limit covered by the stop request. */
   function matchesRoot(root: Root) {
     return root.rootId === rootId;
   }

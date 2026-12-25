@@ -6,13 +6,15 @@
   "description": "Check model call evidence and the receipts for reviewed charges.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/effects.ts"
+    ".": "./src/effects.ts",
+    "./types": "./src/effects.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/events": "^0.1.0",
+    "@opencrane/events-effects": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
     "@opencrane/protocol-models-spending": "0.1.0",
     "zod": "4.6.6"
   }

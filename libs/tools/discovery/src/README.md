@@ -1,0 +1,28 @@
+# Reading a complete catalogue
+
+A request can fail before the service returns its first tool or between pages.
+
+## What it is responsible for
+
+Read the requested pages and explain which individual tools cannot be reviewed.
+
+## Main files
+
+- [remote.ts](remote.ts) checks the version, request identifier and reply.
+- [inventory.ts](inventory.ts) combines pages and retains the submitted definitions.
+- [inventory.validator.ts](inventory.validator.ts) checks requests, replies and definitions.
+- [inventory.types.ts](inventory.types.ts) describes callbacks and refusal reasons.
+- [Protocol](../../../protocol/tools/requests/src/inventory.types.ts) names the
+  two requests used to read the catalogue.
+
+## How it connects
+
+[Isolation](../../../isolation/README.md) handles HTTPS.
+[Protocol](../../../protocol/tools/requests/README.md) supplies the JSON-RPC and MCP versions.
+[Message fields](../../../protocol/json/README.md) keep additional JSON values intact.
+[Catalogue records](../../../events/tools/catalogue/README.md) supply the saved
+field checks. [Tools](../../catalogue/README.md) decides when to request a new list.
+
+## How to run or test it
+
+Run the [package checks](../README.md#how-to-run-or-test-it).

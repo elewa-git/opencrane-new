@@ -4,7 +4,7 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, opendirSync,
 import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
-import { decodeEvent, type StoredEvent } from '@opencrane/event-store';
+import { decodeEvent, type StoredEvent } from '@opencrane/event-store/contract';
 import { memoryValueEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
 import { memoryErasureHistory, memoryIdentity, memoryKeys } from '@opencrane/projections';
 import { z } from 'zod';

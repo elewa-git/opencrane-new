@@ -1,6 +1,6 @@
 import { JetStreamApiError } from '@nats-io/jetstream';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { EventStore } from '../src/index.ts';
+import type { EventStore } from '../src/jetstream.ts';
 
 const peerOffline = 'no suitable peers for placement, peer offline';
 

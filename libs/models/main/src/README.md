@@ -18,6 +18,8 @@ Choose a model, check access before sending and account for usage afterwards.
   keeps the saved outcome and request ID together, even if the reply fails.
 - [decision-context.ts](decision-context.ts) checks who pays for this turn using the
   [verified credentials](decision-context.types.ts).
+- [Approval checks](approval-invalidation.ts) use the [saved request and conversation](approval-invalidation.types.ts)
+  to decide whether consent still covers a tool call.
 - [Tool dispatch](mcp-dispatch.ts) checks the permit and passes remote responses to
   [Tools](../../../tools/remote/README.md) before replying to the computer.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.

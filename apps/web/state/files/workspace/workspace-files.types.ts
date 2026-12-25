@@ -1,10 +1,10 @@
 /** @file Describe which parts of a chat the Files panel needs to check a screenshot. */
 
 import type { Signal } from '@angular/core';
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
 
-import type { ChatAttachment } from '../../conversations/chat-state';
-import type { Turn } from '../../conversations/chat-state.types';
+import type { ChatAttachment } from '../records/attachment.types.ts';
+import type { Turn } from '../../conversations/turns/chat-state.types';
 
 /** Read the current session and ask it to check history without owning the connection. */
 export interface WorkspaceFileSession

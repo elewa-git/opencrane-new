@@ -14,10 +14,11 @@ a connected reader applies it.
 [Groups](groups/README.md) checks membership lists, commands and saved changes.
 [Access reviews](inventory/README.md) check recorded grants, tool details and
 the changes an administrator must review before removing a member.
+[Removal](removal/README.md) checks the command against the fields from that review.
 [Ownership](ownership/README.md) checks owner lists, requests and receipts.
 [Live updates](updates/README.md) checks subscriptions and changes for
-owners and admins. [Member details](../main/src/members.ts) covers the wider directory, invitations
-and changes to a member's role.
+owners and admins. [Members](members/README.md) checks account details,
+the directory, invitations, roles and removal receipts.
 
 ## How it connects
 

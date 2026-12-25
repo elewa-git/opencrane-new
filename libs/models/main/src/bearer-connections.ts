@@ -1,5 +1,5 @@
-import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
   requireConnectionEnabled, type ConnectionAccessCheck } from './connection-append.ts';
 import { stageMaterial } from '@opencrane/secrets';
@@ -11,7 +11,9 @@ import { z } from 'zod';
 import type { Db } from '@opencrane/projections';
 import { withConnectionStage } from '@opencrane/secrets';
 import { type Binding, authorityFence } from '@opencrane/authz';
-import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   connectionCreatedDataSchema,
   connectionOperationClosedDataSchema,
@@ -19,10 +21,10 @@ import {
   connectionOAuthExchangeClaimedDataSchema,
   connectionRefreshStartedDataSchema,
 } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { activeMember, readActiveMember } from '@opencrane/people';
 import { connectionServer } from './connection-server.ts';
 

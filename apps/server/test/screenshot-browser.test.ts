@@ -9,8 +9,8 @@ import { files, conversations } from '@opencrane/projections';
 import { until } from '@opencrane/authz/testing';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
-import { viewFixture } from './support/view-fixture.ts';
-import { uploadServices } from './support/upload-services.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
+import { uploadServices } from './support/uploads/upload-services.ts';
 import { screenshotDesktop } from './support/screenshot-desktop.ts';
 
 it.runIf(process.env['SCREENSHOT_BROWSER'] === '1')('captures real desktop pixels and reopens them from the conversation and panel at 1280 and 390px', async () => {

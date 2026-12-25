@@ -1,21 +1,22 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
-import { createEventStore, type StoredEvent } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { saveBearerConnection } from '@opencrane/models';
-import { readOwnSelectionChange } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { changeConnectionSelection, readConnectionSelection }
   from '../../../libs/models/main/src/connection-selection.ts';
 import { changePersonalConnection } from '../../../libs/models/main/src/bearer-connections.ts';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 

@@ -1,4 +1,5 @@
-import { chatIdSchema } from '@opencrane/events';
+/** @file Check which answer a member reviewed before sharing it with the parent chat. */
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { z } from 'zod';
 
 /** Keep a reviewed answer short enough for the parent conversation. */
@@ -19,7 +20,9 @@ function hasRequiredResult(value: z.output<typeof reviewShape>)
   return value.publicationKind === 'interim' || value.resultEventId !== undefined;
 }
 
+/** Check the text to share and require an original message for a final answer. */
 export const reviewInput = reviewShape.refine(hasRequiredResult);
+/** Require a command ID, the review receipt and the exact text to share. */
 export const publishInput = z.strictObject({
   id: chatIdSchema,
   review: z.string().max(receiptLength),
@@ -49,8 +52,11 @@ function hasCompleteSource(value: z.output<typeof bindingShape>)
   return value.resultPosition !== undefined && value.turnId !== undefined;
 }
 
+/** Check decoded review fields together. Verify the signature before trusting them. */
 export const bindingSchema = bindingShape.refine(hasCompleteSource);
+/** Read the turn that produced the selected answer from its saved message. */
 export const messageTurn = z.object({ turnId: chatIdSchema });
+/** Require a restricted turn that used only information shared with the chat. */
 export const sharedStart = z.object({
   sharingClass: z.literal('shared_only'),
   executionMode: z.literal('restricted'),

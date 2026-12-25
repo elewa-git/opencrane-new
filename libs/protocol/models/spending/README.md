@@ -10,8 +10,10 @@ confirmed charge of zero.
 ## Where it fits
 
 The [Web stores](../../../../apps/web/state/models/spending/README.md) and
-the [Protocol](../../README.md) checks use the same names for budget limits,
-stopped work and call outcomes. Web can load those names by themselves. The
+the [Protocol](../../README.md) checks use the same names for stopped work
+and call outcomes. The names for reported results and evidence come from
+[Effects](../../../events/effects/README.md). Web can load these choices
+without loading the report checks. The
 [Server routes](../../../../apps/server/src/models/README.md) check the request
 and reply. [Models](../../../models/main/src/budgets/accounting/README.md)
 reads rows from the spending tables in PostgreSQL. The checks here run
@@ -21,16 +23,18 @@ in memory and give the caller no permission to read those tables.
 flowchart LR
   server["apps/server<br/>spending routes"] -.-> contracts["Protocol spending<br/>queries and rows"]
   models["Models<br/>report readers"] -.-> contracts
-  cursors["Spending cursors<br/>page filters"] -.-> contracts
-  web["apps/web<br/>budget and review forms"] -.-> values["Spending choices<br/>limits and outcomes"]
+  values["Spending choices<br/>stops and outcomes"] -.-> effects["Events<br/>call outcomes"]
+  contracts -.-> effects
+  web["apps/web<br/>budget and review forms"] -.-> values
   checks["Protocol<br/>budget checks"] -.-> values
   contracts -.-> values
+  values -.-> zod
   contracts -.-> zod["Zod<br/>field checks"]
 ```
 
 ## What it is responsible for
 
-- Name the budget scopes, stops, evidence and charge outcomes that Web displays.
+- Name the budget stops, evidence and charge outcomes that Web displays.
 - Check the page size and the filters each report supports.
 - Limit each reply to public fields and whole amounts in euro cents.
 - Keep the latest known position and table version with the returned rows.

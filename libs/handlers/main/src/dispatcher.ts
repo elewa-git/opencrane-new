@@ -9,12 +9,16 @@ import {
   type JsMsg,
 } from "@nats-io/jetstream";
 import { ConnectionError, TimeoutError, type NatsConnection } from "@nats-io/transport-node";
-import { decodeEvent, isEventStoreUnavailable, readBeforeDeadline } from "@opencrane/event-store";
+import { decodeEvent } from "@opencrane/event-store/contract";
+import { isEventStoreUnavailable } from "@opencrane/event-store/nats-connection";
+import { readBeforeDeadline } from "@opencrane/event-store/jetstream";
 import { checkHandlers } from "./registration.ts";
 import { HandlerRuntime } from "./queue.ts";
 import { subscriptionChanges, type DispatcherState } from "./upgrade.ts";
-import { recoverJetStreamOperation,
-  type JetStreamRecoveryOptions, type JetStreamRecoveryReporter } from './jetstream-recovery.ts';
+import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
+import type {
+  JetStreamRecoveryOptions, JetStreamRecoveryReporter,
+} from '@opencrane/handlers-recovery/types';
 import type { Db, Query } from "@opencrane/projections";
 
 const configuration = {

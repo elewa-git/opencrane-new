@@ -3,18 +3,19 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { memoryPrepareHandler } from '@opencrane/handlers';
 import { providerSecrets } from '@opencrane/secrets';
 import { BudgetActor, providerSecretRef, readToolPolicy,
   losslessJson } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { maintenanceOrChildRoute } from '../../../libs/models/main/src/admission/decision-maintenance.ts';
 import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner,
@@ -32,7 +33,7 @@ let runner: ProjectionRunner;
 let projection: ReturnType<typeof memoryProjection>;
 let authorisation: ReturnType<typeof memberAuthorisation>;
 let factPosition: number;
-let factData: unknown;
+let factData: EventPayload;
 let serial = 0;
 const scopeId = memoryScopeId('acme', 'person', 'dreamer');
 const nightId = 'a'.repeat(64);
@@ -45,7 +46,7 @@ function firstNight() { return new Date('2026-10-12T02:05:00.000Z'); }
 function secondNight() { return new Date('2026-10-13T02:05:00.000Z'); }
 function thirdNight() { return new Date('2026-10-14T02:05:00.000Z'); }
 
-async function append(subject: string, type: string, data: unknown) {
+async function append(subject: string, type: string, data: EventPayload) {
   const id = `night-prepare-${++serial}`;
   let source = 'test';
   let principal: { kind: 'human' | 'system'; id: string } =

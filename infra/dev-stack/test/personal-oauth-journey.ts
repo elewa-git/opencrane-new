@@ -8,14 +8,14 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Page, type Route } from 'playwright';
 import { z } from 'zod';
-import { myToolsSchema } from '@opencrane/protocol';
+import { myToolsSchema } from '@opencrane/protocol/personal-connections';
 import { grantStream } from '@opencrane/authz';
 import { loadAuthConfig } from '@opencrane/auth';
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { readToolPolicy, foldConnection, foldConnectionSelection } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { requireStageBStack } from '../stage-b-guard.ts';
 import { completeProviderSignIn, testUsers } from '../browser-signin.ts';
 import { postJourneyCommand } from '../browser-api.ts';
@@ -114,15 +114,16 @@ async function waitForCatalogueCheck() {
   const deadline = performance.now() + 30_000;
   while (performance.now() < deadline) {
     const rows = await history(events.store, `mcp-${serverId}`, 'dev', deadline);
-    let outcome: unknown;
+    let unchanged = false;
     for (const row of rows) {
       if (row.event.type === 'mcp.catalogue_checked') {
         const check = row.event.data;
         assert(check !== null && typeof check === 'object' && 'outcome' in check);
-        outcome = check.outcome;
+        unchanged = check['outcome'] === 'unchanged';
       }
     }
-    if (outcome === 'unchanged') return;
+    if (unchanged)
+      return;
     await delay(200);
   }
   assert.fail('The models process checks the local catalogue before review');

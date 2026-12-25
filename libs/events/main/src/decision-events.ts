@@ -5,8 +5,8 @@ import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/ev
 import { digestSchema } from '@opencrane/events-fields';
 
 import { decisionRecordedDataSchema } from './decision-recorded.ts';
-import { event } from './definition.ts';
-import { recordIdSchema } from './ids.ts';
+import { event } from '@opencrane/events-definitions';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolDispatchStartedDataSchema } from './tool-dispatch.ts';
 
 const integer = z.int();

@@ -18,7 +18,7 @@ This folder keeps the result and any suggested display name for the current visi
 It checks the [saved welcome step](../onboarding/README.md#entry-after-sign-in)
 for a signed-in person. The [handoff page](sign-in/sign-in.types.ts) uses a timer instead of a session read.
 
-[BrowserSession](browser-session.ts) lives until the application closes. It
+[BrowserSessionStore](browser-session.store.ts) lives until the application closes. It
 checks access when a tab returns, holds private replies during the check
 and tells listeners to stop if access ends. A message from another tab
 ends private delivery only when it is the exact sign-out message.
@@ -42,7 +42,7 @@ replies. [Server](../../../server/README.md) decides whether the person can clai
 
 ## How to run or test it
 
-Run the [sign-in](sign-in/sign-in.store.spec.ts), [returning tab](browser-session.spec.ts)
+Run the [sign-in](sign-in/sign-in.store.spec.ts), [returning tab](browser-session.store.spec.ts)
 and [claim](claim.store.spec.ts) tests from the repository root.
 
 ```sh

@@ -20,6 +20,51 @@ The child has no standard input. Models reads stdout for usage, filters stderr
 and waits for both the readiness endpoint and the request port.
 Shutdown drains the output before the budget leader releases its lease.
 
+## Catalogue installation
+
+For a hosted tool only [install-worker.ts](src/discovery/install-worker.ts) may import
+`reviewHostedRegistration` from `@opencrane/tools-credentials-startup/review`.
+Supply the original saved event. [Startup checks](../../libs/tools/credentials/startup/README.robot.md)
+record any refusal against that position without asking the tool for a description.
+
+[Start discovery](src/discovery/main.ts) with the tool listener. Use its silo,
+event store and remote transport. The Fastify instance accepts requests only
+through injection. It never listens on a port. The installation agent can read
+tool descriptions. The result requires review before publication. It grants
+no permission to run a tool. Closing the listener stops polling and waits for
+the active check before the leader releases its connection. A failed socket
+close still runs the installer shutdown. Concurrent callers wait on the same
+promise. The [shutdown rules](../../libs/models/lifecycle/README.robot.md)
+preserve both failures if neither resource closes cleanly.
+
+Failed reconciliation records an ordered list of fixed cause labels.
+It distinguishes event-store outages, invalid registrations and unconfirmed discovery
+appends without logging exception messages, stacks, credentials or tool arguments.
+Its expiring in-memory identity alone admits POST
+`/internal/mcp/:serverId`, bound to that registered server and limited to
+`server/discover` and `tools/list`. Computers have no such identity. This route
+selects its endpoint from events, strips caller headers and never invokes tools.
+Each run resumes after its last completed event position. A registration advances that
+position only after its discovery check finishes. A failed read or discovery keeps
+unfinished work pending.
+Restart reads from the beginning and reconciles unfinished registrations. Terminal
+evidence is never rediscovered by this worker. PostgreSQL replay only rebuilds the register.
+[The history test](../server/test/install-worker-history.test.ts) checks 1,000 old catalogue checks across repeated
+runs and an interrupted read. Each old event is delivered once while the worker runs.
+
+## Catalogue refresh
+
+[The private launcher](../../infra/dev-stack/private-gateway.ts) supplies the
+[monitor](src/discovery/remote-catalogue-watch.ts) and the gateway process together.
+The monitor shares the lease connection for registration reads. It uses
+`@opencrane/tools-catalogue/monitor` for freshness decisions and calls the
+remote inventory client only for a matching registration. The bundled Memory
+policy stays local. Stop the timer and abort pending work on loss of leadership.
+See the [limits and failure cases](../../libs/tools/catalogue/README.robot.md#keeping-the-catalogue-current).
+
+Run [monitor tests](test/discovery/remote-catalogue-watch.test.ts) with the NATS binary
+and a disposable database at `PG_TEST_URL`. The tests supply the remote network.
+
 ## Tool permits
 
 [startToolListener](src/tool-listener.ts) binds an unused loopback port.

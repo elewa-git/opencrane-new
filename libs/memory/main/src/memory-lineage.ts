@@ -4,8 +4,8 @@ import {
   type MemoryIdentity,
 } from '@opencrane/events/memory';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryIdentity, shouldReplaceMemoryRevision } from '@opencrane/projections';
 
 const changeIdentity = memoryWrittenDataSchema.pick({ scopeId: true, memoryId: true });

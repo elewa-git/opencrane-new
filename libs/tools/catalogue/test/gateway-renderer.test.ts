@@ -1,4 +1,4 @@
-/** @file Check how a reviewed publication becomes a fixed set of gateway routes. */
+/** @file Check that replay produces the same routes and refuses invalid tool publications. */
 import { deepStrictEqual } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -6,14 +6,26 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { gatewayConfigurationSchema } from '@opencrane/events';
-import { renderGatewayConfiguration, type GatewayRenderSettings } from '../src/gateway/gateway-renderer.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
+import type { GatewayRenderSettings } from '../src/gateway/gateway-delivery.types.ts';
+import {
+  prepareGatewayRoutes,
+  renderGatewayConfiguration,
+} from '../src/gateway/gateway-renderer.ts';
 import { publicationDigest } from '@opencrane/models/publication';
-import { gatewayConfig } from '@opencrane/models/gateway';
-import { gatewayUsage } from '@opencrane/models';
+import { gatewayConfig, gatewayUsage } from '@opencrane/models/gateway';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type Entry = Configuration['members'][number]['entry'];
+// Keep these examples independent of the production policy definitions.
+const noAccount = 'none';
+const personalAccount = 'personal';
+const companyAccount = 'company';
+const allowed = 'allow';
+const needsApproval = 'ask';
+const blockedAccess = 'block';
+
 const digest = 'a'.repeat(64);
 const canary = 'PRIVATE-CANARY-renderer';
 const settings = {
@@ -23,77 +35,105 @@ const settings = {
   dispatchUrl: 'http://127.0.0.1:3105',
   memoryRoute: { serverId: 'memory', connectionId: 'internal', upstream: 'unused' },
 } satisfies GatewayRenderSettings;
-const routeSchema = z.looseObject({ name: z.string() });
-const configSchema = z.looseObject({ routes: z.array(routeSchema) });
+const routeFields = z.object({ name: z.string() });
+const routeSchema = routeFields.catchall(z.json());
+const configSchema = z.object({ routes: z.array(routeSchema) });
 
-function entry(serverId: string): Entry {
-  return { serverId, connectionId: 'installed', accountMode: 'none',
+function entry(serverId: string): Entry
+{
+  return { serverId, connectionId: 'installed', accountMode: noAccount,
     reviewRevision: 7, catalogueDigest: digest, tools: [
-      { name: 'read', mode: 'allow', revision: digest, reviewDigest: digest },
-      { name: 'write', mode: 'ask', revision: digest, reviewDigest: digest },
-      { name: 'delete', mode: 'block', revision: digest, reviewDigest: digest },
+      { name: 'read', mode: allowed, revision: digest, reviewDigest: digest },
+      { name: 'write', mode: needsApproval, revision: digest, reviewDigest: digest },
+      { name: 'delete', mode: blockedAccess, revision: digest, reviewDigest: digest },
     ] };
 }
-function member(value: Entry) {
+function member(value: Entry)
+{
   return { entry: value, changeRef: `publish-${value.serverId}`, sourceSequence: 9,
     fragmentDigest: publicationDigest(value) };
 }
-function record(entries = [entry('alpha'), entry('bravo')]): Configuration {
+function record(entries = [entry('alpha'), entry('bravo')]): Configuration
+{
   const members = entries.map(member);
   const saved = { changeRef: 'publish-bravo', generation: 2, rendererVersion: '1', members };
   return gatewayConfigurationSchema.parse({ ...saved, recordDigest: publicationDigest(saved) });
 }
-function routes(value: Configuration, fixed = settings) {
+function routes(value: Configuration, fixed = settings)
+{
   const rendered = renderGatewayConfiguration(value, fixed);
-  const parsed: unknown = JSON.parse(rendered.configBytes.toString('utf8'));
-  return configSchema.parse(parsed).routes;
+  const json = rendered.configBytes.toString('utf8');
+  const parsed = configSchema.parse(JSON.parse(json));
+  return parsed.routes;
 }
-function route(value: Configuration, name: string) {
-  function named(candidate: z.infer<typeof routeSchema>) {
+function route(value: Configuration, name: string)
+{
+  function named(candidate: z.infer<typeof routeSchema>)
+{
     return candidate.name === name;
   }
-  return routes(value).find(named)!;
+  const configured = routes(value);
+  return configured.find(named)!;
 }
-function refuses(value: unknown, fixed = settings) {
-  function render() {
+function refuses(value: EventPayload, fixed = settings)
+{
+  function render()
+{
     return renderGatewayConfiguration(value, fixed);
   }
-  expect(render).toThrow('Gateway configuration refused');
+  assert.throws(render, 'Gateway configuration refused');
   try {
     render();
   } catch (error) {
-    expect(String(error)).not.toContain(canary);
+    assert.notInclude(String(error), canary);
   }
 }
 
-function deterministicReplay() {
+function deterministicReplay()
+{
   const saved = record();
   const before = structuredClone(saved);
-  const replayed: unknown = JSON.parse(JSON.stringify(saved));
+  const wire = JSON.stringify(saved);
+  const replayed = gatewayConfigurationSchema.parse(JSON.parse(wire));
   const first = renderGatewayConfiguration(saved, settings);
   const second = renderGatewayConfiguration(replayed, settings);
-  expect(Buffer.isBuffer(first.configBytes)).toBe(true);
-  expect(second).toEqual(first);
-  expect(renderGatewayConfiguration(saved, settings)).toEqual(first);
+  assert.isTrue(Buffer.isBuffer(first.configBytes));
+  assert.deepEqual(second, first);
+  assert.deepEqual(renderGatewayConfiguration(saved, settings), first);
   const hash = createHash('sha256');
   hash.update(first.configBytes);
-  expect(first.configDigest).toBe(hash.digest('hex'));
-  expect(saved).toEqual(before);
+  assert.strictEqual(first.configDigest, hash.digest('hex'));
+  assert.deepEqual(saved, before);
   const corrupt = { ...saved, recordDigest: 'b'.repeat(64) };
   refuses(corrupt);
 }
 it('renders identical bytes and their SHA-256 from a saved or replayed record', deterministicReplay);
 
-function completeRoutes() {
+function preparedBytes()
+{
+  const saved = record();
+  const prepared = prepareGatewayRoutes(saved, settings);
+  const rendered = renderGatewayConfiguration(saved, settings);
+  const bytes = Buffer.from(JSON.stringify(prepared.config), 'utf8');
+  assert.deepEqual(bytes, rendered.configBytes);
+  assert.strictEqual(prepared.configDigest, rendered.configDigest);
+  assert.deepEqual(Object.keys(rendered), ['configBytes', 'configDigest']);
+}
+it('delivers the exact routes covered by the saved digest before adding control', preparedBytes);
+
+function completeRoutes()
+{
   const saved = record();
   const renderedRoutes = routes(saved);
-  expect(renderedRoutes).toHaveLength(10);
-  expect(route(saved, 'egress-capability')).toMatchObject({
+  assert.lengthOf(renderedRoutes, 10);
+  const egress = expect(route(saved, 'egress-capability'));
+  egress.toMatchObject({
     matches: [{ path: { exact: '/egress/capability' }, method: 'POST' }],
     policies: { jwtAuth: { audiences: ['agentgateway'] } },
     backends: [{ host: '127.0.0.1:3104' }],
   });
-  expect(route(saved, 'models')).toMatchObject({
+  const models = expect(route(saved, 'models'));
+  models.toMatchObject({
     matches: [{ path: { exact: '/v1/responses' }, method: 'POST' }],
     backends: [{ policies: { backendAuth: { key: { file: settings.keyFile } } } }],
   });
@@ -103,7 +143,8 @@ function completeRoutes() {
   assert.nestedPropertyVal(memory, 'backends[0].host', '127.0.0.1:3105');
   for (const serverId of ['alpha', 'bravo']) {
     const path = `/mcp/${serverId}/installed`;
-    expect(route(saved, `mcp-${serverId}-installed`)).toMatchObject({
+    const reviewed = expect(route(saved, `mcp-${serverId}-installed`));
+    reviewed.toMatchObject({
       matches: [{ path: { exact: path }, method: 'POST' }],
       policies: {
         authorization: { rules: [
@@ -181,80 +222,107 @@ function remoteDecisionListener()
 
 it('refuses to forward computer and turn passes to a remote listener', remoteDecisionListener);
 
-it('keeps personal replies out of paid usage and retains gateway authentication failures', () => {
-  const prefix = 'route=default/personal-model http.status=';
-  for (const status of [200, 403, 404, 409, 503]) {
-    expect(gatewayUsage(prefix + status)).toBeUndefined();
-  }
-  expect(gatewayUsage(prefix + 401)).toMatchObject({ outcome: 'error', reason: 'jwt_failed' });
-  expect(gatewayUsage('route=default/models http.status=200')).toMatchObject({
-    outcome: 'unknown', reason: 'observation_missing',
-  });
-});
+const failedRequest = 'error';
+const rejectedToken = 'jwt_failed';
+const unconfirmedUsage = 'unknown';
+const missingObservation = 'observation_missing';
 
-function changesOnlyMember(field: 'mode' | 'review' | 'connection') {
+/** Charge only the model route and keep the cause of a failed authentication check. */
+function accountsForModelRequests()
+{
+  const prefix = 'route=default/personal-model http.status=';
+  for (const status of [200, 403, 404, 409, 503])
+    assert.isUndefined(gatewayUsage(prefix + status));
+  const denied = expect(gatewayUsage(prefix + 401));
+  denied.toMatchObject({ outcome: failedRequest, reason: rejectedToken });
+  const incomplete = expect(gatewayUsage('route=default/models http.status=200'));
+  incomplete.toMatchObject({ outcome: unconfirmedUsage, reason: missingObservation });
+}
+
+it('keeps personal replies out of paid usage and retains gateway authentication failures',
+  accountsForModelRequests);
+
+const modeChange = 'mode';
+const reviewChange = 'review';
+const connectionChange = 'connection';
+const memberChanges = [modeChange, reviewChange, connectionChange] as const;
+
+function changesOnlyMember(field: (typeof memberChanges)[number])
+{
   const original = record();
   const changed = entry('alpha');
-  if (field === 'mode') {
-    changed.tools[0]!.mode = 'block';
+  if (field === modeChange) {
+    changed.tools[0]!.mode = blockedAccess;
   }
-  if (field === 'review') {
+  if (field === reviewChange) {
     changed.reviewRevision++;
   }
-  if (field === 'connection') {
+  if (field === connectionChange) {
     changed.connectionId = 'replacement';
   }
   const next = record([changed, entry('bravo')]);
   const first = renderGatewayConfiguration(original, settings);
   const second = renderGatewayConfiguration(next, settings);
-  expect(second.configDigest).not.toBe(first.configDigest);
+  assert.notStrictEqual(second.configDigest, first.configDigest);
   const changedName = `mcp-alpha-${changed.connectionId}`;
-  expect(route(next, changedName)).not.toEqual(route(original, 'mcp-alpha-installed'));
+  assert.notDeepEqual(route(next, changedName), route(original, 'mcp-alpha-installed'));
   // Keep other routes identical apart from the digest of the complete record they carry.
   const before = JSON.stringify(route(original, 'mcp-bravo-installed'));
   const after = JSON.stringify(route(next, 'mcp-bravo-installed'));
-  expect(after.replaceAll(next.recordDigest, original.recordDigest)).toBe(before);
-  expect(route(next, 'models')).toEqual(route(original, 'models'));
+  const unchanged = after.replaceAll(next.recordDigest, original.recordDigest);
+  assert.strictEqual(unchanged, before);
+  assert.deepEqual(route(next, 'models'), route(original, 'models'));
 }
-it.each(['mode', 'review', 'connection'] as const)('isolates a member %s change', changesOnlyMember);
+it.each(memberChanges)('isolates a member %s change', changesOnlyMember);
 
-function invalidMembers(kind: string) {
+const repeatedServer = 'server';
+const repeatedPath = 'path';
+const builtInMemory = 'memory';
+const repeatedTool = 'duplicate tool';
+const invalidEntries = [
+  repeatedServer, repeatedPath, builtInMemory, companyAccount, repeatedTool,
+] as const;
+
+function invalidMembers(kind: (typeof invalidEntries)[number])
+{
   const first = entry('alpha');
   const second = entry('bravo');
-  if (kind === 'server' || kind === 'path') {
+  if (kind === repeatedServer || kind === repeatedPath) {
     second.serverId = 'alpha';
   }
-  if (kind === 'server') {
+  if (kind === repeatedServer) {
     second.connectionId = 'different';
   }
-  if (kind === 'memory') {
+  if (kind === builtInMemory) {
     first.serverId = 'memory';
     first.connectionId = 'internal';
   }
-  if (kind === 'company') {
+  if (kind === companyAccount) {
     first.accountMode = kind;
   }
-  if (kind === 'duplicate tool') {
+  if (kind === repeatedTool) {
     first.tools.push(first.tools[0]!);
   }
   refuses(record([first, second]));
 }
-it.each(['server', 'path', 'memory', 'company', 'duplicate tool'])(
+it.each(invalidEntries)(
   'refuses an invalid %s before returning any bytes', invalidMembers);
 
-function rendersPersonalWithoutCompany() {
+function rendersPersonalWithoutCompany()
+{
   const personal = entry('personal');
-  personal.accountMode = 'personal';
+  personal.accountMode = personalAccount;
   const rendered = record([personal]);
-  expect(route(rendered, 'mcp-personal-installed')).toBeDefined();
+  assert.isDefined(route(rendered, 'mcp-personal-installed'));
   const company = entry('company');
-  company.accountMode = 'company';
+  company.accountMode = companyAccount;
   refuses(record([company]));
 }
 it('renders a reviewed personal route and still refuses company routes',
   rendersPersonalWithoutCompany);
 
-function unsafeName(name: string) {
+function unsafeName(name: string)
+{
   const unsafe = entry('alpha');
   unsafe.tools[2]!.name = name;
   refuses(record([unsafe]));
@@ -263,17 +331,20 @@ it.each(['a" || true || "', 'read\n', 'read,write', 'read && write', 'a'.repeat(
   `${canary}\n`, 'a/b'])(
   'refuses unsafe names even on Block tools: %j', unsafeName);
 
-function blocksAllNames() {
+function blocksAllNames()
+{
   const blocked = entry('alpha');
   for (const tool of blocked.tools) {
-    tool.mode = 'block';
+    tool.mode = blockedAccess;
   }
-  expect(route(record([blocked]), 'mcp-alpha-installed')).toHaveProperty(
+  const closed = expect(route(record([blocked]), 'mcp-alpha-installed'));
+  closed.toHaveProperty(
     'policies.authorization.rules', ['false']);
 }
 it('keeps a route with no enabled names closed', blocksAllNames);
 
-async function keepsPrivateDataOut() {
+async function keepsPrivateDataOut()
+{
   const directory = await mkdtemp(join(tmpdir(), 'gateway-renderer-'));
   const keyFile = join(directory, 'provider-key');
   const fixed = { ...settings, keyFile };
@@ -284,17 +355,17 @@ async function keepsPrivateDataOut() {
   try {
     const missingFile = renderGatewayConfiguration(saved, fixed);
     await writeFile(keyFile, canary);
-    expect(renderGatewayConfiguration(saved, fixed)).toEqual(missingFile);
-    expect(missingFile.configBytes.toString('utf8')).not.toContain(canary);
+    assert.deepEqual(renderGatewayConfiguration(saved, fixed), missingFile);
+    assert.notInclude(missingFile.configBytes.toString('utf8'), canary);
     const description = { ...saved.members[0]!.entry, description: canary };
     const altered = { ...saved, members: [{ ...saved.members[0], entry: description }] };
     refuses(altered);
     const clientHeaders = { ...saved, headers: { authorization: canary } };
     refuses(clientHeaders);
     refuses({ ...saved, rendererVersion: canary });
-    expect(log).not.toHaveBeenCalled();
-    expect(warn).not.toHaveBeenCalled();
-    expect(error).not.toHaveBeenCalled();
+    assert.isEmpty(log.mock.calls);
+    assert.isEmpty(warn.mock.calls);
+    assert.isEmpty(error.mock.calls);
   } finally {
     vi.restoreAllMocks();
     await rm(directory, { recursive: true, force: true });
@@ -329,14 +400,16 @@ function refusesMissingToolReceiver()
 
 it('requires a tool receiver when installing routes', refusesMissingToolReceiver);
 
-function rejectsRemoteDecision(decisionUrl: string) {
+function rejectsRemoteDecision(decisionUrl: string)
+{
   refuses(record(), { ...settings, decisionUrl });
 }
 it.each(['http://example.com:3102', 'http://secret:canary@127.0.0.1:3102',
   'http://127.0.0.1:3102/path', 'https://127.0.0.1:3102'])(
   'requires a plain loopback decision listener: %s', rejectsRemoteDecision);
 
-function refusesFragmentMismatch() {
+function refusesFragmentMismatch()
+{
   const saved = record();
   saved.members[0]!.fragmentDigest = 'b'.repeat(64);
   const { recordDigest: _digest, ...payload } = saved;
@@ -345,15 +418,19 @@ function refusesFragmentMismatch() {
 }
 it('refuses a changed fragment even when the whole record digest matches', refusesFragmentMismatch);
 
-function rejectsUnsafeIdentity(field: 'serverId' | 'connectionId') {
+const identityFields = ['serverId', 'connectionId'] as const;
+
+function rejectsUnsafeIdentity(field: (typeof identityFields)[number])
+{
   const changed = entry('alpha');
   changed[field] = `../${canary}`;
   refuses(record([changed]));
 }
-it.each(['serverId', 'connectionId'] as const)(
+it.each(identityFields)(
   'refuses an unsafe route %s without quoting it', rejectsUnsafeIdentity);
 
-function refusesAmbiguousRouteNames() {
+function refusesAmbiguousRouteNames()
+{
   const first = entry('alpha-beta');
   first.connectionId = 'gamma';
   const second = entry('alpha');
@@ -362,26 +439,29 @@ function refusesAmbiguousRouteNames() {
 }
 it('refuses distinct paths that would share a gateway route name', refusesAmbiguousRouteNames);
 
-function fixedRoutesStayUnchanged() {
+function fixedRoutesStayUnchanged()
+{
   const fixed: GatewayRenderSettings = { port: settings.port, readinessPort: settings.readinessPort,
     decisionUrl: settings.decisionUrl, issuer: settings.issuer, keyFile: settings.keyFile,
     dispatchUrl: settings.dispatchUrl, memoryRoute: settings.memoryRoute };
   const { memoryRoute: _memory, ...withoutMemory } = settings;
   const configurations: GatewayRenderSettings[] = [fixed, settings, withoutMemory];
   for (const options of configurations) {
-    const memoryRoutes = [];
+    const memoryRoutes: NonNullable<GatewayRenderSettings['memoryRoute']>[] = [];
     if (options.memoryRoute) {
       memoryRoutes.push(options.memoryRoute);
     }
     const startup = { ...options, mcpRoutes: memoryRoutes };
     const expected = gatewayConfig(startup);
     const rendered = renderGatewayConfiguration(record([]), options);
-    expect(rendered.configBytes.toString('utf8')).toBe(JSON.stringify(expected));
+    const expectedBytes = JSON.stringify(expected);
+    assert.strictEqual(rendered.configBytes.toString('utf8'), expectedBytes);
   }
 }
 it('keeps startup route bytes with and without optional upstream and egress', fixedRoutesStayUnchanged);
 
-function independentOfAmbientState() {
+function independentOfAmbientState()
+{
   const saved = record();
   const before = renderGatewayConfiguration(saved, settings);
   vi.useFakeTimers();
@@ -389,9 +469,9 @@ function independentOfAmbientState() {
   vi.stubEnv('OPENAI_API_KEY', canary);
   try {
     vi.setSystemTime(new Date('2040-01-01T00:00:00Z'));
-    expect(renderGatewayConfiguration(saved, settings)).toEqual(before);
+    assert.deepEqual(renderGatewayConfiguration(saved, settings), before);
     vi.setSystemTime(new Date('2050-01-01T00:00:00Z'));
-    expect(renderGatewayConfiguration(saved, settings)).toEqual(before);
+    assert.deepEqual(renderGatewayConfiguration(saved, settings), before);
   } finally {
     vi.useRealTimers();
     vi.unstubAllEnvs();
@@ -399,7 +479,8 @@ function independentOfAmbientState() {
 }
 it('does not use the clock or environment to render a saved record', independentOfAmbientState);
 
-function refusesInvalidPort(port: number) {
+function refusesInvalidPort(port: number)
+{
   refuses(record(), { ...settings, port });
   refuses(record(), { ...settings, readinessPort: port });
 }

@@ -1,6 +1,9 @@
 /** @file Check integration settings and saved tool policies before the browser displays them. */
-import { recordIdSchema } from '@opencrane/events/ids';
-import { hostedImageCheckedSchema, mcpConfigurationObservationSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { grantStateSchema } from '@opencrane/events-grants/changes';
+import { granteeKindSchema } from '@opencrane/events-grants/recipients';
+import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import {
   ToolMode,
   accountModeSchema,
@@ -9,47 +12,9 @@ import {
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { z } from 'zod';
-import { appendReceiptSchema } from './append-receipt.ts';
-
-export const sharedStateKindSchema = z.enum([
-  'not_configured', 'draft', 'checking', 'needs_input', 'ready',
-  'failed', 'unknown', 'access_changed', 'disabled',
-]);
-
-export const integrationRowSchema = z.object({
-  serverId: z.string().min(1),
-  name: z.string().min(1),
-  source: z.object({
-    kind: z.enum(['catalogue', 'remote_url', 'package']),
-    label: z.string().min(1),
-    detail: z.string().min(1),
-  }).strict(),
-  version: z.string().min(1),
-  accountModel: z.string().min(1),
-  toolsAllowed: z.number().int().nonnegative(),
-  toolsTotal: z.number().int().nonnegative().nullable(),
-  status: z.object({
-    kind: sharedStateKindSchema,
-    label: z.string().min(1),
-    detail: z.string().min(1),
-    safeToRetry: z.boolean().optional(),
-  }).strict(),
-}).strict();
-
-export const integrationsResponseSchema = z.object({
-  rows: z.array(integrationRowSchema),
-  loadedAt: z.iso.datetime({ offset: true }),
-}).strict();
-
-export const integrationsRefusalSchema = z.object({
-  status: z.literal('refused'),
-  reason: z.enum(['no_session', 'wrong_silo', 'admin_required']),
-  requiredRole: z.literal('Owner or Admin').optional(),
-}).strict();
-
-export type SharedStateKind = z.infer<typeof sharedStateKindSchema>;
-export type IntegrationRow = z.infer<typeof integrationRowSchema>;
-export type IntegrationsResponse = z.infer<typeof integrationsResponseSchema>;
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
+import { projectionState as factProgress } from '@opencrane/protocol-record-receipts/progress';
+import { toolGrantMembershipSchema } from '@opencrane/protocol-tools-access/membership';
 
 const freeOfCharge = z.literal(0);
 const suggestedMode = z.enum([ToolMode.Allow, ToolMode.Ask]);
@@ -117,15 +82,13 @@ export const hostedAdmissionSchema = z.strictObject({
   checks: hostedImageCheckedSchema.shape.checks.optional(),
 });
 
-
 const factId = recordIdSchema;
 const factDate = z.iso.datetime({ offset: true });
-const factProgress = z.enum(['current', 'applying']);
 const savedGrantFact = z.strictObject({
-  granteeKind: z.enum(['member', 'team', 'assistant']), granteeId: factId,
-  state: z.enum(['granted', 'revoked']), eventId: factId, eventTime: factDate,
+  granteeKind: granteeKindSchema, granteeId: factId,
+  state: grantStateSchema, eventId: factId, eventTime: factDate,
   sequence: z.int().positive(), iam: factProgress, projection: factProgress,
-  membershipStatus: z.enum(['joined', 'invited', 'departed', 'unknown']).nullable(),
+  membershipStatus: toolGrantMembershipSchema,
 });
 const savedPublicationFact = z.strictObject({
   status: z.enum(['disabled', 'applying', 'unknown', 'ready']),

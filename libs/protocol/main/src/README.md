@@ -10,42 +10,42 @@ reader may do now.
 
 ## Main files
 
+- [Socket messages](messages.ts) include [greetings and event checks](../../connection/checks/README.md)
+  as well as subscriptions and live updates.
+- [Conversation checks](../../conversations/main/README.md) check the participants and
+  mode in each conversation returned by [chat](chat.ts).
 - [Child requests](child-requests.ts) check the audience, payer, allowance and
   signed review before someone asks an assistant to work on a group message.
-- [Message fields](message-json.ts) check JSON without removing event keys or
+- [Message fields](../../json/src/message-json.ts) check JSON without removing event keys or
   changing the extra details sent by newer servers.
-- [Provider checks](providers/README.md) cover model choices, access, switch-on and saved changes.
-- [Memory changes](memory/README.md) check commands for saving and changing facts.
-- [`index.ts`](index.ts) publishes the message definitions for callers, including
-  the [welcome checks](../../agents/onboarding/src/README.md).
-- [Saved receipts](append-receipt.ts) check chat and tool changes. Import
-  `@opencrane/protocol/append-receipt` directly for the position and file checks.
+- [Provider replies](../../models/providers/README.md) cover usage and refused choices.
+- [Chat defaults](../../models/chat-default/README.md) cover setup and the switch to managed calls.
+- [Chat subscriptions](chat-context.ts) check which conversation the browser wants to follow.
+  Import [assistant messages](../../agents/README.md) directly from their own packages.
+- [Saved receipts](../../record/receipts/src/append-receipt.ts) check chat and tool changes. Import
+  `@opencrane/protocol-record-receipts` directly for the position and file checks.
   It also checks the file id and optional scan warning for uploads and screenshots.
+- [Session defaults](../../conversations/main/src/session-defaults.ts) give the browser the initial Memory choice for an assistant.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
-- [`shared-assistants.ts`](shared-assistants.ts) checks the group assistant list, model choices and changes.
-  The [member's view](session-assistant.types.ts) leaves out administrative grants.
-- [`overview.ts`](overview.ts) checks organisation tasks and the page cursor.
-  [Values](overview-values.types.ts) name the allowed replies. [Types](overview.types.ts)
-  describe each part of a checked page.
+- [Shared assistants](../../agents/shared/README.md) checks the group assistant list,
+  model choices and changes. A member's view leaves out administrative grants.
+- [Status](../../status/src/README.md) checks the status shown with each integration.
+- [Register](../../tools/register/src/README.md) checks the organisation list and each tool server name.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
 - [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
 - [`personal-connections.ts`](personal-connections.ts) checks sign-ins, key changes and assistant choices.
 - [Profile types](personal-connections.types.ts) distinguish a list row from the details shown before revocation.
 - [Add-on requests](addon-requests.ts) share [checked types](addon-requests.types.ts)
   for the member's request, the admin's decision and the public reply.
-- [Personal tool choices](tool-permissions.types.ts) use the
-  [same check](tool-permissions.ts) in Server and Tools.
-- [`tool-access.ts`](tool-access.ts) checks tool audiences, changes and explanation links.
-- [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,
-  role changes, the [reviewed removal command](member-removal.types.ts) and its receipt.
-  [People](../../people/inventory/README.md) checks the access reviewed before removal.
+- [Personal tool choices](../../tools/permissions/README.md) use the same check in Server and Tools.
+- [Tool access](../../tools/access/src/README.md) checks tool audiences, changes and explanation links.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.
-- [`budgets.ts`](budgets.ts) checks limits, saved charges and spending choices.
-- [Spending choices](../../models/spending/src/spending.types.ts) names the budgets an admin can edit, the
-  possible results of a spending stop and the states that [call reviews](../../models/effects/README.md) check.
-- [`member-budget.ts`](member-budget.ts) describes a member’s own budget summary.
+- [Budget data](../../models/budgets/src/README.md) checks limits, saved charges and spending choices.
+- [Budget scope](../../../events/fields/src/budget.types.ts) identifies the payer.
+  [Spending choices](../../models/spending/src/spending.types.ts) cover stops and call reviews.
+- [The private budget](../../models/budgets/src/member-budget.ts) describes a member’s own budget summary.
 - [`chatgpt.ts`](chatgpt.ts) checks private account messages and hides expired readings.
-- [`approvals.ts`](approvals.ts) defines what the browser can see about an approval.
+- [`approvals.ts`](../../tools/approvals/src/approvals.ts) defines what the browser can see about an approval.
 
 ## How it connects
 

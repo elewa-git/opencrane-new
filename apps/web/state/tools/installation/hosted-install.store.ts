@@ -2,14 +2,15 @@
 import { signal } from '@angular/core';
 import { decode, encode } from 'punycode/';
 import type { z } from 'zod';
-import { hostedAdmissionSchema } from '@opencrane/protocol';
+import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import {
   hostedChangeReplySchema, hostedRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';
 import { utcDateTime } from '../../presentation';
+import { integrationServerUrl, registrationsUrl } from '../register-address';
 import {
   AdmissionStatus, type HostedPhase, InstallPhase, InstallSource, noAdminAccess,
-  PackagePlatform, registrationsUrl,
+  PackagePlatform,
 } from './installation.types';
 
 type Admission = z.infer<typeof hostedAdmissionSchema>;
@@ -337,8 +338,8 @@ export class HostedInstallStore
   /** Read the saved package checks for the current server. */
   private async readAdmission(generation: number): Promise<void>
   {
-    const server = encodeURIComponent(this.serverId);
-    const response = await fetch(`${registrationsUrl}/${server}/admission`);
+    const address = integrationServerUrl(this.serverId);
+    const response = await fetch(`${address}/admission`);
     if (generation !== this.accessGeneration || this.lostAccess(response))
       return;
     if (!response.ok)

@@ -1,9 +1,11 @@
-import type { EventEnvelope } from '@opencrane/events/envelope';
+/** @file Prepare the saved scheduling inputs used by the routine request tests. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
-import type { EventStore } from '@opencrane/event-store';
-import { envelope } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { envelope } from '@opencrane/event-store/model-event';
 
 /** Save credential-free evidence only; this fixture cannot qualify a company review. */
 export async function routineAsk(store: EventStore, kind: string,
@@ -51,7 +53,7 @@ export async function routineUsedAsk(store: EventStore, kind: string) {
   await routineAsk(store, 'Approved');
   const approvalId = 'ask-Approved';
   const subject = `approval-${approvalId}`;
-  async function save(type: string, data: unknown, id: string, owner = false) {
+  async function save(type: string, data: EventPayload, id: string, owner = false) {
     const event = envelope('test', subject, type, data, id,
       new Date('2026-10-11T07:02:00.000Z'));
     if (owner) {

@@ -1,6 +1,6 @@
 /** @file Configure Agent Gateway and record accepted usage for the budget writer. */
 import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 import { recordToolObservation } from '../tool-dispatch.ts';
 import { providerGatewayRoutes } from './providers/provider-gateway.ts';
@@ -14,8 +14,8 @@ import { connect } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { type BudgetActor } from '../budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import type {
   GatewayChild, GatewayCommand, GatewayEndpoints, GatewayRoutes, GatewaySettings, McpRoute,
   RunningGateway, UsageCursor,

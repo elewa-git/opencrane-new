@@ -1,4 +1,5 @@
-import { sessionConfiguration, type SessionConfiguration } from '@opencrane/events/session-configuration';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
 
 interface TurnToolServer {
   key: string;

@@ -1,13 +1,22 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { PersonalConnectionReason } from './personal-connection-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { z } from 'zod';
 import { integrationFailureSchema } from './integration-failure.ts';
-import { McpInstanceRefused, mcpInstanceStatus, mcpInstanceChange, mcpInstanceCommand,
-  mcpAdminInstanceStop, mcpAdminInstanceChange } from '@opencrane/tools';
+import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-catalogue/instances/refusal';
+import {
+  McpInstanceAction,
+  mcpInstanceStatus,
+  mcpInstanceChange,
+  mcpInstanceCommand,
+  mcpAdminInstanceStop,
+  mcpAdminInstanceChange,
+} from '@opencrane/tools-catalogue/instances/commands';
 import { MemberAccessRefused } from '@opencrane/people';
-import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
 import type { McpInstanceOptions } from './instance.types.ts';
 
 export type { McpInstanceOptions };
@@ -83,10 +92,10 @@ export function registerMcpInstanceRoutes(app: FastifyInstance, config: AuthConf
           context.memberId, reference);
       }
       const body = commandBody.parse(request.body);
-      let action: 'stop' | 'wake' = 'stop';
+      let action: typeof McpInstanceAction[keyof typeof McpInstanceAction] = McpInstanceAction.Stop;
       if (request.routeOptions.url === `${instancePath}/wake`)
       {
-        action = 'wake';
+        action = McpInstanceAction.Wake;
       }
       const command = { ...body, action };
       return await mcpInstanceCommand(configured.store, configured.binding,
@@ -127,12 +136,12 @@ export function instanceError(reply: FastifyReply,
   }
   if (error instanceof McpInstanceRefused)
   {
-    if (error.reason === 'reference')
+    if (error.reason === McpInstanceRefusal.Reference)
     {
       // Keep missing and foreign references unknown; neither proves that an operation failed.
       return reply.code(404).send({ status: 'unknown' });
     }
-    if (error.reason === 'profile_or_admission_unavailable')
+    if (error.reason === McpInstanceRefusal.Unavailable)
     {
       return reply.code(409).send({ status: 'refused', reason: error.reason });
     }

@@ -1,4 +1,6 @@
-import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { expect, it } from 'vitest';
 import { fileCommand } from '@opencrane/files-submission/commands';
 import { FileRefusal } from '@opencrane/files';

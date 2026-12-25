@@ -32,6 +32,11 @@ coordinates release because it selects the account. Isolation enforces network
 boundaries. Models admits calls and Tools publishes gateway configuration.
 Keep the Routines paths as a design until the owner reopens that work.
 
+The [existing Ops schedule checks](../../apps/ops/src/routines/occurrences/README.md)
+own the due, missed and skipped events while scheduling remains parked.
+The map names those three files individually. Moving them within Ops gives
+no other worker permission to record an occurrence.
+
 ## How to apply the map
 
 - Identify the owner of the decision before choosing a folder. For example, Agents
@@ -67,7 +72,7 @@ Manage participants, messages and turn order. Own the capabilities of a session.
 | --- | --- | --- | --- |
 | Participation | Who may read or post here? | `libs/conversations/main/src/participation/` | [`chatAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/access.ts#L45) |
 | Session capabilities | What can this kind of conversation do? | `libs/conversations/main/src/sessions/` | [`sessionConfiguration`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/events/src/session-configuration.ts#L31) |
-| Turns | Can this turn start and what happened during it? | `libs/conversations/main/src/turns/` | [`turnCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/turns.ts#L84) |
+| Turns | Can this turn start and what happened during it? | `libs/conversations/main/src/turns/` and [turn endings](../../libs/conversations/turns/README.md) | [`turnCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/turns.ts#L84) |
 
 ### Agents
 
@@ -94,7 +99,7 @@ Review tools, select an account, ask for consent and consume an approval once. D
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Tool catalogue | Which reviewed tools can people discover? | `libs/tools/catalogue/src/` | [`readToolPolicy`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/tool-policy.ts#L31) |
+| Tool catalogue | Which reviewed tools can people discover? | `libs/tools/catalogue/src/`, [add-on commands](../../libs/tools/addons/src/addon-requests.ts), the [startup credential review](../../libs/tools/credentials/startup/src/hosted-registration-review.ts) and the [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts) | [`readToolPolicy`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/tool-policy.ts#L31) |
 | Account selection | Whose account will the tool use? | `libs/tools/accounts/src/` | [`requirePersonalConnectionAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/connection-selection.ts#L480) |
 | Approval | Who may approve this particular call? | `libs/tools/approvals/src/` | [`decideApproval`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/approvals.ts#L281) |
 
@@ -104,9 +109,9 @@ Admit a call, choose a model and settle reported usage. A personal subscription 
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Model selection | Which model can do this task? | `libs/models/main/src/selection/` | [`modelForTask`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/routing.ts#L45) |
+| Model selection | Which model can do this task? | `libs/models/main/src/selection/` and [pricing](../../libs/models/pricing/README.md) | [`modelForTask`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/routing.ts#L45) |
 | Call admission | Can this provider accept the turn? | `libs/models/main/src/admission/` and [private requests](../../libs/models/decision-request/README.md) | [`providerTurnAdmission`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/provider-turns.ts#L143) |
-| Budget and settlement | How much is charged and can the next call run? | `libs/models/main/src/budgets/` and [report cursors](../../libs/models/spending/cursors/README.md) | [`applyBudget`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/state.ts#L167) |
+| Budget and settlement | How much is charged and can the next call run? | [Limits](../../libs/budgets/ceilings/README.md), [choices](../../libs/budgets/choices/README.md), [budget pages](../../libs/budgets/pages/README.md), [replay](../../libs/budgets/replay/README.md), [reservations](../../libs/budgets/reservations/README.md), `libs/models/main/src/budgets/` and [report cursors](../../libs/models/spending/cursors/README.md) | [`applyBudget`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/state.ts#L167) |
 
 ### Memory
 

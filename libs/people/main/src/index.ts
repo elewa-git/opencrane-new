@@ -5,7 +5,6 @@ export {
   sameAccount,
   type MemberAccount,
 } from './membership/admission.ts';
-export { idSchema, MemberRefusal } from './membership/guard.ts';
 export { readMembershipProgress } from './membership/membership-progress.ts';
 export { recordMemberRefusal, refusalDigest, refusalHistory } from './membership/refusals.ts';
 export { seedOwnership, seedDevelopmentOwnership, ownershipSeedHandler,

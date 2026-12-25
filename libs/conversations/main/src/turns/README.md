@@ -18,10 +18,10 @@ conversation waiting until its saved start conditions match.
 - [child-access.ts](child-access.ts) verifies access inherited from the parent conversation.
 - [group-close-access.ts](group-close-access.ts) checks who can close a group after its creator leaves.
 - [session-auth.ts](session-auth.ts) checks that a chat session is current and belongs to this silo.
-- [Report checks](computer-report.ts) select the fields for each saved event.
-  The [report type](computer-report.types.ts) follows the
-  [validator](computer-report.schema.ts), which preserves the saved field order.
-- [Computer messages](computer-frame.ts) expose only the [type](computer-frame.types.ts)
+- [Report checks](../../../reports/src/computer-report.ts) select the fields for each saved event.
+  The [report type](../../../reports/src/computer-report.types.ts) follows the
+  [validator](../../../reports/src/computer-report.schema.ts), which preserves the saved field order.
+- [Computer messages](../../../frames/src/computer-frame.ts) expose only the [type](../../../frames/src/computer-frame.types.ts)
   until Server checks the full report or receipt.
 - [bridge-report-kind.ts](bridge-report-kind.ts) identifies routine starts and private process endings.
 - [tool-delivery.ts](tool-delivery.ts) keeps the same tool list when a message is sent again.
@@ -30,15 +30,16 @@ conversation waiting until its saved start conditions match.
 - [admission.ts](admission.ts) checks the payer, requester and spending limit for a turn.
   The [stored turn validator](admission.schema.ts) checks which turn the computer started.
   The [admission types](admission.types.ts) distinguish a message request from the chosen mode.
-- [agent-session.ts](agent-session.ts) verifies that an assistant belongs in the conversation.
-- [report-rejected.ts](report-rejected.ts) identifies a refusal that reconnecting cannot fix.
+- [Assistant session checks](../../../turns/src/agent-session.ts) confirm that
+  an assistant belongs in the chat. [Report refusals](../../../turns/src/report-rejected.ts)
+  identify mistakes that reconnecting cannot fix.
 - [budget-refusal.ts](budget-refusal.ts) records that a spending limit prevented a turn.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/chat/bridge-turn-admission.ts) checks whether
+[Server](../../../../../apps/server/src/chat/turns/bridge-turn-admission.ts) checks whether
 a turn can start. If the decision cannot be saved after a budget refusal,
-[reconnection](../../../../../apps/server/src/chat/bridge-resume.ts) asks this library
+[reconnection](../../../../../apps/server/src/chat/bridge/bridge-resume.ts) asks this library
 to verify the computer's saved turn ending. It uses Event Store to recover the
 missing refusal. A conflicting record stops recovery.
 

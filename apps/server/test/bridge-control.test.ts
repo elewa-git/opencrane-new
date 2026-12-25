@@ -1,10 +1,12 @@
+/** @file Verify control handovers and recovery on a Computer bridge. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { setTimeout as delay } from 'node:timers/promises';
 import { takeoverClock, waitForControl, trackPauseObservations }
   from './support/takeover-clock.ts';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { savePausing } from '@opencrane/computers-viewing/pausing';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { readComputerControl } from '@opencrane/auth';
+import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
@@ -13,17 +15,18 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { WebSocket, WebSocketServer } from 'ws';
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { fileUploadedDataSchema } from '@opencrane/events';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/event-store';
-import { assistantProcessor } from '../src/chat/bridge-poll.ts';
+import { envelope } from '@opencrane/event-store/model-event';
+import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { assistantSnapshot, processConversation, type AgentSession }
-  from '../src/chat/bridge-conversation.ts';
+import { assistantSnapshot, processConversation }
+  from '../src/chat/turns/bridge-conversation.ts';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { listOpenConversations } from '@opencrane/projections';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 import { suspendComputer } from '@opencrane/computers';
 
 type Fixture = Awaited<ReturnType<typeof bridgeFixture>>;
@@ -946,7 +949,7 @@ async function holdsSavedOutcome(phase: 'paused' | 'failed') {
   fixture = await bridgeFixture(true);
   const binding = { assistantId: 'assistant', computerId: 'desktop', generation: 1,
     podUid: 'fixture', takeoverId: 'control', affectedTurnIds: [] };
-  let data: unknown = { ...binding, reason: 'pause_timeout' };
+  let data: EventPayload = { ...binding, reason: 'pause_timeout' };
   if (phase === 'paused') {
     data = { ...binding, bridgeEpoch: 'bridge', supervisorEpoch: 'supervisor',
       quietProof: 'complete' };

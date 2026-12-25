@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
+import type { AppendCommand } from '@opencrane/event-store/contract';
+import { computerFrameSchema } from '@opencrane/conversations-frames';
 
 // Keep all returned fields so a privacy check can detect an unexpected disclosure.
 const replyFields = z.object({
@@ -15,3 +16,15 @@ const listedConversation = z.object({
   assistantKind: z.string().optional(),
 }).catchall(z.json());
 export const conversationList = z.object({ rows: z.array(listedConversation) });
+
+/** Match the event a Computer records when a turn starts. */
+export const turnStarted = 'computer.turn_started';
+
+const recordedEvent = z.object({ type: z.string() });
+
+/** Identify the append that admits a turn before private history may be read. */
+export function isTurnAppend([command]: [AppendCommand]): boolean
+{
+  const event = recordedEvent.parse(command.event);
+  return event.type === turnStarted;
+}

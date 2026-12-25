@@ -9,14 +9,15 @@ reviewed, even if several workers receive the same notification.
 
 ## Where it fits
 
-Within [Tools and accounts](../README.md), this package handles discovery
-and publication. [Server](../../../apps/server/src/integrations/install-worker.ts)
+Within [Tools and accounts](../README.md), this package uses
+[Discovery](../discovery/README.md) to check a catalogue before publication. [Agent Gateway](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 asks for descriptions using the HTTPS client from [Isolation](../../isolation/main/src/network/remote-https.ts).
 [Ops](../../../apps/ops/src/worker.ts) checks publications against the event log in
 NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
 checks the catalogue and arranges delivery. [Models](../../models/main/README.md)
 checks that the publication is still current. A shared PostgreSQL lock
-keeps preparation and delivery in order.
+keeps preparation and delivery in order. The [write receipt](../../event-store/receipts/README.md)
+must confirm each observation before the gateway can report a tool as ready.
 [Conversations](../../conversations/main/README.md) keeps the offer when Server sends
 the same message again. Only the assistant can ask the gateway to use a tool.
 When a member stops a tool, Ops supplies the [Isolation client](../../isolation/README.md)
@@ -29,44 +30,42 @@ installation and claims a scan before preparing the image.
 
 ```mermaid
 flowchart LR
+  gateway["Agent Gateway<br/>startup review and discovery"] -.-> catalogue
   server["apps/server<br/>registration and access"] -.-> catalogue["libs/tools/catalogue<br/>discovery and publication"]
   ops["apps/ops<br/>publication and image checks"] -.-> catalogue
   worker["Image worker<br/>scan results"] -.-> catalogue
-  catalogue -.-> store["libs/events and libs/event-store<br/>startup requirements and saved changes"]
-  catalogue -->|installs settings and checks the response| gateway["Agent Gateway<br/>active tool settings"]
+  catalogue -.-> store["libs/events and libs/event-store<br/>saved changes and write receipts"]
+  catalogue -->|installs settings and checks the response| gateway
   catalogue -.-> isolation["libs/isolation<br/>remote sites and workloads"]
   catalogue -->|holds the delivery lock| db["PostgreSQL<br/>shared locks"]
 ```
 
 ## What it is responsible for
 
-- Check addresses in the public registry without contacting any listed service.
 - Register a remote address once for this silo and return its saved discovery result.
 - Request descriptions without forwarding a member’s credentials.
-- [Check remote tools](src/remote-catalogue-watch.ts) again before their saved lists expire.
+- [Check remote tools](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) again before their saved lists expire.
 - Check tool descriptions and show why a declaration was refused.
 - Match a hosted tool list to the exact workload under review.
 - Confirm that a stop request still applies before reporting the tool absent.
 - Verify the saved publication before preparing a gateway update.
 - [Load the tool list](src/gateway/README.md) and confirm which version the gateway accepted.
 - Hold calls while a catalogue is unchecked or its evidence has expired.
-- Fit the reviewed definitions into the space left in the computer message.
-- Check that both the member and the assistant can use the service in this chat.
 - Explain a member’s saved grants and the current tool policy without running the tool.
 - Show an administrator what was registered, which grants were saved and which list is live.
 - Save a member’s [tool choice](src/policy/tool-permissions.ts) within the admin’s rules.
 - Check the [grant recipient](src/policy/access-changes.ts) before recording a change.
 - Check the member, administrator or worker before accepting a change to a tool run.
-- [Refuse a hosted tool](src/hosted/hosted-registration-review.ts) that needs a lasting startup secret.
-  Check a [startup declaration](src/startup-credentials.ts) without loading the discovery worker.
+- Show the administrator why a hosted tool requires a different startup credential.
+  Use the same [declaration check](../credentials/startup/README.md) as the installer.
 - Register a hosted image and record the result for the same installation and scan.
 - Verify a hosted image and check its licence review and vulnerability report.
-- [Record add-on requests](src/addon-requests.ts) and check the selected tool before saving a decision.
 - Preserve administrator choices during Memory setup.
 
 ## Processes it handles
 
-**A member starts a chat.** Server asks which tools match the published list,
+**A member starts a chat.** Server asks [Tool offers](../offers/README.md)
+which tools match the published list,
 the member’s choices and the assistant’s permissions. If a personal account
 is required, the member must have allowed this assistant to use it.
 
@@ -77,12 +76,12 @@ member cannot switch to Allow. They can still block the tool for themselves.
 **An administrator adds a service.** [Server](../../../apps/server/src/integrations/routes.ts)
 checks the administrator’s access. [Registration](src/registration.ts) uses the
 same reference if the administrator submits the same address again.
-The [installation worker](../../../apps/server/src/integrations/install-worker.ts)
+The [installation worker](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 asks what the service offers. A reply with the wrong request identifier
 cannot supply tools for the review.
 
 **An administrator submits a hosted image.** The [handler](src/hosted/hosted-image-check.ts)
-checks the saved request before [Ops](../../../apps/ops/src/hosted-image-inputs.ts)
+checks the saved request before [Ops](../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
 loads the operator’s settings. A restart restores missing jobs.
 The worker refuses an image with a bad signature. A second worker checks
 for the [saved claim](src/hosted/hosted-admission.ts) before fetching image bytes.
@@ -119,19 +118,18 @@ PostgreSQL database in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-catalogue
-nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/ops/test/gateway-configuration.test.ts
+nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/ops/test/gateway/gateway-configuration.test.ts
 ```
 
-Use the saved address, the network client and a cancellation signal.
-Leaving out the cursor requests the first page of tool definitions.
+Identify a remote server consistently within the same silo before registration.
 
 ```ts
-import type { RemoteNetwork } from '@opencrane/isolation';
-import { remoteRequest } from '@opencrane/tools-catalogue/remote';
+import { remoteReference } from '@opencrane/tools-catalogue/registration';
 
-export function firstPage(locator: string, network: RemoteNetwork, signal: AbortSignal)
+export function locateServer(silo: string, address: string)
 {
-  return remoteRequest(locator, 'tools/list', undefined, network, signal);
+  const reference = remoteReference(silo, address);
+  return reference.serverId;
 }
 ```
 

@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { emptyToolPolicy } from '@opencrane/projections';
 import { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events/connections';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { foldConnection } from '../src/bearer-connections.ts';
 import * as connections from '../src/bearer-connections.ts';
 import * as policyReader from '../src/tool-policy.ts';
 import { selectedPersonalAccount } from '../src/personal-account.ts';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 function restore() { vi.restoreAllMocks(); }
 afterEach(restore);

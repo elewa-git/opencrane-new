@@ -1,13 +1,16 @@
+/** @file Check who may reassign saved routines after a membership change. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
-import { foldRoutine } from '@opencrane/events';
+import { foldRoutine } from '@opencrane/events/routine-fold';
+import { routineControlSchema } from '@opencrane/events/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
@@ -26,7 +29,7 @@ function noSql(): never {
   throw new Error('Unexpected SQL write');
 }
 const db = { query: noSql };
-function record(id: string, subject: string, type: string, data: unknown): EventEnvelope {
+function record(id: string, subject: string, type: string, data: EventPayload): EventEnvelope {
   return { ...event(id, subject, type), source: 'opencrane-server', commandId: id, data };
 }
 async function apply(records: EventEnvelope[]) {
@@ -76,7 +79,8 @@ async function saveRoutine(type: string) {
   const data = getEventDefinition(type)!.example;
   const saved = record(type, 'routine-orders', type, data);
   let actorId = 'opencrane-server';
-  if (data && typeof data === 'object' && 'actorId' in data) actorId = String(data.actorId);
+  if ('actorId' in data)
+    actorId = routineControlSchema.shape.actorId.parse(data['actorId']);
   saved.principal = { kind: actorId === 'opencrane-server' ? 'system' : 'human', id: actorId };
   await nats.seed([saved]);
   input.expectedPosition = await nats.store.head('routine-orders');
@@ -85,7 +89,7 @@ async function saveRoutine(type: string) {
   input.expectedControlRevision = state.definition!.controlRevision;
 }
 async function changeMember(memberId = 'admin', type = 'member.role_changed') {
-  let data: unknown = { memberId, previousRole: 'admin', newRole: 'member', changedBy: 'alice' };
+  let data: EventPayload = { memberId, previousRole: 'admin', newRole: 'member', changedBy: 'alice' };
   if (type === 'member.removed') data = { memberId, removedBy: 'alice' };
   const changed = record(`${memberId}-${type}`, `member-${memberId}`, type, data);
   await nats.seed([changed]);

@@ -1,0 +1,62 @@
+# Budget pages
+
+## What this is
+
+Read a silo’s spending limits and charges from its last checked budget snapshot.
+
+A snapshot is a copy of the budget at one position in the event log.
+A page can show spending without replaying every charge since installation.
+
+## Where it fits
+
+Within [Budgets](../README.md), this reader sits between Server and the
+[spending projection](../../models/main/src/budgets/accounting/README.md).
+The projection stores a snapshot in PostgreSQL. For a current balance,
+the reader can apply newer events in memory using [Replay](../replay/README.md).
+
+```mermaid
+flowchart LR
+  chat["Chat updates"] -.-> pages["Budget pages"]
+  settings["Spending settings"] -.-> pages
+  pages -->|reads snapshot| database["PostgreSQL"]
+  pages -.-> events["Event Store"]
+  pages -.-> replay["Budget replay"]
+```
+
+## What it is responsible for
+
+- Check that the saved budget exists and matches the expected shape.
+- Apply later events only when the caller supplies the event store.
+- Describe the inputs shared by the spending reports and payer list.
+
+## Processes it handles
+
+[Chat](../../../apps/server/src/chat/live/context-live.ts) reads the saved budget
+and selects the member's share. [Spending settings](../../../apps/server/src/integrations/routes.ts)
+also asks for later changes, so a delayed projection cannot hide a new charge.
+Neither path writes a snapshot. Server decides which fields the member may see.
+
+## How to run or test it
+
+Run these checks from the repository root. The replay test uses disposable
+PostgreSQL and NATS services.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/budgets-pages
+nice -n 10 npx vitest run apps/ops/test/replay/replay.test.ts -t 'legacy budget projections'
+```
+
+Use the existing database and the authenticated silo. Supply the event
+store to include changes since the last saved snapshot.
+
+```ts
+import { readBudget } from '@opencrane/budgets-pages';
+
+const saved = await readBudget(database, silo);
+const current = await readBudget(database, silo, store);
+```
+
+## Where to read more
+
+Read the [source guide](src/README.md), [deadline rules](README.robot.md)
+and [Server routes](../../../apps/server/src/models/README.md).

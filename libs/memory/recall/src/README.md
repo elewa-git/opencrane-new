@@ -9,7 +9,7 @@ the assistant received without putting the text in the proof.
 
 ## Main files
 
-- [Events](../../../events/main/src/recorded-context.ts) checks a saved record before a caller uses it.
+- [Events](../../../events/main/src/memory-context.ts) checks a saved record before a caller uses it.
 - [Report checks](report-memory.ts) decide whether Server may keep content from a turn.
 - [Withdrawal](withdrawal/README.md) checks when a turn must stop using its facts.
 - [Initial delivery](initial/README.md) prepares and releases private input once.

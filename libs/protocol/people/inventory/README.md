@@ -10,11 +10,12 @@ not tell the reviewer whether a tool is available.
 ## Where it fits
 
 This [People](../README.md) package describes replies used by the
-[member routes](../../../../apps/server/src/members/inventory-routes.ts)
+[member routes](../../../../apps/server/src/members/directory/inventory-routes.ts)
 and the [member page](../../../../apps/web/state/people/members/README.md).
 [People](../../../people/main/src/membership/inventory/README.md) prepares
 the access review. [Tools](../../../tools/catalogue/src/policy/tool-explanation.ts)
-explains a particular tool. These checks run in memory on either side of HTTP.
+explains a particular tool. [Grants](../../../events/grants/README.md) names
+the ways a person can receive access. These checks run in memory on either side of HTTP.
 
 ```mermaid
 flowchart LR
@@ -23,6 +24,7 @@ flowchart LR
   web["apps/web<br/>member page"] -->|requests a review| server["apps/server<br/>member routes"]
   server -.-> checks
   web -.-> checks
+  checks -.-> grants["Events Grants<br/>sources of access"]
   checks -.-> zod["Zod<br/>field checks"]
 ```
 
@@ -36,7 +38,7 @@ flowchart LR
 
 An administrator opens a member's record. Web checks the list of resources
 and any missing checks before showing what would change on departure. The
-[removal command](../../main/src/member-removal.types.ts) carries the reviewed
+[removal command](../removal/README.md) carries the reviewed
 positions so Server can check them again before removing the member.
 
 ## How to run or test it

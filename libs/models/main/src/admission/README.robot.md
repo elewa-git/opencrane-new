@@ -52,9 +52,10 @@ returns `403` with the refusal header. Only a refusal about previously loaded
 Memory can also return its public reason.
 
 Handle `GET /jwks.json`, signed budget changes and provider checks before the
-assistant's model or tool credentials. `POST /computer-lost` supplies a stream
-name and an event id. `POST /settle` supplies a permit id and an event id.
-The [budget actor](../budgets/actor.ts) checks each against the saved event.
+assistant's model or tool credentials. Approver returns 404 for `POST /computer-lost`
+and `POST /settle`. The [Budget receiver](../../../../budgets/writer/src/settlement.ts)
+passes the stream or permit ID and event ID to the [writer](../budgets/actor.ts),
+which reads the saved evidence.
 An unrecognised route still reaches the nightly and child checks, then the
 model and tool routes.
 
@@ -67,7 +68,7 @@ spelling. Only the empty string may skip the JSON check when the caller allows
 an empty body. Personal responses use the same byte limit. Check the client
 connection before placing a hold so that a disconnected caller cannot start work.
 
-Use the [same value check](signed-value.validator.ts) for a provider command
+Use the [same value check](../../../decision-request/src/signed-value.validator.ts) for a provider command
 and a budget change. Apply it only to the result of `JSON.parse`. It keeps arrays
 and objects unchanged, including their key order. Verify the signature before
 interpreting fields or dropping unexpected ones.
@@ -900,7 +901,7 @@ Final checks use `nice -n 10`. The targeted tests run twice with
 `PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres`:
 
 ```sh
-npx vitest run apps/server/test/memory-mcp.test.ts libs/models/main/test/memory-context.test.ts apps/server/test/memory.test.ts apps/server/test/turn-tools.test.ts libs/auth/main/test/tokens.test.ts --maxWorkers=1
+npx vitest run apps/server/test/memory-mcp.test.ts libs/models/main/test/memory-context.test.ts apps/server/test/memory.test.ts apps/server/test/conversations/turns/tools/turn-tools.test.ts libs/auth/main/test/tokens.test.ts --maxWorkers=1
 npx vitest run libs/models/main/test/codex-mcp.test.ts -t 'forwards captured Codex bytes' --maxWorkers=1
 ```
 
@@ -1152,7 +1153,7 @@ Closing captures the record through that receipt. Shutdown closes all relays as 
 for receipt saves. Restart scans evidence only; it never registers a relay.
 
 The [relay types](egress-relay.types.ts) take the close record and its six possible
-reasons from the [event contract](../../../../events/main/src/egress-observation.ts).
+reasons from the [event contract](../../../../events/egress/src/egress-observation.ts).
 The receipt writer still checks the address, byte counts and times before saving.
 
 Each relay checks every 500 ms, with no overlapping check. It retains its admitted
@@ -1242,7 +1243,7 @@ result. `memoryRights` uses those receipts only for already loaded events and ch
 current OpenFGA permissions and saved grants again. At the saved position, a
 revocation without a kind withdraws every matching identity. An unreadable kind
 cannot stand in for a missing one. Only a team owner or a team grant adds its
-team's receipts. Keep the [earlier identifier conversion](../../../../events/main/src/legacy-identifier.ts)
+team's receipts. Keep the [earlier identifier conversion](../../../../events/grants/src/legacy-identifier.ts)
 only for those team references. A new access event with no prepared
 receipt refuses the call. Correct and Forget also prepare write-grant receipts.
 Their final access checks retain the original two-second deadline and grant positions.

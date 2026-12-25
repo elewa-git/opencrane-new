@@ -1,22 +1,27 @@
+/** @file Sign and verify short-lived passes for computers, turns and service requests. */
+import { algorithm, signatureUse } from '@opencrane/auth-workloads/public-keys';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { egressDestinationSchema, optionalProviderTurnBindingSchema } from '@opencrane/events';
+import { egressDestinationSchema } from '@opencrane/events-egress';
+import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { readFile } from 'node:fs/promises';
 import { createPublicKey, randomUUID } from 'node:crypto';
 import { createLocalJWKSet, exportJWK, importPKCS8, importSPKI, jwtVerify, SignJWT, type JSONWebKeySet, type JWTPayload } from 'jose';
+
+/** Limit the account selections signed into one turn pass. */
+export const maximumPersonalSelections = 20;
 
 const turnClaimsSchema = optionalProviderTurnBindingSchema.safeExtend({
   useChatGptPlan: z.literal(true).optional(),
   sharingClass: z.literal('shared_only').optional(),
   personalSelections: z.array(z.object({ serverId: recordIdSchema,
     profileId: recordIdSchema,
-    selectionRevision: z.int().positive() })).max(20).optional(),
+    selectionRevision: z.int().positive() })).max(maximumPersonalSelections).optional(),
 });
 export type PersonalTurnSelection = NonNullable<z.infer<typeof turnClaimsSchema>['personalSelections']>[number];
 
-const algorithm = 'ES256';
 export const computerTokenAudience = 'agentgateway';
 export const turnTokenAudience = 'decision-service';
 export const scannerTokenAudience = 'scanner';
@@ -204,7 +209,7 @@ export async function tokenIssuer(options: TokenOptions) {
   const key = await importPKCS8(pem, algorithm);
   const publicPem = createPublicKey(pem).export({ type: 'spki', format: 'pem' }).toString();
   const publicKey = await importSPKI(publicPem, algorithm);
-  const jwks = { keys: [{ ...await exportJWK(publicKey), kid: 'lifecycle', alg: algorithm, use: 'sig' }] };
+  const jwks = { keys: [{ ...await exportJWK(publicKey), kid: 'lifecycle', alg: algorithm, use: signatureUse }] };
   const now = options.now ?? (() => Math.floor(Date.now() / 1000));
 
   async function issue(payload: JWTPayload, audience: string, ttl: number,

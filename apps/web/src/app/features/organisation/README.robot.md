@@ -3,7 +3,7 @@
 For people, read [README.md](README.md) first.
 
 The [overview store](../../../../state/organisation/overview.store.ts) reads `GET /api/org/overview` and preserves server row order.
-[Protocol](../../../../../../libs/protocol/main/src/overview.ts) checks the response.
+[Protocol](../../../../../../libs/protocol/organisation/overview/src/overview.ts) checks the response.
 The response has `rows`, `next`, `sources`, `viewer` and `capabilities`.
 An unrecognised task priority, source, action or status fails the read and
 leaves the previous list and menu in place. Dates must be valid before a

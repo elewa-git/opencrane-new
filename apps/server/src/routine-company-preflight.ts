@@ -1,30 +1,38 @@
+/** @file Check access to the company tool before a routine can use the saved connection. */
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { snapshotPositions, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { snapshotPositions } from '@opencrane/event-store/snapshot-positions';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { grantGivenDataSchema, grantRevokedDataSchema,
-  mcpOAuthConfigurationDataSchema } from '@opencrane/events';
-import type { RoutineState } from '@opencrane/events';
-import { readCurrentCompanyProfile } from '@opencrane/tools';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { mcpOAuthConfigurationDataSchema } from '@opencrane/events/mcp-events';
+import type { RoutineState } from '@opencrane/events/routine-fold';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 import { companySelectionFacts, foldCompanyConnection, foldConnectionSelection,
   type CompanyProfileReader, toolPolicyFromRows, type OAuthConfigurationLoader }
   from '@opencrane/models';
 import { groupMembership } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 
 type Run = NonNullable<RoutineState['activeRun']>;
 
-function destinationDigest(rows: StoredEvent[]) {
-  function isRegistration(row: StoredEvent) {
+/** Refuse a missing or non-remote registration before checking the destination origin. */
+function destinationDigest(rows: StoredEvent[])
+{
+  /** Find the last registration even when later events record other tool settings. */
+  function isRegistration(row: StoredEvent)
+  {
     return row.event.type === 'mcp.server_registered';
   }
   const registration = rows.findLast(isRegistration);
   const data = registration?.event.data;
   if (!data || typeof data !== 'object' || !('kind' in data) ||
-      data.kind !== 'remote' || !('locator' in data) ||
-      typeof data.locator !== 'string') refuse();
-  const destination = new URL(data.locator).origin;
+      data['kind'] !== 'remote' || !('locator' in data) ||
+      typeof data['locator'] !== 'string')
+    refuse();
+  const destination = new URL(data['locator']).origin;
   return sha256HexOfJson(destination);
 }
 

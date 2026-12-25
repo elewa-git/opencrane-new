@@ -1,7 +1,7 @@
 /** @file Keep a personal ChatGPT connection private to the current page visit. */
 
 import { signal, type Signal } from '@angular/core';
-import { chatGptResultSchema, type ChatGptUsage } from '@opencrane/protocol';
+import { chatGptResultSchema, type ChatGptUsage } from '@opencrane/protocol/chatgpt';
 import { currentPlanUsage } from './current-plan-usage';
 import { Action, PlanStatus, type ReturnPage, type Status } from './chatgpt-connection.types';
 

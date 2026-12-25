@@ -187,7 +187,7 @@ requester, assistant and recorded paying group. Linking an account and adding cl
 cannot switch the payer. Only the organisation routes can release a company credential
 and authorise a paid send.
 
-The [computer proxy](../../../../../apps/computer/src/proxy.ts) uses the signed turn's
+The [computer proxy](../../../../../apps/computer/src/gateway/proxy.ts) uses the signed turn's
 `useChatGptPlan` hint to select `POST /personal/v1/responses` at the gateway.
 At startup and after catalogue changes, this route requires the computer JWT and
 rewrites the path to `/v1/responses` on the local Models listener. It forwards

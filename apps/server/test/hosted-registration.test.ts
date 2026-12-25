@@ -1,5 +1,5 @@
+/** @file Check access, retry and discovery when an administrator registers a hosted tool. */
 import Fastify, { type FastifyInstance } from 'fastify';
-import { z } from 'zod';
 import { execFile } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
@@ -8,19 +8,22 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
 import { parseEventByType } from '@opencrane/events/parse';
-import { hostedRegistrationChange } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { hostedRegistrationChange } from '@opencrane/tools-catalogue/hosted-registration';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { emptyToolPolicy, mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
-import { installWorker } from '../src/integrations/install-worker.ts';
-import { discoveryStatus } from '@opencrane/tools';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
+import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
+/** A server without credentials cannot claim a lasting startup credential. */
+const lastingStartup = 'startup_lasting';
 const command = { kind: 'hosted', locator: `ghcr.io/elewa/test@sha256:${'a'.repeat(64)}`,
   platform: 'linux/amd64', upstream: { host: 'api.github.com', port: 443 },
   commandId: 'register-image' };
@@ -82,7 +85,7 @@ function headers(sub = 'alice', origin = new URL(config.redirectUri).origin) {
   const session = { sub, orgId: 'org-acme', roles: ['owner'], authTime: now, exp: now + 60 };
   return { origin, cookie: `${config.cookieName}=${encodeSession(config, session)}` };
 }
-async function register(payload: Record<string, unknown> = command, sub = 'alice', origin?: string) {
+async function register(payload: typeof command = command, sub = 'alice', origin?: string) {
   return app.inject({ method: 'POST', url: '/api/org/integrations',
     headers: headers(sub, origin), payload });
 }
@@ -91,7 +94,7 @@ async function status(commandId: string, sub = 'alice') {
     headers: headers(sub) });
 }
 async function registrations() {
-  const rows = [];
+  const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream('mcp-*')) rows.push(row);
   return rows;
 }
@@ -202,7 +205,7 @@ const invalid = [
   { commandId: 'c'.repeat(201) },
   { locator: `ghcr.io/${'a'.repeat(1969)}@sha256:${'a'.repeat(64)}` },
 ];
-async function rejectsInvalidInput(patch: object) {
+async function rejectsInvalidInput(patch: typeof invalid[number]) {
   expect((await register({ ...command, ...patch })).statusCode).toBe(400);
   expect(await registrations()).toHaveLength(0);
 }
@@ -216,11 +219,12 @@ async function refusesInvalidStatusCommandIds() {
 it('refuses invalid status command ids', refusesInvalidStatusCommandIds);
 
 function refusesOtherInstallationAttempts() {
-  const schema = getEventDefinition('mcp.server_registered')!.dataSchema;
   const installation = { attemptId: 2, platform: command.platform, upstream: command.upstream };
   const registration = { serverId: 'test-server', registeredBy: 'alice', kind: 'hosted',
     locator: command.locator, installation };
-  expect(schema.safeParse(registration).success).toBe(false);
+  const checked = mcpServerRegisteredDataSchema.safeParse(registration);
+  const valid = expect(checked.success);
+  valid.toBe(false);
 }
 it('refuses a hosted installation attempt other than one', refusesOtherInstallationAttempts);
 
@@ -253,10 +257,14 @@ async function waitsWithoutDiscovery() {
     expect(resolve).not.toHaveBeenCalled();
     const saved = (await registrations())[0]!.event;
     expect(parseEventByType({ ...saved, subject: 'mcp-other' }).success).toBe(false);
-    const schema = getEventDefinition('mcp.server_registered')!.dataSchema;
-    const data = z.record(z.string(), z.unknown()).parse(saved.data);
-    expect(schema.safeParse({ ...data,
-      credentialContract: { credentialMode: 'startup_lasting' } }).success).toBe(false);
+    const data = mcpServerRegisteredDataSchema.parse(saved.data);
+    const withCredentials = {
+      ...data,
+      credentialContract: { credentialMode: lastingStartup },
+    };
+    const checked = mcpServerRegisteredDataSchema.safeParse(withCredentials);
+    const valid = expect(checked.success);
+    valid.toBe(false);
   } finally {
     await workerApp.close();
   }

@@ -1,11 +1,13 @@
+/** @file Let Spending manage an organisation’s OpenAI connection with the same checks as Models. */
+
 import { computed } from '@angular/core';
-import { readProviders, readRegistry, type ProviderRow } from './provider-api';
+import { readProviders, readRegistry } from './requests/provider-api';
 import { ProviderChecksStore } from './provider-checks.store';
-import { ProviderResult } from './provider-api.types';
-import { CheckAction } from './provider-command.types';
-import { ProviderStatus, ProviderKind } from './provider.types';
-import { CheckOutcome, LoadState, SetupStep, type ProviderView } from './provider-setup.types';
-import { without } from './provider-list';
+import { ProviderResult } from './requests/provider-api.types';
+import { CheckAction } from './requests/provider-command.types';
+import { ProviderStatus, ProviderKind, type ProviderRow } from './requests/provider.types';
+import { CheckOutcome, LoadState, SetupStep, type ProviderView } from './setup/provider-setup.types';
+import { without } from './setup/provider-list';
 
 /** Exclude retired OpenAI connections from the organisation’s spending controls. */
 function currentOpenAi(row: ProviderRow)
@@ -27,15 +29,20 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     this.spendingChanged = spendingChanged;
   }
 
+  /** Offer only OpenAI connections that have not been retired. */
   readonly connections = computed(this.openAiRows.bind(this));
+  /** Explain whether this connection can be managed from Spending. */
   readonly status = computed(this.connectionStatus.bind(this));
+  /** Open the matching connection or the full list when there is no unique match. */
   readonly advancedLink = computed(this.settingsLink.bind(this));
+  /** Show the model to be used for the next priced test. */
   readonly model = computed(this.testModel.bind(this));
 
   /** Limit this shortcut to OpenAI while keeping the full provider list available in settings. */
   private openAiRows()
   {
-    return this.providers().filter(currentOpenAi);
+    const rows = this.providers();
+    return rows.filter(currentOpenAi);
   }
 
   /** Link to a specific connection only when there is exactly one to manage. */
@@ -119,7 +126,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
   /** Recover outstanding checks from the provider list before enabling setup. */
   override async load()
   {
-    this.loadStateValue.set(LoadState.Loading);
+    this.catalogue.markRead(LoadState.Loading);
     const result = await readProviders(this.request.signal);
     if (this.request.signal.aborted)
       return;
@@ -129,12 +136,12 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
       return this.clearProtectedData();
     if (result.kind !== ProviderResult.Ok)
     {
-      this.loadStateValue.set(LoadState.Failed);
+      this.catalogue.markRead(LoadState.Failed);
       return;
     }
-    this.providersValue.set(result.value.rows);
+    this.catalogue.showProviders(result.value.rows);
     this.restoreUnfinishedChecks(result.value.rows);
-    this.loadStateValue.set(LoadState.Ready);
+    this.catalogue.markRead(LoadState.Ready);
   }
 
   /**
@@ -147,17 +154,17 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     const row = this.connections()[0];
     const pendingId = this.providerIdDraft();
     this.openSetup(rememberOpener);
-    this.draftValue.set({ provider: ProviderKind.openai, name: 'Organisation OpenAI' });
+    this.selection.edit({ provider: ProviderKind.openai, name: 'Organisation OpenAI' });
     // A lost create reply can leave us with a command but no provider row yet.
     if (this.pendingCreates()[pendingId])
     {
-      this.providerIdDraftValue.set(pendingId);
+      this.selection.identify(pendingId);
       return;
     }
     if (!row)
       return;
-    this.providerIdDraftValue.set(row.providerId);
-    this.stepValue.set(row.saved ? SetupStep.Verify : SetupStep.Key);
+    this.selection.identify(row.providerId);
+    this.selection.showStep(row.saved ? SetupStep.Verify : SetupStep.Key);
     await this.prepareTest();
   }
 
@@ -183,7 +190,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     if (!provider || provider.saved || provider.provider !== ProviderKind.openai)
     {
       this.clearKeyDraft();
-      this.resultTextValue.set('Review this connection in Models & providers before continuing.');
+      this.feedback.explain('Review this connection in Models & providers before continuing.');
       return;
     }
     await this.saveKey();
@@ -219,7 +226,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     if (this.busy())
       return;
     const id = this.providerIdDraft();
-    this.keyErrorValue.set('');
+    this.keys.explainInitial('');
     if (this.pendingCreates()[id])
     {
       await this.checkCreateStatus(id);
@@ -247,7 +254,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     const pending = this.pendingChecks()[id];
     if (pending?.notRecorded && pending.operation === CheckAction.Reachability)
     {
-      this.pendingChecksValue.set(without(this.pendingChecks(), id));
+      this.commands.trackChecks(without(this.pendingChecks(), id));
       this.clearActionMessage();
       return;
     }
@@ -266,7 +273,10 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
   private testModel()
   {
     const target = this.firstEnabledModel(this.activeProvider());
-    if (target && this.registry().includes(target))
+    if (!target)
+      return undefined;
+    const models = this.registry();
+    if (models.includes(target))
       return target;
     return undefined;
   }
@@ -282,11 +292,11 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
       return;
     if (row?.reachable?.outcome !== CheckOutcome.Passed || row.status === ProviderStatus.Ready)
       return;
-    this.registryValue.set([]);
-    this.modelTestConsentValue.set(undefined);
-    this.busyValue.set(true);
+    this.catalogue.offerModels([]);
+    this.commands.clearConsent();
+    this.feedback.begin();
     const result = await readRegistry(this.request.signal);
-    this.busyValue.set(false);
+    this.feedback.finish();
     if (this.request.signal.aborted)
       return;
     if (result.kind === ProviderResult.Forbidden)
@@ -295,20 +305,20 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
       return this.clearProtectedData();
     if (result.kind !== ProviderResult.Ok)
     {
-      this.resultTextValue.set('We couldn’t load a model to test. Try again.');
+      this.feedback.explain('We couldn’t load a model to test. Try again.');
       return;
     }
     const { models, taskRouting, priceTableId } = result.value;
     const model = row.enabledModels[0] ?? taskRouting['chat_turn']?.model ?? models[0];
     this.chooseTestModel(model, models);
-    this.priceTableIdValue.set(priceTableId);
+    this.catalogue.usePrices(priceTableId);
   }
 
   /** Send the admin to provider settings if the chosen model is no longer available. */
   private chooseTestModel(model: string | undefined, models: string[])
   {
-    this.registryValue.set(model && models.includes(model) ? [model] : []);
+    this.catalogue.offerModels(model && models.includes(model) ? [model] : []);
     if (!this.model())
-      this.resultTextValue.set('Choose an available model in Models & providers.');
+      this.feedback.explain('Choose an available model in Models & providers.');
   }
 }

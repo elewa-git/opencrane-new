@@ -1,3 +1,5 @@
+/** @file Build the event history used to exercise Computer network access. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { freePort } from '@opencrane/event-store/testing';
 import { startEgress } from '../src/admission/egress-startup.ts';
 import { createEgressReceipt } from '../src/admission/egress-receipt.ts';
@@ -14,13 +16,13 @@ import { exportJWK, generateKeyPair, jwtVerify, SignJWT } from 'jose';
 import { onTestFinished } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { egressGrantStream } from '@opencrane/projections';
-import { BudgetActor, priceTableId }
-  from '../src/index.ts';
+import { BudgetActor } from '../src/index.ts';
+import { priceTableId } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { authorityFence } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 function createTestListener(accept: (socket: Socket) => void): RelayListener
 {
@@ -139,7 +141,7 @@ export async function egressFixture(enabled = true, guarded = false,
     order.push('egress_receipt_refused');
   }
 
-  async function append(subject: string, type: string, data: unknown) {
+  async function append(subject: string, type: string, data: EventPayload) {
     const event = envelope('test', subject, type, data);
     const command = { event, expectedSequence: await nats.store.head(subject) };
     if (subject === grantSubject) {

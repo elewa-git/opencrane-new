@@ -38,14 +38,6 @@ export const ReviewState = {
 /** Limit the review screen to known states. */
 export type ReviewState = typeof ReviewState[keyof typeof ReviewState];
 
-/** Distinguish an initial version from a private edit. */
-export const RevisionMode = {
-  /** Build a draft from confirmed answers. */
-  Generate: 'generate',
-  /** Use the text the member supplied. */
-  Replace: 'replace',
-} as const;
-
 /** Identify which action needs a matching receipt. */
 export const PendingKind = {
   /** Check the generated version before opening it. */

@@ -1,5 +1,5 @@
-import { seedMemoryHistory } from './support/memory-history-seed.ts';
-import { initialMemoryTiming } from './support/initial-memory-timing.ts';
+import { seedMemoryHistory } from './support/memory/facts/memory-history-seed.ts';
+import { initialMemoryTiming } from './support/memory/timing/initial-memory-timing.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
@@ -9,10 +9,11 @@ import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { memoryScopeId, type Db } from '@opencrane/projections';
 import { z } from 'zod';
 import Fastify from 'fastify';
+import type { MemoryFields } from '../../../tests/fixtures/computer/src/memory/mcp.types.ts';
 import { registerMemoryReads } from '../src/memory/routes.ts';
-import { recallBackend, factText, scopeId, threadId } from './support/recall-backend.ts';
-import { memoryClock } from './support/memory-clock.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { recallBackend, factText, scopeId, threadId } from './support/memory/delivery/recall-backend.ts';
+import { memoryClock } from './support/memory/timing/memory-clock.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import * as refusalLog from '@opencrane/memory/operations';
 import * as memoryContext from '../../../libs/models/main/src/memory-context.ts';
@@ -402,7 +403,7 @@ async function refusesOtherPerson(operation: 'recall' | 'remember') {
       await test.setup.auth.handler.handle(event, test.setup.db);
     }
   }
-  let args: object = { scopeId: otherScope };
+  let args: MemoryFields = { scopeId: otherScope };
   if (operation === 'remember') {
     const own = page.parse(await test.native.recall(threadId, { scopeId }));
     args = { scopeId: otherScope, commandId: 'foreign', text: 'Private to Bob', kind: 'fact',
@@ -462,7 +463,7 @@ async function changesLoadedPersonalFact(operation: 'correct' | 'forget') {
   const recallProof = recalled.result.structuredContent.recallProof;
   const target = { scopeId, memoryId: 'garden', expectedRevision: 1,
     commandId: `personal-${operation}`, recallProof };
-  let args: object = target;
+  let args: MemoryFields = target;
   if (operation === 'correct') {
     args = { ...target, text: 'I now walk to the summer garden.', kind: 'fact',
       pinned: false, expiresAt: null, dependsOn: [] };

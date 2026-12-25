@@ -1,5 +1,5 @@
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
-import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/rfb-viewer.ts';
+import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/viewing/viewer-messages.ts';
 import { once } from 'node:events';
 import { createServer, request as httpRequest } from 'node:http';
 import { PassThrough, Duplex } from 'node:stream';
@@ -7,11 +7,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { until } from '@opencrane/authz/testing';
 import { parseEventByType } from '@opencrane/events/parse';
-import { viewFixture } from './support/view-fixture.ts';
-import { viewHeaders } from './support/view-requests.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
+import { viewHeaders } from './support/viewing/view-requests.ts';
 
 it.each(['authority read', 'NATS replies', 'NATS outage'])('respects the existing viewer lease through delayed %s', async boundary => {
   const readable = new PassThrough();

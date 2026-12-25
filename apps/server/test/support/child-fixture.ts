@@ -1,5 +1,7 @@
+/** @file Build a child turn and its parent conversation for bridge and recovery tests. */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -7,12 +9,12 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { auditTrail, members, computers, conversations, files, pgDb, ProjectionRunner,
   connectMemberFeed } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { Client } from 'minio/dist/esm/minio.mjs';
-import type { ChatOptions } from '../../src/chat/routes.ts';
+import type { ChatOptions } from '../../src/chat/options.ts';
 import { buildServer } from '../../src/server.ts';
 
-import { testAuthConfig } from './test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 export async function childFixture(existingNats?: Awaited<ReturnType<typeof natsFixture>>) {
   const nats = existingNats ?? await natsFixture();
@@ -32,7 +34,7 @@ export async function childFixture(existingNats?: Awaited<ReturnType<typeof nats
     throw new Error('Reads must not scan a file');
   }
   const app = buildServer(config, { chat: options, memberReads: options, files: { ...options, objects, scan: unusedScan } });
-  async function append(subject: string, type: string, data: unknown, iam = true) {
+  async function append(subject: string, type: string, data: EventPayload, iam = true) {
     const event = envelope('test', subject, type, data);
     let actorId = 'alice';
     if (type === 'member.joined') actorId = subject.slice('member-'.length);

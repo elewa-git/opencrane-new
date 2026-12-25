@@ -1,6 +1,9 @@
-import { serverEvent } from '@opencrane/event-store';
-import { egressDomainsCommandSchema, egressDomainsDataSchema, egressDomainsStateSchema, egressPolicySubject }
-  from '@opencrane/events';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
+import {
+  egressDomainsCommandSchema,
+  egressDomainsStateSchema,
+} from '@opencrane/protocol-computers-destinations';
 import { readEgressDomains } from '@opencrane/isolation';
 import { ProviderConflict } from '@opencrane/models';
 import { activeMember, readActiveMember } from '@opencrane/people';

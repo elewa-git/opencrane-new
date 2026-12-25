@@ -16,9 +16,10 @@
   "dependencies": {
     "@opencrane/authz": "0.1.0",
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/events": "0.1.0",
+    "@opencrane/events-egress": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",
-    "@opencrane/people": "0.1.0"
+    "@opencrane/people": "0.1.0",
+    "@opencrane/protocol-computers-destinations": "0.1.0"
   }
 }

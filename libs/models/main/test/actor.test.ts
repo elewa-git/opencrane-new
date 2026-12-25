@@ -1,3 +1,4 @@
+/** @file Exercise spending and recovery against the saved budget and evidence streams. */
 import { testRelayHost } from './egress-fixture.ts';
 import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';
 import type { EgressCloseRecord } from '../src/admission/egress-relay.types.ts';
@@ -8,10 +9,16 @@ import { countReads, expectNoWholeReads, lostReplyStore, natsFixture } from '@op
 import { databases } from '@opencrane/authz/testing';
 import { createLogger } from '@opencrane/observability';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
-import { BudgetActor, budgets, budgetSummary, priceTableId,
-  readBudget, totals } from '../src/index.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { BudgetActor, budgets } from '../src/index.ts';
+import { readBudget } from '@opencrane/budgets-pages';
+import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
+import { priceTableId } from '@opencrane/models-pricing';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+
+/** Expect a saved observation both for initial usage and for a later correction. */
+const effectObserved = 'effect.observed';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;
@@ -57,6 +64,33 @@ async function reserve(provider = false, requestId?: string, legacy = false) {
   await actor.start();
   return reservationId;
 }
+
+async function keepsDistinctReports()
+{
+  const permit = await reserve();
+  const original = { inputTokens: 500, outputTokens: 0 };
+  await actor.effect(permit, original);
+  const retry = { outputTokens: -0, cachedInputTokens: undefined, inputTokens: 500 };
+  await actor.effect(permit, retry);
+  const correction = { inputTokens: 501, outputTokens: 0 };
+  await actor.effect(permit, correction);
+
+  const reports = await history(nats.store, `effect-${permit}`, 'test');
+  const distinctReports = expect(reports);
+  distinctReports.toHaveLength(2);
+  const saved = reports[0]?.event;
+  const revised = reports[1]?.event;
+  const first = { type: effectObserved, data: { usage: original } };
+  const second = { type: effectObserved, data: { usage: correction } };
+  const firstRecord = expect(saved);
+  const correctionRecord = expect(revised);
+  const differentIdentifiers = expect(saved?.id !== revised?.id);
+  firstRecord.toMatchObject(first);
+  correctionRecord.toMatchObject(second);
+  differentIdentifiers.toBe(true);
+}
+
+it('keeps corrected counts but records equivalent usage only once', keepsDistinctReports);
 
 async function expire() {
   clock = new Date(clock.getTime() + 180_001);
@@ -238,7 +272,7 @@ it('keeps a released hold at zero when uncertainty has no allow decision',
   refusesUncertaintyWithoutAllow);
 
 async function reservesWithoutRereadingOldBudgetEvents() {
-  const events = [];
+  const events: EventEnvelope[] = [];
   for (let index = 0; index < 498; index++) {
     const payload = { periodStart: '2026-10-01T00:00:00.000Z' };
     events.push(envelope('test', 'budget-test', 'budget.period_started', payload));
@@ -502,7 +536,7 @@ async function settlesExpiredLegacyHoldAfterReplay() {
   await actor.effect(reservationId, { inputTokens: 1000, outputTokens: 10 });
   const effects = await history(nats.store, `effect-${reservationId}`, 'test');
   function observed(row: (typeof effects)[number]) {
-    return row.event.type === 'effect.observed';
+    return row.event.type === effectObserved;
   }
   const usage = effects.find(observed)!;
   await actor.settleRecorded(reservationId, usage.event.id);
@@ -681,8 +715,8 @@ async function currentProofWaitsForAppend() {
   const reservation = reserve();
   await entered.promise;
   let checked = false;
-  let failure: unknown;
-  function failed(error: unknown) {
+  let failure: Error | undefined;
+  function failed(error: Error) {
     checked = true;
     failure = error;
   }

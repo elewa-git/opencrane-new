@@ -10,13 +10,14 @@ let the budget writer check how much a call cost.
 
 This [Events](../../README.md) package runs in memory wherever OpenCrane
 checks a saved call or rebuilds spending. It opens no network connection.
-The [event registry](../../main/src/registry.ts) uses it for the reported
-result and the final charge. [Models](../../../models/main/src/budgets/README.md)
+[Effects](../../effects/README.md) checks the reported result.
+[Budgets](../../budgets/README.md) checks the final charge. [Models](../../../models/main/src/budgets/README.md)
 uses the saved price table to calculate the charge in euro cents.
 
 ```mermaid
 flowchart LR
-  events["libs/events/main<br/>saved calls and charges"] -.-> usage["libs/events/models/usage<br/>token count checks"]
+  effects["libs/events/effects<br/>reported calls"] -.-> usage["libs/events/models/usage<br/>token count checks"]
+  budgets["libs/events/budgets<br/>final charges"] -.-> usage
   models["libs/models/main<br/>spending and replay"] -.-> usage
   usage -.-> zod["Zod<br/>field checks"]
 ```
@@ -58,4 +59,4 @@ const usage = modelUsageSchema.parse({
 - [Usage fields](README.robot.md) lists the accepted values and optional counts.
 - [Model events](../README.md) explains how these records fit together.
 - [Models and spending](../../../../docs/architecture/areas.md#models-and-spending) describes who sets the price.
-- [Budget replay](../../../models/main/src/budgets/state.ts) checks the saved charge against the counts.
+- [Budget replay](../../../budgets/replay/src/state.ts) checks the saved charge against the counts.

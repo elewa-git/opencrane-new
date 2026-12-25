@@ -1,24 +1,37 @@
+/** @file Apply member relationships to OpenFGA and check access in the bound silo. */
 import { applyRoutine, checkRoutine, loadRoutineAccess } from './routines.ts';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { supersededEvent, removedParticipant, ownerAtTransfer,
   memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from './backfill.ts';
+import { legacyMemberRole } from "@opencrane/events-people-membership/records";
 import {
-  legacyMemberRole,
+  conversationParticipantIds,
+  conversationCreatedDataSchema,
+} from "@opencrane/events/data";
+import {
   ownershipSeededSchema,
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
-  conversationParticipantIds,
-  conversationCreatedDataSchema,
-  conversationEventId,
-  grantRevokedDataSchema,
-} from "@opencrane/events";
+} from "@opencrane/events-people-ownership";
+import { conversationEventId } from "@opencrane/events/conversation";
+import { grantRevokedDataSchema } from "@opencrane/events-grants";
 import { handlerSubscriptions } from "@opencrane/events/handlers";
 import { parseEventByType } from "@opencrane/events/parse";
-import type { EventEnvelope } from "@opencrane/events/envelope";
+import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { registerHandler } from "@opencrane/handlers";
 import { objectId, TupleClient, type Binding, type Tuple } from "./client.ts";
 import { z } from 'zod';
+
+/** Identify which grant to check before a member or assistant can use a resource. */
+export const ResourceSubject = {
+  /** Check the person who requested this operation. */
+  Person: 'person',
+  /** Check the assistant separately even when its requester has access. */
+  Assistant: 'assistant',
+} as const;
+
+type ResourceSubjectKind = typeof ResourceSubject[keyof typeof ResourceSubject];
 
 // The event catalogue validates each event before this handler reads a receipt.
 // A particular event carries only some of the fields used across all handlers.
@@ -430,7 +443,9 @@ function createMemberAuthorisation(binding: Binding,
       return client.check({ user: objectId('person', binding.silo, memberId), relation,
         object: objectId('provider', binding.silo, providerId) });
     },
-    use(kind: 'person' | 'assistant', id: string, resourceType: string, resourceId: string) {
+    /** Look up one resource grant for the exact person or assistant. */
+    use(kind: ResourceSubjectKind, id: string, resourceType: string, resourceId: string)
+    {
       return client.check({ user: objectId(kind, binding.silo, id), relation: 'use', object: objectId('resource', binding.silo, resourceType, resourceId) });
     },
     handler: registerHandler("update-openfga", apply),

@@ -1,17 +1,19 @@
 /** @file Coordinate one visit to direct chat and release protected data when access ends. */
 
 import { signal } from '@angular/core';
-import type { Subscription } from 'rxjs';
-import type { ChatConversation, ServerMessage } from '@opencrane/protocol';
+import type { ChatConversation } from '@opencrane/protocol/chat';
+import type { ServerMessage } from '@opencrane/protocol/messages';
 
-import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
-import { CloseReview } from '../close-review.store';
-import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from '../direct-update.types';
-import { ReadMarker } from '../read-marker.store';
-import type { Colleague } from '../recipient-picker.types';
+import { type WebSocketStore } from '../../connection/websocket.store';
+import { ConnectionState } from '../../connection/websocket.types';
+import { CloseReviewStore } from '../controls/close-review.store';
+import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from './updates/direct-update.types';
+import { listenToDirectChat } from './updates/chat-listeners';
+import { ReadMarkerStore } from '../history/read-marker.store';
+import type { Colleague } from './recipients/recipient-picker.types';
 import { DirectChatArchiveStore } from './archive/archive.store';
 import { fetchChatContext, fetchDirectPageAndRequested } from './requests/chat-api';
-import { ConversationMode } from '../conversation-list.types';
+import { ConversationMode } from '../list/conversation-list.types';
 import { ConversationLookup, DirectResult, type DirectFailure } from './requests/chat-api.types';
 import { ChildReviewStore } from './review/child-review.store';
 import { DirectChatColleaguesStore } from './participants/colleagues.store';
@@ -87,10 +89,10 @@ export class DirectPageStore
     this.selectedConversationId, this.canReadPage.bind(this),
     this.list.reloadArchiveRow.bind(this.list), this.clearAfterAccessChange.bind(this));
   /** Recheck the original command when a close reply goes missing. */
-  readonly closeReview = new CloseReview(
+  readonly closeReview = new CloseReviewStore(
     this.load.bind(this), this.clearAfterAccessChange.bind(this));
   /** Mark only messages that the screen has shown to the member. */
-  private readonly readMarker = new ReadMarker(
+  private readonly readMarker = new ReadMarkerStore(
     this.selectedConversationId, this.canReadPage.bind(this),
     this.list.reloadArchiveRow.bind(this.list), this.clearAfterAccessChange.bind(this));
 
@@ -101,17 +103,13 @@ export class DirectPageStore
   /** Distinguish a pending transcript from an empty chat. */
   readonly historyState: DirectHistoryStore['historyState'];
   /** Listen on the socket provided for this screen. */
-  private readonly socket: WebSocketService;
+  private readonly socket: WebSocketStore;
   /** Show retries using the state of this visit's socket. */
-  readonly connectionState: WebSocketService['state'];
+  readonly connectionState: WebSocketStore['state'];
   /** Indicate when the current socket needs a new subscription. */
   private subscribed = false;
-  /** Stop receiving messages when the member leaves. */
-  private readonly subscription: Subscription;
-  /** Clear protected data after a session or policy refusal. */
-  private readonly accessLossSubscription: Subscription;
-  /** Resume from saved history after a temporary interruption. */
-  private readonly socketCloseSubscription: Subscription;
+  /** Release this visit's listeners before disconnecting its socket. */
+  private readonly stopListening: () => void;
   /** Require a fresh history read before subscribing again. */
   private historyNeedsCatchUp = false;
   /** Match incoming membership changes to the current member. */
@@ -124,7 +122,7 @@ export class DirectPageStore
   private hasLoadedData = false;
 
   /** Bind each socket notification to this visit until the screen closes. */
-  constructor(view: DirectPageView, socket: WebSocketService)
+  constructor(view: DirectPageView, socket: WebSocketStore)
   {
     this.view = view;
     this.socket = socket;
@@ -143,9 +141,9 @@ export class DirectPageStore
     this.history = new DirectHistoryStore(controls);
     this.messages = this.history.messages;
     this.historyState = this.history.historyState;
-    this.subscription = socket.received.subscribe(this.receive.bind(this));
-    this.accessLossSubscription = socket.accessLost.subscribe(this.clearAfterAccessChange.bind(this));
-    this.socketCloseSubscription = socket.connectionClosed.subscribe(this.cancelSocketHistory.bind(this));
+    this.stopListening = listenToDirectChat(
+      socket, this.receive.bind(this), this.clearAfterAccessChange.bind(this),
+      this.cancelSocketHistory.bind(this));
   }
 
   /** Identify the current member when displaying a message. */
@@ -178,9 +176,7 @@ export class DirectPageStore
     this.archive.clear();
     this.childReview.reset();
     this.readMarker.purge();
-    this.subscription.unsubscribe();
-    this.accessLossSubscription.unsubscribe();
-    this.socketCloseSubscription.unsubscribe();
+    this.stopListening();
     this.socket.disconnect();
   }
 

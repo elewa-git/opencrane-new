@@ -1,0 +1,73 @@
+# Budget writer
+
+## What this is
+
+Check whether a spending change was saved when the event log did not reply.
+
+A caller must know whether a hold exists before it can approve another
+call or release that money.
+
+## Where it fits
+
+[Budget](../../../apps/budget/README.md) acquires the lease for one silo.
+The [budget actor](../../models/main/src/budgets/actor.ts) queues commands
+and decides how much to hold or settle. It uses this package to save each
+decision through the [event store](../../event-store/main/README.md).
+
+```mermaid
+flowchart LR
+  service["Budget service"] -->|starts| actor["Budget actor"]
+  worker["Ops worker"] -.->|send saved event references| writer
+  actor -->|save a decision| writer["Budget writer"]
+  writer -->|conditional append| store["Event store"]
+  store -->|publish| log["NATS JetStream"]
+  writer -->|confirmed record| actor
+  actor -->|apply change| replay["Budget replay"]
+```
+
+[Budget operations](src/budget-writer.types.ts) supply the event name
+and fields. The event catalogue checks the fields before a write.
+
+The [Ops worker](../../../apps/ops/src/worker.ts) uses the
+[settlement handler](src/settlement-handler.ts) when a saved report changes a charge.
+It sends references only. The actor reads the amount from the event log.
+
+The [receiver](src/settlement.ts) checks those references. It records a refusal
+if the event is invalid or the writer cannot apply it.
+
+## What it is responsible for
+
+Preserve the original command and stream position across an interrupted
+write. Recheck access when retrying a conflict. Return confirmed events
+to the actor so it can [rebuild balances](../replay/README.md).
+
+## Processes it handles
+
+A missing acknowledgement can mean that the event was saved. The writer
+checks later records for the original command before allowing another
+spending change. If another writer took over, the old writer stops.
+
+## How to run or test it
+
+From the repository root, run the compiler and the tests that exercise the
+writer through the actor. The recovery cases use a local NATS test server.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/budgets-writer
+nice -n 10 npx vitest run libs/models/main/test/access-clock.test.ts libs/models/main/test/budget-recovery.test.ts
+```
+
+The actor supplies the silo's store, the record handler and the current
+deadline. Recover pending writes before admitting further work.
+
+```ts
+import { BudgetWriter } from '@opencrane/budgets-writer';
+
+const writer = new BudgetWriter(store, silo, applyRecord);
+await writer.recover(deadline);
+```
+
+## Where to read more
+
+See the [source guide](src/README.md), [recovery rules](README.robot.md)
+and [budget responsibilities](../README.md).

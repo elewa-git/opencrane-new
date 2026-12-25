@@ -1,5 +1,6 @@
-import { peekStreamSummary, readStreamSummary, type EventStore, type StoredEvent }
-  from '@opencrane/event-store';
+import { peekStreamSummary, readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { createLogger } from '@opencrane/observability';
 import { decisionChatSummary } from './decision-summary.ts';
 

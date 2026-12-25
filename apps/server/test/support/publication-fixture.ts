@@ -4,20 +4,21 @@ import { encodeSession } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { gatewayDelivery } from '@opencrane/tools';
+import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { prepareGatewayConfiguration, readToolPolicy }
   from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { connectMcpCatalogue, groups, members, mcpCatalogue } from '@opencrane/projections';
 import { expect, onTestFinished } from 'vitest';
 import { z } from 'zod';
 import { buildServer } from '../../src/server.ts';
-import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { connectBridge } from '../../src/chat/bridge.ts';
-import { assistantSnapshot, processConversation, type AgentSession }
-  from '../../src/chat/bridge-conversation.ts';
-import { testAuthConfig } from './test-auth-config.ts';
+import { assistantSnapshot, processConversation }
+  from '../../src/chat/turns/bridge-conversation.ts';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;
 const serverId = 'fixture';

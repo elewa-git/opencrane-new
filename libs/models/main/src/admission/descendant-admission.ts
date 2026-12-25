@@ -1,24 +1,27 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { computerSummary, type ComputerSummary, type tokenVerifier } from '@opencrane/auth';
+import type { tokenVerifier } from '@opencrane/auth/tokens';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { type Binding, decisionAuthorityFence, currentAuthority } from '@opencrane/authz';
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
   conversationCreatedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/data';
 import { parseEventByType } from '@opencrane/events/parse';
-import { readEventAt, readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
-  from '@opencrane/event-store';
-import { closesDecisionTurn } from '../approvals.ts';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { decisionActivity } from '../decision-activity.ts';
 import { readDecisionGrants } from '@opencrane/authz';
 import { groupMembership } from '@opencrane/people';
 import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
-import { history } from '@opencrane/event-store';
-import { data } from '@opencrane/events/envelope';
+import { history } from '@opencrane/event-store/event-history';
+import { data } from '@opencrane/events-envelope/fields';
 import { requireDescendantAllowance } from '../budgets/budget-turn.ts';
 
 type Start = z.infer<typeof computerTurnStartedDataSchema>;

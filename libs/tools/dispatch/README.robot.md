@@ -7,7 +7,7 @@ from `@opencrane/tools-dispatch/route`. The receiving service checks the reviewe
 definition in `x-opencrane-mcp-revision` and the installed instance in
 `x-opencrane-mcp-generation` before executing a local call.
 Require `serverId` and `connectionId` to satisfy the
-[record identifier](../../events/main/src/ids.ts) rules. Require `upstream`
+[record identifier](../../events/fields/src/ids.ts) rules. Require `upstream`
 to contain a host made of word characters, dots or hyphens and a colon
 followed by one to five digits. The check covers syntax only.
 

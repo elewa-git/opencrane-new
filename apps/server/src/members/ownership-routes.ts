@@ -1,12 +1,12 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events';
+import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events-people-ownership';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { currentMembership, currentOwnershipMembership, ownershipSubject } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import type { GroupOptions } from '@opencrane/people';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { ownershipAccess, ownershipStatusAccess, ownershipCommand, ownershipReceipt,

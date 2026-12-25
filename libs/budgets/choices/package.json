@@ -1,0 +1,31 @@
+{
+  "name": "@opencrane/budgets-choices",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Find eligible payers and shared assistants for a spending limit.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/budget-choices.ts",
+    "./refusal": "./src/refusal.ts",
+    "./scope": "./src/budget-scope.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/auth": "0.1.0",
+    "@opencrane/budgets-pages": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/models-decision-request": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-models-budgets": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

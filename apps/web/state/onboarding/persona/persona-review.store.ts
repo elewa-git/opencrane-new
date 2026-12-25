@@ -3,17 +3,22 @@ import { computed, signal } from '@angular/core';
 import {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
-  welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
-  unknownSurveyStatusSchema, type PersonaCommand,
-} from '@opencrane/protocol';
-import { emptyDraft, surveyStepCount, WelcomeStatus } from '../onboarding.types';
+  welcomeAvailabilitySchema,
+} from '@opencrane/protocol-agents-persona';
+import { matchesCurrentRevision } from '@opencrane/protocol-agents-persona/review';
+import type { PersonaDetail, PersonaProgress } from '@opencrane/protocol-agents-persona/types';
+import type { PersonaCommand } from '@opencrane/protocol-agents-survey/types';
+import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
+import { RevisionMode, surveyStepCount } from '@opencrane/protocol-agents-survey/choices';
+import { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
+import { emptyDraft } from '../onboarding.types';
 import { ProgressKind } from '../progress/onboarding-progress.types';
 import { SetupAction } from '../requests/onboarding-command.types';
 import { postOnboardingCommand } from '../requests/onboarding-command';
 import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { personaEditError } from './persona-edit-text';
-import { pendingStates, PendingKind, ReviewState, RevisionMode } from './persona-review.types';
+import { pendingStates, PendingKind, ReviewState } from './persona-review.types';
 
 /** Keep the reviewed revision, unsaved words and active command together for one visit. */
 export class PersonaReviewStore

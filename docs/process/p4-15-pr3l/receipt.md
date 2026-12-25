@@ -44,7 +44,7 @@ Source checked: `22c3d9d30d87d657d837303c42ce11d190d10e5f`. Later receipt edits 
 - PASS: full lint, including Knip and changelog, with CI's 8 GiB heap setting.
   The earlier lint process was stopped near the default heap limit.
 
-The [browser tests](../../../apps/web/state/conversations/private-reply.spec.ts) cover
+The [browser tests](../../../apps/web/state/conversations/personal/private-reply.spec.ts) cover
 exact clearance, duplicates, unrelated activity, late HTTP reads, stopped/completed
 turns, socket replacement, direct/shared exclusion and upload retention.
 

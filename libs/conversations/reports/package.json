@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/conversations-reports",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Validate a Computer report and select the fields Server can save in a conversation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/computer-report.ts",
+    "./schema": "./src/computer-report.schema.ts",
+    "./types": "./src/computer-report.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

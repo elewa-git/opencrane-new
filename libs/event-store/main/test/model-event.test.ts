@@ -1,5 +1,20 @@
-import { expect, test } from 'vitest';
-import { envelope } from '../src/index.ts';
+import { expect, expectTypeOf, test } from 'vitest';
+import { envelope } from '../src/model-event.ts';
+
+type ModelFields = Parameters<typeof envelope>[3];
+
+/** Allow nested plain fields but require writers to serialise dates and exclude callbacks. */
+function checkModelFields()
+{
+  const example = expectTypeOf<{ ids: readonly string[]; detail: { cents: number } }>();
+  example.toMatchTypeOf<ModelFields>();
+  const rawDate = expectTypeOf<{ created: Date }>();
+  rawDate.not.toMatchTypeOf<ModelFields>();
+  const callback = expectTypeOf<{ dispatch: () => void }>();
+  callback.not.toMatchTypeOf<ModelFields>();
+}
+
+test('accepts only serialisable event fields from a writer', checkModelFields);
 
 function keepsCommandIdentity() {
   const payload = {

@@ -13,15 +13,15 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { publishToolPolicy, readToolPolicy, reviewToolPolicy }
   from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { gatewayDelivery } from '@opencrane/tools';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { prepareGatewayConfiguration } from '@opencrane/models';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { credentialDemo } from './credential-demo.ts';
-import { installWorker } from '../../src/integrations/install-worker.ts';
-import { registerRemote } from '@opencrane/tools';
+import { installWorker } from '../../../../infra/dev-stack/test/installation.ts';
+import { registerRemote } from '@opencrane/tools-catalogue/registration';
 import { writeToolAccess } from '@opencrane/admin-permissions/tool-changes';
 
 import type { fixture } from '@opencrane/models/testing';

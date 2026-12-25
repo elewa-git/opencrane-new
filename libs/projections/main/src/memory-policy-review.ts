@@ -1,9 +1,9 @@
 import { isMemoryPolicyInstallation, memoryRecallCatalogue, personalMemoryCatalogue }
   from '@opencrane/events/memory-recall';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 
 type Review = ReturnType<typeof mcpServerReviewedDataSchema.parse>;
 

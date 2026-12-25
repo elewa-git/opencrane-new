@@ -1,17 +1,25 @@
+/** @file Register a hosted image and match retries to the saved administrator command. */
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz';
-import { egressDestinationSchema, hostedImageInstallationSchema } from '@opencrane/events';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { hostedImageInstallationSchema } from '@opencrane/events-tools-registration/installation';
+import { egressDestinationSchema } from '@opencrane/events-egress';
+import {
+  mcpServerRegisteredDataSchema,
+  readHostedInstallation,
+  ToolRegistrationEventType,
+} from '@opencrane/events-tools-registration/server';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
 
 const commandIdSchema = recordIdSchema;
 const input = hostedImageInstallationSchema.omit({ attemptId: true }).extend({
-  kind: z.literal('hosted'), locator: z.string().max(2048),
+  kind: z.literal(ToolServerSource.Hosted), locator: z.string().max(2048),
   upstream: egressDestinationSchema, commandId: commandIdSchema,
 });
 
@@ -28,12 +36,11 @@ export async function registerHosted(store: EventStore, binding: Binding, member
   const installation = { attemptId: 1, platform: command.platform, upstream: command.upstream };
   const fields = { serverId, kind: command.kind, locator: command.locator,
     registeredBy: memberId, installation };
-  const parsed = getEventDefinition('mcp.server_registered')!.dataSchema.parse(fields);
-  const payload = z.record(z.string(), z.unknown()).parse(parsed);
+  const payload = mcpServerRegisteredDataSchema.parse(fields);
   const rows = await history(store, `mcp-${serverId}`, binding.silo, performance.now() + 10_000);
   const expected = { commandId: command.commandId, expectedSequence: 0 };
   const result = await saveToolCommand(store, binding, memberId, serverId,
-    'mcp.server_registered', payload, expected, rows, rows.length === 0);
+    ToolRegistrationEventType.Registered, payload, expected, rows, rows.length === 0);
   if (result.status !== 'appended' || !('sequence' in result)) return result;
   // Check the saved bytes too: a simultaneous retry can reach store deduplication.
   const saved = await store.readEvent(result.sequence);
@@ -62,14 +69,11 @@ export async function hostedRegistrationChange(store: EventStore, silo: string, 
 }
 
 /** Check the command and its origin before returning a registration receipt. */
-function matchesRegistration(row: StoredEvent, silo: string, serverId: string, commandId: string) {
+function matchesRegistration(row: StoredEvent, silo: string, serverId: string, commandId: string)
+{
   const event = row.event;
-  if (event.silo !== silo || event.subject !== `mcp-${serverId}` ||
-      event.commandId !== commandId || event.type !== 'mcp.server_registered' ||
-      event.principal?.kind !== 'human') return false;
-  const parsed = getEventDefinition(event.type)!.dataSchema.safeParse(event.data);
-  if (!parsed.success) return false;
-  const data = z.record(z.string(), z.unknown()).parse(parsed.data);
-  return data['serverId'] === serverId && data['kind'] === 'hosted' &&
-    data['registeredBy'] === event.principal.id && data['installation'] !== undefined;
+  if (event.silo !== silo || event.subject !== `mcp-${serverId}` || event.commandId !== commandId)
+    return false;
+  const image = readHostedInstallation(event);
+  return image?.serverId === serverId;
 }

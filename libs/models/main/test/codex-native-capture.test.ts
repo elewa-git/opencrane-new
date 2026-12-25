@@ -123,7 +123,7 @@ async function captureNative() {
       '-v', `${resolve('apps/computer/src')}:/app/src:ro`,
       '-v', `${directory}:/capture`, '-e', 'CAPTURE_SOCKET=/capture/gateway.sock',
       '--entrypoint', 'node', image!, '--experimental-strip-types',
-      '/app/test/codex-on-request.mjs'];
+      '/app/test/qualification/codex/codex-on-request.mjs'];
     async function executeCapture() {
       const limits = { maxBuffer: 16 * 1024 * 1024, timeout: 120_000 };
       return await run('docker', args, limits);

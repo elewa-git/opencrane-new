@@ -1,5 +1,14 @@
 # Member authorisation
 
+Use `memberAuthorisation` from `@opencrane/authz/members` for the current
+access check. Where a change also depends on a saved role, import
+`authorityFence` from `@opencrane/authz/checks/authority` and check the
+relevant streams again before appending the change.
+
+For tool offers, call `use` once for `ResourceSubject.Person` and once for
+`ResourceSubject.Assistant`. Each check needs its own subject id. A grant
+for the requester cannot substitute for a grant to the assistant.
+
 `memberStateTypes` lists events that can affect the membership check used by
 ownership and model access. Keep `member.ownership_confirmed` in this list.
 A paying group has a separate check with different event types.
@@ -15,10 +24,13 @@ descendants carry more than one identity. Shared turns cannot use tools.
 `readDecisionGrants` captures the log position before reading the model grant stream.
 The Grants domain owns the event fields. The reader reconstructs a subset of a saved
 record and has no append operation. Both readers pass their own schemas to
-[`readEventFields`](../../events/main/src/envelope.ts). Keep a malformed event
+[`readEventFields`](../../events/envelope/src/fields.ts). Keep a malformed event
 record distinct from a refusal for a changed signed field.
 The [grant tests](test/decision-grants.test.ts)
-keep the [older identifier conversion](../../events/main/src/legacy-identifier.ts).
+keep the [older identifier conversion](../../events/grants/src/legacy-identifier.ts).
+[Team access checks](src/checks/authority.ts) use that same conversion when
+looking up a shared assistant's owner and the recipients of earlier grants.
+A revocation without a recipient kind still removes the matching team grant.
 Check the model stream before using the
 grantee id. A missing or non-string kind applies to members, assistants and
 teams. Keep the 16 MiB summary limit, previous team grantees and the check for
@@ -44,12 +56,18 @@ access. Check the current policy through the original deadline on renewal.
 
 For people, read [README.md](README.md) first.
 
-`@opencrane/authz` projects member events into OpenFGA. The public entrypoint is
-`src/index.ts`; hosts register its `update-openfga` handler with
+`@opencrane/authz` projects member events into OpenFGA. Hosts register the
+`update-openfga` handler from [the package entry point](src/index.ts) with
 [`HandlerRuntime`](../../handlers/README.md). Commands only append events.
 The [catalogue](../../../docs/architecture/events.md) owns the subscriptions and
 [plan](../../../plan.md) owns the architecture. The server and models process use its
-access checks; the ops host runs its reaction.
+access checks. Ops runs its reaction.
+
+The [Server recovery test](../../../apps/server/test/conversations/children/recovery/child-recovery.test.ts)
+uses `objectId` and `TupleClient` from
+[`@opencrane/authz/client`](src/client.ts) against the fixture's OpenFGA store.
+It removes and then restores the receipt for a saved conversation. A request
+must stay queued while the receipt is missing.
 
 ```ts
 import { createStore, memberAuthorisation } from '@opencrane/authz';

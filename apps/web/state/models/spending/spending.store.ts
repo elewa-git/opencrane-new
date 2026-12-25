@@ -1,11 +1,14 @@
+/** @file Coordinate budget changes, the list of calls and the evidence drawer on Spending. */
+
 import { signal } from '@angular/core';
 import {
-  resolutionConflictSchema, type EffectDetail, type EffectStatus,
+  resolutionConflictSchema,
 } from '@opencrane/protocol-models-effects';
+import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects/types';
 import { EffectState } from '@opencrane/protocol-models-spending/values';
-import { BudgetStore } from './budget.store';
-import { pendingDecision, resolutionView, utcClockTime } from './effect-rules';
-import { readEffect, readEffects } from './spending-reads';
+import { BudgetStore } from './limits/budget.store';
+import { pendingDecision, resolutionView, utcClockTime } from './effects/effect-rules';
+import { readEffect, readEffects } from './requests/spending-reads';
 import {
   DrawerReadState, DrawerSubmitState, ReadStatus, SpendingReadState,
   type DetailReadFailure, type PendingNotice, type PendingResolution, type ReadResult,

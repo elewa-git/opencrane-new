@@ -4,10 +4,10 @@ import { computed, signal } from '@angular/core';
 
 import {
   isAgentTurn,
-  rejectedScreenshotIds,
-  type ChatAttachment,
-} from '../../conversations/chat-state';
-import type { Turn } from '../../conversations/chat-state.types';
+} from '../../conversations/turns/chat-state';
+import type { ChatAttachment } from '../records/attachment.types';
+import { rejectedScreenshotIds } from '../records/saved-upload';
+import type { Turn } from '../../conversations/turns/chat-state.types';
 import {
   attachmentForPath, capturedByLine, hasTranscriptScreenshot, isOwnedAgentFile,
   isScreenshotAttachment, screenshotFacts, screenshotIdFromFile,

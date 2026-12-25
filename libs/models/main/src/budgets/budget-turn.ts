@@ -1,8 +1,11 @@
-import { readStreamSummary, type EventStore, type StoredEvent,
-  type SummaryKind } from '@opencrane/event-store';
-import { applyBudget, budgetStopId, emptyBudget, matchesScope, type BudgetState } from './state.ts';
-import type { BudgetStopStatus } from '@opencrane/protocol';
-import type { computerTurnStartedDataSchema } from '@opencrane/events';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { applyBudget, budgetStopId, matchesScope } from '@opencrane/budgets-replay';
+import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
+import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
+import type { computerTurnStartedDataSchema } from '@opencrane/events/data';
 
 type Descendant = Extract<ReturnType<typeof computerTurnStartedDataSchema.parse>,
   { task: 'native_descendant' }>;

@@ -12,7 +12,8 @@ list has yet to catch up.
 Event Store belongs to the [Record domain](../../docs/architecture/areas.md#record).
 The [main package](main/README.md) connects the calling process to NATS JetStream,
 which keeps the authoritative log. [Events](../events/README.md) defines the
-records. The caller decides whether the person may make the change.
+records. The [receipts package](receipts/README.md) names the possible
+results of a write. The caller decides whether the person may make the change.
 
 [Server](../../apps/server/src/main.ts) accepts requests and [Ops](../../apps/ops/src/worker.ts)
 runs background work. Both use Event Store. Workers can rebuild PostgreSQL
@@ -25,6 +26,7 @@ flowchart LR
   ops -.-> views["libs/projections<br/>read table updates"]
   views -.-> store
   views -->|rebuilds tables| db["PostgreSQL<br/>read tables"]
+  store -.-> receipts["Write receipts"]
   store -.-> events["libs/events<br/>record checks"]
   store -->|saves and reads changes| nats["NATS JetStream<br/>event log"]
 ```
@@ -61,7 +63,7 @@ Find the NATS name of a conversation stream without connecting to the server.
 The result is `ev.conversation.planning`.
 
 ```ts
-import { wireSubject } from '@opencrane/event-store';
+import { wireSubject } from '@opencrane/event-store/contract';
 
 const subject = wireSubject('conversation-planning');
 ```

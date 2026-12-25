@@ -1,10 +1,10 @@
 import {
   conversationArchiveSetDataSchema,
   conversationReadAdvancedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-conversations/preferences';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from './db.ts';
 
 const preferenceSchema = conversationArchiveSetDataSchema.or(conversationReadAdvancedDataSchema);

@@ -1,7 +1,7 @@
 /** @file Check tool destinations before binding them to an approved request. */
 import { z } from 'zod';
 
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 /** Tell the receiver which reviewed tool definition must still be installed. */
 export const toolRevisionHeader = 'x-opencrane-mcp-revision';

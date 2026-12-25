@@ -28,7 +28,8 @@ table definitions and compares batches. The [actor](../actor.ts) records budget
 events in NATS JetStream. Rebuilding the tables never requests another charge.
 
 The [spending routes](../../../../../../apps/server/src/models/README.md) ask
-for the next page. Calls need the latest event in the silo's budget stream.
+for the next page. Each supplies [the silo, database and event store](../../../../../budgets/pages/src/budget-page.types.ts).
+Calls need the latest event in the silo's budget stream.
 Both effect reports include records from other streams and wait for the
 projection to reach the latest position in the whole log. Each page shares
 one two-second deadline. A continuation marks the last position shown.

@@ -1,5 +1,6 @@
 import { OpenFgaClient } from '@openfga/sdk';
 import { setTimeout as delay } from 'node:timers/promises';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import * as custody from '@opencrane/secrets';
 import { createHash } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -8,10 +9,10 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const privateCanary = 'private-custody-canary';
@@ -216,7 +217,7 @@ async function orderedAccess(outcome: string) {
     }
     if (subject === fixture.subject) {
       if (outcome.startsWith('demoted') || outcome === 'removed') {
-        let data: Record<string, unknown> = { memberId: 'admin', previousRole: 'admin',
+        let data: EventPayload = { memberId: 'admin', previousRole: 'admin',
           newRole: 'member', changedBy: 'owner' };
         let type = 'member.role_changed';
         if (outcome === 'removed') {
@@ -301,8 +302,8 @@ async function rejectsInvalidHistory(kind: string) {
         continue;
       }
       const event = structuredClone(row.event);
-      const data: Record<string, unknown> = { ...fixture.data };
-      const activation: Record<string, unknown> = { ...fixture.data.activation };
+      const data: Record<string, EventPayload[string]> = { ...fixture.data };
+      const activation: Record<string, EventPayload[string]> = { ...fixture.data.activation };
       data['activation'] = activation;
       if (['userId', 'serverId', 'profile'].includes(kind)) {
         data[kind] = 'foreign';

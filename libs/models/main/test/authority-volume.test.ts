@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { grantStream, currentAuthority } from '@opencrane/authz';
 import { reviewCatalogue, catalogueEvidence, fixture, toolEvidence } from './fixture.ts';
 

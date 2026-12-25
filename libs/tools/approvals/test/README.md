@@ -10,8 +10,10 @@ the call. Missing or conflicting evidence cannot establish this.
 
 ## Main files
 
-[The refusal tests](non-dispatch.test.ts) try every combination of outcome
+[The refusal tests](retry.test.ts) try every combination of outcome
 and evidence, including a missing value in either field.
+The same tests check who recorded the request,
+which event came last and whether the call is still approved.
 
 ## How it connects
 

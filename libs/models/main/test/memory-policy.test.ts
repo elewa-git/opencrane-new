@@ -1,13 +1,15 @@
+/** @file Check the model decisions made when the Memory tool policy changes. */
 import { expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { memoryPolicyLocator, memoryRecallCatalogue } from '@opencrane/events/memory-recall';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { installMemoryPolicy } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';
 
 async function publishesOnce() {
@@ -79,7 +81,7 @@ async function keepsAdminChoice(type: string, recallOnly: boolean) {
       await installMemoryPolicy(nats.store, 'test');
     }
     const policy = await readToolPolicy(nats.store, 'test', 'memory');
-    let data: object = { serverId: 'memory', unpublishedBy: 'admin' };
+    let data: EventPayload = { serverId: 'memory', unpublishedBy: 'admin' };
     if (type === 'mcp.tool_mode_set') {
       data = { serverId: 'memory', connectionId: 'server', toolName: 'recall',
         toolRevision: policy.tools[0]!.revision, mode: 'block', setBy: 'admin' };

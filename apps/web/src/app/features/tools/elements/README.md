@@ -12,12 +12,12 @@ request a tool their organisation does not offer yet.
 
 ## Main files
 
-[Setup steps](add-flow-steps.component.ts) show where the administrator is
+[Setup steps](steps/add-flow-steps.component.ts) show where the administrator is
 in the process. [Access message](integrations-access-lost.component.ts)
-explains when access ends. [Add-on requests](addon-requests.component.ts)
+explains when access ends. [Add-on requests](requests/addon-requests.component.ts)
 shows a member's own list or the administrator's queue.
 The [app logo](app-logo.component.ts) uses the same
-[name matching](../../../../../state/tools/featured-apps.ts) for shortcuts
+[name matching](../../../../../state/tools/register/featured-apps.ts) for shortcuts
 and results. Only [local images](../../../../../public/app-logos/README.md)
 can appear beside the name.
 
@@ -25,16 +25,16 @@ can appear beside the name.
 
 The [register](../integrations/README.md) and
 [My tools](../personal/README.md) share the request form.
-The [request store](../../../../../state/tools/addon-requests.store.ts)
+The [request store](../../../../../state/tools/register/requests/addon-requests.store.ts)
 keeps each draft with its panel and clears private details on refusal.
 [Server](../../../../../../server/src/integrations/README.md) checks the
 person's access before returning or saving a request.
 
 ## How to run or test it
 
-Run the [request tests](addon-requests.component.spec.ts) and
-[step tests](add-flow-steps.component.spec.ts) from the repository root.
+Run the [request tests](requests/addon-requests.component.spec.ts) and
+[step tests](steps/add-flow-steps.component.spec.ts) from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/tools/elements/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/tools/elements/**/*.spec.ts'
 ```

@@ -1,9 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { memberAuthorisation } from '@opencrane/authz';
-import { createChatGptGrantsFromFile, modelForTask, totals, type ChatGptResponses } from '@opencrane/models';
+import {
+  createChatGptGrantsFromFile, modelForTask, type ChatGptResponses,
+} from '@opencrane/models';
+import { totals } from '@opencrane/budgets-replay/totals';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
 import { ChatConflict } from '@opencrane/conversations/commands';
-import { BudgetAdmissionRejected } from '@opencrane/computers-lifecycle/turns';
+import { BudgetAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { privatePlanChats, privatePlanMessages } from './support/private-plan-chats.ts';
 
 const usePlan = { useChatGptPlan: true };

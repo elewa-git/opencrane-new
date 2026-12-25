@@ -1,29 +1,34 @@
 /** @file Resume the saved welcome and check access before offering an assistant chat. */
 import { signal } from '@angular/core';
+import { chatContextSchema } from '@opencrane/protocol/chat';
 import {
-  chatContextSchema, savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
-  unknownSurveyStatusSchema, type SavedWelcome, type WelcomeCommand,
-} from '@opencrane/protocol';
-import { maximumAnswerBytes, surveyStepCount, WelcomeStatus } from '../onboarding.types';
+  savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
+} from '@opencrane/protocol-agents-welcome';
+import { welcomeStartSchema } from '@opencrane/protocol-agents-welcome/commands';
+import type { SavedWelcome, WelcomeCommand } from '@opencrane/protocol-agents-welcome/types';
+import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
+import { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
+import { surveyStepCount } from '@opencrane/protocol-agents-survey/choices';
+import { WelcomeEvent, WelcomeVariant } from '@opencrane/protocol-agents-welcome/choices';
+import { maximumAnswerBytes } from '../onboarding.types';
 import { ProgressKind } from '../progress/onboarding-progress.types';
 import { SetupAction } from '../requests/onboarding-command.types';
 import { postOnboardingCommand } from '../requests/onboarding-command';
 import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
+import { WorkspaceAddress } from '../../navigation/workspace/workspace-addresses';
 import { WelcomeArchiveStore } from './welcome-archive.store';
 import {
-  ChatAccess, type ChatReadiness, ConversationList, type PendingWelcome, WelcomeEvent, WelcomeRead,
-  WelcomeState, WelcomeVariant,
+  ChatAccess, type ChatReadiness, type PendingWelcome, WelcomeRead,
+  WelcomeState,
 } from './welcome-chat.types';
 
 const chatTimeoutMs = 15_000;
 const maximumCompletionChecks = 6;
 const completionDelayMs = 2_500;
-const activeListPath = '/workspace/conversations';
-const archivedListPath = activeListPath + '?section=' + ConversationList.Archived;
 const welcomeRequired = 'welcome';
 const chatUnavailable = WelcomeState.Unavailable;
-const firstWelcomeScript = 'welcome-v1';
+const firstWelcomeScript = welcomeStartSchema.shape.scriptVersion.value;
 
 /** Keep survey, persona and no-assistant welcomes independent of the chat context. */
 function needsChatCheck(saved: SavedWelcome): boolean
@@ -286,7 +291,7 @@ export class WelcomeChatStore
   listHref(): string
   {
     const row = this.archive.row();
-    return row?.archived ? archivedListPath : activeListPath;
+    return row?.archived ? WorkspaceAddress.Archived : WorkspaceAddress.Conversations;
   }
 
   /** Request the opposite archive choice against the saved welcome row. */

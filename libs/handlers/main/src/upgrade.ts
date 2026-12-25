@@ -1,3 +1,5 @@
+import { failedJobSummaries } from '@opencrane/handlers-jobs';
+import type { FailedJob } from '@opencrane/handlers-jobs/types';
 import type { Db, EventSource, Query } from "@opencrane/projections";
 import { scanUpgrade, requireOnlySession, type UpgradeProgress, type SubscriptionChange } from "./upgrade-scan.ts";
 import { HandlerRuntime } from "./queue.ts";
@@ -81,17 +83,16 @@ async function requireStoppedDispatcher(tx: Query): Promise<void> {
   }
 }
 
-interface FailedJob extends Record<string, unknown> {
-  id: string;
-  name: string;
-  stream: string;
-}
 export interface UpgradeReport {
   manifestChanged: boolean;
   plan: SubscriptionChange[];
   failedJobs: FailedJob[];
 }
 
+/**
+ * Block a subscription upgrade while work can still run.
+ * On resume, skip jobs held by the upgrade.
+ */
 async function unfinishedJobs(db: Query, resuming: boolean): Promise<FailedJob[]> {
   let sql = "SELECT id FROM pgboss.job WHERE name NOT LIKE '%-dead' " +
     "AND state IN ('created', 'retry', 'active')";
@@ -102,15 +103,7 @@ async function unfinishedJobs(db: Query, resuming: boolean): Promise<FailedJob[]
   if (pending.rows.length) {
     throw new Error('There are unfinished handler jobs; drain them before upgrading subscriptions');
   }
-  return failedJobs(db);
-}
-
-async function failedJobs(db: Query): Promise<FailedJob[]> {
-  const failed = await db.query<FailedJob>(
-    "SELECT id, name, singleton_key AS stream FROM pgboss.job " +
-    "WHERE state = 'failed' AND name NOT LIKE '%-dead' ORDER BY name, created_on",
-  );
-  return failed.rows;
+  return failedJobSummaries(db);
 }
 
 async function progressRow(db: Query): Promise<UpgradeProgress | undefined> {
@@ -147,6 +140,7 @@ async function inspect(runtime: HandlerRuntime, source: EventSource): Promise<{
   return { row, sequence, manifest, changes, progress };
 }
 
+/** Take the dispatcher lock before checking or changing subscriptions in this session. */
 async function upgradeLocked(runtime: HandlerRuntime, source: EventSource, db: Db) {
   const lock = await db.query<{ acquired: boolean }>(
     'SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS acquired',
@@ -161,7 +155,7 @@ async function upgradeLocked(runtime: HandlerRuntime, source: EventSource, db: D
     await requireOnlySession(db);
     const state = await inspect(local, source);
     if (state.row.manifest === state.manifest) {
-      return { manifestChanged: false, plan: [], failedJobs: await failedJobs(db) };
+      return { manifestChanged: false, plan: [], failedJobs: await failedJobSummaries(db) };
     }
     const failures = await unfinishedJobs(db, Boolean(state.progress));
     await local.start();
@@ -192,7 +186,7 @@ export async function upgradeHandlers(
   if (dryRun) {
     const state = await inspect(runtime, source);
     if (state.row.manifest === state.manifest) {
-      return { manifestChanged: false, plan: [], failedJobs: await failedJobs(db) };
+      return { manifestChanged: false, plan: [], failedJobs: await failedJobSummaries(db) };
     }
     const failures = await unfinishedJobs(db, Boolean(state.progress));
     const plan = await scanUpgrade(runtime, source, state.changes, state.sequence,

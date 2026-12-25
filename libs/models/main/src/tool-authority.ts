@@ -1,7 +1,8 @@
 import { confirmDecisionAccess, type decisionActivity } from './decision-activity.ts';
 import type { prepareLoadedMemory } from './loaded-memory.ts';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { decisionAuthorityFence, prepareAuthorityFacts, checkAuthorityPermissions, requirePermissions,
   type authorityFence }
   from '@opencrane/authz';

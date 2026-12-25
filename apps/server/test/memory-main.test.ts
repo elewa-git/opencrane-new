@@ -11,12 +11,13 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { createLogger } from '@opencrane/observability';
 import { seedOwnership } from '@opencrane/people';
 import { members, memoryScopeId, pgDb, ProjectionRunner, groups, computers, conversations } from '@opencrane/projections';
-import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
+import { objectId, TupleClient } from '@opencrane/authz/client';
 import { grantPackageReads } from '../../../infra/package/package-database.ts';
 import { lockPackageTestRoles } from '../../../infra/package/pilot-restore-postgres-fixture.ts';
 import * as memoryAccess from '@opencrane/memory';
 import { remember } from '@opencrane/memory-changes/commands';
-import { startServer, TEST_OIDC_ENV, type RunningServer } from './support/process.ts';
+import { startServer, TEST_OIDC_ENV } from './support/process/process.ts';
+import type { RunningServer } from './support/process/process.types.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof databases>>;

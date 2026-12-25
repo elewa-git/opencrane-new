@@ -3,18 +3,21 @@ import type { ServerResponse } from 'node:http';
 
 import type { z } from 'zod';
 
-import type { GatewayAcknowledgement } from '@opencrane/events';
+import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import type { prepareRemote, RemoteNetwork } from '@opencrane/isolation';
 import type { MemoryDispatch } from '@opencrane/memory/tool-context';
 import type { mcpDispatchRouteSchema } from '@opencrane/tools-dispatch/route';
 
-import type { ModelCall } from './budgets/state.ts';
+import type { ModelCall } from '@opencrane/budgets-replay/types';
 import type { mcpPolicy } from './mcp.ts';
 import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
 
-/** Allow a remote locator only after checking the published destination. */
-export type Route = z.infer<typeof mcpDispatchRouteSchema> & { locator?: string };
+/** Bind an approved request to its tool server and connection. */
+export type Route = z.infer<typeof mcpDispatchRouteSchema> & {
+  /** Use the reviewed HTTPS destination for a remote call. Local routes use the upstream address. */
+  locator?: string;
+};
 
 /** Recheck current access just before sending a permitted call. */
 export interface McpAccessCheck {

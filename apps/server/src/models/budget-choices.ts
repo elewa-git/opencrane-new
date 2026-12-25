@@ -1,7 +1,9 @@
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readBudgetChoices as loadPage } from '@opencrane/models';
+import { loadPage } from '@opencrane/budgets-choices';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { budgetChoicesQuerySchema, budgetChoicesResponseSchema } from '@opencrane/protocol';
+import {
+  budgetChoicesQuerySchema, budgetChoicesResponseSchema,
+} from '@opencrane/protocol-models-budgets';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';

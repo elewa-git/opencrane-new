@@ -1,16 +1,17 @@
 import { z } from 'zod';
-import { conversationEventId } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
+import { conversationEventId } from '@opencrane/events/conversation';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memberAuthorisation, isAuthorityChanged, conversationAccessFence } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { activeChatMember, conversationParticipation, ChatRefused } from './access.ts';
-import type { ChatOptions } from './options.ts';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { inheritedChildSubjects } from '../turns/child-access.ts';
 import { conversationClosed } from './participation.ts';
 import { ChatConflict } from '../turns/messages/commands.ts';
 import { readChatCommandFacts } from '../turns/history/chat-summary.ts';
-import { chatParticipantCommandSchema } from '@opencrane/protocol';
+import { chatParticipantCommandSchema } from '@opencrane/protocol/chat';
 
 type Input = z.infer<typeof chatParticipantCommandSchema>;
 type Access = Awaited<ReturnType<typeof conversationParticipation>>;

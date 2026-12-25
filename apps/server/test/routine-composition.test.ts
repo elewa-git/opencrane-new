@@ -1,22 +1,24 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
 import { createHash, generateKeyPairSync, type ECKeyPairOptions } from 'node:crypto';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { id as threadIdSchema } from '@opencrane/events-fields';
 import { tokenIssuer } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { natsFixture, event } from '@opencrane/event-store/testing';
-import { foldRoutine } from '@opencrane/events';
+import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { BudgetActor, priceTableId, rootTotals } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { BudgetActor, rootTotals } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models-pricing';
+import { history } from '@opencrane/event-store/event-history';
 
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
 import { expectRoutineInput } from './support/routine-prose.ts';
@@ -27,8 +29,9 @@ import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts
 import { foldCompanyConnection } from '../../../libs/models/main/src/company-bearer.ts';
 import { foldConnectionSelection } from '../../../libs/models/main/src/connection-selection.ts';
 import { companySelectionFacts } from '../../../libs/models/main/src/company-selection.ts';
-import { readCurrentCompanyProfile, startOAuthConfigurationChange,
-  finishOAuthConfigurationChange } from '@opencrane/tools';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
+import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
+  from '@opencrane/tools-accounts/oauth/configuration';
 import * as routineSession from '../src/routine-session.ts';
 import { createRoutineComposition, createRoutineCompanyDelivery }
   from '../src/routine-composition.ts';
@@ -62,7 +65,7 @@ function checkCurrent() {
 function worker() {
   return { silo: 'test', binding, workerId: 'routine-worker', checkCurrent, now: clock };
 }
-function record(id: string, subject: string, type: string, data: unknown): EventEnvelope {
+function record(id: string, subject: string, type: string, data: EventPayload): EventEnvelope {
   return { ...event(id, subject, type), source: 'opencrane-server', commandId: id, data };
 }
 function forbidden(): never {
@@ -208,7 +211,6 @@ async function setup() {
   sessionSpy.mockImplementation(projectSession);
 }
 async function startComputer() {
-  const server = createServer();
   const executedThreads: string[] = [];
   const interruptedThreads: string[] = [];
   const frames: Record<string, unknown>[] = [];
@@ -222,12 +224,13 @@ async function startComputer() {
   }
   function privateSession() {
     const lifetime = Promise.withResolvers<void>();
-    let threadId: string | undefined;
+    // The loader sends thread/start before it can use this private thread.
+    let threadId: string;
     function close() {
       closedSessions++;
       lifetime.resolve();
     }
-    function rpc(method: string, params: Record<string, unknown>) {
+    function rpc(method: string, params: Record<string, z.core.util.JSONType>) {
       if (method === 'thread/start') {
         nativeStarts++;
         threadId = `native-${nativeStarts}`;
@@ -239,7 +242,8 @@ async function startComputer() {
         executedThreads.push(String(threadId));
       }
       if (method === 'turn/interrupt') {
-        interruptedThreads.push(String(params['threadId']));
+        const interruptedThread = threadIdSchema.parse(params['threadId']);
+        interruptedThreads.push(interruptedThread);
       }
       const response = { thread: { id: threadId, ephemeral: true, path: null },
         turn: { id: 'native-turn' } };
@@ -249,13 +253,8 @@ async function startComputer() {
     return Promise.resolve(session);
   }
   const driver = { rpc: forbidden, grant, credential, privateSession, journal: `${directory}/journal` };
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') {
-    throw new Error('Fixture unavailable');
-  }
+  const { server, channel, listen } = computerChannel(driver);
+  const address = await listen();
   const keyOptions: ECKeyPairOptions<'pem', 'pem'> = { namedCurve: 'P-256',
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' } };
@@ -489,7 +488,7 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
   }
   let subject: string;
   let type: string;
-  let data: unknown;
+  let data: EventPayload;
   let commandId = `late-${kind}`;
   let eventId = commandId;
   if (kind === 'choice') {
@@ -529,7 +528,7 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
     const saved = foldCompanyConnection(rows).data!;
     commandId = 'rotate';
     eventId = connectionOperationId('test', subject, commandId);
-    const activation: Record<string, unknown> = { ...saved.activation,
+    const activation = { ...saved.activation,
       reason: 'bearer_rotation', generation: 2, uid: 'rotated-uid', resourceVersion: '2',
       operationId: eventId, expectedSequence: rows.at(-1)!.sequence };
     Reflect.deleteProperty(activation, 'account');
@@ -558,13 +557,17 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
       return row.event.type === type;
     }
     const previous = rows.find(isDiscovery)!;
-    const payload = z.object({ tools: z.array(z.record(z.string(), z.unknown())) })
-      .passthrough().parse(previous.event.data);
-    function raiseReadPrice(tool: Record<string, unknown>) {
-      if (tool['name'] === 'read') return { ...tool, costCents: 1 };
+    const payload = savedEventFields.parse(previous.event.data);
+    const toolList = z.array(savedEventFields);
+    const reported = toolList.parse(payload['tools']);
+    /** Change only the price so the send check sees a different tariff. */
+    function raiseReadPrice(tool: (typeof reported)[number])
+    {
+      if (tool['name'] === 'read')
+        return { ...tool, costCents: 1 };
       return tool;
     }
-    const tools = payload.tools.map(raiseReadPrice);
+    const tools = reported.map(raiseReadPrice);
     data = { ...payload, tools };
   } else if (kind === 'allowance') {
     subject = 'budget-test';
@@ -574,7 +577,7 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
       return row.event.type === type;
     }
     const previous = rows.find(isAllowance)!;
-    const payload = z.record(z.string(), z.unknown()).parse(previous.event.data);
+    const payload = savedEventFields.parse(previous.event.data);
     data = { ...payload, allowanceCents: 999 };
   } else if (kind === 'root') {
     subject = 'budget-test';
@@ -585,7 +588,7 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
     subject = 'routine-orders';
     type = 'routine.run_stop_requested';
     const example = getEventDefinition(type)!.example;
-    const payload = z.record(z.string(), z.unknown()).parse(example);
+    const payload = savedEventFields.parse(example);
     data = { ...payload, routineId: 'orders', occurrenceId: 'occurrence',
       rootId, conversationId, messageId, turnId };
   }

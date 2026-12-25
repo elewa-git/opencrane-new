@@ -1,6 +1,6 @@
 /** @file Explain how an approval ended and when the saved actions occurred. */
 
-import type { ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { utcDateTime } from '../../../../../../../state/presentation';
 import { CardState } from '../../../../../../../state/tools/approvals/approval-cards.types';
 import { TerminalGlyph, type ApprovalTimeRow } from './approval-terminal.types';

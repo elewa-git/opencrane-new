@@ -1,12 +1,11 @@
 import type { FastifyBaseLogger } from 'fastify';
 import { memberAuthorisation } from '@opencrane/authz';
 import { chatModel, modelAccess, payerChoices } from '@opencrane/conversations/personal-chat';
-import type { ChatContext } from '@opencrane/protocol';
+import type { ChatContext } from '@opencrane/protocol/chat';
 import { surveyHistory } from '@opencrane/agents-personal-onboarding/survey/history';
 import { admissionChoice } from '@opencrane/agents-personal-onboarding/welcome/welcome';
 import type { ChatOptions } from './options.ts';
-import type { PersonalChatSetup as Setup, PersonalModelUse as ModelUse }
-  from '@opencrane/conversations';
+import type { Setup, ModelUse } from '@opencrane/conversations/personal-chat/types';
 
 type SetupOptions = Pick<ChatOptions, 'store' | 'silo' | 'managedOnly' | 'readOnly' | 'planVerification'>;
 

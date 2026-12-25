@@ -10,18 +10,41 @@ rebuilds the chat list must agree on all three.
 ## Where it fits
 
 Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
+Use [Assistant records](agents/README.md) for owners, initial grants and settings.
 Use [Budget events](budgets/README.md) for limits, allowances, stops and final charges.
-Use [Computer events](computers/README.md) to check lifecycle records, profiles and views.
-Use [Computer reports](conversations/reports/README.md) for the names an agent sends during a turn.
+[Computer events](computers/README.md) include
+[lifecycle records, profiles and delegated work](computers/main/README.md),
+[desktop views](computers/viewing/README.md) and
+[control leases and stop receipts](computers/control/README.md).
+Use [Connection events](connections/README.md) for the
+[secret reference check](connections/main/README.md) shared by accounts and providers.
+Use [Conversation events](conversations/README.md) to follow an assistant's reply.
+The [conversation checks](conversations/main/README.md) cover identifiers, membership and
+each member’s read position and archive setting.
+[Message text](conversations/prose/README.md) checks the words a participant sent.
+The [report package](conversations/reports/README.md) names the updates from a Computer
+and defines the reports about lost replies and private processes exiting.
+The [turn package](conversations/turns/README.md) describes when a reply starts and stops.
 Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
+Use [Egress](egress/README.md) to check an outbound connection and its saved destination.
+Use [Grants](grants/README.md) for records that give or withdraw access to a resource.
+Use [Model providers](models/providers/README.md) to check saved connections and verification results.
+Use [Effects](effects/README.md) to check external calls, uncertain costs and their resolution.
 Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.
 Use the [People guide](people/README.md) to find the
 [membership checks](people/membership/README.md) for members and teams.
+[Ownership records](people/ownership/README.md) link requests to appoint an owner
+with the confirmation on the member stream.
 Use [Tool approvals](tools/approvals/README.md) for decisions and cancellation records.
+Use [Personal tool choices](tools/permissions/README.md) to apply the stricter rule.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
+Use [Gateway](tools/gateway/README.md) for publication requests and the running gateway’s replies.
+Use [Tool registration](tools/registration/README.md) for remote addresses and hosted images.
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.
+Use [Definitions](definitions/README.md) to pair an event with its data check and example.
 Use [Fields](fields/README.md) for money, identifiers, digests, reason codes and text checks.
-Its [main package](main/README.md) defines the fields and checks a record in
+Use [Envelope](envelope/README.md) to check the fields shared by every record.
+The [main package](main/README.md) combines them with each event's own checks in
 memory. Each business domain decides when a change is allowed.
 [Event Store](../event-store/README.md) checks the record with Events and
 saves it in NATS JetStream.

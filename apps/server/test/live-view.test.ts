@@ -1,8 +1,8 @@
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
-import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/rfb-viewer.ts';
+import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/viewing/viewer-messages.ts';
 import { memberAuthorisation } from '@opencrane/authz';
-import { viewFixture } from './support/view-fixture.ts';
-import { teamViewChat, viewHeaders } from './support/view-requests.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
+import { teamViewChat, viewHeaders } from './support/viewing/view-requests.ts';
 import { once } from 'node:events';
 import { createServer, request as httpRequest } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -13,9 +13,9 @@ import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
 import { conversations } from '@opencrane/projections';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import * as access from '@opencrane/computers-viewing/access';
 
 it('admits chat participants without a desktop grant and closes on removal', async () => {

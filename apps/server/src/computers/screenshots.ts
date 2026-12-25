@@ -1,10 +1,12 @@
-import { fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events';
-import { recordIdSchema } from '@opencrane/events/ids';
-import type { StoredEvent } from '@opencrane/event-store';
+/** @file Check viewing permission before saving a desktop screenshot as a file. */
+import { fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events/file-events';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { sessionFor } from '@opencrane/auth/request-session';
+import { viewRequestHeader, viewRequestMarker } from '@opencrane/protocol-computers-viewing/values';
 import { sameOrigin } from '../members/guard.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { FileRefusal } from '@opencrane/files';
@@ -21,9 +23,11 @@ type Capture = Awaited<ReturnType<typeof authoriseCapture>>;
 
 const statuses = { appended: 201, infected: 422, conflict: 409 };
 
+/** Offer screenshot capture through the same file checks as a member upload. */
 export function registerScreenshots(app: FastifyInstance, config: AuthConfig,
   files?: FileOptions, view?: LiveViewOptions) {
   const pending = new Map<string, Promise<Result>>();
+  /** Check the caller before returning a previous result or capturing a new image. */
   async function screenshot(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     if (!sessionFor(request, config, new Date())) {
@@ -53,6 +57,7 @@ export function registerScreenshots(app: FastifyInstance, config: AuthConfig,
   app.post('/api/conversations/:conversationId/screenshots', { bodyLimit: 1024 }, screenshot);
 }
 
+/** Accept a repeated file identifier only for a previous screenshot. */
 function savedScreenshot(previous: StoredEvent, fileId: string): Result {
   const sequence = previous.sequence;
   const event = previous.event;
@@ -65,11 +70,13 @@ function savedScreenshot(previous: StoredEvent, fileId: string): Result {
   throw new FileRefusal('id_reused');
 }
 
+/** Let concurrent requests for the same file share the running capture. */
 function currentCapture(pending: Map<string, Promise<Result>>, files: FileOptions,
   view: LiveViewOptions, capture: Capture) {
   const { fileId } = capture;
   const previous = pending.get(fileId);
   if (previous) return previous;
+  /** Release the in-flight request on success or failure so another attempt can start. */
   async function save() {
     try {
       return await captureFile(files, view, capture);
@@ -82,6 +89,7 @@ function currentCapture(pending: Map<string, Promise<Result>>, files: FileOption
   return work;
 }
 
+/** Report loss of viewing permission as a file refusal and preserve the cause. */
 async function captureComputer(view: LiveViewOptions, memberId: string, conversationId: string) {
   try {
     return await viewAccess(view, memberId, conversationId);
@@ -93,11 +101,12 @@ async function captureComputer(view: LiveViewOptions, memberId: string, conversa
   }
 }
 
+/** Verify the session and bind the request to an authorised desktop and file store. */
 async function authoriseCapture(config: AuthConfig, files: FileOptions, view: LiveViewOptions,
   request: FastifyRequest) {
   const session = sessionFor(request, config, new Date());
   if (!session || !isOrganisationSession(config, session) || !sameOrigin(request, config) ||
-      request.headers['x-opencrane-view'] !== '1') {
+      request.headers[viewRequestHeader] !== viewRequestMarker) {
     throw new FileRefusal('conversation_refused');
   }
   // Check that desktop access and file storage refer to the same silo and event log.
@@ -111,6 +120,7 @@ async function authoriseCapture(config: AuthConfig, files: FileOptions, view: Li
   if (!resolved) throw new FileRefusal('conversation_refused');
   const memberId = resolved;
   const computer = await captureComputer(view, memberId, conversationId);
+  /** Reject a closed session or a different computer before saving private pixels. */
   async function checkAccess() {
     if (!sessionFor(request, config, new Date())) {
       throw new FileRefusal('conversation_refused');
@@ -125,6 +135,7 @@ async function authoriseCapture(config: AuthConfig, files: FileOptions, view: Li
   return { computer, memberId, conversationId, fileId, uploadKey, checkAccess };
 }
 
+/** Recheck access around the capture and submit the image for inspection. */
 async function captureFile(files: FileOptions, view: LiveViewOptions,
   capture: Capture): Promise<Result> {
   const { computer, memberId, conversationId, fileId, uploadKey, checkAccess } = capture;
@@ -147,6 +158,7 @@ async function captureFile(files: FileOptions, view: LiveViewOptions,
   return result;
 }
 
+/** Keep diagnostic details in the log and return a safe refusal to Web. */
 function captureFailure(request: FastifyRequest, reply: FastifyReply, error: unknown) {
   const access = error instanceof FileRefusal && error.kind === 'conversation_refused';
   const reason = access ? 'access_changed' : 'capture_failed';

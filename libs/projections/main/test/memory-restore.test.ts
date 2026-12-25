@@ -4,7 +4,7 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/pr
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { memoryKeys, memoryScopeId, readMemoryFactIds } from '../src/index.ts';
 import { collectEventBackup } from '../../../../infra/package/event-backup.ts';
@@ -102,8 +102,8 @@ async function prepare() {
 
 async function writeGuard() {
   const guard = `import { mock } from 'node:test';
-import { EventStore } from '@opencrane/event-store';
-import * as eventStore from '@opencrane/event-store';
+import { EventStore } from '@opencrane/event-store/jetstream';
+import * as eventStore from '@opencrane/event-store/nats-connection';
 import { writeFileSync } from 'node:fs';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { SandboxClient } from '@opencrane/isolation';
@@ -164,7 +164,7 @@ async function guardedConnection(settings) {
   return connection;
 }
 const eventStoreExports = { ...eventStore, connectNats: guardedConnection };
-mock.module('@opencrane/event-store', { namedExports: eventStoreExports });
+mock.module('@opencrane/event-store/nats-connection', { namedExports: eventStoreExports });
 const namedExports = { ...projections, memoryKeys: guardedKeys };
 if (process.env.EXPECT_REFUSAL) namedExports.connectProjectionDb = forbidden;
 mock.module('@opencrane/projections', { namedExports });

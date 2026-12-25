@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
 import { readModelAccessCandidates } from '@opencrane/projections';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
-  from '@opencrane/protocol';
+  from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people';
 import { parameters, registered, progress, loadToolAccess }
   from '@opencrane/tools-catalogue/access-reads';

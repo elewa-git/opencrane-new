@@ -1,33 +1,34 @@
-import type { TurnCredentials } from '../src/chat/turn-credentials.types.ts';
-import { releaseTurnCredentials } from '../src/chat/turn-credentials.ts';
+import type { TurnCredentials } from '../src/chat/credentials/turn-credentials.types.ts';
+import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';
 import { recordReport } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { randomUUID } from 'node:crypto';
-import { initialMemoryInput } from '../../computer/test/server.ts';
+import { memoryDelivery } from '../../computer/test/support/bridge/initial-memory.ts';
 import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
 import { z } from 'zod';
-import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { memoryRights, parseMemoryRequest,
   prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
-import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
+import { personalMemoryKeysFixture } from './support/memory/delivery/personal-memory-keys.ts';
 import type { MemoryOptions } from '@opencrane/memory';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { buildServer } from '../src/server.ts';
-import { completeWelcome } from './support/completed-welcome.ts';
-import { seedMemoryHistory } from './support/memory-history-seed.ts';
-import { initialMemoryTiming } from './support/initial-memory-timing.ts';
+import { completeWelcome } from './support/onboarding/completed-welcome.ts';
+import { seedMemoryHistory } from './support/memory/facts/memory-history-seed.ts';
+import { claims, evidence } from './support/memory/delivery/initial-delivery-example.ts';
+import { initialMemoryTiming } from './support/memory/timing/initial-memory-timing.ts';
 import * as memoryOperations from '@opencrane/memory/operations';
 
 vi.mock('@opencrane/observability', async function memoryLogging(importOriginal) {
@@ -45,16 +46,7 @@ vi.mock('@opencrane/observability', async function memoryLogging(importOriginal)
 let setup: Awaited<ReturnType<typeof fixture>>;
 let options: MemoryOptions;
 let keys: ReturnType<typeof personalMemoryKeysFixture>;
-const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',
-  generation: 1, conversation: 'conversation', turn: 'turn', thread: 'thread' };
 const scopeId = memoryScopeId('test', 'person', 'alice');
-const runtime = { sourceSha: 'a'.repeat(40), imageDigest: `sha256:${'b'.repeat(64)}`,
-  environmentId: 'synthetic-test' };
-const qualification = { ...runtime, result: 'PASS', checks: { privateTurns: 'PASS',
-  nativeRecall: 'PASS', requesterIsolation: 'PASS', sessionIsolation: 'PASS',
-  invalidation: 'PASS', unrelatedActivity: 'PASS', stopReconnect: 'PASS',
-  replacementReload: 'PASS', persistence: 'PASS' } };
-const evidence = { runtime, qualification };
 vi.mock('node:fs', async function filesystem(importOriginal) {
   const original = await importOriginal<typeof import('node:fs')>();
   return { ...original };
@@ -622,12 +614,6 @@ async function confirmsCapturedMembership() {
 it('confirms unchanged membership by position and reads a saved removal when it changes',
   confirmsCapturedMembership);
 
-const nativeTurn = { executionMode: 'restricted' as const, id: 'turn',
-  conversationId: 'conversation', assistantId: 'assistant', requesterId: 'alice',
-  threadId: 'thread', text: 'Answer this', token: 'test-token', expiresAt: 9999999999999,
-  taskKind: 'chat_turn', omittedAttachments: 0 };
-const transcript = { exchanges: [], omittedExchanges: 0 };
-
 async function deliversSelected(count: number, text: string) {
   for (let index = 0; index < count; index++) await fact(`fact-${index}`, text);
   const params = { conversationId: 'conversation', turnId: 'turn' };
@@ -639,11 +625,12 @@ async function deliversSelected(count: number, text: string) {
   const check = vi.spyOn(memberAuthorisation(options.binding), 'check');
   const use = vi.spyOn(memberAuthorisation(options.binding), 'use');
   const queries = vi.spyOn(options.db, 'query');
-  const frames: ReturnType<typeof initialMemoryInput>[] = [];
+  const delivery = memoryDelivery(claims);
+  const { frames } = delivery;
   async function receive(block: string) {
     expect((await state())?.initialLoaded).toBe(true);
     expect(block).toBe(preview.block);
-    frames.push(initialMemoryInput(nativeTurn, transcript, block, claims));
+    delivery.receive(block);
   }
   await expect(pending.consume(receive)).resolves.toBeUndefined();
   expect(frames).toHaveLength(1);
@@ -955,8 +942,11 @@ async function credentials(acknowledgement: TurnCredentials,
   function release(reply: object) {
     Object.assign(acknowledgement, reply);
   }
-  await releaseTurnCredentials(bridgeOptions, bridgeContext, setup.tokens, { ...admitted, replay },
-    turn, acknowledgement, release);
+  const credentialDelivery = {
+    report: { ...admitted, replay }, binding: turn,
+    acknowledgement, deliverInitial: release,
+  };
+  await releaseTurnCredentials(bridgeOptions, bridgeContext, setup.tokens, credentialDelivery);
 }
 async function initialCredentials(count: number) {
   if (count) await fact();
@@ -1096,8 +1086,11 @@ async function loadsMemoryForFollowUp(reload: boolean) {
   function delivered(reply: object) {
     Object.assign(acknowledgement, reply);
   }
-  await releaseTurnCredentials(options, bridgeContext, setup.tokens, report,
-    turn, acknowledgement, delivered);
+  const credentialDelivery = {
+    report, binding: turn,
+    acknowledgement, deliverInitial: delivered,
+  };
+  await releaseTurnCredentials(options, bridgeContext, setup.tokens, credentialDelivery);
   const facts = await readChatFacts(options.store, 'test', 'conversation', messageId);
   const preparation = facts.memoryContext?.status ?? 'Memory was not prepared';
   expect(acknowledgement, preparation).not.toHaveProperty('refused');
@@ -1132,8 +1125,11 @@ async function fileReply(mime: string, name: string, sequence: number) {
   function delivered(reply: object) {
     Object.assign(acknowledgement, reply);
   }
-  await releaseTurnCredentials(options, bridgeContext, setup.tokens, report,
-    turn, acknowledgement, delivered);
+  const credentialDelivery = {
+    report, binding: turn,
+    acknowledgement, deliverInitial: delivered,
+  };
+  await releaseTurnCredentials(options, bridgeContext, setup.tokens, credentialDelivery);
   const facts = await readChatFacts(options.store, 'test', 'conversation', saved.id);
   expect(facts.memoryContext?.initialLoaded).toBe(true);
   expect(acknowledgement).not.toHaveProperty('refused');
@@ -1434,8 +1430,11 @@ async function refusesLaterStartAfterKeyLoss() {
     const retry = { ...report, sequence, previousSequence: sequence - 1 };
     if (sequence > 1) await recordReport(options.store, bridgeContext, retry);
     const acknowledgement: TurnCredentials = {};
-    await releaseTurnCredentials(bridgeOptions, bridgeContext, setup.tokens, retry,
-      turn, acknowledgement, delivered);
+    const credentialDelivery = {
+      report: retry, binding: turn,
+      acknowledgement, deliverInitial: delivered,
+    };
+    await releaseTurnCredentials(bridgeOptions, bridgeContext, setup.tokens, credentialDelivery);
     expect(acknowledgement).toEqual({ refused: 'memory_context_unavailable' });
     const facts = await readChatFacts(options.store, 'test', 'conversation', saved.id);
     expect(facts.memoryContext).toBeUndefined();

@@ -1,15 +1,15 @@
 import {
   agentTurnCompletedDataSchema,
   agentTurnFailedDataSchema,
-  conversationCreatedDataSchema,
-  messagePostedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-conversations-turns/lifecycle';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import {
   memberRemovedDataSchema,
   memberJoinedDataSchema,
   siloOwnerBootstrappedDataSchema,
 } from '@opencrane/events-people-membership';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 
 type Activity = { time: number; openTurns: Set<string> };

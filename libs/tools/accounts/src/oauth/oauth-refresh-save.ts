@@ -1,12 +1,14 @@
-import { serverEvent } from '@opencrane/event-store';
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionRefreshedDataSchema, connectionOAuthStartedDataSchema,
   connectionRefreshStartedDataSchema } from '@opencrane/events/connections';
 import type { Db } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId, foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
@@ -23,7 +25,7 @@ type Evidence = NonNullable<ReturnType<typeof refreshSaveEvidence>>;
 /** Save verified private material once. Recovery never grants a new provider send. */
 export async function savePersonalOAuthRefresh(store: EventStore, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
-  loadConfiguration: (serverId: string) => Promise<unknown>, db: Pick<Db, 'lock'>,
+  loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>,
   liveClaim?: unknown, network: RemoteNetwork = {}) {
   try {
     const session = sessionSchema.parse(rawSession);
@@ -92,7 +94,7 @@ export async function savePersonalOAuthRefresh(store: EventStore, binding: Bindi
 
 /** Record a verified renewal against the exact claimed attempt. */
 async function appendGeneration(store: EventStore, binding: Binding, custody: Custody,
-  evidence: Evidence, loadConfiguration: (serverId: string) => Promise<unknown>) {
+  evidence: Evidence, loadConfiguration: OAuthConfigurationLoader) {
   const { prepared, generation, resultStage, contents, expiresAt } = evidence;
   const operationId = connectionOperationId(binding.silo, prepared.subject,
     `${resultStage.operationId}-confirm`);

@@ -1,16 +1,16 @@
 import { z } from 'zod';
-import { messageJsonSchema } from './message-json.ts';
-import { memberHeaderSchema } from './members.ts';
+import { messageJsonSchema } from '@opencrane/protocol-json';
+import { memberRoleSchema } from '@opencrane/events-people-membership';
 import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
   agentNativeConsentRefusedDataSchema,
   agentToolCallFinishedDataSchema,
-  chatIdSchema,
-  commandActivityLabelSchema,
   conversationCreatedDataSchema,
-  hasDirectParticipants,
-  providerModelIdSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/data';
+import { commandActivityLabelSchema } from '@opencrane/events/command-activity';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
+import { chatConversationSchema } from '@opencrane/protocol-conversations/rows';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
@@ -188,32 +188,6 @@ export const memoryAdmissionSchema = z.object({
   failing: z.array(z.string()),
 }).strict();
 export type MemoryAdmission = z.infer<typeof memoryAdmissionSchema>;
-const conversationDisplay = {
-  kind: z.literal('conversation').optional(),
-  conversationId: z.string(), createdBy: z.string(), createdAt: z.string(),
-  title: z.string().optional(),
-  status: z.enum(['open', 'working', 'done', 'closed', 'failed', 'stopped', 'lost']).optional(),
-  joinEventId: chatIdSchema.optional(), archived: z.boolean().optional(),
-  archivePosition: z.int().nonnegative().optional(),
-  throughPosition: z.int().nonnegative().optional(), throughEventId: chatIdSchema.optional(),
-  canClose: z.boolean().optional(),
-};
-const chatConversationSchema = z.union([
-  z.object({
-    ...conversationDisplay, assistantId: z.string(), payingGroupId: z.string().optional(),
-    assistantKind: z.enum(['personal', 'team']).optional(),
-    mode: z.literal('agent_session').default('agent_session'),
-  }).strict(),
-  z.object({
-    ...conversationDisplay, mode: z.literal('direct'),
-    participantIds: z.array(z.string()).length(2),
-  }).strict().refine(hasDirectParticipants),
-  z.object({
-    ...conversationDisplay, mode: z.literal('group'), createdBy: z.string().optional(),
-    participantIds: z.array(z.string()),
-    groupId: z.string().optional(), groupSnapshotPosition: z.int().nonnegative().optional(),
-  }).strict(),
-]);
 export const welcomeListRowSchema = z.strictObject({
   kind: z.literal('welcome'), welcomeId: chatIdSchema, route: z.literal('/welcome'),
   title: z.literal('Welcome'), createdAt: z.string().datetime(),
@@ -272,7 +246,7 @@ const planOffer = chatGptAccountSchema.extend({
 });
 export const chatContextSchema = z.object({
   memberId: z.string(), displayName: z.string().nullable().optional(),
-  role: memberHeaderSchema.shape.role.optional(),
+  role: memberRoleSchema.optional(),
   personalConnections: z.boolean().optional(),
   chatGptPlan: planOffer.optional(),
   chatGptTrial: planOffer.optional(),

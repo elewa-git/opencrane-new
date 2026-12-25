@@ -5,3 +5,6 @@
   value: {{ $value | quote }}
 {{- end }}
 {{- end }}
+
+{{- /* Use the same internal port for the Budget listener, route and dispatcher. */ -}}
+{{- define "opencrane.budgetSettlementPort" -}}43005{{- end -}}

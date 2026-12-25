@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { memberBudgetSchema } from './member-budget.ts';
+import { memberBudgetSchema } from '@opencrane/protocol-models-budgets/member';
 import { chatContextSchema } from './chat.ts';
 
 export const chatContextSubscribeSchema = z.object({

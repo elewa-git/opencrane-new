@@ -1,8 +1,8 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { grantStream, type InitialMemoryReadStart, decisionAuthorityFence } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events/memory-context';
 import {
   approvalActivity, changesDecisionActivity, confirmDecisionAccess, LoadedMemoryRefused, memoryRights, parseMemoryRequest, prepareLoadedMemory,

@@ -1,9 +1,11 @@
 /** @file Keep name and pronoun edits safe from a late account suggestion. */
 import { signal } from '@angular/core';
-import { savedName, type NameAnswers, type Progress } from '@opencrane/protocol';
+import { savedName } from '@opencrane/protocol-agents-survey';
+import type { NameAnswers } from '@opencrane/protocol-agents-survey/types';
+import { SurveyStep } from '@opencrane/protocol-agents-survey/choices';
+import type { Progress } from '@opencrane/protocol-agents-onboarding/types';
 
 import { emptyDraft } from '../../onboarding.types';
-import { SurveyStep } from '../survey.types';
 
 const maximumNameLength = 200;
 const maximumPronounLength = 100;

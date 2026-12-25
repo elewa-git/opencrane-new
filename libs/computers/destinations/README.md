@@ -21,7 +21,7 @@ flowchart LR
   domains -.-> people["libs/people<br/>current admin access"]
   domains -.-> authz["libs/authz<br/>final permission check"]
   domains -.-> isolation["libs/isolation<br/>saved policy reader"]
-  domains -.-> events["libs/events<br/>domain list rules"]
+  domains -.-> events["Events and Protocol<br/>saved and public website lists"]
   domains -.-> log["libs/event-store<br/>NATS JetStream history"]
   domains -.-> models["libs/models<br/>settings conflict error"]
 ```

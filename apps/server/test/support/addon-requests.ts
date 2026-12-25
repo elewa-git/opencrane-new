@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { connectMcpCatalogue, addonRequests, members, ProjectionRunner }
   from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import type { AddonDecisionInput, AddonRequestRow } from '@opencrane/protocol';
+import type { AddonDecisionInput, AddonRequestRow } from '@opencrane/protocol/addon-requests/types';
 import { onTestFinished } from 'vitest';
 import { buildServer } from '../../src/server.ts';
 import { personalKeyFixture } from './personal-key.ts';
 import { integrationSessionHeaders } from './integration-session.ts';
-import { testAuthConfig } from './test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const authOptions = { expectedOrgId: 'org-acme' };
 const config = testAuthConfig(authOptions);

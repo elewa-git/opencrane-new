@@ -1,13 +1,11 @@
 import { z } from 'zod';
-import { readRecordedContext } from '@opencrane/events';
-import { recordIdSchema as identifier } from '@opencrane/events/ids';
+import { readRecordedContext } from '@opencrane/events/memory-context';
+import { recordIdSchema as identifier } from '@opencrane/events-fields/ids';
 import { approvalActivity } from '@opencrane/models';
 
-import type { TurnHistoryOptions } from '../admission.ts';
+import type { TurnHistoryOptions } from '../admission.types.ts';
 import { readChatFacts } from './chat-summary.ts';
 import type { ReplyIdentity } from './private-reply.types.ts';
-
-export type { ReplyIdentity } from './private-reply.types.ts';
 
 /** Require the original admitted turn and its one recorded reply before checking the reader. */
 async function savedBinding(options: TurnHistoryOptions, computer: { computerId: string; assistantId: string },

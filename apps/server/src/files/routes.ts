@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type {
   FastifyBodyParser,
   FastifyError,
@@ -10,9 +10,10 @@ import type {
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth';
-import type { ChatOptions } from '../chat/routes.ts';
+import type { ChatOptions } from '../chat/options.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { requireMember, MemberRefusal } from '../members/guard.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
 import { ownConversation } from '@opencrane/files-submission/commands';
 import { uploadLimit as limit } from '@opencrane/files-submission/upload';
 import { uploadFile } from './inspection/upload.ts';

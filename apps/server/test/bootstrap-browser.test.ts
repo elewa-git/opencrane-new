@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 import { encodeSession } from '@opencrane/auth';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 it('claims through the browser at 1280 and 390px using keyboard input and clears the token', async () => {
   const directory = await mkdtemp(`${tmpdir()}/bootstrap-browser-`);

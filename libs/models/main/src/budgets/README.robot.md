@@ -175,14 +175,14 @@ No stack or paid provider call proves this route yet.
   uses the existing PostgreSQL session lease adapter to elect one actor;
   an append on acquisition excludes the previous writer. Unknown append outcomes
   block money decisions until recovery resolves them. SQL holds no budget rules or authoritative state.
-- [Budget state](state.ts) applies the saved changes to holds, limits and charges.
+- [Budget state](../../../../budgets/replay/src/state.ts) applies the saved changes to holds, limits and charges.
   `applyBudget` is shared by the live writer and replay.
 - Defaults are **2,000 cents/day and 20,000 cents/month**, UTC.
   Each confirmed charge belongs to its call date. Unreported calls cost
   nothing against either limit while their status is unresolved.
 - Owner decision, 2 October 2026: allow all eleven requested models and keep
   optimising; choosing the right tool matters more than cost. The registry in
-  [Model pricing](../selection/pricing.ts) covers Astra, 6.1 Sol, 6 Luna, 6 Sol,
+  [Model pricing](../../../pricing/src/pricing.ts) covers Astra, 6.1 Sol, 6 Luna, 6 Sol,
   5.6 Sol/Terra/Luna, 5.5/5.5 Pro and 5.4/5.4 Pro. `gpt-5-nano` and
   `gpt-5-mini` are retired and refused for new calls. Their original price rows
   remain available to settle pending reservations at the recorded tariff.
@@ -242,9 +242,9 @@ No stack or paid provider call proves this route yet.
   but still refuse after the saved-record checks described above.
 - Only reservation ids, token counts and a fixed error outcome survive the gateway log filter.
   Observations are appended as `effect.observed`; the existing handler runtime
-  checks the event and delivers `settle-budget` to the decision process.
-  The [handler](settlement/settlement-handler.ts) forwards the non-empty permit id
-  from a report or resolution with its event id. The [decision process](../decision.ts)
+  checks the event and delivers `settle-budget` to Budget.
+  The [handler](../../../../budgets/writer/src/settlement-handler.ts) forwards the non-empty permit id
+  from a report or resolution with its event id. The [Budget receiver](../../../../budgets/writer/src/settlement.ts)
   checks the permit format at `/settle` and reads the recorded amount.
   A computer loss sends only its subject and event id to `/computer-lost`.
   A duplicate effect cannot charge twice. Observed provider rejections
@@ -387,8 +387,8 @@ refusals leave the effect stream without `effect.resolved`.
 
 ## Budget stop state (P3-14 PR 1, part of #55)
 
-The actor and projection use the same [budget rules](state.ts). Both use
-[the reservation schemas](reservation.ts) to check the original call, its
+The actor and projection use the same [budget rules](../../../../budgets/replay/src/state.ts). Both use
+[the reservation schemas](../../../../budgets/reservations/src/reservation.ts) to check the original call, its
 provider choice and the reported usage. The reservation's paying group overrides
 the copy in an older call. A receipt must name an existing reservation before
 its charge is checked. The larger exact charge is kept even when a later
@@ -559,7 +559,7 @@ removal, status APIs, screens and fresh-install qualification are NOT RUN here.
 
 ## Reading a saved turn stop
 
-[The Server bridge](../../../../../apps/server/src/chat/bridge-budget-stops.ts)
+[The Server bridge](../../../../../apps/server/src/chat/budgets/bridge-budget-stops.ts)
 sends the stops selected by [pendingBudgetStops](pending-budget-stops.ts).
 Keep only the first stop with a reason per turn. Exclude turns the caller
 already closed and all turns completed or failed anywhere in these rows.
@@ -628,7 +628,7 @@ Fresh-install qualification and paid calls: NOT RUN.
 
 ## Original ceiling lookup (P4-26 PR 1; Part of #108)
 
-`budgetChange` replays the existing budget stream with a ten-second history deadline.
+[budgetChange](../../../../budgets/ceilings/src/budget-change.ts) replays the existing budget stream with a ten-second history deadline.
 It selects the exact `budget.ceiling_set` command and derives its saved stop from the
 shared budget fold. There is no SQL command ledger. Current access controls the
 receipt fields; only the active original `setBy` caller can use the minimal receipt.
@@ -645,13 +645,13 @@ changed callers/payloads and unchanged event positions on retries.
 ## Spending choices at save (P4-26 PR 3, first part; Part of #108)
 
 For `POST /budgets` the [listener](../admission/decision-internal.ts) preserves the
-[original JSON value](../admission/signed-value.validator.ts). Check the command
+[original JSON value](../../../decision-request/src/signed-value.validator.ts). Check the command
 signature and silo before applying the budget schema. Changing the order or adding
 an ordinary field after signing returns `403`. A correctly signed command with an
 unexpected field returns `400`. The request reader rejects reserved JSON keys before
 these checks and the listener returns `503`.
 
-[`configureBudget`](budget-config.ts) calls [budget-scope.ts](budget-scope.ts)
+[`configureBudget`](budget-config.ts) calls [budget-scope.ts](../../../../budgets/choices/src/budget-scope.ts)
 for each new command. It loads the chosen
 team or shared assistant, its owning team and computer, or the newly chosen default
 payer. The shared `readBudgetResource` reader supplies both saving and choice pages.
@@ -673,9 +673,13 @@ It checks refusal positions, exact retries, no substitution and identical replay
 The existing server budget tests now use real groups and a shared assistant.
 
 The [scope choices route](../../../../../apps/server/src/models/budget-choices.ts)
-calls [readBudgetChoices](budget-choices.ts) with a silo, store and database.
+calls [loadPage](../../../../budgets/choices/src/budget-choices.ts) with a silo, store and database.
 Read group and model access checkpoints as needed, candidate ids, limits and
-resource summaries within one ten-second deadline. A missing checkpoint means
+resource summaries within one ten-second deadline. Check the deadline before
+each query and before returning the page. Send the same deadline to the
+[team or assistant query](../../../../projections/main/src/model-access.ts) and
+the [saved budget read](../../../../budgets/pages/src/budget-read.ts). Only a caller supplying an event
+store also asks for a separate replay. A missing checkpoint means
 the page may still change. Advance from the last examined id even when a page
 has no eligible choices. When the budget table is behind, report the limit as
 unavailable. Preserve a recorded limit of zero cents. A database timeout ends
@@ -695,8 +699,11 @@ the admin choosing it.
 Choice refusals return HTTP 422 with exactly
 `{"status":"refused","reason":"spending_choice_unavailable"}`.
 Caller membership and OpenFGA permissions are checked before this reply. Lost
-Owner/Admin access still returns 403. The reply mapping lives in [budget-scope.ts](budget-scope.ts);
-`decision.ts` only forwards its status and fixed body.
+Owner/Admin access still returns 403. A malformed command returns 400. An
+unexpected failure returns 503 even if the actor throws a value that is not
+an Error. [The private route](../admission/decision-internal.ts) preserves a
+Zod validation failure and passes the error to [refusal.ts](../../../../budgets/choices/src/refusal.ts).
+Only a stale choice can add a reason to the refusal body.
 
 ## Native request cost and dispatch (P4-11 PR 2g; Part of #93)
 
@@ -899,7 +906,7 @@ unavailable. Fresh-install qualification: NOT RUN.
 
 ## Restoring a missing default payer
 
-[Default payer migration](budget-migration.ts) runs with writers stopped or with the
+[Default payer migration](../../../../budgets/ceilings/src/budget-migration.ts) runs with writers stopped or with the
 writer lease held. A new silo has no budget events yet. The actor sets its initial
 limits. An existing silo keeps its default payer when one is already saved.
 
@@ -909,7 +916,7 @@ Refuse a conflicting append so a newer change cannot be overwritten.
 
 ## Budget writer recovery
 
-`budget-writer.ts` retains the exact pending event, expected position and publication
+[BudgetWriter](../../../../budgets/writer/src/budget-writer.ts) retains the exact pending event, expected position and publication
 evidence before calling `store.append`. It tracks ready, recovering and ownership-lost
 states. Recovery reads after the last successfully applied position and recognises its
 own pending command before checking for another writer. Only managed-provider switch-on

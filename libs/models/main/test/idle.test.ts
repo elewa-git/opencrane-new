@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { expect, it, vi } from 'vitest';
-import { BudgetActor, ingestUsage, priceTableId } from '../src/index.ts';
-import { history } from '@opencrane/event-store';
+import { BudgetActor, ingestUsage } from '../src/index.ts';
+import { priceTableId } from '@opencrane/models-pricing';
+import { history } from '@opencrane/event-store/event-history';
 
 async function budgetFixture() {
   const nats = await natsFixture();

@@ -1,13 +1,13 @@
 import { hasGetBody } from './profile-request.ts';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
-import { ConversationListChanged } from '@opencrane/conversations';
-import type { GroupOptions } from '@opencrane/tools';
+import { ConversationListChanged } from '@opencrane/conversations/list-cursor';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { profileListQuery, readOwnConnectionList } from '@opencrane/tools';
+import { profileListQuery, readOwnConnectionList } from '@opencrane/tools-accounts/profile-list';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });

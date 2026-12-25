@@ -10,6 +10,7 @@ single use, loss of access, expiry and failed startup.
 
 ## Main files
 
+[Installation](discovery/README.md) checks that the listener also owns discovery and stops polling.
 [Launch checks](launch.test.ts) prevent an unreviewed binary from receiving
 a configuration file. [Startup checks](gateway-start.test.ts) exercise both
 ports and ensure that provider details stay out of error messages.

@@ -4,7 +4,7 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, afterEveryRender, inject,
   input, output, type OnDestroy,
 } from '@angular/core';
-import type { ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { ApprovalCardsStore } from '../../../../../state/tools/approvals/approval-cards.store';
 import {
   ApprovalStatus, CardState, Decision, LastingChoice,

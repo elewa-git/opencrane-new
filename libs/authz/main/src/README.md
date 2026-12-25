@@ -12,6 +12,8 @@ relationships from saved events when needed.
 
 - [Checks](checks/README.md) check membership, model grants and tool access.
 - [`client.ts`](client.ts) connects to OpenFGA and loads the permission rules.
+  Tests import `@opencrane/authz/client` to check access while the test store
+  lacks a receipt for a saved change.
 - [`members.ts`](members.ts) handles changes to membership.
 - [`routines.ts`](routines.ts) tracks access to routines.
 - [`rebuild.ts`](rebuild.ts) reconstructs the permission data.

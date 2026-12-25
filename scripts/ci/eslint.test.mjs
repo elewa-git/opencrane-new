@@ -7,12 +7,13 @@ import { ESLint } from 'eslint';
 const eslint = new ESLint();
 const errorSeverity = 2;
 const eventSources = [
-  'libs/events/main/src/ids.ts',
+  'libs/events/fields/src/ids.ts',
   'libs/events/fields/src/fields.ts',
   'libs/events/tools/catalogue/src/discovery.ts',
 ];
 const otherSources = [
   'apps/web/state/people/members.store.ts',
+  'apps/admin-api/src/permission-setter/listener.ts',
   'apps/agent-gateway/src/main.ts',
   'apps/agent-gateway/src/relay-listener.ts',
   'apps/approver/src/main.ts',

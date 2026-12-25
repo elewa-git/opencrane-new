@@ -1,6 +1,6 @@
 /** @file Describe each selected file from the first upload attempt to confirmed delivery. */
 
-import type { UploadReceipt } from '../../conversations/chat-state';
+import type { UploadReceipt } from '../records/attachment.types.ts';
 
 /** Keep the composer and the upload queue in step as each file becomes available. */
 export const UploadStage = {

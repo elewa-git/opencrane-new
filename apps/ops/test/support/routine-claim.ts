@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { claimRoutineDue } from '../../src/routine-due.ts';
+import { claimRoutineDue } from '../../src/routines/occurrences/routine-due.ts';
 
 /** Save a real scheduled claim for tests which continue with session preparation. */
 export async function claimScheduledRoutine(...args: Parameters<typeof claimRoutineDue>) {

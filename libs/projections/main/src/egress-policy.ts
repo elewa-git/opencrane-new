@@ -1,6 +1,6 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { egressDestinationDataSchema, type EgressRule }
-  from '@opencrane/events';
+import { egressDestinationDataSchema } from '@opencrane/events-egress';
+import type { EgressRule } from '@opencrane/events-egress/types';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 

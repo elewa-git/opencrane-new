@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import type { Page } from 'playwright';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { waitForSharedAssistantReply, type Phase4Assertion } from './browser-phase4.ts';
 import { browserGroupChat, readConversations } from './browser-group-chat.ts';
 

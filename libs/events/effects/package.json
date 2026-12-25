@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/events-effects",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check what happened to an external call and how an uncertain charge was resolved.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/effects.ts",
+    "./types": "./src/effects.types.ts",
+    "./values": "./src/effect-values.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-usage": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

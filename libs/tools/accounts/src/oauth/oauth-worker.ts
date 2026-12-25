@@ -1,11 +1,13 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { unknownOAuthResult } from './oauth-failure.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events/connections';
 import type { Db } from '@opencrane/projections';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
@@ -34,7 +36,7 @@ export function personalOAuthEvidence(value: unknown) {
 /** Run only from trusted live orchestration. Replay never calls this worker. */
 export async function exchangePersonalOAuth(store: EventStore, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
-  loadConfiguration: (serverId: string) => Promise<unknown>, db: Pick<Db, 'lock'>,
+  loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>,
   liveClaim?: unknown, network: RemoteNetwork = {}) {
   // Consume before waiting, so neither a retry nor a copied event can inherit this permission.
   const live = takePersonalOAuthClaim(liveClaim);

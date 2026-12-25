@@ -1,7 +1,11 @@
-import type { SessionConfiguration, SessionConfigurationInput } from './session-configuration.types.ts';
+/** @file Choose the process, context and tools available to one admitted session. */
 
-export type { SessionConfiguration, SessionConfigurationInput } from './session-configuration.types.ts';
+import {
+  SessionContext, SessionMemory, SessionProcess,
+  type SessionConfiguration, type SessionConfigurationInput,
+} from './session-configuration.types.ts';
 
+/** Apply the conversation and assistant settings before launching any work. */
 export function sessionConfiguration(input: SessionConfigurationInput): SessionConfiguration {
   const kind = sessionKind(input);
   const executionMode = sessionExecutionMode(input, kind);
@@ -22,11 +26,11 @@ export function sessionConfiguration(input: SessionConfigurationInput): SessionC
     payerMatchesAssistant: Boolean(input.assistantPayingGroupId)
       && input.conversation.payingGroupId === input.assistantPayingGroupId,
     executionMode,
-    process: isolated ? 'fresh_isolated' : 'persistent_thread',
+    process: isolated ? SessionProcess.Isolated : SessionProcess.Persistent,
     context: sessionContext(kind, isolated),
     tools,
     credentials,
-    memory: personal && restricted ? 'personal' : 'none',
+    memory: personal && restricted ? SessionMemory.Personal : SessionMemory.None,
     uploads: input.assistantKind !== 'team',
     attachments: !isolated,
     localTools: !isolated,
@@ -68,18 +72,19 @@ function sessionPayer(kind: SessionConfiguration['kind']): SessionConfiguration[
   return 'installation_default';
 }
 
+/** Choose which earlier exchanges a restricted, shared or routine turn may receive. */
 function sessionContext(kind: SessionConfiguration['kind'],
   restricted: boolean): SessionConfiguration['context'] {
   if (kind === 'routine') {
-    return 'routine_input';
+    return SessionContext.RoutineInput;
   }
   if (kind === 'shared_child') {
-    return 'shared_exchanges';
+    return SessionContext.SharedExchanges;
   }
   if (restricted) {
-    return 'own_exchanges';
+    return SessionContext.OwnExchanges;
   }
-  return 'thread';
+  return SessionContext.Thread;
 }
 
 function sessionTools(kind: SessionConfiguration['kind'],

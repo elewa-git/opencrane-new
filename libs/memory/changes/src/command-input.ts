@@ -1,6 +1,7 @@
 import type { ZodType } from 'zod';
 import { MemoryRefused } from '@opencrane/memory';
-import { memoryChangeTargetSchema, type MemoryChangeTarget } from '@opencrane/protocol';
+import { memoryChangeTargetSchema } from '@opencrane/protocol-memory-changes/target';
+import type { MemoryChangeTarget } from '@opencrane/protocol-memory-changes/types';
 import type { MemoryInput } from './command-input.types.ts';
 
 /** Apply the same validator to a direct command and a deferred request. */

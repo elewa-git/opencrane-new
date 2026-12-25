@@ -1,6 +1,6 @@
-import {
-  welcomeArchiveCommandSchema, type WelcomeListRow, type WelcomeArchiveCommand,
-} from '@opencrane/protocol';
+import { welcomeArchiveCommandSchema } from '@opencrane/protocol-agents-welcome';
+import type { WelcomeListRow } from '@opencrane/protocol/chat';
+import type { WelcomeArchiveCommand } from '@opencrane/protocol-agents-welcome/types';
 import { WelcomeArchiveStore } from './welcome-archive.store';
 
 const welcome: WelcomeListRow = { kind: 'welcome', welcomeId: 'saved-welcome', route: '/welcome',

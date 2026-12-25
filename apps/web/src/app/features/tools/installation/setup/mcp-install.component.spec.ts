@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
 import type { DiscoveryStatus } from '@opencrane/protocol-tools-installation/types';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
-import type { RegistrationReply } from '../../../../../../test/support/tool-installation.types';
+import type { RegistrationReply } from '../../../../../../test/support/tools/tool-installation.types';
 import { McpInstallComponent } from './mcp-install.component';
 
 function isPackageChoice(input: HTMLInputElement): boolean {

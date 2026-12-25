@@ -62,8 +62,8 @@ inventory. Each transition uses the expected computer stream position and
 checks the saved event against the original data. No new read of the whole
 computer stream is needed.
 
-The [bridge](../../../apps/server/src/chat/bridge-control.ts) and its
-[watcher](../../../apps/server/src/chat/bridge-deadline.ts) use
+The [bridge](../../../apps/server/src/chat/bridge/bridge-control.ts) and its
+[watcher](../../../apps/server/src/chat/bridge/bridge-deadline.ts) use
 [`@opencrane/computers-viewing/pause-time`](src/control/pause-observation.ts).
 Both consult the [same observation](src/control/bridge-pause-time.ts) as the
 writer. It belongs to one event store, silo, assistant and takeover ID.
@@ -103,12 +103,20 @@ checks the Pod lookup and stream with a local command. The
 
 ## Timing
 
-`timeStage` reports a start when requested, then the elapsed time on success
-or failure. A failure reaches the caller unchanged. Server chooses the log
+Import `timeStage` from [Viewing timing](src/view-timing.ts) through
+`@opencrane/computers-viewing/timing`. It reports a start when requested,
+then the elapsed time on success or failure. The caller receives the original
+failure. A timing callback receives an Error or, for other rejected values,
+only the duration with an undefined error. Server chooses the log
 level, fields and session ID for each operation.
 
+The same timing module defines `ViewStage` for each measured operation,
+`ViewOutcome` for the result and `ViewPhase` for each access check. Only the
+Pod lookup stage reaches the desktop adapter. Server also records when the
+first bytes arrive and when the browser receives its first picture.
+
 Use [`@opencrane/computers-viewing/lease`](src/view-lease.ts) to describe a
-check to the [Server logger](../../../apps/server/src/computers/view-timing.ts).
+check to the [Server logger](../../../apps/server/src/computers/viewing/view-timing.ts).
 `relativeLeaseExpiry` returns `validUntil` in milliseconds since the session
 started. It omits the field if either time is missing. `leaseCheckDetails`
 includes the phase and the time of the check. These values do not renew access.

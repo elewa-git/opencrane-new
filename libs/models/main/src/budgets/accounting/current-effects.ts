@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events-effects';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections';
-import { type BudgetState } from '../state.ts';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
 
 const observed = effectObservedDataSchema.shape;
 const resolved = effectResolvedDataSchema.shape;

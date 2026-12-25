@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/events-egress",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check which public hosts an assistant may contact and what the relay recorded.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/egress.ts",
+    "./types": "./src/egress.types.ts",
+    "./domains": "./src/egress-domains.ts",
+    "./observations": "./src/egress-observation.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.4.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

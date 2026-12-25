@@ -1,25 +1,28 @@
 /** @file Match the tool request and current turn to the silo's saved tool policy. */
 import {
-  callSchema, decodedJson, metadataSchema, parseMcpCall, toolCallMethod, toolProtocolVersion,
+  callSchema, decodedJson, metadataSchema, parseMcpCall, toolCallMethod,
 } from '@opencrane/protocol-tools-requests/call';
-import { effectiveToolMode } from '@opencrane/events';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
+import { effectiveToolMode } from '@opencrane/events-tools-permissions';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { gatewayAdmission } from './admission/gateway-admission.ts';
-import type { GatewayAcknowledgement } from '@opencrane/events';
+import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import { z } from 'zod';
 import type { IncomingHttpHeaders } from 'node:http';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { memoryTextSchema } from '@opencrane/events/memory-text';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import type { PersonalToolContext } from './personal-account.ts';
 
+/** Match the signed turn to the saved tool policy and refuse an unavailable account or tool. */
 export async function mcpPolicy(store: EventStore, silo: string, server: string,
   connection: string, parsed: ReturnType<typeof parseMcpCall>,
   headers: IncomingHttpHeaders, deadline = Infinity,
@@ -143,6 +146,7 @@ const correctFields = rememberInput.pick({ text: true, kind: true, pinned: true,
   expiresAt: true, dependsOn: true });
 const correctInput = forgetInput.extend(correctFields.shape);
 
+/** Check a Memory operation or discovery request and bind the original body to its digest. */
 export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
   if (Buffer.byteLength(raw) > 16384 || headers['mcp-session-id'] !== undefined) {
     throw new Error('Memory request refused');
@@ -175,6 +179,7 @@ export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
   return { request, input, bodyDigest: parsed.digest, headers };
 }
 
+/** Refuse turn headers that offer a tool in a mode the gateway cannot honour. */
 function requireOfferedMode(mode: IncomingHttpHeaders['x-opencrane-tool-mode']) {
   if (mode !== undefined && mode !== '' && mode !== 'allow' && mode !== 'ask') {
     throw new Error('MCP turn mode refused');

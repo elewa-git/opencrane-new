@@ -11,7 +11,9 @@ a different change.
 ## Main files
 
 [Ownership examples](ownership.test.ts) compare appointments and
-step-downs, missing members and invalid confirmation flags.
+step-downs, missing members and invalid confirmation flags. They also
+check that zero is a valid starting position, that a step-down cannot
+name a successor and that saved timestamps can include an offset.
 
 ## How it connects
 

@@ -3,10 +3,12 @@ import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
 import { checkNativeCall } from '../src/native-call-check.ts';
 import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { tokenVerifier } from '@opencrane/auth';
-import { createEventStore, type EventStore } from '@opencrane/event-store';
+import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { admitDescendant, descendantId } from '../src/index.ts';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture } from './fixture.ts';
 import { saveNativeAllowance } from './native-allowance.ts';
 
@@ -14,7 +16,6 @@ type Context = Awaited<ReturnType<typeof fixture>>;
 const disabled = 'Native delegation is disabled';
 const refused = 'Request refused or decision service unavailable';
 const responseSchema = z.object({ error: z.string(), requestId: z.string() });
-const storedFields = z.record(z.string(), z.unknown());
 const scopes = { models: ['gpt-6.1-sol'], tools: [], resources: [], operations: [],
   destinations: [], connectionIds: [], profileIds: [] };
 const root = { assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
@@ -148,8 +149,8 @@ async function refusesRead(change: string) {
     if (change === 'missing') return;
     if (change === 'late') await delay(2050);
     for await (const row of original(...args)) {
-      const data = storedFields.parse(row.event.data);
-      let changed: Record<string, unknown> = { ...data, requesterId: 'bob' };
+      const data = savedEventFields.parse(row.event.data);
+      let changed: EventPayload = { ...data, requesterId: 'bob' };
       if (change === 'legacy') {
         changed = { delegationId: second.delegationId, parentComputerId: 'computer',
           childComputerId: 'other', rootBudgetId: 'root' };
@@ -178,7 +179,7 @@ async function refusesActivity(change: string) {
     expect(await request(isolated, claims(isolated, second))).toBe(disabled);
     let subject = 'conversation-conversation';
     let type = change;
-    let data: Record<string, unknown> = { conversationId: 'conversation',
+    let data: Record<string, EventPayload[string]> = { conversationId: 'conversation',
       turnId: root.turnId };
     if (change === 'agent.turn_stop_requested') data['requestedBy'] = 'alice';
     if (change === 'conversation.closed') {
@@ -259,7 +260,7 @@ async function refusesRecordedParent(change: string) {
         continue;
       }
       if (change === 'missing') continue;
-      const data = storedFields.parse(row.event.data);
+      const data = savedEventFields.parse(row.event.data);
       const changed = { ...data, threadId: 'wrong-parent-thread' };
       yield { ...row, event: { ...row.event, data: changed } };
     }

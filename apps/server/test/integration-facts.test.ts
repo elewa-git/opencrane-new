@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import https from 'node:https';
 import { encodeSession } from '@opencrane/auth';
@@ -11,9 +12,9 @@ import { prepareGatewayConfiguration, publishToolPolicy, readToolPolicy,
 import { createLogger } from '@opencrane/observability';
 import { groups, members, modelAccess, mcpCatalogue, pgDb,
   ProjectionRunner } from '@opencrane/projections';
-import { integrationFactsSchema } from '@opencrane/protocol';
+import { integrationFactsSchema } from '@opencrane/protocol/integrations';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const logger = createLogger('facts-test', { level: 'silent' });
@@ -33,7 +34,7 @@ function writeLog(line: string) {
 }
 const logDestination = { write: writeLog };
 
-async function append(stream: string, type: string, data: unknown, silo = 'acme', apply = true) {
+async function append(stream: string, type: string, data: EventPayload, silo = 'acme', apply = true) {
   const record = { ...event(`facts-${++counter}`, stream, type), silo, data,
     time: new Date().toISOString(), principal: { kind: 'human' as const, id: 'owner' } };
   const expectedSequence = await nats.store.head(stream);

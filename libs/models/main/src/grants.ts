@@ -1,19 +1,22 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
-import { readFirstEvent, readStreamSummary, type EventStore, type StoredEvent,
-  type SummaryKind } from '@opencrane/event-store';
+import { readFirstEvent } from '@opencrane/event-store/first-event';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryScopeId, readEvents } from '@opencrane/projections';
 import { currentMembership } from '@opencrane/people';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { assistantCreatedDataSchema, onboardingCompletedDataSchema } from '@opencrane/events';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { onboardingCompletedDataSchema } from '@opencrane/events/survey';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { grantStream } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { models } from './selection/pricing.ts';
-import { data } from '@opencrane/events/envelope';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { models } from '@opencrane/models-pricing';
+import { data } from '@opencrane/events-envelope/fields';
 
 function defaultGrantee(trigger: EventEnvelope) {
   const member = trigger.type === 'member.joined' || trigger.type === 'silo.owner_bootstrapped';

@@ -9,16 +9,20 @@ access. Check the original command before offering to try again.
 
 ## Main files
 
-[The store](shared-assistant-admin.store.ts) follows the creation request.
+[The store](shared-assistant-admin.store.ts) uses the [shared assistant name
+limits](../../../../../libs/protocol/agents/shared/README.md) for the draft and follows the
+creation request.
 [Choices](shared-assistant-choices.ts) read the owning group, other groups, assistants and
-models. [Draft types](shared-assistant-admin.types.ts) keep saved and editable values
+models. [Grant choices](grant-choices.ts) compare each permission by both resource kind and
+identifier before the store retains it. [Draft types](shared-assistant-admin.types.ts) keep saved and editable values
 separate.
 
 ## How it connects
 
 The [creation form](../../../src/app/features/people/shared-assistants/README.md) supplies
 the group ID. [Group requests](../groups/requests/README.md) supply the owner and possible
-payers.
+payers. [Shared assistant messages](../../../../../libs/protocol/agents/shared/README.md)
+checks the replies before the store updates the screen.
 
 ## How to run or test it
 

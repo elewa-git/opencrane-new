@@ -1,18 +1,15 @@
 import type { z } from 'zod';
 import type { authorityFence } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
-import type {
-  ChildRequest,
-  MessagePostedData,
-  childActivatedDataSchema,
-  childRetryRequestedDataSchema,
-  conversationCreatedDataSchema,
-} from '@opencrane/events';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { ChildRequest, childRetryRequestedDataSchema } from '@opencrane/events/child-request';
+import type { childActivatedDataSchema } from '@opencrane/events/child-activation';
+import type { conversationCreatedDataSchema } from '@opencrane/events/data';
+import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import type { BudgetActor } from '@opencrane/models';
-import type { childReviewInputSchema } from '@opencrane/protocol';
+import type { childReviewInputSchema } from '@opencrane/protocol/child-requests';
 
-import type { ChatOptions } from '../../participation/options.ts';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 
 /** Load only the services needed to verify the parent and the proposed audience. */
 export type ChildRequestOptions = Pick<ChatOptions, 'store' | 'silo' | 'binding' | 'db'>;

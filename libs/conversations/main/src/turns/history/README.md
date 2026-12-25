@@ -40,11 +40,11 @@ uses the same list and search.
 
 ## How it connects
 
-The [history route](../../../../../../apps/server/src/chat/history.ts) uses the
+The [history route](../../../../../../apps/server/src/chat/live/history.ts) uses the
 same display rules for a page and a live socket. A change of join while
 loading invalidates the page.
 
-[Server](../../../../../../apps/server/src/chat/turn-credentials.ts) checks the saved
+[Server](../../../../../../apps/server/src/chat/credentials/turn-credentials.ts) checks the saved
 session and the first start report before sending any earlier exchanges to a
 computer. A replay cannot turn a shared conversation into a private one.
 
@@ -55,11 +55,11 @@ and can reuse the summary as new events arrive. A changed page token makes
 
 ## How to run or test it
 
-Run [the chat summary test](../../../../../../apps/server/test/chat-summary.test.ts)
+Run [the chat summary test](../../../../../../apps/server/test/conversations/summary/chat-summary.test.ts)
 from the repository root with the local NATS test server installed.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/summary/chat-summary.test.ts
 ```
 
 With the Server test services, run the [access tests](../../../../../../apps/server/test/chat-access-regression.test.ts)

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { ToolPolicyComponent } from './tool-policy.component';
+import { ToolPolicyComponent } from './rules/tool-policy.component';
 
 it.each([true, false])('reads the audience with publication set to %s', async published => {
   const checkedAt = new Date().toISOString();

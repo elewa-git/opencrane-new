@@ -1,50 +1,51 @@
 /** @file Connect Server to assistant computers and resume delivery after a disconnection. */
 
-import { pendingRoutineStarts } from './routine-start.ts';
-import { createRoutineWake } from './routine-wake.ts';
+import { pendingRoutineStarts } from './routines/routine-start.ts';
+import { createRoutineWake } from './routines/routine-wake.ts';
 import { openBridge, openBridgeSocket, requireWakeLive,
-  type BridgeInput, type WakeControl } from './bridge-opening.ts';
+  type BridgeInput, type WakeControl } from './bridge/bridge-opening.ts';
 import { recallBridge } from './recall-bridge.ts';
-import { privateOutput } from './private-output.ts';
+import { privateOutput } from './live/private-output.ts';
 import { pullArtifact } from '../files/artifacts.ts';
-import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 import { routineBridge } from '../routine-bridge.ts';
-import { memoryBridge } from '../memory/bridge.ts';
-import type { ReportAcknowledgement } from './turn-credentials.types.ts';
-import { releaseTurnCredentials, sendAcknowledgement } from './turn-credentials.ts';
-import { prepareRoutineThread } from './routine-thread.ts';
-import { admitBridgeTurn, checkedReportStage } from './bridge-turn-admission.ts';
+import { memoryBridge } from '../memory/turns/bridge.ts';
+import type { ReportAcknowledgement } from './credentials/turn-credentials.types.ts';
+import { releaseTurnCredentials, sendAcknowledgement } from './credentials/turn-credentials.ts';
+import { prepareRoutineThread } from './routines/routine-thread.ts';
+import { admitBridgeTurn, checkedReportStage } from './turns/bridge-turn-admission.ts';
 import { sha256Hex } from '@opencrane/events/digest';
-import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events';
+import { FileFrame } from '@opencrane/events/file-delivery';
+import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { sendFile } from '../files/delivery.ts';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket, type RawData } from 'ws';
-import { readComputerControl, type tokenIssuer } from '@opencrane/auth';
-import { readBeforeDeadline } from '@opencrane/event-store';
-import type { WatchOptions, AgentSession } from './bridge-conversation.ts';
+import type { tokenIssuer } from '@opencrane/auth/tokens';
+import { readComputerControl } from '@opencrane/auth/computer-summary';
+import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
+import type { WatchOptions } from './turns/bridge-conversation.ts';
+import type { AgentSession, ChatRows } from '@opencrane/conversations/bridge-input/types';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
-import { assistantProcessor, groupSessions } from './bridge-poll.ts';
+import { assistantProcessor, groupSessions } from './turns/bridge-poll.ts';
 import { listOpenConversations } from '@opencrane/projections';
-import { createLogger, logCauseSchema, type Logger } from '@opencrane/observability';
+import { createLogger, type Logger } from '@opencrane/observability';
+import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { z } from 'zod';
 import { SandboxClient } from '@opencrane/isolation';
-import { bridgeControl } from './bridge-control.ts';
+import { bridgeControl } from './bridge/bridge-control.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recordBridgeReports, canCombineReports, turnStatus } from './reports.ts';
-import { ReportRejected } from '@opencrane/conversations';
-import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
-import { bridgeApprovals } from './bridge-approvals.ts';
-import { bridgeRetainedCalls } from './bridge-retained-call.ts';
-import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations';
-import { resumeBridgeReports } from './bridge-resume.ts';
-import type { ChatOptions } from './routes.ts';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
+import { acknowledgementFrame } from '@opencrane/conversations-frames';
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
+import { bridgeApprovals } from './approvals/bridge-approvals.ts';
+import { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
+import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations/bridge-report-kind';
+import { resumeBridgeReports } from './bridge/bridge-resume.ts';
+import type { ChatOptions } from './options.ts';
+import type { BridgeOptions, ReportBatch, ReportQueue } from './reports.types.ts';
 
-type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &
-  Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & { keyDirectory?: string } &
-  { childStartUrl?: string } &
-  Pick<Parameters<typeof bridgeControl>[0], 'stopExecution'>;
 type RoutineStart = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
 type ReportOptions = BridgeOptions & { routineStart: RoutineStart;
   starts: ReturnType<typeof pendingRoutineStarts>;
@@ -52,11 +53,7 @@ type ReportOptions = BridgeOptions & { routineStart: RoutineStart;
   output: ReturnType<typeof privateOutput>; memory: ReturnType<typeof memoryBridge>;
   routines: ReturnType<typeof routineBridge>;
   retained: ReturnType<typeof bridgeRetainedCalls> };
-type ReportBatch = { values: ComputerFrame[]; sequences: number[]; textLength: number;
-  bytes: number; started: boolean };
-type ReportQueue = { pending: Promise<void>; count: number; bytes: number;
-  last?: ReportBatch };
-const receiptData = z.object({ type: z.enum(['artifact_chunk', 'file_received', 'routine_prepared',
+const receiptData = z.object({ type: z.enum(['artifact_chunk', FileFrame.Received, 'routine_prepared',
   'routine_prepare_refused']) });
 const reportDetails = z.object({
   sequence: z.int(), previousSequence: z.int().optional(), conversationId: z.string(),
@@ -68,7 +65,6 @@ const reportDetails = z.object({
 });
 
 type Conversation = Awaited<ReturnType<typeof listOpenConversations>>[number];
-type ChatRows = Awaited<ReturnType<typeof chatHistory>>;
 type Upload = z.infer<typeof fileUploadedDataSchema>;
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
@@ -99,7 +95,9 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   await options.output.release(report.sequence, result === 'recorded');
   // Keep computer suspend protection until the private process is confirmed gone.
   const waitForPrivateExit = await needsPrivateExit(options.store, options.silo, report);
-  const acknowledgement: ReportAcknowledgement = { type: 'ack', sequence: report.sequence };
+  const acknowledgement: ReportAcknowledgement = {
+    type: acknowledgementFrame, sequence: report.sequence,
+  };
   let initialReleased = false;
   /** Acknowledge the batch once the computer may start with its initial credentials. */
   function releaseInitial(reply: object) {
@@ -116,8 +114,11 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
         await options.memory.accept(report, binding);
       }
       const delivery = { ...report, replay: result === 'duplicate' };
-      await releaseTurnCredentials(options, context, tokens, delivery, binding, acknowledgement,
-        releaseInitial);
+      const credentialDelivery = {
+        report: delivery, binding,
+        acknowledgement, deliverInitial: releaseInitial,
+      };
+      await releaseTurnCredentials(options, context, tokens, credentialDelivery);
     } else if (status !== 'started') {
       options.routines.ended(report.turnId);
     }

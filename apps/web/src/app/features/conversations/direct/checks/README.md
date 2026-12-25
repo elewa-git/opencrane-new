@@ -18,7 +18,7 @@ and sign-out.
 ## How it connects
 
 The [page](../direct-chat.component.ts) uses the
-[direct chat fixture](../../../../../../test/support/direct-chat-fixture.ts)
+[direct chat fixture](../../../../../../test/support/conversations/direct/direct-chat-fixture.ts)
 for known people and conversations. The [page store](../../../../../../state/conversations/direct/page.store.ts)
 checks that replies still belong to the current visit.
 

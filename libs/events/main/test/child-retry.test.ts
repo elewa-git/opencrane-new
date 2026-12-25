@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { childRetryRequestedEventSchema } from '../src/index.ts';
+import { childRetryRequestedEventSchema } from '../src/child-request.ts';
 import { parseEventByType } from '../src/parse.ts';
 
 const retry = { id: 'retry', commandId: 'retry',

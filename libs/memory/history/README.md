@@ -19,11 +19,10 @@ both connections.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>member requests"] -.-> access["libs/memory/main<br/>scope access"]
-  server -.-> history["libs/memory/history<br/>pages and sources"]
+  server["apps/server<br/>member requests"] -.-> history["libs/memory/history<br/>pages and sources"]
   recall["libs/memory/recall<br/>assistant requests"] -.-> history
-  history -.-> access
   history -.-> events["libs/event-store<br/>saved messages"]
+  history -.-> reports["libs/events/conversations/reports<br/>assistant message names"]
   history -.-> chat["libs/conversations<br/>conversation membership"]
   history -.-> search["libs/projections<br/>search terms"]
   history -->|reads facts and message positions| pg["PostgreSQL<br/>rebuilt read tables"]

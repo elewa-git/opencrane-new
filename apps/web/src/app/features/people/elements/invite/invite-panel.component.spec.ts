@@ -5,7 +5,9 @@ import {
   installQuietDialog, replacesAndRestoresDialogMethod,
 } from '../../../../../../test/support/dialog-fixture';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
-import { invitationCommandSchema, invitationEmailInputSchema } from '@opencrane/protocol';
+import {
+  invitationCommandSchema, invitationEmailInputSchema,
+} from '@opencrane/protocol-people-members';
 import { InvitePanelComponent } from './invite-panel.component';
 
 installQuietDialog();

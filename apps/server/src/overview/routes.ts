@@ -1,47 +1,63 @@
-import { z } from 'zod';
-import { toolPolicySchema } from '@opencrane/protocol';
-import { isToolPolicyAvailable } from '@opencrane/projections';
+/** @file Read the organisation overview and check current access before sending results. */
+
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import { isToolPolicyAvailable } from '@opencrane/projections';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import type { Query } from '@opencrane/projections';
-import type { GroupOptions } from '@opencrane/tools';
-import type { IntegrationOptions } from '../integrations/routes.ts';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { buildOverview, type OverviewName, type OverviewPriority,
-  type OverviewRow, type OverviewSource } from './rows.ts';
+import { buildOverview, invalidOverviewCursor } from '@opencrane/admin-overview';
+import type { OverviewRow, OverviewSource } from '@opencrane/admin-overview/types';
+import {
+  OverviewAction,
+  OverviewPriority,
+  OverviewSourceName as OverviewName,
+  OverviewSourceStatus,
+} from '@opencrane/protocol-organisation-overview/values';
+import type { IntegrationOptions } from '../integrations/routes.ts';
+import type {
+  AuditRecord, AvailableName, IntegrationRecord, MemberRecord, ProviderRecord,
+  ReadOptions, RoutineRecord, SavedProvider, SpendingRecord,
+} from './routes.types.ts';
 
 const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional(),
   cursor: z.string().min(1).max(1000).optional(),
 }).strict();
 
-type ReadOptions = GroupOptions & { modelDb: Query | undefined };
-type AvailableName = 'people' | 'providers' | 'integrations' | 'spending' | 'memory' |
-  'routines';
 const checkpointNames: Record<AvailableName, string> = {
-  people: 'members', providers: 'providers', integrations: 'mcp catalogue',
-  spending: 'model-budgets',
-  memory: 'audit',
-  routines: 'audit',
+  [OverviewName.People]: 'members',
+  [OverviewName.Providers]: 'providers',
+  [OverviewName.Integrations]: 'mcp catalogue',
+  [OverviewName.Spending]: 'model-budgets',
+  [OverviewName.Memory]: 'audit',
+  [OverviewName.Routines]: 'audit',
 };
-type SavedProvider = { providerId: string; revision: number; position: number;
-  reachable?: { outcome: string; time: string; changeId: string; revision: number };
-  modelAnswer?: { outcome: string; time: string; changeId: string; revision: number } };
 
+/** Keep the source id for sorting and use the public id in the link. */
 function overviewRow(source: OverviewName, id: string, sourceId: string,
   priority: OverviewPriority, eventAt: string | null, revision: number,
-  action: OverviewRow['action'], href: string): OverviewRow {
+  action: OverviewRow['action'], href: string): OverviewRow
+{
   return { source, id, sourceId, priority, eventAt, revision, action, href };
 }
 
-function peopleRow(record: { member_id: string; status: string }): OverviewRow | null {
-  if (record.status !== 'invited') return null;
-  return overviewRow('people', record.member_id, `member:${record.member_id}`,
-    'needs_input', null, 0, 'view_invitation_links', '/org/people');
+/** Offer the invitation page only for a person who still needs to join. */
+function peopleRow(record: MemberRecord): OverviewRow | null
+{
+  if (record.status !== 'invited') {
+    return null;
+  }
+  return overviewRow(OverviewName.People, record.member_id, `member:${record.member_id}`,
+    OverviewPriority.NeedsInput, null, 0, OverviewAction.ViewInvitationLinks, '/org/people');
 }
 
-function latestProviderFact(provider: SavedProvider) {
+/** Use the most recent check to date the provider task. */
+function latestProviderFact(provider: SavedProvider)
+{
   let latest = provider.reachable;
   if (provider.modelAnswer && (!latest || provider.modelAnswer.time >= latest.time)) {
     latest = provider.modelAnswer;
@@ -49,95 +65,131 @@ function latestProviderFact(provider: SavedProvider) {
   return latest;
 }
 
-function isUnknownProviderOutcome(outcome: string): boolean {
+/** Recognise a provider check whose outcome could not be confirmed. */
+function isUnknownProviderOutcome(outcome: string): boolean
+{
   return outcome === 'unknown' || outcome === 'outcome_unknown';
 }
 
-function isFailedProviderOutcome(outcome: string): boolean {
+/** Keep a budget refusal visible alongside failed provider checks. */
+function isFailedProviderOutcome(outcome: string): boolean
+{
   return outcome === 'fail' || outcome === 'budget_refused';
 }
 
+/** Ignore old settings when deciding which provider issue to show. */
 function currentProviderIssue(fact: SavedProvider['reachable'],
-  revision: number): 'unknown' | 'failure' | null {
-  if (!fact || fact.revision !== revision) return null;
-  if (isUnknownProviderOutcome(fact.outcome)) return 'unknown';
-  if (isFailedProviderOutcome(fact.outcome)) return 'failure';
+  revision: number): typeof OverviewPriority.Unknown | typeof OverviewPriority.Failure | null
+{
+  if (!fact || fact.revision !== revision) {
+    return null;
+  }
+  if (isUnknownProviderOutcome(fact.outcome)) {
+    return OverviewPriority.Unknown;
+  }
+  if (isFailedProviderOutcome(fact.outcome)) {
+    return OverviewPriority.Failure;
+  }
   return null;
 }
 
-function providerPriority(provider: SavedProvider): OverviewPriority {
+/** Require both checks to pass for the current provider settings. */
+function providerPriority(provider: SavedProvider): OverviewPriority
+{
   const reachable = provider.reachable;
   const modelAnswer = provider.modelAnswer;
   const reachabilityIssue = currentProviderIssue(reachable, provider.revision);
   const modelIssue = currentProviderIssue(modelAnswer, provider.revision);
-  if (reachabilityIssue === 'unknown' || modelIssue === 'unknown') return 'unknown';
-  if (reachabilityIssue === 'failure' || modelIssue === 'failure') return 'failure';
+  if (reachabilityIssue === OverviewPriority.Unknown ||
+      modelIssue === OverviewPriority.Unknown) {
+    return OverviewPriority.Unknown;
+  }
+  if (reachabilityIssue === OverviewPriority.Failure ||
+      modelIssue === OverviewPriority.Failure) {
+    return OverviewPriority.Failure;
+  }
   // Require both checks for the current configuration, even if one passed later.
-  if (!reachable || !modelAnswer) return 'needs_input';
+  if (!reachable || !modelAnswer) {
+    return OverviewPriority.NeedsInput;
+  }
   if (reachable.revision !== provider.revision ||
-      modelAnswer.revision !== provider.revision) return 'needs_input';
-  if (reachable.outcome === 'pass' && modelAnswer.outcome === 'pass') return 'ready';
-  return 'needs_input';
+      modelAnswer.revision !== provider.revision) {
+    return OverviewPriority.NeedsInput;
+  }
+  if (reachable.outcome === 'pass' && modelAnswer.outcome === 'pass') {
+    return OverviewPriority.Ready;
+  }
+  return OverviewPriority.NeedsInput;
 }
 
-export function providerRow(record: { state: SavedProvider }): OverviewRow {
+/** Link to the provider and show its most urgent outstanding check. */
+export function providerRow(record: ProviderRecord): OverviewRow
+{
   const provider = record.state;
   const latest = latestProviderFact(provider);
   const priority = providerPriority(provider);
-  return overviewRow('providers', provider.providerId,
+  return overviewRow(OverviewName.Providers, provider.providerId,
     latest?.changeId ?? `provider:${provider.providerId}`, priority,
-    latest?.time ?? null, provider.revision, 'view_evidence',
+    latest?.time ?? null, provider.revision, OverviewAction.ViewEvidence,
     `/org/providers/${encodeURIComponent(provider.providerId)}`);
 }
 
-function integrationRow(record: { server_id: string; lifecycle: string;
-  changed_at: string; position: string; policy: unknown }): OverviewRow {
+/** Use the checked tool policy to decide whether a review is due. */
+function integrationRow(record: IntegrationRecord): OverviewRow
+{
   const parsed = toolPolicySchema.safeParse(record.policy);
-  let priority: OverviewPriority = 'needs_input';
+  let priority: OverviewPriority = OverviewPriority.NeedsInput;
   let eventAt = record.changed_at;
   let revision = Number(record.position);
   if (record.lifecycle === 'rejected' || parsed.success && parsed.data.rejected === true) {
-    priority = 'failure';
+    priority = OverviewPriority.Failure;
   } else if (parsed.success && isToolPolicyAvailable(parsed.data)) {
-    priority = 'ready';
+    priority = OverviewPriority.Ready;
     eventAt = parsed.data.checkedAt ?? record.changed_at;
     revision = parsed.data.policyRevision;
   }
-  return overviewRow('integrations', record.server_id, `mcp:${record.server_id}`,
-    priority, eventAt, revision, 'review_tools',
+  return overviewRow(OverviewName.Integrations, record.server_id, `mcp:${record.server_id}`,
+    priority, eventAt, revision, OverviewAction.ReviewTools,
     `/org/integrations/${encodeURIComponent(record.server_id)}`);
 }
 
-function spendingRow(record: { permit_id: string; position: string;
-  data: { reservedAt: string; state: string } }): OverviewRow | null {
-  if (record.data.state === 'settled' || record.data.state === 'released') return null;
-  return overviewRow('spending', record.permit_id, `effect:${record.permit_id}`,
-    'unknown', record.data.reservedAt, Number(record.position), 'view_evidence',
+/** Link to an unresolved charge until the reservation settles or is released. */
+function spendingRow(record: SpendingRecord): OverviewRow | null
+{
+  if (record.data.state === 'settled' || record.data.state === 'released') {
+    return null;
+  }
+  return overviewRow(OverviewName.Spending, record.permit_id, `effect:${record.permit_id}`,
+    OverviewPriority.Unknown, record.data.reservedAt, Number(record.position), OverviewAction.ViewEvidence,
     `/api/org/effects/${encodeURIComponent(record.permit_id)}`);
 }
 
-export function memoryRow(record: { public_id: string | null; position: string;
-  recorded_at: string | Date; metadata: unknown }): OverviewRow | null {
+/** Show a maintenance task only when its public reference matches the audit row. */
+export function memoryRow(record: AuditRecord): OverviewRow | null
+{
   const metadata = z.object({ maintenanceReference: z.string().regex(/^[a-f0-9]{32}$/u),
     maintenanceAction: z.enum([
     'due', 'prepared', 'refused', 'missed', 'no_changes',
   ]) }).safeParse(record.metadata);
   if (!metadata.success || record.public_id !== metadata.data.maintenanceReference ||
-      metadata.data.maintenanceAction === 'no_changes') return null;
+      metadata.data.maintenanceAction === 'no_changes') {
+    return null;
+  }
   const action = metadata.data.maintenanceAction;
-  let priority: OverviewPriority = 'unknown';
-  if (action === 'refused' || action === 'missed') priority = 'failure';
+  let priority: OverviewPriority = OverviewPriority.Unknown;
+  if (action === 'refused' || action === 'missed') {
+    priority = OverviewPriority.Failure;
+  }
   const eventAt = record.recorded_at instanceof Date
     ? record.recorded_at.toISOString() : record.recorded_at;
-  return overviewRow('memory', record.public_id, `memory:${record.public_id}`,
-    priority, eventAt, Number(record.position), 'view_evidence',
+  return overviewRow(OverviewName.Memory, record.public_id, `memory:${record.public_id}`,
+    priority, eventAt, Number(record.position), OverviewAction.ViewEvidence,
     `/api/org/history/${encodeURIComponent(record.public_id)}`);
 }
 
-export function routineRow(record: { public_id: string | null; position: string;
-  recorded_at: string | Date; latest_at?: string | Date | null;
-  outcome: string | null; finished_at: string | Date | null;
-  metadata: unknown }): OverviewRow | null {
+/** Show a dated success only if the recorded run has a valid finish time. */
+export function routineRow(record: RoutineRecord): OverviewRow | null
+{
   const reference = z.string().regex(/^[a-f0-9]{32}$/u).safeParse(record.public_id);
   const metadata = z.object({ routineState: z.enum([
     'due', 'skipped', 'missed', 'admitted', 'prepared', 'send_uncertain',
@@ -146,28 +198,31 @@ export function routineRow(record: { public_id: string | null; position: string;
   if (!reference.success || !metadata.success) {
     throw new Error('Routine history unavailable');
   }
-  let priority: OverviewPriority = 'unknown';
+  let priority: OverviewPriority = OverviewPriority.Unknown;
   let eventAt = record.latest_at ?? record.recorded_at;
   if (record.outcome === 'not_dispatched' || record.outcome === 'error') {
-    priority = 'failure';
+    priority = OverviewPriority.Failure;
   }
   if (record.outcome === 'success' && record.finished_at) {
     const finished = record.finished_at instanceof Date
       ? record.finished_at.toISOString() : record.finished_at;
     if (z.iso.datetime({ offset: true }).safeParse(finished).success) {
-      priority = 'ready';
+      priority = OverviewPriority.Ready;
       eventAt = finished;
     }
   }
   const date = eventAt instanceof Date ? eventAt.toISOString() : eventAt;
-  return overviewRow('routines', reference.data, `routine:${reference.data}`,
-    priority, date, Number(record.position), 'view_evidence',
+  return overviewRow(OverviewName.Routines, reference.data, `routine:${reference.data}`,
+    priority, date, Number(record.position), OverviewAction.ViewEvidence,
     `/api/org/history/${reference.data}`);
 }
 
-export async function loadSource<T extends Record<string, unknown>>(name: AvailableName, db: Query,
+/** Check one projection against the log and mark missing or incomplete rows unavailable. */
+export async function loadSource<T extends Record<string, Date | z.core.util.JSONType>>(
+  name: AvailableName, db: Query,
   silo: string, head: number, deadline: number, sql: string,
-  convert: (record: T) => OverviewRow | null): Promise<OverviewSource> {
+  convert: (record: T) => OverviewRow | null): Promise<OverviewSource>
+{
   const checkedAt = new Date().toISOString();
   let checkpoint: number | null = null;
   try {
@@ -176,40 +231,48 @@ export async function loadSource<T extends Record<string, unknown>>(name: Availa
       [checkpointNames[name]], { deadline });
     checkpoint = progress.rows[0] ? Number(progress.rows[0].sequence) : null;
     if (checkpoint === null) {
-      return { name, status: 'unavailable', checkpoint, checkedAt, rows: [] };
+      return { name, status: OverviewSourceStatus.Unavailable, checkpoint, checkedAt, rows: [] };
     }
     const result = await db.query<T>(sql, [silo], { deadline });
     const rows: OverviewRow[] = [];
     for (const record of result.rows.slice(0, 50)) {
       const row = convert(record);
-      if (row) rows.push(row);
+      if (row) {
+        rows.push(row);
+      }
     }
-    let status: OverviewSource['status'] = 'current';
-    if (checkpoint < head) status = 'applying';
-    if (result.rows.length > 50) status = 'unavailable';
+    let status: OverviewSource['status'] = OverviewSourceStatus.Current;
+    if (checkpoint < head) {
+      status = OverviewSourceStatus.Applying;
+    }
+    if (result.rows.length > 50) {
+      status = OverviewSourceStatus.Unavailable;
+    }
     return { name, status, checkpoint, checkedAt, rows };
   } catch {
-    return { name, status: 'unavailable', checkpoint, checkedAt, rows: [] };
+    return { name, status: OverviewSourceStatus.Unavailable, checkpoint, checkedAt, rows: [] };
   }
 }
 
-async function loadOverview(options: ReadOptions, deadline: number): Promise<OverviewSource[]> {
+/** Load bounded results under one deadline and report unavailable sources. */
+async function loadOverview(options: ReadOptions, deadline: number): Promise<OverviewSource[]>
+{
   const head = await options.store.head(undefined, deadline);
   const silo = options.silo;
-  const people = loadSource('people', options.db, silo, head, deadline,
+  const people = loadSource(OverviewName.People, options.db, silo, head, deadline,
     'SELECT member_id, status FROM members WHERE silo = $1 ORDER BY member_id LIMIT 51',
     peopleRow);
-  const providers = loadSource('providers', options.db, silo, head, deadline,
+  const providers = loadSource(OverviewName.Providers, options.db, silo, head, deadline,
     'SELECT state FROM providers WHERE silo = $1 ORDER BY provider_id LIMIT 51',
     providerRow);
-  const integrations = loadSource('integrations', options.db, silo, head, deadline,
+  const integrations = loadSource(OverviewName.Integrations, options.db, silo, head, deadline,
     `SELECT server_id, lifecycle, changed_at, position, policy FROM mcp_catalogue
       WHERE silo = $1 ORDER BY server_id LIMIT 51`, integrationRow);
-  const memory = loadSource('memory', options.db, silo, head, deadline,
+  const memory = loadSource(OverviewName.Memory, options.db, silo, head, deadline,
     `SELECT public_id, position, recorded_at, metadata FROM audit_entries
       WHERE silo = $1 AND event_type = 'memory.maintenance_recorded' AND anchor = TRUE
       ORDER BY position DESC LIMIT 51`, memoryRow);
-  const routines = loadSource('routines', options.db, silo, head, deadline,
+  const routines = loadSource(OverviewName.Routines, options.db, silo, head, deadline,
     `SELECT anchor.public_id, anchor.position, anchor.recorded_at, anchor.outcome,
       anchor.metadata, latest.recorded_at AS latest_at, finished.recorded_at AS finished_at
       FROM audit_entries anchor
@@ -231,38 +294,52 @@ async function loadOverview(options: ReadOptions, deadline: number): Promise<Ove
       ORDER BY anchor.position DESC LIMIT 51`, routineRow);
   let spending: Promise<OverviewSource>;
   if (options.modelDb) {
-    spending = loadSource('spending', options.modelDb, silo, head, deadline,
+    spending = loadSource(OverviewName.Spending, options.modelDb, silo, head, deadline,
       `SELECT permit_id, position, data FROM model_current_effects
         WHERE silo = $1 ORDER BY permit_id LIMIT 51`,
       spendingRow);
   } else {
-    spending = Promise.resolve({ name: 'spending', status: 'unavailable', checkpoint: null,
+    spending = Promise.resolve({ name: OverviewName.Spending,
+      status: OverviewSourceStatus.Unavailable, checkpoint: null,
       checkedAt: new Date().toISOString(), rows: [] });
   }
   const loaded = await Promise.all([people, providers, integrations, spending, memory, routines]);
   const checkedAt = new Date().toISOString();
-  for (const name of ['publication'] as const) {
-    loaded.push({ name, status: 'unavailable', checkpoint: null, checkedAt, rows: [] });
+  for (const name of [OverviewName.Publication] as const) {
+    loaded.push({ name, status: OverviewSourceStatus.Unavailable, checkpoint: null, checkedAt, rows: [] });
   }
   return loaded;
 }
 
+/** Register the organisation overview for signed-in owners and admins. */
 export function registerOverviewRoutes(app: FastifyInstance, config: AuthConfig,
-  options?: GroupOptions, integrations?: IntegrationOptions, historyAvailable = false) {
+  options?: GroupOptions, integrations?: IntegrationOptions, historyAvailable = false)
+{
   app.get('/api/org/overview', handle);
-  async function handle(request: FastifyRequest, reply: FastifyReply) {
+
+  /** Check current access after loading and before sending any saved results. */
+  async function handle(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
-    if (!session) return reply.code(401).send({ status: 'refused' });
-    if (!options || !config.expectedOrgId) return reply.code(503).send({ status: 'unavailable' });
+    if (!session) {
+      return reply.code(401).send({ status: 'refused' });
+    }
+    if (!options || !config.expectedOrgId) {
+      return reply.code(503).send({ status: 'unavailable' });
+    }
     if (!trustedRead(config, options, integrations, session)) {
       return reply.code(403).send({ status: 'refused' });
     }
     const parsed = querySchema.safeParse(request.query);
-    if (!parsed.success) return reply.code(400).send({ status: 'refused' });
+    if (!parsed.success) {
+      return reply.code(400).send({ status: 'refused' });
+    }
     try {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
-      if (!memberId) throw new MemberAccessRefused();
+      if (!memberId) {
+        throw new MemberAccessRefused();
+      }
       const ready = { ...options, modelDb: integrations?.modelDb };
       const deadline = performance.now() + 2000;
       const loading = loadOverview(ready, deadline);
@@ -287,7 +364,7 @@ export function registerOverviewRoutes(app: FastifyInstance, config: AuthConfig,
       if (error instanceof MemberAccessRefused) {
         return reply.code(403).send({ status: 'refused' });
       }
-      if (error instanceof Error && error.message === 'Invalid overview cursor') {
+      if (error instanceof Error && error.message === invalidOverviewCursor) {
         return reply.code(400).send({ status: 'refused' });
       }
       return reply.code(503).send({ status: 'unavailable' });
@@ -295,8 +372,10 @@ export function registerOverviewRoutes(app: FastifyInstance, config: AuthConfig,
   }
 }
 
+/** Verify the session and configured readers belong to this organisation. */
 function trustedRead(config: AuthConfig, options: GroupOptions,
-  integrations: IntegrationOptions | undefined, session: { sub: string; orgId: string }) {
+  integrations: IntegrationOptions | undefined, session: { sub: string; orgId: string })
+{
   return isOrganisationSession(config, session) && options.silo === options.binding.silo &&
     (!integrations || integrations.silo === options.silo);
 }

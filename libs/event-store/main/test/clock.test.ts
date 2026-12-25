@@ -2,7 +2,8 @@ import { expect, it, vi } from 'vitest';
 import { jetstream, jetstreamManager, type StreamInfo } from '@nats-io/jetstream';
 import { TimeoutError } from '@nats-io/transport-node';
 import { setImmediate } from 'node:timers/promises';
-import { EventStore, readBeforeDeadline, systemClock } from '../src/index.ts';
+import { EventStore, readBeforeDeadline } from '../src/jetstream.ts';
+import { systemClock } from '../src/clock.ts';
 import { manualClock, natsFixture } from './testing.ts';
 
 async function manualSleep() {

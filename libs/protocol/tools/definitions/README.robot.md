@@ -21,10 +21,10 @@ when present. Both `metadata` and `_meta` may contain any JSON value.
 
 ## Responsibilities of Web
 
-[Web](../../../../apps/web/state/tools/tool-changes.ts) parses the saved
+[Web](../../../../apps/web/state/tools/comparison/tool-changes.ts) parses the saved
 JSON text and checks the tool name before comparing the fields. This
 package checks the saved description. It does not validate a live call or
 authorise access to a server.
 
-[Comparison tests](../../../../apps/web/state/tools/tool-changes.spec.ts)
+[Comparison tests](../../../../apps/web/state/tools/comparison/tool-changes.spec.ts)
 check missing fields, limits, ordering and incomplete definitions.

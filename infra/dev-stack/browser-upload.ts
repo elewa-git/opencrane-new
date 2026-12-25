@@ -8,7 +8,7 @@ import { sendUploadedMessage } from './browser-upload-message.ts';
 import { assertTouchTarget } from './browser-target.ts';
 import { holdUploadDelivery } from './browser-upload-delivery.ts';
 import { waitForUpload } from './browser-upload-status.ts';
-import { uploadPdf } from '../../apps/server/test/support/upload-pdf.ts';
+import { uploadPdf } from '../../tests/fixtures/files/src/upload-pdf.ts';
 
 export async function browserUploadJourney(page: Page, origin: string, screenshots = 'docs/design/chat/live') {
   const releaseDelivery = await holdUploadDelivery(page);

@@ -10,6 +10,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
 
 ## Main files
 
+- [Approval checks](approval-turn.test.ts) distinguish an ended turn from a new
+  message that makes an earlier tool approval stale.
 - [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
   cannot hold the private service open.
 - [Spending positions](../../spending/cursors/test/spending-position.test.ts) reject saved pages from a different report and invalid positions.

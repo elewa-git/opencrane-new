@@ -1,11 +1,11 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import { changeCompanyOptIn, CompanyOptInConflict, CompanyOptInInputInvalid }
-  from '@opencrane/tools';
+  from '@opencrane/tools-accounts/company/opt-in';
 import { z } from 'zod';
 import { sameOrigin } from '../members/guard.ts';
 

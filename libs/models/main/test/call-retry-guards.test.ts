@@ -1,9 +1,11 @@
 import { IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor, priceTableId } from '../src/index.ts';
-import { envelope } from '@opencrane/event-store';
+import { BudgetActor } from '../src/index.ts';
+import { priceTableId } from '@opencrane/models-pricing';
+import { envelope } from '@opencrane/event-store/model-event';
 import { grantModelCall, refuseCallRetry } from '../src/call-retry.ts';
 import { CallRetryRefused, retryReservation } from '../src/budgets/root-budget.ts';
 
@@ -154,7 +156,7 @@ it.each(['silo', 'root', 'computerId', 'generation', 'conversationId', 'turnId',
 
 async function refusesRelease(kind: 'effect' | 'security') {
   const saved = await savedHold();
-  let payload: Record<string, unknown> = { permitId: saved.id, computerId: 'computer',
+  let payload: EventPayload = { permitId: saved.id, computerId: 'computer',
     tool: 'gpt-6-luna', destination: 'openai', outcome: 'success', costCents: 1 };
   let type = 'effect.observed';
   if (kind === 'security') {

@@ -1,17 +1,17 @@
+import { legacyMemberRole } from "@opencrane/events-people-membership/records";
 import {
-  legacyMemberRole,
   ownershipSeededSchema,
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
   ownershipConfirmedSchema,
-} from "@opencrane/events";
+} from "@opencrane/events-people-ownership";
 import {
   memberInvitedDataSchema,
   memberJoinedDataSchema,
   siloOwnerBootstrappedDataSchema,
 } from "@opencrane/events-people-membership";
 import { getEventDefinition } from "@opencrane/events/event-lookup";
-import type { EventEnvelope } from "@opencrane/events/envelope";
+import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import type { Query } from "./db.ts";
 import type { Projection } from "./runner.ts";
 

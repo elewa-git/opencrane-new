@@ -1,8 +1,8 @@
 /** @file Keep the final result of a tool request visible in the conversation. */
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import type { ApprovalCard } from '@opencrane/protocol';
-import { ChatIconComponent } from '../../../../../elements/chat-icon.component';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
+import { ChatIconComponent } from '../../../../../elements/chat/icons/chat-icon.component';
 import { terminalGlyph } from './approval-terminal-words';
 
 /** Open the saved details of an approval that no longer needs a decision. */

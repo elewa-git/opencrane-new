@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { z } from 'zod';
-import { eventEnvelopeSchema } from '@opencrane/events/envelope';
-import type { EventStore } from '@opencrane/event-store';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import type { memorySink } from '@opencrane/observability/testing';
 import { withRoutineFixtureClock } from '../../../ops/test/support/routine-handoff.ts';

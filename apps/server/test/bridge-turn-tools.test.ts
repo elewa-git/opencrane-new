@@ -1,4 +1,4 @@
-import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
+import { personalMemoryKeysFixture } from './support/memory/delivery/personal-memory-keys.ts';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { createServer } from 'node:http';
@@ -9,20 +9,44 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { afterEach, expect, it, vi } from 'vitest';
-import { envelope } from '@opencrane/event-store';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { processConversation, assistantSnapshot, type AgentSession,
-  type WatchOptions } from '../src/chat/bridge-conversation.ts';
-import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import type { IntegrationRow } from '@opencrane/protocol';
-import { agentSessionData } from '@opencrane/conversations';
+import { envelope } from '@opencrane/event-store/model-event';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { processConversation, assistantSnapshot,
+  type WatchOptions } from '../src/chat/turns/bridge-conversation.ts';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
+import { systemClock } from '@opencrane/event-store/clock';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
+import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 
-const use = vi.hoisted(() => vi.fn());
+type Member = ReturnType<typeof import('@opencrane/authz/members').memberAuthorisation>;
+type Grant = Pick<Awaited<ReturnType<Member['use']>>, 'allowed'>;
+type CheckGrant = (...input: Parameters<Member['use']>) => Promise<Grant>;
 
-vi.mock('@opencrane/authz', async importOriginal => {
-  const original = await importOriginal<typeof import('@opencrane/authz')>();
-  return { ...original, memberAuthorisation: () => ({ use }) };
-});
+/** Let each test control grant timing and failures without a live OpenFGA instance. */
+function prepareGrant()
+{
+  return vi.fn<CheckGrant>();
+}
+
+const use = vi.hoisted(prepareGrant);
+
+/** Supply the grant check used by the turn reader. */
+function memberAuthorisation()
+{
+  return { use };
+}
+
+/** Preserve the other member operations, including membership and stream checks. */
+async function memberModule()
+{
+  const original = await vi.importActual<typeof import('@opencrane/authz/members')>(
+    '@opencrane/authz/members');
+  return { ...original, memberAuthorisation };
+}
+
+vi.mock('@opencrane/authz/members', memberModule);
 
 const parsedDefinition = losslessJson('{"name":"read","inputSchema":{"type":"object"}}');
 const definition = parsedDefinition.canonical;
@@ -536,7 +560,8 @@ it.each([false, true])('offers Ask only to a computer advertising support: %s',
 
 async function refusesQueuedTurnAndToolsAfterRemoval() {
   const fixture = bridgeFixture({ binding: true });
-  use.mockResolvedValue(true);
+  const permission = { allowed: true };
+  use.mockResolvedValue(permission);
   const removed = envelope('test', 'member-person', 'member.removed', {
     memberId: 'person', removedBy: 'owner',
   });

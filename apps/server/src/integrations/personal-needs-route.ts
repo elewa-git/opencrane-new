@@ -1,12 +1,12 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { personalConnectionRefusal, logPersonalConnectionFailure }
   from './personal-connection-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
-import { personalConnectionNeeds } from '@opencrane/tools';
-import type { GroupOptions } from '@opencrane/tools';
+import { personalConnectionNeeds } from '@opencrane/tools-accounts/personal/needs';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 
 const queryFields = { assistantId: recordIdSchema };

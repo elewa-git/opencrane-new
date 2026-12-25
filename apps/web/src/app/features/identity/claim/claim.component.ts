@@ -1,3 +1,5 @@
+/** @file Present the first-owner form and clear its installation code on submission. */
+
 import { ChangeDetectionStrategy, Component, type OnInit } from '@angular/core';
 import { ClaimState } from '../../../../../state/identity/claim.types';
 import { ClaimStore } from '../../../../../state/identity/claim.store';
@@ -9,7 +11,7 @@ import { ClaimStore } from '../../../../../state/identity/claim.store';
 @Component({
   selector: 'oc-claim',
   templateUrl: './claim.component.html',
-  styleUrl: '../../../elements/entry-form.css',
+  styleUrl: './claim.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClaimComponent implements OnInit

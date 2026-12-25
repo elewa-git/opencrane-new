@@ -1,21 +1,23 @@
-/* eslint max-lines: ["error", { max: 1502, skipBlankLines: true, skipComments: true }] */
 import { createServer, type Socket } from 'node:net';
 import { once } from 'node:events';
-import { seedKeyAssistant, releaseDigest } from './support/connection-release.ts';
+import { seedKeyAssistant, releaseDigest, revokeDirect } from './support/connection-release.ts';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
-import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import { history } from '@opencrane/event-store/event-history';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events/connections';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import { mcpServerPublishedDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createStore, grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { pgDb } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { saveBearerConnection, changePersonalConnection, foldConnection } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
@@ -23,7 +25,7 @@ import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { confirmCredentialRelease } from '../src/credential-release.ts';
 import { approvalActivity, requireActiveConversationTurn } from '../src/decision-activity.ts';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { data as eventData } from '@opencrane/events/envelope';
+import { data as eventData } from '@opencrane/events-envelope/fields';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -369,9 +371,9 @@ async function staleReview() {
   const test = await fixture();
   const rows = await history(nats.store, 'mcp-server', 'test');
   const discovery = envelope('test', 'mcp-server', 'mcp.server_discovered',
-    rows.at(-3)!.event.data);
+    mcpServerDiscoveredDataSchema.parse(rows.at(-3)?.event.data));
   const publication = envelope('test', 'mcp-server', 'mcp.server_published',
-    rows.at(-1)!.event.data);
+    mcpServerPublishedDataSchema.parse(rows.at(-1)?.event.data));
   try {
     await nats.seed([discovery, publication]);
     await expect(test.select()).rejects.toThrow();
@@ -751,16 +753,6 @@ async function applyAccessEvent(event: StoredEvent['event']) {
   await auth.handler.handle(event, pgDb(storage.queue));
 }
 
-function revokeDirect(userId: string, typed = true) {
-  const fields = { resourceType: 'mcp_server', resourceId: 'server',
-    granteeId: userId, revokedBy: userId };
-  let data: unknown = fields;
-  if (typed) {
-    data = { ...fields, granteeKind: 'member' };
-  }
-  return envelope('test', grantStream('mcp_server', 'server'), 'grant.revoked', data);
-}
-
 async function teamAccess(test: Awaited<ReturnType<typeof fixture>>) {
   const teamId = `group-${test.userId}`;
   const subject = `team-${teamId}`;
@@ -793,7 +785,7 @@ async function delayedRevocation(kind: string) {
     } else {
       const fields = { resourceType: 'mcp_server', resourceId: 'server',
         granteeId: team.teamId, revokedBy: test.userId };
-      let data: unknown = fields;
+      let data: EventPayload = fields;
       if (kind === 'team grant') {
         data = { ...fields, granteeKind: 'team' };
       }

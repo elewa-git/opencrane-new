@@ -1,18 +1,23 @@
+/** @file Check member access to add-on requests and restrict decisions to administrators. */
+
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { logCauseSchema } from '@opencrane/observability';
-import { requestAddon, decideAddon, type GroupOptions } from '@opencrane/tools';
+import { logCauseSchema } from '@opencrane/observability/sanitize';
+import { requestAddon, decideAddon } from '@opencrane/tools-addons';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { isToolReviewCurrent, readAddonRequests } from '@opencrane/projections';
 import {
   AddonRefusal,
   AddonRequestStatus,
-  addonDecisionInputSchema,
-  addonRequestInputSchema,
+  addonReview,
+  addonSubmission,
   addonRequestsSchema,
-  type AddonRefusalReason,
-  type AddonRequestResult,
-  type AddonRequests,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/addon-requests';
+import type {
+  AddonRefusalReason,
+  AddonRequestResult,
+  AddonRequests,
+} from '@opencrane/protocol/addon-requests/types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { sessionFor } from '@opencrane/auth/request-session';
@@ -26,12 +31,12 @@ export function registerAddonRequests(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions, catalogue?: Catalogue)
 {
   const personalMethods: ('GET' | 'POST')[] = ['GET', 'POST'];
-  const personalRoute = { method: personalMethods, url: '/api/my/addon-requests',
+  const personalRoute = { method: personalMethods, url: addonSubmission.path,
     bodyLimit: 32768, handler: own } as const;
   app.route(personalRoute);
-  app.get('/api/org/addon-requests', admin);
+  app.get(addonReview.queue, admin);
   const decisionOptions = { bodyLimit: 32768 };
-  app.post('/api/org/addon-requests/:requestId/decision', decisionOptions, admin);
+  app.post(addonReview.route, decisionOptions, admin);
 
   /** Limit each member to their own requests. */
   async function own(request: FastifyRequest, reply: FastifyReply)
@@ -112,10 +117,10 @@ function submit(request: FastifyRequest, options: GroupOptions, memberId: string
   if (admin)
   {
     const { requestId } = parameters.parse(request.params);
-    const decision = addonDecisionInputSchema.parse(request.body);
+    const decision = addonReview.input.parse(request.body);
     return decideAddon(options.store, options.binding, memberId, requestId, decision);
   }
-  const command = addonRequestInputSchema.parse(request.body);
+  const command = addonSubmission.input.parse(request.body);
   return requestAddon(options.store, options.binding, memberId, command);
 }
 

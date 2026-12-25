@@ -103,7 +103,7 @@ Turn failure reports use the shared reasons in
 when Codex reaches its response length limit. It saves `model_access_refused`
 when the computer reports a refused model grant. Older `bridge_interrupted` reports
 remain readable. Reports cannot carry raw native errors.
-`test/turn-failure-report.test.ts` checks recording, duplicate reports and history.
+`test/conversations/turns/admission/turn-failure-report.test.ts` checks recording, duplicate reports and history.
 
 The server checks the bridge's optional command activity label against the event
 catalogue before saving it. Older bridge reports without a label remain valid.
@@ -126,9 +126,19 @@ it never sends call bytes or wakes a computer. The retry POST checks the saved
 non-dispatch proof and this reader's live signal before its one conditional append.
 The bridge then wakes the held response; it sends no request bytes itself.
 
+## Chat write replies
+
+Use [ChatOptions](src/chat/options.ts) for the route settings and
+[Chat commands](../../libs/conversations/commands/README.robot.md) for
+submitted fields. The [route](src/chat/routes.ts) sends the same reply for
+a message, a preference, a participation change or a request to close a chat.
+An `appended` result returns the receipt with HTTP 200. `unavailable` returns
+HTTP 503 and other write refusals return HTTP 409. Only the status is public
+when a write fails. Keep the cause and recovery details out of the body.
+
 ## Closed chat private process recovery
 
-`src/chat/close-cleanup.ts` keeps an admitted restricted turn pending while its
+`src/chat/commands/close-cleanup.ts` keeps an admitted restricted turn pending while its
 original computer is ready and no `agent.private_exited` record exists. A saved
 terminal or Stop send alone cannot complete this check. The bridge checks a saved
 computer binding when one exists. It also accepts an exit that overtakes the separate
@@ -219,7 +229,7 @@ checks those values again, including immediately before removal. Existing connec
 member index and retained-history completeness checks remain required.
 Preparation has ten seconds. The route checks current admin access once afterwards,
 including when preparation fails or expires. Private error text is never returned.
-Tests: `test/member-routine-presence.test.ts` and the existing inventory/removal suites.
+Tests: `test/people/inventory/member-routine-presence.test.ts` and the existing inventory/removal suites.
 Routine counts, ownership transfer and firing remain later work.
 
 ## Spending Stop retries before approval settlement
@@ -568,7 +578,7 @@ already prepares its NATS stream before creating the fixture.
 `test/recovery-stop.test.ts` checks restart recovery with the real journal, runner,
 report writer and browser transcript. Other integration tests use the computer and
 operator test helpers. The demo tool and development stack tests read the
-[public catalogue](../../libs/tools/catalogue/src/inventory.ts) directly.
+[public catalogue](../../libs/tools/discovery/src/inventory.ts) directly.
 Tests cannot import another application’s source directly.
 
 `test/write-routes.test.ts` records routes through Fastify's `onRoute` hook and
@@ -615,7 +625,7 @@ checks that all 64 accepted reports are saved after the connection closes.
 
 The bridge polls closed agent sessions as well as open ones. It reads the saved
 conversation and computer events on every needed pass, including after a restart.
-`chat/close-cleanup.ts` gives each waiting input a stable system
+`chat/commands/close-cleanup.ts` gives each waiting input a stable system
 `agent.turn_failed` with reason `conversation_closed`. An admitted turn gets a
 conversation-bound Stop while its original computer is ready. The Stop retries
 after an uncertain send; it does not send the input again or wake a suspended
@@ -647,7 +657,7 @@ admitted start.
 
 `test/bridge-control.test.ts` uses NATS, PostgreSQL and OpenFGA to check waiting
 inputs, repeat passes, legacy close detection, terminal repair, Stop retry and a
-lost computer. `test/shared-assistant.test.ts` checks the delayed shared start and
+lost computer. `test/conversations/shared/shared-assistant.test.ts` checks the delayed shared start and
 terminal failure on a real bridge, followed by another chat on that connection. Spend
 reservations still follow their existing call reports; cleanup writes no budget
 event. Fresh-install qualification: NOT RUN.
@@ -663,13 +673,13 @@ The source uses `readEventAt`; it must match the saved id, type, silo and parent
 Child and parent participation checks follow, without an `authorityFence`.
 Only a visible source allows the
 [list reader](../../libs/conversations/main/src/turns/history/list-summary.ts) to read a title.
-Errors carry no parent details. `test/child-origin.test.ts` uses real NATS, PostgreSQL
+Errors carry no parent details. `test/conversations/children/requests/child-origin.test.ts` uses real NATS, PostgreSQL
 and OpenFGA, including permission outages, delayed reads, removal and unchanged state.
 Fresh-install qualification is NOT RUN.
 
 ## Closed chat display (P4-6 PR 4b; Part of #88)
 
-The [history route](src/chat/history.ts) and its socket helper use
+The [history route](src/chat/live/history.ts) and its socket helper use
 [Conversations](../../libs/conversations/main/src/turns/history/rows.ts)
 to prepare rows. For HTTP, `loadHistory` reads the join facts and the page
 before Server checks current access once with `requireMember`.
@@ -688,7 +698,7 @@ access streams for the write check, rather than private-session ownership.
 more than 100 hidden reports, human posts, read acknowledgements, saved first-close
 position, list status, socket delivery, restart/rebuild and independent parent/child close.
 It also checks removal during HTTP loading and unrelated turn/file activity.
-`test/member-guard-http.test.ts` keeps missing organisation setup at HTTP 503 and
+`test/people/members/member-guard-http.test.ts` keeps missing organisation setup at HTTP 503 and
 checks that unexpected read failure details stay out of replies and logs.
 Raw late rows remain in the event log and read table. There is no unread-count API
 in this backend; hidden completed messages are absent from the displayed history.
@@ -765,7 +775,7 @@ The saved start supplies the class for later output.
 Reports use the computer summary with a separate ten-second history deadline.
 They add no conversation stream to an access check. Exact saved report retries
 keep their digest check and can be acknowledged after the computer turn closes.
-`test/shared-child-reports.test.ts` covers these refusals and closure retries.
+`test/conversations/shared/shared-child-reports.test.ts` covers these refusals and closure retries.
 
 ## Computer credential delivery
 
@@ -881,9 +891,9 @@ no computer and spend nothing. The sign-in progress read checks membership witho
 opening any answer. The first survey save can create a key for an existing member.
 See [onboarding route contracts](src/onboarding/README.robot.md).
 
-`src/members/guard.ts` supplies `requireMember` and `sameOrigin`. It re-exports
-`MemberRefusal` and `idSchema` from `@opencrane/people`. Account, chat, approval,
-file and personal tool-instance routes use it. Other member routes, screenshots,
+`src/members/guard.ts` supplies `requireMember` and `sameOrigin`.
+Account, chat, approval, file and personal tool routes import
+`MemberRefusal` directly from `@opencrane/people/member-refusal`. Other member routes, screenshots,
 live view and integrations keep their existing checks pending migration in #121.
 
 The HTTP guard supplies the session and the result of the Origin check to
@@ -901,7 +911,7 @@ reads a whole conversation history. Commands still load their history before
 starting the two-second write check. File and approval ids keep their existing
 word-character restrictions; chat ids keep the wider event-catalogue format.
 
-`test/member-guard-http.test.ts` checks all 16 migrated HTTP operations for missing
+`test/people/members/member-guard-http.test.ts` checks all 16 migrated HTTP operations for missing
 organisation setup, an unlisted identity and a cookie from another issuer. It also
 checks a silo/binding mismatch with otherwise-valid membership and separate Origin
 refusals for POST messages and participants. Each write succeeds from the website
@@ -928,8 +938,8 @@ The exact instance reference identifies saved history. It grants no access.
 These query fields are needed until usable personal profile lookup is available.
 
 `requireMember` checks the session, organisation, silo and mapped member.
-Its `sameOrigin` check protects writes. All ids use `idSchema` with the event
-contract's restrictions. The library loads instance history before its final
+Its `sameOrigin` check protects writes. Routes use `chatIdSchema` from
+`@opencrane/events-conversations/ids` to check identifiers. The library loads instance history before its final
 membership check or short write check. No conversation stream is read or watched.
 Replies use `Cache-Control: no-store`, including malformed or oversized POST bodies.
 Missing or foreign instances return 404 with `status: unknown`; a missing change
@@ -1492,7 +1502,7 @@ one of its required settings is missing.
 | `MODEL_DECISION_URL` | Server | No | Development URL in development; otherwise unset | Address of the models decision service. |
 | `PROVIDER_SECRETS_DIR` | Both | Models after switch-on | Unset | Shared provider custody directory. Without a static key, selects the managed gateway before setup. Required after switch-on; startup reads no keys. |
 | `MODEL_STATE_DIR` | Models | Yes | None | Directory for model gateway state and usage records. |
-| `MODEL_JWKS_FILE` | Models | Yes | None | Path to the public keys used to check signed tokens. |
+| `MODEL_JWKS_FILE` | Models | Yes | None | Path to the [public keys](../../libs/auth/workloads/README.robot.md) used to check signed tokens. |
 | `DEFAULT_PAYING_GROUP_ID` | Models | No | `installation-default` | Group charged for personal assistant use by default. |
 | `MODEL_DECISION_PORT` | Models | Yes | None | Port for model budget decisions. |
 | `MODEL_GATEWAY_PORT` | Models | Yes | None | Local port for the AI gateway. |
@@ -1554,7 +1564,11 @@ Zitadel ends **all accounts in that browser**, returns without a chooser and
 requires credentials on the next sign-in (which may first select a remembered
 account); see the [live evidence](../../docs/process/signin-evidence.md).
 Invalid callbacks return 400; `/ws` upgrades require a valid cookie and matching Origin.
-The socket supports resumable members subscriptions, plus the existing hello and event-validation demos; it never appends events.
+The socket supports resumable member subscriptions and
+[greetings and event checks](../../libs/protocol/connection/checks/README.robot.md).
+It never appends events. The [JSON check](../../libs/protocol/json/README.robot.md)
+preserves every field before the handler decides whether to subscribe, echo
+a greeting or validate an event.
 
 Browser sockets accept at most 20 messages per one-second window. The next message
 closes with 1013 and the fixed reason `rate limit` before parsing or handling it.
@@ -1587,7 +1601,7 @@ If the member stream changes during the final access check, acceptance reads it 
 for both identity-bound and email invitations. A saved matching command returns
 `already_joined`; another command returns `invitation_not_pending`. A changed inviter
 still causes `inviter_authority_ended` before this recovery. No second join is saved.
-`test/member-joined.test.ts` holds two accepts at this check and saves one join
+`test/people/invitations/member-joined.test.ts` holds two accepts at this check and saves one join
 before the other reads the changed member stream.
 
 `test/routine-handoff.test.ts` retains real PostgreSQL leadership for final-release
@@ -1702,7 +1716,7 @@ The checker rejects repeated processes/ports, missing, duplicated, reordered or
 changed deliveries, stale-generation acceptance and protected records around
 refusal. Test annotations contain only process/member ids, ports, positions,
 generations and close outcomes. Socket waits stop after five seconds; process
-startup/shutdown use `test/support/process.ts` bounds. No production behaviour,
+startup/shutdown use `test/support/process/process.ts` bounds. No production behaviour,
 event/API names or access deadlines change.
 
 `test/realtime-replicas-isolation.test.ts` gives two silos separate NATS,
@@ -1741,7 +1755,8 @@ after a grant ends. See [Personal API keys](../../docs/api/personal-keys.md).
 `GET /api/org/integrations` requires the encrypted session cookie, the configured silo and
 organisation, a joined issuer/subject binding in the members projection, and current
 OpenFGA `admin` permission (which includes owners). Cookie roles are ignored. Missing or
-unavailable authority fails closed. The response follows `integrationsResponseSchema`:
+unavailable authority fails closed. The response follows the
+[register contract](../../libs/protocol/tools/register/README.robot.md). It contains
 event-derived server/source/tool/status rows plus `loadedAt`. Discovery metadata supplies
 the server name and version when present, and registration keeps optional catalogue origin
 separate from the remote/hosted transport kind. Old events replay with derived labels and
@@ -1870,7 +1885,8 @@ choosing tools. It logs how many servers did not fit.
 The bridge saves the selected list beside that message's sent-turn record. Catalogue
 reads and the final tool reads share a one-second limit. OAuth renewal finishes
 between those reads and uses none of that read budget. The bridge calls
-`prepareOAuthToolServers` from `@opencrane/tools`. A failed personal renewal omits
+`prepareOAuthToolServers` from `@opencrane/tools-accounts/prepare-oauth-tool-servers`.
+A failed personal renewal omits
 only that server and logs the cause. Other tools still receive their normal access checks.
 If the catalogue, event log or OpenFGA cannot answer, the bridge logs the cause and
 a fixed reason, saves an empty list and sends the turn without `tools`.
@@ -2053,7 +2069,7 @@ result id when the row reaches conversation history.
 Saved tool starts and observations use these same list and detail routes and metadata
 fields. The [audit projection contract](../../libs/projections/main/README.robot.md) explains
 their status meanings and the required replay for existing installations.
-`test/audit-dispatch.test.ts` checks these reads with real NATS, PostgreSQL and OpenFGA.
+`test/audit/audit-dispatch.test.ts` checks these reads with real NATS, PostgreSQL and OpenFGA.
 Decision and observed outcome are separate. An allowed request
 with a saved tool start but no saved dispatch outcome reads `unknown`, even if a
 generic effect reports success. The outcome filter and rebuild preserve this result. The
@@ -2069,7 +2085,7 @@ qualification is NOT RUN; this change does not alter or operate a dev stack.
 
 The P3-2 approval endpoint is `GET|POST /api/conversations/:conversationId/approvals`.
 GET restores safe decrypted cards and a session/conversation-bound CSRF token.
-POST uses the [Protocol decision check](../../libs/protocol/main/src/approvals.ts).
+POST uses the [Protocol decision check](../../libs/protocol/tools/approvals/src/approvals.ts).
 It accepts only `approvalId` and `decision` (`approved`, `rejected` or `retry`).
 A retry also needs a fresh eligibility check on the original call. A successful
 decision returns `{status: 'appended'}` without a sequence. The route requires the
@@ -2140,8 +2156,8 @@ beside a slow computer read. Losing chat access closes a view within two seconds
 
 [Server](src/integrations/routes.ts) checks the administrator and the origin of
 a registration request before calling [Tools](../../libs/tools/catalogue/README.robot.md#registration).
-The [installation worker](src/integrations/install-worker.ts) asks
-[Tools](../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts)
+The [gateway installer](../agent-gateway/src/discovery/install-worker.ts) asks
+[Tools](../../libs/tools/credentials/startup/src/hosted-registration-review.ts)
 to review hosted registrations before discovery.
 
 An owner or admin can use `GET /api/org/integrations/registry?search=...` with
@@ -2154,7 +2170,7 @@ five-second deadline and a 1 MiB response limit. It follows no redirects.
 [Protocol](../../libs/protocol/tools/installation/src/registry-query.ts)
 checks the search term before [the route](src/integrations/registry-search.ts)
 performs the HTTP request.
-[Tools](../../libs/tools/catalogue/src/registry-search.ts) checks the reply.
+[Tools](../../libs/tools/registry/src/registry-search.ts) checks the reply.
 A successful search returns `{ rows: [{ name, description, version, locator }] }`.
 The first page supplies at most 20 distinct direct HTTPS addresses for active,
 latest Streamable HTTP entries. The server ignores package commands, icons,
@@ -2173,21 +2189,9 @@ inventory. GET `/api/org/integrations/discovery?locator=<encoded-source>` reconc
 a lost registration reply without creating anything. Both require current admin
 access. HTTP 400 refuses the source; 503 is an unknown outcome requiring status.
 
-With the existing event store and catalogue configuration, `main.ts` starts the
-install worker. Failed reconciliation records an ordered list of fixed cause labels.
-It distinguishes event-store outages, invalid registrations and unconfirmed discovery
-appends without logging exception messages, stacks, credentials or tool arguments.
-Its expiring in-memory identity alone admits POST
-`/internal/mcp/:serverId`, bound to that registered server and limited to
-`server/discover` and `tools/list`. Computers have no such identity. This route
-selects its endpoint from events, strips caller headers and never invokes tools.
-Each run resumes after its last completed event position. A registration advances that
-position only after its discovery check finishes. A failed read or discovery keeps
-unfinished work pending.
-Restart reads from the beginning and reconciles unfinished registrations; terminal
-evidence is never rediscovered by this worker. PostgreSQL replay only rebuilds the register.
-`test/install-worker-history.test.ts` checks 1,000 old catalogue checks across repeated
-runs and an interrupted read. Each old event is delivered once while the worker runs.
+[Agent Gateway](../agent-gateway/README.robot.md#catalogue-installation) reads saved
+registrations and records the result. Server has no route for the installation identity.
+If the gateway is offline, registration stays pending until the worker resumes.
 
 Registry search, registration and personal connection setup import `remoteEndpoint`
 from [Isolation](../../libs/isolation/main/README.robot.md#address-checks). Remote discovery
@@ -2251,7 +2255,7 @@ See the [qualification receipt](../../docs/process/p3-3-mcp-discover.md).
 
 ## Personal tool offer preparation
 
-[Tool selection](../../libs/tools/catalogue/src/turns/turn-tools.ts) reads the requester grant, assistant grant and verified account
+[Tool selection](../../libs/tools/offers/src/turn-tools.ts) reads the requester grant, assistant grant and verified account
 selection concurrently once the saved server review is available. All results are
 required before exposing a tool. The selection reader retains its own saved-history,
 current membership, grant, profile, configuration and expiry checks. No permission
@@ -2376,14 +2380,14 @@ These reads do not use `authorityFence`, compare stream positions or read wildca
 subjects. They keep the existing Owner/Admin rules and ownership step-down
 status exception. All replies use `Cache-Control: no-store`.
 
-`test/group-ownership-reads.test.ts` covers all five GET routes with more than two
+`test/people/groups/group-ownership-reads.test.ts` covers all five GET routes with more than two
 seconds of simulated loading, removal during loading before OpenFGA catches up,
 and unrelated chat activity. It also checks finite event-read deadlines and no
 wildcard reads. The slow-read cases check that no stream-position checks run.
 From the root, run the following command with `PG_TEST_URL` set:
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/group-ownership-reads.test.ts --maxWorkers=1
+nice -n 10 npx vitest run apps/server/test/people/groups/group-ownership-reads.test.ts --maxWorkers=1
 ```
 
 Fresh-install qualification is NOT RUN. This is the read-ordering part of #109;
@@ -2534,7 +2538,8 @@ sent only in the grant acknowledgement and is never saved as another event.
 The first input remains the copied message named by `origin.firstInputId`.
 
 `shared-assistant.test.ts`, `shared-child-reports.test.ts` and
-`private-turn-channel.test.ts` cover delivery, class mismatch, selection, limits,
+[the Computer channel checks](../computer/test/bridge/sessions/private-turn-channel.test.ts)
+cover delivery, class mismatch, selection, limits,
 retry, parent/private canaries and computer wording. No model calls are needed.
 Fresh-install qualification remains NOT RUN; creation and follow-up commands are
 separate work.
@@ -2625,7 +2630,7 @@ PR #238 shipped the start-repeat skip and `turnCommand`'s `historyChecked` opt-i
 PR #246 moved that check onto `startCommandKeys` in the shared computer summary.
 Model decisions now use that summary and their own chat summary too.
 
-`test/chat-summary.test.ts` uses real NATS to check warmed 500-event chats,
+`test/conversations/summary/chat-summary.test.ts` uses real NATS to check warmed 500-event chats,
 report and turn repeats, old journals, changed payloads, user posts between reports,
 closed turns and missing or different events at an append's returned position.
 
@@ -2641,7 +2646,7 @@ summary storage, not the complete server running on a live silo.
 Chat feed reads use the `computers` projection for state, the last loss time and the
 recovered marker. They never read lifecycle history. Existing installations need a
 computers rebuild before serving these routes. Assistant kind is joined into the list
-query. `test/chat-http.test.ts` checks the response fields, cold resume and lost list status.
+query. `test/conversations/messages/chat-http.test.ts` checks the response fields, cold resume and lost list status.
 
 The recovered marker describes the computer. The browser shows the lost-request notice
 only if this chat's last agent turn is lost or failed and ended at or after the last
@@ -2656,7 +2661,7 @@ reconnection; it does not reduce this summary's storage.
 
 ## Turn admission read growth
 
-`test/turn-admission-cost.test.ts` measures `recordReport` for the start,
+`test/conversations/turns/admission/turn-admission-cost.test.ts` measures `recordReport` for the start,
 `turnCommand`, `credentials.turn` and `BudgetActor.reserve` together. It uses real
 NATS, one personal assistant, and 10, 100 and 500 earlier turns. It checks both
 new chats and a chat seeded with 500 events. Fixture events use conditional
@@ -2690,40 +2695,51 @@ and keeps sending later reports through its open socket.
 
 ## Retained chat summary budget
 
-The server chat kind keeps at most 64 chats and estimates up to 32 MiB across
-them. Each message counts as 256 bytes, each closed turn id as 128, each computer
-report tracker as 256 and each compact report position as 64. The counts are
-updated as events arrive, so checking the budget does not scan old reports.
-These allowances leave room above the UUID measurements below. The shared
-computer kind has a separate 48 MiB estimate. Together they allow 80 MiB, leaving
-176 MiB of the 256 MiB heap cap for other server work and active reads.
+Server keeps up to 64 chat summaries within a shared estimate of 32 MiB.
+The [size calculation](../../libs/conversations/main/src/turns/history/chat-summary.ts)
+counts 256 bytes for a message, 128 for a closed turn id, 256 for a Computer
+report tracker and 64 for a report position. It also counts the first
+position of every event id so a later command cannot reuse that id.
+An event position costs 64 bytes plus twice the id length, with a minimum
+of 256 bytes for creation, posted messages and stop requests. The summary
+updates these counts as events arrive. The separate 48 MiB estimate for
+Computer state brings the combined estimates to 80 MiB.
 
 Older whole summaries are dropped and rebuilt on their next use. A summary larger
 than the whole budget is dropped on its own, leaving other chats warm. Closed
 turns, report repeats and thread ownership checks still use complete facts.
 Reads in progress and caller copies are outside the retained-cache estimate.
 
-`test/chat-summary-memory.test.ts` checks that 600 replies of 300 chunks each
-stay warm. Recording and repeating the next report use only tail reads. It also
-checks that an oversized map is dropped and still finds its first saved report
-after rebuilding.
+[The long reply test](test/conversations/summary/chat-summary-memory.test.ts)
+checks that 180,000 reports with short ids stay in memory. It also checks
+that an oversized summary can still find its first report after a rebuild.
 
-`test/chat-summary-memory.ts` measures the real summary with rows created on
-demand. Ids are UUIDs and correlation fields contain request, conversation and
-turn ids. Messages carry 32,000-character placeholders; reply chunks carry 128.
-Node 22.23.3 runs with forced collection and a 256 MiB heap cap. Retained bytes
-compare collected heap before and after releasing the store. Heap is sampled
-every 100 positions and at the end of the build, before the final repeat read.
-The sampled peak can miss shorter peaks and does not measure a live server.
+[The heap measurement](test/conversations/summary/chat-summary-memory.ts)
+uses different data. It creates rows on demand with UUIDs for events,
+requests, conversations and turns. A short message starts each turn.
+Every reply has the requested number of 128-character chunks and one
+additional completion report. With 600 turns and 300 chunks, each chat
+has 180,600 reports. A 36-character UUID costs 136 bytes for its first
+event position plus 64 for its report position. Together those reports
+exceed 32 MiB even before counting messages. The repeat read therefore
+starts at position 1 and the measurement includes rebuilding the summary.
+
+Node runs the measurement with forced collection and a 256 MiB heap cap.
+Retained bytes compare collected heap before and after releasing the store.
+The script samples heap use every 100 positions and at the end of the build,
+before the repeat read. Sampling can miss shorter peaks.
+
+The following measurements predate the current estimate for event ids.
+They describe the earlier workload with 32,000-character message placeholders.
 
 | Shape | Retained cache bytes | Total heap bytes | Sampled peak heap bytes |
 | --- | ---: | ---: | ---: |
 | Two chats, 600 replies each, 300 chunks per reply | 15,073,288 | 30,393,552 | 47,563,336 |
 | 64 chats, 500 turns each, three chunks and a close per turn | 12,993,752 | 28,571,056 | 49,147,824 |
 
-The long-reply shape stays warm and uses about 41 bytes per kept fact. The
-64-chat mix uses about 68 bytes per fact. Report positions keep the smaller
-allowance because messages and closed turns have their own counts.
+Use the current command to measure the present workload. Check
+`lastReadFrom` before interpreting a small retained size as a saving.
+A summary that Server discarded must be rebuilt on the next read.
 
 ```sh
 nice -n 10 npm run measure:chat:memory -w apps/server -- 2 600 300
@@ -2741,30 +2757,32 @@ Bound invitation acceptance copies `personalAssistant: provision|none` into
 `member.joined`; an older invitation without a choice records `provision`.
 The strict join request cannot override it. The join receipt proves membership,
 not assistant creation or computer readiness. The assistant reaction runs later.
-`test/member-joined.test.ts` covers choice, repeats and lost replies on real NATS.
+`test/people/invitations/member-joined.test.ts` covers choice, repeats and lost replies on real NATS.
 Email-only acceptance records the account issuer and subject in the join event.
 
 Email create/renew and original-command status follow the
 [member API](../../docs/api/members.md#create-and-renew-email-invitations).
-`test/invitations.test.ts` uses disposable NATS, PostgreSQL and OpenFGA for
+`test/people/invitations/invitations.test.ts` uses disposable NATS, PostgreSQL and OpenFGA for
 current access, strict input, renewal, repeats, lost replies and slow history.
 Email invitations have no account binding until the join route accepts them.
 
 The [API contract](../../docs/api/members.md) defines member header/directory access and limits.
 `test/realtime.test.ts` covers real HTTP, privacy, paging, counts and delayed socket access.
-`test/member-joined.test.ts` reads immediately after invitation acceptance, while
-the member table or permissions are still catching up, and checks who can read each reply.
-`test/invitations.test.ts` checks that a directory read after acceptance keeps the
+`test/people/invitations/accepting/first-member-reads.test.ts` reads immediately
+after invitation acceptance, while the member table or permissions are still
+catching up, and checks who can read each reply.
+`test/people/invitations/invitations.test.ts` checks that a directory read after acceptance keeps the
 joined row and invitation permission if the event position for counts is unavailable.
-The same outage still requires a valid session, the matching organisation and silo,
-a known caller, a manager role and active membership in OpenFGA.
+`test/people/invitations/issuing/invitation-history.test.ts` checks that the same
+outage still requires a valid session, the matching organisation and silo, a known
+caller, a manager role and active membership in OpenFGA.
 
 The [invitation email API](../../docs/api/members.md#invitation-email) accepts an
 Admin's email input after checking the signed-in session, Origin, organisation,
 current membership events and OpenFGA. Its response makes no claim about the
 invited person's account. Acceptance checks are described in the API contract.
 `@opencrane/people` selects a member ID from the silo, issuer, subject and
-admission number. The member-history limit is 10,000 events. `test/groups.test.ts`
+admission number. The member-history limit is 10,000 events. `test/people/groups/groups.test.ts`
 covers existing ids, removed admissions, conflicting identities, duplicate bindings
 and both limits.
 
@@ -2863,7 +2881,7 @@ than 320 characters, also fails sign-in before a session cookie is written.
 The bridge advertises `approvalWaiting: true` in `resume`. Older computers ignore
 this extra field. A new computer can treat its absence as no approval-signal
 support, so it never sends an unknown message to an older server.
-The [bridge](src/chat/bridge-approvals.ts) checks each hint with
+The [bridge](src/chat/approvals/bridge-approvals.ts) checks each hint with
 [Tools](../../libs/tools/approvals/src/waiting.ts).
 The bridge accepts a strict `approval_waiting` message before parsing stored reports.
 It has a lower-case 64-hex `approvalId`, plus `conversationId` and `turnId` of
@@ -3032,12 +3050,12 @@ invitations cannot admit the same account twice. Other member changes also requi
 a retry with the same command. The projection can rebuild the account binding.
 Bound acceptance needs no database and retains its own member-stream append.
 See the [email acceptance contract](../../docs/api/members.md#email-only-invitation-acceptance).
-`test/invitations.test.ts` covers renewal before and after the account position
+`test/people/invitations/invitations.test.ts` covers renewal before and after the account position
 is read, during the access check and just before append. Each case checks the
 saved events and the renewed role in PostgreSQL.
 `test/email-admission.test.ts` checks invalid checkpoints, candidate and history
 limits, conflicting account bindings, bounded reads and events after the saved
-member position. `test/member-joined.test.ts` also checks saved invitation ids,
+member position. `test/people/invitations/member-joined.test.ts` also checks saved invitation ids,
 missing databases, expired append deadlines and rejected join identity projection.
 
 ## Waiting tool calls
@@ -3267,7 +3285,7 @@ positions from that read, then checks current permissions. Role changes also
 watch the target member; team turns watch their assistant and actual groups.
 Neither operation reads or watches former successors’ member streams.
 
-`test/ownership-access.test.ts` changes a former successor’s ordinary role during
+`test/people/ownership/ownership-access.test.ts` changes a former successor’s ordinary role during
 each operation’s write check. It also makes ownership-history reads take longer
 than two seconds and checks that each operation still saves its event.
 `libs/models/main/test/ownership-confirmation.test.ts` records removal after the final
@@ -3288,10 +3306,11 @@ Invitation status routes require the original human caller. The legacy route kee
 its receipt shape and returns 404 for another admin's command. Audit routes set
 `Cache-Control: no-store` before handling success, refusal and errors.
 
-`test/invitations.test.ts` covers permission denial and outages, unapplied access
-changes, removal during an audit read, reads without writes, refusal recovery
-limits, daily join refusal limits and safe HTTP history after replay.
-`test/member-refusals.test.ts` checks refusal fields, invalid history, the
+`test/people/invitations/issuing/invitation-history.test.ts` covers permission
+denial and outages, unapplied access changes, removal during an audit read,
+reads without writes, refusal recovery limits, daily join refusal limits and
+safe HTTP history after replay.
+`test/people/members/member-refusals.test.ts` checks refusal fields, invalid history, the
 10,000-record limit and real NATS read deadlines. Set `PG_TEST_URL` to a
 PostgreSQL service that allows disposable databases for the route tests.
 
@@ -3356,7 +3375,7 @@ receipt reports unavailable selection rather than denied access.
 Failed reads return 503. Only counts and dates leave conversation tables.
 Tool, publication and connection readiness stay unavailable. A complete departure
 review enables removal for an active non-owner.
-`test/member-inventory.test.ts` uses real services. Fresh-install qualification: NOT RUN.
+`test/people/inventory/member-inventory.test.ts` uses real services. Fresh-install qualification: NOT RUN.
 
 ## Governed personal remember (P4-12 PR 3c)
 
@@ -3408,7 +3427,7 @@ The participation reader recognises shared-child initial joins and returns a sep
 Effective inherited access and participant commands are described below.
 Inherited access checks the saved parent joins. Internal child creation is available;
 public child commands remain later work.
-`test/shared-child.test.ts` checks real NATS/PostgreSQL/OpenFGA replay and delayed creation.
+`test/conversations/shared/shared-child.test.ts` checks real NATS/PostgreSQL/OpenFGA replay and delayed creation.
 
 ## Private turn memory preview
 
@@ -3464,7 +3483,7 @@ streams that decide access. The conditional append checks the target member posi
 ordinary removal does not use the event store's migration-only global condition.
 The inventory check and target append are separate operations. Only changes on the
 target member stream are ordered atomically against removal.
-`test/member-removal.test.ts` covers refusals, lost replies, ownership races and replay.
+`test/people/members/member-removal.test.ts` covers refusals, lost replies, ownership races and replay.
 It also projects another member's message between the computer and history SQL reads.
 Removal succeeds with the same reviewed revision. A target computer or history change
 between those reads refuses removal, including when the target's history is still
@@ -3478,7 +3497,7 @@ Fresh-install qualification and browser canvas clearing remain NOT RUN.
 
 ## Hosted startup credential review
 
-Only the install worker calls `@opencrane/tools-catalogue/hosted-registration-review`.
+Only the install worker calls `@opencrane/tools-credentials-startup/review`.
 It supplies the single saved registration before creating any discovery identity.
 Tools checks the optional `credentialContract` and records `mcp.server_rejected` for lasting,
 environment-only or raw-bearer requirements (`lasting_startup_secret_required`),
@@ -3892,7 +3911,7 @@ same transaction. The final removal check reads member generation and small inde
 metadata; it does not aggregate category maxima again. Permission receipts remain
 required. An interrupted first replay must be fully rebuilt before completion.
 
-`test/member-inventory-volume.test.ts` pauses projection while saving 10,001 valid
+`test/people/inventory/member-inventory-volume.test.ts` pauses projection while saving 10,001 valid
 unrelated read receipts. The departure route returns 200 within two seconds, with
 a complete or explicitly incomplete review. It never reads global numbered events.
 After projection, the empty review and its revision match the original. Existing
@@ -4146,8 +4165,8 @@ this part. Fresh-install qualification and paid calls are NOT RUN.
 
 ## Dispatch catalogue capture (#48 PR 3b, first split)
 
-`models-main.ts` runs [remoteCatalogueWatch](../../libs/tools/catalogue/src/remote-catalogue-watch.ts)
-under the budget leader. It polls at most
+The private launcher supplies Agent Gateway’s [catalogue monitor](../agent-gateway/src/discovery/remote-catalogue-watch.ts)
+to `models-main.ts` under the budget leader. It polls at most
 32 discovered remote catalogue rows in this silo, ordered by server id. It waits at most
 one second before polling again. Short catalogue TTLs bring the next poll forward.
 Registrations without discovery wait for the installer. Missing and overflow rows refuse calls.
@@ -4161,8 +4180,8 @@ The shared policy summary keeps the latest saved registration and credential-fre
 connection. Renewal and capture read only events after its saved position. The
 registration still identifies the server and checks the bundled Memory installation.
 `remoteRequest` checks public DNS, pins addresses and verifies the TLS hostname.
-[`discoverInventory`](../../libs/tools/catalogue/src/inventory.ts) checks each page and
-the complete tool list. The install worker imports it from `@opencrane/tools-catalogue/inventory`.
+[`discoverInventory`](../../libs/tools/discovery/src/inventory.ts) checks each page and
+the complete tool list. The install worker imports it from `@opencrane/tools-discovery/inventory`.
 Production injects no resolver or CA. The shared watch keeps its 30-second attempt, inventory bounds,
 one capture per server and shortest discovery/page TTL, capped at 300000 ms.
 Checks start after one quarter of short TTLs, with the existing 30-second margin for longer TTLs.
@@ -4215,7 +4234,7 @@ original content type and no execution mode. The intent's first-input id is both
 and command id. The expected sequence is the creation's position. Saved retries compare
 prose and the other command fields, returning the original row.
 A different saved record throws `ChatConflict`, including after NATS deduplication expires.
-`test/child-first-input.test.ts` uses real NATS, PostgreSQL and OpenFGA to check these rules,
+`test/conversations/children/activation/child-first-input.test.ts` uses real NATS, PostgreSQL and OpenFGA to check these rules,
 concurrent calls, neighbouring parent messages staying private and rebuilds saving no events.
 The reviewed child start route now calls these functions. It starts no turn or spending.
 Live qualification: NOT RUN.
@@ -4344,7 +4363,7 @@ The [child invitation contract](../../docs/api/group-chats.md#child-only-invitat
 defines acknowledgement, saved retries and removals. The command reuses group
 participant handling and the existing explicit-child event, projection and IAM shapes.
 Its final write check includes `inheritedChildSubjects` alongside caller, target
-and child participation streams. `test/child-participants.test.ts` uses real NATS,
+and child participation streams. `test/conversations/children/requests/child-participants.test.ts` uses real NATS,
 PostgreSQL and OpenFGA to check invitations, refusals, replay, saved retries and
 socket removal. The fixture follows `childSession` in the access regression tests.
 The tests declare the existing OpenFGA SDK 0.9.8, licensed Apache-2.0, as a development dependency.
@@ -4427,13 +4446,13 @@ Root stops remain with #90.
 
 ## Reviewed child answers
 
-The [publication routes](src/chat/publications.ts) enforce the 160,000-byte
+The [publication routes](src/chat/commands/publications.ts) enforce the 160,000-byte
 body limit, check the signed-in member and return the
 [HTTP response](../../docs/api/group-chats.md#reviewed-child-publication).
 Only these routes call
 [`@opencrane/conversations/child-publication`](../../libs/conversations/main/src/turns/children/publications.ts)
 to load both conversations, review the text and save it in the parent chat.
-`test/child-publication.test.ts` covers real NATS, PostgreSQL and OpenFGA,
+`test/conversations/children/delivery/child-publication.test.ts` covers real NATS, PostgreSQL and OpenFGA,
 retries, access refusals, closure, HTTP/socket display and projection replay.
 Turn lifecycle events share the conversation stream; there is no separate result stream.
 Publication samples the global log position before reading new child and parent events.
@@ -4516,8 +4535,8 @@ transport after fifteen seconds. Strict receipt checks require the exact Pod,
 generation, takeover and affected turns, an epoch, an empty execution inventory,
 executor exit, desktop inventory, a complete or unavailable quiet proof and disabled control.
 
-Server runs the [bridge](src/chat/bridge-control.ts) and the
-[deadline watcher](src/chat/bridge-deadline.ts). Both use
+Server runs the [bridge](src/chat/bridge/bridge-control.ts) and the
+[deadline watcher](src/chat/bridge/bridge-deadline.ts). Both use
 [`@opencrane/computers-viewing/pause-time`](../../libs/computers/viewing/src/control/pause-observation.ts)
 to check how long the original request has left.
 [Viewing](../../libs/computers/viewing/src/control/bridge-pausing.ts)
@@ -4582,7 +4601,7 @@ reviewed choices and completes intent, creation and first input through separate
 Retried POSTs and the background worker recover missing creation and first input.
 Saved failure events remain unbuilt. The bridge point-reads the parent intent before delivery or admission.
 A saved intent holds all child work; an unavailable read also releases no work.
-`test/child-summon.test.ts` checks real NATS/PostgreSQL/OpenFGA recovery, expiry,
+`test/conversations/children/requests/child-summon.test.ts` checks real NATS/PostgreSQL/OpenFGA recovery, expiry,
 refused reviews, private status, replay and the delivery/admission hold. Live qualification: NOT RUN.
 
 ## Bounded saved integration facts (Part of #623)
@@ -4663,7 +4682,7 @@ chat activity and unavailable or lagging history. Fresh-install qualification: N
 
 ## Child recovery through activation (P4-8 PR 7g)
 
-[Server](src/main.ts) starts [recovery](src/chat/child-recovery.ts) when chat
+[Server](src/main.ts) starts [recovery](src/chat/children/child-recovery.ts) when chat
 is configured and writes are enabled. It stops recovery before its
 connections close. The conversations worker builds `childRequests`.
 [Conversations](../../libs/conversations/main/src/turns/children/recover-child-requests.ts)
@@ -4690,9 +4709,9 @@ append, lost replies beyond broker deduplication, two workers, restart and retai
 Ops runs the durable handlers. Server calls `recoverPage` in
 `@opencrane/conversations/child-recovery`. Recovery stops at activation.
 It does not set a spending limit or send work to a computer.
-`test/child-recovery.test.ts` covers crashes, competing workers, changed index records,
+`test/conversations/children/recovery/child-recovery.test.ts` covers crashes, competing workers, changed index records,
 replay and access refusals with disposable NATS, PostgreSQL and OpenFGA.
-`test/child-summon.test.ts` checks the bridge hold after background recovery.
+`test/conversations/children/requests/child-summon.test.ts` checks the bridge hold after background recovery.
 Fresh-install qualification: NOT RUN.
 
 ## Shared memory reference fold
@@ -4701,7 +4720,7 @@ Chat summaries and recall delivery import `foldMemoryContext` from `@opencrane/m
 The models decision service uses that same fold before model, tool and recall dispatch.
 The [dispatch contract](../../libs/models/main/README.robot.md#loaded-memory-before-dispatch-p4-15-pr-2d-part-of-97)
 describes incremental scope checks and event-only revision validation.
-`chat/turn-credentials.ts` calls the same check before signing and before releasing a
+`chat/credentials/turn-credentials.ts` calls the same check before signing and before releasing a
 turn pass, including repeated `agent.turn_started` reports. It loads chat, computer
 and scope history before starting one two-second authority check. Later confirmations
 read only new rows and reject memory additions or ended context during signing.
@@ -4839,10 +4858,10 @@ refusal and retained ceiling, corrects the payer and saves the same typed ceilin
 ### Named spending choices
 
 `GET /api/org/models/scope-choices?kind=paying_group|assistant&after=…&limit=…`
-passes the validated query to [Models](../../libs/models/main/src/budgets/budget-choices.ts).
+passes the validated query to [Budgets](../../libs/budgets/choices/src/budget-choices.ts).
 Server checks the session and silo before loading. It checks current administrator
 access after the read settles, including a failed or expired read.
-Models reads 20 candidates by default, at most 50,
+Budgets reads 20 candidates by default, at most 50,
 plus one candidate to decide whether another page exists. `next` is the last examined
 opaque id; pass it as `after`. Filtering can leave a short or empty page with a continuation.
 No total is returned. Only existing groups and active, non-retired shared assistants appear.
@@ -4852,7 +4871,7 @@ Each row has `id`, `displayName`, the resource stream's `sequence`, and `cap`.
 A cap is `set` with safe integer `ceilingCents`, `not_configured`, or `unavailable`.
 Zero remains a set cap. Budget failures or stale budget state yield unavailable caps.
 Missing or lagging directory checkpoints return `status: applying`, never a complete empty list.
-Models uses the same resource eligibility reader as spending saves. It reads compact
+Budgets checks the same resources before listing a choice or saving a limit. It reads compact
 summaries of the group, assistant and computer streams within a ten-second deadline.
 Cold reads catch up incrementally; later reads start after the last saved position.
 Each summary kind retains at most 64 streams and 2 MiB. A partial cold read keeps its
@@ -4872,7 +4891,7 @@ Screens, accounting indexes and fresh-install qualification remain outside this 
 
 ## Shared remote transport
 
-The server imports `remoteRequest` from `@opencrane/tools` for discovery and listing.
+The server imports `remoteRequest` from `@opencrane/tools-discovery/remote` for discovery and listing.
 It uses [Isolation](../../libs/isolation/main/src/network/remote-https.ts) for DNS checks and
 TLS to the checked address, with the same
 4 MiB discovery reply bound. Published tool calls use the same exchange with the
@@ -4885,13 +4904,13 @@ any new child write. Failed status is requester-only and absent from feeds and h
 Participation reads establish the join receipt before interpreting a permission denial.
 If access was not yet applied at that point, recovery retries without saving a failure.
 Member and parent removal checks still run after permission replies. The barrier test in
-`test/child-recovery.test.ts` pauses a denied permission reply while child creation is
+`test/conversations/children/recovery/child-recovery.test.ts` pauses a denied permission reply while child creation is
 applied, then checks that recovery saves the first input once and no failure.
 Unchanged joins need only one receipt read. That file
 also checks unavailable append/key reads, hidden failed status, the exact indexed attempt
 and deletion of completed rows.
 The [retry API](../../docs/api/group-chats.md#reviewed-child-requests) permits three attempts.
-`test/child-retry.test.ts` checks saved receipts, concurrent retry ids, lost replies beyond
+`test/conversations/children/recovery/child-retry.test.ts` checks saved receipts, concurrent retry ids, lost replies beyond
 deduplication expiry, current access, later failures, missing input and index rebuild.
 Failure recording checks the worker's original attempt before saving, so an old worker
 cannot fail a later retry. The conversations worker rebuilds `child-requests-v4`.
@@ -4901,7 +4920,7 @@ for a closed parent as for an unknown request. Authorised callers still get 409.
 The retry tests delay each complete parent history read by more than two seconds,
 then require a successful write. Each history has its own ten-second limit; neither
 uses the two-second authority deadline.
-`test/child-failure.test.ts` checks saved failure and retry identities and validates
+`test/conversations/children/recovery/child-failure.test.ts` checks saved failure and retry identities and validates
 the saved schemas again. The projection, event and protocol packages test their own
 retry validation. Tests also cover receipt recovery after a later failure and reject
 changed source, audience and spending fields in retry input.
@@ -4954,7 +4973,7 @@ A competing memory append makes the report's conditional append conflict. Reload
 checks the new evidence before another hash or save attempt. An uncertain append
 is never repeated automatically. For shared and routine turns, prose prepared before a competing recall
 is not saved when recall wins the append.
-`privateContext` in `@opencrane/conversations` finds turns with Memory before reading replies.
+`privateContext` in `@opencrane/conversations-context/private` finds turns with Memory before reading replies.
 It excludes replies saved before the first recall too, while preserving human records
 and the existing behaviour for turns without memory.
 
@@ -5208,7 +5227,7 @@ closes so the client can reconnect and read the saved status.
 
 [Models](../../libs/models/main/src/budgets/pending-budget-stops.ts) selects
 the first saved spending stop for each unfinished turn.
-The [bridge](src/chat/bridge-budget-stops.ts) sends it before files, new work or approval
+The [bridge](src/chat/budgets/bridge-budget-stops.ts) sends it before files, new work or approval
 replies for that turn. It checks for new stops after waiting for a connection or
 preparing work, then reads again immediately before sending a turn. It repeats
 an unfinished stop after a lost message or reconnection. Work stopped by a
@@ -5303,7 +5322,7 @@ Full root suite and fresh-install qualification: NOT RUN. The PR remains a draft
 
 ## Checked child activation, first part
 
-`@opencrane/conversations/children` exports `activateRequestedChild(options, memberId, input, attempt)`.
+`@opencrane/conversations/children/activation` exports `activateRequestedChild(options, memberId, input, attempt)`.
 The input uses the existing child-request shape and must match the original request id.
 It reuses `checkedChildInput` for history, saved creation/input and current access checks.
 Both histories load before the two-second write check. A final incremental parent read
@@ -5330,7 +5349,7 @@ Conflicts and uncertain writes remain queued for another recovery pass.
 
 ### Checked child root allocation
 
-[`@opencrane/conversations/children`](../../libs/conversations/main/src/turns/children/child-root.ts)
+[`@opencrane/conversations/children/root`](../../libs/conversations/main/src/turns/children/child-root.ts)
 provides `allocateChildRoot(options, actor, memberId, input, attempt, selected)`.
 It shares `checkedChildActivation` with activation and requires an existing exact saved record.
 The request, creation, first input and current attempt supply the requester, child,
@@ -5358,7 +5377,7 @@ Retries retain the saved root, including its stop. The hold and start gates are 
 recovery calls activation but never allocation. Tests cover allocation, refusals, queued
 revocation, lost replies,
 actor restart, projection replay and held delivery after allocation.
-`test/child-root-preparation.test.ts` covers two saved model prices, ignored caller
+`test/conversations/children/activation/child-root-preparation.test.ts` covers two saved model prices, ignored caller
 model overrides, invalid computers and threads, paused or missing choices, preparation
 changes while queued and during real transport retries, and slow history loading.
 This preparation supplies the first-start hand-off below. Fresh-install qualification
@@ -5776,7 +5795,7 @@ The full root suite and fresh-install qualification remain NOT RUN. The PR stays
 Rebased the retained branch commits onto `369730231af315fb4067b84efa01e85e227b572b`.
 The rebase completed. The only conflict was in this file; both additions were kept.
 
-The failing-first commit adds a test-only helper, `test/support/memory-path-timing.ts`.
+The failing-first commit adds a test-only helper, `test/support/memory/timing/memory-path-timing.ts`.
 It records elapsed milliseconds for history, scope streams, IAM receipts and permission
 reads, grant streams and loaded-reference validation. It records no arguments, returned
 values, errors, credentials or fact text. Six cases delay history or IAM by 2.2 seconds
@@ -6057,7 +6076,7 @@ deadlines are unchanged.
 `test/routine-session.test.ts` saves and projects the plaintext input, proves that the
 owner's underlying permissions permit reading, and exercises a real public socket
 starting after creation. It also checks HTTP history, paged history and list titles
-without conversation keys. `test/chat-display.test.ts` checks direct display refusals.
+without conversation keys. `test/conversations/display/chat-display.test.ts` checks direct display refusals.
 Part of #106, P4-24 row 9. Fresh-install execution qualification: NOT RUN.
 
 ### Checked routine root allocation
@@ -6326,7 +6345,7 @@ row `reservedCents` and `settledCents`. It keeps the decision and execution outc
 This response rule also applies to admins reading their own conversation history.
 Current Owner/Admin and private-conversation checks are unchanged. Every list or detail
 load finishes before one access check, including failed loads.
-`test/audit-resolution.test.ts` uses disposable NATS, PostgreSQL and OpenFGA to
+`test/audit/audit-resolution.test.ts` uses disposable NATS, PostgreSQL and OpenFGA to
 check competing operators, strict attribution, replay, zero, bounded paging,
 private conversation refusal and removal/demotion during successful or failed reads.
 An ordinary requester and a demoted admin retain conversation access before and after
@@ -6418,7 +6437,7 @@ Old, malformed or failed accounting reads give `unavailable`, without money.
 There is no event-history or effect-list fallback. GET and replay never settle,
 release, read an upstream service or dispatch work.
 
-`test/audit-resolution.test.ts` checks pending settlement, zero release, late and
+`test/audit/audit-resolution.test.ts` checks pending settlement, zero release, late and
 conflicting evidence, exact joins, rebuilds, access changes during accounting reads,
 and participant privacy. Overview, screens and fresh-install qualification remain
  outside this change; fresh-install qualification is NOT RUN.
@@ -6886,9 +6905,9 @@ source/target comparison. These helpers add no HTTP route or access decision.
 
 ## Personal recall qualification (P4-15 PR 5a, first part)
 
-[Tool selection](../../libs/tools/catalogue/src/turns/turn-tools.ts) requires qualification before `buildPrivateTurnRecallTools`
+[Tool selection](../../libs/tools/offers/src/turn-tools.ts) requires qualification before `buildPrivateTurnRecallTools`
 reads the catalogue or permissions.
-[Recall qualification](../../libs/tools/catalogue/src/turns/recall-qualification.ts) checks the exact
+[Recall qualification](../../libs/tools/offers/src/recall-qualification.ts) checks the exact
 40-character `sourceSha`, SHA-256 `imageDigest` and non-empty `environmentId`.
 Both runtime identity and evidence must come from trusted deployment code, never
 from a browser, computer or model request. This is an internal contract, not a
@@ -7027,7 +7046,7 @@ dev stack or model call ran. Live qualification: NOT RUN.
 
 ## Stop after saved memory invalidation (P4-15 PR 3e)
 
-`memory/stop.ts` consumes `agent.memory_context_recorded` with `action=invalidated`.
+`memory/turns/stop.ts` consumes `agent.memory_context_recorded` with `action=invalidated`.
 It confirms the complete event against `readChatFacts`, including the silo, and
 requires the saved personal session and invalidated status. It derives all target
 fields from that saved record. No former-user permission check is needed to withdraw use.
@@ -7068,7 +7087,7 @@ Live qualification: NOT RUN. Own check results are recorded in the pull request.
 
 ## Saved memory delivery through the bridge (P4-15 PR 3f)
 
-`memory/bridge.ts` tracks accepted restricted private starts on each connected socket.
+`memory/turns/bridge.ts` tracks accepted restricted private starts on each connected socket.
 The requester and native thread come from `turnCommand`, not from report claims.
 Completion does not prove that the computer has cleared an unacknowledged reply.
 Each accepted turn keeps its own tracking, including after a replacement starts in the
@@ -7173,7 +7192,7 @@ Fresh-install/live qualification: NOT RUN. Part of #106, P4-24 PR 12b and PR 12c
 
 ## Detect personal changes before clearing turns (P4-15 PR 3g)
 
-The `memory/bridge.ts` poll runs `@opencrane/memory-changes/watch-revisions`.
+The `memory/turns/bridge.ts` poll runs `@opencrane/memory-changes/watch-revisions`.
 It derives the person scope, input generation and first load position from saved evidence.
 It reads at most 128 scope events per turn per poll, with a separate ten-second deadline.
 It keeps only a cursor between polls. New recall evidence resets that cursor to the first
@@ -7699,7 +7718,10 @@ reconnects cannot skip unfinished publication. The binding event has no reaction
 [gateway launcher](../agent-gateway/src/main.ts) to [runPrivateServices](src/models-main.ts).
 Start the launcher once with `npm run models -w apps/server`. Budget holds
 the existing silo lease and supplies the locked connection and started writer.
-The services close the gateway and listener before returning control to Budget.
+The [shutdown sequence](../../libs/models/lifecycle/README.md) stops the catalogue watch,
+relay, configuration writer, gateway and private listeners in order. Each step runs
+even when an earlier close fails. The installation agent finishes its current write
+before returning control to Budget.
 Only then does the process close the event store and both database pools.
 
 ## Saved routine Stop recovery
@@ -7840,6 +7862,7 @@ without scanning streams or calling the unbounded effect list. Rows contain only
 recorded identifiers, safe status, event time when recorded, revision and a link to
 the owning read. The provider's secret reference and private work are omitted.
 
+[Admin Overview](../../libs/admin/overview/README.robot.md) combines the results in memory.
 `test/org-overview.test.ts` checks ordering, cursor and partial states.
 `test/spending.test.ts` checks access, privacy, absence of GET side effects and
 the same safe rows after an index rebuild against disposable services. A fresh-install journey is still NOT RUN.
@@ -8044,7 +8067,7 @@ read admission, held writes and owner-claim refusal.
 `integrations/addon-requests.ts` registers the member list and request POST,
 admin queue and decision POST. It binds the caller to the session. For a write,
 Server checks the member's current role before checking the decision path or
-command. The [Tools commands](../../libs/tools/catalogue/src/addon-requests.ts)
+command. The [Tools commands](../../libs/tools/addons/src/addon-requests.ts)
 also check direct calls. GET checks membership after loading. The
 [API](../../docs/api/addon-requests.md) gives fields, limits and refusal reasons.
 

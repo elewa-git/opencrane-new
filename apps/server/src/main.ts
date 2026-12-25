@@ -3,8 +3,8 @@ import type { OnboardingOptions } from './onboarding/options.ts';
 import {
   approvedPersonaReader,
 } from '@opencrane/agents-personal-onboarding/persona/approved-persona';
-import { oauthConfigurationFromFile } from '@opencrane/tools';
-import { personalOAuthRefresh } from '@opencrane/tools';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
+import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import type { PreparePersonalOAuth } from '@opencrane/models';
 import { seedOwnership } from '@opencrane/people';
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
@@ -18,17 +18,18 @@ import type { FileOptions } from './files/routes.ts';
 //   node --experimental-strip-types src/main.ts
 import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
 import { conversationKeys } from '@opencrane/projections';
-import { startChildRecovery } from './chat/child-recovery.ts';
-import { startBridges } from './chat/start.ts';
-import type { ChatOptions } from './chat/routes.ts';
+import { startChildRecovery } from './chat/children/child-recovery.ts';
+import { startBridges } from './chat/bridge/start.ts';
+import type { ChatOptions } from './chat/options.ts';
 import { dispatcherReady } from './chat/dispatcher-status.ts';
 import { loadAuthConfig } from '@opencrane/auth';
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,
   memoryProjectionDatabaseUrl } from '@opencrane/projections';
 import { installShutdown } from './shutdown.ts';
 import type { RealtimeOptions } from './realtime.ts';
-import { createLogger, startTelemetry } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import { startTelemetry } from '@opencrane/observability/telemetry';
 import { buildProductionServer } from './server.ts';
 import { attachWebSocketServer, WEBSOCKET_PATH } from './websocket.ts';
 import { startServerProtection } from './service-protection.ts';
@@ -192,7 +193,7 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
   } } : {}),
   ...(realtime && catalogue ? { integrations: { silo: realtime.binding.silo, feed: realtime.feed,
-    catalogue, discovery: {}, ...(budget ? { budget } : {}), ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
+    catalogue, ...(budget ? { budget } : {}), ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
   ...(realtime && computers && events ? { computers: { store: events.store, silo: realtime.binding.silo, feed: realtime.feed,
     computers, binding: realtime.binding } } : {}),
 });

@@ -15,54 +15,57 @@ looks for tools and checks who can use them.
 
 | Store | What it does |
 | --- | --- |
+| [Register API](register-api.ts) | Checks rows and read times for both screens. |
+| [Register address](register-address.ts) | Keeps each server ID in one path segment for installation, access, policy and publication. |
+| [Request names](tool-request.types.ts) | Identifies a failed read, save or status check without recording private inputs. |
 | [Approval cards](approvals/README.md) | Keeps the decision for a single tool call with the conversation that requested it. |
 | [Registry search](installation/registry-search.store.ts) | Cancels a lookup when the name changes and lists exact names first. |
 | [Remote installation](installation/mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
 | [Package installation](installation/hosted-install.store.ts) | Follows the original command ID and shows when package checks expire. |
-| [Register](integration-register.store.ts) | [Filters](integration-filters.ts) the saved list and keeps dated results on a failed refresh. |
-| [Web access](web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
-| [Add-on requests](addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
-| [Audience](tool-audience.store.ts) | Checks membership and follows the original permission change. |
-| [First review](initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
-| [Explanation](tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
-| [Details and changes](integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
-| [Tool rules](tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
-| [Chat notice](personal-connection-notice.store.ts) | Clears old connection names on an assistant change and checks again when the tab regains focus. |
-| [My tools](my-tools.store.ts) | Keeps the chosen app, name search and open permissions panels for this visit. |
-| [Saved connections](tool-connections.store.ts) | Checks a profile and follows an uncertain revocation by its original reference. |
-| [Key](personal-key.store.ts) | Checks the saved profile before offering an explicit selection. |
-| [Provider sign-in](personal-oauth.store.ts) | Expires the consent link and checks the original profile on return. |
-| [Assistant choices](key-assistants.store.ts) | Checks the original change before refreshing the allowed assistants. |
-| [Tool permissions](tool-permissions.store.ts) | Saves one mode against its last revision and hides uncertain choices until reload. |
+| [Register](register/integration-register.store.ts) | [Filters](register/integration-filters.ts) the saved list and keeps dated results on a failed refresh. |
+| [Web access](access/web/web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
+| [Add-on requests](register/requests/addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
+| [Audience](access/tool-audience.store.ts) | Checks membership and follows the original permission change. |
+| [First review](publication/initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
+| [Explanation](access/tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
+| [Details and changes](details/integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
+| [Tool rules](policy/tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
+| [Chat notice](personal/personal-connection-notice.store.ts) | Clears old connection names on an assistant change and checks again when the tab regains focus. |
+| [My tools](personal/my-tools.store.ts) | Keeps the chosen app, name search and open permissions panels for this visit. |
+| [Saved connections](personal/connections/tool-connections.store.ts) | Checks a profile and follows an uncertain revocation by its original reference. |
+| [Key](personal/credentials/personal-key.store.ts) | Checks the saved profile before offering an explicit selection. |
+| [Provider sign-in](personal/oauth/personal-oauth.store.ts) | Expires the consent link and checks the original profile on return. |
+| [Assistant choices](personal/credentials/key-assistants.store.ts) | Checks the original change before refreshing the allowed assistants. |
+| [Tool permissions](personal/tool-permissions.store.ts) | Saves one mode against its last revision and hides uncertain choices until reload. |
 
-The [comparison](tool-changes.ts) checks what changed between tool lists.
+The [comparison](comparison/tool-changes.ts) checks what changed between tool lists.
 [Protocol](../../../../libs/protocol/tools/definitions/README.md) checks the
-saved definition before comparison. Web then compares [saved values](tool-review-value.ts)
+saved definition before comparison. Web then compares [saved values](comparison/tool-review-value.ts)
 by field name and keeps the
 order of items in arrays. Reordering fields alone does not change a schema.
-[Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
-The [policy types](tool-policy.types.ts) take the available modes from the checked
+[Policy choices](policy/tool-policy-choices.ts) keep each mode with its tool revision.
+The [policy types](policy/tool-policy.types.ts) take the available modes from the checked
 reply. A review also includes the name and digest of the exact tool definition.
-The [review command](review-command.ts) records the exact definitions reviewed.
+The [review command](publication/review-command.ts) records the exact definitions reviewed.
 A saved review does not by itself publish the tools. The page checks the
-[original reference](publication-reference.ts),
+[original reference](publication/publication-reference.ts),
 [its identifier check](../../../../libs/protocol/record/ids/README.md) and the
 [gateway reply](../../../../libs/protocol/main/src/tool-publication.ts).
 It lets a person review a newer policy when the
-[previous publication](publication-ready.ts) belongs to an older revision.
+[previous publication](publication/publication-ready.ts) belongs to an older revision.
 
-[Integration facts](integration-facts-map.ts) and [status messages](integration-status.ts)
+[Integration facts](details/facts/integration-facts-map.ts) and [status messages](details/integration-status.ts)
 keep installation, connection and access separate. The
-[fact tests](integration-facts-map.spec.ts) and [comparison tests](tool-changes.spec.ts)
+[fact tests](details/facts/integration-facts-map.spec.ts) and [comparison tests](comparison/tool-changes.spec.ts)
 check how missing information affects the review.
 
-The [list states](my-tools.types.ts) tell both pages when to keep a dated
+The [list states](personal/my-tools.types.ts) tell both pages when to keep a dated
 list during a failed refresh and when a refusal must clear the rows.
 
-[App shortcuts](featured-apps.ts) match personal tools by name. A member
+[App shortcuts](register/featured-apps.ts) match personal tools by name. A member
 can search for a suite or one product without changing which tool they open.
 
-[Sign-in permissions](oauth-scopes.ts) label known scopes and flag write
+[Sign-in permissions](personal/oauth/oauth-scopes.ts) label known scopes and flag write
 access before a member decides whether to continue.
 
 ## How it connects
@@ -83,10 +86,10 @@ a person or assistant permission to use the tools.
 ## How to run or test it
 
 Run the [installation](installation/installation.store.spec.ts),
-[register](register.store.spec.ts), [access](access.store.spec.ts),
-[detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
-[assistant choice](key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
-and [policy tests](tool-policy.store.spec.ts)
+[register](register/register.store.spec.ts), [server address](register-address.spec.ts), [access](access/access.store.spec.ts),
+[detail](details/integration-detail.store.spec.ts), [personal connection](personal/credentials/personal-key.store.spec.ts),
+[assistant choice](personal/credentials/key-assistants.store.spec.ts), [revocation](personal/connections/tool-connections.store.spec.ts)
+and [policy tests](policy/tool-policy.store.spec.ts)
 from the repository root.
 
 ```sh

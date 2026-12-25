@@ -4,10 +4,10 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { chown, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 
-import { privateConfig, privateEnvironments } from '/app/src/codex-config.ts';
-import { privateCodexLaunch } from '/app/src/private-codex.ts';
-import { proxy } from '/app/src/proxy.ts';
-import { proxyControl } from '/app/src/proxy-control.ts';
+import { privateConfig, privateEnvironments } from '/app/src/codex/codex-config.ts';
+import { privateCodexLaunch } from '/app/src/codex/private-codex.ts';
+import { proxy } from '/app/src/gateway/proxy.ts';
+import { proxyControl } from '/app/src/gateway/proxy-control.ts';
 
 const privateUser = 1003;
 const lifetimeMs = 120_000;

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { peekStreamSummary, readStreamSummary, systemClock, type StoredEvent, type SummaryKind }
-  from '../src/index.ts';
+import { peekStreamSummary, readStreamSummary, type SummaryKind } from '../src/stream-summary.ts';
+import { systemClock } from '../src/clock.ts';
+import type { StoredEvent } from '../src/contract.ts';
 import { event } from './testing.ts';
 
 const kind: SummaryKind<StoredEvent[]> = {

@@ -1,17 +1,19 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { AuthConfig } from '@opencrane/auth';
-import type { PersonalConnectionNeed as Hint } from '@opencrane/protocol';
-import type { GroupOptions } from './options.ts';
-import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod,
-  type ConnectionSetup } from './personal-connection-setup.ts';
+import type {
+  PersonalConnectionNeed as Hint,
+} from '@opencrane/protocol/personal-connections/types';
+import type { Candidate, GroupOptions } from './options.types.ts';
+import { connectionSetup, logConfigurationUnavailable } from './personal-connection-setup.ts';
+import { personalConnectionHint } from './personal-connection-hint.ts';
 import { SelectionConfigurationUnavailable } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
-import { buildTurnTools, type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
-import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
+import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
+import type { TurnToolServerState } from '@opencrane/tools-offers/types';
+import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 
 type PersonalConnectionNeedsOptions = Omit<GroupOptions, 'feed'>;
-type Candidate = Pick<TurnToolServerState, 'serverId' | 'connectionId' | 'serverInfo'>;
 const serverFields = { server_id: recordIdSchema };
 const serverRow = z.object(serverFields);
 
@@ -61,17 +63,4 @@ export async function personalConnectionNeeds(options: PersonalConnectionNeedsOp
   } finally {
     await readActiveMember(options.store, options.binding, requesterId);
   }
-}
-
-/** Only offer connection or consent when the app has a working sign-in method. */
-export async function personalConnectionHint(setup: ConnectionSetup, server: Candidate,
-  reason?: Hint['reason']): Promise<Hint> {
-  const { serverId, connectionId } = server;
-  const hint = { serverId, name: server.serverInfo?.name ?? serverId };
-  // The consent editor needs the same settings as a new connection.
-  if (reason === 'setup_required' || !connectionId ||
-      !await personalConnectionMethod(setup, { serverId, connectionId })) {
-    return { ...hint, reason: 'setup_required' };
-  }
-  return reason ? { ...hint, reason } : hint;
 }

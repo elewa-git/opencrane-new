@@ -1,6 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { ProviderBindingKind, type ProviderBindingPositions } from '@opencrane/protocol';
+import { ProviderBindingKind } from '@opencrane/protocol-models-chat-default/setup';
+import { type ProviderBindingPositions } from '@opencrane/protocol-models-chat-default/setup.types';
 
 /** Only the silo default can supply the previous position for a change to that default. */
 function _isDefault(row: ProviderBindingPositions['rows'][number]): boolean

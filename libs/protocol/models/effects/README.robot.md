@@ -2,7 +2,10 @@
 
 ## Public checks
 
+Use the [recorded choices](../../../events/effects/README.robot.md#choices-used-by-review-forms)
+for observations, uncertainty reasons and evidence kinds.
 Import the validators directly from `@opencrane/protocol-models-effects`.
+Import `EffectDetail` and `EffectStatus` through `@opencrane/protocol-models-effects/types`.
 Use `effectListResponseSchema` for `GET /api/org/effects` and
 `effectDetailResponseSchema` for `GET /api/org/effects/:permitId`.
 Each list item passes `effectStatusSchema`. Only the detail includes the
@@ -15,6 +18,7 @@ safe integers in euro cents. Keep a missing charge distinct from zero.
 
 ## Evidence and receipts
 
+Use `@opencrane/events-fields` to check amounts and digests.
 A provider receipt includes an amount. A dispatch record must state
 `notDispatched: true`. Both require a record reference and a digest of 64
 lower-case hexadecimal characters. A resolution can settle or release a call.

@@ -1,13 +1,17 @@
 import { sha256Hex as credentialDigest } from '@opencrane/events/digest';
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { z } from 'zod';
 import { integrationFailureSchema } from './integration-failure.ts';
-import { mcpInstanceWorkerRegistration, mcpInstanceObservation } from '@opencrane/tools';
-import { idSchema } from '../members/guard.ts';
+import { mcpInstanceWorkerRegistration, mcpInstanceObservation }
+  from '@opencrane/tools-catalogue/instances/observation';
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { instanceError, invalidBody } from './instance-routes.ts';
 import type { InstanceLease, InstanceWorker } from './instance.types.ts';
+
+/** Defer validation of the report body to Tools until the worker pass has been checked. */
+type ObservationRoute = { Body: Parameters<typeof mcpInstanceObservation>[4] };
 
 const parameters = z.strictObject({ instanceId: idSchema.regex(/^[a-f0-9]{64}$/u) });
 
@@ -17,7 +21,7 @@ export function registerMcpInstanceWorkerRoutes(app: FastifyInstance, store: Eve
 {
   const leases = new Map<string, InstanceLease>();
   const routeOptions = { bodyLimit: 4096, errorHandler: invalidBody };
-  app.post('/internal/mcp/instances/:instanceId/observations', routeOptions, observe);
+  app.post<ObservationRoute>('/internal/mcp/instances/:instanceId/observations', routeOptions, observe);
   app.addHook('onClose', clear);
 
   /** Stop pending reports before dropping the registration. */
@@ -72,7 +76,7 @@ export function registerMcpInstanceWorkerRoutes(app: FastifyInstance, store: Eve
   }
 
   /** Check the pass and run before forwarding the report to Tools. */
-  async function observe(request: FastifyRequest, reply: FastifyReply)
+  async function observe(request: FastifyRequest<ObservationRoute>, reply: FastifyReply)
   {
     reply.header('cache-control', 'no-store');
     const digest = credentialDigest(request.headers.authorization ?? '');

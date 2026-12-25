@@ -18,8 +18,8 @@ Kubernetes. Ops supplies the client, token issuer, credential delivery function
 and time limits. See [the worker contract](../../../apps/ops/README.robot.md#idle-polling)
 for polling, retries and upgrades. `suspendComputer` requires the same ready state
 and no open turns. `resumeComputer` accepts an optional expected computer ID
-and generation, deadline and cancellation signal. The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
-supplies the assistant ID. The [routine wake-up code](../../../apps/server/src/chat/routine-wake.ts)
+and generation, deadline and cancellation signal. The [chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
+supplies the assistant ID. The [routine wake-up code](../../../apps/server/src/chat/routines/routine-wake.ts)
 also supplies the expected computer identity. Check the saved grant again
 before returning a pass for the requested computer.
 
@@ -47,6 +47,10 @@ Run the [departure tests](../../people/main/src/membership/departure/README.md#h
 
 ## Computer turns
 
+Use the shared [report refusal](../../conversations/turns/src/report-rejected.ts)
+for a turn bound to the wrong Computer. The Server bridge checks the same
+constructor before deciding whether to reconnect.
+
 Server calls `turnCommand` from `@opencrane/computers-lifecycle/turns`.
 Use [Conversations](../../conversations/main/README.robot.md#turn-admission)
 to check eligibility, payer, execution mode and thread. Computer lifecycle
@@ -61,7 +65,7 @@ Check access before writing and confirm spending after the write. A saved
 refusal remains a refusal even if the original acknowledgement was lost.
 
 Run [computer turns](../../../apps/server/test/computer-turns.test.ts)
-and [turn admission costs](../../../apps/server/test/turn-admission-cost.test.ts)
+and [turn admission costs](../../../apps/server/test/conversations/turns/admission/turn-admission-cost.test.ts)
 with the Server test services.
 
 ## Starting a side conversation
@@ -73,8 +77,8 @@ saved events. Conversations checks the activation and prepares the spending
 limit. Ask Models for the current provider and available budget before
 calling `turnCommand`. A saved start stays final when a reply goes missing.
 
-Run the [side chat start tests](../../../apps/server/test/child-start.test.ts)
-and [bridge retry tests](../../../apps/server/test/child-bridge-retry.test.ts).
+Run the [side chat start tests](../../../apps/server/test/conversations/children/delivery/child-start.test.ts)
+and [bridge retry tests](../../../apps/server/test/conversations/children/recovery/child-bridge-retry.test.ts).
 
 ## Activity
 
@@ -87,9 +91,9 @@ ends on the first human post or removal and does not extend on survey changes.
 ## Tests
 
 Run the [worker tests](README.md#how-to-run-or-test-it) with the local NATS
-binary. [Recovery tests](../../../apps/ops/test/backfill-lifecycle.test.ts)
+binary. [Recovery tests](../../../apps/ops/test/computers/recovery/backfill-lifecycle.test.ts)
 cover delayed computer losses and a personal assistant whose owner has left.
 
 ```sh
-nice -n 10 npx vitest run apps/ops/test/backfill-lifecycle.test.ts
+nice -n 10 npx vitest run apps/ops/test/computers/recovery/backfill-lifecycle.test.ts
 ```

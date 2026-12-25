@@ -1,7 +1,7 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { connectEventStore, type EventStore } from '@opencrane/event-store';
+import { connectEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { demoSpending } from './demo-spending.ts';
 import { loadAuthConfig } from '@opencrane/auth';
 import type { browserSessions } from './browser-signin.ts';

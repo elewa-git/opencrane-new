@@ -12,12 +12,15 @@ owns the decision to accept a change to a catalogue.
 [Approvals](approvals/README.md) checks decisions and cancellation reasons.
 [Catalogue](catalogue/README.md) checks tool descriptions and hosted runs.
 [Credentials](credentials/README.md) checks what a tool requests at startup and records for one call.
+[Permissions](permissions/README.md) checks saved personal choices and combines them with policy.
+[Gateway](gateway/README.md) checks the requested routes and delivery confirmations.
+[Registration](registration/README.md) distinguishes remote services from hosted images.
 
 ## How it connects
 
 The [event registry](../main/src/mcp-events.ts) and
 [website contract](../../protocol/main/src/integrations.ts) read the same fields.
-The [approval card](../../protocol/main/src/approvals.ts) uses the same cancellation reasons as the
+The [approval card](../../protocol/tools/approvals/src/approvals.ts) uses the same cancellation reasons as the
 [event registry](../main/src/registry.ts). [Models](../../models/main/README.md) checks a release against the approved request and account.
 
 ## How to run or test it

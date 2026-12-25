@@ -5,6 +5,29 @@ Import shared amounts, identifiers, digests and reason codes from
 from [`@opencrane/events-fields/storage-safe-text`](src/storage-safe-text.ts).
 Both modules construct Zod schemas in memory without loading the event registry.
 
+## Request references
+
+Use `requestReferenceSchema` to link a saved change to its request. It accepts
+1 to 300 ASCII letters, digits, underscores, hyphens, dots or colons. A request
+reference can contain a prefix that the narrower Computer record id would refuse.
+
+## Budget records
+
+Import `BudgetEventType` from `@opencrane/events-fields/budget`. The writer,
+[registry](../../events/main/src/budget-events.ts) and [replay](../../budgets/replay/README.md)
+use the same event names. Use `budgetEventPrefix` when older saved types must still
+advance the replay position. A recognised prefix alone does not authorise a payment.
+
+## Budget scope
+
+Import `BudgetScope` from `@opencrane/events-fields/budget`. A scope identifies
+whose ceiling applies. The organisation (`global`) uses no second identifier.
+A paying group (`paying_group`) or assistant (`assistant`) must name one.
+The [Web editor](../../../apps/web/state/models/spending/README.md) offers
+those choices through the [budget contract](../../protocol/models/budgets/README.robot.md#limits-and-choices).
+Protocol validates the same names in limit requests and spending stops.
+The browser never imports an event package directly.
+
 ## Text stored in PostgreSQL
 
 `hasNoNul` rejects only U+0000 in a supplied string. Team and assistant names use this
@@ -21,7 +44,11 @@ command previews, approval reviews and routine instructions.
 
 `centsSchema` accepts safe, non-negative integers. It neither rounds values
 nor converts euros. `id` accepts a non-empty string. For a record identifier
-with a restricted alphabet use the [record ID schema](../main/src/ids.ts).
+with a restricted alphabet import the [record ID checks](src/ids.ts) from
+`@opencrane/events-fields/ids`. The Computer uses `recordIdPattern` to check
+upload references. `recordIdSchema` checks a string against the same pattern
+when the API accepts a request. Both allow 1 to 200 ASCII letters, digits,
+underscores or hyphens. Model IDs and chat route IDs have their own rules.
 
 ## Restricted text
 

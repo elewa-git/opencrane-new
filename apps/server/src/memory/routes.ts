@@ -1,10 +1,10 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memoryReferences } from '@opencrane/memory/references';
 import { AuthorityApplying, readActiveMember } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { memoryKeys } from '@opencrane/projections';
 import { isMemoryDenial, memoryHttpFailure } from './http-failure.ts';
 import { sessionFor } from '@opencrane/auth/request-session';

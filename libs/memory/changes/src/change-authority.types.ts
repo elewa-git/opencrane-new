@@ -1,4 +1,4 @@
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 /** A full recheck returns no value. A single check reports whether any stream advanced. */
 export type WriteAuthority = (() => Promise<void | boolean>) & { deadline: number };

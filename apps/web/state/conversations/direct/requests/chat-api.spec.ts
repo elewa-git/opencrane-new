@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { appendedChatResponse } from '../../../../test/support/workspace-message';
+import { appendedChatResponse } from '../../../../test/support/conversations/workspace-message';
 import { closeConversation, fetchDirectConversations, fetchDirectHistory } from './chat-api';
 
 const row = {

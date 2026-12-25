@@ -3,18 +3,19 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, onTestFinished, vi } from 'vitest';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { providerSecretRef } from '../src/selection/providers/providers.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { ingestUsage } from '../src/admission/gateway.ts';
-import { totals } from '../src/budgets/state.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
-import { data } from '@opencrane/events/envelope';
+import { totals } from '@opencrane/budgets-replay/totals';
+import { priceTableId } from '@opencrane/models-pricing';
+import { data } from '@opencrane/events-envelope/fields';
 
 async function admitsAndSettles() {
   const setup = await managedFixture();
@@ -186,7 +187,7 @@ async function isolatesSharedCustody() {
   await setup.secrets.save(reference, 'other-silo-fixture-value');
   const initial = rows.slice(0, 3);
   function otherSilo(row: typeof rows[number]) {
-    const payload = data(row.event);
+    const payload = savedEventFields.parse(row.event.data);
     if (row.event.type === 'provider.key_saved') payload['secretRef'] = reference;
     return { ...row.event, silo: 'other', data: payload };
   }

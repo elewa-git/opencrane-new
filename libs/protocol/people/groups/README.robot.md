@@ -27,9 +27,11 @@ row describes membership only and cannot authorise a private read.
 
 `createGroupCommandSchema` accepts only `commandId`, `groupId` and `name`.
 The trimmed name must contain 1 to 200 characters and no NUL character.
+The Web form and command check both read the 200-character limit from
+`maximumGroupNameLength`.
 `addMemberCommandSchema` and `removeMemberCommandSchema` accept only
 `commandId`, `memberId` and the matching `add` or `remove` action.
-Identifiers use the [record check](../../../events/main/src/ids.ts) from Events.
+Identifiers use the [record check](../../../events/fields/src/ids.ts) from Events.
 
 `groupRequestSchema(groupId)` checks the path and returns a validator for the raw body.
 For creation, the path identifier
@@ -41,6 +43,7 @@ show which substitutions must fail.
 
 `groupReceiptSchema` confirms the append through `groupId`, `sequence` and
 `changeId`. `groupChangeSchema` adds `projection.content` and `projection.iam`.
+Both use the [progress check](../../record/receipts/README.robot.md#following-a-change).
 Each can be `current` or `applying`. Web waits for both to be current and keeps
 the original command identifier to check a lost reply.
 
@@ -48,5 +51,5 @@ the original command identifier to check a lost reply.
 
 The [examples](test/groups.test.ts) check privacy, extra fields and commands.
 The [request tests](../../../../apps/web/state/people/groups/requests/groups-api.spec.ts)
-check pending changes and refusals. The [Server tests](../../../../apps/server/test/groups.test.ts)
+check pending changes and refusals. The [Server tests](../../../../apps/server/test/people/groups/groups.test.ts)
 use disposable services for the real write and membership checks.

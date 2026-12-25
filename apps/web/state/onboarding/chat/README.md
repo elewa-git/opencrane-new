@@ -15,11 +15,13 @@ the draft and checks completion. [The archive store](welcome-archive.store.ts)
 waits for the saved archive choice to appear in the conversation list.
 
 [The types](welcome-chat.types.ts) describe how welcome and archive actions depend on access.
+[Protocol](../../../../../libs/protocol/agents/welcome/src/choices.types.ts) names the
+available scripts and the changes a receipt can confirm.
 
 ## How it connects
 
 [The welcome page](../../../src/app/features/agents/welcome/chat/README.md)
-shows the checked result. [Progress](../progress/README.md) supplies
+shows the result checked by [Protocol](../../../../../libs/protocol/agents/welcome/README.md). [Progress](../progress/README.md) supplies
 the survey generation before an answer. [Requests](../requests/README.md)
 sends changes to Server without repeating them after a lost reply.
 

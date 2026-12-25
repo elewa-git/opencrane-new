@@ -3,23 +3,31 @@
 import { signal } from '@angular/core';
 import { z } from 'zod';
 import {
-  chatGroupSnapshotSchema, ChildRequestState, childRequestStatusSchema, childReviewResponseSchema,
-  sessionAssistantListSchema, staleChildReviewSchema,
-  type ChatConversation, type ChatRow, type SessionAssistant,
-} from '@opencrane/protocol';
-import { ConversationMode } from '../../conversation-list.types';
-import { DirectEvent } from '../requests/chat-api.types';
-import { ParticipantEvent } from '../../direct-update.types';
+  chatGroupSnapshotSchema,
+  type ChatConversation,
+  type ChatRow,
+} from '@opencrane/protocol/chat';
+import {
+  ChildRequestState,
+  childRequestStatusSchema,
+  childReviewResponseSchema,
+  staleChildReviewSchema,
+} from '@opencrane/protocol/child-requests';
+import { sessionAssistantListSchema } from '@opencrane/protocol-agents-shared';
+import type { SessionAssistant } from '@opencrane/protocol-agents-shared/types';
+import { currentMemberName } from '../../../presentation';
+import { ConversationMode } from '../../list/conversation-list.types';
+import { ConversationEvent } from '../../conversation-event.types';
+import { ParticipantEvent } from '../updates/direct-update.types';
 import { directColleagueById } from '../participants/colleague-lookup';
-import type { Colleague } from '../../recipient-picker.types';
+import type { Colleague } from '../recipients/recipient-picker.types';
 import {
   ChildAssistantState, type PendingChild, type ReviewedChild,
 } from './child-review.types';
 import {
   assistantListPath, eligibleSessionAssistant,
-} from '../../session-assistants';
+} from '../../shared/session-assistants';
 
-const currentMemberName = 'You';
 const unnamedParticipant = 'Participant';
 const unnamedAssistant = 'Shared assistant';
 const noAssistant = '';
@@ -215,7 +223,7 @@ export class ChildReviewStore
   /** Offer review only for the member’s own group message with an assistant available. */
   canOpen(row: ChatRow, conversation: ChatConversation | undefined, memberId: string): boolean
   {
-    if (conversation?.mode !== ConversationMode.Group || row.type !== DirectEvent.Posted)
+    if (conversation?.mode !== ConversationMode.Group || row.type !== ConversationEvent.Posted)
       return false;
     if (row.data['authorId'] !== memberId || this.assistants().length === 0)
       return false;

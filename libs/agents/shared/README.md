@@ -11,7 +11,7 @@ use. The group paying for the work can differ from the group using it.
 
 This part of [Agents](../README.md) runs inside [Server](../../../apps/server/README.md).
 [People](../../people/README.md) and [Authz](../../authz/README.md) supply membership
-and access checks. [Models](../../models/README.md) identifies the available models.
+and access checks. [Model pricing](../../models/pricing/README.md) lists the available models.
 [Event Store](../../event-store/README.md) records the choice in NATS JetStream.
 [Ops](../../../apps/ops/README.md) assigns the computer. When a member asks
 which assistants they can use, Server supplies a list from PostgreSQL.
@@ -24,7 +24,7 @@ flowchart LR
   shared -.->|checks visibility| chat["Conversations"]
   shared -->|checks progress| db["PostgreSQL"]
   shared -.->|checks membership and access| people["People and Authz"]
-  shared -.->|checks models| models["Models"]
+  shared -.->|checks models| models["Model pricing"]
   shared -.->|records assistant.created| store["Event Store"]
   ops["Ops"] -.->|reacts to saved creations| store
 ```
@@ -56,7 +56,7 @@ Run from the repository root with Docker, PostgreSQL and NATS available.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/agents-shared
-nice -n 10 npx vitest run apps/server/test/shared-assistant.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/shared/shared-assistant.test.ts
 ```
 
 The [assistant route](../../../apps/server/src/assistants/routes.ts) supplies the

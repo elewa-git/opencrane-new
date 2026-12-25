@@ -14,14 +14,18 @@ that saved conversation data keeps private text out of records that must omit it
   settlement checks with their direct imports. [Stop examples](../../budgets/test/README.md)
   check refused turns and the event that stopped a root.
 
+- [Computer profiles](toolset.test.ts) check complete settings and reject repeated tools,
+  invalid image references and extra command arguments.
+
 - [MCP revisions](mcp-revision.test.ts) check the recorded revision without rounding it.
 
 - [recorded-context.test.ts](recorded-context.test.ts) checks the saved writer,
   conversation and turn identity before a reader can use a record.
 
 - [`event-data.test.ts`](event-data.test.ts) checks the record keys and nested values during replay.
-- [`envelope.test.ts`](envelope.test.ts) checks the common fields.
+- [Envelope tests](../../envelope/test/README.md) check the common fields separately.
 - [`generated-examples.test.ts`](generated-examples.test.ts) checks examples of registered events.
+- [Group sizes](group-mode.test.ts) checks both the creation limit and the earlier replay limit.
 - [`conversation-plaintext.test.ts`](conversation-plaintext.test.ts) covers restrictions on plain text in chat events.
 - [`digest.test.ts`](digest.test.ts) checks digest calculation.
 
@@ -37,5 +41,5 @@ See the [events guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/events/main/test/envelope.test.ts
+nice -n 10 npm test -- libs/events/main/test/parse.test.ts
 ```

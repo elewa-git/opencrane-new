@@ -1,20 +1,20 @@
 import { freePort } from '@opencrane/event-store/testing';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as pause } from 'node:timers/promises';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { gatewayDelivery } from '@opencrane/tools';
+import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { decideApproval, prepareGatewayConfiguration,
   publishToolPolicy, readApproval, readToolPolicy, reviewToolPolicy } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
-import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
-import { remoteCatalogueWatch } from '@opencrane/tools';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
 
 function restoreClock() {
   vi.useRealTimers();
@@ -65,7 +65,7 @@ async function dispatchFixture(mode: 'allow' | 'ask' = 'allow') {
     await mcpCatalogue.apply(setup.db, row.event, row.sequence);
   }
   const requireLeader = setup.dispatchOptions.requireLeader.bind(setup.dispatchOptions);
-  const watch = remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
+  const watch = gatewayServices.remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
     requireLeader, remote.network);
   onTestFinished(watch.close);
   await watch.check();

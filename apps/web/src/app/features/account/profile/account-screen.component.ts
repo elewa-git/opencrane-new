@@ -4,7 +4,7 @@ import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, inject, viewChild,
   type OnDestroy,
 } from '@angular/core';
-import type { AccountResponse } from '@opencrane/protocol';
+import type { AccountResponse } from '@opencrane/protocol-people-members/types';
 import {
   AccountNotice, AccountStage, Assignment, MembershipSource, NextStep,
 } from '../../../../../state/account/account.types';

@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/protocol-conversations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the conversation rows that Server sends to the chat list.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./modes": "./src/modes.ts",
+    "./rows": "./src/rows.ts",
+    "./session-defaults": "./src/session-defaults.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

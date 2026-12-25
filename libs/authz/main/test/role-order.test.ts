@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createStore, memberAuthorisation, rebuildMembers } from '../src/index.ts';
 import { openfga } from './services.ts';
 
@@ -22,7 +23,7 @@ async function close() {
 beforeAll(initialise, 120_000);
 afterAll(close);
 
-function record(id: string, subject: string, type: string, data: unknown): EventEnvelope {
+function record(id: string, subject: string, type: string, data: EventPayload): EventEnvelope {
   return { ...event(id, subject, type), data };
 }
 

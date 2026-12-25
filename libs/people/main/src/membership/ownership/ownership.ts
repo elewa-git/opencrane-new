@@ -1,12 +1,20 @@
+/** @file Rebuild ownership from member events and recognise only confirmed changes of owner. */
+import { id } from '@opencrane/events-fields';
 import { memberStateTypes } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
-import { readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
-  type SummaryKind } from '@opencrane/event-store';
-import { legacyMemberRole, ownershipSeededSchema, ownershipTransferredSchema,
-  ownershipSteppedDownSchema, ownershipConfirmedSchema } from '@opencrane/events';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { data } from '@opencrane/events/envelope';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
+import {
+  ownershipSeededSchema,
+  ownershipTransferredSchema,
+  ownershipSteppedDownSchema,
+  ownershipConfirmedSchema,
+} from '@opencrane/events-people-ownership';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { data } from '@opencrane/events-envelope/fields';
 
 /** Keep appointments and changes of owner in one stream per silo. */
 export function ownershipSubject(silo: string) {
@@ -133,13 +141,13 @@ async function seedAttempt(store: EventStore, silo: string, readDeadline: number
       throw new Error('Migration silo mismatch');
     }
     const fields = data(row.event);
-    const memberId = String(fields['memberId']);
-    if (row.event.subject !== `member-${memberId}`) {
+    const memberId = id.safeParse(fields['memberId']);
+    if (!memberId.success || row.event.subject !== `member-${memberId.data}`) {
       throw new Error('Member subject mismatch');
     }
     const role = legacyMemberRole(row.event);
     if (role !== undefined) {
-      roles.set(memberId, role);
+      roles.set(memberId.data, role);
     }
   }
   const ownerIds: string[] = [];

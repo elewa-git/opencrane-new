@@ -1,9 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth';
-import { readStreamSummary } from '@opencrane/event-store';
-import { chatIdSchema, type ChildRequest } from '@opencrane/events';
-import { isActiveModel, modelForTask, providerTurnAdmission } from '@opencrane/models';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
+import type { ChildRequest } from '@opencrane/events/child-request';
+import { modelForTask, providerTurnAdmission } from '@opencrane/models';
+import { isActiveModel } from '@opencrane/models-pricing';
 import { currentAuthority } from '@opencrane/authz';
 import { checkedChildActivation } from './child-activation.ts';
 import { ChildRequestChanged } from './child-requests.ts';

@@ -15,6 +15,8 @@ route even though it appears on the welcome screen.
 A malformed reply leaves the outcome uncertain.
 
 [The types](onboarding-command.types.ts) describe which commands the sender accepts.
+They combine [survey operations](../../../../../libs/protocol/agents/survey/src/choices.ts)
+with the actions for starting and answering a welcome.
 
 ## How it connects
 

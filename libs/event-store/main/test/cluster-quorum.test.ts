@@ -1,6 +1,7 @@
 import { jetstreamManager, type JetStreamManager } from '@nats-io/jetstream';
 import { expect, it, vi, type TestContext } from 'vitest';
-import { createEventStore, type AppendResult, type EventStore } from '../src/index.ts';
+import { createEventStore, type EventStore } from '../src/jetstream.ts';
+import type { AppendResult } from '../src/contract.ts';
 import { clusterFixture, waitForClusterStream, type Peer } from './cluster-fixture.ts';
 import { checkQuorumLoss, checkSurvival, type Receipt } from './failover-check.ts';
 import { event, lostReplyStore } from './testing.ts';

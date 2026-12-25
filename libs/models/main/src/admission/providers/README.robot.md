@@ -12,7 +12,7 @@ and reservation details to Decisions. A failed authorisation service returns
 503. The request to the provider uses only the headers selected for that provider.
 
 [Decisions](provider-routes.ts) checks the signature against the original command.
-The [signed value check](../signed-value.validator.ts) leaves the key order and
+The [signed value check](../../../../decision-request/src/signed-value.validator.ts) leaves the key order and
 all extra fields intact until that check has run.
 [The listener settings](provider-routes.types.ts) supply the token issuer, membership
 checks and key service together. The `/providers/verify` route receives a command
@@ -170,7 +170,7 @@ stream always ends draining.
 ## Safe provider switch-on (P4-22 PR 4e; Part of #104)
 
 `providerSwitchOn` in [provider admission](README.md) is the only production writer of `provider.managed_calls_enabled`.
-The [Protocol command](../../../../../protocol/main/src/providers/chat-default.ts)
+The [Protocol command](../../../../../protocol/models/chat-default/src/chat-default.ts)
 requires the saved provider revision and both the provider and pause positions.
 Models captures the global position, then reads incremental provider, budget and computer
 summaries before starting the short authority check. It validates all active bindings

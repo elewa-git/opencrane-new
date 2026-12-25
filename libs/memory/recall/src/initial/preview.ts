@@ -1,8 +1,8 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { computerSummary } from '@opencrane/auth';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
-import { readStreamSummary } from '@opencrane/event-store';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';
 import { memoryRights, parseMemoryRequest } from '@opencrane/models';
@@ -69,7 +69,7 @@ async function recordedTurn(options: MemoryOptions, requester: string, params: P
     `assistant-${session.assistantId}`, 'assistant.created');
   const assistant = assistantSchema.parse(assistantEvent.data);
   /** Select the requested turn and the latest computer status from the summary. */
-  function take(summary: import('@opencrane/auth').ComputerSummary) {
+  function take(summary: ComputerSummary) {
     return { turn: summary.turns.get(params.turnId), lifecycle: summary.lifecycle };
   }
   const computer = await readStreamSummary(options.store, options.silo,

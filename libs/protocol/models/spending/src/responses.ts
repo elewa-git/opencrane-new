@@ -2,8 +2,11 @@
 
 import { z } from 'zod';
 
+import { EffectEventType } from '@opencrane/events-effects';
+import { ObservationOutcome } from '@opencrane/events-effects/values';
+
 import { maximumReportRows } from './queries.ts';
-import { EffectState, ObservationOutcome } from './spending.types.ts';
+import { EffectState } from './spending.types.ts';
 
 const text = z.string();
 const reference = text.min(1);
@@ -59,22 +62,16 @@ export const spendingCallsResponseSchema = z.strictObject({
   next: text.nullable(),
 });
 
-/** List the saved events that can change the known cost of a permit. */
-const EffectEvent = {
-  Observed: 'effect.observed',
-  Uncertain: 'effect.uncertain',
-  Resolved: 'effect.resolved',
-} as const;
-
 const outcome = z.enum([
   ObservationOutcome.Success, ObservationOutcome.Error, EffectState.Settled, EffectState.Released,
 ]);
+const eventNames = Object.values(EffectEventType);
 const change = z.strictObject({
   eventId: reference,
   permitId: reference,
   position: recordedPosition,
   time,
-  type: z.enum(Object.values(EffectEvent)),
+  type: z.enum(eventNames),
   outcome: outcome.nullable(),
   costCents: cents.nullable(),
   settledCents: amounts.settledCents,

@@ -4,9 +4,9 @@
 // The parent owns the draft and outputs. Native controls handle Enter and Stop instead of PrimeNG.
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
-import { AttachmentMenu } from '../../../../../state/conversations/chat-controls.store';
-import type { ChatSession } from '../../../../../state/conversations/chat-session';
-import { ChatIconComponent } from '../../../elements/chat-icon.component';
+import { AttachmentMenuStore } from '../../../../../state/conversations/controls/chat-controls.store';
+import type { ChatSessionStore } from '../../../../../state/conversations/session/chat-session.store';
+import { ChatIconComponent } from '../../../elements/chat/icons/chat-icon.component';
 import { outdatedScanWarning } from '../../../../../state/files/file-presentation';
 import { UploadStage, type UploadChip } from '../../../../../state/files/uploads/upload-batch.types';
 
@@ -68,7 +68,7 @@ export class ChatComposerComponent
   readonly memoryFreeSelected = output<void>();
   /** Ask the workspace to use its private mode for this turn. */
   readonly privateSelected = output<void>();
-  protected readonly attachmentMenu = new AttachmentMenu();
+  protected readonly attachmentMenu = new AttachmentMenuStore();
 
   /** Close the attachment menu and return focus to its button. */
   protected closeAttach(): void
@@ -137,7 +137,7 @@ function isReadyChip(chip: UploadChip): boolean
 }
 
 /** Explain the first condition preventing the member from typing in the selected session. */
-export function composerReason(chat: ChatSession, closed: boolean, recipient: boolean): string
+export function composerReason(chat: ChatSessionStore, closed: boolean, recipient: boolean): string
 {
   if (closed)
     return 'This session is closed. Start a new session to continue.';

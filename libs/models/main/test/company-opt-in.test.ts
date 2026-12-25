@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -13,9 +13,9 @@ import { connectionServer } from '../src/connection-server.ts';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy } from '../src/mcp.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { changeCompanyOptIn } from '@opencrane/tools';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { changeCompanyOptIn } from '@opencrane/tools-accounts/company/opt-in';
 import { foldCompanyOptIn } from '../src/company-opt-in-fold.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

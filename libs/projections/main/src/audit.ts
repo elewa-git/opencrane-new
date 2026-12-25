@@ -1,10 +1,12 @@
 /** @file Build the audit view from permitted fields and serve entries with their evidence. */
-import { recordIdSchema } from '@opencrane/events/ids';
+import { digestSchema } from '@opencrane/events-fields';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { effectResolvedDataSchema } from '@opencrane/events';
+import { effectResolvedDataSchema } from '@opencrane/events-effects';
+import { DelegationEventType } from '@opencrane/events-computers/delegation';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { MemberRole, memberRoleSchema } from '@opencrane/events-people-membership';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { auditReasons, auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
 import type { AuditRow, AuditRecord, AuditFilter, AuditDetailFilter } from '@opencrane/protocol-record-history/types';
 import type { Query } from './db.ts';
@@ -13,15 +15,24 @@ import { publicationAuditData, publicationMetadata } from './audit-publication.t
 import { createDelegationAuditIndexes, delegationMetadata, delegationPublicId,
   modernDelegationData, saveDelegationStart } from './audit-delegation.ts';
 import { auditIdentifier as identifier, auditLinks, isDispatchEvent,
-  dispatchStatus, safeAuditId as safeId, commandRef, visibleEventId } from './audit-links.ts';
+  dispatchStatus, safeAuditId as safeId, commandRef, verifiedActorId, visibleEventId }
+  from './audit-links.ts';
 import { maintenanceAuditData, maintenanceAnchor, maintenanceMetadata,
   maintenanceStatus } from './audit-maintenance.ts';
 import { maintenanceOutcome, observedOutcome, reportedSettlement } from './audit-outcomes.ts';
 import { routineAuditData, routineIsAnchor, routineMetadata, routineOutcome,
   routineReference } from './audit-routines.ts';
-import { familyCondition, isAuditEventType, prefixCondition } from './audit-filters.ts';
+import {
+  checkedAuditLimit,
+  evidenceCondition,
+  familyCondition,
+  isAuditEventType,
+  isDestinationRule,
+  prefixCondition,
+} from './audit-filters.ts';
 export { readAuditOwnershipConfirmation } from './audit-outcomes.ts';
 
+/** Check each event family and omit private command previews before indexing. */
 function auditData(event: EventEnvelope): Record<string, unknown> | undefined {
   const dataSchema = z.record(z.string(), z.unknown());
   if (event.type === 'agent.command_ran') {
@@ -36,7 +47,8 @@ function auditData(event: EventEnvelope): Record<string, unknown> | undefined {
     return routineAuditData(event);
   }
   if (event.type.startsWith('delegation.')) {
-    return modernDelegationData(event);
+    // Earlier delegation formats have no verified link to a child turn.
+    return;
   }
   if (event.type === 'conversation.child_result_published') {
     return publicationAuditData(event);
@@ -56,6 +68,8 @@ function auditData(event: EventEnvelope): Record<string, unknown> | undefined {
   }
   return dataSchema.parse(event.data);
 }
+
+/** Reject a resolution if its actor or reservation does not match the recorded effect. */
 function resolutionData(event: EventEnvelope): Record<string, unknown> {
   const parsed = effectResolvedDataSchema.safeParse(event.data);
   if (!parsed.success) {
@@ -71,6 +85,8 @@ function resolutionData(event: EventEnvelope): Record<string, unknown> {
   }
   return data;
 }
+
+/** Keep only non-negative whole cents that JavaScript can represent exactly. */
 const amount = (value: unknown) => z.number().int().nonnegative().safe().safeParse(value).data;
 interface Entry extends Record<string, unknown> {
   event_id: string; position: string | number; request_id: string | null; permit_id: string | null; approval_id: string | null;
@@ -91,6 +107,8 @@ const verifiedActorFields: Record<string, string> = {
   'conversation.child_result_published': 'publishedBy',
   'routine.run_stop_requested': 'actorId',
 };
+
+/** Identify a person only when the recorded principal matches the verified field. */
 function actor(event: EventEnvelope, data: Record<string, unknown>): AuditRecord['actor'] {
   const principal = event.principal;
   if (!principal) return { kind: 'unverified' };
@@ -102,9 +120,12 @@ function actor(event: EventEnvelope, data: Record<string, unknown>): AuditRecord
   if (principalId && verifiedField === principalId) return { kind: 'person', id: principalId };
   return { kind: 'unverified' };
 }
+
+/** Choose a safe reference when a history entry needs to conceal its internal event id. */
 function publicAuditId(event: EventEnvelope, data: Record<string, unknown>,
   anchor: boolean): string | null {
-  if (event.type === 'delegation.completed') return delegationPublicId(event.id);
+  if (event.type === DelegationEventType.Completed)
+    return delegationPublicId(event.id);
   if (event.type === 'memory.maintenance_recorded' && anchor) {
     return String(data['publicReference']);
   }
@@ -156,10 +177,8 @@ function membershipMetadata(event: EventEnvelope, data: Record<string, unknown>)
       return {};
   }
 }
-function isDestinationRule(event: EventEnvelope) {
-  return ['egress.destination_allowed', 'egress.destination_revoked',
-    'egress.domains_set'].includes(event.type);
-}
+
+/** Distinguish a policy decision from an observation by the gateway or Computer. */
 function auditSource(event: EventEnvelope): AuditRecord['source'] {
   if (event.type === 'decision.recorded') return 'decision';
   if (event.type === 'effect.resolved') {
@@ -173,6 +192,8 @@ function auditSource(event: EventEnvelope): AuditRecord['source'] {
   if (event.type.startsWith('agent.')) return 'computer';
   return 'authoritative';
 }
+
+/** Report the affected turn count without listing the turns in the history. */
 function takeoverMetadata(event: EventEnvelope, data: Record<string, unknown>) {
   if (!event.type.startsWith('takeover.')) return {};
   const turns = z.array(identifier).safeParse(data['affectedTurnIds']).data;
@@ -181,6 +202,8 @@ function takeoverMetadata(event: EventEnvelope, data: Record<string, unknown>) {
     takeoverId: safeId(data['takeoverId']), leaseId: safeId(data['leaseId']),
     requesterEventId: safeId(data['requesterEventId']), affectedTurnCount: turns?.length };
 }
+
+/** Choose the visible status using the recorded outcome and any dispatch evidence. */
 function eventStatus(event: EventEnvelope, data: Record<string, unknown>): AuditRecord['status'] {
   let status: AuditRecord['status'] | undefined = z.enum([
     'allow', 'ask', 'deny', 'success', 'error', 'unknown', 'not_dispatched',
@@ -198,9 +221,11 @@ function eventStatus(event: EventEnvelope, data: Record<string, unknown>): Audit
   if (event.type === 'effect.uncertain') return 'unknown';
   return status ?? 'recorded';
 }
+
+/** Select the fields an administrator may see, leaving private contents out of the row. */
 function metadata(event: EventEnvelope, d: Record<string, unknown>, position: number): AuditRecord {
   let reason: AuditRecord['reason'];
-  if (event.type !== 'delegation.completed' && typeof d['reason'] === 'string') {
+  if (event.type !== DelegationEventType.Completed && typeof d['reason'] === 'string') {
     reason = Object.entries(auditReasons).find(([code]) => code === d['reason'])?.[1] ??
       'Recorded reason withheld';
   }
@@ -223,8 +248,11 @@ function metadata(event: EventEnvelope, d: Record<string, unknown>, position: nu
     status: eventStatus(event, d),
     ...(reason ? { reason } : {}), ...(cents !== undefined ? { amountCents: cents } : {}) };
 }
+
+/** Rebuild searchable history and its supporting records by replaying saved events. */
 export const auditTrail: Projection = {
   name: 'audit',
+  /** Create the history table and the indexes used to page through it. */
   async create(db) {
     await db.query(`CREATE TABLE IF NOT EXISTS audit_entries (
       silo TEXT NOT NULL, event_id TEXT NOT NULL, position BIGINT NOT NULL, anchor BOOLEAN NOT NULL,
@@ -257,22 +285,28 @@ export const auditTrail: Projection = {
     await db.query('CREATE INDEX IF NOT EXISTS audit_turn_evidence ON audit_entries (silo, conversation_id, turn_id, position)');
     await db.query('CREATE INDEX IF NOT EXISTS audit_anchors ON audit_entries (silo, anchor, position DESC)');
   },
+  /** Discard the derived history so the event log can rebuild it. */
   async drop(db) { await db.query('DROP TABLE IF EXISTS audit_entries'); },
+  /** Write the allowed fields and refresh any outcome affected by the new record. */
   async apply(db, event, position) {
     if (!isAuditEventType(event.type)) return;
-    const d = auditData(event);
-    if (!d) return;
-    if (event.type === 'delegation.started') {
-      await saveDelegationStart(db, event, d, position);
+    const delegation = modernDelegationData(event);
+    if (delegation && 'computerAdmission' in delegation) {
+      await saveDelegationStart(db, event, delegation, position);
       return;
     }
+    const d = delegation ?? auditData(event);
+    if (!d)
+      return;
     const links = auditLinks(event, d);
     const { request, permit, approval } = links;
     const anchor = await selectedAnchor(db, event, d, request, permit, approval);
-    const digest = z.string().regex(/^[a-f0-9]{64}$/u).safeParse(d['contextDigest']).data;
+    const digest = 'contextDigest' in d
+      ? digestSchema.safeParse(d['contextDigest']).data
+      : undefined;
     const publicId = publicAuditId(event, d, anchor);
     const record = { ...metadata(event, d, position),
-      ...await delegationMetadata(db, event, d),
+      ...await delegationMetadata(db, event, delegation),
       ...(publicId ? { eventId: publicId } : {}) };
     let requesterId = links.requesterId;
     if (event.type === 'takeover.refused' && record.actor?.kind === 'person') {
@@ -286,7 +320,7 @@ export const auditTrail: Projection = {
       links.conversationId, links.turnId,
       requesterId,
       event.type === 'decision.recorded' ? d['outcome'] : null, digest, JSON.stringify(record),
-      event.time, event.type, record.actor?.kind === 'unverified' ? null : record.actor?.id,
+      event.time, event.type, verifiedActorId(record.actor),
       record.status, publicId].map(value => value ?? null));
     if (anchor || event.type.startsWith('routine.') ||
       ['effect.observed', 'egress.observed', 'budget.settled',
@@ -297,6 +331,7 @@ export const auditTrail: Projection = {
   },
 };
 
+/** Decide whether to start a history row, including for work that spans several events. */
 function selectedAnchor(db: Query, event: EventEnvelope, data: Record<string, unknown>,
   request: string | undefined, permit: string | undefined,
   approval: string | undefined): Promise<boolean> | boolean {
@@ -306,6 +341,7 @@ function selectedAnchor(db: Query, event: EventEnvelope, data: Record<string, un
   return isAnchor(event, request, permit, approval);
 }
 
+/** Update earlier rows when new evidence changes the outcome a reader should see. */
 async function refreshOutcomes(db: Query, silo: string, request: string | undefined,
   permit: string | undefined, eventId: string): Promise<void> {
   const anchors = (await db.query<Entry>(`SELECT * FROM audit_entries WHERE silo = $1
@@ -319,6 +355,7 @@ async function refreshOutcomes(db: Query, silo: string, request: string | undefi
   }
 }
 
+/** Separate actions that start history rows from records that only support an action. */
 function isAnchor(event: EventEnvelope, request: string | undefined, permit: string | undefined,
   approval: string | undefined): boolean {
   if (event.type.startsWith('routine.')) return routineIsAnchor(event.type);
@@ -343,12 +380,6 @@ function isAnchor(event: EventEnvelope, request: string | undefined, permit: str
 }
 
 /** Read indexed anchors, then a fixed number of related records for each row. */
-function checkedAuditLimit(value: number | undefined): number {
-  const limit = value ?? 20;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error('Invalid audit limit');
-  return limit;
-}
-
 export async function readAudit(db: Query, silo: string,
   filter: AuditFilter & { conversationId?: string; requesterId?: string } = {}) {
   const where = ['silo = $1', 'anchor = TRUE'];
@@ -407,17 +438,11 @@ export async function readAudit(db: Query, silo: string,
   return auditResponseSchema.parse({ rows, ...(nextBefore ? { nextBefore } : {}) });
 }
 
-function evidenceCondition(alias: string): string {
-  return `(${alias}.request_id = $3 OR ${alias}.permit_id = $4 OR
-    (${alias}.conversation_id = $5 AND ${alias}.turn_id = $6 AND
-      ${alias}.request_id IS NULL AND ${alias}.permit_id IS NULL AND
-      (${alias}.requester_id IS NULL OR ${alias}.requester_id = $7)))`;
-}
-
+/** Page through related records without adding unrelated activity from the same turn. */
 async function readEvidence(db: Query, silo: string, anchor: Entry,
   before: number | undefined, limit: number, includeAnchor: boolean): Promise<Entry[]> {
   if (anchor['event_type'] === 'conversation.child_result_published' ||
-      anchor['event_type'] === 'delegation.completed' ||
+      anchor['event_type'] === DelegationEventType.Completed ||
       anchor['event_type'] === 'memory.maintenance_recorded' ||
       anchor['event_type'] === 'routine.occurrence_skipped' ||
       anchor['event_type'] === 'routine.occurrences_missed') {
@@ -448,6 +473,7 @@ async function readEvidence(db: Query, silo: string, anchor: Entry,
   return (await db.query<Entry>(sql, parameters)).rows;
 }
 
+/** Fetch the most recent outcome for each event type used in the history summary. */
 async function readSignals(db: Query, silo: string, anchor: Entry): Promise<Entry[]> {
   if (anchor['event_type'] === 'routine.due') {
     const result = await db.query<Entry>(`SELECT DISTINCT ON (event_type) * FROM audit_entries
@@ -470,6 +496,7 @@ async function readSignals(db: Query, silo: string, anchor: Entry): Promise<Entr
   return (await db.query<Entry>(sql, parameters)).rows;
 }
 
+/** Return a page of checked evidence, or no result if this silo has no matching row. */
 export async function readAuditDetail(db: Query, silo: string, auditId: string,
   filter: AuditDetailFilter = { limit: 20 }) {
   const anchor = (await db.query<Entry>(

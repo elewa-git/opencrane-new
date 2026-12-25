@@ -28,6 +28,8 @@
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-history": "0.1.0",

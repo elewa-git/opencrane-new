@@ -1,5 +1,5 @@
 #!/usr/bin/env -S node --experimental-strip-types
-import { connectNats } from '@opencrane/event-store';
+import { connectNats } from '@opencrane/event-store/nats-connection';
 import { collectEventBackup } from './event-backup.ts';
 
 // Bound connection setup and shutdown too, including reads of credential files.

@@ -2,8 +2,9 @@
 import { OutgoingMessage, ServerResponse } from 'node:http';
 import { parseEventByType } from '@opencrane/events/parse';
 import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest';
-import { readBudget } from '../src/index.ts';
-import { history } from '@opencrane/event-store';
+import { readBudget } from '@opencrane/budgets-pages';
+import { history } from '@opencrane/event-store/event-history';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { rootTotals } from '../src/budgets/root-budget.ts';
 import { fixture } from './fixture.ts';
 import { managedFixture } from './managed-fixture.ts';
@@ -244,7 +245,7 @@ async function refusesEvidence(kind: 'effect' | 'security' | 'settled' | 'expire
     await context.actor.releaseUndispatched(saved.id);
   } else {
     const type = kind === 'expired' ? 'budget.reservation_expired' : 'budget.settled';
-    let payload: Record<string, unknown> = { reservationId: saved.id };
+    let payload: EventPayload = { reservationId: saved.id };
     if (kind === 'unknown') {
       payload = { ...payload, permitId: saved.id, settledCents: 0, outcome: 'unknown' };
     }

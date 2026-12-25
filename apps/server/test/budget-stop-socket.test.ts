@@ -5,13 +5,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
-import { testAuthConfig } from '@opencrane/auth/testing';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { connectMemberFeed, conversations, computers } from '@opencrane/projections';
 import { budgetStopHandler } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture, fga } from '@opencrane/models/testing';
-import { budgetStopStatusSchema, chatMessageSchema } from '@opencrane/protocol';
+import { chatMessageSchema } from '@opencrane/protocol/chat';
+import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 

@@ -1,14 +1,16 @@
+/** @file Keep the Models page in step with the registry and the connection under review. */
+
 import { bothProjectionsCurrent } from '../../projections';
-import { ProviderResult } from './provider-api.types';
-import { CheckAction, ProviderAction, ProviderOperation, type ProviderCommand } from './provider-command.types';
-import { mayForgetSetupCommand, sendProviderCommand, type ProviderRow } from './provider-api';
+import { ProviderResult } from './requests/provider-api.types';
+import { CheckAction, ProviderAction, ProviderOperation, type ProviderCommand } from './requests/provider-command.types';
+import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import { ProviderChecksStore } from './provider-checks.store';
-import { without } from './provider-list';
-import { Denial } from './model-table.types';
-import { ProviderKind } from './provider.types';
-import { SetupProgress, SetupStep, type PendingChange } from './provider-setup.types';
-import { formatTime, providerStatus, providerFacts, isSettledOutcome } from './provider-display';
-import type { IntegrationFact } from '../../tools/integration-facts-map';
+import { without } from './setup/provider-list';
+import { Denial } from './table/model-table.types';
+import { ProviderKind, type ProviderRow } from './requests/provider.types';
+import { SetupProgress, SetupStep, type PendingChange } from './setup/provider-setup.types';
+import { formatTime, providerStatus, providerFacts, isSettledOutcome } from './setup/provider-display';
+import type { IntegrationFact } from '../../tools/details/facts/integration-facts.types';
 
 /** Keep provider setup, model selection and the command references for one Models visit. */
 export class ModelRegistryStore extends ProviderChecksStore
@@ -16,7 +18,7 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Keep models selected until all changes made in their inline editors are confirmed. */
   pendingModelsChanged(models: string[]): void
   {
-    this.pendingAccessModelsValue.set(models);
+    this.selection.awaitAccess(models);
   }
 
   /** Wait for both model and permission updates before advancing setup. */
@@ -39,15 +41,17 @@ export class ModelRegistryStore extends ProviderChecksStore
       if (isCurrent)
       {
         const remainingChanges = without(this.pendingModels(), providerIdValue);
-        this.pendingModelsValue.set(remainingChanges);
+        this.commands.trackModels(remainingChanges);
         const confirmed = without(this.confirmedModels(), providerIdValue);
         if (result.value.revision !== undefined)
         {
           confirmed[providerIdValue] = result.value.revision;
         }
-        this.confirmedModelsValue.set(confirmed);
-        this.resultTextValue.set('Model choices saved. They do not grant access.');
-        this.resultKindValue.set(SetupProgress.Confirmed);
+        this.selection.confirmModels(confirmed);
+        this.feedback.report(
+          'Model choices saved. They do not grant access.',
+          SetupProgress.Confirmed,
+        );
         await this.refreshOne(providerIdValue);
         if (this.setupOpen())
         {
@@ -56,15 +60,19 @@ export class ModelRegistryStore extends ProviderChecksStore
       }
       else
       {
-        this.resultTextValue.set('Model choices were recorded and are still applying. Check status.');
-        this.resultKindValue.set(SetupProgress.Applying);
+        this.feedback.report(
+          'Model choices were recorded and are still applying. Check status.',
+          SetupProgress.Applying,
+        );
       }
       return;
     }
-    this.resultTextValue.set(`We could not tell whether models were saved. Check status before sending `
-      + `again. Reference: ${pending.commandId}`);
-    this.resultKindValue.set(SetupProgress.Uncertain);
-    this.commandReferenceValue.set(pending.commandId);
+    this.feedback.report(
+      `We could not tell whether models were saved. Check status before sending `
+        + `again. Reference: ${pending.commandId}`,
+      SetupProgress.Uncertain,
+    );
+    this.feedback.track(pending.commandId);
   }
 
   /** Offer a fresh check only for an unrecorded request that had no test charge. */
@@ -81,9 +89,9 @@ export class ModelRegistryStore extends ProviderChecksStore
     {
       return;
     }
-    this.pendingChecksValue.set(without(this.pendingChecks(), providerIdValue));
+    this.commands.trackChecks(without(this.pendingChecks(), providerIdValue));
     this.clearActionMessage();
-    this.liveStatusValue.set('You can check this connection again.');
+    this.feedback.announce('You can check this connection again.');
     if (this.setupOpen())
     {
       this.focusStepHeadingAfterRender();
@@ -103,7 +111,7 @@ export class ModelRegistryStore extends ProviderChecksStore
     }
     // Keep saved models even if a newer provider read added one after this draft opened.
     const models = new Set([...provider.enabledModels, ...this.selectedModels()]);
-    this.selectedModelsValue.set([...models]);
+    this.selection.chooseModels([...models]);
     if (provider.provider !== ProviderKind.openai
       || sameModels(provider.enabledModels, this.selectedModels()))
     {
@@ -114,16 +122,15 @@ export class ModelRegistryStore extends ProviderChecksStore
       commandId: crypto.randomUUID(), expectedRevision: provider.revision, operation: ProviderAction.Models,
     };
     const pendingChanges = { ...this.pendingModels(), [providerIdValue]: pending };
-    this.pendingModelsValue.set(pendingChanges);
+    this.commands.trackModels(pendingChanges);
     this.clearActionMessage();
-    this.resultTextValue.set('Sending model choices.');
-    this.resultKindValue.set(SetupProgress.Applying);
+    this.feedback.report('Sending model choices.', SetupProgress.Applying);
     const body: ProviderCommand = {
       action: ProviderAction.Models, providerId: providerIdValue, commandId: pending.commandId,
       expectedRevision: pending.expectedRevision, models: this.selectedModels() };
-    this.busyValue.set(true);
+    this.feedback.begin();
     const result = await sendProviderCommand('/api/org/providers', body, this.request.signal);
-    this.busyValue.set(false);
+    this.feedback.finish();
     if (this.request.signal.aborted)
     {
       return;
@@ -133,15 +140,14 @@ export class ModelRegistryStore extends ProviderChecksStore
       if (mayForgetSetupCommand(result.kind))
       {
         const remainingChanges = without(this.pendingModels(), providerIdValue);
-        this.pendingModelsValue.set(remainingChanges);
+        this.commands.trackModels(remainingChanges);
       }
       await this.showCommandFailure(result.kind, pending.commandId, 'Model selection');
       return;
     }
-    this.commandReferenceValue.set(result.value.changeId ?? pending.commandId);
-    this.resultTextValue.set('Model choices recorded. Checking their status.');
-    this.resultKindValue.set(SetupProgress.Applying);
-    this.liveStatusValue.set('Model choices recorded. Checking whether they are current.');
+    this.feedback.track(result.value.changeId ?? pending.commandId);
+    this.feedback.report('Model choices recorded. Checking their status.', SetupProgress.Applying);
+    this.feedback.announce('Model choices recorded. Checking whether they are current.');
     await this.checkModelsStatus(providerIdValue);
   }
 
@@ -151,11 +157,13 @@ export class ModelRegistryStore extends ProviderChecksStore
     const selected = this.selectedModels();
     if (checked && !selected.includes(model))
     {
-      this.selectedModelsValue.set([...selected, model]);
+      this.selection.chooseModels([...selected, model]);
     }
     if (!checked)
     {
-      this.selectedModelsValue.set(selected.filter(notEqualTo(model)));
+      const keep = notEqualTo(model);
+      const remaining = selected.filter(keep);
+      this.selection.chooseModels(remaining);
     }
   }
 
@@ -168,7 +176,9 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Use the service’s usual spelling when displaying the provider name. */
   providerTitle(provider: ProviderRow): string
   {
-    return provider.provider === ProviderKind.openai ? 'OpenAI' : 'Anthropic';
+    if (provider.provider === ProviderKind.openai)
+      return 'OpenAI';
+    return 'Anthropic';
   }
 
   /** Show the status of this saved connection. */
@@ -197,7 +207,9 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Mark the final step as a summary so it is clear that setup has finished. */
   setupTitle(): string
   {
-    return this.step() === SetupStep.Done ? 'Connection summary' : 'Connect a provider';
+    if (this.step() === SetupStep.Done)
+      return 'Connection summary';
+    return 'Connect a provider';
   }
 
   /** Choose the setup controls for the provider being connected. */
@@ -213,7 +225,9 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Require a name with at least one visible character before continuing. */
   hasProviderName(): boolean
   {
-    return this.draft().name.trim().length > 0;
+    const draft = this.draft();
+    const name = draft.name.trim();
+    return name.length > 0;
   }
   /** Check whether the key field has content without displaying the key. */
   hasKey(): boolean
@@ -233,14 +247,23 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Prevent removing a saved model or one awaiting an access change. */
   modelSelectionLocked(model: string): boolean
   {
-    return this.activeProvider()?.enabledModels.includes(model) === true
-      || this.pendingAccessModels().includes(model);
+    if (this.enabledOnProvider(model))
+      return true;
+    const pending = this.pendingAccessModels();
+    return pending.includes(model);
   }
   /** Include saved models even when the draft predates a refresh. */
   isModelSelected(model: string): boolean
   {
-    return this.selectedModels().includes(model)
-      || this.activeProvider()?.enabledModels.includes(model) === true;
+    const chosen = this.selectedModels();
+    return chosen.includes(model) || this.enabledOnProvider(model);
+  }
+
+  /** Treat a saved model as selected even if it was missing from the earlier draft. */
+  private enabledOnProvider(model: string): boolean
+  {
+    const provider = this.activeProvider();
+    return provider?.enabledModels.includes(model) === true;
   }
   /** Offer saved connection details only when the current row is present. */
   activeProviderExists(): boolean
@@ -299,8 +322,7 @@ export class ModelRegistryStore extends ProviderChecksStore
     {
       return;
     }
-    this.modelTestConsentValue.set(undefined);
-    this.testingAgainValue.set(true);
+    this.commands.beginRetest();
     this.clearActionMessage();
   }
   /** Show the key’s saved time independently of the most recent refresh. */
@@ -316,10 +338,13 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Find the original command reference to offer a status check. */
   pendingReference(provider: ProviderRow): string
   {
-    return this.pendingKeys()[provider.providerId]?.commandId
+    const reference = this.pendingKeys()[provider.providerId]?.commandId
       ?? this.pendingChecks()[provider.providerId]?.commandId
       ?? this.pendingModels()[provider.providerId]?.commandId
-      ?? this.pendingCreates()[provider.providerId]?.commandId ?? '';
+      ?? this.pendingCreates()[provider.providerId]?.commandId;
+    if (reference === undefined)
+      return '';
+    return reference;
   }
   /** Offer a status check before inviting a replacement key. */
   keyChangeLabel(provider: ProviderRow): string
@@ -362,17 +387,16 @@ export class ModelRegistryStore extends ProviderChecksStore
       return;
     }
     this.resetTestConsent();
-    this.commandReferenceValue.set('');
-    this.selectedProviderValue.set(provider);
-    this.providerIdDraftValue.set(provider.providerId);
+    this.feedback.track('');
+    this.selection.chooseProvider(provider);
+    this.selection.identify(provider.providerId);
     const openedDraft = { provider: provider.provider, name: provider.name };
-    this.draftValue.set(openedDraft);
-    this.selectedModelsValue.set([...provider.enabledModels]);
-    this.resultTextValue.set('');
-    this.resultKindValue.set(SetupProgress.Checking);
-    this.stepValue.set(provider.saved ? SetupStep.Verify : SetupStep.Key);
+    this.selection.edit(openedDraft);
+    this.selection.chooseModels([...provider.enabledModels]);
+    this.feedback.report('', SetupProgress.Checking);
+    this.selection.showStep(provider.saved ? SetupStep.Verify : SetupStep.Key);
     rememberOpener();
-    this.setupOpenValue.set(true);
+    this.selection.open();
   }
 }
 

@@ -4,9 +4,9 @@ import { createServer } from 'node:net';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import {
   connectMemberFeed,
@@ -18,18 +18,18 @@ import {
 } from '@opencrane/projections';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { chatDisplayData } from '@opencrane/conversations';
+import { chatDisplayData } from '@opencrane/conversations/display';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { publishArtifacts } from '../src/files/artifacts.ts';
 import { fileCommand } from '@opencrane/files-submission/commands';
 import { FileRefusal, FileUnavailable } from '@opencrane/files';
 import { uploadFile } from '../src/files/inspection/upload.ts';
 import type { FileOptions } from '../src/files/routes.ts';
-import { scanFile as scanDaemon } from './support/clamd.ts';
+import { scanFile as scanDaemon } from './support/uploads/clamd.ts';
 import { scanFile } from '@opencrane/files';
 import { buildServer } from '../src/server.ts';
 import { refusalReasons, refusedFile } from './support/refused-files.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org' };
 const bytes = Buffer.from('Meeting at ten.');

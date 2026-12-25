@@ -1,16 +1,19 @@
+/** @file Verify spending holds and settlement against the original budget history. */
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { wireSubject } from '@opencrane/event-store';
+import { wireSubject } from '@opencrane/event-store/contract';
 import { jetstream } from '@nats-io/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, type Query } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
+import { readBudget } from '@opencrane/budgets-pages';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
-import { totals } from '../src/budgets/state.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
-import { data } from '@opencrane/events/envelope';
+import { envelope } from '@opencrane/event-store/model-event';
+import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
+import { priceTableId } from '@opencrane/models-pricing';
+import { data } from '@opencrane/events-envelope/fields';
 import { budgets, readSpendingEffects, readCurrentEffects } from '../src/budgets/accounting/accounting.ts';
 import { initialiseBudgetProjection, rebuildBudgetProjection } from '../src/budgets/accounting/rebuild.ts';
 import * as models from '../src/index.ts';
@@ -27,7 +30,7 @@ function call(payingGroupId = 'sales', assistantId = 'sales-assistant') {
     computerId: 'computer', requesterId: 'alice', conversationId: 'conversation',
     turnId: 'turn', threadId: 'thread', contextDigest: '0'.repeat(64) };
 }
-async function seed(subject: string, type: string, payload: unknown, silo = 'test') {
+async function seed(subject: string, type: string, payload: EventPayload, silo = 'test') {
   const saved = envelope(silo, subject, type, payload);
   await nats.seed([saved]);
 }
@@ -70,8 +73,8 @@ async function allPages(filters: { payingGroupId?: string; assistantId?: string;
 function reservationId(row: models.SpendingCall) { return row.reservationId; }
 
 async function currentTotals() {
-  const state = await models.readBudget(postgres.db, 'test', nats.reader);
-  return models.budgetSummary(state, clock);
+  const state = await readBudget(postgres.db, 'test', nats.reader);
+  return budgetSummary(state, clock);
 }
 
 async function readsMoneyAfterProjectionStops() {
@@ -79,8 +82,10 @@ async function readsMoneyAfterProjectionStops() {
   expect(initial).toMatchObject({ monthCents: 0, reservedCents: 0 });
   const normal = await actor.beginCall(call());
   await runner.run(budgets);
-  const savedReservation = await models.readBudget(postgres.db, 'test');
-  expect(models.budgetSummary(savedReservation, clock)).toMatchObject({
+  const savedReservation = await readBudget(postgres.db, 'test');
+  const reservation = budgetSummary(savedReservation, clock);
+  const stored = expect(reservation);
+  stored.toMatchObject({
     monthCents: 0,
     reservedCents: 0,
   });
@@ -102,8 +107,10 @@ async function readsMoneyAfterProjectionStops() {
   expect(await currentTotals()).toMatchObject({ monthCents: 2, reservedCents: 0 });
 
   await runner.run(budgets);
-  const projected = await models.readBudget(postgres.db, 'test');
-  expect(models.budgetSummary(projected, clock)).toEqual(await currentTotals());
+  const projected = await readBudget(postgres.db, 'test');
+  const snapshot = budgetSummary(projected, clock);
+  const checked = expect(snapshot);
+  checked.toEqual(await currentTotals());
   expect(await allPages()).toMatchObject([
     { reservationId: normal, heldCents: 0, settledCents: 1 },
     { reservationId: interrupted, heldCents: 0, settledCents: 1 },
@@ -415,7 +422,7 @@ function effectEvent(index: number, permitId = 'permit', silo = 'test') {
     destination: 'private-destination', costCents: index, outcome: 'success',
     usage: { inputTokens: 100, outputTokens: 10, priceTableId: 'private-tariff' } };
   let type = 'effect.observed';
-  let payload: unknown = observed;
+  let payload: EventPayload = observed;
   if (index % 3 === 1) {
     type = 'effect.uncertain';
     payload = { permitId, computerId: 'private-computer', reason: 'missing_usage' };

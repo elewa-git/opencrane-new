@@ -1,7 +1,17 @@
 /** @file Share the directory tabs, membership sources and notices across the People screens. */
 
-import { sharedStateKindSchema } from '@opencrane/protocol';
 import { groupRowSchema } from '@opencrane/protocol-people-groups';
+import type { CreateGroup } from './groups/requests/groups.types';
+import { PresentationState } from '../../src/app/core/presentation.types';
+
+/**
+ * Keep the original identifiers and name on a retry. A saved request
+ * only needs a status read, even if its result cannot be shown yet.
+ */
+export type PendingCreate = CreateGroup & {
+  /** Prevent the directory from repeating a recorded command. */
+  receiptSeen: boolean
+};
 
 /** Choose the directory view for members, groups or invitations. */
 export const Tab = {
@@ -19,23 +29,49 @@ export type Tab = typeof Tab[keyof typeof Tab];
 /** Show which service controls a group's membership. */
 export const MembershipSource = groupRowSchema.shape.membershipSource.enum;
 
+/** Distinguish use of a resource from permission to act for a group. */
+export const GrantRelation = groupRowSchema.shape.access.shape.grants.element.shape.relation.enum;
+
 /** Keep status messages consistent across the lists and invitation drawer. */
 export const PeopleNotice = {
   /** Check the current account's directory access. */
-  Checking: sharedStateKindSchema.enum.checking,
+  Checking: PresentationState.Checking,
   /** Explain why results disappeared when access ended. */
-  AccessChanged: sharedStateKindSchema.enum.access_changed,
+  AccessChanged: PresentationState.AccessChanged,
   /** Offer a retry after a temporary read failure. */
-  Failed: sharedStateKindSchema.enum.failed,
+  Failed: PresentationState.Failed,
   /** Explain an empty group or unavailable invitation list. */
-  NotConfigured: sharedStateKindSchema.enum.not_configured,
+  NotConfigured: PresentationState.NotConfigured,
   /** Offer a status read for an invitation without a confirmed result. */
-  Unconfirmed: sharedStateKindSchema.enum.unknown,
+  Unconfirmed: PresentationState.Unknown,
   /** Give the account time to receive access. */
-  Waiting: 'waiting',
+  Waiting: PresentationState.Waiting,
   /** Explain why Server did not issue a link. */
-  Refused: 'refused',
+  Refused: PresentationState.Refused,
+  /** Show a saved change that still needs directory or permission updates. */
+  Applying: PresentationState.Applying,
+  /** Both checks confirm the change. */
+  Confirmed: PresentationState.Confirmed,
+  /** The member or group is no longer available. */
+  Removed: PresentationState.Removed,
 } as const;
+
+/** The directory reports list reads and changes, with no invitation waiting state. */
+export type DirectoryNotice = Exclude<
+  typeof PeopleNotice[keyof typeof PeopleNotice], typeof PeopleNotice.Waiting
+>;
+
+/** Tell viewers why their previously visible details were removed. */
+export const accessChangedMessage = 'Your access changed';
+
+/** Preserve an unresolved command when no result is on record yet. */
+export const noGroupRecord = 'No record of this change yet. It may still arrive.';
+
+/** Show the list read in progress before the directory can offer commands. */
+export const loadingGroups = 'Loading groups…';
+
+/** Use the same retry message for a failed group list and a failed detail read. */
+export const groupsUnavailable = 'Groups are unavailable right now';
 
 /** Describe a directory row or candidate with no other group. */
 export const noGroupsLabel = 'No groups';

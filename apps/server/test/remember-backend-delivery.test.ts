@@ -1,17 +1,17 @@
 import { chmodSync } from 'node:fs';
 import { grantStream } from '@opencrane/authz';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { rememberTool } from '../src/memory/mcp.ts';
+import { rememberTool } from '@opencrane/events/memory-recall';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { Client } from 'pg';
 import type { Db } from '@opencrane/projections';
 import { commandReference } from '@opencrane/memory-changes/command-history';
-import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
-import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
+import { recallBackend, scopeId, threadId } from './support/memory/delivery/recall-backend.ts';
+import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';
 
 function createMockOptions() {
   return { spy: true };

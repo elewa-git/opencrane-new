@@ -13,7 +13,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/events": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
     "zod": "4.6.6"
   }
 }

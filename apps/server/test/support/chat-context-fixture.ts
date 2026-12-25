@@ -1,21 +1,21 @@
 import { once } from 'node:events';
-import { objectId, TupleClient } from '../../../../libs/authz/main/src/client.ts';
+import { objectId, TupleClient } from '@opencrane/authz/client';
 import { WebSocket } from 'ws';
 import type { AuthConfig } from '@opencrane/auth';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { ChatOptions } from '../../src/chat/options.ts';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture, type AppendEventOptions }
   from '@opencrane/event-store/testing';
 import { computers, members, pgDb, ProjectionRunner, connectMemberFeed, type Query }
   from '@opencrane/projections';
-import { budgets, priceTableId } from '@opencrane/models';
+import { budgets } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { buildServer } from '../../src/server.ts';
 import { attachWebSocketServer } from '../../src/websocket.ts';
-import { testAuthConfig } from './test-auth-config.ts';
 
 export async function chatContextFixture() {
   const configOverrides = { expectedOrgId: 'org-test' };

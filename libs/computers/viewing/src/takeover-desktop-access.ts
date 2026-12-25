@@ -1,12 +1,13 @@
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { grantStream, authorityFence } from '@opencrane/authz';
-import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
-  from '@opencrane/event-store';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   payingGroupAuthority, PayingGroupRefused, AuthorityApplying,
 } from '@opencrane/people';
 import { ChatRefused } from '@opencrane/conversations/access';
-import { hasSavedGroupMember } from '@opencrane/conversations';
+import { hasSavedGroupMember } from '@opencrane/conversations/groups';
 import type { ViewAccessOptions } from './options.ts';
 import { ViewCheckUnavailable } from './view-access.ts';
 

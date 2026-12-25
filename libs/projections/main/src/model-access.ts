@@ -1,26 +1,42 @@
-import { assistantCreatedDataSchema } from '@opencrane/events';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { z } from 'zod';
+/** @file Rebuild model grants and recipient names for the access list shown to admins. */
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { GrantEventType, GrantState } from '@opencrane/events-grants/changes';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
+import type { GrantRecipientKind, RecordedGrantState } from '@opencrane/events-grants/types';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 
+/** Describe the latest saved grant for one model and recipient. */
 export type ModelGrantState = {
-  granteeKind: 'member' | 'team' | 'assistant';
+  /** Distinguish members, teams and assistants with the same identifier. */
+  granteeKind: GrantRecipientKind;
+  /** Identify the recipient within its kind. */
   granteeId: string;
+  /** Show the current recipient name or fall back to the recorded identifier. */
   displayName: string;
-  state: 'granted' | 'revoked';
+  /** Report what was saved, even if the recipient has since left. */
+  state: RecordedGrantState;
+  /** Identify the grant or revocation that last changed this row. */
   eventId: string;
+  /** Preserve the recorded time whether the database returns text or a date. */
   eventTime: string | Date;
+  /** Locate the change in the ordered event log. */
   position: number;
 };
 
-const MODEL_GRANT_LIMIT = 100;
+type RecipientRow = { grantee_kind: GrantRecipientKind };
 
+const MODEL_GRANT_LIMIT = 100;
+const modelResource = 'model';
+
+/** Use the same grant updates for live access lists and a rebuild from saved records. */
 function projection(name: string, suffix: string): Projection {
   const grants = `model_access_grants${suffix}`;
   const assistants = `model_access_assistants${suffix}`;
 
+  /** Create the grant and assistant tables before applying any events. */
   async function create(db: Query) {
     await db.query(`CREATE TABLE IF NOT EXISTS ${grants} (
       silo TEXT NOT NULL, model_id TEXT NOT NULL, grantee_kind TEXT NOT NULL,
@@ -33,12 +49,15 @@ function projection(name: string, suffix: string): Projection {
       PRIMARY KEY (silo, assistant_id))`);
   }
 
+  /** Remove both tables when discarding this copy of the projection. */
   async function drop(db: Query) {
     await db.query(`DROP TABLE IF EXISTS ${grants}`);
     await db.query(`DROP TABLE IF EXISTS ${assistants}`);
   }
 
-  async function apply(db: Query, event: EventEnvelope, position: number) {
+  /** Record assistant names and apply only validated grants on model resources. */
+  async function apply(db: Query, event: EventEnvelope, position: number)
+  {
     if (event.type === 'assistant.created') {
       const data = assistantCreatedDataSchema.parse(event.data);
       if (event.subject !== `assistant-${data.assistantId}`) {
@@ -50,27 +69,24 @@ function projection(name: string, suffix: string): Projection {
       [event.silo, data.assistantId, data.name ?? null, data.kind, data.ownerId ?? null]);
       return;
     }
-    if (event.type !== 'grant.given' && event.type !== 'grant.revoked') return;
+    if (event.type !== GrantEventType.Given && event.type !== GrantEventType.Revoked)
+      return;
 
-    const definition = getEventDefinition(event.type);
-    if (!definition) throw new Error('Unknown grant event');
-    const parsed = z.record(z.string(), z.unknown()).parse(
-      definition.dataSchema.parse(event.data));
-    const resourceType = z.string().parse(parsed['resourceType']);
-    const resourceId = z.string().parse(parsed['resourceId']);
-    const granteeId = z.string().parse(parsed['granteeId']);
-    if (resourceType !== 'model') return;
+    const issued = event.type === GrantEventType.Given;
+    const grant = issued
+      ? grantGivenDataSchema.parse(event.data)
+      : grantRevokedDataSchema.parse(event.data);
+    if (grant.resourceType !== modelResource)
+      return;
 
-    let kinds: ('member' | 'team' | 'assistant')[];
-    if (event.type === 'grant.given') {
-      kinds = [z.enum(['member', 'team', 'assistant']).parse(parsed['granteeKind'])];
-    } else {
-      const granteeKind = parsed['granteeKind'] === undefined ? undefined
-        : z.enum(['member', 'team', 'assistant']).parse(parsed['granteeKind']);
-      kinds = await kindsForRevocation(db, grants, event.silo, resourceId, granteeId,
-        granteeKind);
-    }
-    const state = event.type === 'grant.given' ? 'granted' : 'revoked';
+    const { resourceId, granteeId } = grant;
+    let kinds: GrantRecipientKind[];
+    if (grant.granteeKind === undefined)
+      kinds = await earlierRecipientKinds(db, grants, event.silo, resourceId, granteeId);
+    else
+      kinds = [grant.granteeKind];
+
+    const state = issued ? GrantState.Granted : GrantState.Revoked;
     for (const granteeKind of kinds) {
       await db.query(`INSERT INTO ${grants} VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         ON CONFLICT (silo, model_id, grantee_kind, grantee_id) DO UPDATE SET
@@ -84,20 +100,26 @@ function projection(name: string, suffix: string): Projection {
   return { name, create, drop, apply };
 }
 
-async function kindsForRevocation(db: Query, table: string, silo: string, modelId: string,
-  granteeId: string, granteeKind?: 'member' | 'team' | 'assistant') {
-  if (granteeKind) return [granteeKind];
-  const result = await db.query<{ grantee_kind: 'member' | 'team' | 'assistant' }>(
+/** Revoke every matching kind when an earlier record names only the recipient id. */
+async function earlierRecipientKinds(
+  db: Query, table: string, silo: string, modelId: string, granteeId: string,
+)
+{
+  const result = await db.query<RecipientRow>(
     `SELECT grantee_kind FROM ${table}
       WHERE silo = $1 AND model_id = $2 AND grantee_id = $3`,
     [silo, modelId, granteeId]);
-  function kindForRow(row: { grantee_kind: 'member' | 'team' | 'assistant' }) {
+  /** Recover one saved recipient kind for an earlier revocation. */
+  function kindForRow(row: RecipientRow)
+  {
     return row.grantee_kind;
   }
   return result.rows.map(kindForRow);
 }
 
+/** Maintain the model access tables read by Server. */
 export const modelAccess = projection('model-access', '');
+/** Build separate tables for comparing replay results with live grants. */
 export const replayModelAccess = projection('model-access-replay', '_replay');
 
 const grantDisplayName = `CASE a.grantee_kind
@@ -117,6 +139,7 @@ const grantNameJoins = `LEFT JOIN members m ON a.grantee_kind = 'member'
       LEFT JOIN members m_owner ON x.kind = 'personal'
         AND m_owner.silo = x.silo AND m_owner.member_id = x.owner_id`;
 
+/** Read the first page of saved grants and count every matching recipient. */
 export async function readModelGrantRows(db: Query, silo: string, modelId: string) {
   const result = await db.query<ModelGrantState & { total: number }>(
     `SELECT a.grantee_kind AS "granteeKind", a.grantee_id AS "granteeId",
@@ -127,6 +150,7 @@ export async function readModelGrantRows(db: Query, silo: string, modelId: strin
       ${grantNameJoins}
       WHERE a.silo = $1 AND a.model_id = $2
       ORDER BY a.grantee_kind, a.grantee_id LIMIT $3`, [silo, modelId, MODEL_GRANT_LIMIT]);
+  /** Return the event time and position in a consistent form across database drivers. */
   function toPublicRow(row: ModelGrantState): ModelGrantState {
     return {
       granteeKind: row.granteeKind,
@@ -144,13 +168,19 @@ export async function readModelGrantRows(db: Query, silo: string, modelId: strin
   };
 }
 
-export async function readModelAccessCandidates(db: Query, silo: string,
-  kind: 'member' | 'team' | 'assistant', after: string | undefined, limit: number) {
-  if (kind === 'member') return memberCandidates(db, silo, after, limit);
-  if (kind === 'team') return teamCandidates(db, silo, after, limit);
+/** Page through the selected kind of grant recipient in one silo. */
+export async function readModelAccessCandidates(
+  db: Query, silo: string, kind: GrantRecipientKind, after: string | undefined, limit: number,
+)
+{
+  if (kind === GranteeKind.Member)
+    return memberCandidates(db, silo, after, limit);
+  if (kind === GranteeKind.Team)
+    return teamCandidates(db, silo, after, limit);
   return assistantCandidates(db, silo, after, limit);
 }
 
+/** Offer members who are still part of the organisation. */
 async function memberCandidates(db: Query, silo: string, after: string | undefined, limit: number) {
   const result = await db.query<{ id: string; displayName: string }>(
     `SELECT member_id AS id, COALESCE(display_name, member_id) AS "displayName"
@@ -159,7 +189,15 @@ async function memberCandidates(db: Query, silo: string, after: string | undefin
   return result.rows;
 }
 
-async function teamCandidates(db: Query, silo: string, after: string | undefined, limit: number) {
+// A spending page supplies its remaining deadline. A grant list omits the argument.
+type CandidateReadOptions = [options?: Parameters<Query['query']>[2]];
+
+/** List teams and joined member counts. Respect the spending page deadline when supplied. */
+export async function teamCandidates(
+  db: Query, silo: string, after: string | undefined, limit: number,
+  ...options: CandidateReadOptions
+)
+{
   const result = await db.query<{ id: string; displayName: string; memberCount: number }>(
     `WITH selected_groups AS (
       SELECT group_id, name FROM groups WHERE silo = $1 AND group_id > $2
@@ -171,11 +209,16 @@ async function teamCandidates(db: Query, silo: string, after: string | undefined
       LEFT JOIN members m ON m.silo = gm.silo AND m.member_id = gm.member_id
         AND m.status = 'joined'
       GROUP BY g.group_id, g.name ORDER BY g.group_id`,
-    [silo, after ?? '', limit + 1]);
+    [silo, after ?? '', limit + 1], ...options);
   return result.rows;
 }
 
-async function assistantCandidates(db: Query, silo: string, after: string | undefined, limit: number) {
+/** List assistants by ID for access or spending. The caller checks which are eligible. */
+export async function assistantCandidates(
+  db: Query, silo: string, after: string | undefined, limit: number,
+  ...options: CandidateReadOptions
+)
+{
   const result = await db.query<{ id: string; displayName: string }>(
     `SELECT a.assistant_id AS id,
         CASE WHEN a.kind = 'personal'
@@ -184,7 +227,7 @@ async function assistantCandidates(db: Query, silo: string, after: string | unde
       FROM model_access_assistants a LEFT JOIN members m
         ON a.kind = 'personal' AND m.silo = a.silo AND m.member_id = a.owner_id
       WHERE a.silo = $1 AND a.assistant_id > $2
-      ORDER BY a.assistant_id LIMIT $3`, [silo, after ?? '', limit + 1]);
+      ORDER BY a.assistant_id LIMIT $3`, [silo, after ?? '', limit + 1], ...options);
   return result.rows;
 }
 

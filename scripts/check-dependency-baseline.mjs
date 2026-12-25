@@ -4,7 +4,7 @@ import { posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { formerLibraryPath, mustNotRise, readAtBase } from './ci/baseline.mjs';
-import { sameImplementation } from './whole-stream-moves.mjs';
+import { sameImplementation } from './ci/module-moves.mjs';
 
 const baselinePath = '.dependency-cruiser-known-violations.json';
 const infraPath = '.dependency-cruiser-infra-violations.json';

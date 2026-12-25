@@ -1,152 +1,251 @@
-import { record as asRecord } from './record.ts';
-// Record toolset.changed when an admin publishes a computer profile
-// whose tools differ, either a new computer image or changed Codex built-in tool
-// settings. It is about the computer's own tools; a registered MCP server's tools
-// are mcp.tools_changed. Every negative test starts from the registry's valid
-// example and changes one field, so it passes only if the schema refuses that field.
-import { describe, expect, it } from 'vitest';
+/** @file Check that a saved Computer profile can rebuild its settings without a running machine. */
+import assert from 'node:assert/strict';
+import { describe, it } from 'vitest';
+
+import type { EventPayload } from '@opencrane/events-definitions/types';
+
 import { getEventDefinition } from '../src/event-lookup.ts';
 import { parseEventByType } from '../src/parse.ts';
 
-const found = getEventDefinition('toolset.changed');
-if (!found) {
-  throw new Error('toolset.changed is not in the registry');
-}
-const { dataSchema, stream } = found;
-const example = asRecord(found.example);
+type InvalidTools = { shell: boolean } | Array<string | {
+  tool?: string;
+  enabled?: boolean | string;
+}>;
+
+const changed = 'toolset.changed';
+const profileStream = 'toolset';
+const unexpectedKeys = 'unrecognized_keys';
+const found = getEventDefinition(changed);
+assert.ok(found, 'toolset.changed is not in the registry');
+const { dataSchema, stream, example } = found;
 const hex = '0123456789abcdef'.repeat(4);
-const settings = (...tools: Array<[tool: string, enabled: boolean]>) => tools.map(([tool, enabled]) => ({ tool, enabled }));
+const required = [
+  'builtInTools', 'codexVersion', 'imageDigest', 'inventoryDigest', 'profileId', 'publishedBy',
+];
 
-/** The names of the fields the schema rejected when `patch` is applied to the valid example, or [] if it accepted it. */
-function rejectedFields(patch: Record<string, unknown>): string[] {
-  expect(dataSchema.safeParse(example).success).toBe(true); // so any failure below is the patch's
-  const result = dataSchema.safeParse({ ...example, ...patch });
-  if (result.success) {
+/** Start each case with the same valid profile so a refusal tests only the changed fields. */
+function rejectedFields(patch: EventPayload): string[]
+{
+  const initial = dataSchema.safeParse(example);
+  assert.equal(initial.success, true);
+  const record = { ...example, ...patch };
+  const result = dataSchema.safeParse(record);
+  if (result.success)
     return [];
+
+  const names = new Set<string>();
+  for (const issue of result.error.issues)
+  {
+    if (issue.code === unexpectedKeys)
+    {
+      for (const key of issue.keys)
+        names.add(key);
+    }
+    else
+      names.add(String(issue.path[0]));
   }
-  const names = result.error.issues.flatMap((issue) =>
-    issue.code === 'unrecognized_keys' ? issue.keys : [String(issue.path[0])],
-  );
-  return [...new Set(names)].sort();
+  const sorted = [...names];
+  return sorted.sort();
 }
 
-describe('toolset.changed', () => {
-  it('goes on the profile stream, so one admin command is one append for every computer using it', () => {
-    expect(stream).toBe('toolset');
-  });
+function acceptsProfile(patch: EventPayload)
+{
+  assert.deepEqual(rejectedFields(patch), []);
+}
 
-  it('parses through parseEventByType as a whole event', () => {
-    const result = parseEventByType({
-      id: 'evt_1',
-      type: 'toolset.changed',
-      source: 'opencrane-server',
-      time: '2026-10-01T10:00:00.000Z',
-      subject: 'toolset-profile_default',
-      silo: 'acme',
-      data: example,
-    });
-    expect(result.success).toBe(true);
-  });
+function refusesField(patch: EventPayload, field: string)
+{
+  assert.deepEqual(rejectedFields(patch), [field]);
+}
 
-  it('carries the whole profile: its id, image, Codex version, built-in tool settings, inventory and publisher', () => {
-    expect(Object.keys(example).sort()).toEqual(
-      ['builtInTools', 'codexVersion', 'imageDigest', 'inventoryDigest', 'profileId', 'publishedBy'].sort(),
-    );
-  });
+function usesProfileStream()
+{
+  assert.equal(stream, profileStream);
+}
 
-  it.each(['profileId', 'imageDigest', 'codexVersion', 'builtInTools', 'inventoryDigest', 'publishedBy'])(
-    'refuses a profile with no %s',
-    (field) => {
-      expect(rejectedFields({ [field]: undefined })).toEqual([field]);
-    },
-  );
+function parsesWholeEvent()
+{
+  const record = {
+    id: 'evt_1',
+    type: changed,
+    source: 'opencrane-server',
+    time: '2026-10-01T10:00:00.000Z',
+    subject: 'toolset-profile_default',
+    silo: 'acme',
+    data: example,
+  };
+  const result = parseEventByType(record);
+  assert.equal(result.success, true);
+}
 
-  it.each(['profileId', 'publishedBy'])('refuses an empty %s', (field) => {
-    expect(rejectedFields({ [field]: '' })).toEqual([field]);
-  });
+function requiresCompleteProfile()
+{
+  const fields = Object.keys(example);
+  assert.deepEqual(fields.sort(), required);
+}
 
-  describe('imageDigest', () => {
-    it.each([`sha256:${hex}`, `sha256:${'ab'.repeat(32)}`])('accepts %j', (imageDigest) => {
-      expect(rejectedFields({ imageDigest })).toEqual([]);
-    });
+function refusesMissingField(field: string)
+{
+  const missing = { [field]: undefined };
+  refusesField(missing, field);
+}
 
-    it.each([
-      'ghcr.io/elewa-git/computer:latest', // a tag can be moved to other contents
-      hex, // no algorithm prefix
-      `sha256:${hex.slice(1)}`, // one character short
-      `sha256:${hex.toUpperCase()}`,
-      `sha512:${hex}`,
-      `ghcr.io/elewa-git/computer@sha256:${hex}`, // a full image reference, not a digest
-      `sha256:${hex}\n`,
-      ` sha256:${hex}`,
-      'sha256:',
-    ])('rejects %j', (imageDigest) => {
-      expect(rejectedFields({ imageDigest })).toEqual(['imageDigest']);
-    });
-  });
+function refusesEmptyField(field: string)
+{
+  const empty = { [field]: '' };
+  refusesField(empty, field);
+}
 
-  describe('inventoryDigest', () => {
-    it('accepts a sha-256 hex digest', () => {
-      expect(rejectedFields({ inventoryDigest: 'ab'.repeat(32) })).toEqual([]);
-    });
+function acceptsDigest(imageDigest: string)
+{
+  const patch = { imageDigest };
+  acceptsProfile(patch);
+}
 
-    it.each(['not-a-digest', hex.toUpperCase(), hex.slice(1), `sha256:${hex}`, ''])('rejects %j', (inventoryDigest) => {
-      expect(rejectedFields({ inventoryDigest })).toEqual(['inventoryDigest']);
-    });
-  });
+function refusesDigest(imageDigest: string)
+{
+  const patch = { imageDigest };
+  refusesField(patch, 'imageDigest');
+}
 
-  describe('codexVersion', () => {
-    it.each(['0.46.0', '1.0.0', '10.20.30', '0.47.0-alpha.3'])('accepts %j', (codexVersion) => {
-      expect(rejectedFields({ codexVersion })).toEqual([]);
-    });
+function checksImage()
+{
+  const valid = it.each([`sha256:${hex}`, `sha256:${'ab'.repeat(32)}`]);
+  valid('accepts %j', acceptsDigest);
+  const invalid = it.each([
+    'ghcr.io/elewa-git/computer:latest',
+    hex,
+    `sha256:${hex.slice(1)}`,
+    `sha256:${hex.toUpperCase()}`,
+    `sha512:${hex}`,
+    `ghcr.io/elewa-git/computer@sha256:${hex}`,
+    `sha256:${hex}\n`,
+    ` sha256:${hex}`,
+    'sha256:',
+  ]);
+  invalid('rejects %j', refusesDigest);
+}
 
-    it.each(['latest', '0.46', 'v0.46.0', 'rust-v0.46.0', '0.46.0 ', '0.46.0\n', '0.46.0-', '0.46.0-a b', '', `1.0.0-${'a'.repeat(64)}`])(
-      'rejects %j',
-      (codexVersion) => {
-        expect(rejectedFields({ codexVersion })).toEqual(['codexVersion']);
-      },
-    );
-  });
+function acceptsInventory()
+{
+  const patch = { inventoryDigest: 'ab'.repeat(32) };
+  acceptsProfile(patch);
+}
 
-  describe('builtInTools', () => {
-    it('accepts each Codex built-in tool, on or off, in any order', () => {
-      const all = settings(
-        ['view_image', true],
-        ['spawn_agent', false],
-        ['shell', true],
-        ['web_search', false],
-        ['apply_patch', true],
-      );
-      expect(rejectedFields({ builtInTools: all })).toEqual([]);
-    });
+function refusesInventory(inventoryDigest: string)
+{
+  const patch = { inventoryDigest };
+  refusesField(patch, 'inventoryDigest');
+}
 
-    it('accepts a profile that states only some of the tools', () => {
-      expect(rejectedFields({ builtInTools: settings(['shell', false]) })).toEqual([]);
-    });
+function checksInventory()
+{
+  it('accepts a sha-256 hex digest', acceptsInventory);
+  const invalid = it.each(['not-a-digest', hex.toUpperCase(), hex.slice(1), `sha256:${hex}`, '']);
+  invalid('rejects %j', refusesInventory);
+}
 
-    it.each<[why: string, builtInTools: unknown]>([
-      ['an empty list', []],
-      ['not a list', { shell: true }],
-      ['a tool Codex does not have in this list', settings(['curl', true])],
-      ['a tool name in the wrong case', settings(['Shell', true])],
-      ['the same tool twice, on and off', settings(['shell', true], ['shell', false])],
-      ['the same tool twice, both on', settings(['web_search', true], ['web_search', true])],
-      ['an enabled flag that is not a boolean', [{ tool: 'shell', enabled: 'yes' }]],
-      ['an entry with no enabled flag', [{ tool: 'shell' }]],
-      ['an entry with no tool', [{ enabled: true }]],
-      ['a bare tool name instead of a setting', ['shell']],
-    ])('rejects %s', (_why, builtInTools) => {
-      expect(rejectedFields({ builtInTools })).toEqual(['builtInTools']);
-    });
-  });
+function acceptsVersion(codexVersion: string)
+{
+  const patch = { codexVersion };
+  acceptsProfile(patch);
+}
 
-  it('refuses an extra field on a built-in tool setting, so an argument list cannot ride along', () => {
-    const builtInTools = [{ tool: 'shell', enabled: true, args: '--dangerous' }];
-    expect(rejectedFields({ builtInTools })).toEqual(['args']);
-  });
+function refusesVersion(codexVersion: string)
+{
+  const patch = { codexVersion };
+  refusesField(patch, 'codexVersion');
+}
 
-  it('refuses a field the profile does not have, such as a raw list of programs or a command line', () => {
-    expect(rejectedFields({ inventory: ['git', 'node', 'playwright'] })).toEqual(['inventory']);
-    expect(rejectedFields({ command: 'apt-get install curl' })).toEqual(['command']);
-  });
-});
+function checksVersion()
+{
+  const valid = it.each(['0.46.0', '1.0.0', '10.20.30', '0.47.0-alpha.3']);
+  valid('accepts %j', acceptsVersion);
+  const invalid = it.each([
+    'latest', '0.46', 'v0.46.0', 'rust-v0.46.0', '0.46.0 ', '0.46.0\n', '0.46.0-',
+    '0.46.0-a b', '', `1.0.0-${'a'.repeat(64)}`,
+  ]);
+  invalid('rejects %j', refusesVersion);
+}
+
+const shellOn = { tool: 'shell', enabled: true };
+const shellOff = { tool: 'shell', enabled: false };
+const searchOn = { tool: 'web_search', enabled: true };
+
+function acceptsEveryTool()
+{
+  const builtInTools = [
+    { tool: 'view_image', enabled: true },
+    { tool: 'spawn_agent', enabled: false },
+    shellOn,
+    { tool: 'web_search', enabled: false },
+    { tool: 'apply_patch', enabled: true },
+  ];
+  const patch = { builtInTools };
+  acceptsProfile(patch);
+}
+
+function acceptsSingleTool()
+{
+  const patch = { builtInTools: [shellOff] };
+  acceptsProfile(patch);
+}
+
+function refusesSettings(_why: string, builtInTools: InvalidTools)
+{
+  const patch = { builtInTools };
+  refusesField(patch, 'builtInTools');
+}
+
+function checksSettings()
+{
+  it('accepts each Codex built-in tool, on or off, in any order', acceptsEveryTool);
+  it('accepts a profile that states only some of the tools', acceptsSingleTool);
+  const invalid = it.each<[why: string, builtInTools: InvalidTools]>([
+    ['an empty list', []],
+    ['not a list', { shell: true }],
+    ['a tool Codex does not have in this list', [{ tool: 'curl', enabled: true }]],
+    ['a tool name in the wrong case', [{ tool: 'Shell', enabled: true }]],
+    ['the same tool twice, on and off', [shellOn, shellOff]],
+    ['the same tool twice, both on', [searchOn, searchOn]],
+    ['an enabled flag that is not a boolean', [{ tool: 'shell', enabled: 'yes' }]],
+    ['an entry with no enabled flag', [{ tool: 'shell' }]],
+    ['an entry with no tool', [{ enabled: true }]],
+    ['a bare tool name instead of a setting', ['shell']],
+  ]);
+  invalid('rejects %s', refusesSettings);
+}
+
+function refusesArguments()
+{
+  const patch = { builtInTools: [{ ...shellOn, args: '--dangerous' }] };
+  refusesField(patch, 'args');
+}
+
+function refusesOtherFields()
+{
+  const rawInventory = { inventory: ['git', 'node', 'playwright'] };
+  const installation = 'apt-get install curl';
+  const command = { command: installation };
+  refusesField(rawInventory, 'inventory');
+  refusesField(command, 'command');
+}
+
+function checksProfile()
+{
+  it('goes on the profile stream for all Computers using the profile', usesProfileStream);
+  it('parses through parseEventByType as a whole event', parsesWholeEvent);
+  it('carries the complete profile', requiresCompleteProfile);
+  const missing = it.each(required);
+  missing('refuses a profile with no %s', refusesMissingField);
+  const empty = it.each(['profileId', 'publishedBy']);
+  empty('refuses an empty %s', refusesEmptyField);
+  describe('imageDigest', checksImage);
+  describe('inventoryDigest', checksInventory);
+  describe('codexVersion', checksVersion);
+  describe('builtInTools', checksSettings);
+  it('refuses extra arguments on a built-in tool setting', refusesArguments);
+  it('refuses a raw list of programs or a command line', refusesOtherFields);
+}
+
+describe(changed, checksProfile);

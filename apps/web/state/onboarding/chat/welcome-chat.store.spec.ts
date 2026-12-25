@@ -1,6 +1,6 @@
-import { completedSteps } from '../../../test/support/completed-survey';
+import { completedSteps } from '../../../test/support/onboarding/completed-survey';
 import { isSignal } from '@angular/core';
-import { welcomeCommandSchema } from '@opencrane/protocol';
+import { welcomeCommandSchema } from '@opencrane/protocol-agents-welcome/commands';
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { WelcomeChatStore } from './welcome-chat.store';

@@ -10,7 +10,7 @@ member decides, the approval card can show why the call can no longer run.
 ## Where it fits
 
 [Events](../../README.md) owns the saved format. [Models](../../../models/main/src/approval-record.ts)
-reads the records while rebuilding a card. [Protocol](../../../protocol/main/src/approvals.ts)
+reads the records while rebuilding a card. [Protocol](../../../protocol/tools/approvals/src/approvals.ts)
 checks the reason the website can show. These checks run
 in memory. The package opens no connection and writes no events.
 
@@ -50,7 +50,7 @@ Run these checks at the repository root. They require no running services.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-approvals
-nice -n 10 npx vitest run libs/events/tools/approvals/test libs/protocol/main/test/approvals.test.ts
+nice -n 10 npx vitest run libs/events/tools/approvals/test libs/protocol/tools/approvals/test/approvals.test.ts
 ```
 
 ```ts

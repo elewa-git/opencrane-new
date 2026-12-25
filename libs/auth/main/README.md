@@ -21,8 +21,10 @@ The route still checks membership and access to the conversation.
 
 [Ops](../../../apps/ops/src/worker.ts) uses the same library to issue short-lived
 passes for assistant computers. [Models](../../models/README.md) checks which
-computer is active. Auth uses the saved computer history and the shared rules
-for chat sessions when it checks a pass.
+computer is active. [Computer summaries](src/computer-summary.ts) let Server check
+who can take control of a desktop and whether the assistant may resume work.
+Auth uses the saved computer history and shared chat rules when checking a pass. It reads the plan reference from
+the [posted message](../../events/conversations/turns/src/messages.ts).
 
 ```mermaid
 flowchart LR
@@ -81,7 +83,7 @@ flowchart LR
 
 Sign-in tests use the same patched Fastify HTTP server as the back end.
 Tests can build signed-in request headers with `sessionCookie` from
-`@opencrane/auth/testing`, using named overrides for the person's details.
+`@opencrane/auth/testing/fixtures`, using named overrides for the person's details.
 
 ```sh
 nice -n 10 npm test -- libs/auth

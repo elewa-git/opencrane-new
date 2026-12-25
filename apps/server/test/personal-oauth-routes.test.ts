@@ -1,13 +1,13 @@
 import { registerConnectionProfileRevoke } from '../src/integrations/profile-revoke-route.ts';
-import { readOwnConnectionProfile } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
+import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
+import { envelope } from '@opencrane/event-store/model-event';
 import { z } from "zod";
 import Fastify from 'fastify';
 import { createEnvelopeCodec, encodeSession } from '@opencrane/auth';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { sameAttempt } from '../src/integrations/personal-oauth-context.ts';
 import { registerPersonalOAuthRoutes } from '../src/integrations/personal-oauth-routes.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 

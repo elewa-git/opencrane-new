@@ -1,16 +1,11 @@
 /** @file Check changes to personal and company accounts used to connect to tool servers. */
-import { recordIdSchema } from './ids.ts';
+import { secretRefSchema } from '@opencrane/events-connections/secret-reference';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { EventEnvelope } from './envelope.ts';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 const id = z.string().min(1);
 const digestSchema = z.string().regex(/^[0-9a-f]{64}$/u);
-const secretRefSchema = z
-  .string()
-  .regex(
-    /^secret:[A-Za-z0-9_-]+$/,
-    'secretRef must be an opaque reference, e.g. "secret:<id>", never the credential value itself',
-  );
 
 // Keep old profiles readable. Require all activation details together for new generations.
 const connectionId = recordIdSchema;

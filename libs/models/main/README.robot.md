@@ -33,13 +33,14 @@ and [hosted tools](#hosted-image-admission-receipts).
 - [Provider admission](src/admission/providers/README.robot.md) covers activation and draining.
 - [Accounting](src/budgets/accounting/README.md) describes the current charge shown in change history.
 - [Usage records](../../events/models/usage/README.robot.md) define the token counts on a receipt.
-- [Model pricing](src/selection/pricing.ts) supplies active models and the prices for saved receipts.
+- [Model pricing](../pricing/src/pricing.ts) supplies active models and the prices for saved receipts.
 - [Spending](src/budgets/README.robot.md) covers limits, reservations and recovery.
   [Access checks](src/budgets/settlement/effect-access.ts) for a saved resolution
   run after the read settles. Only a write needs a final check before saving.
-  Server calls [readBudgetChoices](src/budgets/budget-choices.ts) before it checks
+  Server calls [loadPage](../../budgets/choices/src/budget-choices.ts) before it checks
   current administrator access. The reader does not grant permission to save a limit.
-  [Budget state](src/budgets/state.ts) applies saved events in order.
+  [Ceiling commands](../../budgets/ceilings/README.robot.md) match receipts to the original change.
+  [Budget state](../../budgets/replay/src/state.ts) applies saved events in order.
   [pendingBudgetStops](src/budgets/pending-budget-stops.ts) selects stops from
   rows already loaded by Server. It neither opens a socket nor reads another stream.
 - [ChatGPT sign-in](src/chatgpt/README.robot.md) covers linking, renewal and personal plans.
@@ -50,7 +51,7 @@ and [hosted tools](#hosted-image-admission-receipts).
 
 A continuation tells [Server](../../../apps/server/src/models/README.md)
 where to resume a report. Server supplies the secret, validated query and
-[budget page options](src/budgets/budget-page.types.ts). Models returns the
+[budget page options](../../budgets/pages/src/budget-page.types.ts). Models returns the
 allowed response fields and signs the next position. Each of the following
 readers uses its own signing prefix and restart error.
 
@@ -86,6 +87,11 @@ to create a request handler. `@opencrane/models/decision-types` describes the
 inputs and lifetime of that listener. The pricing table comes from
 `@opencrane/models/pricing`. The application opens and closes the socket.
 
+The [Ops preparation test](../../../apps/ops/test/memory/maintenance/memory-prepare.test.ts)
+uses `@opencrane/models/decision-maintenance` to check the handler for
+`POST /maintenance/prepare`. A malformed request or uncertain result returns
+HTTP 503 so the worker can retry. The test owns the temporary listener.
+
 ## Run and test
 
 `@opencrane/models/testing/members` exports `joinMembers(options, people)`.
@@ -117,7 +123,7 @@ by default. The [handler](src/decision.ts) uses the public keys to check the sig
 production upstream remains OpenAI. Dev-stack startup always selects the stub. Only the public JWKS
 is read by this process. The issuer's private signing key stays with the issuer.
 `apps/ops/src/worker.ts budgets` runs the projection; the dispatcher enables
-settlement when `MODEL_DECISION_URL` is set. An existing dispatcher needs a
+settlement when `BUDGET_SETTLEMENT_URL` names the private Budget listener. An existing dispatcher needs a
 controlled subscription rebuild before enabling the new handler.
 
 ```sh
@@ -232,6 +238,10 @@ gateway binding checks. Tool availability, review, protocol and expiry checks st
 `approvalActivity` in Models. It also uses `invalidatesApproval`,
 `activityReadOptions`, `ActivityReadOptions` and `utcInstant` so status reads
 apply the same rules as a decision.
+
+The [turn check](../../conversations/turns/README.robot.md) matches completions,
+failures and Stop requests to the turn being checked. A later message can invalidate
+an approval even when that turn has yet to end.
 
 Its `readOriginalCallStatus` reads saved approval, decision, dispatch and computer
 history before the server's final read-access check. The server asks the original
@@ -632,7 +642,7 @@ intents prepare in order even when both were saved before either preparation.
 
 [Tools](../../tools/catalogue/README.robot.md#gateway-preparation) owns the
 [renderer](../../tools/catalogue/src/gateway/gateway-renderer.ts) and the
-[delivery worker](../../tools/catalogue/src/gateway-configuration-worker.ts).
+[delivery worker](../../tools/catalogue/src/gateway/configuration-worker.ts).
 Tools imports the route builders from `@opencrane/models/gateway` and checks
 the [generation and its members](src/admission/gateway-generation.ts) through
 `@opencrane/models/gateway-generation`. The [publication digest](src/publication.ts)
@@ -705,7 +715,7 @@ and its two named regression files are unchanged.
 
 [Tools](../../tools/catalogue/README.robot.md#hosted-publisher-verification) checks the
 publisher, reviewed packages and vulnerability report for the
-[Ops worker](../../../apps/ops/src/hosted-image-inputs.ts).
+[Ops worker](../../../apps/ops/src/dispatcher/hosted-image-inputs.ts).
 Tools records the image decision and reads the saved result on replay.
 
 ## Acknowledged generation admission (P3-4 PR 4a; Part of #45)

@@ -1,7 +1,7 @@
 import Fastify, {
   type FastifyReply, type FastifyRequest, type InjectOptions, type RouteOptions,
 } from 'fastify';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { connectMcpCatalogue, conversationKeys, pgDb } from '@opencrane/projections';

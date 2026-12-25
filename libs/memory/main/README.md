@@ -37,7 +37,7 @@ flowchart LR
 - Match a scope id to its owner within the current silo.
 - Refuse a signed tool request if the body, thread, call or scope has changed.
 - Check personal ownership, group membership and the active assistant's settings.
-- Check saved grants and whether OpenFGA has applied them.
+- Check [saved grants](../../events/grants/README.md) and whether OpenFGA has applied them.
 - Tell a caller which changes to watch while it prepares a write.
 - Follow the sources of a fact. A missing or withdrawn source can make a later
   fact unusable even when the later fact itself has not changed.

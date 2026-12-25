@@ -11,13 +11,15 @@ request on navigation so a delayed reply cannot redirect a different page.
 ## Main files
 
 [AppPageStore](app-page.store.ts) holds the entry check and the destinations
-available on this page. [WorkspaceEntry](workspace-entry.types.ts) names the
+available on this page. [Workspace addresses](workspace-addresses.ts) keep links
+to the assistant, colleague chats and saved lists consistent.
+[WorkspaceEntry](workspace-entry.types.ts) names the
 waiting, retry and open states. The [store tests](app-page.store.spec.ts) cover
 retries, refused requests and navigation during a check.
 
 ## How it connects
 
-[The page](../../../src/app/app-page.component.ts) reads the signals.
+[The page](../../../src/app/navigation/app-page.component.ts) reads the signals.
 [Onboarding](../../onboarding/README.md#entry-after-sign-in) reads the saved
 progress through the member's browser session. Each destination still checks
 its own permissions.

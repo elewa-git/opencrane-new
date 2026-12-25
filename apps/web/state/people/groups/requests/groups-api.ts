@@ -1,23 +1,23 @@
 /** @file Read groups and confirm changes against both membership and access. */
 
-import { bothProjectionsCurrent } from '../../../projections';
-import { waitForRead } from '../../../connection/reads/read-retry';
 import {
   addMemberCommandSchema, createGroupCommandSchema, groupChangeSchema, groupReceiptSchema,
   groupsResponseSchema,
   removeMemberCommandSchema,
 } from '@opencrane/protocol-people-groups';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
+import { waitForRead } from '../../../connection/reads/read-retry';
+import { bothProjectionsCurrent } from '../../../projections';
 import {
-  GroupReply, type AddMember, type ChangeCheck, type CreateGroup, type FailureKind,
+  GroupMethod, GroupReply, type AddMember, type ChangeCheck, type CreateGroup, type FailureKind,
   type GroupChange, type MembershipChange, type Outcome, type Receipt, type RemoveMember,
 } from './groups.types';
 
 /** Distinguish losing access to a read from refusal of one particular change. */
-export function classifyStatus(status: number, method: 'GET' | 'POST'): FailureKind
+export function classifyStatus(status: number, method: GroupMethod): FailureKind
 {
   // A refused read clears protected data; a refused command can have a group-level cause.
-  if (status === 401 || (status === 403 && method === 'GET'))
+  if (status === 401 || (status === 403 && method === GroupMethod.Read))
     return GroupReply.AccessChanged;
   if (status === 403)
     return GroupReply.Refused;
@@ -58,7 +58,7 @@ async function readRows(
     const response = await fetch(url, { headers: { accept: 'application/json' }, signal });
     if (!response.ok)
     {
-      return { kind: classifyStatus(response.status, 'GET'), status: response.status };
+      return { kind: classifyStatus(response.status, GroupMethod.Read), status: response.status };
     }
     const result = groupsResponseSchema.safeParse(await response.json());
     if (!result.success || (single && result.data.rows.length > 1))
@@ -118,12 +118,12 @@ async function sendPost(
   try
   {
     const response = await fetch(url, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
+      method: GroupMethod.Change, headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body), signal,
     });
     if (!response.ok)
     {
-      return { kind: classifyStatus(response.status, 'POST'), status: response.status };
+      return { kind: classifyStatus(response.status, GroupMethod.Change), status: response.status };
     }
     const result = groupReceiptSchema.safeParse(await response.json());
     if (!result.success)
@@ -149,7 +149,7 @@ export async function fetchChange(
     const response = await fetch(url, { headers: { accept: 'application/json' }, signal });
     if (!response.ok)
     {
-      return { kind: classifyStatus(response.status, 'GET'), status: response.status };
+      return { kind: classifyStatus(response.status, GroupMethod.Read), status: response.status };
     }
     const result = groupChangeSchema.safeParse(await response.json());
     if (!result.success)

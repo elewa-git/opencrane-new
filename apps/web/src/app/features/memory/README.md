@@ -23,7 +23,7 @@ unavailable message. Refused access and other errors appear straight away.
 
 | File | What it does |
 | --- | --- |
-| `memory-panel.component.*` | Pass the session to the [panel store](../../../../state/memory/memory-panel.store.ts), display results and pass keyboard actions to [dialog focus](../../../../state/memory/focus/README.md). |
+| `memory-panel.component.*` | Pass the session to the [panel store](../../../../state/memory/memory-panel.store.ts), display results and pass keyboard actions to [dialog focus](../../../../state/dialogs/README.md). |
 | [Memory state](../../../../state/memory/README.md) | Check read replies, label sources and distinguish a completed save from an uncertain one. |
 | [Edit dialog](edit/README.md) | Show the review form and the [editor store](../../../../state/memory/edit/memory-edit.store.ts) result. |
 | [Forget dialog](forget/README.md), [keyboard and focus controls](memory-controls.ts) | Show the removal review and restore focus after the [store](../../../../state/memory/forget/memory-forget.store.ts) confirms removal. |

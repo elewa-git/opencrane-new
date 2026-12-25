@@ -1,10 +1,22 @@
 # Event store
 
+## Append results
+
+The [receipt values](../receipts/README.robot.md) name the public status
+and the evidence found during recovery. Only retry a confirmed conflict
+after checking the original state and access within the same deadline.
+
+## Event records
+
 Import `envelope` from `@opencrane/event-store/model-event`, the store type
 from `@opencrane/event-store/jetstream` and `readFirstEvent` from
 `@opencrane/event-store/first-event` when checking a stream's first record.
 
-`envelope` checks the payload through `parseEventByType`. Keep `models` as both source
+Supply plain `EventPayload` fields from `@opencrane/events-definitions/types`.
+Convert dates to the format required by the event. Functions and class
+instances such as `Date` cannot be stored in those fields.
+`envelope` checks the selected event's required fields through
+`parseEventByType`. Keep `models` as both source
 and system principal. The event and command share an ID, supplied or newly generated.
 Use the supplied clock value when replaying a request with a known timestamp.
 
@@ -40,7 +52,10 @@ stream. Commands supply an authorised, validated decision; this package
 validates its event contract and performs one conditional append. It does
 not authorise people or write projection state.
 
-`serverEvent(fields)` builds an `EventEnvelope` with source `opencrane-server`.
+`serverEvent(fields)` uses `EventSource.Server` (`opencrane-server`).
+The [Models writer](src/model-event.ts) uses `EventSource.Models` (`models`)
+and checks the payload against the event registry. Both names come from
+[`@opencrane/events-envelope`](../../events/envelope/src/envelope.ts).
 Its exported `ServerEventFields` requires `silo`, `subject`, `type` and `data`.
 Optional `id` and `time` default to a random UUID and the current ISO timestamp;
 `correlation` defaults to an empty object. It leaves absent `principal` and
@@ -48,10 +63,28 @@ Optional `id` and `time` default to a random UUID and the current ISO timestamp;
 It does not validate; the append contract still owns validation. Existing records
 spread into its input retain their other fields for saved-event comparisons.
 
-The public entrypoint is `src/index.ts`:
+## Choose an Event Store import
+
+Import each operation from its path under `@opencrane/event-store`.
+The package root has no runtime or type export. This lets readers use the event contract
+without loading the NATS connection or the test fixtures.
+
+- [`/contract`](src/contract.ts) supplies `StoredEvent`, append types and subject checks.
+- [`/jetstream`](src/jetstream.ts) opens the store. [`/nats-connection`](src/nats-connection.ts)
+  connects clients that also need the underlying NATS connection.
+- [`/server-event`](src/server-event.ts) and [`/model-event`](src/model-event.ts) name
+  the writer when building an event. [`/clock`](src/clock.ts) supplies the process clock.
+- [`/first-event`](src/read-first-event.ts) checks a creation record.
+  [`/read-event-at`](src/read-event-at.ts) reads one saved position.
+- [`/snapshot-positions`](src/snapshot-positions.ts) and [`/stream-summary`](src/stream-summary.ts)
+  check positions without loading a conversation. [`/event-history`](src/event-history.ts)
+  reads an entire stream and is subject to the whole-stream read check.
+- [`/append-checked-state`](src/append-checked-state.ts) rechecks state after a conflict.
+
+The application that opens a connection must close it during shutdown.
 
 ```ts
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 
 // NATS_URL, NATS_CA_FILE, NATS_CERT_FILE, NATS_KEY_FILE,
 // NATS_NKEY_SEED_FILE and NATS_INBOX_PREFIX are required.
@@ -89,7 +122,7 @@ of JSON `[silo, scopeId, scopeKind, ownerId, memoryId, revision]`. Repeated
 dependency memory-id/revision pairs are refused by the event parser before append.
 Reads still parse unversioned
 memory events so their unknown ownership can stay quarantined during replay.
-`apps/ops/test/memory-correction.test.ts` checks real append refusals for wrong
+`apps/ops/test/memory/memory-correction.test.ts` checks real append refusals for wrong
 owners and key references, unchanged history after refusal, and a valid correction.
 
 `append` returns `appended` with the global sequence, `conflict` for a stale

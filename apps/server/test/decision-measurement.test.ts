@@ -1,9 +1,10 @@
 import { conversations } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { countConversationReads } from './support/conversation-reads.ts';
 import { appendFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
-import { approvalFixture, seedLongConversation } from './support/approval-fixture.ts';
+import { approvalFixture } from './support/approvals/approval-fixture.ts';
+import { seedLongConversation } from './support/approvals/approval-history.ts';
 
 async function boundsDecisionReads(messageCount: number) {
   const setup = await approvalFixture();

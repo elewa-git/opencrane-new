@@ -23,8 +23,8 @@ when the computer cannot confirm that all pending input has finished.
 
 [Server](../../../../../apps/server/src/computers/README.md) identifies the signed-in member.
 [Conversations](../../../../conversations/README.md) checks who can use the session.
-The [chat bridge](../../../../../apps/server/src/chat/bridge-control.ts)
-waits for the supervisor. The [watcher](../../../../../apps/server/src/chat/bridge-deadline.ts)
+The [chat bridge](../../../../../apps/server/src/chat/bridge/bridge-control.ts)
+waits for the supervisor. The [watcher](../../../../../apps/server/src/chat/bridge/bridge-deadline.ts)
 can record a timeout even when the computer is offline.
 The production switch for taking control remains off.
 

@@ -1,12 +1,15 @@
+/** @file Connect the draft audience to checked recipient choices and keyboard focus. */
+
 import {
   ChangeDetectionStrategy, Component, ElementRef, afterEveryRender, input, output, viewChild,
   type OnDestroy,
 } from '@angular/core';
-import { RecipientPickerStore } from '../../../../../state/conversations/recipient-picker.store';
+import { RecipientPickerStore } from '../../../../../state/conversations/direct/recipients/recipient-picker.store';
+import { WorkspaceAddress } from '../../../../../state/navigation/workspace/workspace-addresses';
 import { ReadState } from '../../../../../state/conversations/read-state.types';
 import type {
   Colleague, RecipientSelection,
-} from '../../../../../state/conversations/recipient-picker.types';
+} from '../../../../../state/conversations/direct/recipients/recipient-picker.types';
 
 /** Show the draft audience and keep keyboard focus with the control the sender needs next. */
 @Component({
@@ -103,7 +106,7 @@ export class RecipientPickerComponent implements OnDestroy
   protected chooseAssistant(): void
   {
     if (this.store.canChooseAssistant())
-      globalThis.location.assign('/workspace/shared');
+      globalThis.location.assign(WorkspaceAddress.Shared);
   }
 
   /** Reopen recipient search without keeping a previous group selection. */
@@ -136,7 +139,8 @@ export class RecipientPickerComponent implements OnDestroy
     const dialog = this.audienceDialog()?.nativeElement;
     if (dialog?.open)
       dialog.close();
-    this.audienceReviewButton()?.nativeElement.focus();
+    const button = this.audienceReviewButton()?.nativeElement;
+    button?.focus();
   }
 
   /** Ignore a late response for a group the sender has left. */
@@ -168,18 +172,22 @@ export class RecipientPickerComponent implements OnDestroy
   /** Resume the search after changing recipients. */
   private focusSearchField(): void
   {
-    this.searchField()?.nativeElement.focus();
+    const input = this.searchField()?.nativeElement;
+    input?.focus();
   }
 
   /** Return to the list after clearing a group. */
   private focusGroupSelector(): void
   {
-    this.groupSelector()?.nativeElement.focus();
+    const selector = this.groupSelector()?.nativeElement;
+    selector?.focus();
   }
 
   /** Announce the audience before listing its members. */
   private focusAudienceTitle(): void
   {
-    this.audienceDialog()?.nativeElement.querySelector('h2')?.focus();
+    const dialog = this.audienceDialog()?.nativeElement;
+    const heading = dialog?.querySelector('h2');
+    heading?.focus();
   }
 }

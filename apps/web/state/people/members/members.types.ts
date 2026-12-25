@@ -1,14 +1,42 @@
 /** @file Connect member details, access and departure reviews to their checked replies. */
 
 import type { z } from 'zod';
-import type {
-  memberHeaderSchema, memberDetailSchema, memberRoleCommandSchema, memberRoleReceiptSchema,
-  memberRoleStatusSchema, MemberRemovalReceipt,
-} from '@opencrane/protocol';
-import type {
-  memberAccessSchema, memberDepartureSchema,
+import {
+  memberHeaderSchema, memberRoleStatusSchema, type memberDetailSchema,
+  type memberRoleCommandSchema, type memberRoleReceiptSchema,
+} from '@opencrane/protocol-people-members';
+import type { MemberRemovalReceipt } from '@opencrane/protocol-people-members/types';
+import {
+  memberAccessSchema, type memberDepartureSchema,
 } from '@opencrane/protocol-people-inventory';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
+import { ScreenState } from '../../connection/reads/read-state.types';
+import { PeopleNotice } from '../people.types';
+
+/** Identify the current role, including owners managed through the separate ownership page. */
+export const MemberRole = memberHeaderSchema.shape.role.enum;
+
+/** Recognise when a concurrent ownership change prevents the requested role taking effect. */
+export const RoleEffect = memberRoleStatusSchema.shape.effect.enum;
+
+const sources = memberAccessSchema.shape.rows.element.shape.sources;
+
+/** Explain whether a member gained access directly, through a group or through an assistant. */
+export const GrantSource = sources.element.shape.kind.enum;
+
+/** Use the same wording for a proposed role and the saved outcome. */
+export const roleWithArticle = {
+  /** Describe an administrator in a confirmation or result. */
+  [MemberRole.admin]: 'an Admin',
+  /** Use the same article for every proposed or confirmed Member role. */
+  [MemberRole.member]: 'a Member',
+} as const satisfies Record<AssignableRole, string>;
+
+/** Offer only the two roles accepted by the role change command. */
+export type AssignableRole = RoleCommand['newRole'];
+
+/** Review a saved departure separately from a member’s general access. */
+export type DepartureState = Exclude<AccessState, typeof AccessState.Idle>;
 
 /** Show a name and role without exposing private contact details. */
 export type Header = z.output<typeof memberHeaderSchema>;
@@ -72,23 +100,6 @@ export type RoleResult<T> = ReadResult<T> | {
 /** Check the removal receipt or ask the caller to renew the review. */
 export type RemovalResult = ReadResult<MemberRemovalReceipt> | Conflict;
 
-/** Track a member or group read, including missing records and lost access. */
-export const ScreenState = {
-  /** Wait for the first read before showing private details. */
-  Loading: 'loading',
-  /** The service supplied a checked record. */
-  Ready: 'ready',
-  /** Offer another read after a temporary failure. */
-  Failed: 'failed',
-  /** Clear details when the selected record is missing. */
-  Missing: 'missing',
-  /** Remove protected results when the session or permission changes. */
-  Access: 'access',
-} as const;
-
-/** Select the current outcome for a directory detail page. */
-export type ScreenState = typeof ScreenState[keyof typeof ScreenState];
-
 /** Load the access list only after the full member details have arrived. */
 export const AccessState = {
   /** Wait for the member details before requesting private grants. */
@@ -103,6 +114,40 @@ export const AccessState = {
 
 /** Describe progress while a member's grants are being checked. */
 export type AccessState = typeof AccessState[keyof typeof AccessState];
+
+/** Keep a submitted command open until the result is known. */
+const commandState = {
+  /** The reviewer may start a new change. */
+  Idle: 'idle',
+  /** Prevent resubmission while waiting for the first reply. */
+  Sending: 'sending',
+  /** Check the original command before offering another action. */
+  Unconfirmed: PeopleNotice.Unconfirmed,
+} as const;
+
+/** Distinguish saved removals from pending ones even after closing the drawer. */
+export const RemovalState = {
+  ...commandState,
+  /** Revocation takes effect even if a later progress read fails. */
+  Removed: PeopleNotice.Removed,
+} as const;
+
+/** Track removal independently of the member and access reads. */
+export type RemovalState = typeof RemovalState[keyof typeof RemovalState];
+
+/** Follow a role command until its effect on access is known. */
+export const RoleChangeState = {
+  ...commandState,
+  /** The service recorded a change and is updating its permission checks. */
+  Applying: PeopleNotice.Applying,
+  /** The new role and permissions agree. */
+  Confirmed: PeopleNotice.Confirmed,
+  /** The member became an owner while the role change was pending. */
+  Unchanged: 'unchanged',
+} as const;
+
+/** Choose the next safe action for a proposed role change. */
+export type RoleChangeState = typeof RoleChangeState[keyof typeof RoleChangeState];
 
 /** Every member operation can withdraw the caller’s permission to view this person. */
 export type MemberReply = ReadResult<Access | Departure | Detail | Header>

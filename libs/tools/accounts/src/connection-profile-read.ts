@@ -1,8 +1,8 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/models';
 import { connectionServer } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
@@ -10,8 +10,9 @@ import { readActiveMember } from '@opencrane/people';
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ serverId: id, profileId: id });
 const identitySchema = z.object({ userId: id, serverId: id, profile: id });
-export { personalProfileMetadataSchema as metadataSchema } from '@opencrane/protocol';
-import { personalProfileMetadataSchema as metadataSchema } from '@opencrane/protocol';
+import {
+  personalProfileMetadataSchema as metadataSchema,
+} from '@opencrane/protocol/personal-connections';
 import { connectionAccount } from '@opencrane/models';
 
 

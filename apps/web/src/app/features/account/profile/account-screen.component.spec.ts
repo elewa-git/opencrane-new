@@ -1,23 +1,34 @@
+import { assert } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { exampleAccount as account, idleAccountSocket } from '../../../../../test/support/account-fixture';
+import {
+  AccountEndpoint, exampleAccount as account, idleAccountSocket, waitForAccountText,
+} from '../../../../../test/support/shell/account-fixture';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { AccountScreenComponent } from './account-screen.component';
-import { BrowserSession } from '../../../../../state/identity/browser-session';
+import { PlanStatus } from '../../../../../state/account/plan/chatgpt-connection.types';
+import { AccountStage } from '../../../../../state/account/account.types';
+import { BrowserSessionStore } from '../../../../../state/identity/browser-session.store';
 import { SOCKET_FACTORY } from '../../../../../state/connection/socket-factory';
 
-const invalidRole = { ...account, role: 'manager', email: 'stale@example.test' } as const;
+const unsupportedMembership = 'manager';
+const refusedReply = { status: AccountStage.Refused };
+const invalidRole = { ...account, role: unsupportedMembership, email: 'stale@example.test' } as const;
 
 function serveAccount(body: typeof account | typeof invalidRole, status = 200)
 {
-  function serve(path: RequestInfo | URL): Promise<Response> {
-    if (path === '/api/account') return Promise.resolve(Response.json(body, { status }));
-    return Promise.resolve(Response.json({ status: 'unavailable' }));
+  function serve(path: RequestInfo | URL): Promise<Response>
+  {
+    if (path === AccountEndpoint.Profile)
+      return Promise.resolve(Response.json(body, { status }));
+    return Promise.resolve(Response.json({ status: PlanStatus.Unavailable }));
   }
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(serve);
+  const request = vi.spyOn(globalThis, 'fetch');
+  return request.mockImplementation(serve);
 }
 
-function openAccount() {
+function openAccount()
+{
   const providers = [{ provide: SOCKET_FACTORY, useValue: idleAccountSocket }];
   TestBed.configureTestingModule({ imports: [AccountScreenComponent], providers });
   const fixture = TestBed.createComponent(AccountScreenComponent);
@@ -26,256 +37,348 @@ function openAccount() {
   return { fixture, element };
 }
 
-function showOrganisation(name: string): void {
+function showOrganisation(name: string): void
+{
   const meta = document.createElement('meta');
   meta.name = 'opencrane-org';
   meta.content = name;
   document.head.append(meta);
 }
 
-function expectDetail(element: HTMLElement, selector: string, value: string): void {
-  expect(element.querySelector(selector)?.textContent?.trim()).toBe(value);
+function expectDetail(element: HTMLElement, selector: string, value: string): void
+{
+  const field = element.querySelector(selector);
+  assert.strictEqual(field?.textContent?.trim(), value);
 }
 
-describe('Account', () => {
-  afterEach(() => {
+function accountDetails()
+{
+  function restore()
+  {
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
-    document.head.querySelector('meta[name=opencrane-org]')?.remove();
-  });
+    const organisation = document.head.querySelector('meta[name=opencrane-org]');
+    organisation?.remove();
+  }
+  afterEach(restore);
 
-  it('reads the account once and shows the signed-in identity and current membership', async () => {
+  async function showsMember()
+  {
     showOrganisation('Example Studio');
     const fetcher = serveAccount(account);
     const { element } = openAccount();
 
-    await vi.waitFor(() => expectDetail(element, 'dd.profile-name', 'Alex'));
+    await vi.waitFor(expectDetail.bind(null, element, 'dd.profile-name', 'Alex'));
     expectDetail(element, 'dd.profile-email', 'alex@example.test');
     expectDetail(element, 'dd.profile-provider', 'Zitadel');
     expectDetail(element, 'dd.membership-org', 'Example Studio');
     expectDetail(element, 'dd.membership-role', 'Admin');
-    expect(element.textContent).toContain('Read-only');
-    expect(element.textContent).toContain('Supplied by your identity provider');
-    expect(element.textContent).toMatch(/Design\s*Assigned in OpenCrane/);
-    expect(element.textContent).toMatch(/Research\s*Supplied by your identity provider/);
-    expect(element.textContent).toContain('Personal assistant assigned');
-    expect(element.querySelector('a[href="/account/tools"]')).toBeTruthy();
-    expect(element.querySelector('oc-account-budget')).toBeTruthy();
-    expect(element.querySelector('oc-chatgpt-connection')).toBeTruthy();
-    expect(fetcher).toHaveBeenCalledWith('/api/account', expect.objectContaining({
+    assert.include(element.textContent, 'Read-only');
+    assert.include(element.textContent, 'Supplied by your identity provider');
+    assert.match(element.textContent, /Design\s*Assigned in OpenCrane/);
+    assert.match(element.textContent, /Research\s*Supplied by your identity provider/);
+    assert.include(element.textContent, 'Personal assistant assigned');
+    assert.isOk(element.querySelector('a[href="/account/tools"]'));
+    assert.isOk(element.querySelector('oc-account-budget'));
+    assert.isOk(element.querySelector('oc-chatgpt-connection'));
+    const requests = expect(fetcher);
+    requests.toHaveBeenCalledWith('/api/account', expect.objectContaining({
       cache: 'no-store', redirect: 'error',
     }));
     const request = fetcher.mock.calls[0]?.[1];
-    expect(request?.signal).toBeInstanceOf(AbortSignal);
-    const paths = fetcher.mock.calls.map(([path]) => path);
-    expect(paths).toEqual(['/api/account', '/api/me/chatgpt']);
-  });
+    assert.instanceOf(request?.signal, AbortSignal);
+    function firstArgument([path]: Parameters<typeof fetch>)
+    {
+      return path;
+    }
+    const paths = fetcher.mock.calls.map(firstArgument);
+    assert.deepEqual(paths, ['/api/account', '/api/me/chatgpt']);
+  }
 
-  it('shows that groups are updating alongside the available account details', async () => {
+  it('reads the account once and shows the signed-in identity and current membership',
+    showsMember);
+
+  async function showsPendingGroups()
+  {
     serveAccount({ ...account, groups: null });
     const { element } = openAccount();
 
-    await vi.waitFor(() => expect(element.textContent).toContain('Group memberships are updating'));
-    expect(element.querySelector('.membership-role')?.textContent).toContain('Admin');
-    expect(element.textContent).not.toContain('No group memberships');
-    expect(element.querySelector('oc-account-budget')).toBeTruthy();
-  });
+    await waitForAccountText(element, 'Group memberships are updating');
+    assert.include(element.querySelector('.membership-role')?.textContent, 'Admin');
+    assert.notInclude(element.textContent, 'No group memberships');
+    assert.isOk(element.querySelector('oc-account-budget'));
+  }
 
-  it('identifies missing values, empty membership and the alternative to an assistant', async () => {
+  it('shows that groups are updating alongside the available account details',
+    showsPendingGroups);
+
+  async function showsEmptyDetails()
+  {
     serveAccount({ ...account, name: null, email: null, groups: [], assistant: 'not_requested' });
     const { element } = openAccount();
 
-    await vi.waitFor(() => expectDetail(element, 'dd.profile-name', 'Not provided'));
+    await vi.waitFor(expectDetail.bind(null, element, 'dd.profile-name', 'Not provided'));
     expectDetail(element, 'dd.profile-email', 'Not provided');
     expectDetail(element, 'dd.membership-org', 'Not provided');
-    expect(element.textContent).toContain('No group memberships');
-    expect(element.textContent).toContain('No personal assistant was requested');
-    expect(element.querySelector('a[href="/workspace"]')?.textContent).toContain('Back to workspace');
-    expect(element.querySelector('a[href="/welcome/persona"]')).toBeNull();
-  });
+    assert.include(element.textContent, 'No group memberships');
+    assert.include(element.textContent, 'No personal assistant was requested');
+    assert.include(element.querySelector('a[href="/workspace"]')?.textContent, 'Back to workspace');
+    assert.isNull(element.querySelector('a[href="/welcome/persona"]'));
+  }
 
-  it.each<[NonNullable<typeof account.next>, string, string]>([
+  it('identifies missing values, empty membership and the alternative to an assistant',
+    showsEmptyDetails);
+
+  const welcomeSteps: [NonNullable<typeof account.next>, string, string][] = [
     ['survey', '/welcome/survey', 'Continue welcome survey'],
     ['persona', '/welcome/persona', 'Review your persona'],
-  ])('shows only the %s next step when the server returns it', async (next, path, label) => {
+  ];
+
+  async function showsNextStep(next: NonNullable<typeof account.next>, path: string, label: string)
+  {
     serveAccount({ ...account, next });
     const { element } = openAccount();
 
-    await vi.waitFor(() => expect(element.querySelector(`a[href="${path}"]`)?.textContent?.trim())
-      .toBe(label));
-    expect(element.querySelectorAll('a[href^="/welcome/"]')).toHaveLength(1);
-  });
+    await vi.waitFor(expectDetail.bind(null, element, `a[href="${path}"]`, label));
+    assert.lengthOf(element.querySelectorAll('a[href^="/welcome/"]'), 1);
+  }
 
-  it('shows setup in progress without a welcome link when no next step is available', async () => {
+  it.each(welcomeSteps)('shows only the %s next step when the server returns it', showsNextStep);
+
+  async function showsPendingSetup()
+  {
     serveAccount({ ...account, assistant: 'provisioning' });
     const { element } = openAccount();
 
-    await vi.waitFor(() => expect(element.textContent).toContain('Personal assistant setup in progress'));
-    expect(element.querySelector('a[href^="/welcome/"]')).toBeNull();
-    expect(element.textContent).not.toContain('Ready to chat');
-  });
+    await waitForAccountText(element, 'Personal assistant setup in progress');
+    assert.isNull(element.querySelector('a[href^="/welcome/"]'));
+    assert.notInclude(element.textContent, 'Ready to chat');
+  }
 
-  it.each([
+  it('shows setup in progress without a welcome link when no next step is available',
+    showsPendingSetup);
+
+  const errors: [number, string][] = [
     [401, 'Your session expired'],
     [403, 'You cannot access this account'],
-  ])('keeps details and related panels hidden on HTTP %s', async (status, message) => {
+  ];
+
+  async function hidesDetails(status: number, message: string)
+  {
     const fetcher = serveAccount(account, status);
     const { element } = openAccount();
 
-    await vi.waitFor(() => expect(element.textContent).toContain(message));
-    expect(element.textContent).not.toContain('alex@example.test');
-    expect(element.querySelector('oc-account-budget')).toBeNull();
-    expect(element.querySelector('oc-chatgpt-connection')).toBeNull();
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(Boolean(element.querySelector('a[href="/"]'))).toBe(status === 401);
-  });
+    await waitForAccountText(element, message);
+    assert.notInclude(element.textContent, 'alex@example.test');
+    assert.isNull(element.querySelector('oc-account-budget'));
+    assert.isNull(element.querySelector('oc-chatgpt-connection'));
+    assert.lengthOf(fetcher.mock.calls, 1);
+    assert.strictEqual(Boolean(element.querySelector('a[href="/"]')), status === 401);
+  }
 
-  it('rejects an invalid response and reads fresh values when retried', async () => {
+  it.each(errors)('keeps details and related panels hidden on HTTP %s', hidesDetails);
+
+  async function retriesInvalidAccount()
+  {
     const fetcher = serveAccount(invalidRole);
     const { element } = openAccount();
 
-    await vi.waitFor(() => expect(element.textContent).toContain("Couldn't load your account"));
-    expect(element.textContent).not.toContain('stale@example.test');
+    await waitForAccountText(element, "Couldn't load your account");
+    assert.notInclude(element.textContent, 'stale@example.test');
     fetcher.mockResolvedValueOnce(Response.json(account));
-    element.querySelector('button')?.click();
-    await vi.waitFor(() => expect(element.textContent).toContain('alex@example.test'));
-    expect(fetcher).toHaveBeenNthCalledWith(2, '/api/account', expect.anything());
-    expect(element.querySelector('[role="status"]')?.textContent).not.toContain('Alex');
-  });
+    const retry = element.querySelector('button');
+    retry?.click();
+    await waitForAccountText(element, 'alex@example.test');
+    const requests = expect(fetcher);
+    requests.toHaveBeenNthCalledWith(2, '/api/account', expect.anything());
+    assert.notInclude(element.querySelector('[role="status"]')?.textContent, 'Alex');
+  }
 
-  it('aborts the read when leaving Account and ignores a response that still arrives', async () => {
+  it('rejects an invalid response and reads fresh values when retried',
+    retriesInvalidAccount);
+
+  async function abortsOnExit()
+  {
     const pending = deferredReply();
-    const fetcher = vi.spyOn(globalThis, 'fetch').mockReturnValue(pending.promise);
+    const fetcher = vi.spyOn(globalThis, 'fetch');
+    fetcher.mockReturnValue(pending.promise);
     const { fixture, element } = openAccount();
     const options = fetcher.mock.calls[0]?.[1];
 
-    expect(fetcher).toHaveBeenCalledWith('/api/account', expect.anything());
+    const requests = expect(fetcher);
+    requests.toHaveBeenCalledWith('/api/account', expect.anything());
     fixture.destroy();
-    expect(options?.signal?.aborted).toBe(true);
+    assert.strictEqual(options?.signal?.aborted, true);
     pending.release(Response.json(account));
     await pending.promise;
-    expect(element.textContent).not.toContain('alex@example.test');
-    expect(fetcher).toHaveBeenCalledTimes(1);
-  });
-});
+    assert.notInclude(element.textContent, 'alex@example.test');
+    assert.lengthOf(fetcher.mock.calls, 1);
+  }
 
-describe('loss of account access after loading', () => {
-  afterEach(() => {
+  it('aborts the read when leaving Account and ignores a response that still arrives',
+    abortsOnExit);
+}
+
+describe('Account', accountDetails);
+
+function accessChanges()
+{
+  function restore()
+  {
     TestBed.resetTestingModule();
     vi.restoreAllMocks();
-  });
+  }
+  afterEach(restore);
 
-  it('clears Account and the budget when ChatGPT returns an expired session', async () => {
+  async function expiresSession()
+  {
     const fetcher = serveAccount(account);
     fetcher.mockResolvedValueOnce(Response.json(account));
-    fetcher.mockResolvedValueOnce(Response.json({ status: 'refused' }, { status: 401 }));
+    fetcher.mockResolvedValueOnce(Response.json(refusedReply, { status: 401 }));
     const { element } = openAccount();
 
-    await vi.waitFor(() => expect(element.textContent).toContain('Your session expired'));
-    expect(element.textContent).not.toContain('alex@example.test');
-    expect(element.querySelector('oc-account-budget')).toBeNull();
-    expect(element.querySelector('oc-chatgpt-connection')).toBeNull();
-    expect(fetcher).toHaveBeenCalledTimes(2);
-  });
+    await waitForAccountText(element, 'Your session expired');
+    assert.notInclude(element.textContent, 'alex@example.test');
+    assert.isNull(element.querySelector('oc-account-budget'));
+    assert.isNull(element.querySelector('oc-chatgpt-connection'));
+    assert.lengthOf(fetcher.mock.calls, 2);
+  }
 
-  it('rechecks membership after a ChatGPT refusal and keeps the failed connection mounted', async () => {
+  it('clears Account and the budget when ChatGPT returns an expired session',
+    expiresSession);
+
+  async function rechecksRefusedConnection()
+  {
     const fetcher = serveAccount(account);
     fetcher.mockResolvedValueOnce(Response.json(account));
-    fetcher.mockResolvedValueOnce(Response.json({ status: 'refused' }, { status: 403 }));
+    fetcher.mockResolvedValueOnce(Response.json(refusedReply, { status: 403 }));
     const pending = deferredReply();
     fetcher.mockReturnValueOnce(pending.promise);
     const { element } = openAccount();
 
-    await vi.waitFor(() => expect(fetcher).toHaveBeenNthCalledWith(3, '/api/account', expect.anything()));
+    function rechecking()
+    {
+      const requests = expect(fetcher);
+      requests.toHaveBeenNthCalledWith(3, '/api/account', expect.anything());
+    }
+    await vi.waitFor(rechecking);
     const connection = element.querySelector('oc-chatgpt-connection');
-    expect(connection?.textContent).toContain('We couldn’t confirm your connection.');
+    assert.include(connection?.textContent, 'We couldn’t confirm your connection.');
     pending.release(Response.json({ ...account, email: 'new@example.test' }));
-    await vi.waitFor(() => expect(element.textContent).toContain('new@example.test'));
-    expect(element.querySelector('oc-chatgpt-connection')).toBe(connection);
-    expect(element.textContent).not.toContain('alex@example.test');
-    expect(fetcher).toHaveBeenCalledTimes(3);
-  });
+    await waitForAccountText(element, 'new@example.test');
+    assert.strictEqual(element.querySelector('oc-chatgpt-connection'), connection);
+    assert.notInclude(element.textContent, 'alex@example.test');
+    assert.lengthOf(fetcher.mock.calls, 3);
+  }
 
-  it('clears all account data when the recheck confirms loss of membership', async () => {
+  it('rechecks membership after a ChatGPT refusal and keeps the failed connection mounted',
+    rechecksRefusedConnection);
+
+  async function removesRevokedMembership()
+  {
     const fetcher = serveAccount(account);
     fetcher.mockResolvedValueOnce(Response.json(account));
     const pending = deferredReply();
     fetcher.mockReturnValueOnce(pending.promise);
-    fetcher.mockResolvedValueOnce(Response.json({ status: 'refused' }, { status: 403 }));
+    fetcher.mockResolvedValueOnce(Response.json(refusedReply, { status: 403 }));
     const { element } = openAccount();
 
-    await vi.waitFor(() => expect(element.textContent).toContain('alex@example.test'));
-    pending.release(Response.json({ status: 'refused' }, { status: 403 }));
-    await vi.waitFor(() => expect(element.textContent).toContain('You cannot access this account'));
-    expect(element.textContent).not.toContain('alex@example.test');
-    expect(element.querySelector('oc-account-budget')).toBeNull();
-    expect(element.querySelector('oc-chatgpt-connection')).toBeNull();
-    expect(fetcher).toHaveBeenNthCalledWith(3, '/api/account', expect.anything());
-  });
+    await waitForAccountText(element, 'alex@example.test');
+    pending.release(Response.json(refusedReply, { status: 403 }));
+    await waitForAccountText(element, 'You cannot access this account');
+    assert.notInclude(element.textContent, 'alex@example.test');
+    assert.isNull(element.querySelector('oc-account-budget'));
+    assert.isNull(element.querySelector('oc-chatgpt-connection'));
+    const requests = expect(fetcher);
+    requests.toHaveBeenNthCalledWith(3, '/api/account', expect.anything());
+  }
 
-  it('clears account details until a page restored by Back confirms membership again', async () => {
+  it('clears all account data when the recheck confirms loss of membership',
+    removesRevokedMembership);
+
+  async function rechecksRestoredPage()
+  {
     const pending = deferredReply();
     let firstRead = true;
-    function serveRestoredAccount(path: RequestInfo | URL): Promise<Response> {
-      if (path === '/auth/me') return Promise.resolve(Response.json({ authenticated: true }));
-      if (path !== '/api/account') return Promise.resolve(Response.json({ status: 'unavailable' }));
-      if (!firstRead) return pending.promise;
+    function serveRestoredAccount(path: RequestInfo | URL): Promise<Response>
+    {
+      if (path === AccountEndpoint.Session)
+        return Promise.resolve(Response.json({ authenticated: true }));
+      if (path !== AccountEndpoint.Profile)
+        return Promise.resolve(Response.json({ status: PlanStatus.Unavailable }));
+      if (!firstRead)
+        return pending.promise;
       firstRead = false;
       return Promise.resolve(Response.json(account));
     }
-    vi.spyOn(globalThis, 'fetch').mockImplementation(serveRestoredAccount);
+    const request = vi.spyOn(globalThis, 'fetch');
+    request.mockImplementation(serveRestoredAccount);
     const { element } = openAccount();
 
-    await vi.waitFor(() => expect(element.textContent).toContain('alex@example.test'));
+    await waitForAccountText(element, 'alex@example.test');
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
-    expect(element.textContent).not.toContain('alex@example.test');
-    expect(element.querySelector('oc-account-budget')).toBeNull();
+    assert.notInclude(element.textContent, 'alex@example.test');
+    assert.isNull(element.querySelector('oc-account-budget'));
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-    expect(element.textContent).not.toContain('alex@example.test');
-    pending.release(Response.json({ status: 'refused' }, { status: 403 }));
-    await vi.waitFor(() => expect(element.textContent).toContain('You cannot access this account'));
-  });
+    assert.notInclude(element.textContent, 'alex@example.test');
+    pending.release(Response.json(refusedReply, { status: 403 }));
+    await waitForAccountText(element, 'You cannot access this account');
+  }
 
-  it('ignores a successful account reply sent before the browser session ends', async () => {
+  it('clears account details until a page restored by Back confirms membership again',
+    rechecksRestoredPage);
+
+  async function ignoresLateReply()
+  {
     const pending = deferredReply();
-    const fetcher = vi.spyOn(globalThis, 'fetch').mockReturnValue(pending.promise);
+    const fetcher = vi.spyOn(globalThis, 'fetch');
+    fetcher.mockReturnValue(pending.promise);
     const { element } = openAccount();
     const options = fetcher.mock.calls[0]?.[1];
 
-    TestBed.inject(BrowserSession).signOut();
-    expect(options?.signal?.aborted).toBe(true);
+    const session = TestBed.inject(BrowserSessionStore);
+    session.signOut();
+    assert.strictEqual(options?.signal?.aborted, true);
     pending.release(Response.json(account));
-    await vi.waitFor(() => expect(element.textContent).toContain('Your session expired'));
-    expect(element.textContent).not.toContain('alex@example.test');
-    expect(fetcher).toHaveBeenCalledTimes(1);
-  });
+    await waitForAccountText(element, 'Your session expired');
+    assert.notInclude(element.textContent, 'alex@example.test');
+    assert.lengthOf(fetcher.mock.calls, 1);
+  }
+
+  it('ignores a successful account reply sent before the browser session ends',
+    ignoresLateReply);
 
   async function signsOutDuringBodyRead()
   {
     function endSession(): Promise<typeof account>
     {
-      TestBed.inject(BrowserSession).signOut();
+      const session = TestBed.inject(BrowserSessionStore);
+      session.signOut();
       return Promise.resolve(account);
     }
 
     const response = Response.json(account);
-    const reader = vi.spyOn(response, 'json').mockImplementation(endSession);
-    const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
+    const reader = vi.spyOn(response, 'json');
+    reader.mockImplementation(endSession);
+    const fetcher = vi.spyOn(globalThis, 'fetch');
+    fetcher.mockResolvedValue(response);
     const { element } = openAccount();
 
     function signedOut()
     {
-      expect(element.textContent).toContain('Your session expired');
+      assert.include(element.textContent, 'Your session expired');
     }
 
     await vi.waitFor(signedOut);
-    expect(reader).toHaveBeenCalledOnce();
-    expect(fetcher).toHaveBeenCalledOnce();
-    expect(element.textContent).not.toContain('alex@example.test');
-    expect(element.querySelector('oc-account-budget')).toBeNull();
-    expect(element.querySelector('oc-chatgpt-connection')).toBeNull();
+    assert.lengthOf(reader.mock.calls, 1);
+    assert.lengthOf(fetcher.mock.calls, 1);
+    assert.notInclude(element.textContent, 'alex@example.test');
+    assert.isNull(element.querySelector('oc-account-budget'));
+    assert.isNull(element.querySelector('oc-chatgpt-connection'));
   }
 
   it('keeps details hidden if the session ends while reading the account body',
     signsOutDuringBodyRead);
-});
+}
+
+describe('loss of account access after loading', accessChanges);

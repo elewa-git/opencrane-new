@@ -1,5 +1,11 @@
 # Decision audit contract
 
+## Refusal replies
+
+Approver and the Budget receiver use `DecisionRefusal` for the request ID and
+denial headers, the saved reason and the safe reply when an audit fails.
+Only a confirmed append may accompany a recorded refusal.
+
 ## Identity and timing
 
 Create one `DecisionAudit` per request. Pass the silo's append operation,

@@ -1,7 +1,7 @@
 /** @file End a member’s session with the same browser form on every page. */
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { BrowserSession } from '../../../../../state/identity/browser-session';
+import { BrowserSessionStore } from '../../../../../state/identity/browser-session.store';
 
 /** Stop private updates in all tabs before the browser submits sign-out. */
 @Component({
@@ -20,7 +20,7 @@ import { BrowserSession } from '../../../../../state/identity/browser-session';
 })
 export class SignOutComponent
 {
-  private readonly session = inject(BrowserSession);
+  private readonly session = inject(BrowserSessionStore);
 
   /** Stop protected replies in each tab before the browser submits the sign-out form. */
   protected signOut(): void

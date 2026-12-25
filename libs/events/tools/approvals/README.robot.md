@@ -1,5 +1,12 @@
 # Saved tool approval records
 
+## Event names
+
+Use `ApprovalEventType` from `@opencrane/events-tools-approvals/decision`.
+The [registry](../../main/src/registry.ts) uses these six names for the request,
+the member's choice, a retry request, expiry, cancellation and permit use.
+Keep a retry separate from an initial decision so replay can show both attempts.
+
 ## Expiry, retry and use
 
 Import `approvalExpiredDataSchema` and `approvalUsedDataSchema` from
@@ -29,7 +36,7 @@ string `approvalId`. The optional `cancelReason` must pass `approvalCancelReason
 
 [Models](../../../models/main/src/approval-record.ts) sets the end time from the
 event envelope. Expiry has its own `approval.expired` event and carries no
-cancellation reason. [Protocol](../../../protocol/main/src/approvals.ts)
+cancellation reason. [Protocol](../../../protocol/tools/approvals/src/approvals.ts)
 applies the same optional reason to the approval card.
 
 ## Verification

@@ -1,8 +1,9 @@
 /** @file Ask Server for approval cards and verify receipts for submitted decisions. */
 
 import {
-  approvalDecisionReceiptSchema, approvalDecisionSchema, type ApprovalDecision,
-} from '@opencrane/protocol';
+  approvalDecisionReceiptSchema, approvalDecisionSchema,
+} from '@opencrane/protocol-tools-approvals';
+import type { ApprovalDecision } from '@opencrane/protocol-tools-approvals/types';
 import { approvalReadSignal, approvalTimeoutMs } from './approval-read-signal';
 import type { ApprovalRead } from '../approval-cards.types';
 

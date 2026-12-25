@@ -6,13 +6,13 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Locator, Page, Request as BrowserRequest, Response as BrowserResponse }
   from 'playwright';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { grantStream } from '@opencrane/authz';
-import { models } from '@opencrane/models';
+import { models } from '@opencrane/models-pricing';
 import { ownershipSubject } from '@opencrane/people';
 import { modelForTask } from '@opencrane/models/routing';
 import { readEvents } from '@opencrane/projections';
-import { chatContextSchema } from '@opencrane/protocol';
+import { chatContextSchema } from '@opencrane/protocol/chat';
 import { openFormerOwnerChat, type DirectExchange } from './browser-former-owner.ts';
 import { readConversations } from './browser-group-chat.ts';
 import { prepareColleagueWorkspace } from './browser-persona.ts';

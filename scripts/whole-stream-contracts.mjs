@@ -1,6 +1,8 @@
+/** @file Compare the original readers with their extracted request and permission checks. */
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { sameImplementation } from './whole-stream-moves.mjs';
+import { sameImplementation } from './ci/module-moves.mjs';
+import { sameDeclarations } from './whole-stream-moves.mjs';
 
 // Retire these two comparisons when both handlers are in the base revision.
 const welcome = {
@@ -10,17 +12,16 @@ const welcome = {
   names: ['common', 'start', 'answer', 'inputSchema'],
   original: "import { idSchema, MemberRefusal } from '../members/guard.ts';",
   replacement: [
-    "import { MemberRefusal } from '@opencrane/people';",
+    "import { MemberRefusal } from '@opencrane/people/member-refusal';",
     `import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
-  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-onboarding';`,
+  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';`,
   ],
-  folder: 'libs/protocol/agents/onboarding/src',
-  packageName: '@opencrane/protocol-agents-onboarding',
+  folder: 'libs/protocol/agents/welcome/src',
+  packageName: '@opencrane/protocol-agents-welcome',
   file: 'welcome-commands.ts',
-  ids: ["import { chatIdSchema as idSchema } from '@opencrane/events';"],
+  ids: ["import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';"],
   publish: `export { start as welcomeStartSchema, answer as welcomeAnswerSchema,
   inputSchema as welcomeCommandSchema };`,
-  exports: ['welcomeStartSchema', 'welcomeAnswerSchema', 'welcomeCommandSchema'],
 };
 const removal = {
   previous: 'apps/server/src/members/removal.ts',
@@ -29,17 +30,13 @@ const removal = {
   names: ['removalBody'],
   original: "import { recordIdSchema } from '@opencrane/events';",
   replacement: [
-    "import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol';",
+    "import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol-people-removal';",
   ],
-  folder: 'libs/protocol/main/src',
-  packageName: '@opencrane/protocol',
-  file: 'members.ts',
-  ids: [
-    "import { welcomeStartedDataSchema } from '@opencrane/events';",
-    "import { recordIdSchema } from '@opencrane/events/ids';",
-  ],
+  folder: 'libs/protocol/people/removal/src',
+  packageName: '@opencrane/protocol-people-removal',
+  file: 'member-removal.ts',
+  ids: ["import { recordIdSchema } from '@opencrane/events-fields/ids';"],
   publish: 'export { removalBody as memberRemovalCommandSchema };',
-  exports: ['memberRemovalCommandSchema'],
 };
 
 /** Require real top-level statements. A comment or string must never stand in for code. */
@@ -51,8 +48,26 @@ function statementWithText(source, text)
   }
 }
 
+/** Only a single JSDoc may separate the moved Welcome declarations. */
+function consecutiveDeclarations(source, matches, allowDescriptions)
+{
+  for (let index = 1; index < matches.length; index++)
+  {
+    const current = matches[index];
+    const gap = source.text.slice(matches[index - 1].end, current.getStart(source));
+    if (gap === '\n')
+      continue;
+    if (!allowDescriptions || current.jsDoc?.length !== 1)
+      return false;
+    const description = current.jsDoc[0];
+    if (!ts.isJSDoc(description) || gap !== '\n' + description.getText(source) + '\n')
+      return false;
+  }
+  return true;
+}
+
 /** Match a single, consecutive group of const declarations in the reviewed order. */
-function commandBlock(source, names)
+function commandBlock(source, names, allowDescriptions = false)
 {
   const matches = [];
   for (const statement of source.statements) {
@@ -68,59 +83,40 @@ function commandBlock(source, names)
       return;
     matches.push(statement);
   }
-  if (matches.length !== names.length)
+  if (matches.length !== names.length || !consecutiveDeclarations(source, matches, allowDescriptions))
     return;
   const start = matches[0].getStart(source);
   const end = matches.at(-1).end;
-  const text = source.text.slice(start, end);
   const lines = [];
   for (const statement of matches)
     lines.push(statement.getText(source));
-  if (text === lines.join('\n'))
-    return { start, end, text };
+  return { start, end, text: lines.join('\n') };
 }
 
-/** Follow each runtime export to the module containing the copied declarations. */
-function publishesCommands(index, contract)
-{
-  const required = new Set(contract.exports);
-  for (const statement of index.statements) {
-    if (!ts.isExportDeclaration(statement) || statement.isTypeOnly)
-      continue;
-    if (statement.moduleSpecifier?.text !== './' + contract.file)
-      continue;
-    const names = statement.exportClause;
-    if (!names || !ts.isNamedExports(names))
-      continue;
-    for (const entry of names.elements) {
-      if (!entry.isTypeOnly && !entry.propertyName)
-        required.delete(entry.name.text);
-    }
-  }
-  return required.size === 0;
-}
-
-/** Require the import to use the public entry point checked below. */
-function usesPublicIndex(contract)
+/**
+ * Require the caller's public import to resolve directly to the checked module.
+ * A barrel could substitute a different validator for the reviewed command.
+ */
+function publishesContract(contract)
 {
   const file = contract.folder + '/../package.json';
   if (!existsSync(file))
     return false;
   const manifest = JSON.parse(readFileSync(file, 'utf8'));
-  return manifest.name === contract.packageName && manifest.exports?.['.'] === './src/index.ts';
+  if (manifest.name !== contract.packageName)
+    return false;
+  const path = contract === welcome ? './commands' : '.';
+  return manifest.exports?.[path] === './src/' + contract.file;
 }
 
 /** Compare the original schemas byte for byte and check their dependencies in Protocol. */
 function sameContract(program, contract, block)
 {
   const source = program.getSourceFile(contract.folder + '/' + contract.file);
-  const index = program.getSourceFile(contract.folder + '/index.ts');
-  if (!source || !index || source.parseDiagnostics.length || index.parseDiagnostics.length)
+  if (!source || source.parseDiagnostics.length || !publishesContract(contract))
     return false;
-  if (!usesPublicIndex(contract) || !publishesCommands(index, contract))
-    return false;
-  // Only Welcome has a dedicated file. Members also contains the existing reply schemas.
-  if (contract === welcome && source.statements.length !== welcome.names.length + 3)
+  // Each file has the reviewed declarations, two imports and one export.
+  if (source.statements.length !== contract.names.length + 3)
     return false;
   const required = [...contract.ids, contract.publish, "import { z } from 'zod';"];
   for (const statement of required)
@@ -128,7 +124,7 @@ function sameContract(program, contract, block)
     if (!statementWithText(source, statement))
       return false;
   }
-  return commandBlock(source, contract.names)?.text === block.text;
+  return commandBlock(source, contract.names, contract === welcome)?.text === block.text;
 }
 
 /** Rebuild the expected handler using only the reviewed import and validator relocation. */
@@ -152,4 +148,40 @@ export function movedCommandSchema(previous, old, file, program)
   const expected = old.content.slice(0, imported.getStart(source)) + contract.replacement.join('\n') +
     old.content.slice(imported.end, block.start) + old.content.slice(block.end + 1);
   return sameImplementation(expected, reader.text);
+}
+
+// Remove these comparisons when the split sources and their counts are in the base revision.
+const assistantReads = new Set(['turnDetails', 'visibleAssistant', 'assistantRow', 'change', 'isBusy']);
+const readImport = "import { change, visibleAssistant } from '@opencrane/agents-shared/reads';";
+const readExport = 'export { change, visibleAssistant };';
+
+const readerSettings =
+  "import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';";
+const originalSettings = "import type { ChatOptions } from '@opencrane/conversations';";
+
+/** Restore the original binding for comparison only after verifying its exact type and owner. */
+function assistantReaderSource(operations)
+{
+  const source = ts.createSourceFile('assistant-reads.ts', operations, ts.ScriptTarget.Latest);
+  for (const statement of source.statements)
+  {
+    if (!ts.isImportDeclaration(statement) || statement.getText(source) !== readerSettings)
+      continue;
+
+    const before = operations.slice(0, statement.getStart(source));
+    const after = operations.slice(statement.getEnd());
+    return before + originalSettings + after;
+  }
+}
+
+/** Accept only the reviewed handover of both reads, keeping each declaration in one place. */
+export function sameAssistantReads(before, handler, operations)
+{
+  const content = assistantReaderSource(operations);
+  if (!content)
+    return false;
+
+  const readers = { content, wiring: [readExport], names: assistantReads };
+  const routes = { content: handler, wiring: [readImport] };
+  return sameDeclarations(before, [readers, routes]);
 }

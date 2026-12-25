@@ -253,6 +253,13 @@ The chart runs the member, catalogue, computer, conversation, file, budget,
 audit and routine read-table workers, plus the dispatcher. It starts the model gateway beside the server
 and installs the checked computer template and a zero-size warm pool. One computer
 is claimed per assistant, including shared group assistants, and starts when needed.
+The private models container runs Budget on loopback port 43005
+(`BUDGET_SETTLEMENT_PORT`). Its TCP relay forwards that port through the
+`server` ClusterIP. Only the dispatcher gets `BUDGET_SETTLEMENT_URL`
+(`http://server:43005`) for `/settle` and `/computer-lost`. The Server ingress
+policy admits only dispatcher Pods in the same namespace on this port.
+Both settings are forbidden in shared runtime values and Secrets.
+
 The packaged computer keeps the development template's complete volume list and mounts.
 Its web exchange uses an 8 MiB memory volume at `/run/computer-web`. Private, Codex,
 control and desktop memory volumes remain 16 MiB each. The root filesystem stays read-only.
@@ -376,7 +383,7 @@ and pause and resume it with the other read tables.
 
 Sign in as an admin or owner and open Settings, then Models. Create an OpenAI
 connection, save its private key, check reachability and agree to one paid test.
-Before clicking Select, check [the saved default](../../libs/protocol/main/src/providers/setup.ts).
+Before clicking Select, check [the saved default](../../libs/protocol/models/chat-default/src/setup.ts).
 An empty list or a temporary 503 can clear when the worker catches up. A malformed
 position ends the journey without a click.
 
@@ -475,7 +482,7 @@ The offline Chromium fixtures in `journey-first-reply.test.ts` also check that t
 catch premature welcome, transcript or upload controls, an automatic or duplicate send,
 a changed conversation and missing or repeated messages.
 
-The driver checks the invitation receipt with [Protocol](../../libs/protocol/main/src/members.ts)
+The driver checks the invitation receipt with [Protocol](../../libs/protocol/people/members/src/members.ts)
 after inspecting the original body for disclosure. Require a new membership for
 the invited member. Reject an invalid member ID before recording the receipt.
 
@@ -702,6 +709,8 @@ source change needs a rebuilt image, its licence review and updated pins before 
 packaged journey can exercise it. The image record lists SHA-256 checksums of the
 installed computer source. The package check compares the complete source list
 and every checksum with the checkout, so two matching old pins cannot pass.
+It excludes only developer guides named `README.md` under `apps/computer/src`.
+The prompt guide ships with the assistant instructions and remains in the check.
 
 The deployment build also carries Codex 0.159.2 for the private-memory native
 check. `native-runtime-inventory.json` records the two Apache-2.0 npm packages,

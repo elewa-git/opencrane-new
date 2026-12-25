@@ -3,11 +3,14 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, viewChild,
   type OnDestroy,
 } from '@angular/core';
+import {
+  ReplyLength, SuggestedTask, SurveyStep, SurveyTone,
+} from '@opencrane/protocol-agents-survey/choices';
 import { NAVIGATE } from '../../../../core/navigate';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { SurveyStore } from '../../../../../../state/onboarding/survey/survey.store';
 import {
-  GroupStatus, ReplyLength, SuggestedTask, SurveyNotice, SurveyState, SurveyStep, SurveyTone,
+  GroupStatus, SurveyNotice, SurveyState,
 } from '../../../../../../state/onboarding/survey/survey.types';
 
 const ChoiceKey = {

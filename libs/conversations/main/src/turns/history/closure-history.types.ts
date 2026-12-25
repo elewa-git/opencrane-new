@@ -1,4 +1,4 @@
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 /** Keep each turn tied to the computer that started it. */
 export type Assistant = {

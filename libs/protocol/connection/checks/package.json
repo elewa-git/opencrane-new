@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/protocol-connection-checks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check WebSocket greetings, error replies and requests to validate an event.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/checks.ts",
+    "./types": "./src/checks.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/protocol-json": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

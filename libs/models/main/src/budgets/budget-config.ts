@@ -1,12 +1,14 @@
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { CommandAccessRefused, verifyCommand } from '@opencrane/auth';
-import type { DecisionIssuer, UnverifiedCommand } from '../admission/decision-operations.types.ts';
+import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
+import type { DecisionIssuer } from '../admission/decision-operations.types.ts';
 import { BudgetActor } from './actor.ts';
 import { currentMembership } from '@opencrane/people';
-import { budgetSummary } from './state.ts';
-import { budgetCommandSchema } from '@opencrane/protocol';
-import { budgetScope, BudgetChoiceRefused } from './budget-scope.ts';
+import { budgetSummary } from '@opencrane/budgets-replay/totals';
+import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
+import { BudgetChoiceRefused, spendingChoiceUnavailable } from '@opencrane/budgets-choices/refusal';
+import { budgetScope } from '@opencrane/budgets-choices/scope';
 
 /** Apply the signed spending choice only while the member still has admin access. */
 export async function configureBudget(actor: BudgetActor, binding: Binding,
@@ -55,7 +57,7 @@ export async function configureBudget(actor: BudgetActor, binding: Binding,
       }
       // Check the caller before reporting an invalid choice, so lost access still clears the page.
       if (choiceUnavailable) {
-        throw new BudgetChoiceRefused('Spending choice unavailable');
+        throw new BudgetChoiceRefused(spendingChoiceUnavailable);
       }
     }
     await fresh();

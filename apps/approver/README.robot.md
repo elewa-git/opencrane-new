@@ -18,11 +18,13 @@ model list and close function. Binding errors reject startup.
 
 Import the handler from `@opencrane/models/decision`. The listener reads prices
 from `@opencrane/models/pricing` and reports failures through
-`@opencrane/observability/logger`. The shared listener types are available from
+`@opencrane/observability`. The shared listener types are available from
 `@opencrane/models/decision-types`.
 
 [Models](../../libs/models/main/src/admission/README.robot.md#private-listener-routes)
-describes current internal routes. `/dispatch/mcp/` returns `404` here.
+describes current internal routes. Approver returns `404` for `/dispatch/mcp/`,
+`/settle` and `/computer-lost`. The [Budget listener](../budget/README.robot.md)
+accepts the two settlement requests from the dispatcher.
 The gateway receiver checks the permit against the approved body and route.
 The current single-use dispatch checks require the same process
 for authorisation and dispatch. A separate deployment must preserve that check

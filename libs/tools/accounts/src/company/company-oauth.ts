@@ -1,9 +1,9 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { type Binding, ownershipWriteAccess } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { connectionCustody } from '@opencrane/secrets';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { foldCompanyOptIn } from '@opencrane/models';
 import { connectionServer } from '@opencrane/models';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';

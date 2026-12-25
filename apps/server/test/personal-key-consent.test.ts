@@ -1,19 +1,20 @@
 import { connectMcpCatalogue } from '@opencrane/projections';
 import { decodeJwt } from 'jose';
-import { releaseTurnCredentials } from '../src/chat/turn-credentials.ts';
+import type { TurnCredentials } from '../src/chat/credentials/turn-credentials.types.ts';
+import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { memberAuthorisation } from '@opencrane/authz';
 import { changeConnectionSelection } from '@opencrane/models';
-import { savePersonalKey } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { personalKeyFixture } from './support/personal-key.ts';
-import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
-import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
-import { testAuthConfig } from './support/test-auth-config.ts';
-import { personalConnectionNeeds } from '@opencrane/tools';
+import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
+import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { personalConnectionNeeds } from '@opencrane/tools-accounts/personal/needs';
 
 async function consentControlsTools() {
   const runtime = await fixture();
@@ -103,12 +104,15 @@ async function assertIssuedSelections(runtime: Awaited<ReturnType<typeof fixture
   const report = { conversationId: 'conversation', turnId: 'turn', threadId: 'thread' };
   const turn = { ...report, requesterId: 'alice', task: 'chat_turn' as const,
     executionMode: 'memory_free' as const };
-  const acknowledgement: { token?: string; refused?: string } = {};
+  const acknowledgement: TurnCredentials = {};
   function delivered() {
     throw new Error('Memory-free turn needs no initial delivery');
   }
-  await releaseTurnCredentials(options, context, runtime.tokens, report, turn,
-    acknowledgement, delivered);
+  const credentialDelivery = {
+    report, binding: turn,
+    acknowledgement, deliverInitial: delivered,
+  };
+  await releaseTurnCredentials(options, context, runtime.tokens, credentialDelivery);
   expect(acknowledgement.refused).toBeUndefined();
   expect(acknowledgement.token).toBeTruthy();
   const claims = decodeJwt(acknowledgement.token!);

@@ -23,6 +23,8 @@ with the current conversation.
   the member leaves and clears protected content when access ends. Switching
   chats cancels the old selection. Its late replies cannot start another
   assistant lookup or move keyboard focus, even after reopening the same chat.
+- [Live updates](updates/README.md) bind the listeners for one visit and check
+  each message before the page changes the visible chat.
 - [Page states](page.types.ts) and [read states](../read-state.types.ts) distinguish lost access to the page
   from a single failed read. They also describe which actions need the browser.
 - [Conversation rows](rows.store.ts) look up the selected chat only in the
@@ -56,9 +58,9 @@ with the current conversation.
 
 The [chat screen](../../../src/app/features/conversations/direct/direct-chat.component.ts) gives each visit a
 socket. It handles focus, scrolling and the address. It reports when messages
-are visible so the page can use the same [read marker](../read-marker.store.ts)
+are visible so the page can use the same [read marker](../history/read-marker.store.ts)
 as the assistant workspace.
-The [list store](../conversation-list.store.ts) looks up a missing saved link.
+The [list store](../list/conversation-list.store.ts) looks up a missing saved link.
 The [retry helper](../../connection/reads/read-retry.ts) stops when the page closes.
 The request helper sends a command once. When Server reports that it is still
 applying access, the sending store can try the same message again with its

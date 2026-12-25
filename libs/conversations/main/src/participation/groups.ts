@@ -1,12 +1,19 @@
 import { z } from 'zod';
-import { accountResponseSchema, memberGroupLimit, type AccountResponse } from '@opencrane/protocol';
+import {
+  accountResponseSchema, memberGroupLimit,
+} from '@opencrane/protocol-people-members';
+import type { AccountResponse } from '@opencrane/protocol-people-members/types';
 import { memberAuthorisation } from '@opencrane/authz';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { chatIdSchema } from '@opencrane/events';
-import { readStreamSummary, WrongSiloError, type StoredEvent, type SummaryKind }
-  from '@opencrane/event-store';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
+import {
+  readStreamSummary,
+  WrongSiloError,
+  type SummaryKind,
+} from '@opencrane/event-store/stream-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { activeChatMember, ChatRefused, isChatRefused } from './access.ts';
-import type { ParticipationOptions } from './options.ts';
+import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { ChatConflict } from '../turns/messages/commands.ts';
 
 export class GroupSnapshotTooLarge extends ChatConflict {}

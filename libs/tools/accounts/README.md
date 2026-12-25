@@ -8,8 +8,9 @@ expires, the other services can still be available for the turn.
 
 ## Where it fits
 
-The [Server chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
-and Ops use this library through the [main Tools package](../main/README.md).
+The [Server chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
+asks the [account helper](src/prepare-oauth-tool-servers.ts) to prepare a turn.
+[Ops](../../../apps/ops/src/worker.ts) checks which private credentials are safe to remove.
 Server and its [models process](../../../apps/server/src/models-main.ts)
 supply connections for [renewal](src/oauth/oauth-refresh-runtime.ts).
 The bridge checks permission separately for each tool.
@@ -39,13 +40,13 @@ copies of credentials on startup and every 15 minutes. It also uses
 
 ```mermaid
 flowchart LR
-  tools["libs/tools/main<br/>Server and Ops imports"] -.-> accounts["libs/tools/accounts<br/>personal and company connections"]
+  server["apps/server<br/>profiles and chat"] -.-> accounts["libs/tools/accounts<br/>personal and company connections"]
+  ops["apps/ops<br/>cleanup"] -.-> accounts
   accounts -.-> models["libs/models<br/>account and policy checks"]
   accounts -.-> isolation["libs/isolation<br/>checked HTTPS requests"]
   accounts -.-> secrets["libs/secrets<br/>credential storage"]
   accounts -->|looks up profile references| db["PostgreSQL<br/>profile index"]
   accounts -.-> store["libs/event-store<br/>saved account changes"]
-  accounts -.-> catalogue["libs/tools/catalogue<br/>available tools"]
 ```
 
 ## What it is responsible for
@@ -88,7 +89,7 @@ become active. Once the save succeeds, the member can select the account.
 
 **A member opens a chat.** [Server](../../../apps/server/src/integrations/personal-needs-route.ts)
 asks which services need an account. Tools checks the same
-[catalogue](../catalogue/src/turns/turn-tools.ts) used for a message.
+[tool list](../offers/src/turn-tools.ts) used for a message.
 A broken sign-in setting leaves that service waiting for setup.
 The member can still see the other connection requests.
 
@@ -128,10 +129,11 @@ nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts
 The bridge supplies a renewal function and checks which services remain available.
 
 ```ts
-import type { PreparePersonalOAuth } from '@opencrane/models';
-import { prepareOAuthToolServers } from '@opencrane/tools-accounts';
+import { prepareOAuthToolServers } from '@opencrane/tools-accounts/prepare-oauth-tool-servers';
 
-export function prepareForChat(memberId: string, renew: PreparePersonalOAuth)
+type RenewAccount = NonNullable<Parameters<typeof prepareOAuthToolServers>[2]>;
+
+export function prepareForChat(memberId: string, renew: RenewAccount)
 {
   const servers = [{ serverId: 'calendar' }, { serverId: 'mail' }];
   return prepareOAuthToolServers(servers, memberId, renew);

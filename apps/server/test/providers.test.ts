@@ -2,11 +2,12 @@ import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { freePort } from '@opencrane/event-store/testing';
 import { z } from 'zod';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
-import { providerDispatchedSchema } from '@opencrane/events';
+import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { createEventStore, type StoredEvent } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
@@ -30,7 +31,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { pgDb, providers, readProviders, ProjectionRunner,
   rebuildProviderProjection } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

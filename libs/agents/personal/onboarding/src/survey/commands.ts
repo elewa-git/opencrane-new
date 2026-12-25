@@ -1,19 +1,19 @@
 import { isDeepStrictEqual } from 'node:util';
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
-import { personaRevisedDataSchema, personaApprovedDataSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { personaRevisedDataSchema, personaApprovedDataSchema } from '@opencrane/events/survey';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { groupMembership } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
 import { surveyCommandSchema as commandSchema, type personaReviseCommandSchema as revise }
-  from '@opencrane/protocol-agents-onboarding';
+  from '@opencrane/protocol-agents-survey/commands';
 import { surveyHistory, savedCommand, checkSavedAnswer, decryptPersona,
   surveyReceipt, personaReceipt, canSkipSurvey } from './history.ts';
 import { checkedPersona, renderPersona } from '../persona/persona.ts';

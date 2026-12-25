@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 function isInput(row: StoredEvent) {
   return row.event.type === 'message.posted';

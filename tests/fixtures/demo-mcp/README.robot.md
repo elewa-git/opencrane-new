@@ -68,7 +68,7 @@ it binds 127.0.0.1 for local checks only. SIGTERM/SIGINT close the listener.
 The [runbook](../../../docs/process/demo-tool-server/runbook.md) records deployment blockers and
 start, stop and status commands for the transient user systemd unit. Systemd owns the process;
 no shell keeps a numeric PID or signal trap. The unit is collected when the process exits.
-Tests import `discoverInventory` from `@opencrane/tools-catalogue/inventory` to read the
+Tests import `discoverInventory` from `@opencrane/tools-discovery/inventory` to read the
 advertised catalogue. The listener has no runtime dependency on that package.
 They exercise protocol refusals before effects, metadata, revision
 checks, concurrent accepted calls, id echo, JSON HTTP replies and reset on restart.

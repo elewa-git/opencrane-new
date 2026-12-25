@@ -11,6 +11,11 @@ selected paying group and spending limits visible in the assertions.
 
 [main.test.ts](main.test.ts) checks the exact connection used under the lease.
 
+[settlement.test.ts](settlement.test.ts) checks port ownership, refusals and the
+exact fields the writer receives for a saved charge or a lost Computer.
+It also interrupts an incomplete request and disconnects a worker mid-charge
+to check that the writer finishes before the lease is released.
+
 ## How it connects
 
 These tests use the [event store fixture](../../../libs/event-store/main/test/testing.ts)

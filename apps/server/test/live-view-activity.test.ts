@@ -1,19 +1,21 @@
+/** @file Check that a viewer follows actual access changes while ordinary chat activity continues. */
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import { once } from 'node:events';
-import type { IncomingMessage } from 'node:http';
+import type { ClientRequest, IncomingMessage } from 'node:http';
 import { Duplex, PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { reviewedRemoval } from './support/reviewed-removal.ts';
-import { viewFixture } from './support/view-fixture.ts';
-import { recordLeaseNotices } from './support/rfb-viewer.ts';
+import { reviewedRemoval } from './support/people/reviewed-removal.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
+import { recordLeaseNotices } from './support/viewing/viewer-messages.ts';
 import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import { conversations } from '@opencrane/projections';
 
@@ -22,7 +24,7 @@ type InjectionPoint = 'chat creation read' | 'computer read';
 interface Injection {
   subject: string;
   type: string;
-  data: Record<string, unknown>;
+  data: EventPayload;
   project: boolean;
 }
 interface CloseResult {
@@ -60,23 +62,26 @@ async function createFixture(open = openDesktop) {
   fixture = current;
   return current;
 }
-function eventData(type: string, overrides: Record<string, unknown>) {
+function catalogueExample(type: string): EventPayload
+{
   const definition = getEventDefinition(type);
-  if (!definition) {
+  if (!definition)
     throw new Error(`Missing event definition: ${type}`);
-  }
-  const example = z.record(z.string(), z.unknown()).parse(definition.example);
-  return { ...example, ...overrides };
+  return definition.example;
 }
-function eventInjection(subject: string, type: string,
-  overrides: Record<string, unknown>, project = false): Injection {
-  const data = eventData(type, overrides);
+
+function eventInjection(
+  subject: string, type: string, overrides: EventPayload, project = false,
+): Injection
+{
+  const data = { ...catalogueExample(type), ...overrides };
   return { subject, type, data, project };
 }
-function conversationEvent(type: string, turnId = 'turn-1') {
-  const overrides: Record<string, unknown> = { conversationId: 'chat' };
-  const definition = getEventDefinition(type);
-  const example = z.record(z.string(), z.unknown()).parse(definition?.example);
+
+function conversationEvent(type: string, turnId = 'turn-1')
+{
+  const overrides: Record<string, string> = { conversationId: 'chat' };
+  const example = catalogueExample(type);
   if ('turnId' in example) {
     overrides['turnId'] = turnId;
   }
@@ -316,7 +321,7 @@ function revocation(type: string) {
     const overrides = { memberId: 'alice' };
     return eventInjection('member-alice', type, overrides);
   }
-  const details: Record<string, unknown> = { conversationId: 'chat' };
+  const details: Record<string, string> = { conversationId: 'chat' };
   if (type === 'participant.removed') {
     details['participantId'] = 'alice';
   }
@@ -362,7 +367,7 @@ async function refusesRevokedUpgrade() {
   const injectionState = armInjection(current, 'chat creation read', injection);
   const viewer = connect(admitted);
   const result = Promise.withResolvers<number>();
-  function refused(_request: unknown, response: IncomingMessage) {
+  function refused(_request: ClientRequest, response: IncomingMessage) {
     result.resolve(response.statusCode ?? 0);
     response.resume();
     viewer.terminate();
@@ -579,7 +584,7 @@ async function refusesRemovedMemberTickets() {
   expect(response.statusCode).toBe(403);
   const viewer = connect(admitted);
   const rejected = Promise.withResolvers<number>();
-  function refuseUpgrade(_request: unknown, upgrade: IncomingMessage) {
+  function refuseUpgrade(_request: ClientRequest, upgrade: IncomingMessage) {
     rejected.resolve(upgrade.statusCode ?? 0);
     upgrade.resume();
     viewer.terminate();

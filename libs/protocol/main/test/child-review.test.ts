@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import {
   childRequestStatusSchema, childReviewInputSchema, childReviewResponseSchema,
   staleChildReviewSchema,
-} from '../src/index.ts';
+} from '../src/child-requests.ts';
 
 const review = {
   requestId: 'request', sourceMessageId: 'source', assistantId: 'assistant',

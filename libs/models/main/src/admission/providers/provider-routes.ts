@@ -3,7 +3,7 @@ import type { ProviderRouteOptions } from './provider-routes.types.ts';
 import { z } from 'zod';
 import { BudgetRefused, type BudgetActor } from '../../budgets/actor.ts';
 import { readBody } from '@opencrane/models-decision-request';
-import { signedValue } from '../signed-value.validator.ts';
+import { signedValue } from '@opencrane/models-decision-request/signed-value';
 import { admitProviderVerification, runProviderVerification, verifyProviderCapability }
   from './provider-verification.ts';
 import { ProviderConflict, ProviderRefused, ProviderUnpriced } from '../../selection/providers/providers.ts';

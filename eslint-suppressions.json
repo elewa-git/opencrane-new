@@ -1,58 +1,12 @@
 {
-  "apps/computer/src/approval-holds.ts": {
+  "apps/computer/src/turns/threads/routine-threads.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
-  "apps/computer/src/bridge-socket.ts": {
+  "apps/computer/src/turns/threads/thread-loads.ts": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "max-params": {
-      "count": 5
-    }
-  },
-  "apps/computer/src/bridge.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/computer/src/item-reports.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/computer/src/mcp-proxy.ts": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "max-params": {
-      "count": 3
-    }
-  },
-  "apps/computer/src/private-session.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/computer/src/proxy.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/computer/src/routine-threads.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/computer/src/thread-loads.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "apps/computer/src/turn-runner.ts": {
-    "max-params": {
-      "count": 2
     }
   },
   "libs/memory/changes/src/cleanup/memory-cleanup.ts": {
@@ -65,7 +19,7 @@
       "count": 1
     }
   },
-  "apps/ops/src/routine-scan.ts": {
+  "apps/ops/src/routines/dispatch/routine-scan.ts": {
     "max-params": {
       "count": 2
     }
@@ -80,22 +34,22 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-control.ts": {
+  "apps/server/src/chat/bridge/bridge-control.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-conversation.ts": {
+  "apps/server/src/chat/turns/bridge-conversation.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "apps/server/src/chat/bridge-opening.ts": {
+  "apps/server/src/chat/bridge/bridge-opening.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-poll.ts": {
+  "apps/server/src/chat/turns/bridge-poll.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -103,12 +57,12 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-resume.ts": {
+  "apps/server/src/chat/bridge/bridge-resume.ts": {
     "max-params": {
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-turn-admission.ts": {
+  "apps/server/src/chat/turns/bridge-turn-admission.ts": {
     "max-params": {
       "count": 1
     }
@@ -136,17 +90,12 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/close-cleanup.ts": {
-    "max-params": {
-      "count": 5
-    }
-  },
   "libs/conversations/main/src/participation/participation.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "apps/server/src/chat/private-output.ts": {
+  "apps/server/src/chat/live/private-output.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -175,11 +124,6 @@
   "libs/conversations/main/src/turns/history/state.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/server/src/chat/turn-credentials.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "libs/computers/viewing/src/control/takeover.ts": {
@@ -230,11 +174,6 @@
       "count": 1
     }
   },
-  "apps/server/src/members/inventory-routes.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/people/main/src/membership/departure/cleanup.ts": {
     "max-params": {
       "count": 1
@@ -243,11 +182,6 @@
   "libs/people/main/src/membership/inventory/inventory.ts": {
     "max-params": {
       "count": 3
-    }
-  },
-  "apps/server/src/members/invitation-routes.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "libs/people/main/src/membership/invitations/invitations.ts": {
@@ -263,11 +197,6 @@
   "libs/memory/main/src/access.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/server/src/memory/bridge.ts": {
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "libs/memory/changes/src/commands.ts": {
@@ -457,11 +386,6 @@
       "count": 1
     }
   },
-  "libs/handlers/main/src/dispatcher/scan.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/handlers/main/src/upgrade-scan.ts": {
     "max-params": {
       "count": 1
@@ -495,11 +419,6 @@
   "libs/models/main/src/budgets/budget-refusal.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "libs/models/main/src/budgets/budget-resource.ts": {
-    "max-params": {
-      "count": 2
     }
   },
   "libs/models/main/src/budgets/budget-turn.ts": {
@@ -577,11 +496,6 @@
   },
   "libs/tools/catalogue/src/gateway/gateway-delivery.ts": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "libs/tools/catalogue/src/hosted/hosted-admission.ts": {
-    "max-params": {
       "count": 1
     }
   },
@@ -731,7 +645,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/selection/pricing.ts": {
+  "libs/models/pricing/src/pricing.ts": {
     "max-params": {
       "count": 1
     }
@@ -762,11 +676,6 @@
     }
   },
   "libs/projections/main/src/inventory-inputs.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "libs/projections/main/src/model-access.ts": {
     "max-params": {
       "count": 1
     }

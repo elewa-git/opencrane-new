@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
-import type { ChatGptResult } from '@opencrane/protocol';
+import type { ChatGptResult } from '@opencrane/protocol/chatgpt';
 import { ChatGptConnectionComponent, openChatGpt } from './chatgpt-connection.component';
 
 afterEach(() => {

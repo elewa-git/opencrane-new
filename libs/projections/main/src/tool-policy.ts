@@ -5,6 +5,7 @@ import {
   hostedCredentialContractSchema, startupRefusalSchema,
 } from '@opencrane/events-tools-credentials/startup';
 import { CredentialMode } from '@opencrane/events-tools-credentials/values';
+import { HostedImageEventType } from '@opencrane/events/hosted-image';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import {
   ToolAccountMode,
@@ -13,17 +14,17 @@ import {
 } from '@opencrane/events-tools-catalogue/modes';
 import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
-import { mcpConfigurationObservationSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   mcpServerDiscoveredDataSchema,
   mcpHostedStartObservedSchema,
 } from '@opencrane/events-tools-catalogue';
-import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
+import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import { z } from 'zod';
 
 const sequenceOnlyEvents = new Set([
-  'mcp.dispatch_admitted', 'mcp.image_check_requested', 'mcp.image_checked',
+  'mcp.dispatch_admitted', HostedImageEventType.CheckRequested, HostedImageEventType.Checked,
   'mcp.oauth_configuration_recorded',
 ]);
 
@@ -108,9 +109,10 @@ function applySequenceOnlyEvent(state: ToolPolicy, event: EventEnvelope, sequenc
   return undefined;
 }
 
+/** Require a new admission when an image check starts or finishes for a hosted tool. */
 function invalidatesHostedAdmission(state: ToolPolicy, event: EventEnvelope) {
   return state.hostedRun !== undefined &&
-    (event.type === 'mcp.image_check_requested' || event.type === 'mcp.image_checked');
+    (event.type === HostedImageEventType.CheckRequested || event.type === HostedImageEventType.Checked);
 }
 
 function requireHostedCaptureSource(event: EventEnvelope, data: Record<string, unknown>) {

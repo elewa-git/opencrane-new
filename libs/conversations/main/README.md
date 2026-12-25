@@ -8,20 +8,20 @@ Two people can also use the same assistant without sharing their private message
 
 ## Where it fits
 
-[Conversations](../README.md) runs inside [Server](../../../apps/server/src/main.ts).
-The [chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
-member and call Conversations to save a message. If a reply needs an assistant,
-[Conversations](src/turns/history/turn-context.ts) chooses the permitted history.
-[Server](../../../apps/server/src/chat/bridge-conversation.ts) sends the history and the
-[next message and files](src/turns/messages/bridge-input.ts) to the [computer](../../../apps/computer/README.md).
-When a message comes back, [Conversations](src/turns/computer-frame.ts)
-checks its type. Server uses that type to choose the full check for the message.
-Before showing a private reply, Server asks Conversations to match the
-saved turn to this connection and computer. The reply text stays in Server.
+[Server's chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
+member and ask [Conversations](../README.md) to save the message.
+Both use [the same request checks](../commands/README.md) for new chats,
+posts and requests to stop a turn.
+For an assistant turn, [Server](../../../apps/server/src/chat/turns/bridge-conversation.ts)
+sends the [permitted history](src/turns/history/turn-context.ts) from [Context](../context/README.md),
+[message and files](src/turns/messages/bridge-input.ts) to the [Computer](../../../apps/computer/README.md).
+[Frames](../frames/README.md) identifies each reply so Server can validate it.
+Server keeps private text until the saved turn matches the connection and Computer.
 Before a start, [turn admission](src/turns/admission.ts) checks the request,
 the payer and whether an assistant may still use the selected thread.
 [Computers](../../computers/lifecycle/src/turns.ts) records the start or closure.
-[Conversations](src/turns/computer-report.ts) checks [Computer reports](../../events/conversations/reports/README.md) and selects the
+[Reports](../reports/README.md) checks the Computer message and
+[selects](../reports/src/computer-report.ts) the
 fields for the saved event. [Server](../../../apps/server/src/chat/reports.ts)
 checks the turn, publishes files and saves the event.
 [Text checks](../../events/fields/README.md) keep messages and reports readable on replay.
@@ -60,10 +60,9 @@ flowchart LR
 
 - Check the group a member reviewed before starting a chat. Account and desktop
   control use the same saved joins.
-- Check who may join, leave or close a chat. Find the earliest history each person may see.
-- Load a [page of messages](src/turns/history/rows.ts) from that point.
-  [Server](../../../apps/server/src/chat/history.ts) checks access again
-  before sharing the text. A new join during the read makes the old page unusable.
+- Check who may join, leave or close a chat.
+- Start each [page](src/turns/history/rows.ts) at the earliest message the reader may see.
+  [Server](../../../apps/server/src/chat/live/history.ts) discards it if membership changes during the read.
 - Check [which models a person can use and who can pay](src/sessions/personal-chat.ts).
 - Check each colleague before listing them as someone to contact.
 - Keep each person's archive and read choices separate for each time they join.
@@ -94,7 +93,7 @@ flowchart LR
    messages and excludes assistant replies from turns that used Memory.
    If the [turn input](src/turns/history/initial-reply.ts) is too large, Server withholds the pass.
 3. **The member presses Stop while a reply is arriving.** The current write finishes.
-   Stop goes ahead of waiting reports in that conversation. Other chats can carry on.
+   [Stop goes next](../turns/README.md) in that chat. Other chats can carry on.
 4. **A computer reconnects after a budget refusal.** Server checks the saved turn ending.
    Conversations restores a missing refusal without reserving money or running the turn.
 5. **The member loses permission to spend.** If they still have access to the
@@ -105,32 +104,32 @@ flowchart LR
    after a lost reply can return the original result. Leaving and rejoining
    starts a fresh set of choices.
 7. **A member shares an answer from a side chat.** The
-   [Server route](../../../apps/server/src/chat/publications.ts) checks the
+   [Server route](../../../apps/server/src/chat/commands/publications.ts) checks the
    signed-in member. [Conversations](src/turns/children/publications.ts)
    shows who will see the text and gives the member ten minutes to confirm.
    If the audience changes, the person must review the answer again.
 
 ## How to run or test it
 
-Run from the repository root. The first two commands need only the installed
-workspace. The [chat summary test](../../../apps/server/test/chat-summary.test.ts)
-starts a local NATS server. Install its binary with
-[`sh scripts/fetch-nats.sh`](../../../scripts/fetch-nats.sh) first.
+From the repository root, install NATS for the [chat summary test](../../../apps/server/test/conversations/summary/chat-summary.test.ts)
+with [`sh scripts/fetch-nats.sh`](../../../scripts/fetch-nats.sh).
 
 ```sh
 nice -n 10 npm run typecheck -w libs/conversations/main
-nice -n 10 npx vitest run apps/server/test/private-context.test.ts apps/server/test/write-priority.test.ts
-nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
+nice -n 10 npx vitest run libs/conversations/context/test/private-context.test.ts libs/conversations/turns/test/write-priority.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/summary/chat-summary.test.ts
 ```
 
-The [publication tests](../../../apps/server/test/child-publication.test.ts)
+The [publication tests](../../../apps/server/test/conversations/children/delivery/child-publication.test.ts)
 also need PostgreSQL and OpenFGA. They check a repeated request after a lost
 reply and a change of access while the person reviews their answer.
+They use the [review checks](src/turns/children/publication.validators.ts)
+to read the signed details before testing a change of conversation or turn.
 
 Check a request to list the first ten archived conversations.
 
 ```ts
-import { conversationListQuery } from '@opencrane/conversations';
+import { conversationListQuery } from '@opencrane/conversations/list-cursor';
 
 const page = conversationListQuery.parse({ section: 'archived', limit: 10 });
 ```

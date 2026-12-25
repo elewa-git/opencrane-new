@@ -1,24 +1,37 @@
-import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
+/** @file Check event data for the registry before an append or during replay. */
+import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { assistantGrantSchema } from './assistant-grant.ts';
-import { recordIdSchema } from './ids.ts';
-import { conversationProseSchema } from './conversation-prose.ts';
+import {
+  nativeTurnCompleted,
+  turnExecutionModeSchema,
+  turnSharingClassSchema,
+  TurnStatus,
+} from '@opencrane/events-conversations-turns/fields';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { artifactRefusalSchema } from './file-events.ts';
-import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
-import { hostedImageInstallationSchema } from './hosted-image.ts';
 import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
-import { groupConversationSchema, sharedChildConversationSchema,
-  childParticipantAddedSchema, childParticipantRemovedSchema } from './conversation.ts';
+import {
+  groupConversationSchema,
+  hasDirectParticipants,
+} from '@opencrane/events-conversations/groups';
+import {
+  sharedChildConversationSchema,
+  childParticipantAddedSchema,
+  childParticipantRemovedSchema,
+} from '@opencrane/events-conversations/children';
 import { isToolCallText } from './tool-call.ts';
 import { toolCallFields } from './tool-dispatch.ts';
-export { assistantGrantSchema } from './assistant-grant.ts';
-import { nativeDelegationBindingSchema, hasDistinctDelegationChild } from './delegation.ts';
+import {
+  delegationOutcomeSchema,
+  hasDistinctDelegationChild,
+  nativeDelegationBindingSchema,
+  nativeDelegationTaskSchema,
+  repeatedDelegationChild,
+} from '@opencrane/events-computers/delegation';
 import { routineApprovalBindingSchema } from './routine-approval.ts';
-// Data schemas for every event type in the registry except the four
-// examples in examples.ts. Each is built from what docs/architecture/events.md
-// and plan.md say the event means: which ids it needs, who did it, and what a
-// projection or reaction in the catalogue reads off it. Every schema is
-// `.strict()`, so an extra field is rejected like a wrong one.
+// Check the fields that projections and reactions read from these events.
+// See docs/architecture/events.md for the identifiers and actors each one needs.
 //
 // Two security rules from events.md rule 5 are schema rules here, not prose:
 // - conversation prose has bounded named fields; memory and personal answers stay encrypted;
@@ -39,114 +52,56 @@ export const ciphertextSchema = z
   .min(16, 'ciphertext must be real encrypted output (base64), not a placeholder or plaintext value')
   .regex(BASE64_PATTERN, 'ciphertext must be standard base64 with correct padding and no whitespace');
 
-// An MCP server is registered as a URL or as an image (plan.md, "Installing
-// an MCP server"), and `locator` means something different for each, so the
-// Use a separate shape for each `kind`, because each locator means something different.
-// Keep connection credentials in the secret store and refer to them with `secretRef`.
-//
-// A remote locator is a plain http(s) URL: a scheme other than http or https
-// (`file:`, `javascript:`) is out; no username or password, checked on the
-// URL as the standard parser reads it (which also accepts spellings such as
-// "https:///admin:pass@host"); and no query string or fragment at all, since
-// a secret hides in an innocent-looking name ("?api%5Fkey=", "#access_token=")
-// and the server's address is the path. Whitespace, control characters and
-// backslashes are out too: parsers read them differently or quietly strip
-// them. That text check runs first, on the input as it arrived, because
-// `z.url()` trims it and strips tabs and newlines from the value it passes on.
-//
-// `URL` exists in Node and every browser, but this shared library loads
-// neither type library, so only the part used here is declared.
-declare const URL: {
-  canParse(input: string): boolean;
-  new (input: string): { readonly username: string; readonly password: string };
-};
-const PLAIN_URL_TEXT_PATTERN = /^[^\s\\?#\p{Cc}]+$/u;
-const remoteLocatorSchema = z
-  .string()
-  .regex(PLAIN_URL_TEXT_PATTERN, 'locator must be a plain URL: no query string, no fragment, no whitespace')
-  .pipe(
-    z
-      .url({ protocol: /^https?$/, error: 'locator must be an http or https URL' })
-      .refine((value) => {
-        // A refinement still runs after a bad URL, and `new URL` throws on one.
-        if (!URL.canParse(value)) {
-          return false;
-        }
-        const parsed = new URL(value);
-        return parsed.username === '' && parsed.password === '';
-      }, 'locator must not carry credentials (no "user:password@" in the URL)'),
-  );
-
-// A hosted locator is an image pinned by digest, "<registry>/<repository>@
-// sha256:<64 hex>". A tag such as ":latest" can be moved to other code after
-// the image was scanned and signed; a digest cannot. The registry is always
-// named (a host with a dot, or localhost, and an optional port), so nothing
-// depends on a default registry. Lower case only, as repositories are.
-const IMAGE_COMPONENT = '[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*';
-const IMAGE_REGISTRY = '(?:localhost|(?:[a-z0-9-]+\\.)+[a-z0-9-]+)(?::[0-9]{1,5})?';
-const HOSTED_IMAGE_PATTERN = new RegExp(`^${IMAGE_REGISTRY}(?:/${IMAGE_COMPONENT})+@sha256:[0-9a-f]{64}$`);
-const hostedLocatorSchema = z
-  .string()
-  .regex(HOSTED_IMAGE_PATTERN, 'locator must be an image pinned by digest, "<registry>/<repository>@sha256:<hex>"');
-
-// --- Assistants and computers -----------------------------------------
-// The "computer" stream is keyed by the assistant it belongs to (the
-// Streams table: `computer-<assistant>`), because a computer's identity
-// persists across Pod replacements; `computerId` below names the current
-// Pod/claim, but the stream subject is always the assistant's id.
-
-export const assistantCreatedDataSchema = z.object({
-  assistantId: id, ownerId: id, kind: z.enum(['personal', 'team']),
-  payingGroupId: id.optional(),
-  name: z.string().trim().min(1).max(200).refine(hasNoNul).optional(),
-  grants: z.array(assistantGrantSchema).min(1).max(32).optional(),
-}).strict();
-
-export const assistantSettingsChangedDataSchema = z
-  .object({
-    assistantId: id,
-    changedBy: id,
-    active: z.boolean().optional(),
-    changedFields: z.array(z.enum(['model', 'persona', 'tools', 'active'])).min(1),
-  })
-  .strict();
-
 // --- Conversations and agent activity ----------------------------------
-
-export function hasDirectParticipants(data: { createdBy: string; participantIds: string[] }) {
-  const [first, second] = data.participantIds;
-  return first !== second && data.participantIds.includes(data.createdBy);
-}
 
 const routinePreparationSchema = z.strictObject({
   routineId: id, occurrenceId: id, claimId: id,
   claimPosition: z.int().positive(), workerId: id,
 });
 
-// Missing mode belongs only to legacy assistant sessions. New human records are explicit.
+const assistantMode = z.literal(ConversationMode.Assistant);
+const assistantSession = z.strictObject({
+  conversationId: id,
+  assistantId: id,
+  createdBy: id,
+  mode: assistantMode.default(ConversationMode.Assistant),
+  payingGroupId: id.optional(),
+  routinePreparation: routinePreparationSchema.optional(),
+});
+const directChatSize = 2;
+const participantList = z.array(id);
+const directConversation = z.strictObject({
+  conversationId: id,
+  createdBy: id,
+  mode: z.literal(ConversationMode.Colleague),
+  participantIds: participantList.length(directChatSize),
+});
+
+/** Restore the mode of an earlier assistant session and require a mode for every human chat. */
 export const conversationCreatedDataSchema = z.union([
   groupConversationSchema,
   sharedChildConversationSchema,
-  z.object({
-    conversationId: id, assistantId: id, createdBy: id,
-    mode: z.literal('agent_session').default('agent_session'), payingGroupId: id.optional(),
-    routinePreparation: routinePreparationSchema.optional(),
-  }).strict(),
-  z.object({
-    conversationId: id, createdBy: id, mode: z.literal('direct'),
-    participantIds: z.array(id).length(2),
-  }).strict().refine(hasDirectParticipants, 'Direct conversations require two distinct people'),
+  assistantSession,
+  directConversation.refine(hasDirectParticipants, 'Direct conversations require two distinct people'),
 ]);
 
 type ConversationCreation = z.infer<typeof conversationCreatedDataSchema>;
-export function conversationParticipantIds(created: ConversationCreation): string[] {
+/** List the original audience for an assistant session, child conversation or human chat. */
+export function conversationParticipantIds(created: ConversationCreation): string[]
+{
   if ('contextKind' in created) {
-    function participantId(join: { participantId: string }) {
+    type InitialJoin = (typeof created.initialJoins)[number];
+
+    /** Return only the member identifier from the saved parent join. */
+    function participantId(join: InitialJoin)
+    {
       return join.participantId;
     }
     return created.initialJoins.map(participantId);
   }
-  if (created.mode === 'agent_session') return [created.createdBy];
+  if (created.mode === ConversationMode.Assistant) {
+    return [created.createdBy];
+  }
   return created.participantIds;
 }
 
@@ -159,39 +114,6 @@ export const participantRemovedDataSchema = z.union([
   z.object({ conversationId: id, participantId: id, removedBy: id }).strict(),
   childParticipantRemovedSchema,
 ]);
-
-export const agentTurnStartedDataSchema = z
-  .object({ conversationId: id, turnId: id, assistantId: id, threadId: id.optional(),
-    executionMode: z.enum(['restricted', 'memory_free']).optional(),
-    sharingClass: z.literal('shared_only').optional() })
-  .strict();
-
-export const agentOutputLostDataSchema = z.object({ conversationId: id, turnId: id }).strict();
-export const agentPrivateExitedDataSchema = z.object({ conversationId: id, turnId: id }).strict();
-
-export const agentTurnCompletedDataSchema = z.object({ conversationId: id, turnId: id }).strict();
-export { agentTurnStopRequestedDataSchema } from './turn-stop.ts';
-
-export const agentTurnFailedDataSchema = z
-  .object({ conversationId: id, turnId: id, reason: reasonCodeSchema,
-    nativeTermination: z.literal('turn_completed').optional() })
-  .strict();
-
-// Retain the complete reply so replay can rebuild readable conversations.
-export const agentMessageCompletedDataSchema = z
-  .object({
-    conversationId: id,
-    turnId: id,
-    messageId: id,
-    utterance: conversationProseSchema,
-    contentType: z.enum(['text', 'markdown']),
-  })
-  .strict();
-
-// Retain reasoning summaries with the conversation.
-export const agentReasoningSummarisedDataSchema = z
-  .object({ conversationId: id, turnId: id, utterance: conversationProseSchema })
-  .strict();
 
 export const agentNativeConsentRefusedDataSchema = z.object({
   conversationId: toolCallFields.conversationId, turnId: toolCallFields.turnId,
@@ -221,7 +143,7 @@ export const conversationClosedDataSchema = z
   .object({ conversationId: id, closedBy: id })
   .strict();
 
-// --- Tools, approvals and effects ---------------------------------------
+// --- Tools and approvals ---------------------------------------
 
 // Bind the reviewed details to the exact call with the existing digest.
 export const toolApprovalRequestedDataSchema = z.object({
@@ -236,34 +158,7 @@ export const toolApprovalRequestedDataSchema = z.object({
   routine: routineApprovalBindingSchema.optional(),
 }).strict();
 
-export const effectUncertainDataSchema = z
-  .object({ permitId: id, computerId: id, reason: z.enum(['settle_timeout', 'computer_lost', 'unknown_tariff', 'missing_usage', 'transport_failure']) })
-  .strict();
-
-// Evidence contains opaque receipt ids and hashes, never raw provider bodies or credentials.
-const evidenceFields = { reference: recordIdSchema, digest: digestSchema };
-export const effectResolvedDataSchema = z.object({
-  permitId: id, reservationId: id, resolvedBy: id, outcome: z.enum(['settled', 'released']), settledCents: centsSchema,
-  evidence: z.array(z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('provider_receipt'), ...evidenceFields, amountCents: centsSchema }).strict(),
-    z.object({ kind: z.literal('dispatch_record'), ...evidenceFields, notDispatched: z.literal(true) }).strict(),
-  ])).min(1).max(10),
-}).strict().refine(d => d.outcome !== 'released' || d.settledCents === 0, 'Released calls have no cost');
-
-// --- MCP catalogue, grants and connections ------------------------------
-
-const mcpServerRegisteredFields = { serverId: id, registeredBy: id, catalogueRef: id.optional() };
-export const mcpServerRegisteredDataSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('remote'), locator: remoteLocatorSchema, ...mcpServerRegisteredFields }).strict(),
-  z.object({ kind: z.literal('hosted'), locator: hostedLocatorSchema,
-    credentialContract: hostedCredentialContractSchema.optional(),
-    installation: hostedImageInstallationSchema.optional(),
-    ...mcpServerRegisteredFields }).strict().refine(credentialFreeInstallation),
-]);
-
-function credentialFreeInstallation(data: { installation?: unknown; credentialContract?: unknown }) {
-  return data.installation === undefined || data.credentialContract === undefined;
-}
+// --- MCP catalogue and connections --------------------------------------
 
 export const mcpDispatchAdmittedDataSchema = z.strictObject({
   serverId: recordIdSchema,
@@ -271,22 +166,6 @@ export const mcpDispatchAdmittedDataSchema = z.strictObject({
   toolName: z.string().min(1).max(200), toolRevision: digestSchema,
   schemaDigest: digestSchema, generation: recordIdSchema,
 });
-
-export const grantGivenDataSchema = z
-  .object({
-    resourceType: id,
-    resourceId: id,
-    granteeId: id,
-    granteeKind: z.enum(['member', 'team', 'assistant']),
-    grantedBy: id,
-  })
-  .strict();
-
-export const grantRevokedDataSchema = z
-  .object({ resourceType: id, resourceId: id, granteeId: id,
-    granteeKind: z.enum(['member', 'team', 'assistant']).optional(), revokedBy: id })
-  .strict();
-
 
 // --- Company brain -------------------------------------------------------
 
@@ -304,7 +183,6 @@ export const scopePromotedDataSchema = z
 
 // --- Routines and delegation ----------------------------------------------
 
-export { delegationStartedDataSchema, delegationCompletedDataSchema } from './delegation.ts';
 
 // --- Security --------------------------------------------------------------
 
@@ -326,32 +204,40 @@ const computerTurnStartedFieldsSchema = optionalProviderTurnBindingSchema.safeEx
   messageId: id.optional(), rootId: id.optional(),
   requesterId: id, task: z.literal('chat_turn'), payingGroupId: id.optional(),
   chatGptPlanRef: digestSchema.optional(),
-  executionMode: z.enum(['restricted', 'memory_free']).optional(),
-  sharingClass: z.literal('shared_only').optional(),
+  executionMode: turnExecutionModeSchema.optional(),
+  sharingClass: turnSharingClassSchema.optional(),
   model: id.optional(),
 });
 const chatTurnStarted = computerTurnStartedFieldsSchema
   .refine(hasProviderTurnModel, 'Provider turns require a model');
-const nativeTurnStarted = optionalProviderTurnBindingSchema.safeExtend({
-  ...nativeDelegationBindingSchema.shape, task: z.literal('native_descendant'),
-  executionMode: z.enum(['restricted', 'memory_free']).optional(), model: id.optional(),
-}).refine(hasProviderTurnModel, 'Provider turns require a model')
-  .refine(hasDistinctDelegationChild, 'A child cannot be its own parent or root');
+const nativeTurnFields = optionalProviderTurnBindingSchema.safeExtend({
+  ...nativeDelegationBindingSchema.shape, task: nativeDelegationTaskSchema,
+  executionMode: turnExecutionModeSchema.optional(), model: id.optional(),
+});
+const boundNativeTurn = nativeTurnFields.refine(hasProviderTurnModel, 'Provider turns require a model');
+const nativeTurnStarted = boundNativeTurn.refine(hasDistinctDelegationChild, repeatedDelegationChild);
+/** Check the initial task and provider binding for either kind of Computer turn. */
 export const computerTurnStartedDataSchema = z.union([chatTurnStarted, nativeTurnStarted]);
 
-function hasProviderTurnModel(data: { providerId?: string | undefined; model?: string | undefined }) {
+type TurnModel = { providerId?: string | undefined; model?: string | undefined };
+
+/** Reject a partially recorded provider and model pair. */
+function hasProviderTurnModel(data: TurnModel)
+{
   return (data.providerId === undefined) === (data.model === undefined);
 }
 
+const completedNativeTurn = z.literal(nativeTurnCompleted);
 const computerTurnClosedFieldsSchema = optionalProviderTurnBindingSchema.safeExtend({
   ...computerTurnStartedFieldsSchema.shape,
-  threadId: id.optional(), status: z.enum(['completed', 'failed']),
+  threadId: id.optional(), status: z.enum([TurnStatus.Completed, TurnStatus.Failed]),
   budgetStopId: id.optional(),
-  nativeTermination: z.literal('turn_completed').optional(),
+  nativeTermination: completedNativeTurn.optional(),
 });
 const chatTurnClosed = computerTurnClosedFieldsSchema
   .refine(hasProviderTurnModel, 'Provider turns require a model');
 const nativeTurnClosed = nativeTurnStarted.safeExtend({
-  status: z.enum(['completed', 'failed', 'cancelled']),
+  status: delegationOutcomeSchema,
 });
+/** Check the final status against the task that ran on the Computer. */
 export const computerTurnClosedDataSchema = z.union([chatTurnClosed, nativeTurnClosed]);

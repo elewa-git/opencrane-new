@@ -1,8 +1,12 @@
 import { memoryContextRecordedDataSchema } from '@opencrane/events/memory-context';
-import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
-import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth';
-import { closesDecisionTurn, invalidatesApproval, turnIdSchema } from './approval-invalidation.ts';
+import { readEventFields } from '@opencrane/events-envelope/fields';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';
+import { invalidatesApproval } from './approval-invalidation.ts';
 import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz';
 import { managedProviderCallsEnabled } from './admission/providers/provider-turns.ts';
 import { chatModelPolicy, decisionProvider } from './admission/providers/decision-provider.ts';

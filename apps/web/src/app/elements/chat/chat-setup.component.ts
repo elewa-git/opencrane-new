@@ -2,7 +2,7 @@
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { isOwnerOrAdmin } from '../../core/organisation-menu';
-import { issues, type ChatRole, type Issue } from './chat-setup.types';
+import { issues, type ChatRole, type Issue } from '../../core/chat/chat-setup.types';
 
 /** Share the same personal chat guidance between Welcome and the workspace. */
 @Component({

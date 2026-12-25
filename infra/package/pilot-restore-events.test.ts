@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { collectEventBackup, descriptorSchema } from './event-backup.ts';
 import { readPrivateFile, restoreOfflineEventBackup } from './event-restore.ts';
 

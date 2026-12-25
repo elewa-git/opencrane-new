@@ -3,7 +3,7 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { ConversationEventType } from './chat-event-type.ts';
 import { addonRequestEvents } from './addon-requests.ts';
-import { egressDomainsEvent } from './egress-domains.ts';
+import { egressDomainsEvent } from '@opencrane/events-egress/domains';
 import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
 import { agentCommandRanDataSchema } from './command-activity.ts';
 import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
@@ -13,17 +13,17 @@ import {
   gatewayConfigurationEvent,
   gatewayObservationEvent,
   mcpConfigurationObservationEvent,
-} from './gateway-configuration.ts';
+} from '@opencrane/events-tools-gateway';
 import { memoryContextEvent } from './memory-context.ts';
-import { privateReportEvents } from './private-reports.ts';
+import { privateReportEvents } from '@opencrane/events-conversations-reports/private';
 import { surveyEvents } from './survey.ts';
 import { routineEvents, modernRoutineExamples } from './routine-events.ts';
 import * as routines from './routines.ts';
-import { egressEvents } from './egress.ts';
+import { egressEvents } from '@opencrane/events-egress';
 
-import { takeoverEvents } from './takeover.ts';
+import { takeoverEvents } from '@opencrane/events-computers-control/control';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
-  from './conversation.ts';
+  from '@opencrane/events-conversations/preferences';
 import {
   memoryWrittenExample,
   memoryWrittenDataSchema,
@@ -33,9 +33,15 @@ import {
   memoryCleanupRecordedDataSchema,
   memoryMaintenanceRecordedDataSchema,
 } from './memory.ts';
-import { modernDelegationExample } from './delegation.ts';
-import { ownershipEvents } from './ownership-events.ts';
-import { providerEvents } from './provider-events.ts';
+import {
+  DelegationEventType,
+  DelegationOutcome,
+  delegationCompletedDataSchema,
+  delegationStartedDataSchema,
+  modernDelegationExample,
+} from '@opencrane/events-computers/delegation';
+import { ownershipEvents } from '@opencrane/events-people-ownership';
+import { providerEvents } from '@opencrane/events-models-providers';
 import { auditEvents } from './audit-events.ts';
 import { mcpEvents } from './mcp-events.ts';
 import { mcpInstanceEvents } from './mcp-instance.ts';
@@ -53,36 +59,30 @@ import { budgetEvents } from './budget-events.ts';
 // - a strict zod schema for its `data`;
 // - `example`: one valid `data` value, used by the generated tests in
 //   test/generated-examples.test.ts.
-import { event, type EventDefinition } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
+import type { EventDefinition } from '@opencrane/events-definitions/types';
 import { bridgeEvents, computerEvents } from './bridge-events.ts';
-import { identityEvents } from './identity-events.ts';
+import { identityEvents } from '@opencrane/events-people-membership/records';
 import {
+  ApprovalEventType,
   approvalDecidedDataSchema,
   approvalExpiredDataSchema,
   approvalUsedDataSchema,
 } from '@opencrane/events-tools-approvals/decision';
 import {
+  EffectEventType,
   effectObservedDataSchema,
-  messagePostedDataSchema,
-} from './examples.ts';
-import { toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
+  effectResolvedDataSchema,
+  effectUncertainDataSchema,
+} from '@opencrane/events-effects';
+import { BuiltInTool, toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
 import {
   agentFileChangedDataSchema,
   agentNativeConsentRefusedDataSchema,
-  agentReasoningSummarisedDataSchema,
   agentToolCallFinishedDataSchema,
   agentToolCallStartedDataSchema,
-  agentTurnCompletedDataSchema,
-  agentTurnFailedDataSchema,
-  agentTurnStartedDataSchema,
-  assistantCreatedDataSchema,
-  assistantSettingsChangedDataSchema,
   conversationClosedDataSchema,
   conversationCreatedDataSchema,
-  delegationCompletedDataSchema,
-  delegationStartedDataSchema,
-  effectResolvedDataSchema,
-  effectUncertainDataSchema,
   memoryConsolidatedDataSchema,
   participantAddedDataSchema,
   participantRemovedDataSchema,
@@ -91,6 +91,20 @@ import {
   securityAlertRaisedDataSchema,
   toolApprovalRequestedDataSchema,
 } from './data.ts';
+import {
+  agentReasoningSummarisedDataSchema,
+  messagePostedDataSchema,
+} from '@opencrane/events-conversations-turns/messages';
+import {
+  agentTurnCompletedDataSchema,
+  agentTurnFailedDataSchema,
+  agentTurnStartedDataSchema,
+} from '@opencrane/events-conversations-turns/lifecycle';
+import {
+  AssistantEventType,
+  assistantCreatedDataSchema,
+  assistantSettingsChangedDataSchema,
+} from '@opencrane/events-agents';
 import { toolDispatchRecordedDataSchema } from './tool-dispatch.ts';
 
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
@@ -140,14 +154,14 @@ export const eventRegistry: readonly EventDefinition[] = [
   ...takeoverEvents,
   // Assistants and computers
   event(
-    'assistant.created',
+    AssistantEventType.Created,
     'assistant',
     'A personal or team assistant was created (usually reacting to member.joined).',
     assistantCreatedDataSchema,
     { assistantId: 'asst_1', ownerId: 'mem_1', kind: 'personal' },
   ),
   event(
-    'assistant.settings_changed',
+    AssistantEventType.SettingsChanged,
     'assistant',
     "An owner or admin changed an assistant's model, persona or tools.",
     assistantSettingsChangedDataSchema,
@@ -164,11 +178,11 @@ export const eventRegistry: readonly EventDefinition[] = [
       imageDigest: `sha256:${DIGEST_EXAMPLE}`,
       codexVersion: '0.46.0',
       builtInTools: [
-        { tool: 'shell', enabled: true },
-        { tool: 'apply_patch', enabled: true },
-        { tool: 'web_search', enabled: false },
-        { tool: 'view_image', enabled: true },
-        { tool: 'spawn_agent', enabled: true },
+        { tool: BuiltInTool.Shell, enabled: true },
+        { tool: BuiltInTool.ApplyPatch, enabled: true },
+        { tool: BuiltInTool.WebSearch, enabled: false },
+        { tool: BuiltInTool.ViewImage, enabled: true },
+        { tool: BuiltInTool.SpawnAgent, enabled: true },
       ],
       inventoryDigest: DIGEST_EXAMPLE.split('').reverse().join(''),
       publishedBy: 'mem_1',
@@ -190,21 +204,21 @@ export const eventRegistry: readonly EventDefinition[] = [
     { conversationId: 'conv_1', assistantId: 'asst_1', createdBy: 'mem_1', mode: 'agent_session' },
   ),
   event(
-    'participant.added',
+    ConversationEventType.ParticipantAdded,
     'participation',
     'Someone was added to a conversation.',
     participantAddedDataSchema,
     { conversationId: 'conv_1', participantId: 'mem_2', addedBy: 'mem_1' },
   ),
   event(
-    'participant.removed',
+    ConversationEventType.ParticipantRemoved,
     'participation',
     'Someone was removed from a conversation.',
     participantRemovedDataSchema,
     { conversationId: 'conv_1', participantId: 'mem_2', removedBy: 'mem_1' },
   ),
   event(
-    'message.posted',
+    ConversationEventType.MessagePosted,
     'conversation',
     'A person, or the system for a routine, posted a message into a conversation.',
     messagePostedDataSchema,
@@ -276,7 +290,7 @@ export const eventRegistry: readonly EventDefinition[] = [
     { conversationId: 'conv_1', turnId: 'turn_1', path: 'notes/summary.md', changeType: 'created' },
   ),
   event(
-    'conversation.closed',
+    ConversationEventType.Closed,
     'participation',
     'A conversation was closed; the computer should stop work on it.',
     conversationClosedDataSchema,
@@ -306,10 +320,10 @@ export const eventRegistry: readonly EventDefinition[] = [
       logicalRequestId: DIGEST_EXAMPLE, startedAt: '2026-10-09T00:00:00.000Z',
       durationMs: 75, outcome: 'not_dispatched', evidence: 'connection_refused',
     }),
-  event('approval.retry_requested', 'approval', 'The requester authorised the unchanged request again.',
+  event(ApprovalEventType.RetryRequested, 'approval', 'The requester authorised the unchanged request again.',
     approvalExpiredDataSchema, { approvalId: 'appr_1' }),
   event(
-    'tool.approval_requested',
+    ApprovalEventType.Requested,
     'approval',
     'The decision service refused a call in "Ask" mode and opened an approval.',
     toolApprovalRequestedDataSchema,
@@ -326,30 +340,30 @@ export const eventRegistry: readonly EventDefinition[] = [
     },
   ),
   event(
-    'approval.decided',
+    ApprovalEventType.Decided,
     'approval',
     'A person approved or rejected a pending tool call.',
     approvalDecidedDataSchema,
     { approvalId: 'appr_1', decision: 'approved', decidedBy: 'mem_1' },
   ),
   event(
-    'approval.expired',
+    ApprovalEventType.Expired,
     'approval',
     'An approval timed out before anyone decided it.',
     approvalExpiredDataSchema,
     { approvalId: 'appr_1' },
   ),
-  event('approval.cancelled', 'approval', 'The logical turn or reviewed binding closed, or takeover cancelled unused consent.',
+  event(ApprovalEventType.Cancelled, 'approval', 'The logical turn or reviewed binding closed, or takeover cancelled unused consent.',
     approvalCancelledDataSchema, { approvalId: 'appr_1', cancelReason: 'turn_ended' }),
   event(
-    'approval.used',
+    ApprovalEventType.Used,
     'approval',
     'A single-use approval was consumed by its matching retry.',
     approvalUsedDataSchema,
     { approvalId: 'appr_1', permitId: 'permit_1' },
   ),
   event(
-    'effect.observed',
+    EffectEventType.Observed,
     'effect',
     'The gateway observed an external call (model, tool or web) complete.',
     effectObservedDataSchema,
@@ -363,14 +377,14 @@ export const eventRegistry: readonly EventDefinition[] = [
     },
   ),
   event(
-    'effect.uncertain',
+    EffectEventType.Uncertain,
     'effect',
     "An effect's outcome is unknown after a settle timeout or a lost computer.",
     effectUncertainDataSchema,
     { permitId: 'permit_1', computerId: 'computer_1', reason: 'settle_timeout' },
   ),
   event(
-    'effect.resolved',
+    EffectEventType.Resolved,
     'effect',
     'A person resolved an uncertain effect.',
     effectResolvedDataSchema,
@@ -479,18 +493,18 @@ export const eventRegistry: readonly EventDefinition[] = [
   ...routineEvents,
   ...addonRequestEvents,
   event(
-    'delegation.started',
+    DelegationEventType.Started,
     'delegation',
     'The server recorded a native task binding; older computer pairs remain readable.',
     delegationStartedDataSchema,
     modernDelegationExample,
   ),
   event(
-    'delegation.completed',
+    DelegationEventType.Completed,
     'delegation',
     'A delegated task finished; cancellation stays separate from success and failure.',
     delegationCompletedDataSchema,
-    { version: 1, delegationId: 'child', outcome: 'completed',
+    { version: 1, delegationId: 'child', outcome: DelegationOutcome.Completed,
       terminalEvidence: { eventId: 'closed', position: 4 } },
   ),
 

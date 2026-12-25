@@ -27,10 +27,10 @@ The [table store](../../../../../state/models/providers/README.md) checks grants
 assignments and assistant names together. Access loss stops pending reads
 so a late list cannot restore protected details.
 
-Each [access editor](../../../../../state/models/providers/model-access.store.ts)
+Each [access editor](../../../../../state/models/providers/access/model-access.store.ts)
 can load more people, groups or assistants. When a reply is lost, the drawer
 can check the original request after a reload. During setup each model has its
-own editor. The [setup store](../../../../../state/models/providers/provider-setup-access.store.ts)
+own editor. The [setup store](../../../../../state/models/providers/access/setup/provider-setup-access.store.ts)
 keeps pending changes available when the admin goes back a step.
 Saved models stay selected. Removing one requires a check of its existing uses and
 a separate review. Failed or unavailable checks cannot allow removal. Pending access
@@ -40,12 +40,12 @@ changes keep setup open so the person can still check their original requests.
 
 | File | What it does |
 | --- | --- |
-| `model-registry.component.*`, `provider-setup.css` | Draw provider setup, checks, model choices and key replacement. |
+| `model-registry.component.*`, [setup styles](elements/provider-setup.css) | Draw provider setup, checks, model choices and key replacement. |
 | `org-openai-connection.component.*` | Show the organisation’s OpenAI connection in Spending. |
-| [Provider controls](provider-controls.ts) | Forward key and consent input, return keyboard focus and stop pending requests on exit. |
+| [Provider controls](elements/provider-controls.ts) | Forward key and consent input, return keyboard focus and stop pending requests on exit. |
 | [Setup stores](../../../../../state/models/providers/README.md) | Check access, save keys and look up pending changes for Models and Spending. |
-| [Provider requests](../../../../../state/models/providers/provider-api.ts), [display rules](../../../../../state/models/providers/provider-display.ts) | Read checked provider replies and explain saved facts. |
-| `provider-chat.component.*` | Choose the chat default and switch on calls with the [chat store](../../../../../state/models/providers/provider-chat.store.ts). |
+| [Provider requests](../../../../../state/models/providers/requests/provider-api.ts), [display rules](../../../../../state/models/providers/setup/provider-display.ts) | Read checked provider replies and explain saved facts. |
+| `provider-chat.component.*` | Choose the chat default and switch on calls with the [chat store](../../../../../state/models/providers/chat/provider-chat.store.ts). |
 | `model-access-editor.component.*` | Choose an audience, change one permission and check its result. |
 | `provider-setup-access.component.*`, `model-table.component.*` | Show setup outcomes and current model uses and access. |
 
@@ -53,7 +53,7 @@ changes keep setup open so the person can still check their original requests.
 
 [Organisation](../../organisation/README.md) supplies navigation, and [Spending](../spending/README.md)
 handles budgets. [Shared controls](../../../elements/README.md) supply fact cards.
-[Protocol](../../../../../../../libs/protocol/main/src/providers/README.md) checks provider replies.
+[Protocol](../../../../../../../libs/protocol/models/providers/README.md) checks provider replies.
 [The server](../../../../../../server/README.md) stores keys and performs checks and permission changes.
 Access-request references can survive reload without storing names. Access loss clears them
 and protected page details. [Detailed notes](../../../../../README.robot.md#model-access-editor)
@@ -66,5 +66,5 @@ Browse [all website pages and shared controls](../../../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/models/providers/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/models/providers/**/*.spec.ts'
 ```

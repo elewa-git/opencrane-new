@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { sessionConfiguration, type SessionConfiguration,
-  type SessionConfigurationInput } from '../src/session-configuration.ts';
+import { sessionConfiguration } from '../src/session-configuration.ts';
+import type { SessionConfiguration, SessionConfigurationInput }
+  from '../src/session-configuration.types.ts';
 
 type ConfigurationCase = {
   name: string;

@@ -10,6 +10,11 @@ export const digestSchema = z.string().regex(HEX64, 'expected a sha-256 hex dige
 /** Require a non-empty identifier when the event has no stricter identifier format. */
 export const id = z.string().min(1);
 
+const reference = z.string();
+
+/** Link an event to its original request, including references qualified by dots or colons. */
+export const requestReferenceSchema = reference.regex(/^[\w:.-]{1,300}$/u);
+
 /** Accept only safe non-negative integers representing whole euro cents. */
 export const centsSchema = z.int().nonnegative();
 

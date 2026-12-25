@@ -6,6 +6,10 @@ Build and read rebuildable PostgreSQL tables from events.
 A [read table](../../../GLOSSARY.md#read-table-projection) is a copy arranged so
 screens can load data quickly. This library builds tables for people, chats,
 files, computers, tools, personal tool choices, add-on requests, spending, routines and memory.
+The [catalogue](src/mcp-catalogue.ts) supplies checked counts and status details for
+the [organisation register](../../protocol/tools/register/README.md).
+The [instance reader](src/mcp-instances.ts) follows a personal tool server
+from the request to start it through to its last worker report.
 The saved event log remains the record of what happened.
 
 ## Where it fits
@@ -30,10 +34,14 @@ flowchart LR
 ## What it is responsible for
 
 - Prepare [spending tables](src/budgets/README.md) and compare them with a fresh replay.
+- List [teams and assistants](src/model-access.ts) for the access and spending editors.
+  The caller checks whether a listed resource is still available.
 - Turn saved events into tables and keep each worker's saved position with its changes.
 - Share the database through two-connection pools, unless a caller supplies its own limit.
-- Keep membership, participation and grant history, and index saved chat records with coverage counts for call checks.
-- Keep chat messages, activity, files and each person's private list choices.
+- Keep membership, participation and [grant history](../../events/grants/README.md).
+- Index saved chat records with coverage counts for call checks.
+- Read [posted messages](../../events/conversations/turns/src/messages.ts) into chat history.
+- Keep activity, files and each person's private list choices.
   Keep checks used to share files out of the message list, including rows saved by older workers.
 - Keep tool reviews, publication records and provider choices separate from permission to act.
   Rebuild [startup restrictions](../../events/tools/credentials/README.md) from the registration.

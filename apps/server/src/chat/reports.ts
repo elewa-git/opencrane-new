@@ -1,21 +1,26 @@
+/** @file Save Computer reports in order and recognise retries after a bridge reconnects. */
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
-import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencrane/auth';
-import {
-  agentSessionData, chatWrite, ReportRejected,
-} from '@opencrane/conversations';
-import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
-import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
-import {
-  maxReportTextLength, reportData, reportSchema, type ComputerReport as Report,
-} from '@opencrane/conversations/computer-report';
-import {
-  readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
-} from '@opencrane/event-store';
-import { computerTurnClosedDataSchema } from '@opencrane/events';
-import { readEventFields } from '@opencrane/events/envelope';
+import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencrane/auth/computer-summary';
+import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
+import { chatWrite, ChatWriteKind } from '@opencrane/conversations-turns/write-priority';
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
+import { reportData } from '@opencrane/conversations-reports';
+import { maxReportTextLength, reportSchema } from '@opencrane/conversations-reports/schema';
+import type { ComputerReport as Report } from '@opencrane/conversations-reports/types';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { computerTurnClosedDataSchema } from '@opencrane/events/data';
+import { readEventFields } from '@opencrane/events-envelope/fields';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { FileRefusal } from '@opencrane/files';
 import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
@@ -177,13 +182,15 @@ export async function recordReport<Frame extends ComputerFrame>(store: EventStor
   const event = reportEvent(report, context, batch, digest);
   const command: AppendCommand = { expectedSequence: facts.sequence, historyChecked: true, event };
   const append = store.append.bind(store, command);
-  const result = await chatWrite(store, subject, 'report', append);
-  if (result.status === 'conflict' && performance.now() < deadline) {
+  const result = await chatWrite(store, subject, ChatWriteKind.Report, append);
+  if (result.status === AppendStatus.Conflict && performance.now() < deadline) {
     // Reload after a competing append, including memory evidence. Never repeat an uncertain append.
     return recordReport(store, context, value, batch, deadline);
   }
-  if (result.status === 'rejected') throw new ReportRejected('Report append rejected');
-  if (result.status !== 'appended') throw new Error('Report append unavailable');
+  if (result.status === AppendStatus.Rejected)
+    throw new ReportRejected('Report append rejected');
+  if (result.status !== AppendStatus.Appended)
+    throw new Error('Report append unavailable');
   const committed = await readEventAt(store, subject, result.sequence, performance.now() + 10_000);
   verifyDigest(committed, digest, event.id);
   if (batch) {
@@ -365,7 +372,7 @@ async function requirePrivateExitTurn(store: EventStore, context: ReportContext,
   const admitted = start?.event.type === 'computer.turn_started'
     && data.executionMode === 'restricted';
   const refused = start?.event.type === 'computer.turn_closed'
-    && saved.closeStatus === 'failed' && !data.executionMode;
+    && saved.closeStatus === TurnStatus.Failed && !data.executionMode;
   if ((!admitted && !refused) || data.conversationId !== report.conversationId ||
       data.computerId !== context.computerId) {
     throw new ReportRejected('Private exit turn mismatch');
@@ -414,7 +421,8 @@ function verifySharedReportBinding(
 async function refusedSharedTurn(store: EventStore, subject: string,
   turn: TurnSummary | undefined, reportType: string) {
   if (reportType !== ComputerReportType.TurnFailed || !turn || turn.hasStart
-    || turn.firstClose?.status !== 'failed') return undefined;
+    || turn.firstClose?.status !== TurnStatus.Failed)
+    return undefined;
   // Accept only the terminal reply to a saved refusal; it grants no execution or output access.
   const closed = await readEventAt(store, subject, turn.firstClose.sequence,
     performance.now() + 10_000);
@@ -483,12 +491,13 @@ function receiptFor(report: Report) {
 }
 
 /** Translate a report into the corresponding turn status. */
-export function turnStatus(type: string) {
+export function turnStatus(type: string)
+{
   if (type === ComputerReportType.TurnStarted) {
-    return 'started';
+    return TurnStatus.Started;
   }
   if (type === ComputerReportType.TurnCompleted) {
-    return 'completed';
+    return TurnStatus.Completed;
   }
-  return 'failed';
+  return TurnStatus.Failed;
 }

@@ -1,87 +1,102 @@
-/** @file Check the details an administrator may see when reviewing an unsettled model call. */
+/** @file Check the details owners and administrators may see when reviewing a model call. */
 
-import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
+
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { centsSchema, digestSchema } from '@opencrane/events-fields';
 import {
-  EffectEvidenceKind, EffectReason, EffectState, ObservationOutcome,
-} from '@opencrane/protocol-models-spending/values';
+  EffectEvidenceKind,
+  EffectReason,
+  ObservationOutcome,
+} from '@opencrane/events-effects/values';
+import { EffectState } from '@opencrane/protocol-models-spending/values';
 
-const id = recordIdSchema;
-const priceTableId = z.string().min(1);
-const cents = z.number().int().nonnegative().safe();
-const usageSchema = z.object({
-  inputTokens: z.number().int().nonnegative(),
-  outputTokens: z.number().int().nonnegative(),
-  cachedInputTokens: z.number().int().nonnegative().optional(),
-  cacheWriteTokens: z.number().int().nonnegative().optional(),
-  priceTableId,
-}).strict();
-const evidenceSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal(EffectEvidenceKind.ProviderReceipt),
-    reference: id, digest: z.string().regex(/^[0-9a-f]{64}$/u),
-    amountCents: cents,
-  }).strict(),
-  z.object({
-    kind: z.literal(EffectEvidenceKind.DispatchRecord),
-    reference: id, digest: z.string().regex(/^[0-9a-f]{64}$/u),
-    notDispatched: z.literal(true),
-  }).strict(),
-]);
+const maximumEventIdLength = 200;
+const text = z.string();
+const nonEmpty = text.min(1);
+const integer = z.int();
+const count = integer.nonnegative();
+const reason = z.enum(Object.values(EffectReason));
 
-// Only final outcomes can appear on a resolution or its original receipt.
+const usage = z.strictObject({
+  inputTokens: count,
+  outputTokens: count,
+  cachedInputTokens: count.optional(),
+  cacheWriteTokens: count.optional(),
+  priceTableId: nonEmpty,
+});
+
+const observation = z.strictObject({
+  eventId: nonEmpty.max(maximumEventIdLength),
+  outcome: z.enum(Object.values(ObservationOutcome)),
+  costCents: centsSchema,
+  usage: usage.optional(),
+});
+
+const providerReceipt = z.strictObject({
+  kind: z.literal(EffectEvidenceKind.ProviderReceipt),
+  reference: recordIdSchema,
+  digest: digestSchema,
+  amountCents: centsSchema,
+});
+
+const dispatchRecord = z.strictObject({
+  kind: z.literal(EffectEvidenceKind.DispatchRecord),
+  reference: recordIdSchema,
+  digest: digestSchema,
+  notDispatched: z.literal(true),
+});
+
+const evidence = z.discriminatedUnion('kind', [providerReceipt, dispatchRecord]);
+
+/** Accept only a final outcome in a decision or its original receipt. */
 const resolutionOutcome = z.enum([EffectState.Settled, EffectState.Released]);
 
-/** Show the reserved cost, observed usage and any decision about the final charge. */
-export const effectStatusSchema = z.object({
-  permitId: id,
-  reservationId: id,
-  reservedAt: z.iso.datetime({ offset: true }),
-  reservedCents: cents,
-  settledCents: cents.nullable(),
-  model: z.string().min(1),
-  priceTableId,
-  sequence: z.number().int().nonnegative(),
-  state: z.enum(Object.values(EffectState)),
-  label: z.string(),
-  conflict: z.boolean(),
-  reasons: z.array(z.enum(Object.values(EffectReason))),
-  observations: z.array(z.object({
-    eventId: z.string().min(1).max(200),
-    outcome: z.enum(Object.values(ObservationOutcome)),
-    costCents: cents,
-    usage: usageSchema.optional(),
-  }).strict()),
-  resolution: z.object({
-    outcome: resolutionOutcome,
-    settledCents: cents,
-    evidence: z.array(evidenceSchema),
-  }).strict().nullable(),
-}).strict();
+const resolution = z.strictObject({
+  outcome: resolutionOutcome,
+  settledCents: centsSchema,
+  evidence: z.array(evidence),
+});
 
-/** Read the list of calls waiting for usage or an administrative decision. */
-export const effectListResponseSchema = z.object({
+/** Show the reserved cost, observed usage and any decision about the final charge. */
+export const effectStatusSchema = z.strictObject({
+  permitId: recordIdSchema,
+  reservationId: recordIdSchema,
+  reservedAt: z.iso.datetime({ offset: true }),
+  reservedCents: centsSchema,
+  settledCents: centsSchema.nullable(),
+  model: nonEmpty,
+  priceTableId: nonEmpty,
+  sequence: count,
+  state: z.enum(Object.values(EffectState)),
+  label: text,
+  conflict: z.boolean(),
+  reasons: z.array(reason),
+  observations: z.array(observation),
+  resolution: resolution.nullable(),
+});
+
+/** Return both unsettled and reviewed calls on the Spending page. */
+export const effectListResponseSchema = z.strictObject({
   effects: z.array(effectStatusSchema),
-}).strict();
+});
+
+/** Identify the recorded decision even if the final budget charge changes later. */
+const receipt = z.strictObject({
+  changeRef: recordIdSchema,
+  eventId: recordIdSchema,
+  position: integer.positive(),
+  time: z.iso.datetime(),
+  resolvedBy: recordIdSchema,
+  outcome: resolutionOutcome,
+  settledCents: centsSchema,
+});
 
 /** Check one call and the original receipt if the server sent it. */
 export const effectDetailResponseSchema = effectStatusSchema.extend({
-  csrf: z.string().min(1),
-  resolutionReceipt: z.object({
-    changeRef: id,
-    eventId: id,
-    position: z.int().positive(),
-    time: z.iso.datetime(),
-    resolvedBy: id,
-    outcome: resolutionOutcome,
-    settledCents: cents,
-  }).strict().nullable().optional(),
-}).strict();
+  csrf: nonEmpty,
+  resolutionReceipt: receipt.nullish(),
+});
 
-/** Describe a call in the spending list without the details needed to submit a decision. */
-export type EffectStatus = z.infer<typeof effectStatusSchema>;
-/** Keep the checked call details and the token needed to send a decision together. */
-export type EffectDetail = z.infer<typeof effectDetailResponseSchema>;
-
-/** Distinguish held evidence from other conflicts that require a fresh read. */
-export const resolutionConflictSchema = z.object({ status: z.string() });
+/** Distinguish insufficient evidence from other conflicts that require a fresh read. */
+export const resolutionConflictSchema = z.object({ status: text });

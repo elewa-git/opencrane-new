@@ -33,6 +33,8 @@
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-budgets": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/isolation": "0.1.0",
@@ -40,9 +42,11 @@
     "@opencrane/memory-history": "0.1.0",
     "@opencrane/memory-recall": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/models-pricing": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
-    "@opencrane/protocol": "0.1.0",
+    "@opencrane/protocol-memory-changes": "0.1.0",
+    "@opencrane/protocol-memory-save": "0.1.0",
     "@opencrane/secrets": "0.1.0",
     "zod": "4.6.6"
   }

@@ -8,6 +8,7 @@ available evidence on the Spending page.
 
 ## Where it fits
 
+These [model contracts](../README.md) describe the public part of a review.
 The [Server routes](../../../../apps/server/src/effects/README.md) check access
 and read the records. [Web state](../../../../apps/web/state/models/spending/README.md)
 checks each reply here before a component shows it. The checks run in memory
@@ -17,8 +18,10 @@ and cannot grant access, save a decision or change a budget.
 flowchart LR
   web["Web spending store"] -.-> review["Call review checks"]
   tests["Server route tests"] -.-> review
+  review -.-> recorded["Events call outcomes and evidence"]
   review -.-> choices["Spending states"]
   review -.-> ids["Event record IDs"]
+  review -.-> fields["Event amounts and digests"]
   review -.-> zod["Zod field checks"]
 ```
 

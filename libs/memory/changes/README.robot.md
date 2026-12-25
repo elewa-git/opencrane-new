@@ -73,10 +73,16 @@ Server starts a recovery scan after startup. Concurrent scans for the same
 directory share the work. Leave an unconfirmed attempt in place until the
 saved events and the original deadline rule out a delayed append.
 
+## Save input
+
+[Save fields](../../protocol/memory/save/README.robot.md) describe the command
+and the checks Web can perform before sending it. The command handler checks
+the whole request including its references before recording a change.
+
 ## Corrections and deletions
 
 Use `/correct` and `/forget` for both HTTP requests and private tools. The
-[Protocol](../../protocol/main/src/memory/README.md) schemas check the fact
+[Protocol](../../protocol/memory/changes/README.md) schemas check the fact
 path and command. Use the assistant correction schema only for a checked agent
 request. A human correction keeps the previous dependencies.
 Confirm the caller can use the scope before looking for the fact in PostgreSQL.
@@ -99,7 +105,7 @@ retries. It does not prove removal.
 Run `recoverMemoryCleanup` before starting workers. Scan in groups of 256.
 Recreate missing jobs and retry retained failures under their own job ids.
 If the completion was saved before the queue failed, finish that job without
-deleting keys again. [Restart tests](../../../apps/ops/test/worker-memory-cleanup.test.ts)
+deleting keys again. [Restart tests](../../../apps/ops/test/memory/worker-memory-cleanup.test.ts)
 use separate jobs and content databases. Offline replay never runs cleanup.
 
 ## Sources and permission checks

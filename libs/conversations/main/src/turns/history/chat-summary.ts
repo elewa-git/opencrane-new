@@ -1,13 +1,17 @@
 import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
-import { readStreamSummary, WrongSiloError, type EventStore,
-  type StoredEvent, type SummaryKind } from '@opencrane/event-store';
+import {
+  readStreamSummary,
+  WrongSiloError,
+  type SummaryKind,
+} from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { z } from 'zod';
-import { conversationCreatedDataSchema, messagePostedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 
 import type { ChatFacts, ChatSummary, ComputerReports, Message } from './chat-summary.types.ts';
-
-export type { ChatFacts } from './chat-summary.types.ts';
 
 const { authorId, authorKind, executionMode, chatGptPlanRef } = messagePostedDataSchema.shape;
 const messageFields = { authorId, authorKind, executionMode, chatGptPlanRef };

@@ -1,8 +1,10 @@
+/** @file Set up a parent conversation and request a child assistant through Server. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { generateKeyPairSync } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { tokenIssuer } from '@opencrane/auth';
-import { childRequestedDataSchema } from '@opencrane/events';
+import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { buildServer } from '../../src/server.ts';
 import { childFixture } from './child-fixture.ts';
@@ -30,7 +32,7 @@ export async function summonFixture(nats?: Parameters<typeof childFixture>[0]) {
   let counter = 0;
   async function parent(mode = 'group', authorId = 'alice') {
     const conversationId = `parent-${++counter}`;
-    let data: object = { conversationId, mode, createdBy: 'alice',
+    let data: EventPayload = { conversationId, mode, createdBy: 'alice',
       participantIds: ['alice', 'bob'] };
     if (mode === 'agent_session') {
       data = { conversationId, mode, createdBy: 'alice', assistantId: 'helper' };

@@ -4,10 +4,11 @@ const { existsSync, readdirSync, readFileSync } = process.getBuiltinModule('node
 
 // Keep the order in docs/architecture/dependencies.md. Each library may use earlier ones.
 const libraries = [
-  'events', 'observability', 'protocol', 'event-store', 'auth',
+  'events', 'conversations/turns', 'observability', 'protocol', 'event-store', 'auth',
   'projections', 'handlers', 'authz',
   'isolation', 'people', 'secrets', 'memory/main',
-  'tools/dispatch', 'tools/remote', 'models',
+  'tools/dispatch', 'tools/remote',
+  'models/pricing', 'models/decision-request', 'models/decision-audit', 'budgets', 'models',
   'conversations', 'agents', 'computers', 'files', 'tools', 'admin',
   'memory', 'routines',
 ];
@@ -131,6 +132,43 @@ function _restrictedEntry(name, target, importers)
   };
 }
 
+// Keep private test operations with their existing callers when using direct package paths.
+const accountHint = _restrictedEntry('account-hint-only-in-needs-and-proof',
+  'libs/tools/accounts/src/personal-connection-hint.ts', [
+    'libs/tools/accounts/src/personal-connection-needs.ts',
+    'apps/server/test/personal-connection-setup.test.ts',
+  ]);
+
+const companyPreparation = _restrictedEntry('company-oauth-only-in-custody-tests',
+  'libs/tools/accounts/src/company/company-oauth.ts', [
+    'libs/models/main/test/connection-custody.test.ts',
+  ]);
+
+const accountMaintenance = _restrictedEntry('account-maintenance-only-in-cleanup-and-proof',
+  'libs/tools/accounts/src/connection-reconciliation.ts', [
+    'libs/tools/accounts/src/connection-cleanup.ts',
+    'libs/tools/accounts/src/connection-scan.ts',
+    'libs/models/main/test/connection-custody.test.ts',
+    'libs/models/main/test/bearer-connections.test.ts',
+  ]);
+
+// Only the image walk may send package contents to the private scanner.
+const imageParts = _restrictedEntry('image-part-client-only-in-walk',
+  'libs/tools/images/malware/src/image-client.ts', [
+    'libs/tools/images/malware/src/image-walk.ts',
+    'scripts/clamav-image-client.test.mjs',
+  ]);
+
+// Only the worker may request a walk. The admission check verifies the object it issued.
+const imageWalk = _restrictedEntry('image-walk-only-in-worker-and-proof',
+  'libs/tools/images/malware/src/image-walk.ts', [
+    'infra/clamav/image-worker.mjs',
+    'libs/tools/catalogue/src/hosted/image-admission-writer.ts',
+    'libs/tools/catalogue/test/hosted-admission-proof.test.ts',
+    'scripts/hosted-image-worker-guards.test.mjs',
+    'scripts/hosted-image-walk.test.mjs',
+  ]);
+
 // Only the scanner can record a checked image. Keep its existing proof and guard tests.
 const imageWriter = _restrictedEntry('hosted-image-writer-only-in-scanner',
   'libs/tools/catalogue/src/hosted/image-admission-writer.ts', [
@@ -144,29 +182,27 @@ const imageWriter = _restrictedEntry('hosted-image-writer-only-in-scanner',
 const hostedCommand = _restrictedEntry('hosted-command-only-in-registration-and-admission',
   'libs/models/main/src/hosted-tool-command.ts', [
     'libs/tools/catalogue/src/hosted/hosted-registration.ts',
-    'libs/tools/catalogue/src/hosted/hosted-admission.ts',
+    'libs/tools/catalogue/src/hosted/hosted-request.ts',
   ]);
 
-
-// The admission file also defines the two private writes. Limit direct imports within Catalogue.
+// Raw image history is private to the reader, the retry command and the verified scanner.
 const hostedAdmission = _restrictedEntry('hosted-admission-only-in-catalogue-callers',
   'libs/tools/catalogue/src/hosted/hosted-admission.ts', [
-    'libs/tools/catalogue/src/index.ts',
-    'libs/tools/catalogue/src/hosted/hosted-capture.ts',
+    'libs/tools/catalogue/src/hosted/hosted-image-reader.ts',
+    'libs/tools/catalogue/src/hosted/hosted-request.ts',
     'libs/tools/catalogue/src/hosted/image-admission-writer.ts',
-    'libs/tools/catalogue/test/hosted-admission.test.ts',
   ]);
 
 // Only the installation worker checks the original registration before recording a refusal.
 const registrationReview = _restrictedEntry('hosted-registration-review-only-in-install-worker',
-  'libs/tools/catalogue/src/hosted/hosted-registration-review.ts', [
-    'apps/server/src/integrations/install-worker.ts',
+  'libs/tools/credentials/startup/src/hosted-registration-review.ts', [
+    'apps/agent-gateway/src/discovery/install-worker.ts',
   ]);
 
 // Only the chat route checks the member's history before listing requests.
 const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route',
   'libs/tools/approvals/src/requests.ts', [
-    'apps/server/src/chat/approvals.ts',
+    'apps/server/src/chat/approvals/approvals.ts',
   ]);
 
 // Keep the destination list behind the original settings route and its direct test.
@@ -180,8 +216,8 @@ const computerDestinations = _restrictedEntry('destinations-only-in-settings-rou
 // Keep pause receipts and failures with the signed bridge and its independent deadline watcher.
 const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline',
   'libs/computers/viewing/src/control/bridge-pausing.ts', [
-    'apps/server/src/chat/bridge-control.ts',
-    'apps/server/src/chat/bridge-deadline.ts',
+    'apps/server/src/chat/bridge/bridge-control.ts',
+    'apps/server/src/chat/bridge/bridge-deadline.ts',
     'apps/server/test/bridge-control.test.ts',
     'apps/server/test/bridge-gate.test.ts',
     'apps/server/test/bridge-deadline.test.ts',
@@ -191,9 +227,9 @@ const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline'
 // Only existing bridge callers can check or clear a request's remaining time.
 const pauseObservations = _restrictedEntry('pause-observations-only-in-bridge',
   'libs/computers/viewing/src/control/pause-observation.ts', [
-    'apps/server/src/chat/bridge-control.ts',
-    'apps/server/src/chat/bridge-deadline.ts',
-    'apps/server/src/chat/bridge-poll.ts',
+    'apps/server/src/chat/bridge/bridge-control.ts',
+    'apps/server/src/chat/bridge/bridge-deadline.ts',
+    'apps/server/src/chat/turns/bridge-poll.ts',
     'apps/server/test/bridge-deadline.test.ts',
   ]);
 
@@ -207,13 +243,13 @@ const pauseDeadline = _restrictedEntry('pause-deadline-only-in-viewing',
 // Require the authenticated chat route before reviewing or publishing child results.
 const childPublication = _restrictedEntry('child-publication-only-in-checked-route',
   'libs/conversations/main/src/turns/children/publications.ts', [
-    'apps/server/src/chat/publications.ts',
+    'apps/server/src/chat/commands/publications.ts',
   ]);
 
 // Only the history route checks current participation after reading a page.
 const historyRows = _restrictedEntry('history-rows-only-in-checked-route',
   'libs/conversations/main/src/turns/history/rows.ts', [
-    'apps/server/src/chat/history.ts',
+    'apps/server/src/chat/live/history.ts',
   ]);
 
 // Keep the payment choice in setup. A send can only ask for a fresh permission check.
@@ -230,22 +266,22 @@ const planAccess = _restrictedEntry('plan-access-only-in-chat-route',
 // Only the bridge can prepare a reply with a signed pass after all access checks.
 const initialReply = _restrictedEntry('initial-reply-only-in-turn-credentials',
   'libs/conversations/main/src/turns/history/initial-reply.ts', [
-    'apps/server/src/chat/turn-credentials.ts',
+    'apps/server/src/chat/credentials/turn-credentials.ts',
   ]);
 
 // Only the existing cleanup worker decides whether a closed conversation still needs a Stop.
 const closureHistory = _restrictedEntry('closure-history-only-in-closed-chat-recovery',
   'libs/conversations/main/src/turns/history/closure-history.ts', [
-    'apps/server/src/chat/close-cleanup.ts',
+    'apps/server/src/chat/commands/close-cleanup.ts',
   ]);
 
 // Keep the message, selected files and original Stop decision with the bridge.
 const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
   'libs/conversations/main/src/turns/messages/bridge-input.ts', [
-    'apps/server/src/chat/bridge-conversation.ts',
+    'apps/server/src/chat/turns/bridge-conversation.ts',
     'apps/server/test/saved-upload-guards.test.ts',
-    'apps/server/test/shared-assistant.test.ts',
-    'apps/server/test/turn-tools.test.ts',
+    'apps/server/test/conversations/shared/shared-assistant.test.ts',
+    'apps/server/test/conversations/turns/tools/turn-tools.test.ts',
   ]);
 
 // Only the authenticated route and two direct tests submit a personal tool choice.
@@ -262,10 +298,25 @@ const toolExplanation = _restrictedEntry('tool-explanation-only-in-checked-route
     'apps/server/src/integrations/explanation-routes.ts',
   ]);
 
-// Server mounts the Admin settings once. Only Admin supplies the checked operations.
+// A saved tool run becomes visible only through member checks or the registered worker.
+const instanceHistory = _restrictedEntry('instance-history-only-in-checked-operations',
+  'libs/tools/catalogue/src/instances/mcp-instance.ts', [
+    'libs/tools/catalogue/src/instances/commands.ts',
+    'libs/tools/catalogue/src/instances/mcp-instance-observation.ts',
+  ]);
+
+// Only the checked member inventory and the single-tool viewer can read grants and policy.
+const explanationHistory = _restrictedEntry('tool-history-only-in-checked-explanations',
+  'libs/tools/catalogue/src/policy/access-explanation.ts', [
+    'libs/tools/catalogue/src/policy/member-availability.ts',
+    'libs/tools/catalogue/src/policy/tool-explanation.ts',
+  ]);
+
+// Limit registration to the Admin listener, the current Server host and its route test.
 const settingsRoute = 'libs/admin/permissions/src/models/access-routes.ts';
-const adminSettings = _restrictedEntry('admin-settings-only-in-server-and-route-test',
+const adminSettings = _restrictedEntry('admin-settings-only-at-checked-entry-points',
   settingsRoute, [
+    'apps/admin-api/src/permission-setter/listener.ts',
     'apps/server/src/server.ts',
     'apps/server/test/permission-routes.test.ts',
   ]);
@@ -307,6 +358,11 @@ const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
 
 module.exports = {
   forbidden: [
+    accountHint,
+    companyPreparation,
+    accountMaintenance,
+    imageParts,
+    imageWalk,
     imageWriter,
     hostedCommand,
     hostedAdmission,
@@ -325,6 +381,8 @@ module.exports = {
     planAccess,
     personalToolChoice,
     toolExplanation,
+    instanceHistory,
+    explanationHistory,
     adminSettings,
     permissionRoutes,
     domainSettings,

@@ -1,18 +1,22 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { parseEventByType } from '@opencrane/events/parse';
-import { providerIdSchema, providerModelIdSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
-import type { ProviderChoiceRefusal } from '@opencrane/protocol';
-import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import type { ProviderChoiceRefusal } from '@opencrane/protocol-models-providers/refusals.types';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
-import { history } from '@opencrane/event-store';
-import { models } from '../pricing.ts';
+import { history } from '@opencrane/event-store/event-history';
+import { models } from '@opencrane/models-pricing';
 
-const id = providerIdSchema;
+const id = recordIdSchema;
 const modelId = providerModelIdSchema;
 const providerReceiptData = z.object({ providerId: id, revision: z.int().positive() });
 const providerIdentity = z.object({ providerId: id });
@@ -155,7 +159,7 @@ function checkConfiguration(input: z.infer<typeof providerCommandSchema>,
 }
 /** Save a provider change and verify the result before returning its receipt. */
 export async function appendProvider(store: EventStore, silo: string, providerId: string,
-  memberId: string, commandId: string, type: string, payload: unknown,
+  memberId: string, commandId: string, type: string, payload: EventPayload,
   expectedSequence: number, fresh: () => Promise<void>) {
   const subject = `provider-${providerId}`;
   const event: EventEnvelope = serverEvent({ commandId, subject, silo, type, data: payload,

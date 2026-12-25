@@ -30,9 +30,9 @@ Closing search cancels delayed queries without losing the group command.
 
 | Folder or file | Purpose |
 | --- | --- |
-| [Directory store](people.store.ts) | Select a tab, filter groups and follow a new group request. |
+| [Directory store](people.store.ts) | Select a tab, check a proposed name against the [group limit](../../../../libs/protocol/people/groups/README.md) and follow a new group request. |
 | [Dialog focus](dialogs/README.md) | Remember which button opened a review separately from its command. |
-| [Tabs and notices](people.types.ts) | Share directory choices with lists and the invitation drawer. |
+| [Directory choices](people.types.ts) | Share read progress, tabs and notices across member, group and ownership pages. |
 | [Group labels](group-wording.ts) | Check names and explain grants across the directory and detail pages. |
 | [Members](members/README.md) | Review one person, change a role or confirm a departure. |
 | [Search](members/search/README.md) | Read one page at a time and report invitation permission. |
@@ -49,13 +49,15 @@ refused appointment. A receipt with the wrong event data remains unconfirmed.
 
 ## How it connects
 
-[Protocol](../../../../libs/protocol/main/README.robot.md#member-reads) checks
+[Resource choices](../access/resource.types.ts) identify what each grant covers.
+
+[Protocol](../../../../libs/protocol/people/members/README.robot.md#member-reads) checks
 the public replies. [Server](../../../server/src/members/README.md) decides
 what the caller may see or change. When the page closes, its cancellation
 signal stops any [wait for another read](../connection/reads/read-retry.ts).
 Both the member and tool pages use the [same types](members/members.types.ts) to
 show where access came from and whether the service could check it.
-Member and group details also share the same five read states. A missing
+Member and group details share five [read states](../connection/reads/read-state.types.ts). A missing
 record has its own message so the page can distinguish it from a failed check.
 The [shared assistant page](../../src/app/features/people/shared-assistants/README.md) also uses the group
 lookup to identify the owner and paying group. A failed refresh keeps a draft.

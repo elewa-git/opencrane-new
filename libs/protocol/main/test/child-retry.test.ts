@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { childRetryInputSchema } from '../src/index.ts';
+import { childRetryInputSchema } from '../src/child-requests.ts';
 
 function rejectsExtraFields(patch: object) {
   const input = { retryId: 'retry', failureEventId: 'failure', ...patch };

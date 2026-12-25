@@ -1,14 +1,16 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { foldRoutineHistory, ownershipWriteAccess } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { routineControlSchema, type RoutineState } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { routineControlSchema } from '@opencrane/events/routines';
+import type { RoutineState } from '@opencrane/events/routine-fold';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRoutineRemoval } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 
 const id = recordIdSchema;
 const revision = z.int().positive();

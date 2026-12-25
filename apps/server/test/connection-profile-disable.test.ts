@@ -1,5 +1,6 @@
 import { OpenFgaClient } from '@openfga/sdk';
 import { setTimeout as delay } from 'node:timers/promises';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import * as custody from '@opencrane/secrets';
 import { createHash } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -11,11 +12,11 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { saveBearerConnection } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const privateCanary = 'private-custody-canary';
@@ -437,7 +438,7 @@ async function permissionOrdering(outcome: string, retry: boolean) {
       prepared = true;
       if (outcome.startsWith('removed') || outcome === 'demoted') {
         let type = 'member.removed';
-        let data: Record<string, unknown> = { memberId: 'admin', removedBy: 'owner' };
+        let data: EventPayload = { memberId: 'admin', removedBy: 'owner' };
         if (outcome === 'demoted') {
           type = 'member.role_changed';
           data = { memberId: 'admin', previousRole: 'admin', newRole: 'member', changedBy: 'owner' };

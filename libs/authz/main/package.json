@@ -7,6 +7,9 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./members": "./src/members.ts",
+    "./client": "./src/client.ts",
+    "./checks/authority": "./src/checks/authority.ts",
     "./testing": "./test/services.ts"
   },
   "scripts": {
@@ -14,6 +17,12 @@
   },
   "dependencies": {
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-people-ownership": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@openfga/sdk": "0.9.8",

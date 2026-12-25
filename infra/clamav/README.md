@@ -24,7 +24,8 @@ flowchart LR
   stack["infra/dev-stack<br/>local OpenCrane"] -->|fetches the approved package| clamav
   package["infra/package<br/>packaged installation"] -->|starts and refreshes the private service| clamav
   server["apps/server<br/>file uploads"] <-->|file bytes, verdict and list date over HTTPS| launcher
-  worker["apps/ops<br/>image worker with a libs/handlers scan type"] -->|checks bounded files through HTTPS| launcher
+  worker["Private image worker"] -->|supplies the saved attempt| walk["Image malware check"]
+  walk -->|checks bounded files through HTTPS| launcher
   worker -->|claims the scan, then sends proof and checks| catalogue["Tool catalogue<br/>image result writer"]
   launcher["separate HTTPS service"] -->|limits requests and checks caller passes| clamav
 ```
@@ -63,16 +64,14 @@ flowchart LR
    their hash and size, and sends them to its own daemon. It checks database age
    and the running container before and after the scan. Results last at most two minutes.
 
-7. **An image worker requests a part scan.** The separate image route accepts only
-   image-worker passes. It returns the part hash and size with the silo, server,
-   installation attempt, platform and image digest. A separate client checks these
-   facts, the approved scanner digests and unchanged bytes again when used.
-8. **A private image walk checks supplied layers.** It checks the image hashes,
-   unpacks each layer into private temporary files and scans every regular file.
-   It counts the size of sparse files before writing them. It refuses links, unsafe
-   paths, nested archives including hidden RAR files, and unfinished work. The result
-   must still match the current image, saved attempt and scanner when used. A private
-   worker reads that attempt before preparing bytes and checks it again after scanning.
+7. **The scanner checks a file.** The route accepts only image-worker passes.
+   The [client](../../libs/tools/images/malware/README.md) checks the returned
+   hash, size, silo, server, attempt, platform, image and scanner digests.
+   It checks the bytes again before using the reply.
+8. **The worker checks the saved attempt before and after scanning.** It verifies
+   image hashes and scans every regular file in private, counting sparse file sizes.
+   Links, unsafe paths, nested archives, hidden RAR files and incomplete scans fail.
+   The image, scanner and attempt must still match when the worker uses the result.
 9. **The private worker saves a complete result.** It claims the saved attempt
    in the event log before preparing image bytes. It checks the saved attempt,
    scanner list and every part again before asking the

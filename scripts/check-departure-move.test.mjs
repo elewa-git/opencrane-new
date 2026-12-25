@@ -1,3 +1,4 @@
+/** @file Keep the single departure read and writer tied to the operations moved out of Ops. */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,7 +23,7 @@ const rebuild = {
 const cleanup = [
   "const categories = ['team'];",
   "const actor = 'worker';",
-  'type Change = { type: string };',
+  'type Change = { type: string; resource: string; data: Record<string, unknown> };',
   "function readHistory(store) { return store.readStream('member', 1, deadline); }",
   'function savedDeparture() { return readHistory(store); }',
   'function cleanupInputs() { return categories; }',
@@ -108,6 +109,33 @@ function acceptsDepartureMove(script) {
 
 test.each([reads, writers])('follows only the original departure read and writer %#',
   acceptsDepartureMove);
+
+const payloadImport = "import type { EventPayload } from '@opencrane/events-definitions/types';";
+const typedChange = 'type Change = { type: string; resource: string; data: EventPayload };';
+const typedOperations = payloadImport + '\n' + operations.replace(cleanup[2], typedChange);
+
+function acceptsPayloadType(script)
+{
+  write(people, typedOperations);
+  acceptsDepartureMove(script);
+}
+
+test.each([reads, writers])('allows the exact checked payload type after the split %#',
+  acceptsPayloadType);
+
+function refusesChangedOperation(script, from, to)
+{
+  write(people, typedOperations);
+  rejectsAlteredMove(script, people, from, to);
+}
+
+test.each([
+  [reads, '1, deadline', '1, Infinity'],
+  [writers, 'type: change.type, data', 'type: change.type, data: other'],
+  [reads, 'events-definitions/types', 'events-definitions/wrong'],
+  [writers, 'import type', 'import'],
+  [reads, 'resource: string', 'resource?: string'],
+])('still checks the departure operations and the precise type import %#', refusesChangedOperation);
 
 function rejectsAlteredMove(script, file, before, after) {
   const current = readFileSync(join(repository, file), 'utf8');

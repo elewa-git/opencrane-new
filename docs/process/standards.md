@@ -431,7 +431,7 @@ which data it removes and why operators need a marker for a hidden field.
 Describe each exported type, class, function and public member separately. Include
 nested object fields, index signatures, enum members and choices in exported
 `as const` objects. Explain what a caller can infer from a value. For example,
-the [catalogue comparison](../../apps/web/state/tools/tool-changes.types.ts)
+the [catalogue comparison](../../apps/web/state/tools/comparison/tool-changes.types.ts)
 explains which changes count towards each total. Document local exports where
 they are declared, even when an export renames them.
 

@@ -5,7 +5,8 @@ See [the package guide](README.md) for the administrator’s journey.
 
 ## Shared creation
 
-`createSharedAssistant` accepts the caller’s existing deadline. Check access
+`createSharedAssistant` accepts the caller’s existing deadline.
+Check the active model list from `@opencrane/models-pricing` before saving a new grant. Check access
 before one conditional append of `assistant.created`. A retry returns the original
 sequence and change ID only for the same actor and choices. Ops handles the
 computer claim separately.
@@ -30,4 +31,4 @@ the saved event ID. The two checks can finish at different times.
 Pass the event store, binding, acting member id, request and optional access check.
 The request includes a command id, a team assistant id, its name, the owning and
 paying group ids and 1 to 32 grants. See the [schema](src/commands.ts) and the
-[access and retry tests](../../../apps/server/test/shared-assistant.test.ts).
+[access and retry tests](../../../apps/server/test/conversations/shared/shared-assistant.test.ts).

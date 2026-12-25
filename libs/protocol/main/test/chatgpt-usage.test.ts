@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { chatGptResultSchema, currentChatGptUsage } from '../src/index.ts';
+import { chatGptResultSchema, currentChatGptUsage } from '../src/chatgpt.ts';
 
 const now = 1_800_000_000;
 const short = { usedPercent: 27, windowDurationMins: 300, resetsAt: now + 120 };

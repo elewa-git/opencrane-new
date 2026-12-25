@@ -6,11 +6,11 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { changeCompanyOptIn } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
+import { changeCompanyOptIn } from '@opencrane/tools-accounts/company/opt-in';
+import { envelope } from '@opencrane/event-store/model-event';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const canary = 'company-credential-canary';

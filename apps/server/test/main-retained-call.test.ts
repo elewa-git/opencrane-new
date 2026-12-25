@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import type { ChatOptions } from '../src/chat/routes.ts';
+import type { ChatOptions } from '../src/chat/options.ts';
 import type { BuildServerOptions } from '../src/server.ts';
 
 const wiring = vi.hoisted(() => {
@@ -31,7 +31,7 @@ vi.mock('@opencrane/secrets', secretsModule);
 vi.mock('@opencrane/observability', () => ({
   startTelemetry: vi.fn(), createLogger: () => ({ info: vi.fn() }),
 }));
-vi.mock('@opencrane/event-store', () => ({
+vi.mock('@opencrane/event-store/jetstream', () => ({
   connectEventStore: () => Promise.resolve({ store: {}, close: vi.fn() }),
 }));
 vi.mock('@opencrane/projections', () => ({
@@ -41,10 +41,10 @@ vi.mock('@opencrane/projections', () => ({
   connectProjectionDb: () => ({ db: {}, close: vi.fn() }),
 }));
 vi.mock('@opencrane/conversations/participation', () => ({ requireLegacyClosesProjected: vi.fn() }));
-vi.mock('../src/chat/child-recovery.ts', () => ({ startChildRecovery: vi.fn() }));
+vi.mock('../src/chat/children/child-recovery.ts', () => ({ startChildRecovery: vi.fn() }));
 vi.mock('@opencrane/computers-viewing/desktop', () => ({ desktopConnection: vi.fn() }));
-vi.mock('../src/chat/start.ts', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../src/chat/start.ts')>();
+vi.mock('../src/chat/bridge/start.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../src/chat/bridge/start.ts')>();
   function startBridges(options: ChatOptions) {
     options.retainedCall = wiring.read;
     return Promise.resolve(vi.fn());

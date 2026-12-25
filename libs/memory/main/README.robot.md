@@ -34,6 +34,10 @@ or check a source message. It depends on Conversations for message access.
 
 ## Signed tool requests
 
+`memoryContextClaims` checks the fields of an already decoded payload. The Server
+fixture uses it to inspect a successful request. It does not authenticate the
+caller or grant access. Keep signature and request checks in `verifyMemoryContext`.
+
 [The verifier](src/tool-context.ts) exports `verifyMemoryContext` through
 `@opencrane/memory/tool-context`. The [Server handler](../../../apps/server/src/memory/mcp.ts)
 passes the token, configured issuer and public keys, and the parsed request.
@@ -52,7 +56,10 @@ also check that a signed pass cannot be reused.
 
 ## Private tool replies
 
-Import the type `MemoryToolReply<Result>` from `@opencrane/memory/tool-reply`.
+Import `MemoryToolRefusal` and the type `MemoryToolReply<Result>` from
+`@opencrane/memory/tool-reply`. Use the same refusal names for writes, checks in
+Models and private logs. Only the configuration refusal includes its reason in
+the response from Decisions.
 Return a single result in `structuredContent`. Keep the `content` array empty
 so the reply contains no second copy of the private text.
 
@@ -61,6 +68,8 @@ so the reply contains no second copy of the private text.
 `resolveScope` has a default ten-second deadline. For a non-personal lookup it
 checks the groups and computers projection checkpoints against later creation
 events in this silo. Missing or stale checkpoints leave the request unavailable.
+The grant reader uses the [recorded recipient kinds](../../events/grants/src/recipients.ts).
+It accepts earlier revocations without a recipient kind.
 `readAssistant` and each operation's grant history have a ten-second read
 deadline. Keep the short access window for a write separate from history reads.
 

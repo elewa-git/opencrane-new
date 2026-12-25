@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import type { z } from 'zod';
-import {
-  welcomeCommandSchema, type ChatContext, type SavedWelcome, type chatListWithWelcomeSchema,
-  type welcomeReceiptSchema, type unknownSurveyStatusSchema,
-} from '@opencrane/protocol';
+import { welcomeCommandSchema } from '@opencrane/protocol-agents-welcome/commands';
+import type { ChatContext, chatListWithWelcomeSchema } from '@opencrane/protocol/chat';
+import type { welcomeReceiptSchema } from '@opencrane/protocol-agents-welcome';
+import type { SavedWelcome } from '@opencrane/protocol-agents-welcome/types';
+import type { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { WelcomeChatComponent } from './welcome-chat.component';

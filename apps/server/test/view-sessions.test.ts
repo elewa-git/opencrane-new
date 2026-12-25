@@ -1,6 +1,8 @@
+/** @file Check the lifetime of a desktop ticket, its permission checks and its timing reports. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ViewSessions } from '../src/computers/view-sessions.ts';
-import { LiveViewSession } from '../src/computers/view-session.ts';
+import { timeStage } from '@opencrane/computers-viewing/timing';
+import { ViewSessions } from '../src/computers/viewing/view-sessions.ts';
+import { LiveViewSession } from '../src/computers/viewing/view-session.ts';
 
 function useFakeClock() {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] });
@@ -9,6 +11,26 @@ function useFakeClock() {
 
 beforeEach(useFakeClock);
 afterEach(function restoreClock() { vi.useRealTimers(); });
+
+async function preservesFailure()
+{
+  const reason = { detail: 'private upstream reply' };
+  const onFailure = vi.fn<(error: Error | undefined, elapsedMs: number) => void>();
+  const onSuccess = vi.fn<(elapsedMs: number) => void>();
+
+  const rejectRequest = vi.fn<() => Promise<void>>();
+  rejectRequest.mockRejectedValueOnce(reason);
+
+  const result = timeStage(rejectRequest, undefined, onSuccess, onFailure);
+  const rejected = expect(result).rejects;
+  await rejected.toBe(reason);
+  const failure = expect(onFailure);
+  failure.toHaveBeenCalledExactlyOnceWith(undefined, 0);
+  const success = expect(onSuccess);
+  success.not.toHaveBeenCalled();
+}
+
+it('keeps a non-error failure with the caller and reports only the duration', preservesFailure);
 
 function ticketIdentity(index: number) {
   return {

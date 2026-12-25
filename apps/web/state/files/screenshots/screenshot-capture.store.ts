@@ -1,8 +1,9 @@
 /** @file Track a screenshot request until the member knows whether it was saved. */
 
 import { Injectable, signal, type OnDestroy } from '@angular/core';
-import { fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
-import type { ChatAttachment } from '../../conversations/chat-state';
+import { viewRequestHeader, viewRequestMarker } from '@opencrane/protocol-computers-viewing/values';
+import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
+import type { ChatAttachment } from '../records/attachment.types.ts';
 import { utcDateTime } from '../../presentation';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
 import {
@@ -121,7 +122,7 @@ export class ScreenshotCaptureStore implements OnDestroy
         `/api/conversations/${encodeURIComponent(conversationId)}/screenshots`,
         {
           method: 'POST',
-          headers: { 'x-opencrane-view': '1', 'idempotency-key': commandId },
+          headers: { [viewRequestHeader]: viewRequestMarker, 'idempotency-key': commandId },
           signal: AbortSignal.any([
             this.abort.signal,
             AbortSignal.timeout(captureDeadlineMs),

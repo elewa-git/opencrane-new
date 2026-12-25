@@ -1,11 +1,11 @@
 /** @file Keep selected uploads in order and wait for delivery before a message can include them. */
 
 import { computed, signal } from '@angular/core';
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 import { UploadStage, type PendingUpload, type UploadChip, type UploadFailure }
   from './upload-batch.types';
 import { sendUpload } from './upload';
-import type { UploadReceipt } from '../../conversations/chat-state';
+import type { UploadReceipt } from '../records/attachment.types.ts';
 
 const deliveryEvent = 'file.delivered';
 const allBytesSent = 100;

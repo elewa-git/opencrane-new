@@ -1,7 +1,7 @@
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { randomBytes } from 'node:crypto';
 import { memoryReferences } from '@opencrane/memory/references';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { memoryErasureHistory, selectMaintenanceInputs,
   shouldReplaceMemoryRevision } from '@opencrane/projections';
 import type { MaintenanceFact } from '@opencrane/projections';
@@ -11,8 +11,9 @@ import {
   memoryValueEventSchema,
   memoryForgottenDataSchema,
 } from '@opencrane/events/memory';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Query } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 

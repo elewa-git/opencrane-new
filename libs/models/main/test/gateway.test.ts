@@ -15,10 +15,13 @@ import { rebuildMembers, grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
 
-import { BudgetActor, budgets, costCents, ingestUsage, models, readBudget, totals } from '../src/index.ts';
+import { BudgetActor, budgets, ingestUsage } from '../src/index.ts';
+import { readBudget } from '@opencrane/budgets-pages';
+import { totals } from '@opencrane/budgets-replay/totals';
+import { costCents, models } from '@opencrane/models-pricing';
 import { startTestDecision } from './support/test-decision.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 import { reviewCatalogue, catalogueEvidence, fixture, fga, toolEvidence, waitForModelGrants } from './fixture.ts';
 

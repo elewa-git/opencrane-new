@@ -18,16 +18,21 @@ runs these apps together while they share the same writer.
 ```mermaid
 flowchart LR
   process["apps/server<br/>private services"] -->|requests leadership| budget["apps/budget<br/>single writer"]
+  worker["Ops dispatcher"] -->|saved event references| budget
   budget -->|holds the lease| db["PostgreSQL<br/>session lock"]
   budget -.-> actor["libs/models<br/>budget rules"]
   actor -->|replays spending and saves changes| events["NATS JetStream<br/>silo event log"]
   budget -->|supplies the started writer| process
 ```
 
+The [private listener](src/settlement.ts) accepts references to saved events.
+Only the writer can determine a charge. A caller cannot supply an amount.
+
 ## What it is responsible for
 
 - Acquire a lease for this silo before starting its writer.
 - Supply the installation's default paying group when the writer starts.
+- Check each saved effect or Computer loss before changing what a call costs.
 - Keep the lease until the private services have shut down.
 
 ## Processes it handles

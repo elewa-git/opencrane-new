@@ -12,12 +12,13 @@ the same action or form layout.
 ## Main files
 
 [Dialogs and menus](dialogs/README.md) keep keyboard focus in the active panel.
+[Tab navigation](tabs/README.md) selects a position for keyboard users.
 [Status controls](status/README.md) explain whether an action has finished or needs a check.
 
 [Chat setup](chat/README.md) shows the steps available to the current role.
 Both the workspace and the welcome page use it. The [brand mark](appearance/README.md),
 [paper effects](appearance/paper.ts) and [shell styles](shell.css) give pages a common appearance.
-[Conversations and tool approvals share icons](chat-icon.component.ts).
+[Conversations and tool approvals share icons](chat/icons/chat-icon.component.ts).
 [Control styles](controls.css) give buttons in dialogs and chat attachments a minimum
 44 × 44 pixel target.
 

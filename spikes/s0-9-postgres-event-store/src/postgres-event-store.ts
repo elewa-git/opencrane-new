@@ -1,12 +1,13 @@
+/** @file Exercise the conditional event append contract against a disposable PostgreSQL log. */
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Pool, PoolClient } from 'pg';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   matchesConversationRead, sameCommand, validateCommand, wireSubject,
   type AppendCommand, type AppendResult, type StoredEvent,
 } from '../../../libs/event-store/main/src/contract.ts';
 import {
-  appendResult, previousAppend, recoverAppend, rejectedAppend, savedAppend, unavailableAppend,
+  confirmedAppend, previousAppend, recoverAppend, rejectedAppend, savedAppend, unavailableAppend,
 } from '../../../libs/event-store/main/src/append-result.ts';
 
 export type PostgresAppendCommand = AppendCommand & {
@@ -173,9 +174,7 @@ export class PostgresEventStore {
         const options = { cause };
         throw new UncertainCommit('Commit reply unavailable', options);
       }
-      const result = { status: 'appended' as const, sequence };
-      const outcome = { kind: 'appended' as const };
-      return appendResult(result, outcome);
+      return confirmedAppend(sequence);
     } catch (cause) {
       failure = cause;
       throw cause;

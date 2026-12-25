@@ -4,7 +4,7 @@ import { signal, type Signal } from '@angular/core';
 import {
   invitationChangeSchema, invitationCommandSchema, invitationEmailInputSchema,
   invitationEmailSchema, memberChangeConflictSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-people-members';
 import type { z } from 'zod';
 import {
   InviteConflict, InviteStage, type Address, type Change, type InvitationCommand,

@@ -19,7 +19,7 @@ keep actions together on a small screen.
 
 The [panel](../README.md) supplies the current access decision.
 The [editor store](../../../../../state/memory/edit/README.md) checks the
-receipt and asks for a fresh detail. The [focus store](../../../../../state/memory/focus/README.md)
+receipt and asks for a fresh detail. The [focus store](../../../../../state/dialogs/README.md)
 remembers the Edit button while the form is open.
 
 ## How to run or test it

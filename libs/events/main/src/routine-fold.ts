@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { EventEnvelope } from './envelope.ts';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { parseEventByType } from './parse.ts';
 import * as schemas from './routines.ts';
 

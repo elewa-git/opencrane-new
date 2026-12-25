@@ -1,17 +1,13 @@
 /** @file Share the budget and charge choices used by Web and the spending contracts. */
 
-/** Identify the budget whose monthly limit is being edited. */
-export const BudgetScope = {
-  /** Edit the organisation limits and the default paying group. */
-  Organisation: 'global',
-  /** Set a separate monthly limit for one group. */
-  PayingGroup: 'paying_group',
-  /** Set a separate monthly limit for one shared assistant. */
-  Assistant: 'assistant',
-} as const;
+import { z } from 'zod';
 
-/** Limit editor selections to supported budget scopes. */
-export type BudgetScope = typeof BudgetScope[keyof typeof BudgetScope];
+import {
+  EffectEvidenceKind as RecordedEvidence,
+  EffectReason as RecordedReason,
+  EffectResolution,
+  ObservationOutcome as RecordedOutcome,
+} from '@opencrane/events-effects/values';
 
 /** Name the two possible replies to a budget stop lookup. */
 export const BudgetStopState = {
@@ -57,38 +53,18 @@ export const EffectState = {
   OutcomeUnknown: 'outcome_unknown',
   /** Wait for the budget to apply a recorded decision. */
   ResolutionPending: 'resolution_pending',
-  /** Charge the recorded amount, which can be zero. */
-  Settled: 'settled',
-  /** Release the reservation for a call that was never sent. */
-  Released: 'released',
+  ...EffectResolution,
 } as const;
 
-/** Distinguish the two proofs an admin can supply for a disputed call. */
-export const EffectEvidenceKind = {
-  /** Show the exact cost reported by the provider. */
-  ProviderReceipt: 'provider_receipt',
-  /** Confirm that the call never reached the provider. */
-  DispatchRecord: 'dispatch_record',
-} as const;
+const evidence = z.enum(RecordedEvidence);
+const outcomes = z.enum(RecordedOutcome);
+const reasons = z.enum(RecordedReason);
 
-/** Record the result of an attempt separately from its final cost. */
-export const ObservationOutcome = {
-  /** The provider reported a successful call. */
-  Success: 'success',
-  /** Keep the cost observation even when the call failed. */
-  Error: 'error',
-} as const;
+/** Offer administrators only evidence kinds that a saved resolution can contain. */
+export const EffectEvidenceKind = evidence.enum;
 
-/** Explain why an unresolved call needs attention. */
-export const EffectReason = {
-  /** The expected final usage did not arrive in time. */
-  SettleTimeout: 'settle_timeout',
-  /** The computer disappeared before the cost was known. */
-  ComputerLost: 'computer_lost',
-  /** No price was available for this revision of the model. */
-  UnknownTariff: 'unknown_tariff',
-  /** The usage record was missing. */
-  MissingUsage: 'missing_usage',
-  /** The reply was lost during delivery. */
-  TransportFailure: 'transport_failure',
-} as const;
+/** Give the spending page the available results for one observed attempt. */
+export const ObservationOutcome = outcomes.enum;
+
+/** Name the reasons a charge can require review on the spending page. */
+export const EffectReason = reasons.enum;

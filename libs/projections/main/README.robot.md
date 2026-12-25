@@ -46,6 +46,9 @@ adapters, the checkpoint runner, the members read model and the MCP catalogue.
 Authorisation and reactions belong elsewhere; replay never sends mail,
 changes OpenFGA or performs other external effects.
 
+[Conversation replay](src/conversations.ts) reads `message.posted` through
+`messagePostedDataSchema` from [the turn contracts](../../events/conversations/turns/README.robot.md).
+
 `personal_settings.survey.welcome` keeps `completionPosition`, `archived` and
 `archivePosition`. The server checks current membership and exact personal
 event position before showing that row in the conversation list. Replay folds
@@ -95,6 +98,7 @@ The member feed holds one for notifications and leaves one for queries.
 This keeps all installed services within the shared database limit of 100.
 The acquisition timeout remains one second.
 
+Read saved starts and outcomes with `@opencrane/events-computers/delegation`.
 `delegations` fills `delegations` and `computer_delegations` using the ordinary
 checkpoint runner. The tables keep the full checked start data, original event ids,
 global positions and first terminal outcome. Root and parent indexes support task
@@ -201,7 +205,9 @@ tool modes and tool drift into `mcp_catalogue` and `mcp_tool_modes`. Tool drift 
 the server quarantined for review. A rejected remote server shows Needs input for
 `discovery_sign_in` or the older ambiguous `connection_required`, and Access denied
 for `discovery_denied`. `connectMcpCatalogue` maps those stored facts into
-typed register rows. It counts [Allow and Ask](../../events/tools/catalogue/src/modes.ts)
+[register rows](../../protocol/tools/register/README.robot.md) with
+[shared status names](../../protocol/status/README.robot.md).
+It counts [Allow and Ask](../../events/tools/catalogue/src/modes.ts)
 as available for requests. It uses the saved mode rows when the policy has no
 tools and caps the count at the total reported by the server. Both tables can be
 rebuilt online with `npm run replay -- mcp-catalogue --verify`; the destructive
@@ -338,7 +344,7 @@ in [the event-store details](../../event-store/main/README.robot.md), and create
 event log once with `npm run provision`.
 
 ```ts
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, ProjectionRunner, members } from '@opencrane/projections';
 
@@ -416,6 +422,10 @@ with 102 local grants and a foreign grant on the same subject.
 
 ## Model access reads
 
+Check each grant and revocation with its [event validator](../../events/grants/src/grants.ts)
+before filtering by resource. Use the [recorded recipient and grant state](../../events/grants/src/grants.types.ts)
+when mapping the last saved grant to a model access row.
+
 The members worker also fills `model_access_grants` and
 `model_access_assistants`. `readModelGrantRows` returns the latest saved grant event
 for each model and grantee. A revoke stays in the table so old access can still be
@@ -430,6 +440,11 @@ members from `members`, groups and their current joined-member count from
 `model_access_assistants`. It never reads conversations. The model access API
 reports the oldest checkpoint among these tables so a lagging source is not shown
 as current.
+
+Use `teamCandidates` or `assistantCandidates` from `@opencrane/projections/model-access`
+for a spending page. Both accept the caller's original database deadline and
+return up to one extra row for pagination. They grant no rights. The access
+editor calls the same queries without a spending deadline.
 
 Run `npm run replay -- model-access --verify` to rebuild grants and assistant names
 beside the live tables and switch them under the projection lock. Replay reads only
@@ -880,6 +895,8 @@ connection, revision and review checks each cause a visible refusal on their own
 
 ## Personal instance table
 
+Use `@opencrane/projections/mcp-instances` directly for the instance table, its state
+and the functions that check and replay a run.
 `mcpInstances` is an optional projection with one `mcp_instances` JSON row per silo/id.
 `applyMcpInstance` is its shared TypeScript fold. `mcpInstanceId` hashes the fixed tuple
 of silo, user, opaque profile, server and startup access generation, in that order.
@@ -938,7 +955,7 @@ index, absence replies are unavailable, and removal remains disabled. Known inpu
 still check their permission receipts. Online replay compares the indexed rows,
 then replaces the index and completed-replay marker together with member tables
 and receipts.
-No new worker or dependency is needed. `apps/server/test/member-inventory.test.ts` covers exact reads, pending
+No new worker or dependency is needed. `apps/server/test/people/inventory/member-inventory.test.ts` covers exact reads, pending
 empty revocations, overlap, overflow, unrelated activity and online replay using
 real NATS, PostgreSQL and OpenFGA. Fresh-install qualification: NOT RUN.
 

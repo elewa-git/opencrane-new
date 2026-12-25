@@ -1,0 +1,11 @@
+@import '../elements/registry-controls.css';
+
+:host { display: block; min-width: 0; }
+section { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px;
+  border: 1px solid var(--oc-border-default); border-radius: var(--oc-radius-card); }
+h3, p, label { flex-basis: 100%; }
+h3:focus { outline: 2px solid var(--oc-accent); outline-offset: 4px; }
+a { display: inline-flex; align-items: center; min-height: 44px; color: #00666d; }
+label { display: grid; gap: 6px; min-width: 0; }
+select { min-height: 48px; max-width: 100%; padding: 8px; color: var(--oc-ink-strong);
+  background: var(--oc-surface-raised); border: 1px solid var(--oc-border-input); }

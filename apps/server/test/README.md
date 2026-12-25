@@ -11,6 +11,15 @@ progress. Other cases exercise the server's connection to a computer.
 
 ## Main files
 
+[Memory](memory/README.md) checks whether a caller may see the source of a saved fact.
+
+[Conversations](conversations/README.md) follows requests across chats and checks who can read a reply.
+
+[People](people/README.md) covers invitations and changes to organisation membership.
+
+[Audit history](audit/README.md) checks what administrators can see about
+requests, dispatch attempts and how uncertain costs were settled.
+
 - [File inspection](inspection/README.md) checks worker deadlines and safe refusals.
 - [Survey replies](survey/README.md) describe what the HTTP tests expect after saving or
   revising answers.
@@ -29,9 +38,9 @@ progress. Other cases exercise the server's connection to a computer.
 - [Permission routes](permission-routes.test.ts) check the session and request size
   limits for model access, tool access and network destinations in a separate Fastify instance.
 - [account-http.test.ts](account-http.test.ts) checks the current member’s Account read.
-- [chat-http.test.ts](chat-http.test.ts) checks conversation requests.
-- [Saved messages](chat-message-facts.test.ts) check the session default and malformed fields.
-- [Computer messages](computer-frame.test.ts) keep unexpected fields visible to strict checks.
+- [chat-http.test.ts](conversations/messages/chat-http.test.ts) checks conversation requests.
+- [Saved messages](conversations/summary/chat-message-facts.test.ts) check the session default and malformed fields.
+- [Computer messages](../../../libs/conversations/frames/test/computer-frame.test.ts) keep unexpected fields visible to strict checks.
 - [Socket messages](socket-inbox.test.ts) check that the test listener keeps the
   validator's output and rejects invalid messages before adding them to the list.
 - [Private replies](private-output-cleanup.test.ts) check that a disconnect clears pending output.
@@ -46,7 +55,7 @@ progress. Other cases exercise the server's connection to a computer.
   saved fact. The test checks refusal after revocation and the organisation's spending.
 - [bridge-replay.test.ts](bridge-replay.test.ts) checks what happens after reconnecting.
 - [Report batches](report-batch.test.ts) check which pieces of an assistant reply can be saved together.
-- [Computer reports](report-events.test.ts) check each message against its saved event definition.
+- [Computer reports](../../../libs/conversations/reports/test/report-events.test.ts) check each message against its saved event definition.
 - [Support](support/README.md) sets up identities, services and controlled failures.
 
 ## How it connects

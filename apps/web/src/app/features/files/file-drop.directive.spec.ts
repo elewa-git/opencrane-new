@@ -1,8 +1,8 @@
 import { assert } from 'vitest';
-import type { WorkspaceReadReply } from '../../../../test/support/workspace-capture.types';
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import { savedFileReceipt } from '../../../../test/support/workspace-message';
-import { emptyApprovalPage, mountWorkspaceFixture } from '../../../../test/support/workspace-fixture';
+import type { WorkspaceReadReply } from '../../../../test/support/conversations/workspace/workspace-capture.types';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
+import { savedFileReceipt } from '../../../../test/support/conversations/workspace-message';
+import { emptyApprovalPage, mountWorkspaceFixture } from '../../../../test/support/conversations/workspace/workspace-fixture';
 
 const requests: { request: XMLHttpRequest; file: File }[] = [];
 const uploadKeys: string[] = [];
@@ -135,7 +135,7 @@ it('sends attached and dropped files through the same upload request', uploadsAt
 async function removesFileWhileConversationCreationWaits() {
   const { fixture, root } = await renderWorkspace();
   const chat = fixture.componentInstance['chat'];
-  chat.selected.set('');
+  chat.newSession();
   let finishCreation: (() => void) | undefined;
   const creation = new Promise<void>(resolve => { finishCreation = resolve; });
   Object.defineProperty(chat, 'ensureConversation', { value: () => creation });

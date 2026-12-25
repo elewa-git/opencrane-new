@@ -4,6 +4,9 @@ Use the [four schemas](src/discovery.ts) through `@opencrane/events-tools-catalo
 
 ## Discovery
 
+Check the platform in `mcpHostedRunSchema` with the same [platform check](../registration/src/platform.ts)
+that registration and scanning use.
+
 `mcpServerDiscoveredDataSchema` checks a server id, count and schema digest.
 The optional accepted and rejected lists have at most 1,000 entries each.
 A saved definition has at most 32,768 characters. Raw discovery data has at

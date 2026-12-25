@@ -1,9 +1,9 @@
 import { expect } from 'vitest';
 import type { natsFixture } from '@opencrane/event-store/testing';
 import type { Query } from '@opencrane/projections';
-import { BudgetActor, priceTableId, readSpendingCalls,
-  readCurrentEffects } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
+import { BudgetActor, readSpendingCalls, readCurrentEffects } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models-pricing';
+import { envelope } from '@opencrane/event-store/model-event';
 
 type Nats = Awaited<ReturnType<typeof natsFixture>>;
 

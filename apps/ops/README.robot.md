@@ -30,14 +30,17 @@ The [dispatcher](src/worker.ts) uses the
 from `@opencrane/tools-catalogue/hosted-image-check`.
 It subscribes `check-hosted-image` to saved hosted registrations and
 `mcp.image_check_requested`. It reads the exact saved event and current attempt
-before using private inputs. The [image worker](../../infra/clamav/image-worker.mjs)
+before using private inputs. Check its platform against the [supported Linux images](../../libs/events/tools/registration/src/platform.ts).
+The [image worker](../../infra/clamav/image-worker.mjs)
 uses the [private writer](../../libs/tools/catalogue/src/hosted/image-admission-writer.ts)
 to claim one scan in the MCP stream,
 then scans the image and saves the result in that same stream. A duplicate job or
 lost result reply reads the claim or original result; it cannot start a second
 scan. Replay only rebuilds missing jobs from event history and never scans.
 
-`HOSTED_IMAGE_CUSTODY_FILE` names an operator-owned JSON file. It contains `silo`,
+Ops passes the path in `HOSTED_IMAGE_CUSTODY_FILE` to the
+[local scanner inputs](../../libs/tools/images/inputs/README.robot.md). The
+[settings contract](../../libs/tools/images/contracts/src/settings.ts) checks `silo`,
 `bundleDirectory`, `trust` (`version`, `repository`, `publicKey`, `revoked`),
 `scanner` (`url`, `caFile`, `privateKeyPath`, `issuer`, `imageDigest`,
 `manifestDigest`) and `tools` (`cosign`, `syft`, `osiPath`, `reviewPath`,
@@ -67,8 +70,8 @@ Missing custody, changed settings, stale databases and tool outages leave the im
 unadmitted. Failed queue jobs remain visible to the operator and are retried at
 dispatcher startup. Hosted execution remains disabled.
 
-`test/hosted-image-local-tools.test.ts` builds the inert reviewed image from
-`libs/models/main/test/support/hosted-licence-fixture.py`. It uses the installed,
+`test/tools/hosted-image-local-tools.test.ts` builds the inert reviewed image from
+`libs/tools/images/licences/test/hosted-licence-fixture.py`. It uses the installed,
 checksum-pinned Cosign and Syft binaries with the real input adapter, local HTTPS
 scanner and checked queue writer. A bad signature saves one rejection, and queue
 restart does not scan again. Wrong silo, attempt, image digest, repository and actor
@@ -271,9 +274,11 @@ Fresh-install and multi-replica live qualification remain outstanding.
 
 ## Live workers
 
-The worker, pool setup and upgrade command get the enabled reactions from
-`dispatcherHandlerNames` in `@opencrane/handlers`. The table workers and the
-computer watcher use its `isEventInputUnavailable` check for read failures.
+The worker, [pool setup](src/dispatcher/dispatcher-database.ts) and
+[upgrade command](src/dispatcher/upgrade-handlers.ts) get the enabled reactions from
+`dispatcherHandlerNames` in `@opencrane/handlers`. The [table workers](src/projector/README.md) and the
+computer watcher use `isEventInputUnavailable` from [read recovery](../../libs/handlers/recovery/README.md)
+for read failures.
 
 `connectDispatcherDb` uses two pools for the jobs database. The transaction pool
 allows one connection per enabled handler (`handlerWorkerConcurrency`) and one for
@@ -284,12 +289,12 @@ Optional handlers count before startup; a refused optional setup can leave unuse
 capacity. Shutdown closes both pools and reports their failures together.
 Other worker pools use the two-connection default. Every connection acquisition
 still has a one-second timeout. No polling interval or attempt timeout changes.
-`test/worker-pool.test.ts` starts the production worker against real PostgreSQL,
+`test/workers/database/worker-pool.test.ts` starts the production worker against real PostgreSQL,
 holds a transaction for every configured reaction slot and then fetches from a queue.
 It also fills the transaction pool completely and checks that queue queries still work.
 With all 18 handlers, dispatch uses at most 27 connections: 19 for reactions and its
 lasting lock, four for queue queries and two each for content and Memory reads.
-`test/connection-budget.test.ts` checks the combined packaged service budget.
+`test/workers/database/connection-budget.test.ts` checks the combined packaged service budget.
 The package has nine projection workers, one extra routine leadership pool, five
 server pools, one model pool and an OpenFGA pool with at most 30 connections.
 Together with four backup/check connections, the bound is 93. PostgreSQL allows
@@ -302,7 +307,7 @@ field retain the existing stable personal assistant id. The reaction checks the
 member stream first and skips a late join delivery after `member.removed`.
 Bootstrap also checks that the owner is still a member before creating an
 assistant. Computer claims still follow `assistant.created`.
-`test/assistant-choice.test.ts` uses real NATS and PostgreSQL to check repeats,
+`test/onboarding/assistant-choice.test.ts` uses real NATS and PostgreSQL to check repeats,
 restart and SIGKILL after creation before the delivery can acknowledge completion.
 
 `npm run worker -w apps/ops -- members`, `-- mcp-catalogue` and `-- computers` run the
@@ -323,8 +328,8 @@ status file does not collect these workers' logs. Gaps, malformed data, failed
 writes and exhaustion stop the worker. A retry never runs a transaction again.
 Manual replay and any budget rebuild during startup keep their original error handling.
 
-`test/projection-reader.test.ts` checks the read boundary and cancellation.
-`test/projection-worker-interruption.test.ts` uses PGlite to compare member changes
+`test/replay/projection-reader.test.ts` checks the read boundary and cancellation.
+`test/replay/projection-worker-interruption.test.ts` uses PGlite to compare member changes
 and the saved position with a full rebuild and to check rollback on a failed write.
 
 `-- dispatcher` runs durable dispatch, OpenFGA and the lifecycle reactions. It uses
@@ -384,7 +389,8 @@ computer id/generation/token id and a matching Ready event before reservation.
 A turn binds to that computer grant and its actual Codex thread (`session-id`), conversation and requester; resume
 and loss revoke old grants. The model decision also checks the active turn,
 personal assistant ownership and live requester membership. `-- budgets` projects
-spending; `MODEL_DECISION_URL` enables the dispatcher's settlement handler.
+spending. Set `BUDGET_SETTLEMENT_URL` to the [Budget listener](../budget/README.robot.md)
+to enable settlement. A missing or blank address leaves this handler off.
 The [gateway tests](../../libs/models/main/test/gateway.test.ts) exercise actual lifecycle
 tokens and prove refusals leave the budget stream unchanged.
 Run `LIFECYCLE_K3D=1 PG_TEST_URL=... nice -n 10 npm test -- apps/ops/test/lifecycle-k3d.test.ts`
@@ -413,6 +419,15 @@ computer stream with suspension. A live turn prevents suspension; competing
 start/suspend commands use that stream's conditional append. An unexecuted message
 whose delivery loses to suspension is delivered again after wake.
 
+## Inspect failed jobs
+
+Set `DATABASE_URL` to the dispatcher's queue database. Run `npm run ops -- jobs`
+to list failed originals. To cancel a failed original deliberately, run
+`npm run ops -- jobs --cancel <id>` with the UUID from the report.
+The [job contract](../../libs/handlers/jobs/README.robot.md) describes both
+responses. Cancellation releases later work on the same stream. The operator
+must check the cause of the failure before deciding whether to retry or cancel.
+
 ## Handler subscription upgrade
 
 This command updates the saved list of enabled handlers and the event types they
@@ -437,8 +452,9 @@ has already finished an event).
    are ignored.
    Failed originals are reported and retained; they do not block the upgrade.
 4. Install the new release. Set `DATABASE_URL`, `SILO_ID` and the NATS projection
-   reader settings listed above. Keep `MODEL_DECISION_URL` set exactly as it will
-   be for the dispatcher: it enables `settle-budget`. `update-members` is excluded
+   reader settings listed above. Match the dispatcher's `BUDGET_SETTLEMENT_URL`
+   for `settle-budget` and `MODEL_DECISION_URL` for `dream-memory`.
+   `update-members` is excluded
    because the separate members runner updates those tables.
 5. Apply the checked plan with writers and workers stopped:
 
@@ -716,7 +732,7 @@ use keys, the projection or models.
 No model endpoint is used. Offline replay still runs no reaction and changes no keys.
 
 HTTP forget and status use current scope rights in `apps/server`.
-`test/memory-cleanup.test.ts` uses real NATS/PostgreSQL and the handler queue. It covers
+`test/memory/memory-cleanup.test.ts` uses real NATS/PostgreSQL and the handler queue. It covers
 key/index/append failure, duplicate delivery, a lost completion reply, replay without
 hidden decryption and completion evidence surviving loss of the job tables.
 The test also covers lost reporting after all diagnostic retries and a completed
@@ -765,8 +781,8 @@ Each new receipt saves a random 128-bit public reference and its scope kind.
 Preflight results retain that reference. The deterministic night and event ids
 remain in the private event stream for idempotency, never in organisation replies.
 
-Tests: `apps/ops/test/nightly-memory.test.ts` uses real PostgreSQL and NATS,
-including two child processes. `test/worker-reactions.test.ts` runs the wired callback
+Tests: `apps/ops/test/memory/maintenance/nightly-memory.test.ts` uses real PostgreSQL and NATS,
+including two child processes. `test/workers/dispatch/worker-reactions.test.ts` runs the wired callback
 with separate jobs/content databases and a read-only content role. It checks refused,
 missed and no_changes results, duplicates, restart, unavailable checkpoints and retained
 trigger recovery. Live dreaming and fresh-install qualification remain NOT RUN.
@@ -808,7 +824,7 @@ It has no runtime effect. The final source also passed the ops package typecheck
 
 Every test process ran under `nice -n 10` with `--maxWorkers=1` and `PG_TEST_URL`
 pointing to the disposable database. Target runs were sequential. A second process
-repeated `apps/ops/test/nightly-memory.test.ts` alongside them; all 22 companion runs
+repeated `apps/ops/test/memory/maintenance/nightly-memory.test.ts` alongside them; all 22 companion runs
 PASS with 14/14 tests each. No test run was retried. Local logs and JSON reports are
 in `/tmp/ci-flakes-12-repeat/`, named `recovery-<run>` and `load-<run>`.
 
@@ -816,7 +832,7 @@ The target command was:
 
 ```sh
 nice -n 10 node node_modules/vitest/vitest.mjs run \
-  apps/ops/test/worker-reactions.test.ts --maxWorkers=1
+  apps/ops/test/workers/dispatch/worker-reactions.test.ts --maxWorkers=1
 ```
 
 Expected for every target run: all eight tests pass, including both checkpoint cases,
@@ -903,12 +919,12 @@ receipts, including changes saved in earlier attempts, before recording completi
 conditional memberaudit append after checking the member position again. Its bounded
 sections contain saved cleanup event ids, with at most 100 per section. A retry returns
 without writing if that completion is already saved. No subscription or retry setting changes.
-[Server](../server/src/members/role-routes.ts) reads the matching removal status
+[Server](../server/src/members/directory/role-routes.ts) reads the matching removal status
 through [People](../../libs/people/main/README.robot.md#roles-and-removal).
 The [handler upgrade procedure](#handler-subscription-upgrade) enables the new pair.
 Read-table rebuild runs no reactions.
 
-`test/departure-cleanup.test.ts` uses real disposable NATS, PostgreSQL and OpenFGA.
+`test/people/departure-cleanup.test.ts` uses real disposable NATS, PostgreSQL and OpenFGA.
 It covers current resources, retries, incomplete inventory, legacy removal, rebuild,
 idle/busy computer states, missing permission receipts, completion and the upgrade dry-run.
 The welcome case runs the real grant and cleanup handlers. It checks saved revocations,
@@ -918,7 +934,7 @@ It pauses a real NATS claim before append, completes removal cleanup, then relea
 claim and checks that no new claim was saved. It also checks loss confirmation retries.
 Rejoin coverage keeps the new assistant, computer and grants unchanged. It does not
 qualify live private-history isolation after return. Run with `PG_TEST_URL` and `nice -n 10 npm test --
-apps/ops/test/departure-cleanup.test.ts --maxWorkers=2` from the root.
+apps/ops/test/people/departure-cleanup.test.ts --maxWorkers=2` from the root.
 Fresh-install departure and return qualification: NOT RUN.
 
 ## Durable spending stop jobs
@@ -967,7 +983,10 @@ uses a throwaway namespace and an on-node image with imagePullPolicy Never.
 
 ## Gateway publication preparation
 
-The dispatcher registers `prepareGatewayConfigurationHandler` from `@opencrane/tools`.
+The dispatcher registers `prepareGatewayConfigurationHandler` from
+`@opencrane/tools-catalogue/gateway/prepare`. It loads account cleanup
+from `@opencrane/tools-accounts/cleanup` and starts the scheduled scan
+from `@opencrane/tools-accounts/scan`.
 Its `prepare-gateway-configuration` job handles `mcp.server_published`, verifies the saved
 trigger and calls `prepareGatewayConfiguration` under the PostgreSQL advisory lock
 `gateway-configuration:<silo>`. The dispatcher requires `CONTENT_DATABASE_URL`,
@@ -982,7 +1001,7 @@ The handler passes the job attempt's cancellation signal and deadline into prepa
 Waiting for a content connection and acquiring the lock together have a one-second limit.
 Attempt expiry cancels that wait or stops preparation's history reads. A late read cannot
 reach an append. The conditional append receives the same signal and deadline; the lock
-is released only after preparation stops. `test/gateway-configuration.test.ts` checks
+is released only after preparation stops. `test/gateway/gateway-configuration.test.ts` checks
 expiry while waiting and while holding the lock, with no saved generation after either.
 
 `DATABASE_URL` still owns HandlerRuntime, its manifest, checkpoint, queue and receipts.
@@ -992,10 +1011,10 @@ uses the jobs transaction to read projection checkpoints or saved facts.
 No projection tables are created in jobs. Connection cleanup and scans take the same
 content profile lock as staging, through separate clients. Custody stays optional;
 this binding does not configure or enable it.
-`test/worker-gateway.test.ts` starts the real dispatcher with two disposable databases
+`test/workers/dispatch/worker-gateway.test.ts` starts the real dispatcher with two disposable databases
 and a content read role. It pauses real delivery and preparation in both orders, checks
 configuration refusal and connection loss, and checks that jobs stay separate.
-`test/worker-memory-cleanup.test.ts` retains correction and forget jobs across dispatcher
+`test/memory/worker-memory-cleanup.test.ts` retains correction and forget jobs across dispatcher
 restart with real NATS and separate databases. It checks one completion per change,
 key deletion, unchanged job ids and no second completion after another restart.
 Stage B owns fresh-install live proof; these fixture checks do not establish it.
@@ -1120,7 +1139,7 @@ describes the saved rows and tests. Fresh-install live qualification is NOT RUN.
 
 ### Internal scheduled occurrence claim
 
-`src/routine-due.ts` provides `claimRoutineDue(store, worker, input)` for the
+`src/routines/occurrences/routine-due.ts` provides `claimRoutineDue(store, worker, input)` for the
 command-only part of P4-24 row 8. It has no route, worker registration or caller
 outside tests. Input names a routine, its expected event position, three saved
 revisions and the next local date. Replacement fields refuse.
@@ -1159,14 +1178,14 @@ The append receives the same lease signal, so its final check immediately before
 publication refuses cancellation received during or after its access callback.
 Pending reads keep their existing deadlines; cancellation does not detach them.
 
-`test/routine-due.test.ts` uses disposable NATS and OpenFGA for claims, access
+`test/routines/occurrences/routine-due.test.ts` uses disposable NATS and OpenFGA for claims, access
 removal, missing membership, permission loss, races and recovery.
 Ticks, catch-up, manual runs, activation,
 deployment and fresh-install execution qualification remain later work.
 
 ### Routine leadership session
 
-`src/routine-leadership.ts` provides `withRoutineLeadership(options, work)` for
+`src/routines/dispatch/routine-leadership.ts` provides `withRoutineLeadership(options, work)` for
 P4-24 PR 8b, the first worker part of row 8. Options name the database URL, silo
 and shutdown signal, with an optional structured logger. It creates its own
 `connectProjectionDb` connection pool.
@@ -1195,7 +1214,7 @@ Each invocation has its own cancellation state. Old callbacks cannot use a later
 session, including after a normal return or a thrown callback. Errors contain no
 database address or callback error details. No routine history enters this check.
 
-`test/routine-leadership.test.ts` uses real PostgreSQL, NATS and OpenFGA. It covers
+`test/routines/dispatch/routine-leadership.test.ts` uses real PostgreSQL, NATS and OpenFGA. It covers
 competing sessions, other silos and budgets, terminated sessions during preparation,
 replacement sessions, shutdown, callback failure, deadline expiry and draining a
 pending check. A controlled-clock test sends a real query beyond one second while
@@ -1212,7 +1231,7 @@ remains blocked; saved unverified company bearers grant no broker access.
 
 ### Internal checked occurrence skip
 
-`src/routine-skip.ts` provides `skipRoutineOccurrence(store, worker, input)` for
+`src/routines/occurrences/routine-skip.ts` provides `skipRoutineOccurrence(store, worker, input)` for
 P4-24 PR 8c, part of row 8. It takes the same expected position, revisions, local date
 and trusted worker checks as due. One conditional append saves the existing
 `routine.occurrence_skipped`; execution remains unavailable and there is no caller
@@ -1231,7 +1250,7 @@ late writes and a clock moving backwards during append. Repeated hours use the f
 offset. Lost replies and retries recover by the original expected position and full
 saved event, beyond broker deduplication retention. Changed inputs refuse.
 
-`test/routine-skip.test.ts` uses disposable NATS, PostgreSQL and OpenFGA with controlled
+`test/routines/occurrences/routine-skip.test.ts` uses disposable NATS, PostgreSQL and OpenFGA with controlled
 time. Daily gap tests cover Apia's missing 30 December 2011 and Brussels's missing
 02:30 on 28 March 2027. They check the saved next slot, replay and retry without work.
 It also covers occupied runs, races, recovery, access loss and cancellation
@@ -1240,7 +1259,7 @@ fresh-install live qualification remain later work. Company credentials are unch
 
 ### Checked routine downtime ranges
 
-`src/routine-missed.ts` provides `recordRoutineMissed(store, worker, input)` for
+`src/routines/occurrences/routine-missed.ts` provides `recordRoutineMissed(store, worker, input)` for
 P4-24 PRs 8d and 8g. Input has the same fields as due and skip. Endpoints, count, cursor,
 next and the event id come from exact history and saved revisions, never replacement
 input. One conditional append saves the existing `routine.occurrences_missed`, or
@@ -1261,7 +1280,7 @@ even after broker deduplication expires. A range cannot advance over a previousl
 recorded range from the same schedule revision. Active runs, activation and Stop
 stay unchanged. Receipts and replay keep execution unavailable.
 
-`test/routine-missed.test.ts` covers calendar transitions, bounded progress, occupied
+`test/routines/occurrences/routine-missed.test.ts` covers calendar transitions, bounded progress, occupied
 runs, races, lost replies, restart, access loss and cancellation during append.
 The Brussels gap-only regression checks recovery on the next valid slot and exactly
 sixty seconds later, one saved skip across concurrent calls and retries, replay, and
@@ -1269,7 +1288,7 @@ successful claiming of the next valid slot.
 It uses disposable services and controlled time. Internal dispatch calls the writer;
 no scheduler process is registered. Fresh-install live qualification remains NOT RUN.
 
-`test/routine-missed-weekly.test.ts` checks Brussels spring and autumn, Lord Howe,
+`test/routines/occurrences/routine-missed-weekly.test.ts` checks Brussels spring and autumn, Lord Howe,
 Apia and UTC. It covers the sixty-second limit, gap-only recovery, 201 valid old slots
 in `[100, 100, 1]` steps, saved next/cursor checks, the effective-time boundary and
 schedule edits. Real NATS and OpenFGA fixtures check racing writers, lost replies,
@@ -1345,14 +1364,14 @@ Each call inspects a routine once; further bounded downtime ranges need another 
 Read-only calls retain their ten-second read deadline. No tick, process setting,
 sender, wake or enable switch is registered. Fresh-install live qualification is NOT RUN.
 
-`test/routine-scan.test.ts` uses disposable PostgreSQL/NATS with real leadership,
+`test/routines/dispatch/routine-scan.test.ts` uses disposable PostgreSQL/NATS with real leadership,
 projection and history reads. It covers 51-row pagination, silo exclusion, updates
 between pages, insertion before the previous id, retained-cursor restart, replay,
 old-table refusal, lag, changed events after selection, unavailable history after
 progress, slow-read continuation, cancellation, backwards clocks, Brussels/Apia
 and the sixty-second limit.
 Replay and the read-only scan append no events and call no execution service.
-`test/routine-dispatch.test.ts` adds real OpenFGA and checked writes, racing scans,
+`test/routines/dispatch/routine-dispatch.test.ts` adds real OpenFGA and checked writes, racing scans,
 restart/dedupe recovery, changed access, lease loss, shutdown and page-budget checks.
 Both paths keep execution unavailable. The read-only scan has no IAM port.
 
@@ -1384,9 +1403,9 @@ leadership cancellation and original turn id into that composition. The test run
 this callback through `runRoutineScheduler`; the worker still supplies none of its
 runtime dependencies. Public routine reads still report `executionAvailable: false`. See
 [the build record](../../docs/process/p4-24-pr10i/README.robot.md).
-`test/routine-dispatch.test.ts` checks that an enabled worker refuses a missing silo
+`test/routines/dispatch/routine-dispatch.test.ts` checks that an enabled worker refuses a missing silo
 and still makes no claim, hold or send when the silo is present.
-`test/routine-dispatch.test.ts` starts the real worker with absent, false, true
+`test/routines/dispatch/routine-dispatch.test.ts` starts the real worker with absent, false, true
 and invalid settings. It checks continued projection work when off and startup
 refusal without claims when on or invalid. It also checks the helper's exact
 missing-delivery error without the leadership wrapper.

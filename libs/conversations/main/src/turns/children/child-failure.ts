@@ -1,9 +1,9 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { childStartFailedEventSchema, childRetryRequestedEventSchema, type ChildRequest }
-  from '@opencrane/events';
-import type { StoredEvent } from '@opencrane/event-store';
-import type { ChatOptions } from '../../participation/options.ts';
+  from '@opencrane/events/child-request';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { chatHistory } from '../messages/commands.ts';
 
 /** Follow failures and matching retries for one saved request. */

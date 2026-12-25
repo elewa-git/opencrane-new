@@ -1,7 +1,4 @@
-import { systemClock, type Clock } from './clock.ts';
-import { appendResult, savedAppend, unavailableAppend, rejectedAppend,
-  recoverAppend, previousAppend } from './append-result.ts';
-import { connectNats, isEventStoreUnavailable } from "./nats-connection.ts";
+/** @file Save conditional writes and read ordered events through NATS JetStream. */
 import {
   jetstream,
   jetstreamManager,
@@ -15,7 +12,14 @@ import {
   TimeoutError,
   type NatsConnection,
 } from "@nats-io/transport-node";
-import type { EventEnvelope } from "@opencrane/events/envelope";
+
+import { AppendRefusal, AppendStatus } from '@opencrane/event-store-receipts';
+import type { EventEnvelope } from "@opencrane/events-envelope/types";
+
+import { systemClock, type Clock } from './clock.ts';
+import { confirmedAppend, savedAppend, unavailableAppend, rejectedAppend,
+  recoverAppend, previousAppend } from './append-result.ts';
+import { connectNats, isEventStoreUnavailable } from "./nats-connection.ts";
 import {
   decodeEvent,
   matchesConversationRead,
@@ -244,10 +248,12 @@ export class EventStore {
     verifyEventsConfig(info.config, replicas);
   }
 
-  async append(command: AppendCommand): Promise<AppendResult> {
+  /** Retry a conditional publish only until the original deadline or cancellation. */
+  async append(command: AppendCommand): Promise<AppendResult>
+  {
     const event = validateCommand(command);
     if (!event) {
-      return rejectedAppend('invalid_event');
+      return rejectedAppend(AppendRefusal.InvalidEvent);
     }
     const deadline = Math.min(this.clock.now() + appendMs, command.deadline ?? Infinity);
     let cause: unknown;
@@ -289,6 +295,7 @@ export class EventStore {
     return unavailableAppend(cause, publication.possible);
   }
 
+  /** Check for a saved command and renew write authority immediately before publication. */
   private async attempt(
     event: EventEnvelope,
     expectedSequence: number,
@@ -315,10 +322,11 @@ export class EventStore {
       if (expectedSubject === 'conversation-*') {
         const existing = await this.head(event.subject, deadline);
         if (existing !== 0) {
-          return await this.previousCreation(event, deadline) ?? { status: 'conflict' };
+          const previous = await this.previousCreation(event, deadline);
+          return previous ?? { status: AppendStatus.Conflict };
         }
       } else if (expectedSequence !== 0) {
-        return { status: 'conflict' };
+        return { status: AppendStatus.Conflict };
       }
     }
     if (checkAccess) {
@@ -340,6 +348,7 @@ export class EventStore {
       expectedGlobalSequence, historyChecked, publication);
   }
 
+  /** Publish with the expected sequence and reconcile a duplicate before claiming success. */
   private async publishConditional(
     event: EventEnvelope,
     expectedSequence: number,
@@ -370,13 +379,11 @@ export class EventStore {
         const stored = await this.readEvent(ack.seq, deadline);
         if (!sameCommand(stored.event, event)) {
           publication.possible = earlierPublication;
-          return rejectedAppend('duplicate_id', earlierPublication);
+          return rejectedAppend(AppendRefusal.DuplicateId, earlierPublication);
         }
         return savedAppend(stored);
       }
-      const result = { status: 'appended' as const, sequence: ack.seq };
-      const outcome = { kind: 'appended' as const };
-      return appendResult(result, outcome);
+      return confirmedAppend(ack.seq);
     } catch (error) {
       if (
         !acknowledged && error instanceof JetStreamApiError &&

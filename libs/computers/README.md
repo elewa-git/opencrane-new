@@ -11,7 +11,7 @@ the computer can pause until the next request.
 ## Where it fits
 
 [Computers](../../docs/architecture/areas.md#computers) links chat activity
-to the life of an assistant's computer. The [chat bridge](../../apps/server/src/chat/bridge-conversation.ts)
+to the life of an assistant's computer. The [chat bridge](../../apps/server/src/chat/turns/bridge-conversation.ts)
 can request a wake-up. The [worker](../../apps/ops/src/worker.ts) checks the
 actual computer against the saved history in NATS JetStream. Isolation supplies
 the client that talks to Kubernetes.
@@ -71,13 +71,13 @@ requires a separate file scan and another access check before publication.
 
 ## How to run or test it
 
-Run from the repository root. The [wake-up tests](../../apps/ops/test/wake.test.ts)
+Run from the repository root. The [wake-up tests](../../apps/ops/test/computers/wake.test.ts)
 and [desktop tests](../../apps/server/test/writer-lease.test.ts) use a local NATS
 server. Install its binary first with [`sh scripts/fetch-nats.sh`](../../scripts/fetch-nats.sh).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers
-nice -n 10 npx vitest run apps/ops/test/wake.test.ts apps/server/test/writer-lease.test.ts
+nice -n 10 npx vitest run apps/ops/test/computers/wake.test.ts apps/server/test/writer-lease.test.ts
 ```
 
 Check a computer that became ready a minute ago and has no recorded

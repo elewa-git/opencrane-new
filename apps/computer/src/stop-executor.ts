@@ -1,59 +1,92 @@
+/** @file Request a verified execution stop from the Computer supervisor. */
+
 import { readFileSync } from 'node:fs';
 import { request, type IncomingMessage } from 'node:http';
-import { record } from './http.ts';
+import { stopPath, supervisorSocket } from './executor/control.ts';
+import { jsonObject, parseJson } from './json/message.ts';
+import type { JsonValue } from './json/message.types.ts';
 
-async function boundedJson(stream: AsyncIterable<unknown>): Promise<unknown> {
+const maximumMessageBytes = 16_384;
+const stopDeadlineMs = 12_000;
+const stopUnavailable = 'Stop unavailable';
+
+/** Read a bounded JSON command before contacting the supervisor. */
+async function boundedJson(stream: AsyncIterable<string | Buffer>): Promise<JsonValue>
+{
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of stream) {
-    if (!Buffer.isBuffer(chunk)) throw new Error('Stop unavailable');
+    if (!Buffer.isBuffer(chunk))
+      throw new Error(stopUnavailable);
     size += chunk.length;
-    if (size > 16_384) throw new Error('Stop unavailable');
+    if (size > maximumMessageBytes)
+      throw new Error(stopUnavailable);
     chunks.push(chunk);
   }
   const bytes = Buffer.concat(chunks);
-  return JSON.parse(bytes.toString()) as unknown;
+  return parseJson(bytes.toString());
 }
 
-async function stop() {
-  if (process.getuid?.() !== 0) throw new Error('Root required');
-  const input = record(await boundedJson(process.stdin));
+/** Wait for the local supervisor's stop receipt. */
+async function stop()
+{
+  if (process.getuid?.() !== 0)
+    throw new Error('Root required');
+  const input = jsonObject(await boundedJson(process.stdin));
   const saved = readFileSync('/run/executor/credentials/computer.json', 'utf8');
-  const identity = record(JSON.parse(saved) as unknown);
+  const identity = jsonObject(JSON.parse(saved));
   if (input['computerId'] !== identity['computer']
     || input['generation'] !== identity['generation']
     || input['podUid'] !== identity['podUid'] || input['podUid'] !== process.env['POD_UID']) {
-    throw new Error('Stop unavailable');
+    throw new Error(stopUnavailable);
   }
   const binding = { generation: input['generation'], podUid: input['podUid'],
     takeoverId: input['takeoverId'], affectedTurnIds: input['affectedTurnIds'] };
-  function send(resolve: (value: unknown) => void, reject: (error: Error) => void) {
-    function receive(response: IncomingMessage) {
+  /** Send the stop request over the private control socket. */
+  function send(resolve: (value: JsonValue) => void, reject: (error: Error) => void)
+  {
+    /** Read the supervisor's answer before accepting the result. */
+    function receive(response: IncomingMessage)
+    {
       if (response.statusCode !== 200) {
         response.resume();
-        reject(new Error('Stop unavailable'));
+        reject(new Error(stopUnavailable));
         return;
       }
-      void boundedJson(response).then(resolve, reject);
+      const body = boundedJson(response);
+      void body.then(resolve, reject);
     }
-    const options = { socketPath: '/run/executor/supervisor/control.sock',
-      path: '/stop', method: 'POST' };
+    const options = { socketPath: supervisorSocket, path: stopPath, method: 'POST' };
     const outgoing = request(options, receive);
-    function failed() { reject(new Error('Stop unavailable')); }
+    /** Reject a request when the local connection fails. */
+    function failed()
+    {
+      reject(new Error(stopUnavailable));
+    }
     outgoing.on('error', failed);
     outgoing.end(JSON.stringify(binding));
   }
-  const receipt = await new Promise(send);
+  const receipt = await new Promise<JsonValue>(send);
   process.stdout.write(JSON.stringify(receipt));
 }
 
-function unavailable() {
-  process.stderr.write('Stop unavailable\n');
+/** Report that the supervisor could not confirm a stop. */
+function unavailable()
+{
+  process.stderr.write(stopUnavailable + '\n');
   process.exitCode = 1;
 }
-function timedOut() { process.exit(1); }
-const timer = setTimeout(timedOut, 12_000);
-function finished() { clearTimeout(timer); }
+/** End a request that exceeded its response deadline. */
+function timedOut()
+{
+  process.exit(1);
+}
+const timer = setTimeout(timedOut, stopDeadlineMs);
+/** Handle a completed response without disclosing private input. */
+function finished()
+{
+  clearTimeout(timer);
+}
 const stopping = stop();
 const handled = stopping.catch(unavailable);
 void handled.finally(finished);

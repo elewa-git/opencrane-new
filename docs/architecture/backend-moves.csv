@@ -3,7 +3,7 @@ apps/ops/src/computer-activity.ts,Move,libs/computers/lifecycle/src/,Computers /
 apps/ops/src/departure-cleanup.ts,Move,libs/people/main/src/membership/departure/,People and access / Membership,1,Coordinate departure and verify completion. Let the dispatcher supply the computer suspension operation.
 apps/ops/src/dispatcher-database.ts,Move,apps/dispatcher/src/,App wiring,0,Create and close the dispatcher pools. Keep separate limits for work in progress and short queries.
 apps/ops/src/dispatcher-handlers.ts,Move,libs/handlers/main/src/dispatcher/,Record / Projection and replay,0,Give live dispatch and handler upgrades the same list of enabled handlers.
-apps/ops/src/event-input.ts,Move,libs/handlers/main/src/recovery/,Record / Projection and replay,0,Share the event input failure classification between the live runner and the computer watcher.
+apps/ops/src/event-input.ts,Move,libs/handlers/recovery/src/,Record / Projection and replay,0,Share the event input failure classification between the live runner and the computer watcher.
 apps/ops/src/gateway-configuration.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,1,Keep policy and publication together. Review enforcement separately.
 apps/ops/src/hosted-image-check.ts,Split,libs/tools/catalogue/src/hosted/ + libs/handlers/main/src/recovery/,Tools and accounts / Tool catalogue + Record / Projection and replay,1,Select pending hosted image checks in Tools. Reuse missing job recovery in Handlers.
 apps/ops/src/hosted-image-inputs.ts,Split,apps/dispatcher/src/ + libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,1,Load settings at startup in Dispatcher. Tools prepares the inputs for a hosted image check.
@@ -97,7 +97,7 @@ apps/server/src/chat/publications.ts,Split,apps/server/src/chat/ + libs/conversa
 apps/server/src/chat/reads.ts,Split,libs/conversations/main/src/turns/history/ + libs/people/main/src/membership/inventory/,Conversations / Turns + People and access / Membership,0,Separate the colleague search from saved message lookups.
 apps/server/src/chat/realtime.ts,Keep,apps/server/src/chat/,App wiring,0,"Keep the browser subscriptions, socket lifetime, process checks and computer transport in Server."
 apps/server/src/chat/recall-bridge.ts,Split,apps/server/src/chat/ + libs/memory/recall/src/,Memory / Recall,0,Keep socket transfer and installation checks outside Memory. Move recall preparation and receipts to Memory.
-apps/server/src/chat/recall-qualification.ts,Split,apps/server/src/chat/ + libs/memory/recall/src/,Memory / Recall,0,Keep socket transfer and installation checks outside Memory. Move recall preparation and receipts to Memory.
+apps/server/src/chat/recall-qualification.ts,Move,libs/tools/offers/src/,Tools and accounts / Tool offers,0,Check the installed test results before offering the private Memory tools.
 apps/server/src/chat/report-memory.ts,Move,libs/memory/recall/src/,Memory / Recall,0,Keep decisions about loading and reporting recalled facts together.
 apps/server/src/chat/reports.ts,Split,libs/conversations/main/src/turns/ + apps/server/src/chat/,Conversations / Turns,1,Move agentSessionData and ReportRejected with saved turn facts. Coordinate file publication in Server.
 apps/server/src/chat/routes.ts,Keep,apps/server/src/chat/,App wiring,0,Keep HTTP route registration and mapping to typed requests in Server.
@@ -112,8 +112,8 @@ apps/server/src/chat/state.ts,Split,libs/conversations/main/src/turns/history/ +
 apps/server/src/chat/turn-authority.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/turn-credentials.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
 apps/server/src/chat/turn-threads.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,"Own turn identity, execution mode and start outcomes. Receive checked facts from the calling app."
-apps/server/src/chat/turn-tool-readers.ts,Split,libs/conversations/main/src/turns/ + libs/tools/catalogue/src/,Conversations / Turns + Tools and accounts / Tool catalogue,0,Supply the turn with checked tool and account facts.
-apps/server/src/chat/turn-tools.ts,Split,libs/conversations/main/src/turns/ + libs/tools/catalogue/src/,Conversations / Turns + Tools and accounts / Tool catalogue,0,Build the turn offer from reviewed tool facts. Keep account and tool selection with Tools.
+apps/server/src/chat/turn-tool-readers.ts,Split,libs/conversations/main/src/turns/ + libs/tools/offers/src/,Conversations / Turns + Tools and accounts / Tool offers,0,Supply the turn with checked tool and account facts.
+apps/server/src/chat/turn-tools.ts,Split,libs/conversations/main/src/turns/ + libs/tools/offers/src/,Conversations / Turns + Tools and accounts / Tool offers,0,Build the turn offer from reviewed tool facts. Keep account and tool selection with Tools.
 apps/server/src/chat/turns.ts,Split,libs/conversations/main/src/turns/ + libs/computers/lifecycle/src/,Conversations / Turns + Computers / Lifecycle,0,Conversations decides turn eligibility. Computers owns the matching computer start and close facts.
 apps/server/src/chat/welcome-required.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,Determine whether the saved welcome allows the personal chat journey.
 apps/server/src/chat/write-priority.ts,Move,libs/conversations/main/src/turns/messages/,Conversations / Turns,0,Order competing writes for a conversation.
@@ -157,7 +157,7 @@ apps/server/src/integrations/company-opt-in-write.ts,Split,apps/server/src/integ
 apps/server/src/integrations/explanation-routes.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
 apps/server/src/integrations/facts.ts,Split,apps/server/src/integrations/ + libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,1,Keep the endpoint in Server. Tools supplies the latest integration facts and change history.
 apps/server/src/integrations/hosted-capture.ts,Move,libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,1,Record evidence for a hosted tool start.
-apps/server/src/integrations/install-worker.ts,Split,apps/server/src/integrations/ + libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,2,Keep the install route in Server. Use the same discovery operation as catalogue refresh.
+apps/server/src/integrations/install-worker.ts,Move,apps/agent-gateway/src/discovery/install-worker.ts,Tools and accounts / Tool catalogue,2,Agent Gateway reads registrations from the event log. Server keeps registration and status routes.
 apps/server/src/integrations/instance-routes.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
 apps/server/src/integrations/instance-worker.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
 apps/server/src/integrations/inventory.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,"Share tool discovery, registration and catalogue facts across install and refresh."
@@ -176,7 +176,7 @@ apps/server/src/integrations/profile-request.ts,Keep,apps/server/src/integration
 apps/server/src/integrations/profile-revoke-route.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
 apps/server/src/integrations/profile-routes.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."
 apps/server/src/integrations/registration.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,2,"Share tool discovery, registration and catalogue facts across install and refresh."
-apps/server/src/integrations/registry-search.ts,Split,apps/server/src/integrations/ + libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,Keep the endpoint in Server. Share catalogue search and result selection through Tools.
+apps/server/src/integrations/registry-search.ts,Split,apps/server/src/integrations/ + libs/tools/registry/src/,Tools and accounts / Tool catalogue,0,Keep the endpoint in Server. Share catalogue search and result selection through Tools.
 apps/server/src/integrations/remote-catalogue-watch.ts,Split,apps/decisions/src/ + libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,Wire the watch in Decisions. Keep refresh and catalogue decisions with Tools.
 apps/server/src/integrations/remote.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,0,"Share tool discovery, registration and catalogue facts across install and refresh."
 apps/server/src/integrations/routes.ts,Keep,apps/server/src/integrations/,App wiring,0,"Keep HTTP routes, callback handling and translation of errors. Use Tools for commands and account selection."

@@ -55,7 +55,7 @@ The tool server uses the patched Fastify HTTP server. Its request limits and
 checks also run in the ordinary tests.
 
 The [protocol tests](test/server.test.ts) use the same
-[catalogue parser](../../../libs/tools/catalogue/src/inventory.ts) as Server.
+[catalogue parser](../../../libs/tools/discovery/src/inventory.ts) as Server.
 The [account tests](test/credentials.test.ts) check who can
 change the quote.
 Without TLS settings, startup binds only to the local machine on port 18445.

@@ -1,37 +1,32 @@
+/** @file Queue a hosted image check only for the recorded registration or an authorised retry. */
 import { isDeepStrictEqual } from 'node:util';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { hostedImageCheckRequestedSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import type { EventStore } from '@opencrane/event-store';
-import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';
-import { readHostedImageScanAttempt } from '../index.ts';
-import { readEvents, type EventSource, type Query } from '@opencrane/projections';
-import { z } from 'zod';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { readHostedInstallation } from '@opencrane/events-tools-registration/server';
+import { HostedImageEventType, hostedImageCheckRequestedSchema } from '@opencrane/events/hosted-image';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { HandlerRuntime } from '@opencrane/handlers/queue';
+import { registerHandler, type Handler } from '@opencrane/handlers/registration';
+import type { Query } from '@opencrane/projections/db';
+import { readEvents, type EventSource } from '@opencrane/projections/runner';
+import type { Inputs, Scan } from '@opencrane/tools-images-contracts/scan';
+import { readHostedImageScanAttempt } from './hosted-image-reader.ts';
 
-export type Inputs = {
-  prepareImage: Parameters<Scan>[4];
-  readSettings: Parameters<Scan>[5];
-  readIndependentChecks: Parameters<Scan>[6];
-};
 type ReadInputs = (event: EventEnvelope) => Promise<Inputs>;
 
 /** Accept an initial registration or the specific retry a person requested. */
-function requestedAttempt(event: EventEnvelope): number | undefined {
-  if (event.type === 'mcp.server_registered') {
-    const definition = getEventDefinition(event.type);
-    const parsed = definition?.dataSchema.safeParse(event.data);
-    if (!parsed?.success || event.principal?.kind !== 'human') return;
-    const data = z.record(z.string(), z.unknown()).parse(parsed.data);
-    if (data['kind'] !== 'hosted' || !data['installation'] ||
-        data['registeredBy'] !== event.principal.id) return;
-    return 1;
-  }
-  if (event.type === 'mcp.image_check_requested') {
+function requestedAttempt(event: EventEnvelope): number | undefined
+{
+  if (event.type === HostedImageEventType.CheckRequested)
+  {
     const parsed = hostedImageCheckRequestedSchema.safeParse(event.data);
-    if (!parsed.success || event.principal?.kind !== 'human') return;
+    if (!parsed.success || event.principal?.kind !== PrincipalKind.Human)
+      return;
     return parsed.data.attemptId;
   }
-  return;
+  const image = readHostedInstallation(event);
+  return image?.installation.attemptId;
 }
 
 /** Match the full event before using a queue message to request private inputs. */
@@ -63,7 +58,7 @@ export function hostedImageCheckHandler(store: EventStore, silo: string, scan: S
     const inputs = await readInputs(trigger);
     const result = await scan(store, silo, serverId, number, inputs.prepareImage,
       inputs.readSettings, inputs.readIndependentChecks, attempt?.signal);
-    if (result.status !== 'appended') {
+    if (result.status !== AppendStatus.Appended) {
       throw new Error('Hosted image check unavailable');
     }
   }

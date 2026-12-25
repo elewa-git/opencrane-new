@@ -15,7 +15,7 @@ approved persona without a dependency on the Server routes.
 ## Survey, revision and approval
 
 `onboardingDestination` reads the current generation and any welcome already
-started. [Protocol](../../../protocol/agents/onboarding/src/survey-commands.ts)
+started. [Protocol](../../../protocol/agents/survey/src/survey-commands.ts)
 checks the command fields. `surveyCommand` checks step order, selected groups, expected revision
 and repeated command IDs. The [history reader](src/survey/history.ts) keeps
 the saved positions needed to recover an original reply. Loading private answers
@@ -26,7 +26,7 @@ cannot confirm a retry, so it produces the same conflict as a changed answer.
 Restarting does not erase an earlier approved revision.
 
 `approvedPersonaReader` verifies the personal assistant and checks membership
-before returning the approved revision. The [chat bridge](../../../../apps/server/src/chat/bridge-conversation.ts)
+before returning the approved revision. The [chat bridge](../../../../apps/server/src/chat/turns/bridge-conversation.ts)
 supplies this reader for the eligible turn. Approval changes neither tool grants
 nor assistant settings.
 
@@ -40,7 +40,7 @@ assignment at the start and saves the variant. The script contains no private an
 
 ## Welcome commands
 
-[Protocol](../../../protocol/agents/onboarding/README.robot.md#welcome-chat)
+[Protocol](../../../protocol/agents/welcome/README.robot.md#welcome-chat)
 checks the fields for starting, answering and archiving a welcome.
 `welcomeCommand` checks the assignment and original receipt. A pending answer
 keeps its original script and generation. `welcomeArchiveCommand` accepts a
@@ -76,7 +76,7 @@ does not run these operations.
 
 The [HTTP tests](../../../../apps/server/test/survey-http.test.ts) cover duplicate
 answers, assignment changes, restarts, membership removal and lost replies.
-The [worker tests](../../../../apps/ops/test/welcome-recovery.test.ts) use real
+The [worker tests](../../../../apps/ops/test/onboarding/welcome-recovery.test.ts) use real
 PostgreSQL and NATS to cover missing jobs, exhausted retries and worker restart.
 
 ## First personal message

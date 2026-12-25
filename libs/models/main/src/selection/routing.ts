@@ -1,7 +1,11 @@
-// Match the response limit set by the computer proxy when checking and pricing a chat.
+/** @file Select the model for an admitted task and prepare its request for the gateway. */
+
+/** Match the proxy's response limit when checking and pricing a chat. */
 export const chatOutputLimit = 2_000;
 
+/** Send an ordinary model request through this gateway path. */
 export const responsesPath = '/v1/responses';
+/** Send requests charged to the member's ChatGPT plan through this gateway path. */
 export const personalResponsesPath = '/personal' + responsesPath;
 
 /** Read only a routing hint. Models verifies both passes and checks the saved payer. */
@@ -27,10 +31,15 @@ export function modelGatewayRequest(grant: { computer: string; token: string },
   return { path, headers, raw };
 }
 
-// Owner decision, 2 October 2026: choose for the task, then keep optimising.
-// Refine these rows from measured task success, latency and spend; no inferred router.
+/** Identify the ordinary conversation task in a turn request. */
+export const chatTask = 'chat_turn';
+
+const chatRationale = 'Complex tasks that also need to manage time and cost';
+
+/** Select models by measured task success, latency and spend. */
 export const taskRouting = {
-  chat_turn: { model: 'gpt-6.1-sol', reason: 'Complex tasks that also need to manage time and cost' },
+  /** Use the conversational model when Server has admitted an ordinary assistant turn. */
+  [chatTask]: { model: 'gpt-6.1-sol', reason: chatRationale },
   ambiguous_problem: { model: 'gpt-6-astra', reason: 'Ambiguous problems needing broad context' },
   deep_analysis: { model: 'gpt-6-astra', reason: 'Demanding analysis with exacting requirements' },
   ambitious_deliverable: { model: 'gpt-6-astra', reason: 'Ambitious projects needing complete results' },
@@ -41,6 +50,7 @@ export const taskRouting = {
   classify_upload: { model: 'gpt-6-luna', reason: 'Simple data extraction and classification' },
   summary: { model: 'gpt-6-luna', reason: 'Scoped summaries' },
 } as const;
+/** Name a task with a configured model. */
 export type TaskKind = keyof typeof taskRouting;
 /** Use the same task choice when requesting a model and checking its cost. */
 export function modelForTask(task: string): string {

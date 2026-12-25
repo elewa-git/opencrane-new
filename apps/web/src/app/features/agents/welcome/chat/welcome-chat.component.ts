@@ -2,14 +2,15 @@
 import { afterRenderEffect, afterNextRender, ChangeDetectionStrategy, Component,
   ElementRef, viewChild, type OnDestroy }
   from '@angular/core';
+import { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
+import { WelcomeVariant } from '@opencrane/protocol-agents-welcome/choices';
 import { ChatSetupComponent } from '../../../../elements/chat/chat-setup.component';
 import { BrandMarkComponent } from '../../../../elements/appearance/brand-mark.component';
 import { DatePipe } from '@angular/common';
 import { NavigationMenuComponent } from '../../../../elements/dialogs/menu/navigation-menu.component';
 import { WelcomeChatStore } from '../../../../../../state/onboarding/chat/welcome-chat.store';
-import { WelcomeStatus } from '../../../../../../state/onboarding/onboarding.types';
 import {
-  ArchiveState, ChatAccess, WelcomeState, WelcomeVariant,
+  ArchiveState, ChatAccess, WelcomeState,
 } from '../../../../../../state/onboarding/chat/welcome-chat.types';
 
 /** Forward one answer at a time and release the visit when the page closes. */

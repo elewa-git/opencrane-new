@@ -1,27 +1,43 @@
+/** @file Check which model settings and secret references may reach each installed service. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkChatGptSecret, modelRuntimeSettings, checkModelSecrets, requirePackageProviderDestination } from './model-settings.ts';
 
-function preparesRestrictedQualification() {
-  const models = { mode: 'provider' as const, qualification: true };
+/** Keep the package's public wire examples independent of the settings parser. */
+const ModelMode = {
+  Provider: 'provider',
+  Stub: 'stub',
+} as const;
+
+function preparesRestrictedQualification()
+{
+  const models = { mode: ModelMode.Provider, qualification: true } as const;
   const settings = modelRuntimeSettings(models);
   assert.equal(settings['MODEL_UPSTREAM'], 'model-qualification:43003');
   assert.equal(settings['MODEL_KEY_FILE'], undefined);
   assert.equal(settings['MODEL_STUB_PORT'], undefined);
-  const data = { MODEL_UPSTREAM: Buffer.from(settings['MODEL_UPSTREAM']!).toString('base64') };
-  assert.doesNotThrow(() => checkModelSecrets('runtime', { data }, models));
-  data.MODEL_UPSTREAM = Buffer.from('api.openai.com:443').toString('base64');
-  assert.throws(() => checkModelSecrets('runtime', { data }, models));
+  const upstream = Buffer.from(settings['MODEL_UPSTREAM']);
+  const data = { MODEL_UPSTREAM: upstream.toString('base64') };
+  function checkDestination()
+  {
+    checkModelSecrets('runtime', { data }, models);
+  }
+  assert.doesNotThrow(checkDestination);
+  const external = Buffer.from('api.openai.com:443');
+  data.MODEL_UPSTREAM = external.toString('base64');
+  assert.throws(checkDestination);
 }
 test('provider qualification prepares only the fixed separate stand-in without a fallback key',
   preparesRestrictedQualification);
 
-function refusesEmbeddedStandInCredentials(): void {
-  const models = { mode: 'provider' as const, qualification: true };
+function refusesEmbeddedStandInCredentials(): void
+{
+  const models = { mode: ModelMode.Provider, qualification: true } as const;
   const upstream = Buffer.from('model-qualification:43003');
   const data = { MODEL_UPSTREAM: upstream.toString('base64'), MODEL_KEY_FILE: 'embedded-key' };
   const stored = { data };
-  function checkRuntime(): void {
+  function checkRuntime(): void
+  {
     checkModelSecrets('runtime', stored, models);
   }
   assert.throws(checkRuntime, /Provider mode refuses stand-in settings/u);
@@ -30,13 +46,16 @@ function refusesEmbeddedStandInCredentials(): void {
 test('provider qualification refuses an embedded stand-in key even with the allowed upstream',
   refusesEmbeddedStandInCredentials);
 
-function keepsStubSecretRequirements(): void {
-  const models = { mode: 'stub' as const };
+function keepsStubSecretRequirements(): void
+{
+  const models = { mode: ModelMode.Stub } as const;
   const stored = { data: {} };
-  function checkRuntime(): void {
+  function checkRuntime(): void
+  {
     checkModelSecrets('runtime', stored, models);
   }
-  function checkFiles(): void {
+  function checkFiles(): void
+  {
     checkModelSecrets('runtimeFiles', stored, models);
   }
   assert.throws(checkRuntime, /Required secret field is absent: runtime.MODEL_UPSTREAM/u);
@@ -45,26 +64,42 @@ function keepsStubSecretRequirements(): void {
 
 test('the stand-in still requires its runtime settings and private key', keepsStubSecretRequirements);
 
-function preparesMemoryDelivery() {
-  const settings = modelRuntimeSettings({ mode: 'provider' });
+function preparesMemoryDelivery()
+{
+  const settings = modelRuntimeSettings({ mode: ModelMode.Provider });
   assert.equal(settings['MEMORY_MCP_UPSTREAM'], '127.0.0.1:8080');
 }
 
 test('the installed models process can reach the built-in Memory server', preparesMemoryDelivery);
 
-test('keeps hosted sign-in out of shared settings, stubs and test runs', () => {
+function refusesSharedSignIn()
+{
   const configured = { CHATGPT_LINK_CONFIG_FILE: '/run/chatgpt-link/config.json' };
   const provider = { ...configured, PACKAGE_PROVIDER_MODE: '1' };
-  assert.throws(() => checkModelSecrets('runtime', { data: configured }, { mode: 'provider' }), /ChatGPT/u);
-  assert.throws(() => requirePackageProviderDestination(configured), /ChatGPT/u);
-  assert.throws(() => requirePackageProviderDestination({ ...provider, OPENCRANE_FLEET_TASK: 'test' }), /ChatGPT/u);
-  assert.throws(() => requirePackageProviderDestination({ ...provider, PACKAGE_PROVIDER_QUALIFICATION: '1' }), /ChatGPT/u);
-  assert.doesNotThrow(() => requirePackageProviderDestination(provider));
-});
+  const fleet = { ...provider, OPENCRANE_FLEET_TASK: 'test' };
+  const qualification = { ...provider, PACKAGE_PROVIDER_QUALIFICATION: '1' };
 
-test('verifies the optional private mount before Helm without returning any credentials', async () => {
+  function checkSharedSecret()
+  {
+    checkModelSecrets('runtime', { data: configured }, { mode: ModelMode.Provider });
+  }
+  assert.throws(checkSharedSecret, /ChatGPT/u);
+  for (const settings of [configured, fleet, qualification]) {
+    function checkDestination()
+    {
+      requirePackageProviderDestination(settings);
+    }
+    assert.throws(checkDestination, /ChatGPT/u);
+  }
+  requirePackageProviderDestination(provider);
+}
+test('keeps hosted sign-in out of shared settings, stubs and test runs', refusesSharedSignIn);
+
+async function checksPrivateMount()
+{
   let reads = 0;
-  function read(args: string[]) {
+  function read(args: string[])
+  {
     reads++;
     assert.deepEqual(args, ['-n', 'opencrane', 'get', 'secret', 'personal-login', '--ignore-not-found',
       '-o', 'go-template={{if index .data "config.json"}}ready{{end}}']);
@@ -74,6 +109,31 @@ test('verifies the optional private mount before Helm without returning any cred
   assert.equal(reads, 0);
   await checkChatGptSecret('personal-login', 'opencrane', read);
   assert.equal(reads, 1);
-  await assert.rejects(checkChatGptSecret('personal-login', 'opencrane', () => Promise.resolve('')),
-    /chatgpt.config.json/u);
-});
+  function missingSecret()
+  {
+    return Promise.resolve('');
+  }
+  const missing = checkChatGptSecret('personal-login', 'opencrane', missingSecret);
+  await assert.rejects(missing, /chatgpt.config.json/u);
+}
+test('verifies the optional private mount before Helm without returning any credentials',
+  checksPrivateMount);
+
+function rejectsSharedBudgetDestination()
+{
+  const values = { mode: ModelMode.Provider } as const;
+  for (const key of ['BUDGET_SETTLEMENT_PORT', 'BUDGET_SETTLEMENT_URL']) {
+    const stored = { data: { [key]: 'dW50cnVzdGVk' } };
+    for (const name of ['runtime', 'runtimeFiles']) {
+      function check()
+      {
+        checkModelSecrets(name, stored, values);
+      }
+
+      assert.throws(check, /Budget settlement must stay out of shared runtime Secrets/u);
+    }
+  }
+}
+
+test('Budget settlement cannot be supplied to every service through a shared Secret',
+  rejectsSharedBudgetDestination);

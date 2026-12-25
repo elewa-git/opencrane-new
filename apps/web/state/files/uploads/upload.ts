@@ -1,15 +1,17 @@
 /** @file Send one attachment and wait for its checked receipt and the updated Files list. */
 
 import { z } from 'zod';
-import { fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
+import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { fileRefusalWords, malwareRefusal } from '../file-refusal-words.ts';
 import { fetchConversationRead } from '../../conversations/direct/requests/chat-api';
-import type { UploadReceipt } from '../../conversations/chat-state';
+import type { UploadReceipt } from '../records/attachment.types.ts';
 
 const uploadDeadlineMs = 120_000;
+const uploadLimitBytes = 20 * 1024 * 1024;
+const tooLarge = 'File too large. Maximum size is 20 MiB.';
 const uploadRefusals: Record<number, string> = {
   400: 'Invalid filename or empty file.',
-  413: 'File too large. Maximum size is 20 MiB.',
+  413: tooLarge,
   415: 'File type is unsupported or does not match its contents.',
   422: malwareRefusal,
   401: 'Sign in to upload files.',
@@ -18,6 +20,13 @@ const uploadRefusals: Record<number, string> = {
 const unavailable = 'Upload unavailable. Retry when the connection returns.';
 
 const refusalDetails = z.object({ reason: z.string() });
+
+/** Reject a file that exceeds the server limit before creating a conversation for it. */
+export function checkUploadSize(file: File): void
+{
+  if (file.size > uploadLimitBytes)
+    throw new Error(tooLarge);
+}
 
 /** Explain recognised refusals and fall back to the HTTP status for unreadable replies. */
 function uploadRefusal(xhr: XMLHttpRequest)

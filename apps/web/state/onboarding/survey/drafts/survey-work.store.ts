@@ -1,6 +1,9 @@
 /** @file Keep the work draft and its membership checks together across step changes. */
 import { computed, signal, type Signal } from '@angular/core';
-import { savedWork, type Progress, type WorkAnswers } from '@opencrane/protocol';
+import { savedWork } from '@opencrane/protocol-agents-survey';
+import type { WorkAnswers } from '@opencrane/protocol-agents-survey/types';
+import { SurveyStep } from '@opencrane/protocol-agents-survey/choices';
+import type { Progress } from '@opencrane/protocol-agents-onboarding/types';
 
 import {
   checkedWorkDescription,
@@ -9,7 +12,7 @@ import {
   sameGroupIds,
   sameWorkAnswers,
 } from '../survey-work';
-import { GroupStatus, SurveyStep, WorkDecision, type GroupRow, type WorkCheck } from '../survey.types';
+import { GroupStatus, WorkDecision, type GroupRow, type WorkCheck } from '../survey.types';
 
 /** Let only the latest group list update the draft, while honouring any access refusal. */
 export class SurveyWorkStore

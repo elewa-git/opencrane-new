@@ -1,23 +1,24 @@
+/** @file Verify what an administrator can see in the audit history. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import type { FastifyRequest } from 'fastify';
-import { sessionCookie } from '@opencrane/auth/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { envelope } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
 import { auditTrail, connectMemberFeed, conversations, members, pgDb, ProjectionRunner,
   readAudit, readAuditDetail, rebuildAuditProjection, memoryScopeId,
   memoryProjection } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-test' };
 const privateText = 'private-report-child-title-and-storage-key-canary';
@@ -52,7 +53,7 @@ function headers(memberId: string) {
   return { cookie: sessionCookie(config, session).cookie };
 }
 
-async function append(subject: string, type: string, data: object, id: string) {
+async function append(subject: string, type: string, data: EventPayload, id: string) {
   let event: EventEnvelope;
   if (type.startsWith('delegation.') || type.startsWith('routine.')) {
     const actorId = z.object({ actorId: z.string().optional() }).parse(data).actorId ??

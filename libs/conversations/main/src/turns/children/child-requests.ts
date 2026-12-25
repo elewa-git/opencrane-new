@@ -1,22 +1,29 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
-import { readConversationProse } from '@opencrane/events';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { childStartFailure, childStartState } from './child-failure.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { childRetryInputSchema, childReviewInputSchema } from '@opencrane/protocol';
+import { childRetryInputSchema, childReviewInputSchema } from '@opencrane/protocol/child-requests';
 import { groupMembership } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
-import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import {
-  chatIdSchema, sessionAssistantSchema, childRequestedDataSchema, childRequestedEventSchema,
-  childRetryRequestedEventSchema, childRetryRequestedDataSchema, conversationCreatedDataSchema,
-  messagePostedDataSchema, type ChildRequest,
-} from '@opencrane/events';
+  childRequestedDataSchema,
+  childRequestedEventSchema,
+  childRetryRequestedEventSchema,
+  childRetryRequestedDataSchema,
+  type ChildRequest,
+} from '@opencrane/events/child-request';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { chatHistory, ChatConflict } from '../messages/commands.ts';
 import { chatAccess, conversationParticipation } from '../../participation/access.ts';
-import type { MessagePostedData } from '@opencrane/events';
+import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type {
   ChildRequestInput, ChildRequestOptions as Options, ChildWrite,
 } from './child-requests.types.ts';
@@ -280,7 +287,7 @@ function verifyCreation(options: Options, memberId: string, loaded: Loaded,
 /** Keep a failure to read the original text separate from an access refusal. */
 function inputText(data: MessagePostedData) {
   try {
-    return readConversationProse(data);
+    return conversationUtteranceSchema.parse(data);
   } catch (cause) {
     // Keep malformed source data retryable; it is not a proven access refusal.
     throw new ChatConflict('Child input unavailable', { cause });

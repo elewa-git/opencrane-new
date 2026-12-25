@@ -375,11 +375,21 @@ renamed imports. Budget owns the writer, Approver owns the permission handler
 and Agent Gateway owns gateway startup and tool dispatch. Calls to the parked
 Routine dispatcher still need review. Only the gateway should know the private
 permission address. The check flags uses of `MODEL_DECISION_URL` and fetches
-through known private URL names outside it. Outside the gateway and agent
-computer, it flags construction of `tools/call`, `tools/list` and
+through known private URL names outside it.
+
+Only the dispatcher branch in the Ops worker and `dispatcherHandlerNames`
+may read `BUDGET_SETTLEMENT_URL`. The latter selects the same subscriptions
+for setup, upgrade and dispatch. Only the dispatcher branch registers
+`settlementHandler`. Its `settleBudget` reaction sends references to Budget.
+Only Budget's `startSettlement` installs `settlementReceiver`.
+The check recognises the settlement paths `/settle` and `/computer-lost` on
+the packaged service and all three development stacks. It flags both paths
+on the former Approver addresses even when the caller is Agent Gateway.
+
+Outside the gateway and agent computer, it flags construction of `tools/call`, `tools/list` and
 `server/discover` messages. Receiving or validating a method is allowed.
 The separate `mcp-discovery-client` rule tracks calls to the
-[remote catalogue client](../../libs/tools/catalogue/src/remote.ts) outside
+[remote catalogue client](../../libs/tools/discovery/src/remote.ts) outside
 Agent Gateway, even when a saved command supplies the method.
 These checks cannot prove a network destination, a caller's identity
 or independent deployment. Test the actual Pod routes and refusals separately.

@@ -6,7 +6,7 @@ import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { managedFixture, credential } from '../../../libs/models/main/test/managed-fixture.ts';
 
@@ -23,6 +23,7 @@ async function startModels(setup: Setup, patch: NodeJS.ProcessEnv = {}) {
     DATABASE_URL: setup.databaseUrl, SILO_ID: 'test',
     TOKEN_ISSUER: setup.identity.issuer, MODEL_STATE_DIR: directory,
     MODEL_JWKS_FILE: jwksFile, MODEL_DECISION_PORT: String(await freePort()),
+    BUDGET_SETTLEMENT_PORT: String(await freePort()),
     MODEL_GATEWAY_PORT: String(gatewayPort), MODEL_READINESS_PORT: String(readinessPort),
     MODEL_GATEWAY_CONTROL_PORT: String(await freePort()),
     AGENTGATEWAY_BINARY: setup.options.binary, MODEL_KEY_FILE: undefined,

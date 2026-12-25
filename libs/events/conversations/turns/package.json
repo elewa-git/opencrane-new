@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/events-conversations-turns",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the events that record an assistant turn in a conversation.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./fields": "./src/fields.ts",
+    "./lifecycle": "./src/lifecycle.ts",
+    "./messages": "./src/messages.ts",
+    "./messages.types": "./src/messages.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-conversations-prose": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

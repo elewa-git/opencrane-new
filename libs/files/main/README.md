@@ -19,6 +19,8 @@ When a member asks to open an attachment, Server checks the current chat
 membership. [Delivery](src/delivery/list.ts) finds the upload in the PostgreSQL
 read table and checks it against the saved event in NATS JetStream.
 Server decides whether to return the file and reads the bytes from storage.
+Delivery takes its silo, event store and database settings from the
+[People participation contract](../../people/main/src/membership/groups/options.ts).
 
 ```mermaid
 flowchart LR

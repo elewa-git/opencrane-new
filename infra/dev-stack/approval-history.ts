@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { AppendCommand, EventStore } from '@opencrane/event-store';
-import type { MessagePostedData } from '@opencrane/events';
-import { envelope } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
+import { envelope } from '@opencrane/event-store/model-event';
 import type { Query } from '@opencrane/projections';
 import { completedApprovalMessage } from './approval-tool.ts';
 

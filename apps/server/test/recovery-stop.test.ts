@@ -1,16 +1,15 @@
-import { readConversationProse } from '@opencrane/events';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { chatRowSchema } from '@opencrane/protocol';
-import { reportJournal, type BridgeReport } from '../../computer/test/server.ts';
-import { parseTurn, turnRunner } from '../../computer/test/server.ts';
+import { chatRowSchema } from '@opencrane/protocol/chat';
+import { recoveryComputer } from '../../computer/test/support/bridge/recovery.ts';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { chatDisplayData, hasDisplayText } from '@opencrane/conversations';
+import { chatDisplayData, hasDisplayText } from '@opencrane/conversations/display';
 
 import { recordReport } from '../src/chat/reports.ts';
-import { transcript } from '../../web/test/chat-state.ts';
+import { replayConversation } from '../../web/test/conversations/replay-conversation.ts';
 
 interface StopOrderCase {
   order: 'restart' | 'stop_then_failure' | 'failure_then_stop';
@@ -24,7 +23,6 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
 
   const person = { silo: 'test', memberId: 'alice' };
   const context = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };
-  const reports: BridgeReport[] = [];
   const operations: string[] = [];
   function rpc(method: string) {
     operations.push(method);
@@ -50,15 +48,9 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
   function credential() {
     return { value: 'computer', expiresAt: Date.now() + 60_000 };
   }
-  function send(report: BridgeReport) {
-    reports.push(report);
-  }
-  function closeSocket() {
-    throw new Error('Unexpected socket closure');
-  }
   const driver = { journal: `${directory}/reports`, rpc, grant, credential };
-  const journal = reportJournal(driver);
-  const runner = turnRunner(driver, journal, send, closeSocket);
+  const computer = recoveryComputer(driver);
+  const { reports, runner } = computer;
   function hasStartReport() {
     expect(reports).toHaveLength(1);
   }
@@ -67,7 +59,7 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     const displayData = chatDisplayData(event.type, event.data);
     let data = displayData;
     if (hasDisplayText(event.type)) {
-      data = { ...displayData, text: readConversationProse(event.data) };
+      data = { ...displayData, text: conversationUtteranceSchema.parse(event.data) };
     }
     const display = { id: event.id, position: row.sequence,
       type: event.type, time: event.time, data };
@@ -83,8 +75,7 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     const turn = { id: 'message', conversationId: 'chat', assistantId: 'assistant',
       requesterId: 'alice', executionMode: 'memory_free', text: 'Reply', token: 'initial',
       expiresAt: Date.now() + 60_000 };
-    const input = parseTurn(turn);
-    const starting = runner.start(input);
+    const starting = computer.start(turn);
     await vi.waitFor(hasStartReport);
     const startReport = reports[0];
     if (!startReport) throw new Error('Missing start report');
@@ -106,14 +97,13 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     await chatCommand(nats.store, person, stop);
     const beforeRestart = await chatHistory(nats.store, 'test', 'chat');
     const liveRows = beforeRestart.map(displayRow);
-    const stoppingTranscript = transcript(liveRows, 'alice', 'message');
-    expect(stoppingTranscript.at(-1)?.state).toBe('stopping');
+    const stoppingTranscript = replayConversation(liveRows, 'alice', 'message');
+    const stoppingState = expect(stoppingTranscript.latest.state);
+    stoppingState.toBe('stopping');
 
     if (testCase.order === 'restart') {
       // Keep a crash separate when the computer never received Stop.
-      const recovered = reportJournal(driver);
-      recovered.load();
-      turnRunner(driver, recovered, send, closeSocket);
+      computer.restart();
     } else {
       // Reproduce a failed model stream while Stop is removing its connection.
       failOnRemoval = testCase.order === 'stop_then_failure';
@@ -127,14 +117,7 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
       expect(operations.slice(-ending.length)).toEqual(ending);
     }
     expect(operations).not.toContain('turn/interrupt');
-    const reloaded = reportJournal(driver);
-    reloaded.load();
-    const replayed: BridgeReport[] = [];
-    function replay(report: BridgeReport) {
-      replayed.push(report);
-    }
-    const noPendingGrants = new Map<number, never>();
-    reloaded.replay(partialReport.sequence, noPendingGrants, replay);
+    const replayed = computer.replayAfter(partialReport.sequence);
     expect(replayed).toHaveLength(1);
     const failure = replayed[0]!;
     expect(await recordReport(nats.store, context, failure)).toBe('recorded');
@@ -142,22 +125,25 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     const afterRestart = await chatHistory(nats.store, 'test', 'chat');
     const terminalRow = displayRow(afterRestart.at(-1)!);
     liveRows.push(terminalRow);
-    const live = transcript(liveRows, 'alice', 'message');
+    const live = replayConversation(liveRows, 'alice', 'message');
     const reloadRows = afterRestart.map(displayRow);
-    const reloadedTranscript = transcript(reloadRows, 'alice');
-    expect(reloadedTranscript).toEqual(live);
+    const reloadedTranscript = replayConversation(reloadRows, 'alice');
+    const reloadedTurns = expect(reloadedTranscript.turns);
+    reloadedTurns.toEqual(live.turns);
     const expectedTurn = { state: testCase.state,
       text: 'Partial reply before Stop', reason: testCase.reason };
     const label = testCase.reason === 'model_error' ? 'Reply incomplete' : 'Reply failed';
     const failedTools = [
       { label, detail: 'Run interrupted', failed: true },
     ];
-    for (const turns of [live, reloadedTranscript]) {
-      expect.soft(turns.at(-1)).toMatchObject(expectedTurn);
+    for (const { latest } of [live, reloadedTranscript]) {
+      const visibleTurn = expect.soft(latest);
+      visibleTurn.toMatchObject(expectedTurn);
+      const visibleTools = expect.soft(latest.tools);
       if (testCase.state === 'stopped') {
-        expect.soft(turns.at(-1)?.tools).toEqual([]);
+        visibleTools.toEqual([]);
       } else {
-        expect.soft(turns.at(-1)?.tools).toMatchObject(failedTools);
+        visibleTools.toMatchObject(failedTools);
       }
     }
     expect(failure.reason).toBe(testCase.reason);

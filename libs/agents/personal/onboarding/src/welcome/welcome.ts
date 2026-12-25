@@ -1,29 +1,30 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
-  assistantCreatedDataSchema,
   welcomeStartedDataSchema,
   welcomeAnswerRecordedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/survey';
 import {
   memberJoinedDataSchema,
   siloOwnerBootstrappedDataSchema,
 } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentAdmission } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
-import { MemberRefusal } from '@opencrane/people';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
-  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-onboarding';
+  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';
 import { sameAccount, type MemberAccount } from '@opencrane/people';
 import { surveyHistory, savedCommand, surveyReceipt } from '../survey/history.ts';
 import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';
@@ -181,7 +182,7 @@ function buildEvent(options: OnboardingOptions, memberId: string, input: Input,
   assignment: Awaited<ReturnType<typeof assistantAssignment>> | null) {
   const id = randomUUID();
   let type = 'onboarding.welcome_answer_recorded';
-  let data: unknown;
+  let data: EventPayload;
   const identity = { schemaVersion: 1, memberId, generation: input.generation,
     scriptVersion: input.scriptVersion };
   if (input.operation === 'start') {

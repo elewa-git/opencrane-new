@@ -147,7 +147,7 @@ Delivery and production admission remain disabled.
 
 The `runner-protection` build stage includes the
 [Server](../../apps/server/src/service-protection.ts) and
-[Computer](../../apps/computer/src/service-protection.ts) listener modules.
+[Computer](../../apps/computer/src/supervisor/service-protection.ts) listener modules.
 The native image tests open the real application sockets. Only the compiled
 helper is copied from that stage into the runtime image.
 
@@ -418,8 +418,8 @@ dependencies, authority checks or admission changes are introduced.
 
 ## Native process assertions
 
-P4-15 PR 5l, Part of #97, adds `native-checks.ts` to `privateTurns`. Host refusal
-still happens first. The runner generates two fresh child identities and homes,
+The driver and Computer share the ordered tool list in [persistence-tools.types.ts](persistence-tools.types.ts).
+The `privateTurns` runner calls [native-checks.ts](native-checks.ts) after checking the host. The runner generates two fresh child identities and homes,
 independently of the receipt challenge, and starts both Codex processes before making
 metadata requests. The helper reuses the production launcher,
 configuration and JSON-RPC connection. It never resumes a thread or sends model input.

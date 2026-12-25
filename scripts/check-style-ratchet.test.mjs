@@ -84,6 +84,31 @@ function rejectNewFindings()
 
 test('rejects new findings in untracked library tests despite an edited ledger', rejectNewFindings);
 
+function distinguishFieldNames()
+{
+  const base = commitBase(repository);
+  write(fixture, [
+    'type Saved = { type: string; source: string };',
+    "type Evidence = Pick<Saved, 'type' | 'source'>;",
+    "type Dynamic = Pick<Record<string, number>, 'left' | 'right'>;",
+    "type Status = 'type' | 'source';",
+    "type Command = Pick<{ status: 'open' | 'closed' }, 'status'>;",
+  ].join('\n'));
+  write(handler, [
+    'type Pick<Row, Status> = { row: Row; status: Status };',
+    "export type Reply = Pick<{ type: string; source: string }, 'type' | 'source'>;",
+  ].join('\n'));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).not.toContain(fixture + ':2 literal union');
+  expect(result.stderr).toContain(fixture + ':3 literal union');
+  expect(result.stderr).toContain(fixture + ':4 literal union');
+  expect(result.stderr).toContain(fixture + ':5 literal union');
+  expect(result.stderr).toContain(handler + ':2 literal union');
+}
+
+test('distinguishes verified Pick field names from decision values', distinguishFieldNames);
+
 function rejectSubstitution()
 {
   write(handler, [
@@ -162,6 +187,52 @@ function checkPackageResolution()
 }
 
 test('detects changed inference in unchanged callers after a workspace moves', checkPackageResolution);
+
+function moveDependency(integrity)
+{
+  const before = 'libs/tools/catalogue/';
+  const after = 'libs/tools/discovery/';
+  const sourceFile = 'src/read.ts';
+  const request = [
+    "import { read } from 'reader';",
+    "import { parse } from 'reader/dist/parse.js';",
+    'export const result: string = parse(read());',
+  ].join('\n');
+  const options = { strict: true, module: 'NodeNext', types: [], skipLibCheck: true };
+  write('tsconfig.lint.json', JSON.stringify({ compilerOptions: options, include: ['apps', 'libs'] }));
+  write('.gitignore', 'node_modules/');
+  write('node_modules/reader/index.d.ts', 'export function read(): number;');
+  write(handler, "import { read } from 'reader'; export const count: number = read();");
+  const path = 'node_modules/reader';
+  const previous = { version: '2.0.0', integrity: 'sha512-old' };
+  const current = { version: '2.0.0', integrity };
+  write('package-lock.json', JSON.stringify({ packages: { [before + path]: previous } }));
+  write(before + sourceFile, request);
+  const base = commitBase(repository);
+  rmSync(join(repository, before), { recursive: true });
+  write('package-lock.json', JSON.stringify({ packages: { [after + path]: current } }));
+  write(after + sourceFile, request);
+  write(after + path + '/index.d.ts', 'export function read(): string;');
+  write(after + path + '/dist/parse.d.ts', 'export function parse(text: string): string;');
+  return check(base);
+}
+
+function followDependency()
+{
+  const result = moveDependency('sha512-old');
+  expect(result.status, result.stderr).toBe(0);
+}
+
+function refuseSubstitution()
+{
+  const result = moveDependency('sha512-different');
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('libs/tools/catalogue/src/read.ts');
+}
+
+test('uses the same locked dependency for a moved workspace and leaves root imports alone',
+  followDependency);
+test('does not borrow a different package with the same version', refuseSubstitution);
 
 function rejectOpenSchemas()
 {

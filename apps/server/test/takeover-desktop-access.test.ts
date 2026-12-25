@@ -1,9 +1,9 @@
 import { PassThrough } from 'node:stream';
 import { expect, it } from 'vitest';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
+import { objectId, TupleClient } from '@opencrane/authz/client';
 import { controlDesktopAccess } from '@opencrane/computers-viewing/control-access';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof viewFixture>>;
 

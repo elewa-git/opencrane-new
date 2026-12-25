@@ -1,14 +1,15 @@
+import { chatAccess, ChatRefused, isChatRefused } from '@opencrane/conversations/access';
+import { isPublicChatId } from '@opencrane/conversations/public-id';
 import {
-  chatAccess, ChatAccessApplying, ChatRefused, isChatRefused,
-} from '@opencrane/conversations/access';
-import { isPublicChatId } from '@opencrane/conversations';
-import { conversationClosed, participationChanges } from '@opencrane/conversations/participation';
-import { isComputerLifecycle } from '@opencrane/auth';
+  conversationClosed, participationChanges, ParticipationApplying as ChatAccessApplying,
+} from '@opencrane/conversations/participation';
+import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { AuthorisationUnavailable } from '@opencrane/authz';
 import { AuthorityApplying } from '@opencrane/people';
-import {
-  isEventStoreUnavailable, WrongSiloError, type EventStore, type StoredEvent,
-} from '@opencrane/event-store';
+import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { WrongSiloError } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ViewAccessOptions } from './options.ts';
 import { z } from 'zod';
 

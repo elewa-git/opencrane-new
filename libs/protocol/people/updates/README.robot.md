@@ -17,13 +17,17 @@ Every reply has `version: 1`, `topic: members`, `position` and `generation`.
 The generation identifies the current version of the projected directory.
 
 - `member` carries the member ID, email, nullable display name, role and status.
-  Roles are `owner`, `admin` and `member`. Statuses are `invited`, `joined` and `removed`.
+  [Roles](../../../events/people/membership/README.robot.md) are `owner`, `admin` and `member`. Statuses are `invited`, `joined` and `removed`.
 - `ready` says that the reader has caught up.
 - `resync` asks the reader to reconnect. Resume from the last received position
   after a slow connection. Restart from zero if the generation changed.
 - `refused` ends delivery when access is denied.
 
 All shapes reject extra fields. A client cannot choose a silo in the subscription.
+
+The [organisation menu](../../../../apps/web/src/app/core/organisation-menu.ts)
+reads the role names from `memberStateSchema.shape.role.enum`.
+An owner or admin can see the menu. Each link still needs separate permission.
 
 ## Access and delivery
 

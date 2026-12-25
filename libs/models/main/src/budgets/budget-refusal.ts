@@ -1,13 +1,14 @@
-import { budgetStopId, budgetStopMessage, type BudgetState, type ModelCall } from './state.ts';
+import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
+import { budgetStopId, budgetStopMessage } from '@opencrane/budgets-replay';
+import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';
 import { checkRootGrant } from './root-budget.ts';
 
 export class BudgetRefused extends Error {}
 
-type Append = (type: string, payload: unknown) => Promise<void>;
 
 /** Record the first refusal for a turn so increasing the limit later cannot restart that turn. */
 export async function recordRefusedWork(state: BudgetState, call: ModelCall, stopId: string,
-  fresh: (() => Promise<void>) | undefined, append: Append) {
+  fresh: (() => Promise<void>) | undefined, append: AppendBudgetChange) {
   /**
    * Recognise a repeated refusal by both conversation and turn, even after a different limit
    * takes effect.
@@ -39,7 +40,7 @@ export function requireBudget(state: BudgetState, call: ModelCall, now: Date,
  * Check the run first and save any refusal against this turn before reporting it to the caller.
  */
 export async function checkBudget(state: BudgetState, call: ModelCall, fresh: () => Promise<void>,
-  admittedAt: number, rootId: string | undefined, now: () => Date, append: Append) {
+  admittedAt: number, rootId: string | undefined, now: () => Date, append: AppendBudgetChange) {
   const position = await checkRootGrant(state, call, rootId, now(), fresh, append, admittedAt);
   const stopId = budgetStopId(state, call, now(), position);
   if (stopId !== undefined) {

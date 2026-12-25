@@ -2,7 +2,7 @@
 
 ## Listing approval requests
 
-Only the [chat route](../../../apps/server/src/chat/approvals.ts) imports
+Only the [chat route](../../../apps/server/src/chat/approvals/approvals.ts) imports
 `@opencrane/tools-approvals/requests`. After checking membership, it passes
 the first position the member may read and a ten-second deadline to
 [approvalRequestEvents](src/requests.ts). Server still asks Models for the
@@ -18,7 +18,7 @@ time. The two SQL queries have no separate deadline.
 
 ## Which attempts can still run
 
-Read the states from the [approval card contract](../../protocol/main/src/approvals.ts).
+Read the states from the [approval card contract](../../protocol/tools/approvals/src/approvals.ts).
 A denial, cancellation or expiry ends the call. When the outcome is uncertain,
 offer a retry only for a single attempt that can be proved unsent and is still
 held on the original computer. Recheck the deadline when its reply arrives.
@@ -26,7 +26,7 @@ held on the original computer. Recheck the deadline when its reply arrives.
 ## Read order
 
 Import `readOriginalCallStatus` from `@opencrane/tools-approvals`.
-The [chat route](../../../apps/server/src/chat/approvals.ts) uses this reader directly.
+The [chat route](../../../apps/server/src/chat/approvals/approvals.ts) uses this reader directly.
 The [reader](src/original-call-status.ts) needs `ApprovalHistory` with the
 event store and silo, the request id and any live computer reply. Pass a
 deadline or `ActivityReadOptions` to share the caller’s time limit.
@@ -40,10 +40,10 @@ for the fields in `OriginalCallStatus`.
 [Models](../../models/main/src/index.ts) supplies the approval and activity reads,
 the shared invalidation rule, read options and timestamp conversion.
 
-The [route](../../../apps/server/src/chat/approvals.ts) checks current access
+The [route](../../../apps/server/src/chat/approvals/approvals.ts) checks current access
 even after a failed history read. Only the original requester may see the
 result, in the same conversation and within their permitted history.
-Only then does Server ask the [computer](../../../apps/server/src/chat/bridge-retained-call.ts)
+Only then does Server ask the [computer](../../../apps/server/src/chat/approvals/bridge-retained-call.ts)
 for a `RetainedCall`. Import `ReadRetainedCall` and `RetainedCall` from
 `@opencrane/tools-approvals/types`.
 The [callback](src/requests.types.ts) takes the approval,
@@ -67,7 +67,7 @@ future and no more than five seconds away. Missing proof leaves retry `unknown`.
 
 ## Waiting calls
 
-The [bridge](../../../apps/server/src/chat/bridge-approvals.ts) uses
+The [bridge](../../../apps/server/src/chat/approvals/bridge-approvals.ts) uses
 `@opencrane/protocol-tools-call-status/waiting` to check the message and
 `@opencrane/tools-approvals/waiting` to check the recorded call.
 Import `Waiting`, `ApprovalPositions` and
@@ -80,15 +80,20 @@ A change in the approval, computer, conversation, participation
 or policy stream makes the bridge check again. Expiry also forces a check.
 Use the positions from before the read to notice a change during it.
 
-A retry needs a saved request from Server and an approved state.
+A retry needs a saved request from Server and an approved state. The reader
+checks the latest event against [the approval names](../../events/tools/approvals/src/approval-decision.ts)
+and checks the writer against [the envelope](../../events/envelope/src/envelope.ts).
+The earlier decision and dispatch record must both come from Models.
 `hasSavedNonDispatch` checks one refusal before dispatch on the same
 unexpired call. Server still reads the approval and conversation histories,
 sends any saved Stop and rechecks the computer before sending a retry.
 
 ## Tests
 
-[Proof tests](test/non-dispatch.test.ts) cover all outcome and evidence pairs
+[Proof tests](test/retry.test.ts) cover all outcome and evidence pairs
 and missing fields without starting a service.
+They also require a current approval and a final
+retry request from Server before checking the dispatch evidence.
 The following tests use local PostgreSQL, NATS and OpenFGA fixtures.
 [Listing tests](../../../apps/server/test/approval-listing-reads.test.ts) cover
 a large history and a stopped audit projection.

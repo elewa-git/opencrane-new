@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { FirstEventRefused, readFirstEvent, type FirstEventRead } from '../src/index.ts';
+import { FirstEventRefused, readFirstEvent, type FirstEventRead } from '../src/read-first-event.ts';
 import { countReads, event, natsFixture } from './testing.ts';
 
 let fixture: Awaited<ReturnType<typeof natsFixture>>;

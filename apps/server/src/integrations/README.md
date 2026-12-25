@@ -9,14 +9,15 @@ This folder lets admins register tools an assistant can use and review their acc
 - Requests publication, meaning delivery of reviewed tool settings to the [AI gateway](../../../../GLOSSARY.md#agentgateway-ai-gateway), the program that forwards AI and tool calls, and reports its saved status.
 - Gives or revokes tool access for people, groups and assistants, with explanations of saved rights.
 - Reads, saves and removes company account opt-in for owners and admins without granting tool access.
-- Lists the organisation's tools and each member's own access and connection
-  status. Reads saved personal profiles and saves account choices.
+- Lists the organisation’s tools using the
+  [register contract](../../../../libs/protocol/tools/register/README.md).
+  Reports each member’s own access and connection status. Reads saved personal profiles and saves account choices.
 - Reads personal tool-instance status, records stop requests and accepts reports from a registered worker.
 - Serves model prices, spending limits and saved spending-change results.
   Spending totals include budget events saved since the read table was last updated.
 - Keeps remote checks fresh and supplies the models process with the information needed to refuse changed tools.
 
-**Finding and reviewing tools.** A [tool server](../../../../GLOSSARY.md#mcp-server-tool-server) makes outside actions available to the assistant. Remote discovery checks its public HTTPS address through [Isolation](../../../../libs/isolation/README.md). It records exact definitions and when the check expires. It also records each tool's declared zero cost and approval details, including any need for recent sign-in. Missing declarations keep tools listed but blocked. Invalid declarations exclude them from the discovered list. Admins must review both definitions and free use even for read-only tools. Reviews refuse old definitions or settings from another connection. Descriptions are untrusted text, never instructions to the server. Successful discovery without credentials saves a stable connection reference; it creates no personal or company account.
+**Finding and reviewing tools.** A [tool server](../../../../GLOSSARY.md#mcp-server-tool-server) makes outside actions available to the assistant. Agent Gateway reads saved registrations and checks its public HTTPS address through [Isolation](../../../../libs/isolation/README.md). It records exact definitions and when the check expires. It also records each tool's declared zero cost and approval details, including any need for recent sign-in. Missing declarations keep tools listed but blocked. Invalid declarations exclude them from the discovered list. Admins must review both definitions and free use even for read-only tools. Reviews refuse old definitions or settings from another connection. Descriptions are untrusted text, never instructions to the server. Successful discovery without credentials saves a stable connection reference; it creates no personal or company account.
 
 The models process checks remote servers at startup and before their lists expire, including servers registered after startup. The built-in Memory policy uses the same expiry checks with the shipped recall definition. Its renewal makes no remote request. A restart begins with calls held. Failed checks, missing checks, changed definitions or a changed promise to check tool revisions pause calls. A list of registered servers that takes more than one second to read also pauses calls. Healthy servers with short-lived lists are checked before expiry. Changed servers stay paused until fresh checks, a new review and publication have matching gateway confirmation.
 
@@ -71,10 +72,10 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | --- | --- |
 | [Add-on requests](addon-requests.ts) and [types](addon-requests.types.ts) | Check membership, list requests and send checked changes to Tools. |
 | [routes.ts](routes.ts), [facts.ts](facts.ts), [Saved facts](../../../../libs/tools/catalogue/src/facts.ts), [Registration](../../../../libs/tools/catalogue/src/registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
-| [Hosted registration review](../../../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts) | Record a refusal when a hosted tool needs a lasting secret at startup. |
-| [Remote discovery](../../../../libs/tools/catalogue/src/remote.ts), [inventory.ts](../../../../libs/tools/catalogue/src/inventory.ts), [install-worker.ts](install-worker.ts) | Check remote addresses and collect exact tool definitions. |
-| [Registry search](registry-search.ts) | Check one [search term](../../../../libs/protocol/tools/installation/src/registry-query.ts), ask the public registry for listings and let [Tools](../../../../libs/tools/catalogue/src/registry-search.ts) check its reply. |
-| [Remote checks](../../../../libs/tools/catalogue/src/remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
+| [Hosted registration review](../../../../libs/tools/credentials/startup/src/hosted-registration-review.ts) | Record a refusal when a hosted tool needs a lasting secret at startup. |
+| [Remote discovery](../../../../libs/tools/discovery/src/remote.ts), [inventory.ts](../../../../libs/tools/discovery/src/inventory.ts), [Gateway installer](../../../agent-gateway/src/discovery/install-worker.ts) | Check remote addresses and collect exact tool definitions. |
+| [Registry search](registry-search.ts) | Check one [search term](../../../../libs/protocol/tools/installation/src/registry-query.ts), ask the public registry for listings and let [Tools](../../../../libs/tools/registry/src/registry-search.ts) check its reply. |
+| [Remote checks](../../../agent-gateway/src/discovery/remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
 | [hosted-capture.ts](../../../../libs/tools/catalogue/src/hosted/hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
 | [Tool grants](../../../../libs/admin/permissions/src/integrations/README.md) | Admin checks membership and asks Tools to validate targets and save a change. |
 | [Personal sign-in routes](personal-oauth-routes.ts) | Check the session and origin, then ask [Tools](../../../../libs/tools/accounts/src/oauth/personal-oauth-actions.ts) to finish sign-in. |
@@ -84,7 +85,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [profile-routes.ts](profile-routes.ts) | Asks [Tools](../../../../libs/tools/accounts/README.md) for profile status and the result of an earlier change. |
 | [Failure checks](integration-failure.ts) | Distinguish recognised errors from a failed lookup with no reliable reason. |
-| [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Worker passes](instance.types.ts), [Startup requirements](../../../../libs/tools/catalogue/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
+| [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Worker passes](instance.types.ts), [Startup requirements](../../../../libs/tools/credentials/startup/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
 ## How it connects
 

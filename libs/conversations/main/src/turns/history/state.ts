@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as preferenceHash } from '@opencrane/events/digest';
 import { inheritedChildSubjects } from '../child-access.ts';
 import { isDeepStrictEqual } from 'node:util';
@@ -6,15 +6,16 @@ import { z } from 'zod';
 import {
   conversationArchiveSetDataSchema,
   conversationReadAdvancedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-conversations/preferences';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversationAccessFence } from '@opencrane/authz';
-import { chatStateCommandSchema } from '@opencrane/protocol';
+import { chatStateCommandSchema } from '@opencrane/protocol/chat';
 import { isHiddenConversationRow } from '@opencrane/projections';
 import { activeChatMember, conversationParticipation } from '../../participation/access.ts';
-import type { ChatOptions } from '../../participation/options.ts';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { privateSessionCreation, requirePrivateReader } from '../../sessions/private-session.ts';
 import { ChatConflict } from '../messages/commands.ts';
 

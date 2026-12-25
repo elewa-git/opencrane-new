@@ -1,15 +1,17 @@
+/** @file Save a provider key and check an uncertain result without sending the secret again. */
+
 import { bothProjectionsCurrent } from '../../projections';
 import {
   ProviderResult,
-} from './provider-api.types';
+} from './requests/provider-api.types';
 import {
   ProviderAction, ProviderOperation, type ProviderCommand,
-} from './provider-command.types';
-import { mayForgetSetupCommand, sendProviderCommand, type ProviderRow } from './provider-api';
+} from './requests/provider-command.types';
+import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import { ProviderPageStore } from './provider-page.store';
-import { without } from './provider-list';
-import { ProviderKind } from './provider.types';
-import { LoadState, SetupProgress, SetupStep, type PendingChange, type ProviderDraft } from './provider-setup.types';
+import { without } from './setup/provider-list';
+import { ProviderKind, type ProviderRow } from './requests/provider.types';
+import { LoadState, SetupProgress, SetupStep, type PendingChange, type ProviderDraft } from './setup/provider-setup.types';
 
 /** Track first saves and replacements under the same key operation. */
 const pendingKey = 'key';
@@ -32,18 +34,14 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     }
     rememberOpener();
     const newDraft: ProviderDraft = { provider: ProviderKind.openai, name: '' };
-    this.draftValue.set(newDraft);
-    this.stepValue.set(SetupStep.Provider);
-    this.providerIdDraftValue.set('');
+    this.selection.start(newDraft);
     this.resetTestConsent();
-    this.commandReferenceValue.set('');
-    this.selectedProviderValue.set(undefined);
-    this.selectedModelsValue.set([]);
-    this.keyDraftValue.set('');
-    this.keyErrorValue.set('');
-    this.resultTextValue.set('');
-    this.resultKindValue.set(SetupProgress.Checking);
-    this.setupOpenValue.set(true);
+    this.feedback.track('');
+    this.selection.chooseProvider(undefined);
+    this.selection.chooseModels([]);
+    this.keys.enterInitial('');
+    this.feedback.report('', SetupProgress.Checking);
+    this.selection.open();
   }
 
   private chatSetupTarget: string | undefined;
@@ -71,7 +69,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     {
       return;
     }
-    this.setupOpenValue.set(false);
+    this.selection.close();
     this.clearKeyDraft();
     this.resetTestConsent();
   }
@@ -83,7 +81,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     {
       return;
     }
-    this.setupOpenValue.set(false);
+    this.selection.close();
     this.clearKeyDraft();
     this.view.clearOpener();
     this.resetTestConsent();
@@ -98,21 +96,20 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
   {
     const provider = value === ProviderKind.anthropic ? ProviderKind.anthropic : ProviderKind.openai;
     const updatedDraft: ProviderDraft = { ...this.draft(), provider };
-    this.draftValue.set(updatedDraft);
+    this.selection.edit(updatedDraft);
   }
 
   /** Keep edits to the display name separate from the selected provider type. */
   nameChanged(name: string): void
   {
     const updatedDraft: ProviderDraft = { ...this.draft(), name };
-    this.draftValue.set(updatedDraft);
+    this.selection.edit(updatedDraft);
   }
 
   /** Clear the previous key error when the admin edits the draft. */
   keyChanged(value: string): void
   {
-    this.keyDraftValue.set(value);
-    this.keyErrorValue.set('');
+    this.keys.enterInitial(value);
   }
 
   /** Record the connection before asking the admin to supply its first key. */
@@ -136,16 +133,15 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     const newId = providerId();
     const pending = { commandId: crypto.randomUUID(), expectedRevision: 0, operation: ProviderAction.Create };
     const pendingChanges = { ...this.pendingCreates(), [newId]: pending };
-    this.pendingCreatesValue.set(pendingChanges);
+    this.commands.trackCreations(pendingChanges);
     this.clearActionMessage();
-    this.resultTextValue.set('Sending provider name.');
-    this.resultKindValue.set(SetupProgress.Applying);
+    this.feedback.report('Sending provider name.', SetupProgress.Applying);
     const body: ProviderCommand = {
       action: ProviderAction.Create, provider: draft.provider, providerId: newId,
       commandId: pending.commandId, expectedRevision: 0, name };
-    this.busyValue.set(true);
+    this.feedback.begin();
     const result = await sendProviderCommand('/api/org/providers', body, this.request.signal);
-    this.busyValue.set(false);
+    this.feedback.finish();
     if (this.request.signal.aborted)
     {
       return;
@@ -155,17 +151,19 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       if (mayForgetSetupCommand(result.kind))
       {
         const remainingChanges = without(this.pendingCreates(), newId);
-        this.pendingCreatesValue.set(remainingChanges);
+        this.commands.trackCreations(remainingChanges);
       }
-      this.providerIdDraftValue.set(newId);
+      this.selection.identify(newId);
       await this.showCommandFailure(result.kind, pending.commandId, 'Provider creation');
       return;
     }
-    this.providerIdDraftValue.set(newId);
-    this.commandReferenceValue.set(result.value.changeId ?? pending.commandId);
-    this.liveStatusValue.set('Provider name recorded. Checking its status.');
-    this.resultTextValue.set('Provider name recorded. Checking its provider and access records.');
-    this.resultKindValue.set(SetupProgress.Applying);
+    this.selection.identify(newId);
+    this.feedback.track(result.value.changeId ?? pending.commandId);
+    this.feedback.announce('Provider name recorded. Checking its status.');
+    this.feedback.report(
+      'Provider name recorded. Checking its provider and access records.',
+      SetupProgress.Applying,
+    );
     await this.checkCreateStatus(newId);
   }
 
@@ -186,10 +184,12 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     {
       const notRecorded = { ...pending, notRecorded: true };
       const changes = { ...this.pendingCreates(), [providerIdValue]: notRecorded };
-      this.pendingCreatesValue.set(changes);
-      this.resultTextValue.set('This change was not recorded. Start over before sending a new change.');
-      this.resultKindValue.set(SetupProgress.Refused);
-      this.commandReferenceValue.set(pending.commandId);
+      this.commands.trackCreations(changes);
+      this.feedback.report(
+        'This change was not recorded. Start over before sending a new change.',
+        SetupProgress.Refused,
+      );
+      this.feedback.track(pending.commandId);
       return;
     }
     if (result.kind === ProviderResult.Ok && result.value.operation === ProviderOperation.Created)
@@ -199,25 +199,28 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       if (current)
       {
         const remainingChanges = without(this.pendingCreates(), providerIdValue);
-        this.pendingCreatesValue.set(remainingChanges);
+        this.commands.trackCreations(remainingChanges);
         await this.refreshOne(providerIdValue);
-        this.resultTextValue.set('Provider name saved. Continue to enter its key.');
-        this.resultKindValue.set(SetupProgress.Confirmed);
+        this.feedback.report(
+          'Provider name saved. Continue to enter its key.',
+          SetupProgress.Confirmed,
+        );
         this.nextStep();
       }
       else
       {
         const applyingMessage = 'Provider name recorded. Its records are still applying. '
           + 'Check status.';
-        this.resultTextValue.set(applyingMessage);
-        this.resultKindValue.set(SetupProgress.Applying);
+        this.feedback.report(applyingMessage, SetupProgress.Applying);
       }
       return;
     }
-    this.resultTextValue.set('We could not tell whether the provider was created. '
-      + `Check its status before sending again. Reference: ${pending.commandId}`);
-    this.resultKindValue.set(SetupProgress.Uncertain);
-    this.commandReferenceValue.set(pending.commandId);
+    this.feedback.report(
+      'We could not tell whether the provider was created. '
+        + `Check its status before sending again. Reference: ${pending.commandId}`,
+      SetupProgress.Uncertain,
+    );
+    this.feedback.track(pending.commandId);
   }
 
   /** Associate the initial key save with the connection currently being configured. */
@@ -233,19 +236,19 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     // Keep the original save locked until its status is known.
     if (this.pendingKeys()[newProviderId])
     {
-      this.keyErrorValue.set('Check this save before sending it again.');
+      this.keys.explainInitial('Check this save before sending it again.');
       return;
     }
     if (!key)
     {
-      this.keyErrorValue.set('Enter a key before saving.');
+      this.keys.explainInitial('Enter a key before saving.');
       return;
     }
     const pending = {
       commandId: crypto.randomUUID(), expectedRevision: provider.revision, operation: pendingKey,
     };
     const pendingChanges = { ...this.pendingKeys(), [newProviderId]: pending };
-    this.pendingKeysValue.set(pendingChanges);
+    this.commands.trackKeys(pendingChanges);
     await this.sendKey(newProviderId, pending, key, false);
   }
 
@@ -253,14 +256,13 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
   async sendKey(newProviderId: string, pending: PendingChange, key: string,
     replacing: boolean): Promise<void>
   {
-    this.busyValue.set(true);
+    this.feedback.begin();
     this.clearActionMessage();
-    this.resultTextValue.set('Sending key save.');
-    this.resultKindValue.set(SetupProgress.Applying);
+    this.feedback.report('Sending key save.', SetupProgress.Applying);
     const body = { commandId: pending.commandId, expectedRevision: pending.expectedRevision, key };
     const url = `/api/org/providers/${encodeURIComponent(newProviderId)}/key`;
     const result = await sendProviderCommand(url, body, this.request.signal);
-    this.busyValue.set(false);
+    this.feedback.finish();
     if (this.request.signal.aborted)
     {
       return;
@@ -270,7 +272,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       if (mayForgetSetupCommand(result.kind))
       {
         const remainingChanges = without(this.pendingKeys(), newProviderId);
-        this.pendingKeysValue.set(remainingChanges);
+        this.commands.trackKeys(remainingChanges);
       }
       await this.showCommandFailure(result.kind, pending.commandId, 'Key save');
       if (result.kind !== ProviderResult.Failed)
@@ -290,30 +292,34 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
         }
         if (replacing)
         {
-          this.replaceKeyErrorValue.set(message);
+          this.keys.explainReplacement(message);
         }
         else
         {
-          this.keyErrorValue.set(message);
+          this.keys.explainInitial(message);
         }
       }
       else if (replacing)
       {
-        this.replaceKeyErrorValue.set('The key outcome is unknown. Check status before sending again.');
+        this.keys.explainReplacement(
+          'The key outcome is unknown. Check status before sending again.',
+        );
       }
       else
       {
-        this.keyErrorValue.set('The key outcome is unknown. Check status before sending again.');
+        this.keys.explainInitial('The key outcome is unknown. Check status before sending again.');
       }
       return;
     }
-    this.commandReferenceValue.set(result.value.changeId ?? pending.commandId);
+    this.feedback.track(result.value.changeId ?? pending.commandId);
     // Clear the write-only fields only after the server's 200 receipt.
     this.clearKeyDraft();
-    this.replaceKeyDraftValue.set('');
-    this.resultTextValue.set('Key save received. Checking the provider record before continuing.');
-    this.resultKindValue.set(SetupProgress.Applying);
-    this.liveStatusValue.set('Key save received. Checking its status.');
+    this.keys.discardReplacement();
+    this.feedback.report(
+      'Key save received. Checking the provider record before continuing.',
+      SetupProgress.Applying,
+    );
+    this.feedback.announce('Key save received. Checking its status.');
     await this.checkKeyStatus(newProviderId, replacing);
   }
 
@@ -334,10 +340,12 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     {
       const notRecorded = { ...pending, notRecorded: true };
       const changes = { ...this.pendingKeys(), [providerIdValue]: notRecorded };
-      this.pendingKeysValue.set(changes);
-      this.resultTextValue.set('This change was not recorded. Start over before sending a new change.');
-      this.resultKindValue.set(SetupProgress.Refused);
-      this.commandReferenceValue.set(pending.commandId);
+      this.commands.trackKeys(changes);
+      this.feedback.report(
+        'This change was not recorded. Start over before sending a new change.',
+        SetupProgress.Refused,
+      );
+      this.feedback.track(pending.commandId);
       return;
     }
     const projection = result.kind === ProviderResult.Ok ? result.value.projection : undefined;
@@ -346,17 +354,19 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       && changeIsCurrent)
     {
       const remainingChanges = without(this.pendingKeys(), providerIdValue);
-      this.pendingKeysValue.set(remainingChanges);
+      this.commands.trackKeys(remainingChanges);
       this.clearKeyDraft();
-      this.replaceKeyDraftValue.set('');
-      this.commandReferenceValue.set(pending.commandId);
-      this.resultTextValue.set('Key save confirmed. The input has been cleared.');
-      this.resultKindValue.set(SetupProgress.Confirmed);
-      this.liveStatusValue.set('Key save confirmed. The input has been cleared.');
+      this.keys.discardReplacement();
+      this.feedback.track(pending.commandId);
+      this.feedback.report(
+        'Key save confirmed. The input has been cleared.',
+        SetupProgress.Confirmed,
+      );
+      this.feedback.announce('Key save confirmed. The input has been cleared.');
       await this.refreshOne(providerIdValue);
       if (replacing)
       {
-        this.replaceOpenValue.set(false);
+        this.keys.hideReplacement();
       }
       else if (this.setupOpen())
       {
@@ -366,15 +376,19 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     }
     if (result.kind === ProviderResult.Ok && result.value.operation === ProviderOperation.KeySaved)
     {
-      this.resultTextValue.set('Key saved. Its provider record is still applying. Check status again.');
-      this.resultKindValue.set(SetupProgress.Applying);
-      this.commandReferenceValue.set(pending.commandId);
+      this.feedback.report(
+        'Key saved. Its provider record is still applying. Check status again.',
+        SetupProgress.Applying,
+      );
+      this.feedback.track(pending.commandId);
       return;
     }
     await this.showCommandFailure(ProviderResult.Failed, pending.commandId, 'Key save');
-    this.resultTextValue.set('We could not tell whether the key was saved. Check its status before '
-      + 'sending it again.');
-    this.resultKindValue.set(SetupProgress.Uncertain);
+    this.feedback.report(
+      'We could not tell whether the key was saved. Check its status before '
+        + 'sending it again.',
+      SetupProgress.Uncertain,
+    );
   }
 
   /** Start replacement only for a current connection with no outstanding changes. */
@@ -385,19 +399,16 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       return;
     }
     this.clearActionMessage();
-    this.selectedProviderValue.set(provider);
-    this.replaceProviderIdValue.set(provider.providerId);
-    this.replaceKeyDraftValue.set('');
-    this.replaceKeyErrorValue.set('');
+    this.selection.chooseProvider(provider);
+    this.keys.prepareReplacement(provider.providerId);
     rememberOpener();
-    this.replaceOpenValue.set(true);
+    this.keys.showReplacement();
   }
 
   /** Keep replacement input and validation separate from the initial setup form. */
   replacementKeyChanged(value: string): void
   {
-    this.replaceKeyDraftValue.set(value);
-    this.replaceKeyErrorValue.set('');
+    this.keys.enterReplacement(value);
   }
 
   /** Resolve any earlier key change before submitting a replacement. */
@@ -410,14 +421,14 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     const key = this.replaceKeyDraft();
     if (providerIdValue && this.pendingKeys()[providerIdValue])
     {
-      this.replaceKeyErrorValue.set('Check this save before sending it again.');
+      this.keys.explainReplacement('Check this save before sending it again.');
       return;
     }
     if (!provider || this.busy() || !key)
     {
       if (!key)
       {
-        this.replaceKeyErrorValue.set('Enter a key before saving.');
+        this.keys.explainReplacement('Enter a key before saving.');
       }
       return;
     }
@@ -425,18 +436,15 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       commandId: crypto.randomUUID(), expectedRevision: provider.revision, operation: pendingKey,
     };
     const pendingChanges = { ...this.pendingKeys(), [provider.providerId]: pending };
-    this.pendingKeysValue.set(pendingChanges);
+    this.commands.trackKeys(pendingChanges);
     await this.sendKey(provider.providerId, pending, key, true);
   }
 
   /** Discard the replacement secret and the selected connection on dismissal. */
   replaceClosed(): void
   {
-    this.replaceOpenValue.set(false);
-    this.replaceKeyDraftValue.set('');
-    this.replaceKeyErrorValue.set('');
-    this.replaceProviderIdValue.set(undefined);
-    this.selectedProviderValue.set(undefined);
+    this.keys.finishReplacement();
+    this.selection.chooseProvider(undefined);
   }
 
   /** Forget only the changes confirmed as unrecorded so a retry cannot duplicate a save. */
@@ -447,15 +455,15 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     const key = this.pendingKeys()[id];
     if (create?.notRecorded)
     {
-      this.pendingCreatesValue.set(without(this.pendingCreates(), id));
-      this.providerIdDraftValue.set('');
-      this.stepValue.set(SetupStep.Provider);
+      this.commands.trackCreations(without(this.pendingCreates(), id));
+      this.selection.identify('');
+      this.selection.showStep(SetupStep.Provider);
     }
     else if (key?.notRecorded)
     {
-      this.pendingKeysValue.set(without(this.pendingKeys(), id));
+      this.commands.trackKeys(without(this.pendingKeys(), id));
       this.clearKeyDraft();
-      this.replaceKeyDraftValue.set('');
+      this.keys.discardReplacement();
     }
     else
     {

@@ -5,20 +5,20 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-conte
 import { prepareLoadedMemory, readToolPolicy }
   from '@opencrane/models';
 import { authorityFence } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { Client } from 'pg';
 import { setTimeout as delay } from 'node:timers/promises';
 import { memoryScopeId, type Db } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { subscribePrivateOutput } from '../src/chat/private-output.ts';
-import { correctTool } from '../src/memory/mcp.ts';
+import { subscribePrivateOutput } from '../src/chat/live/private-output.ts';
+import { correctTool } from '@opencrane/events/memory-recall';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
-import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
+import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';
 import { commandReference } from '@opencrane/memory-changes/command-history';
-import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
+import { recallBackend, scopeId, threadId } from './support/memory/delivery/recall-backend.ts';
 
 function createMockOptions() {
   return { spy: true };
@@ -284,7 +284,8 @@ async function refusesCorrection(reason: typeof refusals[number]) {
   if (reason === 'forged-thread') {
     identity.threadId = 'forged';
   }
-  const response = await test.native.call(thread, 'correct', args, {}, reason, identity);
+  const options = { callId: reason, identity };
+  const response = await test.native.call(thread, 'correct', args, options);
   await expectNoCorrection(test, response);
 }
 it.each(refusals)('refuses native Correct for %s', refusesCorrection, 120_000);

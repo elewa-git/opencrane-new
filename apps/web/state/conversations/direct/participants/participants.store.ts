@@ -6,9 +6,9 @@ import {
 } from '../requests/chat-api';
 import {
   ParticipantEvent, type ParticipantChange,
-} from '../../direct-update.types';
+} from '../updates/direct-update.types';
 import { ReadState } from '../../read-state.types';
-import type { Colleague } from '../../recipient-picker.types';
+import type { Colleague } from '../recipients/recipient-picker.types';
 import { newDirectCommandId } from '../requests/command-id';
 import { ChangeState, DirectResult, firstColleaguePage } from '../requests/chat-api.types';
 import {

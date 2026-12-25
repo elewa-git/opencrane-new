@@ -1,8 +1,10 @@
-import { systemClock, type Clock } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { systemClock, type Clock } from '@opencrane/event-store/clock';
 import { setImmediate } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
-import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
-import { computerSummary, type ComputerSummary } from '@opencrane/auth';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { decisionChatSummary } from '../src/admission/decision-summary.ts';
 
 // Measure retained caches with a synthetic reader, without retaining the source rows.
@@ -37,7 +39,7 @@ const requesterId = uuid('requester');
 const assistantId = uuid('assistant');
 
 function row(subject: string, sequence: number, type: string,
-  data: Record<string, unknown>): StoredEvent {
+  data: EventPayload): StoredEvent {
   const id = uuid(`${subject}-${sequence}`);
   const correlation = { request: uuid(`${id}-request`),
     conversation: uuid(subject), turn: uuid(`${id}-turn`) };

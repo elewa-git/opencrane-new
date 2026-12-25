@@ -1,22 +1,42 @@
-import { serverEvent } from '@opencrane/event-store';
+/** @file Save the first Computer binding and final outcome for each admitted turn. */
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { computerSummary, type ComputerSummary, type TurnSummary,
-  type ThreadSummary } from '@opencrane/auth';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+  type ThreadSummary } from '@opencrane/auth/computer-summary';
+import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
-import { readStreamSummary, readEventAt, WrongSiloError, type AppendCommand, type EventStore,
-  type StoredEvent, type AppendResult } from '@opencrane/event-store';
-import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conversations';
-export { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
-  from '@opencrane/conversations';
+import { readStreamSummary, WrongSiloError } from '@opencrane/event-store/stream-summary';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { AppendCommand, StoredEvent, AppendResult } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { requireThreadOwner, ReportRejected } from '@opencrane/conversations';
+import { requireThreadOwner } from '@opencrane/conversations/turn-threads';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
+import { binding } from '@opencrane/conversations/admission/schema';
 import {
-  binding, decideTurn, isFinalAdmissionRefusal, requestedTurn, startAuthority,
-  type ComputerFacts, type ExecutionMode, type TurnBinding, type TurnContext, type TurnInput,
-  type WriteAuthority,
+  decideTurn,
+  isFinalAdmissionRefusal,
+  requestedTurn,
+  startAuthority,
 } from '@opencrane/conversations/admission';
-export { requiredExecutionMode, type ExecutionMode } from '@opencrane/conversations/admission';
+import type {
+  ComputerFacts,
+  ExecutionMode,
+  TurnBinding,
+  TurnContext,
+  TurnInput,
+  WriteAuthority,
+} from '@opencrane/conversations/admission/types';
+
+/** Keep the execution choice on a start and the outcome on a close. */
+type LifecycleDetails = {
+  /** Preserve the restrictions agreed at admission. */
+  executionMode?: ExecutionMode;
+  /** Accept only terminal values when the Computer reports an outcome. */
+  status?: Exclude<TurnInput['status'], typeof TurnStatus.Started>;
+};
 
 type ContextClass = 'shared_only';
 
@@ -36,7 +56,7 @@ export async function turnCommand(store: EventStore, context: TurnContext, input
   requireThreadOwner(facts.threads, data);
   let executionMode = facts.turn?.lastStartExecutionMode;
   // Check current membership on repeats before returning the saved turn.
-  if (input.status === 'started') {
+  if (input.status === TurnStatus.Started) {
     try {
       if (conversation.conversationClosed) {
         throw new TurnAdmissionRejected('Conversation is closed');
@@ -52,14 +72,14 @@ export async function turnCommand(store: EventStore, context: TurnContext, input
       if (!isFinalAdmissionRefusal(error)) throw error;
       refusal = error instanceof TurnAdmissionRejected
         ? error : new TurnAdmissionRejected(error.message, { cause: error });
-      status = 'failed';
+      status = TurnStatus.Failed;
     }
   }
-  const type = status === 'started' ? 'computer.turn_started' : 'computer.turn_closed';
+  const type = status === TurnStatus.Started ? 'computer.turn_started' : 'computer.turn_closed';
   const id = sha256Hex(`${context.computerId}:${input.turnId}:${type}`);
-  const eventData: TurnBinding & {
-    assistantId: string; computerId: string; status?: 'completed' | 'failed';
-    executionMode?: ExecutionMode; sharingClass?: ContextClass | undefined;
+  const eventData: TurnBinding & LifecycleDetails & {
+    assistantId: string; computerId: string;
+    sharingClass?: ContextClass | undefined;
     budgetStopId?: string; nativeTermination?: 'turn_completed';
   } = { ...data, assistantId: context.assistantId, computerId: context.computerId };
   addNativeTermination(eventData, input, facts);
@@ -76,7 +96,8 @@ export async function turnCommand(store: EventStore, context: TurnContext, input
   // Check authority and stops again after the separate computer append finishes.
   await confirmBudget?.(saved);
   await notifyChildStart(context, saved, status);
-  if (input.status === 'started') return admittedTurn(data, executionMode);
+  if (input.status === TurnStatus.Started)
+    return admittedTurn(data, executionMode);
   return undefined;
 }
 
@@ -89,7 +110,7 @@ async function notifyChildStart(context: TurnContext, saved: StoredEvent | undef
 /** Only attach proof of termination to a turn that started. */
 function addNativeTermination(data: { nativeTermination?: 'turn_completed' },
   input: TurnInput, facts: ComputerFacts) {
-  if (input.status !== 'started' && input.nativeTermination && facts.turn?.hasStart) {
+  if (input.status !== TurnStatus.Started && input.nativeTermination && facts.turn?.hasStart) {
     data.nativeTermination = input.nativeTermination;
   }
 }
@@ -208,10 +229,13 @@ function verifyBinding(saved: StoredEvent | undefined, expected: TurnBinding) {
 }
 
 /** Keep execution mode on the start and the outcome on closure. */
-function addLifecycleDetails(data: { executionMode?: ExecutionMode; status?: 'completed' | 'failed' },
-  status: TurnInput['status'], executionMode: ExecutionMode | undefined) {
-  if (status === 'started') {
-    if (executionMode !== undefined) data.executionMode = executionMode;
+function addLifecycleDetails(
+  data: LifecycleDetails, status: TurnInput['status'], executionMode: ExecutionMode | undefined,
+)
+{
+  if (status === TurnStatus.Started) {
+    if (executionMode !== undefined)
+      data.executionMode = executionMode;
   } else {
     data.status = status;
   }

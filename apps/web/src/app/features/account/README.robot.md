@@ -59,8 +59,8 @@ Normal socket reconnects subscribe again. [The budget test](elements/budget/acco
 refusal and switching between signed-in accounts.
 
 [My tools](../tools/personal/my-tools.component.ts) creates a
-[store](../../../../state/tools/my-tools.store.ts) for each visit. It reads `GET /api/my/tools` to show each registered server by name
-and the member's status. Search and popular shortcuts use [the app catalogue](../../../../state/tools/featured-apps.ts)
+[store](../../../../state/tools/personal/my-tools.store.ts) for each visit. It reads `GET /api/my/tools` to show each registered server by name
+and the member's status. Search and popular shortcuts use [the app catalogue](../../../../state/tools/register/featured-apps.ts)
 for local matches. Office 365 aliases also find individual Microsoft services.
 The Odoo shortcut matches names such as Odoo Sales and Odoo Accounting.
 [The logo](../tools/elements/app-logo.component.ts) shows a local mark beside the visible name in both shortcuts and
@@ -73,9 +73,9 @@ puts its app first. Tool permissions load when the member opens that app's choic
 When `setupRequired` is true, the page shows Waiting for setup. A saved account
 can still be revoked. When setup is available, an unavailable previous OAuth
 account shows Needs your attention and Reconnect, which opens consent again. Connect opens the personal account form for that server. OAuth servers use
-[the sign-in form](../tools/personal/personal-oauth.component.ts), a [store for this visit](../../../../state/tools/personal-oauth.store.ts),
+[the sign-in form](../tools/personal/oauth/personal-oauth.component.ts), a [store for this visit](../../../../state/tools/personal/oauth/personal-oauth.store.ts),
 the shared protocol schemas and the
-[personal OAuth API](../../../../../../docs/api/personal-oauth.md). [The scope list](../../../../state/tools/oauth-scopes.ts)
+[personal OAuth API](../../../../../../docs/api/personal-oauth.md). [The scope list](../../../../state/tools/personal/oauth/oauth-scopes.ts)
 explains known scopes beside their exact names and shows the sign-in host.
 The tab stores a
 random profile id and, after review, the consent link and scopes. Reload restores
@@ -96,27 +96,27 @@ to `/workspace`. The workspace checks chat access. The return link never carries
 message text or sends a message. Completion and cancellation clear the saved
 consent.
 
-The [key store](../../../../state/tools/personal-key.store.ts) reads and clears the
+The [key store](../../../../state/tools/personal/credentials/personal-key.store.ts) reads and clears the
 password field before validating the input. It saves only the kind of change,
 profile ID and original reference in the tab. Checking the status of a lost
 save reads that change and its profile without sending the key again.
 
 Manage connection opens the member's saved profiles, including after a grant is
 removed. Saving a choice or revoking a key refreshes the tool statuses.
-[Assistant choices](../../../../state/tools/key-assistants.store.ts) keep an uncertain
+[Assistant choices](../../../../state/tools/personal/credentials/key-assistants.store.ts) keep an uncertain
 selection with its original reference. The status check reads the result before
-refreshing the list. [Tool permissions](../tools/personal/tool-permissions.component.ts)
-show saved Allow, Ask or Block. The [store](../../../../state/tools/tool-permissions.store.ts)
+refreshing the list. [Tool permissions](../tools/personal/permissions/tool-permissions.component.ts)
+show saved Allow, Ask or Block. The [store](../../../../state/tools/personal/tool-permissions.store.ts)
 saves only Ask or Block
 choices through `/api/my/tools/:serverId/permissions`. A missing choice shows
 Organisation default. Each save uses the last saved position; a conflict or lost
-reply asks the person to reload before another change. The shared [request form](../tools/elements/addon-requests.component.ts) sends a generated request id,
+reply asks the person to reload before another change. The shared [request form](../tools/elements/requests/addon-requests.component.ts) sends a generated request id,
 name, purpose and optional HTTP(S) link to `/api/my/addon-requests`. The list
 shows only the signed-in member’s requests and their saved outcomes. Refresh
 requests loads later decisions. Added links return to the matching tool.
 
-The [saved connections panel](../tools/personal/tool-connections.component.ts)
-opens a [store](../../../../state/tools/tool-connections.store.ts) that reads `GET /api/my/tools/:serverId/profiles` with 20 rows
+The [saved connections panel](../tools/personal/connections/tool-connections.component.ts)
+opens a [store](../../../../state/tools/personal/connections/tool-connections.store.ts) that reads `GET /api/my/tools/:serverId/profiles` with 20 rows
 per page. Profile rows contain safe profile ids and status. Selected is
 shown separately and never means a grant. A blocked profile stays visible.
 The page ignores a detail reply after another profile is chosen. It reads a
@@ -127,7 +127,7 @@ before POST, under `my-tools-revoke:<serverId>`. A return visit restores them.
 A lost reply keeps that reference and only checks its original status. A 404
 stays unknown and does not unlock another revoke. A refused read
 clears rows, detail, review and pending reference before late replies can render.
-[Assistant choices](../tools/personal/key-assistants.component.ts) show labelled checkboxes below each saved key. It reads the
+[Assistant choices](../tools/personal/credentials/key-assistants.component.ts) show labelled checkboxes below each saved key. It reads the
 current selection settings, the person’s assistant from `/api/chat` and shared
 assistants from `/api/assistants`, keeping only those with `canStartSession`. With
 no saved list it checks only the personal assistant. Editing requires the selected
@@ -142,7 +142,7 @@ Definite input and body-size refusals clear the unpublished change
 reference; uncertain outcomes still require the original receipt. Failed reads, writes
 and receipt checks report only fixed operation and cause categories to the browser
 console. They never log exception messages, account fields or response bodies.
-Connect opens [the key form](../tools/personal/personal-key.component.ts) on the same page.
+Connect opens [the key form](../tools/personal/credentials/personal-key.component.ts) on the same page.
 It loads the reviewed connection settings, accepts a password input and clears it
 before waiting for POST. A successful own-profile read shows the verified account.
 Use this key calls the existing explicit selection command. Lost save or selection

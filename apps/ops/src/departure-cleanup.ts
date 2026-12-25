@@ -1,11 +1,12 @@
 import type { memberAuthorisation } from '@opencrane/authz';
+import { assistantSettingsChangedDataSchema } from '@opencrane/events-agents';
 import {
-  assistantSettingsChangedDataSchema,
-  grantRevokedDataSchema,
   departureCleanupCompletedSchema,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+} from '@opencrane/events-people-membership/records';
+import { grantRevokedDataSchema } from '@opencrane/events-grants';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { registerHandler } from '@opencrane/handlers';
 import type { Query } from '@opencrane/projections';
 import { field } from '@opencrane/computers';

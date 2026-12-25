@@ -1,7 +1,13 @@
+- Run the catalogue installation agent inside Agent Gateway. Server records
+  registrations and shows their status. The private route for reading tool
+  descriptions no longer listens on the web server.
 - Keep whole-stream read limits when source files move. Check renamed readers
   and the source of every application.
 - Block new HTTP requests in Angular component files. Stores own new calls.
 - Check event writers against the domain map and prevent new exceptions.
+- Run Admin API as an independent local process for permission settings. Verify that
+  a retry returns the same saved change and a demotion takes effect before
+  the role lookup catches up. Installed traffic still goes to Server.
 - Read full event histories through Event Store. Preserve the original order,
   deadlines and checks that events belong to the same silo.
 - Use the Isolation library for network checks and Kubernetes computer operations.
@@ -66,3 +72,10 @@
   its reply. A failed reply no longer records a second decision under a new ID.
 - Send approved tool calls to Agent Gateway on a separate private port.
   Approver can grant permission and cannot use the permit to send a call.
+- Pin the Computer image tested on a fresh and resumed gVisor Pod. The release
+  includes the reviewed notices for all 409 installed components.
+- Send saved payment and Computer loss references to Budget on a separate
+  private port. Configure the dispatcher with `BUDGET_SETTLEMENT_URL`.
+  Approver now returns 404 for both settlement routes.
+- Check private turns on the selected local test cluster, including interruption,
+  reconnection and recovery after Pod replacement.

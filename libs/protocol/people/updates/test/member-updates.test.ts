@@ -10,6 +10,7 @@ const wire = {
   Joined: 'joined',
   Ready: 'ready',
   Unsupported: 'offline',
+  Administrator: 'administrator',
 } as const;
 
 const member = {
@@ -62,3 +63,21 @@ function checkMemberChanges()
 
 it('accepts a first subscription but requires generation on every reply', requireGenerationOnReplies);
 it('rejects private member fields and data on a ready notice', checkMemberChanges);
+
+function checkedRoles()
+{
+  const roles = memberStateSchema.shape.role;
+  const expected = { owner: 'owner', admin: 'admin', member: 'member' } as const;
+  assert.deepEqual(roles.enum, expected);
+  for (const role of Object.values(expected))
+  {
+    const change = { ...member, role };
+    const parsed = memberStateSchema.parse(change);
+    assert.strictEqual(parsed.role, role);
+  }
+  const unsupported = { ...member, role: wire.Administrator };
+  const result = memberStateSchema.safeParse(unsupported);
+  assert.isFalse(result.success);
+}
+
+it('keeps the three case-sensitive roles and their public names', checkedRoles);

@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
-import { hostedAdmissionSchema } from '@opencrane/protocol';
+import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import type { AdmissionReply, HostedReply, ImageChecks, FixtureVerdict, DatedVerdict }
-  from '../../../../../../test/support/tool-installation.types';
+  from '../../../../../../test/support/tools/tool-installation.types';
 import { HostedInstallComponent } from './hosted-install.component';
 
 const digest = 'a'.repeat(64);

@@ -1,11 +1,11 @@
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { emptyToolPolicy } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { verifyBearerIdentity } from '../src/bearer-identity.ts';
 import * as policyReader from '../src/tool-policy.ts';
 import { remoteFixture } from './support/remote-mcp.ts';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 function restore() { vi.restoreAllMocks(); }

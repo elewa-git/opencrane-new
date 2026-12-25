@@ -35,25 +35,24 @@ import { modelAccessCommandSchema, modelAccessReceiptSchema,
   modelAccessChangeSchema } from '@opencrane/protocol';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import type { GroupOptions as ModelAccessOptions } from '../members/group-routes.ts';`;
-const handlerImports = `import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+const handlerImports = `import { serverEvent } from '@opencrane/event-store/server-event';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import {
-  assistantCreatedDataSchema,
-  legacyMemberRole,
-  providerModelIdSchema,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { models, providerAuthority, ProviderConflict, ProviderRefused }
-  from '@opencrane/models';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
+import { models } from '@opencrane/models-pricing';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
-  modelAccessChangeSchema } from '@opencrane/protocol';
-import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+  modelAccessChangeSchema } from '@opencrane/protocol-models-access';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';`;
 const definitions = `export class ChangeUnknown extends Error {}
 type TargetReason = 'model_unavailable' | 'target_unavailable' | 'target_changed';
@@ -137,12 +136,27 @@ function acceptModel()
 test('keeps the six model grant reads with one handler and the original Models errors', acceptModel);
 
 const modelChanges = [
+  ['the old model ID barrel', admin, handler.replace('events-models-providers/ids', 'events')],
+  ['the former model module', admin,
+    handler.replace('events-models-providers/ids', 'events-models-providers')],
+  ['a different model ID check', admin,
+    handler.replace('events-models-providers/ids', 'events-fields/ids')],
+  ['the retired pricing import', admin, handler.replace('@opencrane/models-pricing', '@opencrane/models')],
+  ['a different pricing source', admin, handler.replace('models-pricing', 'other-pricing')],
   ['a retained Server file', server, 'export {};'],
   ['a changed role', admin, handler.replace("'admin'", "'member'")],
   ['a changed deadline', admin, handler.replace('1, deadline', '1, later')],
-  ['another history reader', admin, handler.replace("history } from '@opencrane/event-store'",
+  ['another history reader', admin, handler.replace("history } from '@opencrane/event-store/event-history'",
     "history } from '@opencrane/models'")],
-  ['a redirected envelope', admin, handler.replace('events/envelope', 'events/other')],
+  ['a redirected membership check', admin,
+    handler.replace('events-people-membership/records', 'events-people-membership')],
+  ['the retired role export', admin,
+    handler.replace('events-people-membership/records', 'events')],
+  ['a redirected assistant check', admin, handler.replace('events-agents', 'events-other')],
+  ['a retired model access contract', admin,
+    handler.replace('@opencrane/protocol-models-access', '@opencrane/protocol')],
+  ['a redirected envelope', admin, handler.replace('events-envelope/types', 'events/other')],
+  ['the former envelope export', admin, handler.replace('events-envelope/types', 'events/envelope')],
   ['a renamed type', admin, handler.replace('as ModelAccessOptions', 'as Other')],
   ['a second error definition', admin, handler + '\n' + definitions],
   ['an edited error', errors, definitions.replace('super(reason)', 'super()')],
@@ -248,7 +262,12 @@ function acceptToolMove(example)
 test.each([toolReads, toolChanges])('keeps the original Catalogue split for $entry', acceptToolMove);
 
 const toolEdits = [
-  [toolChanges, 'another event source', 'catalogue', 'events/envelope', 'events/other'],
+  [toolChanges, 'a retired grant command', 'admin', 'protocol-models-access', 'protocol'],
+  [toolChanges, 'a redirected grant command', 'catalogue', 'protocol-models-access', 'protocol-other'],
+  [toolReads, 'a retired candidate search', 'admin', 'protocol-models-access', 'protocol'],
+  [toolReads, 'a redirected grant row', 'catalogue', 'protocol-models-access', 'protocol-other'],
+  [toolChanges, 'a redirected role check', 'catalogue', 'events-people-membership/records', 'events'],
+  [toolChanges, 'another event source', 'catalogue', 'events-envelope/types', 'events/other'],
   [toolChanges, 'a changed permission check', 'admin', "'admin'", "'member'"],
   [toolChanges, 'a different target stream', 'catalogue', 'targetSubject', 'otherSubject'],
   [toolChanges, 'a redirected dependency', 'admin', 'tools-catalogue', 'other'],

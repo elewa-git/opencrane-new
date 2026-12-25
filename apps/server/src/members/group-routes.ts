@@ -5,8 +5,9 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { memberAuthorisation } from '@opencrane/authz';
-import { history, type StoredEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { history } from '@opencrane/event-store/event-history';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { GroupOptions } from '@opencrane/people/group-options';
 import { groupCommand, GroupConflict } from '@opencrane/people/groups';
 import {

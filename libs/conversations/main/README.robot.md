@@ -4,14 +4,19 @@ For people, read [README.md](README.md) first.
 
 ## Private replies
 
-Import `computerFrameSchema` from `@opencrane/conversations/computer-frame`
-and `ComputerFrame` from `@opencrane/conversations/computer-frame/types`.
-Use [`computerFrameSchema`](src/turns/computer-frame.ts) on a decoded Computer
+For types only, use `@opencrane/conversations/initial-reply/types` for an admitted
+turn, `@opencrane/conversations/history-rows/types` for history options and
+`@opencrane/conversations/personal-chat/types` for setup and model settings.
+
+Import `computerFrameSchema` from `@opencrane/conversations-frames`
+and `ComputerFrame` from `@opencrane/conversations-frames/types`.
+Use [`computerFrameSchema`](../frames/src/computer-frame.ts) on a decoded Computer
 message. It checks only the string `type` and returns the original object.
 Keep every field so the next validator can reject extra data. A type alone
-never authorises a write or a delivery. [The tests](../../../apps/server/test/computer-frame.test.ts)
+never authorises a write or a delivery. [The tests](../frames/test/computer-frame.test.ts)
 cover malformed headers, new message types and unexpected fields.
 
+Import `ReplyIdentity` from `@opencrane/conversations/private-reply/types`.
 Use `savedBinding` from `@opencrane/conversations/private-reply` before
 delivering a private reply. Read the original start, verify the computer
 generation and require one recorded `agent.output_lost` for this turn.
@@ -26,8 +31,16 @@ with the [Server test services](../../../apps/server/README.md#how-to-run-or-tes
 
 ## Turn admission
 
-`@opencrane/conversations/admission` supplies the turn binding schema,
+Use `@opencrane/conversations/turn-authority` for the member check and
+turn refusal types. `@opencrane/conversations/children/hold` keeps a
+child waiting until its request is active. `@opencrane/conversations/budget-refusal`
+checks a saved budget refusal before trying to record it again.
+
+Use `binding` from `@opencrane/conversations/admission/schema` to validate
+the saved request. `@opencrane/conversations/admission` supplies `requiredExecutionMode`,
 `requestedTurn`, `decideTurn`, `startAuthority` and `isFinalAdmissionRefusal`.
+Import the checked input, history options, execution mode and authority types
+from `@opencrane/conversations/admission/types`.
 The caller supplies the chat and computer summaries. It owns the command and
 the conditional append to the computer stream.
 
@@ -43,13 +56,13 @@ the conditional append to the computer stream.
 
 `requiredExecutionMode` checks the private key directory via Isolation for
 personal work. Missing or insecure keys leave Memory off. Verify access,
-replay and charging with [turn costs](../../../apps/server/test/turn-admission-cost.test.ts),
+replay and charging with [turn costs](../../../apps/server/test/conversations/turns/admission/turn-admission-cost.test.ts),
 [personal payers](../../../apps/server/test/personal-payer.test.ts) and
 [computer turns](../../../apps/server/test/computer-turns.test.ts).
 
 ## Assistant sessions
 
-`agentSessionData` checks the saved conversation creation data before a turn,
+[`agentSessionData`](../turns/src/agent-session.ts) checks the saved chat before a turn,
 credential request or report. It raises `ReportRejected` for a conversation
 between people. Server handles the transport and publishes files only when
 processing a report. Checking the session type loads no upload route.
@@ -61,10 +74,10 @@ the cookie. `memberCandidate` checks the configured organisation, silo and write
 origin before resolving the member ID. A candidate alone grants no chat access.
 `requireMemberSession` also calls `chatAccess` with the requested conversation,
 read or post permission and the caller’s choice about pending updates. Both use
-`MemberRefusal` from People. A missing session returns 401, a denial 403, an
+`MemberRefusal` from `@opencrane/people/member-refusal`. A missing session returns 401, a denial 403, an
 update still in progress 425 and an unavailable check 503.
 
-Run `nice -n 10 npx vitest run apps/server/test/member-guard-http.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/people/members/member-guard-http.test.ts`
 for the HTTP checks. The [organisation audit](../../../apps/server/test/organisation-check.test.ts)
 also follows the calls through both packages.
 
@@ -73,8 +86,9 @@ lookup from People to `ParticipationOptions`. Server supplies the feed.
 `MemberChecks` says whether a request writes, names an optional conversation
 and states whether the caller can handle a permission update in progress.
 
-The public types `ParticipationOptions` and `ChatOptions` both refer to the
-[settings in People](../../people/main/src/membership/groups/options.ts).
+Import `ParticipationOptions` directly from `@opencrane/people/group-options`.
+Some callers name these [settings](../../people/main/src/membership/groups/options.ts)
+`ChatOptions` locally.
 Supply the silo ID, event store, database query and permission binding.
 Server adds its provider settings and member feed only for routes that need them.
 Desktop control and participation checks use the smaller contract.
@@ -86,6 +100,9 @@ Ordinary chat activity cannot invalidate a private subscription. Keep the origin
 join position and check it again after a membership change.
 
 ## Choosing a group
+
+Use [`@opencrane/conversations/groups`](src/participation/groups.ts) for group
+lists, reviewed membership and the saved snapshot sent with a new chat.
 
 [Group checks](src/participation/groups.ts) use the latest saved join in each
 team. Account returns no list while its projection is behind. Chat requires
@@ -99,15 +116,39 @@ Run the Account and group tests from the repository root with NATS and PostgreSQ
 nice -n 10 npx vitest run apps/server/test/account-http.test.ts apps/server/test/direct-chat-http.test.ts
 ```
 
+## Posting a chat command
+
+Import `chatCommandFields` and `readChatCommand` from
+[`@opencrane/conversations-commands`](../commands/README.robot.md).
+Import `chatCommand` from
+[`@opencrane/conversations/commands`](src/turns/messages/commands.ts).
+Server checks the request body with `chatCommandFields.parse`. Each value must be
+[a JSON value](../../protocol/json/README.robot.md) if present. Pass the result to
+`readChatCommand` with the member id and the conversation id from the route.
+Only a message can use the member's plan. Keep the offer id separate from the
+command. The [plan validator](../../protocol/main/src/chat.ts) checks its format.
+
+`chatCommand` also checks submissions from workers. Only the validated conversation
+mode or execution mode can reach the write and retry checks.
+The original and retried commands return the saved sequence on confirmation.
+[Event Store receipts](../../event-store/receipts/README.robot.md) distinguish a
+save from a conflict, rejection or unavailable result.
+
 ## Sessions and history
 
-Use `@opencrane/conversations` for session context, public IDs, list cursors,
-child activation status, spending refusals and write order. Keep IDs beginning with
-`routine-session-` out of public chat requests.
+Import the history function for the session from
+[`@opencrane/conversations-context/private`](../context/src/private-context.ts)
+or [`@opencrane/conversations-context/shared`](../context/src/shared-context.ts).
+Live connections check the current session with
+[`@opencrane/conversations/session-auth`](src/turns/session-auth.ts).
+
+Use [`@opencrane/conversations/public-id`](src/sessions/public-id.ts) to keep
+ids beginning with `routine-session-` out of public chat requests. List and
+message readers use separate checks before showing a member's history.
 
 Server reads `personalContext` from `@opencrane/conversations/context` for
 [HTTP](../../../apps/server/src/chat/routes.ts) and
-[live updates](../../../apps/server/src/chat/context-live.ts). Look up the
+[live updates](../../../apps/server/src/chat/live/context-live.ts). Look up the
 personal computer and member in the same silo. If a computer exists, check
 `actsFor` before returning its assistant ID. A refusal clears the ID. This
 read performs no append and starts no turn.
@@ -130,19 +171,19 @@ See [setup order](../../../apps/server/test/personal-chat-setup.test.ts) and
 
 The chat response includes the disabled
 [Memory status](src/sessions/memory-admission.ts). It does not load facts.
-[Assignment tests](../../../apps/server/test/chat-context-live.test.ts) cover
+[Assignment tests](../../../apps/server/test/conversations/access/chat-context-live.test.ts) cover
 permission changes and silo boundaries. The
 [status test](../../../apps/server/test/memory-admission.test.ts) checks
 the message against both private Memory qualification records.
 
-The [bridge](../../../apps/server/src/chat/turn-credentials.ts) calls
+The [bridge](../../../apps/server/src/chat/credentials/turn-credentials.ts) calls
 `@opencrane/conversations/turn-context` to check the original session and
 choose the history for a saved start. It checks for closure before loading
 history and again after Recall preparation. Keep history outside the short
 access check. A conflict between the saved session and sharing mode raises
 `TurnContextUnavailable`. The bridge records the failed turn.
 
-Only [Server](../../../apps/server/src/chat/turn-credentials.ts) calls
+Only [Server](../../../apps/server/src/chat/credentials/turn-credentials.ts) calls
 [`@opencrane/conversations/initial-reply`](src/turns/history/initial-reply.ts).
 Keep the selected history and remembered facts separate from the new message.
 Prepare the reply inside the one-use Memory callback, after signing and
@@ -155,7 +196,7 @@ Match the first start in the conversation. For a numbered start, renew only
 when initial loading was recorded and the saved number is no later than the
 new one. A legacy start without a number can renew when the incoming report
 has a number. Verify [replays and initial delivery](../../../apps/server/test/memory-initial-delivery.test.ts)
-and [account selection](../../../apps/server/test/turn-credentials.test.ts).
+and [account selection](../../../apps/server/test/conversations/turns/admission/turn-credentials.test.ts).
 
 Both context readers keep the newest whole exchanges that fit in 24 KiB of JSON.
 Private context reads earlier requests by the same person. A recorded Memory event
@@ -163,6 +204,7 @@ excludes all assistant prose for its turn, including replies saved before recall
 Shared context stops at the first saved start for the current message. Lost or
 unfinished turns carry the outcome `not_completed`.
 
+Use `@opencrane/conversations/chat-summary/types` for `ChatFacts`.
 `@opencrane/conversations/chat-summary` exposes the summary readers. They retain
 event positions for retries and account for Memory evidence within a 32 MiB
 allowance. [Memory](../../memory/main/README.robot.md#shared-readers) checks each
@@ -171,13 +213,17 @@ chat commands available and refuse further Memory reads from that summary.
 Keep the original creation event's session default. Read the author,
 execution mode and personal plan reference with the message schema from Events.
 Track the most recent human message separately. Omit text and files from the
-turn summary. [The message tests](../../../apps/server/test/chat-message-facts.test.ts)
+turn summary. [The message tests](../../../apps/server/test/conversations/summary/chat-message-facts.test.ts)
 also cover malformed events that Event Store refuses before replay.
 
 The list query accepts 1 to 50 items and defaults to 20. A signed
 cursor bound to a different list raises `ConversationListChanged`.
 
 ## Chat lists and personal choices
+
+Use [`@opencrane/conversations/list-cursor`](src/turns/history/list-cursor.ts)
+to check a query and bind a continuation to the original filters. Reject a
+continuation for a different viewer, query or list revision.
 
 The [Server routes](../../../apps/server/src/chat/routes.ts) check the member
 before requesting a list or command result. Use
@@ -200,7 +246,8 @@ the saved sequence. An absent or earlier checkpoint means `applying`.
 [`@opencrane/conversations/list-welcome`](src/turns/history/list-welcome.ts)
 selects the member's own completed welcome. If the read table is behind, check
 only the later events through the observed position. A pending completion or
-archive change raises `ChatAccessApplying`. Server rechecks the welcome revision
+archive change raises `ParticipationApplying` from `@opencrane/conversations/participation`.
+Some callers import it as `ChatAccessApplying`. Server rechecks the welcome revision
 and chat access before returning the list.
 
 Run [direct chat](../../../apps/server/test/direct-chat-http.test.ts) and the
@@ -277,8 +324,9 @@ cannot restore inherited access. Explicit child joins are checked separately.
 
 ### Invitations and closure
 
-Import `participantList`, `participantCommand`, `closeCommand` and
-`canAdminCloseGroup` from `@opencrane/conversations`. Server identifies the
+Use `@opencrane/conversations/participants` for participant lists and changes.
+Import `closeCommand` from `@opencrane/conversations/close` and
+`canAdminCloseGroup` from `@opencrane/conversations/group-close-access`. Server identifies the
 member. The live chat and context connections use `validChatSession` to
 check the organisation, expiry and silo.
 
@@ -298,10 +346,15 @@ group after its creator leaves the installation. Read the creator's position
 before checking membership and verify it again within the two-second write
 check. This exception grants no permission to read the conversation.
 
-After a chat closes, [Server](../../../apps/server/src/chat/close-cleanup.ts)
+After a chat closes, [Server](../../../apps/server/src/chat/commands/close-cleanup.ts)
 passes its saved rows to
 [`@opencrane/conversations/closure-history`](src/turns/history/closure-history.ts).
-Count human requests in order. Separate reports of a start, saved endings
+Import [Assistant and SavedTurns](src/turns/history/closure-history.types.ts)
+from `@opencrane/conversations/closure-history/types`.
+
+Count human requests in order. Read only the author kind from
+[the saved message contract](../../events/conversations/turns/src/messages.ts).
+Other message fields may differ on earlier records. Separate reports of a start, saved endings
 and cancellations by cleanup. A private exit counts only when the computer
 bridge reports it for the original computer. Wait for that exit or loss of
 the computer before recovering the ending of a private turn.
@@ -311,7 +364,7 @@ history and position before failing a request that appears never to have
 started. The conditional append still uses the latest conversation position,
 excluding membership rows. See [closure and recovery tests](../../../apps/server/test/bridge-control.test.ts).
 
-See [changes to a side chat](../../../apps/server/test/child-participants.test.ts)
+See [changes to a side chat](../../../apps/server/test/conversations/children/requests/child-participants.test.ts)
 and [closure after departure](../../../apps/server/test/orphan-close.test.ts).
 
 ## Message commands
@@ -331,11 +384,16 @@ checks access before returning any history to a caller.
 
 ### Selecting the next message for a computer
 
-[Server](../../../apps/server/src/chat/bridge-conversation.ts) calls
+[Server](../../../apps/server/src/chat/turns/bridge-conversation.ts) calls
 [`@opencrane/conversations/bridge-input`](src/turns/messages/bridge-input.ts)
 on the saved chat rows. Skip completed, failed and budget-stopped messages.
 A normal Stop skips a waiting message but still needs to reach a started
-turn. Select the first remaining message.
+turn. Send the first remaining message in a frame with type `startTurnFrame`.
+The Computer still needs a signed pass to start work.
+
+Import [ChatRows, AgentSession and Upload](src/turns/messages/bridge-input.types.ts)
+from `@opencrane/conversations/bridge-input/types`. Cleanup reads the same ordered
+chat records as delivery.
 
 Check the saved session before including uploads. Exclude assistant output
 and recognise file delivery only for the current computer. A turn can use
@@ -347,7 +405,11 @@ and [budget stops](../../../apps/server/test/bridge-budget-stop.test.ts).
 
 ## Showing messages
 
-Only the [history route](../../../apps/server/src/chat/history.ts) imports
+Import `chatDisplayData` and `hasDisplayText` from
+[`@opencrane/conversations/display`](src/turns/messages/display.ts).
+Only send the checked fields to a reader who has access to the message.
+
+Only the [history route](../../../apps/server/src/chat/live/history.ts) imports
 [`@opencrane/conversations/history-rows`](src/turns/history/rows.ts).
 `loadHistory` reads the latest join and the requested page. It restricts the
 page to the history available from that join. Use one ten-second limit for
@@ -359,12 +421,12 @@ calling `displayHistory`. A socket subscription supplies its last checked
 join position. Both paths use [`chatDisplayData`](src/turns/messages/display.ts).
 Only assistant sessions ask Server about the dispatcher. See
 [the access checks](../../../apps/server/test/chat-access-regression.test.ts)
-and [the HTTP and socket tests](../../../apps/server/test/chat-http.test.ts).
+and [the HTTP and socket tests](../../../apps/server/test/conversations/messages/chat-http.test.ts).
 
 The browser contract stays in
 [Protocol](../../protocol/README.md). The reader rejects unknown event types
 and reserved routine sessions. A side conversation's creation details omit its
-private source references. [Display tests](../../../apps/server/test/chat-display.test.ts)
+private source references. [Display tests](../../../apps/server/test/conversations/display/chat-display.test.ts)
 exercise those restrictions.
 
 The [history and list check](src/turns/history/public-history.ts) stays
@@ -377,16 +439,17 @@ Use `summary` from `@opencrane/conversations/list-summary` to read a title
 and status from the member's visible history. The first visible message
 supplies the title. A saved close takes precedence over later activity.
 
-[`childOrigin`](src/turns/children/origin.ts) from `@opencrane/conversations`
+[`childOrigin`](src/turns/children/origin.ts) from `@opencrane/conversations/children/origin`
 loads the creation record and source message before checking participation.
 Both reads share a ten-second deadline. A reader who may see the child but
 not the source gets a restricted reply without the parent's title or ID.
-See [source visibility tests](../../../apps/server/test/child-origin.test.ts).
+See [source visibility tests](../../../apps/server/test/conversations/children/requests/child-origin.test.ts).
 
 ## Starting a side conversation
 
-Use [`@opencrane/conversations/children`](src/turns/children/index.ts) from
-[Server](../../../apps/server/src/chat/child-routes.ts). Review checks the
+[Server](../../../apps/server/src/chat/children/child-routes.ts) takes requests from
+[`@opencrane/conversations/children/requests`](src/turns/children/child-requests.ts).
+Review checks the
 requester's own human message, the paying group and each participant's join
 before that message. Commands that start or retry the side chat load the
 required history before the two-second check on the member, participation,
@@ -394,27 +457,34 @@ assistant and relevant groups.
 The saved request fixes the original joins, source position and allowance in
 euro cents. A later join cannot replace one of the original joins.
 
+Use [`children/activation`](src/turns/children/child-activation.ts) after saving
+the first input. [`children/failure`](src/turns/children/child-failure.ts) tracks
+each attempt separately. [`children/turn`](src/turns/children/child-turn.ts)
+checks the saved request against the Computer before a turn starts.
+Use `children/requests/types` for the input and budget, and `children/turn/types`
+for the admitted start and its deadline.
+
 Each stage checks a saved result before returning it on retry. Creation and
 the first input precede activation. Activation checks for later closures and
 for failures or a new attempt on the parent. The append repeats this check
 within the original deadline. A failure record uses its own ten-second
 deadline and checks again for activation before publishing. The requester
 can retry a failed start up to a total of three attempts.
-[Server](../../../apps/server/src/chat/child-recovery.ts) schedules recovery
+[Server](../../../apps/server/src/chat/children/child-recovery.ts) schedules recovery
 and waits for it to stop before closing connections.
 
 [Turn admission](src/turns/children/child-turn.ts) checks the saved start
 before assigning the payer. Import `requireThreadOwner` and
-`requireFreshPrivateThread` from `@opencrane/conversations`. These checks
+`requireFreshPrivateThread` from `@opencrane/conversations/turn-threads`. These checks
 reject a thread from a different requester or chat and prevent reuse when
 the session requires a fresh process.
 
-See the [activation races](../../../apps/server/test/child-activation.test.ts)
-and [retry checks](../../../apps/server/test/child-retry.test.ts).
+See the [activation races](../../../apps/server/test/conversations/children/activation/child-activation.test.ts)
+and [retry checks](../../../apps/server/test/conversations/children/recovery/child-retry.test.ts).
 
 ### Sharing reviewed text with the parent chat
 
-Only the [Server routes](../../../apps/server/src/chat/publications.ts)
+Only the [Server routes](../../../apps/server/src/chat/commands/publications.ts)
 use [`@opencrane/conversations/child-publication`](src/turns/children/publications.ts).
 After Server checks the signed-in member, `load` checks access to both
 conversations and reads their histories. Only then does Server check the
@@ -423,6 +493,11 @@ conversations and reads their histories. Only then does Server check the
 audience and the selected result. The signed review lasts ten minutes and
 binds the person, silo, conversations, source, text digest and access position.
 An interim review can omit the source. Neither type of review accepts files.
+
+Tests read the decoded review with
+[`bindingSchema`, `publishInput` and `reviewInput` from `@opencrane/conversations/child-publication-checks`](src/turns/children/publication.validators.ts).
+It checks the fields and whether the source is complete. Only the publication
+handler verifies the signature and checks access.
 
 `publish` checks the signature and current read access before returning a
 matching saved result. New writes require current posting permission.
@@ -435,7 +510,7 @@ the checked parent position and the checked global position.
 Retry only a definite conflict, within the original ten seconds. Check the
 stored event before reporting success. A changed or failed source, a closed
 parent or a different audience can stop a new write. See
-[publication cases](../../../apps/server/test/child-publication.test.ts) and
+[publication cases](../../../apps/server/test/conversations/children/delivery/child-publication.test.ts) and
 [replay and visibility checks](../../../apps/server/test/audit-child-publication.test.ts).
 
 ### Recovering an unfinished request
@@ -460,13 +535,13 @@ Check for activation before recording the failure and again before each
 attempt to append it. A race or an unavailable check leaves the request
 queued. Server increases the delay between passes up to 30 seconds.
 Keep private input out of logs.
-See [the recovery tests](../../../apps/server/test/child-recovery.test.ts)
+See [the recovery tests](../../../apps/server/test/conversations/children/recovery/child-recovery.test.ts)
 for changed references, lost replies and competing workers.
 
 ### Spending limit for a side conversation
 
 Use [`allocateChildRoot`](src/turns/children/child-root.ts) from
-`@opencrane/conversations/children` with the current actor for this silo
+`@opencrane/conversations/children/root` with the current actor for this silo
 and event store. Server supplies the computer, generation and thread.
 Load the provider choice and computer history within ten seconds, before
 checking the saved activation. Check access even if preparation failed.
@@ -482,8 +557,8 @@ The actor repeats the check on the model choice, computer position and
 activation before returning a saved allowance and before writing a new one.
 A changed request cannot replace an existing allowance.
 
-Run [the preparation tests](../../../apps/server/test/child-root-preparation.test.ts)
-and [the allowance tests](../../../apps/server/test/child-root.test.ts)
+Run [the preparation tests](../../../apps/server/test/conversations/children/activation/child-root-preparation.test.ts)
+and [the allowance tests](../../../apps/server/test/conversations/children/activation/child-root.test.ts)
 with the [test services](#tests).
 
 ## Turn delivery
@@ -496,23 +571,26 @@ A different turn replaces that entry only after preparation succeeds.
 The list alone grants no permission to call a tool. The session must allow
 reviewed tools and have an access binding for `mayOfferTurnTools` to return true.
 
-Run `nice -n 10 npx vitest run apps/server/test/turn-tools.test.ts` to
+Run `nice -n 10 npx vitest run apps/server/test/conversations/turns/tools/turn-tools.test.ts` to
 check repeated delivery and which sessions can receive an offer.
 
-Import `reportSchema` and `reportData` from `@opencrane/conversations/computer-report`.
-Use `ComputerReportType` from `@opencrane/events-conversations-reports`
-for the names and `maxReportTextLength`
-for the limit of 128,000 UTF-16 code units across one report or a batch.
+Use `reportSchema` and `maxReportTextLength` from
+`@opencrane/conversations-reports/schema` to check the report and the
+limit of 128,000 UTF-16 code units across one report or a batch.
+Import `ComputerReport` from `@opencrane/conversations-reports/types`
+for the parsed result. Use `ComputerReportType` from
+`@opencrane/events-conversations-reports` for the names.
+Only the writer needs `reportData` from `@opencrane/conversations-reports`
+to select the fields saved with each event.
 Preserve the parsed field order because replay checks digests saved before an upgrade.
-Use the exported `ComputerReport` type for the result of `reportSchema.parse`.
 Check the complete Computer report before reading its payload. Each report
 kind has a fixed set of fields for the saved event. Server checks the
 requester, turn, Memory policy and report sequence. It also decides whether
 to publish files and whether a replay needs a new event. The [tool tests](../../../apps/server/test/tool-reports.test.ts)
-cover forged reports and [shared chat tests](../../../apps/server/test/shared-child-reports.test.ts)
+cover forged reports and [shared chat tests](../../../apps/server/test/conversations/shared/shared-child-reports.test.ts)
 check the admitted turn.
 
-[Report checks](src/turns/bridge-report-kind.ts) in `@opencrane/conversations`
+[Report checks](src/turns/bridge-report-kind.ts) in `@opencrane/conversations/bridge-report-kind`
 tell [Server](../../../apps/server/src/chat/bridge.ts) when a restricted turn
 must wait for its isolated process to exit. Routine starts have a sender attempt
 and follow the routine's own rules.
@@ -523,13 +601,15 @@ deadline. Inactive membership raises `TurnAdmissionRejected`. A successful read 
 the same check for the caller to repeat before proceeding. Only the member stream
 is watched here.
 
-Import `ReportRejected` from `@opencrane/conversations`. The [server bridge](../../../apps/server/src/chat/bridge.ts)
+Import `ReportRejected` from `@opencrane/conversations-turns/report-rejected`.
+The [server bridge](../../../apps/server/src/chat/bridge.ts)
 uses `instanceof` to distinguish a permanent refusal from a temporary failure to save a report.
 The report reader and turn checks must share this constructor.
 
 `childRequestHeld` keeps a new child waiting for activation and a start URL.
 Older records without a matching intent retain their legacy behaviour.
-`chatWrite` waits for active report writes before Stop. Later reports wait for
+[`chatWrite`](../turns/src/write-priority.ts) waits for active reports before Stop.
+Later reports wait for
 pending stops on the same store and conversation.
 
 `recordBudgetRefusal` writes one `decision.recorded` per refused turn. Recovery
@@ -544,10 +624,10 @@ saved conversations. The group assistant, child conversation and budget recovery
 fixtures also use Docker for OpenFGA. Set `PG_TEST_URL` to a test PostgreSQL
 server where the fixtures can create and remove disposable databases.
 
-- [Saved command test](../../../apps/server/test/chat-summary.test.ts) checks repeated requests and reports.
-- [Stop](../../../apps/server/test/write-priority.test.ts) checks independent conversations.
-- [Group assistant test](../../../apps/server/test/shared-assistant.test.ts) checks private access and payer removal.
-- [Side conversation test](../../../apps/server/test/child-summon.test.ts) covers recovery and activation.
+- [Saved command test](../../../apps/server/test/conversations/summary/chat-summary.test.ts) checks repeated requests and reports.
+- [Stop](../turns/test/write-priority.test.ts) checks independent conversations.
+- [Group assistant test](../../../apps/server/test/conversations/shared/shared-assistant.test.ts) checks private access and payer removal.
+- [Side conversation test](../../../apps/server/test/conversations/children/requests/child-summon.test.ts) covers recovery and activation.
 - [Budget refusal test](../../../apps/server/test/budget-refusal-restart.test.ts) covers a lost decision.
 
 See the [chat contracts](../../../apps/server/src/chat/README.robot.md) for delivery.

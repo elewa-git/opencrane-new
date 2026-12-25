@@ -1,6 +1,7 @@
 import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';
-import { serverEvent, type StoredEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { commandHistory, commandReference } from '../src/command-history.ts';
 import type { PrincipalKind } from '../src/command-history.types.ts';
 

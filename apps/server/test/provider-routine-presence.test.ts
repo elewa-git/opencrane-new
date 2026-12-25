@@ -3,7 +3,7 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines,
   type Db } from '@opencrane/projections';
@@ -11,7 +11,7 @@ import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('provider-presence-test', { level: 'silent' });
@@ -102,7 +102,7 @@ async function recorded(kind: string) {
 it.each(['modern', 'legacy', 'active', 'retired'])(
   'keeps %s records unsupported before and after effect-free replay', recorded);
 function catalogueRoutine(type: string, id: string): EventEnvelope {
-  const data: unknown = getEventDefinition(type)?.example;
+  const data = getEventDefinition(type)?.example;
   if (!data || typeof data !== 'object') throw new Error('Missing routine example');
   const actor: unknown = Reflect.get(data, 'actorId');
   const principal = { kind: 'system' as 'system' | 'human', id: 'opencrane-server' };
@@ -292,8 +292,10 @@ async function changed(kind: string) {
           data: { memberId: 'admin', removedBy: 'admin' } };
         await nats.seed([removed]);
       } else if (kind === 'chat') {
-        const message = { ...event('chat', 'conversation-unrelated', 'message.posted'),
-          data: getEventDefinition('message.posted')?.example };
+        const data = getEventDefinition('message.posted')?.example;
+        if (!data)
+          throw new Error('Missing message example');
+        const message = { ...event('chat', 'conversation-unrelated', 'message.posted'), data };
         await nats.seed([message]);
         await runner.run(routines);
       } else {

@@ -1,4 +1,4 @@
-import { conversationCreatedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { z } from 'zod';
 import type { Query } from './db.ts';
 

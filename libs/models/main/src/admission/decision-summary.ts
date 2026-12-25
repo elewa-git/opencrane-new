@@ -1,6 +1,7 @@
-import type { StoredEvent, SummaryKind } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { SummaryKind } from '@opencrane/event-store/stream-summary';
 import { outputReportTypes } from '@opencrane/authz';
-import { readEventFields } from '@opencrane/events/envelope';
+import { readEventFields } from '@opencrane/events-envelope/fields';
 import { z } from 'zod';
 
 /** Keep even malformed saved references for the later comparison with the signed payer. */

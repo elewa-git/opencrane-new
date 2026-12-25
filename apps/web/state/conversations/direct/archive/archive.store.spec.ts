@@ -1,9 +1,9 @@
 import { assert, it, vi } from 'vitest';
-import type { ChatConversation } from '@opencrane/protocol';
+import type { ChatConversation } from '@opencrane/protocol/chat';
 import {
   failedChatChangeResponse, readStateCommand, savedChatChangeResponse,
-} from '../../../../test/support/conversation-change';
-import { appendedChatResponse } from '../../../../test/support/workspace-message';
+} from '../../../../test/support/conversations/conversation-change';
+import { appendedChatResponse } from '../../../../test/support/conversations/workspace-message';
 import { deferredReply } from '../../../../test/support/deferred-reply';
 import { DirectChatArchiveStore } from './archive.store';
 

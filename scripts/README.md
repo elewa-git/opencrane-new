@@ -32,17 +32,40 @@ checks when moving a responsibility between packages.
 - [`check-dependency-baseline.mjs`](check-dependency-baseline.mjs) checks the recorded exceptions to dependency rules.
 - [`workspace-graph.mjs`](workspace-graph.mjs) draws the [workspace graph](../docs/architecture/workspaces.md).
   Run `npm run docs:workspaces` after changing a workspace name, path or dependency.
+- [Gateway delivery](gateway-acknowledgement-move.mjs) checks the two type declarations
+  needed to move the recorded reads. Only the acknowledgement may gain member documentation.
 - [Whole-stream reads](check-whole-stream-reads.mjs) and [event writers](check-event-writers.mjs)
   compare both [sides of a move](whole-stream-moves.mjs) with the original code.
+  For [shared assistant reads](whole-stream-contracts.mjs), check that the reader
+  imports the People participation settings as the same local type. Both reads
+  must leave the route together with their original permission checks.
   If a reader changes after a separate move, the [history check](whole-stream-history.mjs)
   verifies the first committed copy against the original file. Import paths can change,
   bindings can split across imports and new JSDoc can explain the code. The same commit
-  must delete the old path and transfer its allowance. Later edits, including type
-  extractions, must preserve every read expression and the recorded count. When history
-  is unavailable, the original comparison still applies.
+  must delete the old path and transfer its allowance. If a reviewed type extraction
+  came first, compare the original and moved modules with the same checks used for
+  a direct move. Check the move against its immediate parent as well. Before and
+  after the move, every revision must preserve the read expressions and the recorded
+  count. When history is unavailable, the original comparison still applies.
+  For the installation worker, check both calls against the exact registration
+  stream expression in every revision. Accept the earlier handler changes only
+  when a separate commit transfers the worker from Server to Agent Gateway.
+  A later edit to the Models event builder needs proof of its earlier extraction.
+  Check the budget reader on both sides of the split and require the original
+  builder at both Event Store destinations on the commits that created them.
+  The default payer migration can leave the budget actor's exports only when
+  its single reader moves to the ceiling commands. Check the actor's direct
+  import against that function and reject copies at either earlier path.
   The [event writer check](event-writers.mjs) recognises direct named imports
-  of `DecisionEventType` from `@opencrane/events-decisions`, including renamed
-  imports. It checks ownership against the same event name as a literal write.
+  of `AddonEventType` from `@opencrane/events/addon-requests`,
+  `ComputerReportType` from `@opencrane/events-conversations-reports`,
+  `DecisionEventType` from `@opencrane/events-decisions`,
+  `EffectEventType` from `@opencrane/events-effects`,
+  `McpInstanceEventType` from `@opencrane/events/mcp-instance`,
+  `ApprovalEventType` from `@opencrane/events-tools-approvals/decision`,
+  `ToolRegistrationEventType` from `@opencrane/events-tools-registration/server` and
+  `ToolPermissionEventType` from `@opencrane/events-tools-permissions`.
+  Renaming an import still identifies the same recorded event and its owner.
   A shadowed name, a different module or a missing field stays unresolved.
   When departure cleanup moves, each recorded read and writer can follow its operation once.
   The [permission checks](permission-moves.mjs) compare Admin, Models and Catalogue with
@@ -72,7 +95,7 @@ nice -n 10 npm run lint:style
 nice -n 10 npm run lint:web-types
 nice -n 10 npm run lint:protocol-types
 nice -n 10 npm run lint:web-requests
-nice -n 10 npm run lint:contracts -- apps/web/state/tools/tool-changes.ts
+nice -n 10 npm run lint:contracts -- apps/web/state/tools/comparison/tool-changes.ts
 nice -n 10 npm run audit:style -- libs/protocol/main/src
 nice -n 10 npm run audit:types -- apps/web/tsconfig.app.json apps/web/state
 nice -n 10 npm run audit:types -- tsconfig.lint.json libs/auth/main/src
@@ -112,6 +135,14 @@ local `const`. It does not follow re-exports or wrapper functions.
 `lint:style` checks explicit types across the repository. `lint:style-contracts`
 also checks inferred types in backend code and fixtures. It looks for unchecked
 data, loose schemas and hard-coded decisions in TypeScript and Angular templates.
+When a workspace moves a private dependency, the comparison reads both npm
+lockfiles. It uses the [installed copy](style-dependencies.mjs) for the former
+path only if the package name, version and integrity match one installation.
+Other workspaces keep their normal module lookup.
+
+The compiler checks that each key in a TypeScript `Pick` names a field on the
+selected type. It still reports strings used as choices and keys it cannot
+verify, including keys of an open dictionary or a locally defined `Pick`.
 The string `'unknown'` may be a wire value. Import it from the domain that
 defines the outcome. The TypeScript type with that spelling is forbidden.
 `lint:typescript` checks function names, braces, decisions, parameters, chained

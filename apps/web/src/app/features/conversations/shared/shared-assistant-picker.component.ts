@@ -4,14 +4,18 @@ import {
   type OnDestroy, type OnInit,
 } from '@angular/core';
 
-import type { SessionAssistant } from '@opencrane/protocol';
+import type { SessionAssistant } from '@opencrane/protocol-agents-shared/types';
 import { ComputerStatus } from '@opencrane/protocol-computers-inventory/status';
 
-import { SharedSessionStore } from '../../../../../state/conversations/shared-session.store';
-import { SessionStage } from '../../../../../state/conversations/shared-session.types';
+import { DialogFocusStore } from '../../../../../state/dialogs/dialog-focus.store';
+import { SharedSessionStore } from '../../../../../state/conversations/shared/shared-session.store';
+import { SessionStage } from '../../../../../state/conversations/shared/shared-session.types';
 import { NAVIGATE } from '../../../core/navigate';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
+
+/** Explain when the session response has no paying group to show. */
+const unavailablePayer = 'Not available';
 
 /** Let the member check which group pays before starting a private conversation. */
 @Component({
@@ -26,9 +30,9 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
   private readonly navigate = inject(NAVIGATE);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private readonly statusButton = viewChild<ElementRef<HTMLButtonElement>>('statusButton');
-  private focusFrame: number | undefined;
 
-  protected selectionOpener: HTMLButtonElement | undefined;
+  /** Return to the selected assistant when the payer confirmation closes. */
+  protected readonly selectionFocus = new DialogFocusStore();
   protected readonly status = ComputerStatus;
   protected readonly stage = SessionStage;
   protected readonly store = new SharedSessionStore({
@@ -47,8 +51,7 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
   ngOnDestroy(): void
   {
     this.store.close();
-    if (this.focusFrame !== undefined)
-      globalThis.cancelAnimationFrame(this.focusFrame);
+    this.selectionFocus.release();
   }
 
   /** Return focus to the original choice when the member cancels. */
@@ -57,7 +60,7 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
     const target = opener.currentTarget;
     if (target instanceof HTMLButtonElement)
     {
-      this.selectionOpener = target;
+      this.selectionFocus.remember(target);
       this.store.select(assistant);
     }
   }
@@ -79,7 +82,7 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
   /** Identify the fixed payer on both the list and the confirmation sheet. */
   protected payerId(assistant: SessionAssistant): string
   {
-    return assistant.payingGroupId ?? 'Not available';
+    return assistant.payingGroupId ?? unavailablePayer;
   }
 
   /** Tell the member why a session may have to wait. */
@@ -107,13 +110,14 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
   /** Move focus out of a control that disappeared. */
   private focusHeading(): void
   {
-    this.heading()?.nativeElement.focus();
+    const heading = this.heading();
+    heading?.nativeElement.focus();
   }
 
   /** Wait for Angular to display the next action before moving focus. */
   private scheduleFocus(): void
   {
-    this.focusFrame = globalThis.requestAnimationFrame(this.focusPendingStatus.bind(this));
+    this.selectionFocus.focusOnFrame(this.focusPendingStatus.bind(this));
   }
 
   /** Offer the next status check or return focus to the list. */

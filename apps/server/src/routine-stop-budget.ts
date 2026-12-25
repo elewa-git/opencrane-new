@@ -1,10 +1,12 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { computerSummary } from '@opencrane/auth';
-import { computerTurnClosedDataSchema, type RoutineState } from '@opencrane/events';
-import { readStreamSummary, readEventAt } from '@opencrane/event-store';
+import { computerSummary } from '@opencrane/auth/computer-summary';
+import { computerTurnClosedDataSchema } from '@opencrane/events/data';
+import type { RoutineState } from '@opencrane/events/routine-fold';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { finishRoutine } from './routine-finish.ts';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readRootStopEvidence, type BudgetActor } from '@opencrane/models';
 
 type Options = { enabled?: boolean; replay?: boolean; requireCurrent?: () => Promise<void> };

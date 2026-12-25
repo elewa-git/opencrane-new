@@ -1,6 +1,7 @@
-import { providerSwitchOnCommandSchema } from '@opencrane/protocol';
+import { providerSwitchOnCommandSchema } from '@opencrane/protocol-models-chat-default';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { providerIdSchema, providerKeySchema } from '@opencrane/events';
+import { providerKeySchema } from '@opencrane/events-models-providers';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
@@ -16,13 +17,13 @@ import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { AuthorityApplying } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
 import type { PersonalPlanVerificationOptions as ProviderVerificationOptions } from '@opencrane/models';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 
 export interface ProviderOptions extends GroupOptions, ProviderVerificationOptions {
   secrets?: ProviderSecrets;
 }
-const id = providerIdSchema;
+const id = recordIdSchema;
 const parameters = z.object({ providerId: id.optional() }).strict();
 const providerParameters = z.object({ providerId: id }).strict();
 const changeParameters = z.object({ providerId: id, commandId: id }).strict();

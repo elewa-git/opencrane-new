@@ -5,7 +5,10 @@ const { options } = production;
 /** Apply the same restrictions on sensitive operations to separate app test folders. */
 function _checksRestrictedOperations(rule)
 {
-  return rule.name === 'approval-requests-only-in-chat-route' ||
+  return rule.name === 'account-hint-only-in-needs-and-proof' ||
+    rule.name === 'company-oauth-only-in-custody-tests' ||
+    rule.name === 'account-maintenance-only-in-cleanup-and-proof' ||
+    rule.name === 'approval-requests-only-in-chat-route' ||
     rule.name === 'tool-grant-handler-only-in-settings-and-fixture' ||
     rule.name === 'destinations-only-in-settings-route-and-test' ||
     rule.name === 'pause-writes-only-in-control-and-deadline' ||

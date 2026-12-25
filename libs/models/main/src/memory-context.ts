@@ -1,12 +1,17 @@
+/** @file Check the active turn and current grants before the gateway sends a private Memory call. */
+
 import { measureMemoryStep } from '@opencrane/memory/timing';
+import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
 import { MemoryToolRefused, type MemoryContext, type MemoryDispatch,
   type ThreadIdentity } from '@opencrane/memory/tool-context';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream, type Binding } from '@opencrane/authz';
 import { isToolPolicyAvailable, memoryScopeId } from '@opencrane/projections';
-import { assistantCreatedDataSchema, computerTurnStartedDataSchema } from '@opencrane/events';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
@@ -15,11 +20,11 @@ import { type AuthorityPermissions, type authorityFence, authorityHistoryReader,
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy, parseMemoryRequest, toolDecision } from './mcp.ts';
-import { closesDecisionTurn } from './approvals.ts';
+import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
-import { readEventFields } from '@opencrane/events/envelope';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { readEventFields } from '@opencrane/events-envelope/fields';
 import { groupMembership } from '@opencrane/people';
 import type { IncomingHttpHeaders } from 'node:http';
 
@@ -81,7 +86,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
     fresh.include('mcp-memory');
     const policy = await readPolicy(checkDeadline);
     if (policy.outcome === 'ask') {
-      throw new MemoryToolRefused('memory_tool_configuration');
+      throw new MemoryToolRefused(MemoryToolRefusal.Configuration);
     }
     if (policy.outcome !== 'allow') {
       throw new Error('Memory tool policy refused');
@@ -100,7 +105,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
       if (parsed.input.operation !== 'recall') {
         // Limit agent writes to the requester, even when shared sources and grants are valid.
         if (scope.scopeKind !== 'person' || scope.ownerId !== claims.requester) {
-          throw new MemoryToolRefused('agent_person_scope_only');
+          throw new MemoryToolRefused(MemoryToolRefusal.PersonOnly);
         }
         resourceTypes = ['memory_read', 'memory_write'];
         if (parsed.input.operation === 'remember') resourceTypes = ['memory_write'];
@@ -344,6 +349,7 @@ async function memoryToolPolicy(store: EventStore, silo: string,
   return measureMemoryStep('policy_history', readPolicy);
 }
 
+/** Check that the requested thread belongs to this live Computer and restricted turn. */
 export async function prepareMemoryActivity(store: EventStore, binding: Binding, claims: ThreadIdentity,
   parsed: ReturnType<typeof parseMemoryRequest>, deadline: number | ActivityReadOptions) {
   if (claims.silo !== binding.silo || claims.thread !== parsed.request.params._meta.threadId) {
@@ -389,6 +395,7 @@ function requireLiveComputer(activity: Awaited<ReturnType<typeof decisionActivit
   return start;
 }
 
+/** Bind an authorised request to the original body, scope and call before signing it. */
 export async function prepareMemoryContext(store: EventStore, binding: Binding,
   claims: ThreadIdentity, raw: string, headers: IncomingHttpHeaders, deadline: number,
   requestId: string, includeDispatch?: (...subjects: string[]) => void,
@@ -419,6 +426,7 @@ export function prepareMemorySend(payload: Awaited<ReturnType<typeof prepareMemo
   return { method, sign: signContext };
 }
 
+/** Recheck access to the Memory server and saved facts before reusing a loaded scope. */
 export async function loadedMemoryRights(store: EventStore, binding: Binding,
   claims: ThreadIdentity, scopeId: string, fresh: Awaited<ReturnType<typeof authorityFence>>,
   conversation: StoredEvent[], applied: (eventId: string) => Promise<boolean>,

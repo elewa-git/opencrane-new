@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { egressObservationId } from '@opencrane/events';
+import { egressObservationId } from '@opencrane/events-egress/observations';
 import { parseEventByType } from '@opencrane/events/parse';
 import { startEgress } from '../src/admission/egress-startup.ts';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 
 async function setup(fakeTimeouts = false) {
   const nats = await natsFixture();

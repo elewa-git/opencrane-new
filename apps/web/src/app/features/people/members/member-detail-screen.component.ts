@@ -4,14 +4,25 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
+import { CheckedGrant, HistoryStatus, ToolSection } from '@opencrane/protocol-people-inventory/review';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
+import { ProjectionPart, ProjectionState } from '../../../../../state/projections.types';
 import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-focus.store';
-import { checkTimeLabel } from '../../../../../state/people/group-wording';
-import type {
-  Departure, Detail, MemberAccessSource, MemberGrantStatus,
+import { checkTimeLabel } from '../../../../../state/presentation';
+import { ScreenState } from '../../../../../state/connection/reads/read-state.types';
+import {
+  MembershipSource,
+} from '../../../../../state/people/people.types';
+import {
+  AccessState, GrantSource, MemberRole, RemovalState, RoleChangeState, roleWithArticle,
+  type Departure, type Detail, type MemberAccessSource, type MemberGrantStatus,
 } from '../../../../../state/people/members/members.types';
 import { MemberDetailStore } from '../../../../../state/people/members/member-detail.store';
+import { GrantResource } from '../../../../../state/access/resource.types';
+
+const unnamedGroup = 'a group';
+const unavailableSection = 'Another part of access could not be checked';
 
 /** Send each review to the current member store and restore focus on close. */
 @Component({
@@ -33,6 +44,12 @@ export class MemberDetailScreenComponent implements OnInit, OnDestroy
   );
   protected readonly roleFocus = new DialogFocusStore();
   protected readonly departureFocus = new DialogFocusStore();
+  protected readonly ScreenState = ScreenState;
+  protected readonly AccessState = AccessState;
+  protected readonly MemberRole = MemberRole;
+  protected readonly RoleChangeState = RoleChangeState;
+  protected readonly RemovalState = RemovalState;
+  protected readonly ProjectionPart = ProjectionPart;
   protected readonly checkLabel = checkLabel;
   protected readonly sectionLabel = sectionLabel;
   protected readonly sourceLabel = sourceLabel;
@@ -85,9 +102,8 @@ export class MemberDetailScreenComponent implements OnInit, OnDestroy
   /** Name the person and the new role on the confirmation button. */
   protected roleConfirmLabel(): string
   {
-    const role = this.details.chosenRole() === 'admin' ? 'Admin' : 'Member';
-    const article = role === 'Admin' ? 'an' : 'a';
-    return `Make ${this.details.name()} ${article} ${role}`;
+    const role = roleWithArticle[this.details.chosenRole()];
+    return `Make ${this.details.name()} ${role}`;
   }
 
   /** Show the date the person joined, using UTC to avoid a local date shift. */
@@ -105,7 +121,9 @@ export class MemberDetailScreenComponent implements OnInit, OnDestroy
   /** Show a separate UTC check time for member details and access. */
   protected loadedTime(loadedAt: string | undefined): string
   {
-    return loadedAt ? `${checkTimeLabel(loadedAt)} UTC` : '';
+    if (!loadedAt)
+      return '';
+    return `${checkTimeLabel(loadedAt)} UTC`;
   }
 
   /** Use the access list to name an assistant when a label is available. */
@@ -113,7 +131,7 @@ export class MemberDetailScreenComponent implements OnInit, OnDestroy
   {
     const rows = this.details.access()?.rows ?? [];
     for (const row of rows) {
-      if (row.resourceType === 'assistant' && row.resourceId === assistantId) {
+      if (row.resourceType === GrantResource.Assistant && row.resourceId === assistantId) {
         return row.label || row.resourceId;
       }
     }
@@ -133,13 +151,13 @@ export class MemberDetailScreenComponent implements OnInit, OnDestroy
   }
 
   /** Describe how far access or content records have caught up with the removal. */
-  protected progressLabel(part: 'iam' | 'content'): string
+  protected progressLabel(part: ProjectionPart): string
   {
     const state = this.details.removalReceipt()?.projection?.[part];
-    const label = part === 'iam' ? 'IAM' : 'Content';
-    if (state === 'current')
+    const label = part === ProjectionPart.iam ? 'IAM' : 'Content';
+    if (state === ProjectionState.current)
       return `${label} is current`;
-    if (state === 'applying')
+    if (state === ProjectionState.applying)
       return `${label} is still applying`;
     return `${label} status is not available yet`;
   }
@@ -148,9 +166,9 @@ export class MemberDetailScreenComponent implements OnInit, OnDestroy
 /** Distinguish a denied permission from a check that could not be completed. */
 function checkLabel(check: MemberGrantStatus): string
 {
-  if (check === 'allowed')
+  if (check === CheckedGrant.Allowed)
     return 'Allowed';
-  if (check === 'denied')
+  if (check === CheckedGrant.Denied)
     return 'Not allowed';
   return "Couldn't check";
 }
@@ -158,17 +176,19 @@ function checkLabel(check: MemberGrantStatus): string
 /** Explain whether the group membership came from the identity provider. */
 function groupSource(source: Detail['groups'][number]): string
 {
-  return source.membershipSource === 'local' ? 'Added here' : 'From identity provider';
+  if (source.membershipSource === MembershipSource.local)
+    return 'Added here';
+  return 'From identity provider';
 }
 
 /** Explain which grant, assistant or group supplied a permission. */
 function sourceLabel(source: MemberAccessSource): string
 {
-  if (source.kind === 'direct')
+  if (source.kind === GrantSource.direct)
     return 'Direct grant';
-  if (source.kind === 'assistant')
+  if (source.kind === GrantSource.assistant)
     return 'Assistant grant';
-  return `Via ${source.groupName || source.groupId || 'a group'}`;
+  return `Via ${source.groupName || source.groupId || unnamedGroup}`;
 }
 
 const sectionWords: Record<string, string> = {
@@ -181,23 +201,23 @@ const sectionWords: Record<string, string> = {
   retained_content: 'Some saved content is still catching up',
   changed_inventory: 'Access changed during this read',
   permissions: 'Some permission checks were unavailable',
-  tool_policy: 'Some tool settings could not be read',
-  tool_limits: 'There are more tools than this list can show',
-  use_availability: 'Current use could not be checked',
+  [ToolSection.Policy]: 'Some tool settings could not be read',
+  [ToolSection.Limits]: 'There are more tools than this list can show',
+  [ToolSection.Availability]: 'Current use could not be checked',
 };
 
 /** Identify the part of the access list that could not be checked. */
 function sectionLabel(code: string): string
 {
-  return sectionWords[code] ?? 'Another part of access could not be checked';
+  return sectionWords[code] ?? unavailableSection;
 }
 
 /** Explain whether earlier routine records can be checked during a departure. */
 function historyStatusLabel(status: Departure['routines']['status']): string
 {
-  if (status === 'absent_on_version')
+  if (status === HistoryStatus.Absent)
     return 'None possible on this version';
-  if (status === 'unsupported_history')
+  if (status === HistoryStatus.Unsupported)
     return 'Past records cannot be checked';
   return 'Unavailable';
 }

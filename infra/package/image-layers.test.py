@@ -81,7 +81,7 @@ class SourceReviewTests(unittest.TestCase):
 
     def test_instruction_files_have_reviewed_hashes(self):
         review = json.loads(Path("infra/package/native-runtime-inventory.json").read_text())
-        required = ["app/apps/computer/src/assistant-brief.ts"]
+        required = ["app/apps/computer/src/codex/assistant-brief.ts"]
         for name in NATIVE_PROMPTS:
             required.append("app/apps/computer/src/prompts/" + name)
         for path in required:
@@ -236,7 +236,8 @@ class ImageLayerTests(unittest.TestCase):
                     "infra/dev-stack/model-stub.ts", "infra/dev-stack/stage-b-model.ts",
                     "infra/dev-stack/chat-links-model.ts", "infra/dev-stack/file-sharing-model.ts",
                     "infra/dev-stack/exec-tool-call.ts", "infra/dev-stack/terminal-masking-example.ts",
-                    "infra/dev-stack/private-services.ts", "apps/approver/src/main.ts",
+                    "infra/dev-stack/private-services.ts", "infra/dev-stack/private-gateway.ts",
+                    "apps/approver/src/main.ts",
                     "apps/agent-gateway/src/main.ts", "apps/agent-gateway/src/relay-listener.ts",
                     "apps/budget/src/main.ts", "apps/server/src/models-main.ts")
         for module in required:
@@ -285,7 +286,8 @@ class ImageLayerTests(unittest.TestCase):
                    "chat-links-model.ts", "file-sharing-model.ts", "exec-tool-call.ts",
                    "memory-tool-model.ts",
                    "terminal-masking-example.ts",
-                   "secondary-models.ts", "private-services.ts", "journey-guard.ts", "zitadel.json"}
+                   "secondary-models.ts", "private-services.ts", "private-gateway.ts",
+                   "journey-guard.ts", "zitadel.json"}
         package_files = {"bootstrap.ts", "web.mjs", "web-page.mjs", "worker.mjs", "kubeconfig.mjs",
                          "scanner.mjs", "object-credentials.mjs", "object-lease-ready.mjs",
                          "model-settings.ts", "provider-secrets.mjs",
@@ -448,16 +450,16 @@ class ImageLayerTests(unittest.TestCase):
             "/opt/native/node_modules/@openai/codex/bin/codex.js",
         )
         computer_paths = {path for path in self.paths if path.startswith("app/apps/computer/")}
-        expected = {"app/apps/computer/src"}
+        expected = {"app/apps/computer/src", "app/apps/computer/src/codex"}
         for name in NATIVE_HELPERS:
-            expected.add("app/apps/computer/src/" + name)
+            expected.add("app/apps/computer/src/codex/" + name)
         expected.add("app/apps/computer/src/prompts")
         for name in NATIVE_PROMPTS:
             expected.add("app/apps/computer/src/prompts/" + name)
         self.assertEqual(computer_paths, expected)
         for name in NATIVE_HELPERS:
-            path = "app/apps/computer/src/" + name
-            source = Path("apps/computer/src", name).read_text()
+            path = "app/apps/computer/src/codex/" + name
+            source = Path("apps/computer/src/codex", name).read_text()
             self.assertEqual(self.sources[path[4:]], source)
         private_files = (
             path for path in self.paths
@@ -478,17 +480,17 @@ class ImageLayerTests(unittest.TestCase):
                 for (const facts of sessions) {
                     config.computerSessionInstructions(facts);
                 }
-                return import('/app/apps/computer/src/assistant-brief.ts');
+                return import('/app/apps/computer/src/codex/assistant-brief.ts');
             }
             function renderAssistantBrief(brief) {
                 brief.renderSoul('Approved identity');
                 process.stdout.write('ready');
             }
             const helpers = Promise.all([
-                import('/app/apps/computer/src/private-codex.ts'),
-                import('/app/apps/computer/src/codex-config.ts'),
-                import('/app/apps/computer/src/codex-connection.ts'),
-                import('/app/apps/computer/src/http.ts'),
+                import('/app/apps/computer/src/codex/private-codex.ts'),
+                import('/app/apps/computer/src/codex/codex-config.ts'),
+                import('/app/apps/computer/src/codex/codex-connection.ts'),
+                import('/app/apps/computer/src/codex/http.ts'),
             ]);
             const assistantBrief = helpers.then(loadAssistantBrief);
             assistantBrief.then(renderAssistantBrief);

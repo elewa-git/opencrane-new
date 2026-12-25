@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest';
-import { memberBudgetSchema, serverMessageSchema, chatContextSubscribeSchema }
-  from '../src/index.ts';
+
+import { memberBudgetSchema } from '@opencrane/protocol-models-budgets/member';
+
+import { chatContextSubscribeSchema } from '../src/chat-context.ts';
+import { serverMessageSchema } from '../src/messages.ts';
 
 const budget = {
   limitCents: 2000, usedCents: 43, leftCents: 1957, resetAt: '2027-01-01T00:00:00.000Z',

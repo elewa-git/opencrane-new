@@ -1,21 +1,23 @@
-@if (details.state() !== 'missing') {
+@let group = details.group();
+@let member = details.reviewMember();
+@if (details.state() !== ScreenState.Missing) {
   <nav aria-label="Breadcrumb"><a href="/org/people?tab=groups">People &amp; groups</a> › Groups
-    @if (details.group()) { › <span aria-current="page">{{ details.group()!.name }}</span> }
+    @if (group) { › <span aria-current="page">{{ group.name }}</span> }
   </nav>
 }
-<header class="detail-heading" [attr.aria-busy]="details.state() === 'loading'">
+<header class="detail-heading" [attr.aria-busy]="details.state() === ScreenState.Loading">
   <h1 #detailHeading tabindex="-1">{{ details.heading() }}</h1>
-  @if (details.state() === 'ready' && details.group()) {
+  @if (details.state() === ScreenState.Ready && group) {
     <div class="detail-actions">
-      @if (details.group()!.membershipSource === 'local') {
+      @if (group.membershipSource === MembershipSource.local) {
         <button type="button" class="button primary" [disabled]="details.changesBlocked()"
           (click)="details.openAdd()">Add members</button>
       }
-      <a class="button secondary" [href]="'/org/people/groups/' + details.group()!.groupId +
+      <a class="button secondary" [href]="'/org/people/groups/' + group.groupId +
         '/assistants/new'">Create shared assistant</a>
     </div>
   }
-  @if (details.state() === 'loading') {
+  @if (details.state() === ScreenState.Loading) {
     <div class="detail-skeleton" aria-hidden="true">
       <oc-grain-loader width="100%" height="12px" />
       <oc-grain-loader width="68%" height="12px" />
@@ -23,31 +25,37 @@
   }
 </header>
 <div role="status" aria-live="polite">
-  @if (details.state() === 'loading') {
-    <oc-shared-state kind="checking" message="Loading group…" />
-  } @else if (details.state() === 'missing') {
-    <oc-shared-state kind="removed" [message]="details.statusMessage()" [showAction]="false" />
+  @if (details.state() === ScreenState.Loading) {
+    <oc-shared-state [kind]="PeopleNotice.Checking" message="Loading group…" />
+  } @else if (details.state() === ScreenState.Missing) {
+    <oc-shared-state [kind]="PeopleNotice.Removed" [message]="details.statusMessage()" [showAction]="false" />
     <a class="button secondary" href="/org/people?tab=groups">Back to groups</a>
-  } @else if (details.state() === 'access') {
-    <oc-shared-state kind="access_changed" [message]="details.statusMessage()" [detail]="details.detail()"
+  } @else if (details.state() === ScreenState.Access) {
+    <oc-shared-state [kind]="PeopleNotice.AccessChanged" [message]="details.statusMessage()"
+      [detail]="details.detail()"
       [showAction]="false" />
-  } @else if (details.state() === 'failed') {
-    <oc-shared-state kind="failed" [message]="details.statusMessage()" [detail]="details.detail()"
+  } @else if (details.state() === ScreenState.Failed) {
+    <oc-shared-state [kind]="PeopleNotice.Failed" [message]="details.statusMessage()"
+      [detail]="details.detail()"
       [safeToRetry]="true" actionLabel="Try again" (action)="details.refresh()" />
-  } @else if (details.actionState() === 'conflict') {
+  } @else if (details.actionState() === ActionState.Conflict) {
     <div class="refresh-notice"><div>
       <strong>{{ details.statusMessage() }}</strong><p>{{ details.detail() }}</p></div>
       <button type="button" class="button secondary" (click)="details.refresh()">Refresh</button>
     </div>
-  } @else if (details.actionState() === 'refused') {
-    <oc-shared-state kind="refused" [message]="details.statusMessage()" [detail]="details.detail()"
+  } @else if (details.actionState() === ActionState.Refused) {
+    <oc-shared-state [kind]="PeopleNotice.Refused" [message]="details.statusMessage()"
+      [detail]="details.detail()"
       [showAction]="false" />
     <button type="button" class="button secondary" (click)="details.refresh()">Refresh</button>
-  } @else if (details.actionState() === 'confirmed') {
-    <oc-shared-state kind="confirmed" [message]="details.statusMessage()" [detail]="details.detail()"
+  } @else if (details.actionState() === ActionState.Confirmed) {
+    <oc-shared-state [kind]="PeopleNotice.Confirmed" [message]="details.statusMessage()"
+      [detail]="details.detail()"
       [changeReference]="details.changeReference()" [showAction]="false" />
-  } @else if (details.actionState() === 'applying' || details.actionState() === 'unknown') {
-    <oc-shared-state [kind]="details.statusKind()" [message]="details.statusMessage()" [detail]="details.detail()"
+  } @else if (details.actionState() === ActionState.Applying
+      || details.actionState() === ActionState.Unconfirmed) {
+    <oc-shared-state [kind]="details.statusKind()" [message]="details.statusMessage()"
+      [detail]="details.detail()"
       [changeReference]="details.changeReference()" [showAction]="false" />
     @if (!details.pollInFlight() && !details.postInFlight()) {
       <button type="button" class="button secondary" (click)="details.checkStatus()">
@@ -59,12 +67,13 @@
     }
   } @else { <span class="sr-only">{{ details.statusMessage() }}</span> }
 </div>
-@if (details.state() === 'ready' && details.group()) {
-  @if (details.addOpen() && details.group()!.membershipSource === 'local') {
-    <oc-group-add-panel [group]="details.group()!" [pending]="details.changesBlocked()"
+@if (details.state() === ScreenState.Ready && group) {
+  @if (details.addOpen() && group.membershipSource === MembershipSource.local) {
+    <oc-group-add-panel [group]="group" [pending]="details.changesBlocked()"
       (addRequested)="details.addMember($event)" (accessLost)="details.clearForAccessChange($event)" />
   }
-  <oc-group-detail [group]="details.group()!" [canManage]="details.group()!.membershipSource === 'local'"
+  <oc-group-detail [group]="group"
+    [canManage]="group.membershipSource === MembershipSource.local"
     [pendingMemberId]="details.pendingChange()?.memberId ?? undefined"
     [pendingAction]="details.pendingChange()?.action"
     [changesBlocked]="details.changesBlocked()"
@@ -74,7 +83,7 @@
 <oc-modal-sheet [open]="details.reviewOpen()" [title]="details.reviewTitle()" backLabel="Cancel"
   [returnFocusTo]="reviewFocus.opener()"
   (closed)="details.closeReview()">
-  @if (details.group() && details.reviewMember()) {
+  @if (group && member) {
     @if (details.reviewGrants().length === 0) {
       <p>No tools, models or assistants are attached to this group.</p>
     } @else {
@@ -82,13 +91,13 @@
       <ul class="review-losses">
         @for (grant of details.reviewGrants(); track grant.resourceType + grant.resourceId) {
           <li><span aria-hidden="true" class="loss-mark">⊘</span>
-            @if (grant.relation === 'acts_for' && grant.resourceType === 'assistant') {
-              {{ details.reviewMember()!.displayName }} can no longer select assistant
+            @if (isSharedAssistant(grant)) {
+              {{ member.displayName }} can no longer select assistant
               <code>{{ grant.resourceId }}</code>.
             } @else {
-              {{ details.reviewMember()!.displayName }} loses use of
+              {{ member.displayName }} loses use of
               {{ grantResourceLabel(grant.resourceType) }} <code>{{ grant.resourceId }}</code>,
-              granted through {{ details.group()!.name }}.
+              granted through {{ group.name }}.
             }
           </li>
         }
@@ -96,20 +105,20 @@
     }
     <ul class="review-notes">
       <li><span aria-hidden="true" class="info-mark">ⓘ</span>
-        Grants given to {{ details.reviewMember()!.displayName }} directly stay in place.</li>
+        Grants given to {{ member.displayName }} directly stay in place.</li>
       <li><span aria-hidden="true" class="info-mark">ⓘ</span>
         Access from other groups stays.</li>
       <li><span aria-hidden="true" class="info-mark">ⓘ</span>
-        {{ details.reviewMember()!.displayName }}'s private conversations and memory aren't affected
+        {{ member.displayName }}'s private conversations and memory aren't affected
         or revealed.</li>
       <li><span aria-hidden="true" class="info-mark">ⓘ</span>
         Live group access ends within two seconds.</li>
     </ul>
   }
   <div overlayFooter class="overlay-actions">
-    <button type="button" class="button destructive" [disabled]="details.state() !== 'ready'"
+    <button type="button" class="button destructive" [disabled]="details.state() !== ScreenState.Ready"
       (click)="details.confirmRemoval()">
-      Remove {{ details.reviewMember()?.displayName ?? 'member' }} from {{ details.group()?.name ?? 'group' }}
+      Remove {{ member?.displayName ?? unnamedMember }} from {{ group?.name ?? unnamedGroup }}
     </button>
     <button type="button" class="button secondary" (click)="details.closeReview()">Cancel</button>
   </div>

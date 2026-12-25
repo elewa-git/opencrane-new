@@ -1,5 +1,5 @@
-import { conversationEventId } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { conversationEventId } from '@opencrane/events/conversation';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { HandlerName } from '@opencrane/events/handlers';
 
 /** Keep creation and participation changes in event order across their two streams. */

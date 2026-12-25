@@ -21,10 +21,10 @@ import { stackId, secondary, project, namespace, ports as defaultPorts, localOri
 import { checkPorts } from './ports.ts';
 import { modelFirewall } from './model-network.ts';
 import { createStore } from '@opencrane/authz';
-import { connectEventStore } from '@opencrane/event-store';
-import { installMemoryPolicy } from '@opencrane/tools';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { managedProviderCallsEnabled } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { base, directory, exists, generate, readEnv, root, save, writeEnv, prepareDirectory, authEnv } from './config.ts';
 import { checkProviderMode, modelsEnvironment, startupCeilings } from './models-environment.ts';
@@ -204,6 +204,8 @@ async function run(command: string, args: string[],
     disposeProgress?.();
   }
 }
+
+/** Remember which services this startup owns so a failure leaves earlier containers alone. */
 async function compose(...args: string[]) {
   if (ownerStartup && args[0] === 'up') {
     const current = await compose('ps', '--services', '--status', 'running');
@@ -218,6 +220,8 @@ async function compose(...args: string[]) {
   }
   const composeEnvironment = { ...base, DEV_STACK_ROOT: root,
     DEV_STACK_UID: String(process.getuid!()), DEV_STACK_GID: String(process.getgid!()),
+    // Older settings files lack the Budget port when Compose first stops the previous stack.
+    BUDGET_SETTLEMENT_PORT: defaultPorts['BUDGET_SETTLEMENT_PORT']!,
     SCANNER_PORT: defaultPorts['SCANNER_PORT']! };
   return run('docker', ['compose', '--project-name', project,
     '--env-file', `${directory}/settings.env`, '-f', 'infra/dev-stack/compose.yaml',
@@ -563,6 +567,7 @@ export type ModelsStartupOptions = {
   gatewayBinary: string;
 };
 
+/** Give the private services their separate ports, credentials and event store settings. */
 async function prepareModelsSettings(options: ModelsStartupOptions) {
   const { settings, custody, binding, approvalRoute, approvalRevision, gatewayBinary } = options;
   const memoryGateway = await prepareMemoryGateway(settings['SERVER_PORT']!);
@@ -585,6 +590,7 @@ async function prepareModelsSettings(options: ModelsStartupOptions) {
     MODEL_UPSTREAM: `127.0.0.1:${settings['MODEL_STUB_PORT']}`,
     AGENTGATEWAY_BINARY: gatewayBinary,
     MODEL_DECISION_PORT: settings['MODEL_DECISION_PORT']!,
+    BUDGET_SETTLEMENT_PORT: settings['BUDGET_SETTLEMENT_PORT']!,
     MODEL_GATEWAY_PORT: settings['MODEL_GATEWAY_PORT']!,
     MODEL_READINESS_PORT: settings['MODEL_READINESS_PORT']!,
     MODEL_STUB_PORT: settings['MODEL_STUB_PORT']!,
@@ -632,7 +638,9 @@ async function up(fresh: boolean) {
   const custodyNamespace = `${namespace}-connections`;
   const custodyFile = await prepareConnectionCustodyFile({ namespace: custodyNamespace, directory,
     port: settings['CUSTODY_PROXY_PORT'] ?? defaultPorts['CUSTODY_PROXY_PORT']!, save });
+  // Registration, upgrades and the live worker must agree on which reactions are enabled.
   const configuredDispatcher = { ...await readEnv('dispatcher'),
+    BUDGET_SETTLEMENT_URL: `http://127.0.0.1:${settings['BUDGET_SETTLEMENT_PORT']}`,
     CONNECTION_CUSTODY_FILE: custodyFile };
   await writeEnv('dispatcher', configuredDispatcher);
   const scanner = await scannerSettings(process.env, directory, settings['SCANNER_PORT']);

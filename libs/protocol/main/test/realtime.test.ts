@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
-import { clientMessageSchema, serverMessageSchema } from '../src/index.ts';
+import { clientMessageSchema, serverMessageSchema } from '../src/messages.ts';
 
 it('accepts the versioned members protocol through the shared browser/server schemas', () => {
   expect(clientMessageSchema.parse({ type: 'subscribe', topic: 'members', since: 42 }).type).toBe('subscribe');

@@ -19,10 +19,10 @@ export function dispatcherHandlerNames(
   if (env["MEMORY_KEY_DIRECTORY"]?.trim()) {
     names.push("cleanup-memory");
   }
-  if (env["MODEL_DECISION_URL"]) {
-    names.push("settle-budget");
-    names.push("dream-memory");
-  }
+  if (env['BUDGET_SETTLEMENT_URL']?.trim())
+    names.push('settle-budget');
+  if (env['MODEL_DECISION_URL'])
+    names.push('dream-memory');
   if (env["MCP_KUBE_NAMESPACE"]?.trim()) {
     names.push("stop-mcp-instance");
   }

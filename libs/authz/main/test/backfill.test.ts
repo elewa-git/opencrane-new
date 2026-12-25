@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { memberEventBeforeOwnershipSeed, ownerAtTransfer,
   supersededEvent } from '../src/backfill.ts';
 

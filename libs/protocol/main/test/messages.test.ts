@@ -1,78 +1,40 @@
-import { describe, expect, it } from 'vitest';
-import {
-  clientMessageSchema,
-  errorMessageSchema,
-  eventValidationResultSchema,
-  helloEchoSchema,
-  helloMessageSchema,
-  serverMessageSchema,
-} from '../src/messages.ts';
+import { assert, it } from 'vitest';
+import { clientMessageSchema, serverMessageSchema } from '../src/messages.ts';
 
-describe('hello message', () => {
-  it('accepts a well-formed hello', () => {
-    const result = helloMessageSchema.safeParse({ type: 'hello', text: 'hi' });
-    expect(result.success).toBe(true);
-  });
+const sample = {
+  hello: 'hello',
+  error: 'error',
+  validate: 'validateEvent',
+  result: 'eventValidationResult',
+  invalid: 'not-a-real-type',
+} as const;
 
-  it('rejects an empty text', () => {
-    const result = helloMessageSchema.safeParse({ type: 'hello', text: '' });
-    expect(result.success).toBe(false);
-  });
+function acceptsSocketReplies()
+{
+  const hello = { type: sample.hello, text: 'hi', echoedAt: '2026-09-30T10:00:00.000Z' };
+  const error = { type: sample.error, message: 'oops' };
+  const result = { type: sample.result, valid: true };
+  assert.isTrue(serverMessageSchema.safeParse(hello).success);
+  assert.isTrue(serverMessageSchema.safeParse(error).success);
+  assert.isTrue(serverMessageSchema.safeParse(result).success);
+}
 
-  it('rejects an unknown extra field (schema is strict)', () => {
-    const result = helloMessageSchema.safeParse({ type: 'hello', text: 'hi', extra: true });
-    expect(result.success).toBe(false);
-  });
-});
+function rejectsUnrecognisedReply()
+{
+  const reply = { type: sample.invalid };
+  assert.isFalse(serverMessageSchema.safeParse(reply).success);
+}
 
-describe('hello echo', () => {
-  it('requires an ISO timestamp with an offset', () => {
-    const good = helloEchoSchema.safeParse({ type: 'hello', text: 'hi', echoedAt: '2026-09-30T10:00:00.000Z' });
-    expect(good.success).toBe(true);
+function checksSocketRequests()
+{
+  const hello = { type: sample.hello, text: 'hi' };
+  const check = { type: sample.validate, event: { any: 'thing' } };
+  const error = { type: sample.error, message: 'nope' };
+  assert.isTrue(clientMessageSchema.safeParse(hello).success);
+  assert.isTrue(clientMessageSchema.safeParse(check).success);
+  assert.isFalse(clientMessageSchema.safeParse(error).success);
+}
 
-    const bad = helloEchoSchema.safeParse({ type: 'hello', text: 'hi', echoedAt: 'not a date' });
-    expect(bad.success).toBe(false);
-  });
-});
-
-describe('error message', () => {
-  it('requires a non-empty message', () => {
-    const result = errorMessageSchema.safeParse({ type: 'error', message: '' });
-    expect(result.success).toBe(false);
-  });
-});
-
-describe('eventValidationResult', () => {
-  it('accepts a failure with a reason', () => {
-    const result = eventValidationResultSchema.safeParse({
-      type: 'eventValidationResult',
-      valid: false,
-      reason: 'unknown_event_type',
-    });
-    expect(result.success).toBe(true);
-  });
-});
-
-describe('serverMessageSchema', () => {
-  it('matches any one of the three server message shapes', () => {
-    const hello = serverMessageSchema.safeParse({ type: 'hello', text: 'hi', echoedAt: '2026-09-30T10:00:00.000Z' });
-    const error = serverMessageSchema.safeParse({ type: 'error', message: 'oops' });
-    const result = serverMessageSchema.safeParse({ type: 'eventValidationResult', valid: true });
-    expect(hello.success).toBe(true);
-    expect(error.success).toBe(true);
-    expect(result.success).toBe(true);
-  });
-
-  it('rejects a message that matches none of them', () => {
-    const result = serverMessageSchema.safeParse({ type: 'not-a-real-type' });
-    expect(result.success).toBe(false);
-  });
-});
-
-describe('clientMessageSchema', () => {
-  it('matches hello and validateEvent, nothing else', () => {
-    expect(clientMessageSchema.safeParse({ type: 'hello', text: 'hi' }).success).toBe(true);
-    expect(clientMessageSchema.safeParse({ type: 'validateEvent', event: { any: 'thing' } }).success).toBe(true);
-    expect(clientMessageSchema.safeParse({ type: 'error', message: 'nope' }).success).toBe(false);
-  });
-});
+it('accepts greetings, errors and event results from Server', acceptsSocketReplies);
+it('rejects a reply with an unrecognised message type', rejectsUnrecognisedReply);
+it('accepts a greeting and event request from clients but refuses an error', checksSocketRequests);

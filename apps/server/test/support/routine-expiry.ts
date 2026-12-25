@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { expect } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/models';
 import { shortDuplicateWindowFixture } from './duplicate-window.ts';
 import { routineAsk } from './routine-ask.ts';
@@ -17,7 +18,7 @@ export async function expiryFixture(locator?: string) {
   function advance(milliseconds: number) {
     clock = new Date(Date.parse('2026-10-11T07:00:00Z') + milliseconds);
   }
-  async function save(type: string, subject: string, data: unknown,
+  async function save(type: string, subject: string, data: EventPayload,
     changes: Partial<EventEnvelope> = {}) {
     const id = randomUUID();
     const event: EventEnvelope = { id, commandId: id, silo: 'test', subject, type, data,

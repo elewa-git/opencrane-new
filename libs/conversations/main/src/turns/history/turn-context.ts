@@ -1,11 +1,15 @@
-import { readConversationProse } from '@opencrane/events';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';
-import { privateContext } from '../../sessions/private-context.ts';
+import { privateContext } from '@opencrane/conversations-context/private';
 import { creationEvent } from '../../sessions/private-session.ts';
-import { sharedContext } from '../../sessions/shared-context.ts';
-import type { TurnHistoryBinding, TurnHistoryOptions, TurnStartReport } from '../admission.ts';
-import { agentSessionData } from '../agent-session.ts';
+import { sharedContext } from '@opencrane/conversations-context/shared';
+import type {
+  TurnHistoryBinding,
+  TurnHistoryOptions,
+  TurnStartReport,
+} from '../admission.types.ts';
+import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 import { chatHistory } from '../messages/commands.ts';
 import type { ChatRows } from '../messages/bridge-input.types.ts';
 import { TurnAdmissionRejected } from '../turn-authority.ts';
@@ -57,7 +61,7 @@ async function turnContextFor(options: TurnHistoryOptions,
       throw new Error('Requested message unavailable');
     }
     const text = shared || binding.rootId === undefined
-      ? readConversationProse(message.event.data) : '';
+      ? conversationUtteranceSchema.parse(message.event.data) : '';
     const history = shared ? sharedContext(rows, message)
       : privateContext(rows, message, binding.requesterId);
     const renewal = canRenewTurnStart(rows, report, facts.memoryContext?.initialLoaded === true);

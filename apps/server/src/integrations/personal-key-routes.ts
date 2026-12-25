@@ -1,18 +1,19 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { savedAssistantConsent } from '@opencrane/models';
 import { invalidBody } from './instance-routes.ts';
 import { personalConnectionRefusal, logPersonalConnectionFailure }
   from './personal-connection-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { personalKeyCommandSchema } from '@opencrane/protocol';
+import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import { BearerIdentityRefused, foldConnectionSelection, requirePersonalConnectionAccess } from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { connectionSetup, personalConnectionMethod, savePersonalKey } from '@opencrane/tools';
+import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
+import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { sameOrigin } from '../members/guard.ts';
 
 const parameterFields = { serverId: recordIdSchema, profileId: recordIdSchema.optional() };

@@ -2,14 +2,18 @@
 
 ## Registration
 
-[Server](../../../apps/server/src/server.ts) calls
-`registerModelAccessRoutes(app, authConfig, options.modelAccess)` from
+[Server](../../../apps/server/src/server.ts) and the
+[Admin listener](../../../apps/admin-api/src/permission-setter/listener.ts) call
+`registerModelAccessRoutes(app, authConfig, permissions)` from
 `@opencrane/admin-permissions/settings`. The options are People’s `GroupOptions`.
 Use the event store, database, membership feed and OpenFGA binding for the same silo.
 [Requests](../requests/README.robot.md) owns the ten HTTP paths, session and Origin
 checks, request sizes and public failure mapping.
 
 ## Grants
+
+Import grant commands, candidate queries and saved changes directly from
+[`@opencrane/protocol-models-access`](../../protocol/models/access/README.robot.md).
 
 [Model reads](src/models/access-routes.ts) check current admin membership before
 validating query fields. The event position and projection checkpoint are separate.

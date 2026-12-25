@@ -1,19 +1,20 @@
 import { z } from 'zod';
-import { rememberTool, recallTool } from '../src/memory/mcp.ts';
+import { rememberTool, memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
 import * as models from '@opencrane/models';
 import * as decisions from '@opencrane/models/decision';
 import * as commands from '@opencrane/memory-changes/commands';
 import * as reads from '@opencrane/memory-history';
 import * as delivery from '@opencrane/memory-recall/delivery';
-import { EventStore } from '@opencrane/event-store';
+import { EventStore } from '@opencrane/event-store/jetstream';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import type { TurnSummary } from '@opencrane/auth';
+import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { privateCallers } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
-import { buildPrivateTurnRememberTools, buildPrivateTurnRecallTools, buildTurnTools,
-  type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
+import { buildPrivateTurnRememberTools, buildPrivateTurnRecallTools, buildTurnTools }
+  from '@opencrane/tools-offers/turn-tools';
+import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 
@@ -126,7 +127,7 @@ const invalidQualifications = [
 
 async function refusesQualification(change: typeof invalidQualifications[number]) {
   const { input } = fixture();
-  let qualification: unknown = input.qualification;
+  let qualification: typeof input.qualification | undefined = input.qualification;
   if (change === 'missing evidence') qualification = undefined;
   if (change === 'failed evidence') input.qualification.result = 'FAIL';
   if (change === 'another image') input.qualification.imageDigest = `sha256:${'c'.repeat(64)}`;

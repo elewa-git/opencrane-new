@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
@@ -5,12 +6,17 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { pgDb } from '@opencrane/projections';
-import { BudgetActor, migrateBudgetDefault } from '../src/budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { applyBudget, budgetSummary, emptyBudget } from '../src/budgets/state.ts';
-import { BudgetChoiceRefused } from '../src/budgets/budget-scope.ts';
+import { QueryDeadlineExceeded } from '@opencrane/projections/db';
+import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
+import { BudgetActor } from '../src/budgets/actor.ts';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { applyBudget } from '@opencrane/budgets-replay';
+import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
+import { budgetSummary } from '@opencrane/budgets-replay/totals';
+import { BudgetChoiceRefused } from '@opencrane/budgets-choices/refusal';
 import { configureBudget } from '../src/budgets/budget-config.ts';
+import { loadPage } from '@opencrane/budgets-choices';
 
 let fga: Awaited<ReturnType<typeof openfga>>;
 let dbs: Awaited<ReturnType<typeof databases>>;
@@ -307,3 +313,88 @@ async function refusesReplacedInstallationPayer(scope: 'global' | 'paying_group'
 it.each(['global', 'paying_group'] as const)(
   'refuses a replaced installation payer for a %s ceiling',
   refusesReplacedInstallationPayer);
+
+const choiceKinds = { Group: 'paying_group', Assistant: 'assistant' } as const;
+const staleReads = [
+  { stage: 'checkpoint', completed: 0, kind: choiceKinds.Group },
+  { stage: 'group list', completed: 1, kind: choiceKinds.Group },
+  { stage: 'assistant list', completed: 1, kind: choiceKinds.Assistant },
+  { stage: 'saved limits', completed: 2, kind: choiceKinds.Assistant },
+  { stage: 'page reply', completed: 3, kind: choiceKinds.Group },
+];
+
+/** Expire the original deadline as soon as the previous operation finishes. */
+async function refusesAnExpiredPage(example: typeof staleReads[number])
+{
+  const modelDb = pgDb(dbs.queue);
+  const options = { silo: 'test', store: nats.store, modelDb };
+  const page = { kind: example.kind, limit: 5 };
+  const start = 700;
+  const deadline = start + 10_000;
+  const clock = vi.spyOn(performance, 'now');
+  const head = vi.spyOn(nats.store, 'head');
+  const query = vi.spyOn(modelDb, 'query');
+
+  /** A fresh event position may arrive after the page deadline. */
+  function position()
+  {
+    if (example.completed === 0)
+      clock.mockReturnValue(deadline);
+    return Promise.resolve(1);
+  }
+
+  /** Finish just enough reads to reach the operation under test. */
+  function emptyRows()
+  {
+    if (query.mock.calls.length === example.completed)
+      clock.mockReturnValue(deadline);
+    return Promise.resolve({ rows: [] });
+  }
+
+  try
+  {
+    head.mockImplementation(position);
+    query.mockImplementation(emptyRows);
+    clock.mockReturnValue(start);
+    const result = loadPage(options, page);
+    await assert.rejects(result, { message: 'Choices read expired' });
+    assert.deepStrictEqual(head.mock.calls[0], [undefined, deadline]);
+    assert.strictEqual(query.mock.calls.length, example.completed);
+    for (let index = 0; index < example.completed; index++)
+      assert.deepStrictEqual(query.mock.calls[index]?.[2], { deadline });
+  }
+  finally
+  {
+    clock.mockRestore();
+    head.mockRestore();
+    query.mockRestore();
+  }
+}
+
+const staleChoiceRead = it.each(staleReads);
+staleChoiceRead('stops before the $stage when the page has expired', refusesAnExpiredPage);
+
+/** A database timeout must fail the page even when other missing limits are allowed. */
+async function rejectsExpiredCapQuery()
+{
+  const modelDb = pgDb(dbs.queue);
+  const options = { silo: 'test', store: nats.store, modelDb };
+  const page = { kind: choiceKinds.Group, limit: 5 };
+  const expired = new QueryDeadlineExceeded();
+  const query = vi.spyOn(modelDb, 'query');
+  try
+  {
+    query.mockResolvedValueOnce({ rows: [] });
+    query.mockResolvedValueOnce({ rows: [] });
+    query.mockRejectedValueOnce(expired);
+    const result = loadPage(options, page);
+    await assert.rejects(result, expired);
+    assert.strictEqual(query.mock.calls.length, 3);
+  }
+  finally
+  {
+    query.mockRestore();
+  }
+}
+
+it('propagates the database timeout while loading spending limits', rejectsExpiredCapQuery);

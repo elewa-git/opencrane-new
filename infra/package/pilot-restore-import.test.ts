@@ -2,7 +2,7 @@ import { Client, Pool } from 'pg';
 import { mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { memoryKeys, memoryScopeId, pgDb } from '@opencrane/projections';
 import { restoreTargetFixture } from './pilot-restore-target-fixture.ts';

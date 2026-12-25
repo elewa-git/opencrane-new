@@ -1,5 +1,6 @@
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { field, suspendComputer } from './lifecycle.ts';
 import { readHistory, appendChanges, cleanupId } from '@opencrane/people/departure';
 

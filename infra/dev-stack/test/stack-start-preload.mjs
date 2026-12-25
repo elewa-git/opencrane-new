@@ -62,6 +62,8 @@ async function execute(command, args, options) {
     throw new Error('Automated journey reached');
   }
   if (args.includes('upgrade-handlers')) {
+    const operation = args.at(-1);
+    record(`budget-upgrade ${operation} ${options.env.BUDGET_SETTLEMENT_URL}`);
     record(`upgrade-custody ${Boolean(options?.env?.CONNECTION_CUSTODY_FILE)}`);
     if (process.env.START_UPGRADE_FAILURE === '1' && args.includes('--dry-run')) {
       throw new Error('private database URL: postgres://secret@fixture.invalid');
@@ -115,7 +117,16 @@ childProcess.execFile = execFixture;
 let modelMemoryGeneration;
 function spawnFixture(_command, args, options) {
   record(`spawn ${args.join(' ')}`);
+  if (args.includes('dispatcher'))
+    record(`budget-url ${options.env.BUDGET_SETTLEMENT_URL}`);
+  else
+    assert.equal(options.env.BUDGET_SETTLEMENT_URL, undefined);
+
+  if (!args.includes('infra/dev-stack/private-services.ts'))
+    assert.equal(options.env.BUDGET_SETTLEMENT_PORT, undefined);
+
   if (args.includes('infra/dev-stack/private-services.ts')) {
+    record(`budget-port ${options.env.BUDGET_SETTLEMENT_PORT}`);
     assert.equal(options.env.MEMORY_MCP_UPSTREAM, '127.0.0.1:48000');
     assert(options.env.TOKEN_SIGNING_KEY_FILE.endsWith('/token-signing-key.pem'));
     modelMemoryGeneration = options.env.MEMORY_MCP_GENERATION;
@@ -218,6 +229,8 @@ export async function writeEnv(name, values) {
   const lines = [];
   for (const [key, value] of Object.entries(values)) lines.push(key + '=' + value);
   await save(name + '.env', lines.join('\\n') + '\\n');
+  if (name === 'dispatcher' && values.CONNECTION_CUSTODY_FILE)
+    globalThis.startFixture.record('budget-preparation ' + values.BUDGET_SETTLEMENT_URL);
   if (name === 'settings' && values.DEV_REAL_PROVIDER === '1') {
     globalThis.startFixture.failureAt('saved-real-mode');
   }
@@ -251,10 +264,10 @@ const packages = new Map([
   ['pg', 'export class Pool {}'],
   ['@opencrane/auth', 'export async function tokenIssuer() { return { jwks: {} }; }'],
   ['@opencrane/authz', 'export async function createStore() { return { silo: "fixture", apiUrl: "https://fga.invalid", storeId: "fixture", authorizationModelId: "fixture" }; }'],
-  ['@opencrane/event-store', `export function envelope(silo, subject, type, data) {
+  ['@opencrane/event-store/model-event', `export function envelope(silo, subject, type, data) {
       return { silo, subject, type, data };
-    }
-    export async function connectEventStore() {
+    }`],
+  ['@opencrane/event-store/jetstream', `export async function connectEventStore() {
     return { store: {
       async head(subject) { return subject?.startsWith('budget-') ? 0 : 1; },
       async append({ event }) {
@@ -263,7 +276,7 @@ const packages = new Map([
       },
     }, async close() {} };
   }`],
-  ['@opencrane/tools', `export async function installMemoryPolicy(_store, silo) {
+  ['@opencrane/tools-catalogue/memory-policy', `export async function installMemoryPolicy(_store, silo) {
       globalThis.startFixture.failureAt('memory-policy-installation');
       globalThis.startFixture.record('memory-policy-installed ' + silo);
     }`],

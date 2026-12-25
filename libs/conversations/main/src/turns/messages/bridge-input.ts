@@ -1,16 +1,18 @@
-import { readConversationProse } from '@opencrane/events';
-import {
-  agentTurnStopRequestedDataSchema, fileDeliveredDataSchema, fileUploadedDataSchema,
-  messagePostedDataSchema,
-} from '@opencrane/events';
-import { sessionConfiguration, type SessionConfiguration }
-  from '@opencrane/events/session-configuration';
+/** @file Choose the next message and its permitted uploads for the Computer handling this chat. */
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
+import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
 import { z } from 'zod';
-import type { ExecutionMode } from '../admission.ts';
+import type { ExecutionMode } from '../admission.types.ts';
 import type { AgentSession, ChatRows, Upload } from './bridge-input.types.ts';
 
-export type { AgentSession, ChatRows, Upload } from './bridge-input.types.ts';
+/** Ask the Computer to start one turn from a saved message. */
+export const startTurnFrame = 'turn';
 
+/** Read the turn reference when checking whether a message has already been handled. */
 export const turnIdData = z.object({ turnId: z.string() });
 
 /** Skip finished and budget-stopped turns. Ordinary Stop still has to reach a running turn. */
@@ -83,8 +85,8 @@ export function turnMessage(conversation: AgentSession, rows: ChatRows,
   const attachments = configuration.attachments
     ? attachmentsBefore(rows, uploads, message.sequence, posted.attachmentIds) : [];
   const requester = z.object({ authorId: z.string() }).parse(message.event.data);
-  const text = readConversationProse(message.event.data);
-  const turn = { type: 'turn', id: message.event.id, conversationId: conversation.conversationId,
+  const text = conversationUtteranceSchema.parse(message.event.data);
+  const turn = { type: startTurnFrame, id: message.event.id, conversationId: conversation.conversationId,
     requesterId: requester.authorId, assistantId: conversation.assistantId, text, executionMode,
     attachments: attachments.slice(-100), omittedAttachments: Math.max(0, attachments.length - 100),
     token: 'preparing', expiresAt: Date.now() + 120_000 };

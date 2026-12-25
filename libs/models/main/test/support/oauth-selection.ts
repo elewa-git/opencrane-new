@@ -1,11 +1,13 @@
+/** @file Set up saved account choices for an OAuth connection. */
 import { createHash } from 'node:crypto';
 import { vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import type { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '../../src/bearer-connections.ts';
 import { oauthConfigurationDigest } from '../../src/oauth-configuration.ts';
 import { toolPolicyFromRows } from '../../src/tool-policy.ts';
@@ -88,7 +90,7 @@ export async function oauthSelectionFixture(nats: Awaited<ReturnType<typeof nats
     protocolScopes: ['openid'], toolScopes: { read: ['read'], write: ['write'] } };
   const fields = { userId, serverId, connectionId: 'installed', profile: profileId };
   const appendUntil = now + 60_000;
-  async function seed(type: string, data: object, eventId: string, commandId = eventId) {
+  async function seed(type: string, data: EventPayload, eventId: string, commandId = eventId) {
     const event = envelope('test', subject, type, data, eventId);
     event.time = new Date(Date.now()).toISOString();
     event.source = 'opencrane-server';

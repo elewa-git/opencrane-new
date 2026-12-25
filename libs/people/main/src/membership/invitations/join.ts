@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordMemberRefusal, refusalDigest } from '../refusals.ts';
 import { randomUUID } from 'node:crypto';
 import { readActiveIdentity } from '../admission.ts';
@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { currentMembership } from '../ownership/ownership.ts';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Query } from '@opencrane/projections';
 
 export const joinInputSchema = z.object({

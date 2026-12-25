@@ -12,11 +12,19 @@ import { GroupDetailStore } from '../../../../../state/people/groups/group-detai
 import { GroupAddPanelComponent } from '../elements/add-member/group-add-panel.component';
 import { GroupDetailComponent } from '../elements/membership/group-detail.component';
 import type { RemoveRequested } from '../elements/membership/group-detail.types';
-import { grantResourceLabel } from '../../../../../state/people/group-wording';
+import { grantResourceLabel, isSharedAssistant } from '../../../../../state/people/group-wording';
+import { ActionState } from '../../../../../state/people/groups/group-detail.types';
+import { ScreenState } from '../../../../../state/connection/reads/read-state.types';
+import {
+  MembershipSource, PeopleNotice,
+} from '../../../../../state/people/people.types';
 
 /** Pass additions and reviewed removals to one store for the visit. */
 @Component({ selector: 'oc-group-detail-screen',
-  imports: [SharedStateComponent, GroupDetailComponent, GroupAddPanelComponent, OverlayPanelComponent, GrainLoaderComponent],
+  imports: [
+    SharedStateComponent, GroupDetailComponent, GroupAddPanelComponent, OverlayPanelComponent,
+    GrainLoaderComponent,
+  ],
   templateUrl: './group-detail-screen.component.html',
   styleUrl: './group-detail-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush })
@@ -29,6 +37,13 @@ export class GroupDetailScreenComponent implements OnInit, OnDestroy
   protected readonly details = new GroupDetailStore(
     this.groupId, this.focusHeading.bind(this), this.focusAddPanel.bind(this),
   );
+  protected readonly ScreenState = ScreenState;
+  protected readonly ActionState = ActionState;
+  protected readonly PeopleNotice = PeopleNotice;
+  protected readonly MembershipSource = MembershipSource;
+  protected readonly unnamedMember = 'member';
+  protected readonly unnamedGroup = 'group';
+  protected readonly isSharedAssistant = isSharedAssistant;
   protected readonly grantResourceLabel = grantResourceLabel;
   protected readonly reviewFocus = new DialogFocusStore();
 

@@ -1,3 +1,4 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -8,13 +9,13 @@ import { changePersonalConnection, foldConnection }
   from '../../../libs/models/main/src/bearer-connections.ts';
 import { connectionCreatedDataSchema } from '@opencrane/events/connections';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import * as models from '@opencrane/tools';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import * as models from '@opencrane/tools-catalogue/instances/commands';
 import * as custody from '@opencrane/secrets';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
@@ -34,7 +35,7 @@ function write(line: string) {
 }
 const logDestination = { write };
 function startApp(store = nats.store, silo = 'test',
-  loadOAuthConfiguration?: (serverId: string) => Promise<unknown>) {
+  loadOAuthConfiguration?: OAuthConfigurationLoader) {
   function memberId(_silo: string, _issuer: string, subject: string) {
     return Promise.resolve(subject);
   }

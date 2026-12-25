@@ -1,29 +1,46 @@
-// Keep only the WebSocket features the client uses. Tests replace this factory
-// with a fake socket so they never open a network connection.
+/** @file Let Web tests replace the browser connection, location and retry timing. */
 import { InjectionToken } from '@angular/core';
 
 import type { PageLocation, SocketFactory } from './websocket.types';
-export type { PageLocation, SocketFactory, SocketLike } from './websocket.types';
 
-// The WebSocket standard sets OPEN to 1. Give that value a name so callers
-// do not have to remember the number.
+/** Send frames only when the browser reports WebSocket.OPEN. */
 export const SOCKET_OPEN = 1;
 
+/** Connect only after the store has checked which server to use. */
+function connect(url: string): WebSocket
+{
+  return new WebSocket(url);
+}
+
+/** Supply the browser constructor without opening a connection during injection. */
+function socketFactory(): SocketFactory
+{
+  return connect;
+}
+
+/** Give each client a different delay after a server interruption. */
+function randomSource(): () => number
+{
+  return Math.random;
+}
+
+/** Keep the socket on the same host as the current page. */
+function pageLocation(): PageLocation
+{
+  return window.location;
+}
+
+/** Allow each test to provide a controlled socket instead of reaching a live server. */
 export const SOCKET_FACTORY = new InjectionToken<SocketFactory>('SOCKET_FACTORY', {
-  /** Open a browser socket only when a client requests one. */
-  factory: () => (url: string) => new WebSocket(url),
+  factory: socketFactory,
 });
 
-// Add a random delay so clients do not all reconnect at once. Tests replace
-// this value with a fixed sequence so they can check the timing.
+/** Let retry tests choose the precise fraction of the current wait limit. */
 export const RANDOM_SOURCE = new InjectionToken<() => number>('RANDOM_SOURCE', {
-  /** Vary reconnection times across browsers after an interruption. */
-  factory: () => Math.random,
+  factory: randomSource,
 });
 
-// Build the default socket address from the page address. Tests replace it
-// to check pages loaded over HTTP and HTTPS.
+/** Supply a page address without navigating the browser during a test. */
 export const PAGE_LOCATION = new InjectionToken<PageLocation>('PAGE_LOCATION', {
-  /** Keep the server address on the same origin as the current page. */
-  factory: () => window.location,
+  factory: pageLocation,
 });

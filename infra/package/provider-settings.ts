@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Locator, Page, Response } from 'playwright';
 import { z } from 'zod';
-import { providerBindingPositionsSchema } from '@opencrane/protocol';
+import { providerBindingPositionsSchema } from '@opencrane/protocol-models-chat-default/setup';
 
 import { readJourneyApi } from '../dev-stack/browser-api.ts';
 import { waitForSeededDefault } from '../dev-stack/provider-default.ts';

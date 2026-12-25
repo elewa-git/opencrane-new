@@ -1,14 +1,15 @@
-import type { AppendCommand, EventStore } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { appendEvent } from '@opencrane/event-store/testing';
-import { sessionCookie } from '@opencrane/auth/testing';
+import { sessionCookie } from '@opencrane/auth/testing/fixtures';
 import { memberAuthorisation } from '@opencrane/authz';
 import { conversations } from '@opencrane/projections';
 import { expect, it, vi } from 'vitest';
-import { eventEnvelopeSchema } from '@opencrane/events/envelope';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { z } from 'zod';
 import { buildServer } from '../src/server.ts';
 import { chatContextFixture } from './support/chat-context-fixture.ts';
-import { appendWelcomeExample, completeWelcome } from './support/completed-welcome.ts';
+import { appendWelcomeExample, completeWelcome } from './support/onboarding/completed-welcome.ts';
 
 const eventSchema = eventEnvelopeSchema(z.unknown());
 

@@ -2,9 +2,17 @@
 
 ## Limits and periods
 
-Use `@opencrane/events-budgets/limits`. A global ceiling omits `scopeId`.
+Import `BudgetEventType.CeilingSet` from `@opencrane/events-fields/budget`.
+Import `budgetCeilingSetDataSchema`, `BudgetPeriod` and `BudgetStopCause` from
+`@opencrane/events-budgets/limits`. Use the name to recognise a saved limit
+and the schema to check its data. A global ceiling omits `scopeId`.
 A paying group or assistant ceiling requires it. The period start includes
 a time zone. Only global stops support a daily limit.
+
+Use `budgetStopPeriodSchema` and `budgetStopCauseSchema` for the period and
+cause that may appear in a stop. The saved fields are `kind` and `reason`.
+When checking a complete record use `budgetStopReasonSchema`. It also limits
+groups and assistants to monthly stops.
 
 `budgetExhaustedDataSchema` reads the original scope alone, one to four
 reasons with optional work, or an existing `stopId` with the affected work.
@@ -29,6 +37,9 @@ can omit that binding or carry both the provider and its positive sequence.
 
 Use `@opencrane/events-budgets/settlements` for `budgetReservationExpiredDataSchema`
 and `budgetSettledDataSchema`. Expiry closes the reservation to new sends.
-A settlement with `not_dispatched` has zero cost. Usage evidence is allowed
+Import `SettlementOutcome` from the same path when comparing a receipt
+with a saved hold. `NotDispatched` means the request was never sent and
+has zero cost. `Unknown` leaves the result unresolved. An older receipt
+can omit the outcome altogether. Usage evidence is allowed
 only for a positive charge and follows the [model usage](../models/usage/README.md)
 contract. The writer validates costs against the price table.

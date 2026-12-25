@@ -17,7 +17,8 @@ When someone accepts an invitation, [People](../../people/main/src/membership/in
 checks the invitation and asks Event Store to save `member.joined`.
 [Events](../../events/main/README.md) checks the record. The
 [JetStream adapter](src/jetstream.ts) saves it only if the history still
-matches the caller’s checks.
+matches the caller’s checks. The [receipt values](../receipts/README.md)
+tell callers whether they can rely on the result.
 
 [Ops](../../../apps/ops/src/worker.ts) opens its own connections for
 background work. [Projections](../../projections/main/src/runner.ts) can
@@ -31,6 +32,7 @@ flowchart LR
   people["libs/people<br/>invitations and membership"] -.->|records accepted invitations| store
   ops["apps/ops<br/>background workers"] -.->|opens worker connections| store
   projections["libs/projections<br/>read tables"] -.->|reads events in order| store
+  store -.-> receipts["Write receipts"]
   store -.-> events["libs/events/main<br/>record checks"]
   store -->|reads and saves changes| nats["NATS JetStream<br/>authoritative event log"]
 ```
@@ -127,7 +129,7 @@ nice -n 10 npm test -- libs/event-store/main/test
 ```
 
 ```ts
-import { wireSubject } from '@opencrane/event-store';
+import { wireSubject } from '@opencrane/event-store/contract';
 
 const subject = wireSubject('member-alice');
 // Expect 'ev.member.alice'.

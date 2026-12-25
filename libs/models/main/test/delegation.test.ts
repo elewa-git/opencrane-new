@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import capture from './fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };
 import { fixture } from './fixture.ts';
@@ -14,9 +15,9 @@ async function keepsDelegationDisabled() {
     const legacyHeaders = { 'x-turn-token': legacyToken, 'session-id': 'child-thread' };
     expect((await context.call(legacyHeaders)).status).toBe(403);
     const definition = getEventDefinition('delegation.started');
-    const value: unknown = definition?.example;
+    const value = definition?.example;
     if (typeof value !== 'object' || value === null) throw new Error('Missing modern example');
-    const native: Record<string, unknown> = { ...value, task: 'native_descendant',
+    const native: Record<string, EventPayload[string]> = { ...value, task: 'native_descendant',
       conversationId: 'conversation', payingGroupId: 'personal-default' };
     delete native['version'];
     delete native['computerAdmission'];

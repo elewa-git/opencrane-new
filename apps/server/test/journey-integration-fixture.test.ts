@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { it, onTestFinished } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { readToolPolicy } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { mapMcpCatalogueRows, type McpCatalogueRow }
   from '../../../libs/projections/main/src/mcp-catalogue.ts';
-import { remoteCatalogueWatch } from '@opencrane/tools';
-import { startupContractRejection } from '@opencrane/tools-catalogue/startup-credentials';
+import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
+import { startupContractRejection } from '@opencrane/tools-credentials-startup/registration';
 import { journeyIntegrationRegistration } from '../../../infra/dev-stack/journey-integration-fixture.ts';
 import { journeyTool } from '../../../infra/dev-stack/journey-tool-policy.ts';
 
@@ -29,7 +30,7 @@ async function fixture(originalRemote = false) {
   await mcpCatalogue.create(db);
   const serverId = 'journey-rows';
   const subject = `mcp-${serverId}`;
-  async function append(type: string, data: unknown) {
+  async function append(type: string, data: EventPayload) {
     const event = envelope('test', subject, type, data);
     event.principal = { kind: 'human', id: 'owner' };
     const expectedSequence = await nats.store.head(subject);
@@ -38,7 +39,7 @@ async function fixture(originalRemote = false) {
     assert.equal(result.status, 'appended');
     await mcpCatalogue.apply(db, event, result.sequence);
   }
-  let registration: Record<string, unknown>;
+  let registration: EventPayload;
   registration = journeyIntegrationRegistration(serverId);
   if (originalRemote) {
     registration = { serverId, kind: 'remote', locator: 'https://mcp.example.test/mcp',
@@ -80,7 +81,8 @@ async function fixture(originalRemote = false) {
     return Promise.resolve();
   }
   const network = { resolve: unreachable };
-  const watch = remoteCatalogueWatch(db, nats.store, 'test', requireLeader, network);
+  const watch = gatewayServices.remoteCatalogueWatch(
+    db, nats.store, 'test', requireLeader, network);
   onTestFinished(watch.close);
   async function row() {
     // Replay the watcher's saved events, just as the running projection does.

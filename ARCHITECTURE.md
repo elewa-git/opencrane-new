@@ -50,6 +50,14 @@ Follow the [survey store](apps/web/state/onboarding/survey/survey.store.ts),
 [desktop route](apps/server/src/computers/view.ts) or
 [worker](apps/ops/src/worker.ts) to see how each request starts.
 
+The [Admin API process](apps/admin-api/src/main.ts) can serve permission settings
+on its own local port. The [replica tests](apps/admin-api/test/permission-setter.test.ts)
+cover separate sockets sharing one event history and an independent process that
+reopens the saved settings after a read-only restart. A saved demotion prevents a
+second read or write even if OpenFGA still reports the old role. The installed
+routes still run in [Server](apps/server/src/server.ts). The separate listener
+does not yet receive ingress traffic or ask Agent Gateway for permission.
+
 The [private launcher](infra/dev-stack/private-services.ts) supplies
 [Budget](apps/budget/README.md), Approver and [Agent Gateway](apps/agent-gateway/README.md)
 to the [models process](apps/server/src/models-main.ts). Budget takes the silo
@@ -75,9 +83,9 @@ The existing listener combines several jobs. These are the paths to separate.
 | Caller today | What happens today |
 | --- | --- |
 | [Server](apps/server/src/main.ts) | Sends budget changes, provider verification, personal plan commands and child starts directly to the private listener. |
-| [Ops worker](apps/ops/src/worker.ts) | Sends settlement, computer loss and nightly Memory preparation to the same listener. |
+| [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation still uses the Approver listener. |
 | [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
-| [Catalogue installation](apps/server/src/integrations/install-worker.ts) and [refresh](libs/tools/catalogue/src/remote-catalogue-watch.ts) | Contact remote tool servers for discovery. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
+| [Catalogue installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) | Agent Gateway checks new registrations and refreshes catalogues under the budget lease. The private services still share a process. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
 
 ## Business and platform libraries
 
@@ -346,9 +354,11 @@ flowchart TB
   `models`. The silo identifies which installation owns the stream. Projector
   can rebuild the spending tables independently. Replay runs no live jobs.
 
-The [current settlement handler](libs/models/main/src/budgets/settlement/settlement-handler.ts)
-still posts to the private listener. The [migration plan](docs/architecture/migration-plan.md#6-five-service-deployments)
-separates this work from permission checks. See the [event catalogue](docs/architecture/events.md)
+The [dispatcher](libs/budgets/writer/src/settlement-handler.ts) sends the event ID
+and permit or Computer stream to the [Budget listener](apps/budget/src/settlement.ts).
+Budget checks the saved evidence. Approver rejects both settlement routes.
+Budget still shares a process and writer with Approver until the
+[deployment split](docs/architecture/migration-plan.md#6-five-service-deployments). See the [event catalogue](docs/architecture/events.md)
 for the evidence each command needs.
 
 ## Backend migration
@@ -452,9 +462,9 @@ business operation before moving it. Pass the checked inputs it actually uses.
 | Starting point in `apps/server/src` | What moves and where |
 | --- | --- |
 | `members/` and `assistants/commands.ts` | People owns invitations, roles, ownership and departure. `agents/shared` owns shared agent creation. Keep group membership checks distinct. |
-| `onboarding/` | `agents/personal/onboarding` owns survey history, persona revisions, approvals, script choice and saved answers. `protocol/agents/onboarding` defines browser requests and replies. |
+| `onboarding/` | `agents/personal/onboarding` owns survey history, persona revisions, approvals, script choice and saved answers. [Assistant messages](libs/protocol/agents/README.md) define browser requests and replies. |
 | `chat/commands.ts`, `turns.ts`, `reports.ts` and `child-*.ts` | Conversations owns messages, turns, child requests and report facts. Computers owns the computer lifecycle. Keep socket work in Server. |
-| `chat/approvals.ts`, `turn-tools.ts` and `integrations/` | Tools owns catalogue discovery, account selection, tool policy and approval outcomes. The public install route and the private catalogue refresh use the same discovery operation. |
+| `chat/approvals/approvals.ts`, `turn-tools.ts` and `integrations/` | Tools owns catalogue discovery, account selection, tool policy and approval outcomes. The public install route and the private catalogue refresh use the same discovery operation. |
 | `computers/` and `files/` | Computers owns desktop viewing and control. Files owns submission, inspection, storage and delivery decisions. Keep HTTP and WebSocket transfer in Server. |
 | `memory/` and `chat/recall-*.ts` | Memory owns recall preparation, fact changes, history and maintenance. Keep the request and computer message handlers in Server. |
 | `models/`, `providers/` and `effects/` | Models owns provider choice, spending pages, budgets and settlement. Ingress sends admin commands directly to Admin API. Web Server handles member requests. |
@@ -464,7 +474,7 @@ business operation before moving it. Pass the checked inputs it actually uses.
 [Computers](libs/computers/lifecycle/src/child-start.ts) starts the child turn
 and writes the computer event. Conversations decides whether the turn can start.
 The private model process can start a child turn without loading file publication
-or public routes. [Conversations](libs/conversations/main/src/turns/agent-session.ts)
+or public routes. [Conversations](libs/conversations/turns/src/agent-session.ts)
 checks the saved session before a turn, a credential request or a report.
 Server handles file publication when a report arrives. Only the three callers
 below supply bytes to [Files](libs/files/submission/src/upload.ts).
@@ -513,17 +523,41 @@ flowchart LR
 
 ### Models
 
-Keep `libs/models` as the owner of model selection, call admission, budgets and
-settlement. Decide where a file belongs by the answer it provides. For example,
+[Models](libs/models/README.md) handles selection, call admission and settlement.
+[Budgets](libs/budgets/README.md) owns replay of limits, holds and charges. Decide where a file belongs by the answer it provides. For example,
 a personal ChatGPT plan affects model admission. A personal tool account belongs
 to Tools and accounts.
 
 ```text
+libs/budgets/ceilings/src/
+  budget-change.ts
+  budget-migration.ts
+  ceiling-command.ts
+  ceiling-receipt-recovery.ts
+libs/budgets/choices/src/
+  budget-choices.ts
+  budget-resource.ts
+  budget-scope.ts
+libs/budgets/pages/src/
+  budget-page.types.ts
+  budget-read.ts
+libs/budgets/replay/src/
+  snapshot.ts
+  state.ts
+  state.types.ts
+  totals.ts
+libs/budgets/reservations/src/
+  dispatch.ts
+  dispatch.types.ts
+  reservation.ts
+libs/budgets/writer/src/
+  budget-writer.ts
+libs/models/pricing/src/
+  pricing.ts
 libs/models/main/src/
   index.ts
   selection/
     routing.ts
-    pricing.ts
     providers/
   admission/
     private-callers.ts
@@ -532,12 +566,7 @@ libs/models/main/src/
     call-retry.ts
   budgets/
     actor.ts
-    state.ts
     budget-config.ts
-    budget-scope.ts
-    budget-resource.ts
-    budget-migration.ts
-    budget-writer.ts
     accounting/
     settlement/
 ```
@@ -546,7 +575,7 @@ libs/models/main/src/
 | --- | --- |
 | `routing.ts`, `providers.ts`, `provider-bindings.ts` | Model selection. Preserve the small `@opencrane/models/routing` export used by the computer image. |
 | `decision-provider.ts`, `provider-turns.ts`, `chatgpt/` | Call admission. Approver handles runtime permission checks. Models keeps personal plan choices. |
-| `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models keeps pricing, limits, reservations and final charges in integer euro cents. Projections supplies the read table operations. |
+| `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models supplies pricing. Budgets replays limits, reservations and final charges in integer euro cents. Projections supplies the read table operations. |
 | `ownership*.ts` | People owns ownership and changes to grants. |
 | `decision-grants.ts` | Authz reads the saved grants and keeps the position used to check a model decision. |
 | `personal-assistant-id.ts` | People derives the ID from membership. |
@@ -556,10 +585,15 @@ libs/models/main/src/
 | `loaded-memory.ts`, `memory-*.ts` | Memory owns recall, history and preparation. Conversations keeps ownership of turn events, including `agent.memory_context_recorded`. |
 | `routine-*.ts`, `provider-routine-presence.ts`, `root-stop-evidence.ts` | Projections supplies provider usage. Routines checks a run before requesting permission. Tools supplies the selected account. Models decides provider retirement. Budget records a spending stop. |
 | `decision.ts` and `decision-context.ts` | Approver answers permission checks from Agent Gateway. Move dispatch to the gateway, policy changes to Admin API and settlement to Budget. |
-| `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the budget migration in Models. |
+| `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the [default payer migration](libs/budgets/ceilings/src/budget-migration.ts) in Budgets. |
 
 [BudgetActor](libs/models/main/src/budgets/actor.ts) serialises spending changes
-for the silo. [Model pricing](libs/models/main/src/selection/pricing.ts) supplies
+for the silo. [Write recovery](libs/budgets/writer/README.md) checks whether an
+interrupted append succeeded before the actor can reserve or release more money.
+[Spending limits](libs/budgets/ceilings/README.md) checks a retry
+against the original receipt. The [spending choice reader](libs/budgets/choices/README.md)
+checks the payer or assistant before a limit is saved. The [budget page reader](libs/budgets/pages/README.md)
+reads the projected state and can apply newer events. [Model pricing](libs/models/pricing/src/pricing.ts) supplies
 the tariff for a reservation. A retired model disappears from new choices, but
 its saved tariff must still price a late receipt. Replay uses those same rules.
 
@@ -571,14 +605,14 @@ own changes without loading the budget writer to obtain those helpers.
 
 When welcome is enabled, [the store](apps/web/state/onboarding/chat/welcome-chat.store.ts)
 sends the answer to [Server](apps/server/src/onboarding/routes.ts). The store checks the
-reply against [Protocol](libs/protocol/agents/onboarding/src/welcome.ts).
+reply against [Protocol](libs/protocol/agents/welcome/src/welcome.ts).
 A saved answer can remain pending until the worker records completion.
 Checking the receipt never sends the answer a second time.
 
 ```mermaid
 flowchart TB
   web["Web · WelcomeChatStore"] -->|send answer or check receipt| server
-  web -->|validate reply| protocol["Protocol · onboarding"]
+  web -->|validate reply| protocol["Protocol · welcome"]
   server["Server · welcome route"] -->|check and save answer| agents["Agents · welcome"]
   dispatcher["Ops · dispatcher"] -->|confirm or recover| agents
   agents -->|append one event per command| log["Record · event store"]
@@ -596,11 +630,17 @@ libs/agents/personal/onboarding/src/
     welcome.ts                Start, answer and original receipt
     welcome-completion.ts     Confirm a saved answer
     welcome-recovery.ts       Find answers still waiting for a worker
-libs/protocol/agents/onboarding/src/
+libs/protocol/agents/survey/src/
   survey.ts                   Saved answers for the four survey steps
+  survey-commands.ts          Save, skip, restart, revise or approve
+libs/protocol/agents/onboarding/src/
+  entry.ts                    Next page after sign-in
   progress.ts                 Shared progress reply
+libs/protocol/agents/persona/src/
   persona.ts                  Revision and approval contracts
-  welcome.ts                  Start, answer and receipt contracts
+libs/protocol/agents/welcome/src/
+  welcome.ts                  Saved replies and archive choices
+  welcome-commands.ts         Start and answer contracts
 ```
 
 Keep `script.ts` as the one source for the step expected for each agent assignment.
@@ -617,7 +657,7 @@ delegate requests and drafts to [Web state](apps/web/state/onboarding/README.md)
 Each screen creates a store for that visit. Survey restores individual answers,
 persona review checks the current revision and welcome chat checks the
 approval needed to start. Each passes the corresponding
-[Protocol check](libs/protocol/agents/onboarding/README.md) to the same reader.
+[Protocol check](libs/protocol/agents/README.md) to the same reader.
 These boundaries leave the existing entry decisions and feature availability intact.
 
 #### Starting dependencies

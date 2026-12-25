@@ -1,9 +1,9 @@
 /** @file Check references to memories used by a private turn without storing their text. */
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 /// <reference lib="dom" />
 import { z } from 'zod';
-import { event } from './definition.ts';
-import { eventEnvelopeSchema } from './envelope.ts';
+import { event } from '@opencrane/events-definitions';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 
 const identifier = recordIdSchema;
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);
@@ -71,3 +71,9 @@ const example: MemoryContextRecord = { conversationId: 'chat', turnId: 'turn',
 export const memoryContextEvent = event('agent.memory_context_recorded', 'conversation',
   'The server recorded memory references for one private turn without saving text.',
   memoryContextRecordedDataSchema, example);
+
+/** Require the original writer and conversation before trusting a saved turn or its revisions. */
+export function readRecordedContext(encoded: string)
+{
+  return memoryContextRecordedEventSchema.parse(JSON.parse(encoded));
+}

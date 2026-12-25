@@ -1,17 +1,19 @@
-import { serverEvent } from '@opencrane/event-store';
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { type Binding, authorityFence } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   connectionRefreshStartedDataSchema,
   connectionOAuthExchangeClaimedDataSchema,
 } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Db } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId, foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { connectionServer } from '@opencrane/models';
@@ -43,7 +45,7 @@ export function takePersonalOAuthRefreshClaim(raw: unknown): LiveClaim | undefin
 /** Claim only a saved refresh attempt. Transport and staging are separate work. */
 export async function claimPersonalOAuthRefresh(store: EventStore, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
-  loadConfiguration: Loader, db: Pick<Db, 'lock'>) {
+  loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>) {
   try {
     const session = sessionSchema.parse(rawSession);
     const input = refreshInput.parse(raw);
@@ -128,7 +130,7 @@ async function appendRefreshClaim(store: EventStore, event: EventEnvelope,
 /** Start or join an internal attempt. Saving its reference grants no provider send or tool use. */
 export async function startPersonalOAuthRefresh(store: EventStore, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
-  loadConfiguration: (serverId: string) => Promise<unknown>, db: Pick<Db, 'lock'>) {
+  loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>) {
   try {
     const session = sessionSchema.parse(rawSession);
     const input = refreshInput.parse(raw);
@@ -158,12 +160,11 @@ export async function startPersonalOAuthRefresh(store: EventStore, binding: Bind
 }
 type Input = z.infer<typeof refreshInput>;
 type Session = z.infer<typeof sessionSchema>;
-type Loader = (serverId: string) => Promise<unknown>;
 type Prepared = Awaited<ReturnType<typeof prepareRefresh>>;
 
 /** Match the request to the saved generation, service and tool policy. */
 export async function prepareRefresh(store: EventStore, binding: Binding, session: Session,
-  input: Input, loadConfiguration: Loader) {
+  input: Input, loadConfiguration: OAuthConfigurationLoader) {
   const subject = `connection-${input.userId}-${input.serverId}-${input.profileId}`;
   const historyDeadline = performance.now() + 10_000;
   const rows = await history(store, subject, binding.silo, historyDeadline);
@@ -239,7 +240,7 @@ async function checkPrivateRefresh(custody: Custody, prepared: Prepared, siloId:
 
 /** Check the original member and tool permissions again before writing. */
 export async function refreshAccess(store: EventStore, binding: Binding, prepared: Prepared,
-  loadConfiguration: Loader, sequence = prepared.state.sequence) {
+  loadConfiguration: OAuthConfigurationLoader, sequence = prepared.state.sequence) {
   const { input, subject, membership, configuration, server } = prepared;
   // Finish history and private reads before starting the original two-second access check.
   const subjects = [...membership.positions.keys()];

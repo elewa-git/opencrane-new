@@ -25,7 +25,7 @@ list also removes the domain restriction but retains the new sequence.
 Server validates the request body after the session, silo and origin checks.
 Direct callers use the same command type. `setDomains` checks the silo and
 validates the command again so it also rejects invalid programmatic input.
-The [Events schemas](../../events/main/src/egress-domains.ts) accept `commandId`,
+The [API checks](../../protocol/computers/destinations/src/domains.ts) accept `commandId`,
 `expectedSequence` and at most 100 public domain names. Check current admin
 access before looking for the previous command. A repeated latest command
 must match the member, expected sequence and every normalised name in order.

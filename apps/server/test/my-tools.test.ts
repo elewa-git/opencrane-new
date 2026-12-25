@@ -1,16 +1,16 @@
 import { z } from 'zod';
-import { personalToolChoiceSchema, personalToolPermissionsSchema } from '@opencrane/protocol';
+import { personalToolChoiceSchema, personalToolPermissionsSchema } from '@opencrane/protocol-tools-permissions';
 import { randomUUID } from 'node:crypto';
 import { changeConnectionSelection } from '@opencrane/models';
-import { savePersonalKey } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
+import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
+import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { connectMcpCatalogue, connectionProfiles, personalToolPermissions, ProjectionRunner } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { buildServer } from '../src/server.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { personalKeyFixture } from './support/personal-key.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const receiptSchema = z.object({ sequence: z.int().positive() });
 

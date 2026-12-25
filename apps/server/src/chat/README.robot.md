@@ -6,7 +6,7 @@ group candidates and checks the group projection position before returning the l
 [Account contract](../onboarding/README.robot.md).
 
 Personal tool preparation and missing-key notices share
-[the turn access checks](../../../../libs/tools/catalogue/README.robot.md#turn-access).
+[the turn access checks](../../../../libs/tools/offers/README.robot.md#turn-access).
 `assistant_not_allowed` notices contain a server id and safe server name, never an
 account name. Consent does not replace either requester or assistant server grants.
 
@@ -89,7 +89,7 @@ command id and returns its position with `projection.content: applying`.
 [child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts),
 [tool delivery](../../../../libs/conversations/main/src/turns/tool-delivery.ts),
 [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts),
-`bridge-conversation.ts` and `turn-credentials.ts` read `sessionConfiguration`
+`turns/bridge-conversation.ts` and `credentials/turn-credentials.ts` read `sessionConfiguration`
 from the events library. Server retains the socket, object reads and delivery.
 Conversations selects a pending message and assembles the text and permitted
 files before Server signs the pass.
@@ -101,10 +101,11 @@ deadline for both new requests and retries.
 [Recall](../../../../libs/memory/recall/README.robot.md#saving-reports)
 checks the saved session before Server can hash or store report content.
 Personal Memory replies, command results and checked files use the ordinary saved report path.
-[Conversations](../../../../libs/conversations/main/src/turns/computer-report.ts)
-checks the report and supplies its event fields. Server checks authority
+[Conversations](../../../../libs/conversations/reports/src/computer-report.schema.ts)
+checks the report. The [report mapper](../../../../libs/conversations/reports/src/computer-report.ts)
+selects the event fields. Server checks authority
 and handles replay, file publication and the conditional append.
-`bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
+`turns/bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
 from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary
 tool-list size limit with other reviewed tools. Memory-free, shared and routine turns
 keep their existing offers. Personal Memory tool preparation reuses saved grant and assistant events and reads
@@ -165,7 +166,7 @@ Admins can submit a known group id without learning its content; no administrati
 conversation catalogue is added.
 
 Closing keeps history and authorised saved files readable. The
-[bridge](close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
+[bridge](commands/close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
 which turns ended and which private processes exited. Server reads the computer
 history, records missing endings and sends Stop to the original ready computer. Desktop view checks end access for the closed
 conversation while other conversations keep their own leases.
@@ -181,14 +182,14 @@ once every input and terminal is settled, including chats with more than 32 inpu
 ## Spending stops on the computer connection
 
 Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
-for [new work](bridge-conversation.ts), [polls](bridge-poll.ts) and
-[approval replies](bridge-approvals.ts). Only [the bridge](bridge-budget-stops.ts)
+for [new work](turns/bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
+[approval replies](approvals/bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
 tracks sends on this connection. Wait at least one second between attempts for a turn.
 A successful send cannot prove the computer stopped.
 
 ## Approval cards
 
-[The route](approvals.ts) checks membership and passes the first visible position
+[The route](approvals/approvals.ts) checks membership and passes the first visible position
 to [Tools](../../../../libs/tools/approvals/src/requests.ts). The listing and the
 card reads share one ten-second deadline. Server sets `requesterOnly` for a
 shared child conversation and keeps the origin and CSRF checks on POST.
@@ -227,19 +228,19 @@ repeated bridge wakes share the same saved decision.
 Assistant session history and the existing WebSocket `ready` frame carry
 `dispatcherReady`. `false` means the dev stack's dispatcher marker is missing or
 does not match the recorded dispatcher PID and process start. This rejects a stale
-marker after its PID is reused. After checking access, [Server](history.ts) lets
+marker after its PID is reused. After checking access, [Server](live/history.ts) lets
 [Conversations](../../../../libs/conversations/main/src/turns/history/rows.ts)
 ask for this status when preparing the page.
 The live subscription checks it on its existing 100 ms cycle and sends a new `ready`
 frame when it changes, even if no conversation event was saved. Direct and group
 chats report `true`. Production has no dev marker and reports `true`.
-`test/chat-http.test.ts` checks the HTTP reply and both live readiness values.
+`test/conversations/messages/chat-http.test.ts` checks the HTTP reply and both live readiness values.
 
 The [server contract](../../README.robot.md) describes the existing chat commands.
 The [qualified start contract](../../../../docs/process/p4-15-pr5g/README.robot.md)
 describes personal execution-mode selection, initial input delivery and its checks.
 Qualified personal starts use the existing one-use memory consumer after loaded evidence.
-After signing and checking access again, [Server](turn-credentials.ts) calls
+After signing and checking access again, [Server](credentials/turn-credentials.ts) calls
 [Conversations](../../../../libs/conversations/main/src/turns/history/initial-reply.ts)
 in the same process to prepare the initial input and check the encoded sizes.
 The private bridge acknowledgement carries the rendered input with its short-lived pass.
@@ -370,7 +371,7 @@ The initial-memory consumer still saves loaded evidence and checks access before
 Its synchronous release also requires the original live connection and pending attempt.
 An established membership refusal remains decisive. No new event or wire field is added.
 
-`needsPrivateExit` in `@opencrane/conversations` reads the saved assistant kind and shared session settings.
+`needsPrivateExit` in `@opencrane/conversations/bridge-report-kind` reads the saved assistant kind and shared session settings.
 Completed or failed personal Memory turns close their computer turn immediately.
 Isolated shared and team turns still require `agent.private_exited` before that closure.
 Routine turns keep their separate ending rules. Missing assistant evidence refuses.
@@ -407,7 +408,7 @@ failure through the backend. See the [own-check receipt](../../../../docs/proces
 
 ## Routine hand-off completion
 
-`routine-wake.ts` reads the saved computer claim before resuming a suspended
+`routines/routine-wake.ts` reads the saved computer claim before resuming a suspended
 computer. It waits for a ready record with the same computer id and generation,
 then asks the bridge watcher for its existing authenticated connection. It checks
 the saved identity again after connecting. The watcher installs this internal wake
@@ -461,7 +462,7 @@ the computer completed before receiving cancellation. The first closure remains 
 
 ## Saved first child turn
 
-`childRequestHeld` in `@opencrane/conversations` waits for the matching activation and checks that
+`childRequestHeld` in `@opencrane/conversations/children/hold` waits for the matching activation and checks that
 the internal models decision URL is configured. The bridge saves the computer's restricted
 start report before asking the models process for admission. The request carries only the
 child, input and prepared thread ids. The computer pass supplies its assistant, computer

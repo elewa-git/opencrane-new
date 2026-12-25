@@ -1,3 +1,4 @@
+/** @file Register the tool catalogue, connection choices and grants on shared resources. */
 import {
   mcpHostedStartObservedSchema,
   mcpServerDiscoveredDataSchema,
@@ -13,17 +14,30 @@ import {
   mcpServerPublishedDataSchema,
   mcpServerUnpublishedDataSchema,
 } from '@opencrane/events-tools-catalogue/publication';
-import { personalToolChoiceDataSchema } from './tool-permissions.ts';
-import { recordIdSchema } from './ids.ts';
+import {
+  personalToolChoiceDataSchema, ToolPermissionEventType,
+} from '@opencrane/events-tools-permissions';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import * as connections from './connections.ts';
-import { hostedImageCheckedSchema, hostedImageCheckRequestedSchema,
-  hostedImageScanClaimedSchema } from './hosted-image.ts';
-import { event } from './definition.ts';
-import * as data from './data.ts';
+import {
+  HostedImageEventType,
+  HostedImageVerdict,
+  hostedImageCheckedSchema,
+  hostedImageCheckRequestedSchema,
+  hostedImageScanClaimedSchema,
+} from './hosted-image.ts';
+import { event } from '@opencrane/events-definitions';
+import { GrantEventType } from '@opencrane/events-grants/changes';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import {
+  mcpServerRegisteredDataSchema,
+  ToolRegistrationEventType,
+} from '@opencrane/events-tools-registration/server';
+import { mcpDispatchAdmittedDataSchema } from './data.ts';
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 
-const receipt = { verdict: 'pass' as const, checkedAt: '2026-10-15T00:00:00.000Z',
+const receipt = { verdict: HostedImageVerdict.Pass, checkedAt: '2026-10-15T00:00:00.000Z',
   expiresAt: '2026-10-16T00:00:00.000Z', engineVersion: '1', reportDigest: DIGEST_EXAMPLE };
 const scanReceipt = { ...receipt, databaseDigest: DIGEST_EXAMPLE,
   databaseUpdatedAt: receipt.checkedAt };
@@ -37,13 +51,15 @@ const changingConfigurationFields = { ...oauthChangeFields,
 const readyConfigurationFields = { ...oauthChangeFields,
   status: z.literal('ready'),
   configurationDigest: z.string().regex(/^[0-9a-f]{64}$/u) };
+/** Check whether an OAuth configuration change is still pending or has a saved digest. */
 export const mcpOAuthConfigurationDataSchema = z.discriminatedUnion('status', [
   z.strictObject(changingConfigurationFields),
   z.strictObject(readyConfigurationFields),
 ]);
 
+/** Pair each tool, connection and access record with the validator readers use on replay. */
 export const mcpEvents = [
-  event('permission.tool_mode_set', 'permission',
+  event(ToolPermissionEventType.ModeSet, 'permission',
     'A person chose Ask or Block for one tool in all their chats.',
     personalToolChoiceDataSchema, { memberId: 'alice', serverId: 'mcp_1',
       toolName: 'search', mode: 'ask', expectedSequence: 0 }),
@@ -52,15 +68,15 @@ export const mcpEvents = [
     mcpOAuthConfigurationDataSchema,
     { serverId: 'mcp_1', changeId: '9e734f62-1f2f-442a-b014-ff2373fae62d',
       status: 'ready', configurationDigest: DIGEST_EXAMPLE }),
-  event('mcp.image_scan_claimed', 'mcp', 'Models claimed one hosted image scan attempt.',
+  event(HostedImageEventType.ScanClaimed, 'mcp', 'Models claimed one hosted image scan attempt.',
     hostedImageScanClaimedSchema, { serverId: 'mcp_1', attemptId: 1,
       imageDigest: DIGEST_EXAMPLE, platform: 'linux/amd64',
       claimantId: '9e734f62-1f2f-442a-b014-ff2373fae62d' }),
-  event('mcp.image_check_requested', 'mcp', 'An admin requested another image check.',
+  event(HostedImageEventType.CheckRequested, 'mcp', 'An admin requested another image check.',
     hostedImageCheckRequestedSchema, { serverId: 'mcp_1', attemptId: 2,
       imageDigest: DIGEST_EXAMPLE, platform: 'linux/amd64',
       registrationRevision: 1, expectedSequence: 2 }),
-  event('mcp.image_checked', 'mcp', 'Models recorded dated image check results.',
+  event(HostedImageEventType.Checked, 'mcp', 'Models recorded dated image check results.',
     hostedImageCheckedSchema, { serverId: 'mcp_1', attemptId: 1, imageDigest: DIGEST_EXAMPLE,
       platform: 'linux/amd64', checks: { signature: receipt, licence: receipt,
         vulnerability: scanReceipt, malware: scanReceipt } }),
@@ -71,10 +87,10 @@ export const mcpEvents = [
       runGeneration: 1, admissionExpiresAt: '2026-10-10T12:05:00.000Z' }),
   // MCP catalogue, grants and connections
   event(
-    'mcp.server_registered',
+    ToolRegistrationEventType.Registered,
     'mcp',
     'An admin registered a new MCP server in the catalogue (draft).',
-    data.mcpServerRegisteredDataSchema,
+    mcpServerRegisteredDataSchema,
     { serverId: 'mcp_1', kind: 'remote', locator: 'https://mcp.example.com', registeredBy: 'mem_1',
       catalogueRef: 'catalogue:odoo' },
   ),
@@ -101,7 +117,7 @@ export const mcpEvents = [
       accountMode: 'none', policyRevision: 1, reviewedBy: 'mem_1', tools: [] },
   ),
   event(
-    'mcp.server_rejected',
+    ToolRegistrationEventType.Rejected,
     'mcp',
     'Validation (SSRF guard or image scan) failed, so the server was rejected.',
     mcpServerRejectedDataSchema,
@@ -117,7 +133,7 @@ export const mcpEvents = [
   event(
     'mcp.dispatch_admitted', 'mcp',
     'A one-use call was admitted before later tool policy or hold changes.',
-    data.mcpDispatchAdmittedDataSchema,
+    mcpDispatchAdmittedDataSchema,
     { serverId: 'mcp_1', connectionId: 'installed', requestId: 'call_1',
       toolName: 'odoo.write', toolRevision: DIGEST_EXAMPLE,
       schemaDigest: DIGEST_EXAMPLE, generation: 'instance-1' },
@@ -144,17 +160,17 @@ export const mcpEvents = [
     { serverId: 'mcp_1', previousSchemaDigest: DIGEST_EXAMPLE, newSchemaDigest: DIGEST_EXAMPLE.split('').reverse().join('') },
   ),
   event(
-    'grant.given',
+    GrantEventType.Given,
     'grant',
     'A shared resource was granted to a person, team or assistant.',
-    data.grantGivenDataSchema,
+    grantGivenDataSchema,
     { resourceType: 'mcp_server', resourceId: 'mcp_1', granteeId: 'team_1', granteeKind: 'team', grantedBy: 'mem_1' },
   ),
   event(
-    'grant.revoked',
+    GrantEventType.Revoked,
     'grant',
     'A grant on a shared resource was revoked.',
-    data.grantRevokedDataSchema,
+    grantRevokedDataSchema,
     { resourceType: 'mcp_server', resourceId: 'mcp_1', granteeId: 'team_1', revokedBy: 'mem_1' },
   ),
   event(

@@ -1,30 +1,26 @@
 /** @file Validate saved event metadata and payloads against the registered event type. */
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { validAddonEvent } from './addon-requests.ts';
-import { egressDomainsDataSchema, egressPolicySubject } from './egress-domains.ts';
+import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
 import { childActivatedEventSchema } from './child-activation.ts';
-import { validEgressObservation } from './egress-observation.ts';
+import { validEgressObservation } from '@opencrane/events-egress/observations';
 import { childRequestedEventSchema, childStartFailedEventSchema,
   childRetryRequestedEventSchema } from './child-request.ts';
 import { memoryContextRecordedEventSchema } from './memory-context.ts';
 import { validSurveyEvent } from './survey.ts';
-import { validEgressRuleEvent } from './egress.ts';
+import { validEgressRuleEvent } from '@opencrane/events-egress';
 import { validPreferenceIdentity } from './conversation.ts';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema,
   memoryCleanupRecordedEventSchema } from './memory.ts';
-import { checkDelegationEvent } from './delegation.ts';
+import { checkDelegationEvent } from '@opencrane/events-computers/delegation';
 import { checkRoutineEvent } from './routines.ts';
 import { validMcpInstanceEvent } from './mcp-instance.ts';
-// Parses a raw event by binding its `type` field to the registry, so
-// `data` is checked against that type's own schema instead of the generic
-// `z.unknown()` placeholder. This is what should sit in front of every
-// command handler, projection and reaction: an event whose type nobody
-// registered is rejected outright, and an event whose data breaks its
-// type's own rules (for example a `message.posted` carrying plaintext
-// `text` instead of an encrypted `ciphertext`, which events.md rule 5
-// forbids) is rejected too.
+// Select the registered schema before handing saved fields to a reader.
+// For example, message.posted must carry ciphertext. Refuse a record
+// that contains plain text even if its shared metadata passes.
 import { z } from 'zod';
-import { eventEnvelopeSchema, type EventEnvelope } from './envelope.ts';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
+import type { EventEnvelope, EventInput } from '@opencrane/events-envelope/types';
 import { getEventDefinition } from './event-lookup.ts';
 
 // A minimal check just to read `type` safely off an input we don't know
@@ -156,7 +152,7 @@ function memoryEventSchema(type: string): z.ZodType<EventEnvelope> | undefined {
 }
 
 /** Keep each MCP server change on the stream named by its server ID. */
-function validMcpIdentity(event: EventEnvelope): boolean {
+function validMcpIdentity<Payload>(event: EventInput<Payload>): boolean {
   if (typeof event.data !== 'object' || event.data === null) {
     return false;
   }

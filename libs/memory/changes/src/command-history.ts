@@ -1,5 +1,5 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { CommandLookup, CommandSource, PrincipalKind } from './command-history.types.ts';
 
 export type { CommandLookup, PrincipalKind } from './command-history.types.ts';

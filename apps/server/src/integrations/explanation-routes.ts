@@ -4,8 +4,10 @@ import { MemberAccessRefused } from '@opencrane/people';
 import { toolAccessExplanationSchema } from '@opencrane/protocol-people-inventory';
 import { z } from 'zod';
 import { integrationFailureSchema } from './integration-failure.ts';
-import { idSchema, MemberRefusal, requireMember, sameOrigin } from '../members/guard.ts';
-import type { GroupOptions } from '@opencrane/tools';
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember, sameOrigin } from '../members/guard.ts';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { explanationViewerIsAdmin, loadExplanation } from '@opencrane/tools-catalogue/explanation';
 
 const parameters = z.object({ serverId: idSchema }).strict();

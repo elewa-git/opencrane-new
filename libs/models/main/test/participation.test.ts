@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { conversations, ProjectionRunner, readConversation, rebuildConversationsProjection } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
@@ -9,7 +10,7 @@ async function replaysParticipation() {
   const nats = await natsFixture();
   const storage = await database('pg');
   try {
-    async function append(type: string, subject: string, data: unknown, legacy = false) {
+    async function append(type: string, subject: string, data: EventPayload, legacy = false) {
       const event = envelope('test', subject, type, data);
       if (legacy) {
         const saved = await nats.connection.request('ev.conversation.chat', JSON.stringify(event));
@@ -151,7 +152,8 @@ async function comparesOldAndNewParticipation() {
   const storage = await database('pg');
   const nats = await natsFixture();
   try {
-    async function save(type: string, data: unknown) {
+    async function save(type: string, data: EventPayload)
+    {
       const event = envelope('test', 'conversation-chat', type, data);
       const reply = await nats.connection.request('ev.conversation.chat', JSON.stringify(event));
       const acknowledgement: { seq: number } = reply.json();
@@ -159,9 +161,9 @@ async function comparesOldAndNewParticipation() {
     }
     const created = await save('conversation.created', { conversationId: 'chat',
       mode: 'group', createdBy: 'ext:jane', participantIds: ['ext:jane', 'bob'] });
-    const added = await save('participant.added', { conversationId: 'chat',
-      participantId: 'carol', addedBy: 'ext:jane' });
-    const duplicate = await save('participant.added', added.event.data);
+    const addition = { conversationId: 'chat', participantId: 'carol', addedBy: 'ext:jane' };
+    const added = await save('participant.added', addition);
+    const duplicate = await save('participant.added', addition);
     const absent = await save('participant.removed', { conversationId: 'chat',
       participantId: 'absent', removedBy: 'ext:jane' });
     const removed = await save('participant.removed', { conversationId: 'chat',

@@ -1,8 +1,9 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdPattern } from '@opencrane/events/ids';
-import { memberCommandRefusedSchema } from '@opencrane/events';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { recordIdPattern } from '@opencrane/events-fields/ids';
+import { memberCommandRefusedSchema } from '@opencrane/events-people-membership/records';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 type RefusalStore = Pick<EventStore, 'readStream' | 'append' | 'head'>;
 
 /** Identify a refused input without saving its private contents. */

@@ -1,6 +1,6 @@
 /** @file Describe an approval using the saved card and the latest browser action. */
 
-import type { ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { utcDateTime } from '../../../../../../state/presentation';
 import {
   ApprovalStatus, CardState, Decision, type LocalState,

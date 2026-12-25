@@ -70,13 +70,20 @@ export const memberJoinedDataSchema = z.strictObject({
   identity: identity.optional(),
 });
 
+/** Identify the first owner admitted with the installation token. */
+export const bootstrapOwnerId = 'bootstrap-owner';
+
+const installationFields = memberJoinedDataSchema.omit({
+  invitationId: true,
+  personalAssistant: true,
+});
+
 /** Require a verified identity for the first owner without accepting an invitation. */
-export const siloOwnerBootstrappedDataSchema = memberJoinedDataSchema.omit({
-  invitationId: true, personalAssistant: true,
-}).extend({
-  memberId: z.literal('bootstrap-owner'), role: z.literal('owner'),
-  identity: z.object({ issuer: z.url(), sub: z.string().min(1) }).strict(),
-}).strict();
+export const siloOwnerBootstrappedDataSchema = installationFields.extend({
+  memberId: z.literal(bootstrapOwnerId),
+  role: z.literal(MemberRole.Owner),
+  identity,
+});
 
 /** Record both roles and the person who made the change. */
 export const memberRoleChangedDataSchema = z.strictObject({
@@ -93,6 +100,9 @@ export const memberRemovedDataSchema = z.strictObject({
   reason: reasonCodeSchema.optional(),
   reviewRevision: reviewRevision.optional(),
 });
+
+/** Recognise the event that establishes a team and its original name. */
+export const teamCreated = 'team.created';
 
 /** Identify a new team and where its membership is managed. */
 export const teamCreatedDataSchema = z.strictObject({

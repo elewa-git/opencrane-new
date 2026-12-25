@@ -46,7 +46,7 @@ The helper disables process dumps once, then checks identity, core limits and
 dumpability again. A later identity change cannot reset protection. Missing or
 failed protection returns `undefined`. Only successful preparation returns
 `address` and `accept`. The [Server](../../../apps/server/src/service-protection.ts)
-and [Computer](../../../apps/computer/src/service-protection.ts) applications
+and [Computer](../../../apps/computer/src/supervisor/service-protection.ts) applications
 create the listeners. Any error binding the local socket rejects startup.
 
 The abstract Linux socket `opencrane-private-${role}` accepts one lowercase UUID
@@ -145,5 +145,5 @@ Keep the cause within the service.
 `personalMemoryReadiness` checks a supplied path or `MEMORY_KEY_DIRECTORY`.
 It returns the device and inode as `directoryId` and a `confirm` function.
 Confirm the same directory, owner and key files again before use. The check
-never creates a key or changes permissions. The [Server fixture](../../../apps/server/test/support/personal-memory-keys.ts)
+never creates a key or changes permissions. The [Server fixture](../../../apps/server/test/support/memory/delivery/personal-memory-keys.ts)
 can replace the directory to test a change after admission.

@@ -1,9 +1,10 @@
+/** @file Confirm the selected Pod identity before opening a read-only desktop stream. */
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { Duplex } from 'node:stream';
 import { z } from 'zod';
 import type { LiveViewOptions } from './options.ts';
-import { timeStage } from './view-timing.ts';
+import { timeStage, ViewOutcome, ViewStage } from './view-timing.ts';
 
 // Runs inside the selected Pod. Passwords never cross the Kubernetes connection.
 // Stderr is ignored because it may contain credentials or grow without line breaks.
@@ -23,6 +24,7 @@ process.stdin.pipe(stream).pipe(process.stdout);
 process.stdin.on('end', () => ws.terminate());
 setTimeout(() => process.exit(0), 120000).unref();`;
 
+const computerPodLabel = 'computer';
 const podSchema = z.object({
   metadata: z.object({
     name: z.string(),
@@ -42,12 +44,12 @@ function matchesPod(pod: z.infer<typeof podSchema>, computer: {
   return pod.metadata.name === computer.computerId
     && pod.metadata.uid === computer.podUid
     && !pod.metadata.deletionTimestamp
-    && pod.metadata.labels?.['app'] === 'computer';
+    && pod.metadata.labels?.['app'] === computerPodLabel;
 }
 
 /** Mark the start of the Pod lookup when the caller records timings. */
 function stageStarted(observe: Parameters<LiveViewOptions['open']>[1]) {
-  observe?.('pod_lookup', 'started', 0);
+  observe?.(ViewStage.Pod, ViewOutcome.Started, 0);
 }
 
 /** Report the time taken to verify the computer before opening a stream. */
@@ -55,7 +57,7 @@ function stageSucceeded(
   observe: Parameters<LiveViewOptions['open']>[1],
   durationMs: number,
 ) {
-  observe?.('pod_lookup', 'ok', durationMs);
+  observe?.(ViewStage.Pod, ViewOutcome.Succeeded, durationMs);
 }
 
 /** Record the failed lookup without exposing the command output. */
@@ -63,7 +65,7 @@ function stageFailed(
   observe: Parameters<LiveViewOptions['open']>[1],
   durationMs: number,
 ) {
-  observe?.('pod_lookup', 'error', durationMs);
+  observe?.(ViewStage.Pod, ViewOutcome.Failed, durationMs);
 }
 
 /** Report an unavailable connection without disclosing Pod details. */
@@ -108,11 +110,10 @@ export function desktopConnection(kubeconfig: string, namespace: string): LiveVi
     }
     /** Verify the Pod identity again before connecting to the running computer. */
     async function lookupPod() {
-      const lookupArgs = [...args, 'get', 'pods', '-l', 'app=computer', '-o', 'json'];
+      const lookupArgs = [...args, 'get', 'pods', '-l', `app=${computerPodLabel}`, '-o', 'json'];
       const limits = { timeout: 5000, maxBuffer: 2_000_000 };
       const result = await execute('kubectl', lookupArgs, limits);
-      const value: unknown = JSON.parse(result.stdout);
-      const pods = podsSchema.parse(value);
+      const pods = podsSchema.parse(JSON.parse(result.stdout));
       /** Check this candidate against the saved computer identity. */
       function matchesCurrentPod(pod: z.infer<typeof podSchema>) {
         return matchesPod(pod, computer);
@@ -129,7 +130,8 @@ export function desktopConnection(kubeconfig: string, namespace: string): LiveVi
       stageSucceeded(observe, durationMs);
     }
     /** Report the lookup time without forwarding the underlying error. */
-    function reportLookupFailed(_error: unknown, durationMs: number) {
+    function reportLookupFailed(_error: Error | undefined, durationMs: number)
+    {
       stageFailed(observe, durationMs);
     }
     await timeStage(lookupPod, reportLookupStarted, reportLookupSucceeded, reportLookupFailed);

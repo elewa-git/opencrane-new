@@ -1,5 +1,5 @@
 import type { PreparePersonalOAuth } from './personal-mcp-dispatch.types.ts';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Db } from '@opencrane/projections';
 import type { PersonalCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
 import type { connectionCustody } from '@opencrane/secrets';

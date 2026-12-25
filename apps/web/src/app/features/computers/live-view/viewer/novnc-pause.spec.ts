@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest';
+import { assert, afterEach, it, vi } from 'vitest';
 import RFB from './novnc-constructor';
 import { LeaseChannel } from '../../../../../../state/computers/live-view/lease-channel';
 
@@ -13,15 +13,18 @@ function fakeContext()
   }
 
   const context = { createImageData: imageData, getImageData };
+  const createImage = 'createImageData';
+  const readImage = 'getImageData';
 
   /** Drawing operations do not affect the connection transcript under test. */
   function ignoreCanvasOperation(): void
-  {}
+  {
+  }
 
   /** Only image reads need a meaningful result for this handshake. */
   function get(target: typeof context, key: string | symbol)
   {
-    if (key === 'createImageData' || key === 'getImageData')
+    if (key === createImage || key === readImage)
       return target[key];
     return ignoreCanvasOperation;
   }
@@ -42,23 +45,28 @@ function imageData(width: number, height: number)
   return { width, height, data };
 }
 
+const initialBinaryFormat: BinaryType = 'blob';
+
 class FakeSocket extends EventTarget
 {
-  binaryType: BinaryType = 'blob';
-  readyState = 0;
+  binaryType: BinaryType = initialBinaryFormat;
+  readyState: WebSocket['readyState'] = 0;
   protocol = 'binary';
   sent: Uint8Array[] = [];
 
   send(data: ArrayBuffer | ArrayBufferView)
   {
     let bytes: Uint8Array;
-    if (data instanceof ArrayBuffer) bytes = new Uint8Array(data);
-    else bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    if (data instanceof ArrayBuffer)
+      bytes = new Uint8Array(data);
+    else
+      bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
     this.sent.push(Uint8Array.from(bytes));
   }
 
   close()
-  {}
+  {
+  }
 
   binary(bytes: number[] | Uint8Array)
   {
@@ -118,7 +126,8 @@ function installCanvasShims()
 {
   const descriptor = { configurable: true, value: fakeContext };
   Object.defineProperty(canvas, 'getContext', descriptor);
-  vi.stubGlobal('ImageData', class ImageDataShim {
+  class ImageDataShim
+  {
     data: Uint8ClampedArray;
     width: number;
     height: number;
@@ -129,15 +138,21 @@ function installCanvasShims()
       this.width = width;
       this.height = height;
     }
-  });
-  vi.stubGlobal('ResizeObserver', class ResizeObserverShim {
+  }
+  class ResizeObserverShim
+  {
     observe()
-    {}
+    {
+    }
     disconnect()
-    {}
+    {
+    }
     unobserve()
-    {}
-  });
+    {
+    }
+  }
+  vi.stubGlobal('ImageData', ImageDataShim);
+  vi.stubGlobal('ResizeObserver', ResizeObserverShim);
 }
 
 function recordDisconnect(events: string[])
@@ -151,15 +166,18 @@ function recordDisconnect(events: string[])
 function recordConnect(events: string[], name: string)
 {
   return function connected()
-  { events.push(name); };
+  {
+    events.push(name);
+  };
 }
 
 function messageTypes(messages: Uint8Array[])
 {
-  return messages.map(function messageType(bytes)
+  function messageType(bytes: Uint8Array)
   {
     return [bytes[0], bytes.length];
-  });
+  }
+  return messages.map(messageType);
 }
 
 function realNoVncPauseAndResume()
@@ -185,15 +203,15 @@ function realNoVncPauseAndResume()
   socket.binary([1, 1]);
   socket.binary([0, 0, 0, 0]);
   socket.binary(serverInit());
-  expect(events).toEqual(['connect:first']);
+  assert.deepEqual(events, ['connect:first']);
 
   socket.binary(framebufferUpdate());
-  expect(target.querySelectorAll('canvas')).toHaveLength(1);
+  assert.lengthOf(target.querySelectorAll('canvas'), 1);
   first.disconnect();
   channel.detachViewer();
   target.replaceChildren();
-  expect(events).toContain('disconnect');
-  expect(target.querySelectorAll('canvas')).toHaveLength(0);
+  assert.include(events, 'disconnect');
+  assert.lengthOf(target.querySelectorAll('canvas'), 0);
 
   socket.binary(framebufferUpdate());
   const sentBeforeResume = socket.sent.length;
@@ -204,13 +222,13 @@ function realNoVncPauseAndResume()
   channel.replayHandshake();
 
   const replayMessages = socket.sent.slice(sentBeforeResume);
-  expect(invalid).not.toHaveBeenCalled();
-  expect(events).toContain('connect:second');
-  expect(messageTypes(replayMessages)).toEqual([[0, 20], [2, 92], [3, 10]]);
+  assert.lengthOf(invalid.mock.calls, 0);
+  assert.include(events, 'connect:second');
+  assert.deepEqual(messageTypes(replayMessages), [[0, 20], [2, 92], [3, 10]]);
 
   socket.binary(framebufferUpdate());
-  expect(events).not.toContain('disconnect:second');
-  expect(target.querySelectorAll('canvas')).toHaveLength(1);
+  assert.notInclude(events, 'disconnect:second');
+  assert.lengthOf(target.querySelectorAll('canvas'), 1);
 }
 
 it('real noVNC connects, tears down on pause and resumes with only display setup messages',

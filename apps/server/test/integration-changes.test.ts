@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 import https from 'node:https';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -9,11 +10,11 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { readToolPolicy, reviewToolPolicy } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;
@@ -36,7 +37,7 @@ const tool = { name: 'read', definition, revision, reviewed: false, costCents: 0
 const command = { commandId: 'original', expectedSequence: 0, connectionId: 'installed-fixture',
   toolName: 'read', toolRevision: revision, mode: 'allow' };
 
-async function append(stream: string, type: string, data: unknown, apply = true) {
+async function append(stream: string, type: string, data: EventPayload, apply = true) {
   const record = { ...event(`change-${++counter}`, stream, type), silo: 'acme', data,
     time: new Date().toISOString(), principal: { kind: 'human' as const, id: 'owner' } };
   const saved = { event: record, expectedSequence: await nats.store.head(stream) };

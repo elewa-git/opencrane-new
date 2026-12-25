@@ -15,9 +15,14 @@ permitted connection and stays reserved until the permit expires.
 
 [main.ts](main.ts) starts the process after Models verifies the executable.
 [tool-listener.ts](tool-listener.ts) accepts tool permits on a private HTTP port.
+[Discovery](discovery/README.md) checks registered tool descriptions on a separate,
+in-memory route that no browser or Computer can reach.
 It refuses permission requests and does not serve signing keys.
 [The listener](relay-listener.ts) asks the operating system for a free port.
 It returns the address only after the port opens. On shutdown it releases the port.
+
+[Catalogue refresh](discovery/remote-catalogue-watch.ts) checks the approved tool lists
+under the same lease as the gateway process.
 
 ## How it connects
 

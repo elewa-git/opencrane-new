@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor, priceTableId } from '../src/index.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { BudgetActor } from '../src/index.ts';
+import { priceTableId } from '@opencrane/models-pricing';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { grantModelCall } from '../src/call-retry.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

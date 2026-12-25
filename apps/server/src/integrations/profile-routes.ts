@@ -2,17 +2,19 @@ import { hasGetBody } from './profile-request.ts';
 import { registerPersonalOAuthRoutes } from './personal-oauth-routes.ts';
 import { registerToolPermissions } from './tool-permissions.ts';
 import { registerAddonRequests } from './addon-requests.ts';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { registerPersonalConnectionNeeds } from './personal-needs-route.ts';
 import { registerPersonalKeyRoutes } from './personal-key-routes.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readOwnConnectionProfile, readOwnConnectionChange,
-  readOwnSelectionChange, readAdminConnectionProfile, readAdminDisableChange }
-  from '@opencrane/tools';
+import { readAdminConnectionProfile } from '@opencrane/tools-accounts/admin-profile';
+import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
+import { readOwnConnectionChange } from '@opencrane/tools-accounts/own-change';
+import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
+import { readAdminDisableChange } from '@opencrane/tools-accounts/admin-disable';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { registerConnectionProfileRevoke } from './profile-revoke-route.ts';
 import { registerConnectionSelection } from './selection-route.ts';

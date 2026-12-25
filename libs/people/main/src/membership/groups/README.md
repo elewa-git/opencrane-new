@@ -25,5 +25,5 @@ checks existing membership and the acting member's permission before saving it.
 Run the focused tests from the repository root.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/groups.test.ts
+nice -n 10 npx vitest run apps/server/test/people/groups/groups.test.ts
 ```

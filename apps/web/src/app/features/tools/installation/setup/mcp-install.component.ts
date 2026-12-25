@@ -6,7 +6,7 @@ import {
   InstallPhase, InstallSource,
 } from '../../../../../../state/tools/installation/installation.types';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
-import { AddFlowStepsComponent } from '../../elements/add-flow-steps.component';
+import { AddFlowStepsComponent } from '../../elements/steps/add-flow-steps.component';
 import { IntegrationsAccessLostComponent } from '../../elements/integrations-access-lost.component';
 import { HostedInstallComponent } from '../hosted/hosted-install.component';
 import { RegistrySearchComponent } from '../registry/registry-search.component';

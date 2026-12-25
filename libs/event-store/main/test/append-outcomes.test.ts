@@ -2,7 +2,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { TimeoutError } from '@nats-io/transport-node';
-import { EventStore } from '../src/index.ts';
+import { EventStore } from '../src/jetstream.ts';
 import { event, manualClock, natsFixture } from './testing.ts';
 
 let fixture: Awaited<ReturnType<typeof natsFixture>>;

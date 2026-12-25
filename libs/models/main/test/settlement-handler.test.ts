@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { envelope } from '@opencrane/event-store';
-import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events';
+import { envelope } from '@opencrane/event-store/model-event';
+import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events-effects';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { settlementHandler } from '../src/budgets/settlement/settlement-handler.ts';
+import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 
 const base = 'http://127.0.0.1:3001';
 const handler = settlementHandler(base);
@@ -16,7 +16,7 @@ function refuseQuery(): never
 
 const transaction = { query: refuseQuery };
 
-/** Each example supplies its own response from the decision service. */
+/** Each example supplies its own response from Budget. */
 function restoreRequest()
 {
   vi.restoreAllMocks();
@@ -59,7 +59,7 @@ async function forwardsEffectReferences()
   }
 }
 
-it('passes the recorded permit and event id to the decision service', forwardsEffectReferences);
+it('passes the recorded permit and event id to Budget', forwardsEffectReferences);
 
 /** A computer loss names a stream and has no permit at all. */
 async function forwardsComputerLoss()

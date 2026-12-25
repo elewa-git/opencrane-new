@@ -3,7 +3,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import { auditTrail, readAudit } from '../src/audit.ts';
 import { ProjectionRunner } from '../src/runner.ts';

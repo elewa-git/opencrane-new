@@ -1,0 +1,23 @@
+# Saved positions
+
+Check the evidence that one command reached its event stream.
+
+## What it is responsible for
+
+Require a position for every save. Check the file fields when an attachment is involved.
+
+## Main files
+
+The [receipt module](append-receipt.ts) defines both checks for the
+[receipt package](../README.md). The [progress module](progress.ts) checks
+the directory and permissions independently, without loading file checks.
+
+## How it connects
+
+The [upload store](../../../../../apps/web/state/files/uploads/upload.ts)
+checks the reply using the same file id as the [event](../../../../events/main/src/file-events.ts).
+The checks never write an event.
+
+## How to run or test it
+
+Run `nice -n 10 npm run typecheck -w @opencrane/protocol-record-receipts` at the root.

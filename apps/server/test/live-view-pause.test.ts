@@ -4,12 +4,12 @@ import { Duplex, PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import * as access from '@opencrane/computers-viewing/access';
-import { viewFixture } from './support/view-fixture.ts';
-import { nextBinaryMessage, recordLeaseNotices } from './support/rfb-viewer.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
+import { nextBinaryMessage, recordLeaseNotices } from './support/viewing/viewer-messages.ts';
 
 const realAccess = access.viewAccess;
 type Mode = 'real' | 'ok' | 'unavailable' | 'deny' | 'slow-ok';

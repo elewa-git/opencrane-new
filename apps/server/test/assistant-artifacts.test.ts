@@ -1,16 +1,17 @@
 import { buffer } from 'node:stream/consumers';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { event } from '@opencrane/event-store/testing';
-import { createEventStore } from '@opencrane/event-store';
-import { fileUploadedDataSchema, readConversationProse } from '@opencrane/events';
-import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { recordReports } from '../src/chat/reports.ts';
 import { recordReport } from '../src/chat/reports.ts';
-import { viewFixture } from './support/view-fixture.ts';
-import { uploadServices } from './support/upload-services.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
+import { uploadServices } from './support/uploads/upload-services.ts';
 
 function unavailableDesktop(): Promise<never> {
   return Promise.reject(new Error('Desktop unused'));
@@ -181,7 +182,7 @@ async function savesPersonalMemoryReports() {
     function isFileCard(row: typeof rows[number]) {
       return row.event.type === 'agent.file_changed';
     }
-    expect(readConversationProse(rows.find(isReply)!.event.data)).toBe(reply.text);
+    assert.strictEqual(conversationUtteranceSchema.parse(rows.find(isReply)!.event.data), reply.text);
     expect(rows.find(isCommand)!.event.data).toMatchObject({
       commandDigest: command.commandDigest, exitCode: 0 });
     expect(rows.filter(isFile)).toHaveLength(1);

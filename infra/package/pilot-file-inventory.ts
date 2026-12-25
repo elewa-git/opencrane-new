@@ -1,4 +1,4 @@
-import { fileUploadedDataSchema } from '@opencrane/events';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import type { Query } from '@opencrane/projections';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';

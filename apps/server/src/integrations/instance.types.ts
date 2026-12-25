@@ -1,4 +1,5 @@
-import type { mcpInstanceWorkerRegistration } from '@opencrane/tools';
+import type { mcpInstanceWorkerRegistration }
+  from '@opencrane/tools-catalogue/instances/observation';
 import type { ChatOptions } from '../chat/options.ts';
 
 /** Reuse the member checks without passing the chat keys to an instance route. */

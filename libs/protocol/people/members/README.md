@@ -1,0 +1,72 @@
+# Member accounts and directory
+
+## What this is
+
+Check account details, directory entries, invitations and changes to a member's access.
+Show a member their own profile without exposing private IDs or grants.
+Let an administrator confirm whether a role change or removal was recorded.
+
+## Where it fits
+
+[Server](../../../../apps/server/src/members/README.md) checks access before
+sending details. The [website](../../../../apps/web/state/people/README.md)
+checks replies before displaying them. [People](../../../people/main/README.md)
+handles invitations and membership changes.
+These [People contracts](../README.md) run in memory on both sides of HTTP.
+
+```mermaid
+flowchart LR
+  web["Web<br/>Account and People"] -->|requests a page| server["Server<br/>member routes"]
+  server -->|submits an invitation| people["People<br/>access checks"]
+  web -.-> checks["Protocol People<br/>members"]
+  server -.-> checks
+  people -.-> checks
+  checks -.-> fields["Events<br/>roles and IDs"]
+  checks -.-> setup["Onboarding<br/>next page"]
+```
+
+## What it is responsible for
+
+- Distinguish a saved change from the progress of updating the directory and permissions.
+- Keep a member’s profile separate from the details available to an administrator.
+- Check page sizes and search fields before the directory is read.
+- Distinguish permission to view a name from permission to change a role.
+
+## Processes it handles
+
+**A member opens Account.** Web can show the signed-in person's name,
+verified email, provider and role while groups are loading. The reply can
+direct them to a survey or a saved persona. An assistant assignment alone
+does not mean a conversation can start.
+
+**An administrator changes access.** A role change carries the position the
+administrator saw. [Removal](../removal/README.md) also checks the review
+revision. The receipt confirms when access ended. Web can show that result
+while it waits for other records to update.
+
+**An invitee joins.** [Identity](../../identity/sessions/README.md) checks
+sign-in. A new or previously accepted invitation can proceed to the
+[entry check](../../agents/onboarding/README.md).
+
+## How to run or test it
+
+Run from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/protocol-people-members
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/people/members/test
+```
+
+Read the default page request before asking for directory entries.
+
+```ts
+import { memberPageQuerySchema } from '@opencrane/protocol-people-members';
+
+const page = memberPageQuerySchema.parse({});
+```
+
+## Where to read more
+
+- [Reply fields](README.robot.md) gives the exact limits and progress rules.
+- [Source](src/README.md) and [tests](test/README.md) describe the public checks.
+- [Member API](../../../../docs/api/members.md) describes permission checks and routes.

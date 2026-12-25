@@ -4,11 +4,14 @@ import { authoriseEgress, requireEgressTurn, requireSavedEgressTurn } from './eg
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { computerCredentials, computerSummary, tokenVerifier, type ComputerSummary,
-  type tokenIssuer } from '@opencrane/auth';
-import { egressDestinationSchema, sessionAssistantSchema } from '@opencrane/events';
+import { computerCredentials, tokenVerifier, type tokenIssuer } from '@opencrane/auth';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { egressDestinationSchema } from '@opencrane/events-egress';
+import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { readFirstEvent, readStreamSummary, type EventStore } from '@opencrane/event-store';
+import { readFirstEvent } from '@opencrane/event-store/first-event';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from '../decision-context.ts';
 import { readBody } from '@opencrane/models-decision-request';

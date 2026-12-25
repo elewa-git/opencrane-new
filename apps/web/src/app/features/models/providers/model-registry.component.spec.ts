@@ -1,12 +1,13 @@
-import { expectSinglePaidCheck } from '../../../../../test/support/provider-paid-check';
+import { expectSinglePaidCheck } from '../../../../../test/support/models/provider-paid-check';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   providerCommand, type ProviderSample, type SeenProviderCommand,
-} from '../../../../../test/support/provider-command.types';
+} from '../../../../../test/support/models/provider-command.types';
 import { ModelRegistryComponent } from './model-registry.component';
-import { fixtureElement as screenElement, requiredButton } from '../../../../../test/support/model-controls';
-import type { ProviderRow } from '../../../../../state/models/providers/provider-api';
+import { fixtureElement as screenElement } from '../../../../../test/support/fixture-element';
+import { requiredButton } from '../../../../../test/support/models/model-controls';
+import type { ProviderRow } from '../../../../../state/models/providers/requests/provider.types';
 
 Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
   configurable: true,

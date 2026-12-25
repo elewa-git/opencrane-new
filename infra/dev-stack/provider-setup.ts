@@ -4,16 +4,19 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { ZodType } from 'zod';
 
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';
-import { modelForTask, priceTableId } from '@opencrane/models';
+import { modelForTask } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models-pricing';
+import { memberAccessApplyingSchema } from '@opencrane/protocol-people-members';
 import {
   ProviderBindingKind,
-  memberAccessApplyingSchema,
   providerDrainPositionsSchema,
   providerSelectionPositionsSchema,
   providerSetupReceiptSchema,
+} from '@opencrane/protocol-models-chat-default/setup';
+import {
   type ProviderDrainPositions,
   type ProviderSetupReceipt,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-models-chat-default/setup.types';
 
 import { secondary } from './identity.ts';
 import { authEnv, directory, readDevelopmentOwnerSubject, root } from './config.ts';

@@ -1,14 +1,16 @@
+/** @file Check how model prices affect admission and settlement. */
 import { expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { countReads, expectNoWholeReads } from '@opencrane/event-store/testing';
 import { grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { totals } from '../src/budgets/state.ts';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { totals } from '@opencrane/budgets-replay/totals';
 import { startTestDecision } from './support/test-decision.ts';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { readDecisionGrants } from '@opencrane/authz';
@@ -39,7 +41,7 @@ async function decisionGrowth(chatLength: number) {
     for (const subject of ['computer-assistant', 'conversation-conversation', 'budget-test']) {
       positions.set(subject, await store.head(subject));
     }
-    async function append(subject: string, type: string, data: unknown, id: string) {
+    async function append(subject: string, type: string, data: EventPayload, id: string) {
       const event = { ...envelope('test', subject, type, data, id), source: 'opencrane-server' };
       const command = { event, expectedSequence: positions.get(subject) ?? 0,
         historyChecked: true as const };

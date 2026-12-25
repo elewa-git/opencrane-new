@@ -1,6 +1,6 @@
 /** @file Restore keyboard focus as approval cards open, close or change. */
 
-import type { ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { CardState } from '../../../../../../state/tools/approvals/approval-cards.types';
 import type { ApprovalDrawerStore } from '../../../../../../state/tools/approvals/approval-drawer.store';
 

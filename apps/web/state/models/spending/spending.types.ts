@@ -1,4 +1,6 @@
-import type { EffectDetail } from '@opencrane/protocol-models-effects';
+/** @file Describe spending reads and decisions that can outlive the open evidence drawer. */
+
+import type { EffectDetail } from '@opencrane/protocol-models-effects/types';
 import { EffectState } from '@opencrane/protocol-models-spending/values';
 
 /** Identify what a completed budget or evidence request returned. */
@@ -24,8 +26,16 @@ export type DetailReadFailure = Exclude<ReadStatus,
 
 /** Only a successful read may replace the saved budget or evidence. */
 export type ReadResult<T> =
-  | { state: typeof ReadStatus.Ready; value: T }
-  | { state: DetailReadFailure | typeof ReadStatus.AccessChanged };
+  | {
+    /** Confirm that this request returned a checked result. */
+    state: typeof ReadStatus.Ready;
+    /** Supply the requested budget or evidence to the page. */
+    value: T;
+  }
+  | {
+    /** Explain why the result cannot be shown or access needs to be cleared. */
+    state: DetailReadFailure | typeof ReadStatus.AccessChanged;
+  };
 
 /** Report the latest read for the budget or the list of calls. */
 export const SpendingReadState = {
@@ -62,34 +72,48 @@ export type DrawerReadState = typeof DrawerReadState[keyof typeof DrawerReadStat
 /** Save one decision against the evidence the admin saw when opening the call. */
 export interface ResolutionCommand
 {
+  /** Identify the decision across submissions and later checks. */
   commandId: string;
+  /** Reject a decision when the evidence has changed since the review. */
   expectedSequence: number;
+  /** Record what the admin concluded about the call. */
   outcome: NonNullable<EffectDetail['resolution']>['outcome'];
+  /** Specify the amount to charge in whole euro cents. */
   settledCents: number;
+  /** Explain what the admin used to reach this decision. */
   evidence: NonNullable<EffectDetail['resolution']>['evidence'];
 }
 
 /** Keep the submitted command for later checks even if its reply is lost. */
 export interface SentResolution
 {
+  /** Identify the call whose charge was disputed. */
   permitId: string;
+  /** Compare later evidence against the version the admin reviewed. */
   expectedSequence: number;
+  /** Keep the exact decision sent so the page can recognise a matching result. */
   command: ResolutionCommand;
 }
 
 /** A call can still be saving after its drawer closes. */
 export interface PendingResolution extends SentResolution
 {
+  /** Prevent a second submission while the first request is running. */
   inFlight: boolean;
+  /** Avoid repeating a notice the admin has already seen. */
   noticeShown: boolean;
+  /** Cancel the active request when it can no longer update this page. */
   controller: AbortController;
+  /** Explain the outstanding decision even after the drawer closes. */
   noticeMessage: string;
 }
 
 /** Leave the request controller and evidence private when listing unresolved decisions. */
 export interface PendingNotice
 {
+  /** Identify the call to reopen for another check. */
   readonly permitId: string;
+  /** Explain why this call still needs attention. */
   readonly noticeMessage: string;
 }
 
@@ -119,8 +143,11 @@ export type ResolutionViewState = typeof ResolutionViewState[keyof typeof Resolu
 /** Tell the page when the evidence now accounts for the submitted decision. */
 export interface ResolutionView
 {
+  /** Report how the current evidence compares with the submitted decision. */
   state: ResolutionViewState;
+  /** Explain the result and any action still needed. */
   message: string;
+  /** Indicate when the original command no longer needs to be checked. */
   clearSentCommand: boolean;
 }
 

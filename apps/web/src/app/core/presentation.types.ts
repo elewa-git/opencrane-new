@@ -1,6 +1,6 @@
 /** @file Name the notices that Web screens and stores can display to a member. */
 
-import { sharedStateKindSchema } from '@opencrane/protocol';
+import { sharedStateKindSchema } from '@opencrane/protocol-status';
 
 const shared = sharedStateKindSchema.enum;
 

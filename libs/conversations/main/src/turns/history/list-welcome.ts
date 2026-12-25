@@ -1,6 +1,6 @@
 import { readSurvey } from '@opencrane/projections';
-import { ChatAccessApplying } from '../../participation/access.ts';
-import type { ChatOptions } from '../../participation/options.ts';
+import { ParticipationApplying as ChatAccessApplying } from '../../participation/participation.ts';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 
 /** Include a completed welcome with its own archive choice in the member’s chat list. */
 export async function welcomeListChoice(options: ChatOptions, memberId: string) {

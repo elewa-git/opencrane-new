@@ -4,8 +4,6 @@ import { requireMemberSession } from '@opencrane/conversations/member-session';
 import type { MemberOptions, MemberChecks } from '@opencrane/conversations/member-session';
 import { sessionFor } from '@opencrane/auth/request-session';
 
-export { idSchema, MemberRefusal } from '@opencrane/people';
-
 export function sameOrigin(request: Pick<FastifyRequest, 'headers'>, config: AuthConfig) {
   const expectedOrigin = new URL(config.redirectUri).origin;
   return request.headers.origin === expectedOrigin;

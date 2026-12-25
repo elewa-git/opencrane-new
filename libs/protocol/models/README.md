@@ -1,6 +1,6 @@
 # Model and spending contracts
 
-Find the fields Server accepts and returns when an administrator reviews charges.
+Find the fields Server accepts and returns for model connections and spending reviews.
 
 ## What it is responsible for
 
@@ -9,9 +9,14 @@ The [Models domain](../../models/README.md) decides what was spent.
 
 ## Main files
 
-[Spending](spending/README.md) describes the three reports, from the original
+[Model access](access/README.md) checks grants, recipient searches and saved changes.
+[Chat setup](chat-default/README.md) checks saved choices and the switch to managed calls.
+[Provider replies](providers/README.md) check connection details, model usage and refusal reasons.
+
+[Budget contracts](budgets/README.md) check limits, stopped turns and the private
+monthly summary in chat. [Spending](spending/README.md) describes the three reports, from the original
 reservation through recorded changes to the current charge. Web uses its
-[budget choices](spending/src/spending.types.ts) when a member reviews a limit
+[stop and charge choices](spending/src/spending.types.ts) when a member reviews a limit
 or an administrator records the final cost of a call.
 
 [Call reviews](effects/README.md) check evidence and saved decisions when

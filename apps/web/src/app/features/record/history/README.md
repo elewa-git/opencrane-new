@@ -10,7 +10,8 @@ People can also read the action history for a conversation they may open.
 - Groups related changes so each family shows all of its saved event types.
 - Opens one record's evidence at a time. An admin can see the reported charge
   for that turn in Change history. A member's action history keeps the amount private.
-- Keeps focus in the open detail and returns it to the selected row when closed.
+- Returns focus to the selected row through the [dialog store](../../../../../state/dialogs/README.md).
+  Losing access cancels that action.
 - Shows membership, publication and delegation facts that the server permits.
 - Shows memory work as metadata without fact text.
 - Names each saved routine stage without showing instructions or output.

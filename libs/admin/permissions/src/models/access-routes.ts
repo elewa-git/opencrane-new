@@ -6,13 +6,16 @@ import { BadReadInput, registerPermissionRoutes } from '@opencrane/admin-request
 import type { PermissionOperations } from '@opencrane/admin-requests/operations';
 import type { AuthConfig } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
-import { providerModelIdSchema } from '@opencrane/events';
-import { models, modelGrantRow as publicGrantRow, modelAccessCheckpoint as projectionCheckpoint,
-  modelAccessProjectionStatus as projectionStatus } from '@opencrane/models';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
+import {
+  modelGrantRow as publicGrantRow, modelAccessCheckpoint as projectionCheckpoint,
+  modelAccessProjectionStatus as projectionStatus,
+} from '@opencrane/models';
+import { models } from '@opencrane/models-pricing';
 import { readActiveMember, type GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections';
 import { modelAccessCandidatesQuerySchema,
-  modelAccessCandidatesResponseSchema, modelAccessResponseSchema } from '@opencrane/protocol';
+  modelAccessCandidatesResponseSchema, modelAccessResponseSchema } from '@opencrane/protocol-models-access';
 import { getDomains, saveDomains } from '../egress/domains.ts';
 import { readToolAccess, readToolCandidates } from '../integrations/access-reads.ts';
 import { writeToolAccess, readToolAccessChange } from '../integrations/access-changes.ts';

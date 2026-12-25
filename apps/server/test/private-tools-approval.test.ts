@@ -1,8 +1,8 @@
 import { expect, it, onTestFinished } from 'vitest';
 import { privateCallers } from '@opencrane/models/private-callers';
-import { privateCatalogue, checkPrivateTurnTools } from './support/private-catalogue.ts';
-import { buildPrivateTurnRecallTools, buildPrivateTurnRememberTools }
-  from '@opencrane/tools-catalogue/turn-tools';
+import { privateCatalogue } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import { buildPrivateTurnRecallTools, buildPrivateTurnRememberTools, checkPrivateTurnTools }
+  from '@opencrane/tools-offers/turn-tools';
 
 type MemoryName = 'recall' | 'remember';
 type AssemblyInput = Parameters<typeof buildPrivateTurnRecallTools>[0];

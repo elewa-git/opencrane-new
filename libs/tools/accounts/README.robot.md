@@ -2,10 +2,24 @@
 
 ## Account services
 
-[GroupOptions](src/options.ts) extends the [People options](../../people/main/src/membership/groups/options.ts)
+[GroupOptions](src/options.types.ts) extends the [People options](../../people/main/src/membership/groups/options.ts)
 with optional key handling, OAuth services and a reader for the current configuration.
 [Server](../../../apps/server/src/server.ts) supplies those services.
 The options describe dependencies only. They grant no access.
+
+Import each operation from its own `@opencrane/tools-accounts` path in the
+[package exports](package.json). The source modules for loading a profile
+and preparing a revocation remain private. Use `/admin-profile` for the
+administrator check and `/oauth/revoke` for the signed-in member's request.
+
+| Caller | Paths |
+| --- | --- |
+| Server routes | `/options`, `/profile-list`, `/own-profile`, `/own-change`, `/selection-change`, `/admin-disable`, `/personal/key` |
+| Company account checks | `/company/profile`, `/company/opt-in` |
+| Server startup and sign-in | `/configuration`, `/oauth/actions`, `/oauth/callback`, `/oauth/configuration`, `/oauth/context`, `/oauth/handoff`, `/oauth/refresh` |
+| Account setup and chat notices | `/personal/setup`, `/personal/needs` |
+| Chat bridge | `/prepare-oauth-tool-servers` |
+| Ops worker | `/cleanup`, `/scan` |
 
 ## Saving a personal key
 
@@ -44,15 +58,17 @@ the [chat hints](src/personal-connection-needs.ts).
 [Server](../../../apps/server/src/integrations/personal-needs-route.ts) resolves the
 requester from the current session. [personalConnectionNeeds](src/personal-connection-needs.ts)
 reads up to 32 server ids from PostgreSQL with a ten-second deadline.
-The [turn readers](../catalogue/src/policy/turn-tool-readers.ts) include expired
-OAuth selections. The [turn builder](../catalogue/src/turns/turn-tools.ts) reports
+The [turn readers](../offers/src/turn-tool-readers.ts) include expired
+OAuth selections. The [turn builder](../offers/src/turn-tools.ts) reports
 only missing connections for otherwise eligible tools.
 
 An unavailable selection configuration marks that service as `setup_required`.
 An assistant without consent can receive a separate notice only when sign-in
 is available. Always check active membership before returning, even on failure.
-Only [setup tests](../../../apps/server/test/personal-connection-setup.test.ts)
-import `personalConnectionHint` from `@opencrane/tools-accounts/testing/needs`.
+Only the chat reader and its [setup tests](../../../apps/server/test/personal-connection-setup.test.ts)
+can import the [individual check](src/personal-connection-hint.ts). The tests use
+`@opencrane/tools-accounts/testing/needs`. Other callers must use
+`@opencrane/tools-accounts/personal/needs` for the membership check.
 The [notice tests](../../../apps/server/test/personal-key-notice.test.ts) and
 [consent tests](../../../apps/server/test/personal-key-consent.test.ts)
 exercise the shared reader.
@@ -115,6 +131,11 @@ No custody, provider, append or release work occurs in this reader.
 The selection POST calls the exported checked command separately.
 
 ## Admin personal profile metadata
+
+[Read the profile](src/admin-profile.ts) through `@opencrane/tools-accounts/admin-profile`.
+Use `@opencrane/tools-accounts/oauth/revoke` for the [authorised command](src/oauth/revoke-account.ts).
+The [history reader](src/connection-profile-admin-read.ts) is internal because
+it runs before the caller checks the current administrator.
 
 `readAdminConnectionProfile` accepts the authenticated actor separately from strict
 user/server/profile input. It reads exactly the profile, member/server control and server
@@ -314,8 +335,8 @@ account selection and local revoke.
 
 [prepareCompanyOAuthAttempt](src/company/company-oauth.ts) has no application caller.
 Only the [custody test](../../models/main/test/connection-custody.test.ts) imports it through
-`@opencrane/tools-accounts/testing/company`. Product source cannot import the test directory.
-The [package build](../../../.dockerignore) excludes that directory from its context.
+`@opencrane/tools-accounts/testing/company`. The dependency checks block
+product imports, including through the published test path.
 Trusted context supplies the silo and admin custodian; strict input names a new profile,
 installation, registration and opt-in revisions. The session supplies its digest and
 current membership revision. History and configuration load before one admin permission
@@ -343,7 +364,7 @@ Fresh-install and live provider qualification: NOT RUN.
 ## Local OAuth revocation
 
 The authenticated [profile route](../../../apps/server/src/integrations/profile-revoke-route.ts)
-asks [revokePersonalOAuth](src/oauth/oauth-revoke.ts) to disconnect an account locally.
+asks [revokePersonalOAuth](src/oauth/revoke-account.ts) to disconnect an account locally.
 It records the change under the profile lock. A member can disconnect their own
 profile. Admin access does not let anyone revoke a different member’s account.
 
@@ -792,6 +813,8 @@ subscription checks. Replay never starts the loop. No new setting or event is ne
 The [custody tests](../../models/main/test/connection-custody.test.ts)
 and [key tests](../../models/main/test/bearer-connections.test.ts)
 use the test entry point `@opencrane/tools-accounts/testing/maintenance`
-for individual stages and pages. Use the [Models test services](../../models/main/README.robot.md#run-and-test).
-The [worker tests](../../../apps/ops/test/worker-subscriptions.test.ts)
+for individual stages and pages. The dependency checks limit the source to
+these tests, the cleanup handler and the scanner.
+Use the [Models test services](../../models/main/README.robot.md#run-and-test).
+The [worker tests](../../../apps/ops/test/workers/dispatch/worker-subscriptions.test.ts)
 check startup and shutdown when scanning is enabled.

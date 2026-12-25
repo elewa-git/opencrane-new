@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import * as models from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines, type Db, type Query } from '@opencrane/projections';
@@ -11,8 +12,8 @@ import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { buildServer } from '../src/server.ts';
-import { conversationListCursor } from '@opencrane/conversations';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { conversationListCursor } from '@opencrane/conversations/list-cursor';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('routine-runs-test', { level: 'silent' });
@@ -31,8 +32,8 @@ function objectData(value: unknown) {
   if (!value || typeof value !== 'object') throw new Error('Missing fixture data');
   return value;
 }
-function record(type: string, overrides: Record<string, unknown> = {}): EventEnvelope {
-  const example: unknown = getEventDefinition(type)?.example;
+function record(type: string, overrides: EventPayload = {}): EventEnvelope {
+  const example = getEventDefinition(type)?.example;
   if (!example || typeof example !== 'object') throw new Error('Missing example');
   const data = { ...example, ...overrides };
   const candidate: unknown = Reflect.get(data, 'actorId');

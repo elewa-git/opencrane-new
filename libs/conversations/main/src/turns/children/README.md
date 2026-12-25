@@ -30,14 +30,16 @@ does not reserve or spend money.
 
 [Turn admission](child-turn.ts) checks the requester, computer and thread before
 accepting the payer. [The start details](child-turn.types.ts) also carry the deadline
-for rechecking access. [The request entry point](index.ts) lists the operations
-for starting a chat.
+for rechecking access. [Server](../../../../../../apps/server/src/chat/children/child-routes.ts)
+uses the [request checks](child-requests.ts) when someone starts or retries a chat.
 
 [Publication](publications.ts) checks who can see a reviewed answer and
 whether the original chat is still open. Only the
-[publication routes](../../../../../../apps/server/src/chat/publications.ts)
+[publication routes](../../../../../../apps/server/src/chat/commands/publications.ts)
 can call it. After loading both conversations, the route checks the command
 against the [review and publication rules](publication.validators.ts).
+The Server tests also use these rules to read the signed review fields
+before checking whether a change invalidates the review.
 The [checked attempt](publication.types.ts) keeps the log position and deadline
 with that command. A retry checks the saved answer before trying another write.
 
@@ -47,9 +49,9 @@ reader still has access through the parent conversation.
 
 ## How it connects
 
-The [chat routes](../../../../../../apps/server/src/chat/child-routes.ts) let a person
+The [chat routes](../../../../../../apps/server/src/chat/children/child-routes.ts) let a person
 review and confirm who will see the message. After an interruption,
-[Server](../../../../../../apps/server/src/chat/child-recovery.ts) schedules
+[Server](../../../../../../apps/server/src/chat/children/child-recovery.ts) schedules
 another check. [Recovery](recover-child-requests.ts) finds unfinished requests
 in PostgreSQL. It checks the original event and current access before finishing
 the same conversation. It leaves the request queued if a check is unavailable.
@@ -58,17 +60,17 @@ the same conversation. It leaves the request queued if a check is unavailable.
 computer and thread for a new turn. [Routine preparation](../../../../../../apps/server/src/routine-root.ts)
 uses the same model and computer checks.
 
-[Server](../../../../../../apps/server/src/chat/bridge-conversation.ts) checks whether
+[Server](../../../../../../apps/server/src/chat/turns/bridge-conversation.ts) checks whether
 to release the first input to the assistant's computer. When the computer reports
-a start, [Server checks again](../../../../../../apps/server/src/chat/bridge-turn-admission.ts)
+a start, [Server checks again](../../../../../../apps/server/src/chat/turns/bridge-turn-admission.ts)
 before asking for permission to spend. A mismatched activation leaves the work waiting.
 
 ## How to run or test it
 
-Run [the child summon test](../../../../../../apps/server/test/child-summon.test.ts)
+Run [the child summon test](../../../../../../apps/server/test/conversations/children/requests/child-summon.test.ts)
 from the repository root with the [test services](../../../README.robot.md#tests).
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/child-summon.test.ts
-nice -n 10 npx vitest run apps/server/test/child-publication.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/children/requests/child-summon.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/children/delivery/child-publication.test.ts
 ```

@@ -1,6 +1,7 @@
-import { personalKeyCommandSchema } from '@opencrane/protocol';
+import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from '@opencrane/secrets';
 import type { RemoteNetwork } from '@opencrane/isolation';

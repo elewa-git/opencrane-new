@@ -1,3 +1,5 @@
+/** @file Keep ownership checks tied to the code choosing each recorded event. */
+
 import { expect, test } from 'vitest';
 import { eventWriters } from './event-writers.mjs';
 
@@ -159,3 +161,340 @@ function unrecognisedKeys()
 }
 
 test('keeps missing, inherited and dynamic keys unresolved', unrecognisedKeys);
+
+/** Only the approval contract can supply a recorded decision or a request to retry. */
+function namedApprovalEvents()
+{
+  const source = '@opencrane/events-tools-approvals/decision';
+  const direct = "import { ApprovalEventType } from '" + source + "';";
+  const alias = "import { ApprovalEventType as Approval } from '" + source + "';";
+  const decision = 'envelope(silo, subject, ApprovalEventType.Decided, data);';
+  const retry = 'envelope(silo, subject, Approval.RetryRequested, data);';
+  const saved = recordedType(direct + decision);
+  const requested = recordedType(alias + retry);
+  expect(saved).toBe('approval.decided');
+  expect(requested).toBe('approval.retry_requested');
+}
+
+test('recognises decisions and retries from the approval event contract', namedApprovalEvents);
+
+/** Reject misleading imports and local bindings even when they have the right field name. */
+function otherApprovalNames()
+{
+  const source = "import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';";
+  const call = 'envelope(silo, subject, ApprovalEventType.Decided, data);';
+  const alternatives = [
+    source.replace('/decision', '/other') + call,
+    source.replace('import {', 'import type {') + call,
+    source.replace('ApprovalEventType', 'ApprovalChoice as ApprovalEventType') + call,
+    source + 'function write(ApprovalEventType) { ' + call + ' }',
+  ];
+  for (const example of alternatives)
+  {
+    const name = recordedType(example);
+    expect(name).toBe('unresolved ApprovalEventType.Decided');
+  }
+}
+
+test('leaves shadowed and unrelated approval names unresolved', otherApprovalNames);
+
+/** Resolve both normal and renamed imports at the catalogue's saved choice. */
+function namedPermissionEvents()
+{
+  const module = '@opencrane/events-tools-permissions';
+  const direct = "import { ToolPermissionEventType } from '" + module + "';";
+  const alias = "import { ToolPermissionEventType as Permission } from '" + module + "';";
+  const fields = 'const fields = { silo, subject, type: ToolPermissionEventType.ModeSet, data };';
+  const aliased = fields.replace('ToolPermissionEventType', 'Permission');
+  const save = 'serverEvent(fields);';
+  const named = recordedType(direct + fields + save);
+  const renamed = recordedType(alias + aliased + save);
+  const expected = 'permission.tool_mode_set';
+  expect(named).toBe(expected);
+  expect(renamed).toBe(expected);
+}
+
+/** Reject a lookalike permission object even when its name matches the event owner. */
+function otherPermissionNames()
+{
+  const source = "import { ToolPermissionEventType } from '@opencrane/events-tools-permissions';";
+  const call = 'serverEvent({ type: ToolPermissionEventType.ModeSet, data });';
+  const alternatives = [
+    source.replace('events-tools-permissions', 'events') + call,
+    source.replace('import {', 'import type {') + call,
+    source.replace('ToolPermissionEventType', 'Modes as ToolPermissionEventType') + call,
+    source + 'function write(ToolPermissionEventType) { ' + call + ' }',
+  ];
+  const expected = 'unresolved ToolPermissionEventType.ModeSet';
+  for (const example of alternatives)
+  {
+    const name = recordedType(example);
+    expect(name).toBe(expected);
+  }
+}
+
+test('identifies a personal tool permission even under an import alias', namedPermissionEvents);
+test('leaves shadowed and unrelated permission names unresolved', otherPermissionNames);
+
+/** Resolve direct and renamed imports for calls seen by the gateway and their later review. */
+function namedEffectEvents()
+{
+  const direct = "import { EffectEventType } from '@opencrane/events-effects';";
+  const alias = "import { EffectEventType as Effect } from '@opencrane/events-effects';";
+  const observed = 'envelope(silo, subject, EffectEventType.Observed, data);';
+  const uncertain = 'envelope(silo, subject, Effect.Uncertain, data);';
+  const resolved = 'envelope(silo, subject, Effect.Resolved, data);';
+  const receipt = recordedType(direct + observed);
+  const doubt = recordedType(alias + uncertain);
+  const decision = recordedType(alias + resolved);
+  expect(receipt).toBe('effect.observed');
+  expect(doubt).toBe('effect.uncertain');
+  expect(decision).toBe('effect.resolved');
+}
+
+/** Refuse a type import, a shadowed binding and names from other modules. */
+function otherEffectNames()
+{
+  const direct = "import { EffectEventType } from '@opencrane/events-effects';";
+  const call = 'envelope(silo, subject, EffectEventType.Resolved, data);';
+  const unrelated = direct.replace('events-effects', 'events');
+  const hidden = direct + 'function write(EffectEventType) { ' + call + ' }';
+  const typeImport = direct.replace('import {', 'import type {');
+  const otherName = direct.replace('EffectEventType', 'EffectReason as EffectEventType');
+  const examples = [unrelated + call, hidden, typeImport + call, otherName + call, call];
+  for (const example of examples)
+  {
+    const name = recordedType(example);
+    expect(name).toBe('unresolved EffectEventType.Resolved');
+  }
+}
+
+test('recognises all three effect events from their contract', namedEffectEvents);
+test('leaves unrelated or unbound effect names unresolved', otherEffectNames);
+
+/** Resolve a remote or hosted registration only through the owning event module. */
+function namedRegistrationEvents()
+{
+  const owner = '@opencrane/events-tools-registration/server';
+  const direct = "import { ToolRegistrationEventType } from '" + owner + "';";
+  const alias = "import { ToolRegistrationEventType as Server } from '" + owner + "';";
+  const remote = 'envelope(silo, subject, ToolRegistrationEventType.Registered, data);';
+  const hosted = 'saveToolCommand(store, binding, member, server, Server.Registered, data);';
+  const envelope = recordedType(direct + remote);
+  const command = recordedType(alias + hosted);
+  const expected = 'mcp.server_registered';
+  expect(envelope).toBe(expected);
+  expect(command).toBe(expected);
+}
+
+/** Reject a registration inferred from an unrelated export or a shadowed identifier. */
+function otherRegistrationNames()
+{
+  const owner = '@opencrane/events-tools-registration/server';
+  const direct = "import { ToolRegistrationEventType as Server } from '" + owner + "';";
+  const call = 'envelope(silo, subject, Server.Registered, data);';
+  const wrongOwner = direct.replace('/server', '/source');
+  const typeImport = direct.replace('import {', 'import type {');
+  const wrongName = direct.replace('ToolRegistrationEventType', 'ToolServerSource');
+  const local = direct + 'function write(Server) { ' + call + ' }';
+  const examples = [wrongOwner + call, typeImport + call, wrongName + call, local, call];
+  for (const example of examples)
+  {
+    const result = recordedType(example);
+    expect(result).toBe('unresolved Server.Registered');
+  }
+}
+
+test('recognises remote and hosted registrations from their contract', namedRegistrationEvents);
+test('leaves unrelated and shadowed registration names unresolved', otherRegistrationNames);
+
+const conversationImport =
+  "import { ConversationEventType } from '@opencrane/events/chat-event-type';";
+const conversationAlias =
+  "import { ConversationEventType as Chat } from '@opencrane/events/chat-event-type';";
+
+/** Follow a local helper that chooses the change before Server creates its envelope. */
+function checkChatChoices()
+{
+  const body = `
+    function commandType(input) {
+      if (input.mode) return ConversationEventType.Created;
+      if (input.stopTurnId) return ConversationEventType.TurnStopRequested;
+      return ConversationEventType.MessagePosted;
+    }
+    function append(input) {
+      const type = commandType(input);
+      return serverEvent({ type, data });
+    }`;
+  const results = eventWriters('commands.ts', conversationImport + body);
+  const checks = expect(results);
+  checks.toMatchObject([
+    { type: 'conversation.created' },
+    { type: 'agent.turn_stop_requested' },
+    { type: 'message.posted' },
+  ]);
+  const writer = 'serverEvent({ type: Chat.Closed, data });';
+  const recorded = expect(recordedType(conversationAlias + writer));
+  recorded.toBe('conversation.closed');
+}
+
+test('checks conversation creation, Stop, posting and named aliases', checkChatChoices);
+
+/** Reject lookalikes even if they use the same key or come from another Events export. */
+function checkChatLookalikes()
+{
+  const writer = 'serverEvent({ type: Chat.Closed, data });';
+  const wrongOwner = "import { ConversationEventType as Chat } from '@opencrane/events';";
+  const shadow = conversationAlias + 'function append(Chat) { return ' + writer + ' }';
+  for (const sample of [wrongOwner + writer, shadow]) {
+    const recorded = expect(recordedType(sample));
+    recorded.toBe('unresolved Chat.Closed');
+  }
+  const missing = 'serverEvent({ type: Chat.Missing, data });';
+  const recorded = expect(recordedType(conversationAlias + missing));
+  recorded.toBe('unresolved Chat.Missing');
+}
+
+test('rejects shadowed or missing conversation event names', checkChatLookalikes);
+
+/** Accept the requested and loaded route names only from the gateway contract. */
+function gatewayWriters()
+{
+  const owner = "import { GatewayEventType as Routes } from '@opencrane/events-tools-gateway';";
+  const unrelated = "import { GatewayEventType as Routes } from '@opencrane/events';";
+  const event = 'envelope(silo, subject, Routes.Observed, data, id);';
+  const member = 'envelope(silo, subject, Routes.MemberObserved, data, id);';
+  const request = 'envelope(silo, subject, Routes.Requested, data, id);';
+  const records = eventWriters('delivery.ts', owner + request + event + member);
+  const checked = expect(records);
+  checked.toMatchObject([
+    { type: 'gateway.configuration_requested' },
+    { type: 'gateway.configuration_observed' },
+    { type: 'mcp.configuration_observed' },
+  ]);
+  const lookalike = expect(recordedType(unrelated + event));
+  lookalike.toBe('unresolved Routes.Observed');
+  const shadow = owner + 'function save(Routes) { return ' + member + ' }';
+  const nested = expect(recordedType(shadow));
+  nested.toBe('unresolved Routes.MemberObserved');
+}
+
+test('identifies the owner of gateway requests and both kinds of receipt', gatewayWriters);
+
+const hostedImport =
+  "import { HostedImageEventType } from '@opencrane/events/hosted-image';";
+const imageAlias =
+  "import { HostedImageEventType as Image } from '@opencrane/events/hosted-image';";
+
+/** Resolve all three choices made by the hosted image request and private worker. */
+function hostedImageWriters()
+{
+  const retry = 'saveToolCommand(store, binding, member, server, Image.CheckRequested, data);';
+  const claim = 'envelope(silo, subject, HostedImageEventType.ScanClaimed, data);';
+  const receipt = 'envelope(silo, subject, Image.Checked, data);';
+  const requested = recordedType(imageAlias + retry);
+  const claimed = recordedType(hostedImport + claim);
+  const checked = recordedType(imageAlias + receipt);
+  expect(requested).toBe('mcp.image_check_requested');
+  expect(claimed).toBe('mcp.image_scan_claimed');
+  expect(checked).toBe('mcp.image_checked');
+}
+
+/** Leave lookalike event names unresolved unless the import binds to the exact owner. */
+function otherImageNames()
+{
+  const call = 'envelope(silo, subject, Image.Checked, data);';
+  const wrongOwner = imageAlias.replace('/hosted-image', '/digest');
+  const typeOnly = imageAlias.replace('import {', 'import type {');
+  const wrongSymbol = imageAlias.replace('HostedImageEventType', 'HostedImageVerdict');
+  const hidden = imageAlias + 'function write(Image) { ' + call + ' }';
+  const alternatives = [wrongOwner + call, typeOnly + call, wrongSymbol + call, hidden, call];
+  for (const body of alternatives)
+  {
+    const actual = recordedType(body);
+    expect(actual).toBe('unresolved Image.Checked');
+  }
+}
+
+test('resolves hosted check requests, scan claims and receipts', hostedImageWriters);
+test('leaves unrelated or shadowed image names unresolved', otherImageNames);
+
+const reportImport =
+  "import { ComputerReportType as Report } from '@opencrane/events-conversations-reports';";
+
+/** Keep both outcomes visible when Server finishes an outstanding turn during chat closure. */
+function checkTerminalReports()
+{
+  const command = `
+    function appendTerminal(done) {
+      const type = done ? Report.TurnCompleted : Report.TurnFailed;
+      return serverEvent({ type, data });
+    }`;
+  const results = eventWriters('close-cleanup.ts', reportImport + command);
+  const recorded = expect(results);
+  recorded.toMatchObject([
+    { operation: 'appendTerminal', type: 'agent.turn_completed' },
+    { operation: 'appendTerminal', type: 'agent.turn_failed' },
+  ]);
+}
+
+/** A matching property name alone cannot assign a report to Conversations. */
+function rejectReportLookalikes()
+{
+  const writer = 'serverEvent({ type: Report.TurnFailed, data });';
+  const wrong = "import { ComputerReportType as Report } from '@opencrane/events';";
+  const shadow = reportImport + 'function append(Report) { ' + writer + ' }';
+  for (const example of [wrong + writer, shadow]) {
+    const result = recordedType(example);
+    const recorded = expect(result);
+    recorded.toBe('unresolved Report.TurnFailed');
+  }
+}
+
+test('tracks both terminal reports during chat closure', checkTerminalReports);
+test('refuses unrelated and shadowed Computer report names', rejectReportLookalikes);
+
+/** Count instance commands only through the event module that defines the three names. */
+function instanceEvents()
+{
+  const direct = "import { McpInstanceEventType } from '@opencrane/events/mcp-instance';";
+  const alias = direct.replace('McpInstanceEventType', 'McpInstanceEventType as Instance');
+  const start = 'envelope(silo, subject, McpInstanceEventType.StartRequested, data);';
+  const observed = 'envelope(silo, subject, Instance.Observed, data);';
+  const stop = 'envelope(silo, subject, Instance.StopRequested, data);';
+  const unrelated = alias.replace('events/mcp-instance', 'events/hosted-image');
+  const local = alias + 'function write(Instance) { ' + stop + ' }';
+  const startName = recordedType(direct + start);
+  const reportedName = recordedType(alias + observed);
+  const stopName = recordedType(alias + stop);
+  const wrongOwner = recordedType(unrelated + stop);
+  const hidden = recordedType(local);
+  expect(startName).toBe('mcp.instance_start_requested');
+  expect(reportedName).toBe('mcp.instance_observed');
+  expect(stopName).toBe('mcp.instance_stop_requested');
+  expect(wrongOwner).toBe('unresolved Instance.StopRequested');
+  expect(hidden).toBe('unresolved Instance.StopRequested');
+}
+
+test('recognises only instance events from the instance contract', instanceEvents);
+
+/** Check both request operations through direct imports, including aliases. */
+function addonEvents()
+{
+  const direct = "import { AddonEventType } from '@opencrane/events/addon-requests';";
+  const alias = direct.replace('AddonEventType', 'AddonEventType as Addon');
+  const request = 'envelope(silo, subject, AddonEventType.Requested, data);';
+  const decision = 'envelope(silo, subject, Addon.Decided, data);';
+  const wrongModule = alias.replace('events/addon-requests', 'tools-addons');
+  const local = alias + 'function write(Addon) { ' + decision + ' }';
+  const requestName = recordedType(direct + request);
+  const decisionName = recordedType(alias + decision);
+  const unrelated = recordedType(wrongModule + decision);
+  const hidden = recordedType(local);
+  expect(requestName).toBe('addon.requested');
+  expect(decisionName).toBe('addon.decided');
+  expect(unrelated).toBe('unresolved Addon.Decided');
+  expect(hidden).toBe('unresolved Addon.Decided');
+}
+
+test('counts the request and its decision only under their event contract', addonEvents);

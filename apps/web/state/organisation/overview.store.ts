@@ -1,10 +1,13 @@
 /** @file Load organisation activity and offer links only to recognised destinations. */
 
 import { signal } from '@angular/core';
+import { overviewReplySchema } from '@opencrane/protocol-organisation-overview';
+import type {
+  OverviewReply, OverviewRow, OverviewSource,
+} from '@opencrane/protocol-organisation-overview/types';
 import {
-  overviewReplySchema, OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
-  type OverviewReply, type OverviewRow, type OverviewSource,
-} from '@opencrane/protocol';
+  OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
+} from '@opencrane/protocol-organisation-overview/values';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 import { peopleAddress, permittedOrganisationPages } from '../navigation/organisation/organisation-pages';
 import { OrganisationPage } from '../navigation/organisation/organisation-pages.types';

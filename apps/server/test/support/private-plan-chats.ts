@@ -1,19 +1,20 @@
 import { encodeSession } from '@opencrane/auth';
-import { readEventAt } from '@opencrane/event-store';
-import { readConversationProse } from '@opencrane/events';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models/testing/private-chat';
-import { chatContextSchema } from '@opencrane/protocol';
+import { chatContextSchema } from '@opencrane/protocol/chat';
 import { expect, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { chatDisplayData } from '@opencrane/conversations';
+import { chatDisplayData } from '@opencrane/conversations/display';
 import { recordBridgeReports } from '../../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { releaseTurnCredentials } from '../../src/chat/turn-credentials.ts';
+import type { TurnCredentials } from '../../src/chat/credentials/turn-credentials.types.ts';
+import { releaseTurnCredentials } from '../../src/chat/credentials/turn-credentials.ts';
 import { personalPlanOptions } from '../../src/models-route.ts';
 import { buildServer } from '../../src/server.ts';
-import { completeWelcome } from './completed-welcome.ts';
-import { testAuthConfig } from './test-auth-config.ts';
+import { completeWelcome } from './onboarding/completed-welcome.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const output = z.object({
   type: z.literal('response.output_item.done'),
@@ -53,19 +54,22 @@ export async function privatePlanChats(linkOnly = false, managedModel?: string,
     const { requesterId, assistantId, computerId, conversationId, threadId } = chat;
     const row = await readEventAt(store, 'conversation-' + conversationId, sequence, Infinity);
     if (!row) throw new Error('Message unavailable');
-    const input = readConversationProse(row.event.data);
+    const input = conversationUtteranceSchema.parse(row.event.data);
     const computer = { silo, assistantId, computerId, binding };
     const report = { conversationId, turnId, threadId, status: 'started' as const };
     const admitted = await turnCommand(store, computer, report);
     if (!admitted) throw new Error('Turn not admitted');
     const options = { store, silo, binding };
-    const acknowledgement: { token?: string; model?: string } = {};
+    const acknowledgement: TurnCredentials = {};
     /** Memory-free turns always receive an ordinary acknowledgement. */
     function unexpectedMemory() {
       throw new Error('Unexpected Memory delivery');
     }
-    await releaseTurnCredentials(options, computer, tokens, report, admitted,
-      acknowledgement, unexpectedMemory);
+    const credentialDelivery = {
+      report, binding: admitted,
+      acknowledgement, deliverInitial: unexpectedMemory,
+    };
+    await releaseTurnCredentials(options, computer, tokens, credentialDelivery);
     const { token, model } = acknowledgement;
     if (!token || !model) throw new Error('Turn pass unavailable');
     const request = await fixture.request(chat, token, model, input);

@@ -8,14 +8,15 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { readHostedAdmission, foldHostedAdmission } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
+import { readHostedAdmission, foldHostedAdmission }
+  from '@opencrane/tools-catalogue/hosted-image-reader';
+import { envelope } from '@opencrane/event-store/model-event';
 import { emptyToolPolicy, mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
-import { installWorker } from '../src/integrations/install-worker.ts';
-import { discoveryStatus } from '@opencrane/tools';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
+import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 const command = { kind: 'hosted', locator: `ghcr.io/elewa/test@sha256:${'a'.repeat(64)}`,

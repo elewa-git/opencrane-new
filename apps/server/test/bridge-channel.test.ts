@@ -1,140 +1,303 @@
-import { artifactListSchema } from '@opencrane/events';
 import { generateKeyPairSync } from 'node:crypto';
-import { BudgetActor } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { isEventStoreUnavailable } from '@opencrane/event-store';
-import { tokenIssuer } from '@opencrane/auth';
-import { createServer, IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { IncomingMessage } from 'node:http';
 import { tmpdir } from 'node:os';
+import { assert, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { expect, it, vi } from 'vitest';
+import { tokenIssuer } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
-import { approvalHolds } from '../../computer/test/server.ts';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { envelope } from '@opencrane/event-store/model-event';
+import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { artifactListSchema } from '@opencrane/events/file-events';
+import { BudgetActor } from '@opencrane/models';
+import { BridgeExample } from '../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
+import { SessionExample } from '../../../tests/fixtures/computer/src/examples/session-examples.ts';
+import { computerChannel, pendingApprovals } from '../../computer/test/support/bridge/channel.ts';
+import {
+  AccessRole, AssistantKind, MessageField, SharedEvent, SigningFormat, WorkStatus,
+} from './conversations/examples.ts';
+import { socketClose } from './support/sockets/socket-close.ts';
+import { readSocketMessage } from './support/sockets/socket-inbox.ts';
 
-it('authenticates, overlaps conversations and replays a strict report sequence after disconnect', async () => {
-  const directory = await mkdtemp(`${tmpdir()}/bridge-`), server = createServer();
+const ChannelEvent = {
+  /** Announce a decision to the waiting turn. */
+  Settled: 'approval_settled',
+  /** Decline a native prompt that bypasses the Server approval flow. */
+  ConsentRefused: 'agent.native_consent_refused',
+  /** Start and finish a tool call with the same approved identity. */
+  ToolStarted: 'agent.tool_call_started',
+  /** Report the end of that tool call. */
+  ToolFinished: 'agent.tool_call_finished',
+  /** End a connection by sending an unrecognised frame. */
+  Invalid: 'invalid',
+} as const;
+
+const ReplyItem = {
+  /** Return the text of the assistant's response. */
+  Text: 'agentMessage',
+  /** Pair a native tool request with its report. */
+  Tool: 'mcpToolCall',
+} as const;
+
+const approvalGranted = 'approved';
+const renewedGrant = 'fresh';
+const listFiles = 'ls /workspace';
+
+async function waitForSocket(socket: WebSocket, event: keyof WebSocket.WebSocketEventMap): Promise<void>
+{
+  await once(socket, event);
+}
+
+type ThreadStartReply = { thread: { id: string } };
+type TurnStartReply = { turn: { id: string } };
+
+it('authenticates, overlaps conversations and replays a strict report sequence after disconnect',
+  replayAcrossDisconnect, 30_000);
+
+async function replayAcrossDisconnect()
+{
+  const directory = await mkdtemp(`${tmpdir()}/bridge-`);
   let calls = 0;
-  const approvals = approvalHolds({ waiting: () => true, renew: async () => {} });
+  const approvals = pendingApprovals();
   const approvalResume = vi.spyOn(approvals, 'resume');
   const approvalSettled = vi.spyOn(approvals, 'settle');
-  const turnModels: unknown[] = [];
-  const channel = bridgeChannel(server, {
-    rpc(method, input) {
-      if (method === 'thread/start') return Promise.resolve({ thread: { id: `thread-${++calls}` } });
-      if (method === 'turn/start') { turnModels.push(input['model']); }
-      if (method === 'turn/start') channel.notification({ method: 'item/agentMessage/delta', params: { threadId: input['threadId'], itemId: 'reply', delta: 'Hello' } });
+  const turnModels: string[] = [];
+  const { server, channel, listen } = computerChannel({
+    rpc(method, input: Record<string, z.core.util.JSONType>)
+    {
+      if (method === SessionExample.StartThread)
+        return Promise.resolve({ thread: { id: `thread-${++calls}` } });
+      if (method === SessionExample.StartTurn) {
+        const model = z.string();
+        turnModels.push(model.parse(input['model']));
+        channel.notification({
+          method: SessionExample.MessageDelta,
+          params: { threadId: input['threadId'], itemId: 'reply', delta: 'Hello' }
+        });
+      }
       return Promise.resolve({});
     },
-    async grant() {},
-    credential: () => ({ value: 'short-lived-test-capability', expiresAt: Date.now() + 60_000 }), journal: `${directory}/reports`,
-  }, approvals);
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
+    async grant()
+    {
+    },
+    credential: () => ({
+      value: 'short-lived-test-capability', expiresAt: Date.now() + 60_000
+    }), journal: `${directory}/reports`,
+  }, undefined, approvals);
+  const address = await listen();
   const url = `ws://127.0.0.1:${address.port}/bridge`;
   let socket: WebSocket | undefined;
   const reports: { sequence: number; conversationId: string; type: string;
     activityLabel?: string | undefined }[] = [];
-  const connect = async (since: number, supported = false) => {
+  async function connect(since: number, supported = false)
+  {
     const ws = new WebSocket(url, { headers: { 'x-bridge-token': 'short-lived-test-capability' } });
-    ws.on('message', raw => {
-      const report = z.object({ sequence: z.number(), conversationId: z.string(),
-        type: z.string(), activityLabel: z.string().optional() })
-        .parse(JSON.parse(Buffer.isBuffer(raw) ? raw.toString() : '') as unknown);
-      reports.push(report); ws.send(JSON.stringify({ type: 'ack', sequence: report.sequence, token: 'test-turn', expiresAt: Date.now()+120_000 }));
+    const schema = z.object({
+      sequence: z.number(), conversationId: z.string(),
+      type: z.string(), activityLabel: z.optional(z.string()),
     });
-    const opened = once(ws, 'open');
-    const upgraded = once(ws, 'upgrade');
-    const upgradeEvents: unknown[] = await upgraded;
-    const response = upgradeEvents[0];
-    if (!(response instanceof IncomingMessage)) throw new Error('Missing upgrade response');
-    expect(response.headers['x-opencrane-approval-waiting']).toBe('true');
-    await opened; ws.send(JSON.stringify({ type: 'resume', since, approvalWaiting: supported })); return ws;
-  };
+    function receive(raw: Buffer)
+    {
+      const report = readSocketMessage(raw, schema);
+      reports.push(report);
+      ws.send(JSON.stringify({
+        type: BridgeExample.Acknowledge, sequence: report.sequence, token: 'test-turn',
+        expiresAt: Date.now() + 120_000
+      }));
+    }
+    ws.on('message', receive);
+    const opened = waitForSocket(ws, 'open');
+    const upgrade = z.tuple([z.instanceof(IncomingMessage)]);
+    const [response] = upgrade.parse(await once(ws, 'upgrade'));
+    assert.strictEqual(response.headers['x-opencrane-approval-waiting'], 'true');
+    await opened;
+    ws.send(JSON.stringify({ type: BridgeExample.Resume, since, approvalWaiting: supported }));
+    return ws;
+  }
   try {
-    const bad = new WebSocket(url); bad.on('error', () => undefined);
-    await once(bad, 'unexpected-response'); bad.terminate();
+    const bad = new WebSocket(url);
+    function ignoreRefusal()
+    {
+    }
+    bad.on('error', ignoreRefusal);
+    await once(bad, 'unexpected-response');
+    bad.terminate();
     socket = await connect(0, true);
-    for (const conversationId of ['alice', 'bob']) socket.send(JSON.stringify({ type: 'turn', id: conversationId, conversationId, assistantId: 'assistant', text: 'Hello', token: 'test-turn', expiresAt: Date.now()+60_000 }));
-    await until(() => reports.filter(r => r.type === 'agent.message_delta').length === 2);
-    expect(approvalResume).toHaveBeenLastCalledWith(true);
-    const settlement = { type: 'approval_settled', approvalId: 'a'.repeat(64), state: 'approved' };
+    for (const conversationId of ['alice', 'bob']) socket.send(JSON.stringify({
+      type: BridgeExample.Turn, id: conversationId, conversationId, assistantId: 'assistant',
+      text: 'Hello', token: 'test-turn', expiresAt: Date.now() + 60_000
+    }));
+    function twoReports(type: string)
+    {
+      function matches(report: typeof reports[number])
+      {
+        return report.type === type;
+      }
+      return function receivedBoth()
+      {
+        const matching = reports.filter(matches);
+        return matching.length === 2;
+      };
+    }
+    await until(twoReports(BridgeExample.MessageDelta));
+    const firstResume = expect(approvalResume);
+    firstResume.toHaveBeenLastCalledWith(true);
+    const settlement = { type: ChannelEvent.Settled, approvalId: 'a'.repeat(64), state: approvalGranted };
     socket.send(JSON.stringify(settlement));
-    await until(() => approvalSettled.mock.calls.length === 1);
-    expect(approvalSettled).toHaveBeenCalledWith(settlement.approvalId, 'approved');
-    expect(calls).toBe(2);
-    expect(turnModels).toEqual(['gpt-6.1-sol', 'gpt-6.1-sol']);
-    channel.notification({ method: 'item/reasoning/summaryTextDelta', params: { threadId: 'thread-1', delta: 'Checking the request.' } });
-    channel.notification({ method: 'item/completed', params: { threadId: 'thread-1',
-      item: { type: 'commandExecution', command: 'ls /workspace', exitCode: 0 } } });
-    await until(() => reports.some(r => r.type === 'agent.command_ran'));
-    expect(reports.find(r => r.type === 'agent.command_ran')?.activityLabel)
-      .toBe('Listed files');
+    function approvalFinished()
+    {
+      return approvalSettled.mock.calls.length === 1;
+    }
+    await until(approvalFinished);
+    const settlementCalls = expect(approvalSettled);
+    settlementCalls.toHaveBeenCalledWith(settlement.approvalId, approvalGranted);
+    assert.strictEqual(calls, 2);
+    assert.deepEqual(turnModels, ['gpt-6.1-sol', 'gpt-6.1-sol']);
+    channel.notification({
+      method: 'item/reasoning/summaryTextDelta',
+      params: { threadId: 'thread-1', delta: 'Checking the request.' }
+    });
+    channel.notification({ method: SessionExample.ItemFinished, params: { threadId: 'thread-1',
+      item: { type: SessionExample.CommandItem, command: listFiles, exitCode: 0 } } });
+    function isCommand(report: typeof reports[number])
+    {
+      return report.type === BridgeExample.CommandRan;
+    }
+    function commandReported()
+    {
+      return reports.some(isCommand);
+    }
+    await until(commandReported);
+    assert.strictEqual(reports.find(isCommand)?.activityLabel, 'Listed files');
     channel.notification({ id: 17, method: 'mcpServer/elicitation/request',
       params: { threadId: 'thread-1', serverName: 'oc_0123456789',
         message: 'Private native consent request' } });
-    function hasConsentRefusal() {
+    function hasConsentRefusal()
+    {
       return reports.some(isConsentRefusal);
     }
-    function isConsentRefusal(report: typeof reports[number]) {
-      return report.type === 'agent.native_consent_refused';
+    function isConsentRefusal(report: typeof reports[number])
+    {
+      return report.type === ChannelEvent.ConsentRefused;
     }
     await until(hasConsentRefusal);
-    const last = reports.at(-1)!.sequence; socket.terminate(); await once(socket, 'close');
-    channel.notification({ method: 'turn/completed', params: { threadId: 'thread-1', turn: { status: 'completed' } } });
-    channel.notification({ method: 'turn/completed', params: { threadId: 'thread-2', turn: { status: 'completed' } } });
+    const last = reports.at(-1)!.sequence;
+    socket.terminate();
+    await once(socket, 'close');
+    channel.notification({
+      method: SessionExample.FinishTurn,
+      params: { threadId: 'thread-1', turn: { status: SessionExample.Completed } }
+    });
+    channel.notification({
+      method: SessionExample.FinishTurn,
+      params: { threadId: 'thread-2', turn: { status: SessionExample.Completed } }
+    });
     socket = await connect(last);
-    await until(() => reports.filter(r => r.type === 'agent.turn_completed').length === 2);
-    expect(approvalResume).toHaveBeenLastCalledWith(false);
-    expect(reports.map(r => r.sequence)).toEqual(Array.from({ length: reports.length }, (_, i) => i+1));
-    socket.send(JSON.stringify({ type: 'turn', id: 'alice', conversationId: 'alice', assistantId: 'assistant', text: 'Hello', token: 'test-turn', expiresAt: Date.now()+60_000 }));
-    expect(calls).toBe(2);
-  } finally { socket?.terminate(); await channel.close(); server.close(); await rm(directory, { recursive: true, force: true }); }
-}, 30_000);
+    await until(twoReports(BridgeExample.Completed));
+    const secondResume = expect(approvalResume);
+    secondResume.toHaveBeenLastCalledWith(false);
+    function sequence(report: typeof reports[number])
+    {
+      return report.sequence;
+    }
+    const expected: number[] = [];
+    for (let number = 1; number <= reports.length; number++)
+      expected.push(number);
 
-it('recovers the server connector from the NATS report sequence without gaps or duplicate events', async () => {
+    const received = reports.map(sequence);
+    assert.deepEqual(received, expected);
+    socket.send(JSON.stringify({
+      type: BridgeExample.Turn, id: 'alice', conversationId: 'alice', assistantId: 'assistant',
+      text: 'Hello', token: 'test-turn', expiresAt: Date.now() + 60_000
+    }));
+    assert.strictEqual(calls, 2);
+  } finally {
+    socket?.terminate();
+    await channel.close();
+    server.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+it('recovers the server connector from the NATS report sequence without gaps or duplicate events',
+  recoverFromReportSequence, 30_000);
+
+async function recoverFromReportSequence()
+{
   const { natsFixture } = await import('@opencrane/event-store/testing');
   const { chatCommand, chatHistory } = await import('@opencrane/conversations/commands');
   const { connectBridge } = await import('../src/chat/bridge.ts');
   const { reportPosition } = await import('../src/chat/reports.ts');
-  const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/bridge-restart-`), server = createServer();
+  const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/bridge-restart-`);
 
   const options = { silo: 'test', store: nats.store }, context = { silo: 'test', memberId: 'alice' };
-  const joined = envelope('test', 'member-alice', 'member.joined', {
+  const joined = envelope('test', 'member-alice', SharedEvent.MemberJoined, {
     memberId: 'alice', email: 'alice@example.test', displayName: 'Alice',
-    role: 'member', invitationId: 'invite-alice',
+    role: AccessRole.Member, invitationId: 'invite-alice',
   });
   await nats.seed([joined]);
-  await chatCommand(nats.store, context, { id: 'create', conversationId: 'conversation', assistantId: 'assistant' });
+  await chatCommand(nats.store, context, {
+    id: 'create', conversationId: 'conversation', assistantId: 'assistant'
+  });
   await chatCommand(nats.store, context, { id: 'message', conversationId: 'conversation', text: 'Hello' });
-  const channel = bridgeChannel(server, { rpc: () => Promise.resolve({ thread: { id: 'thread' } }), grant: () => Promise.resolve(),
-    credential: () => ({ value: 'short-lived-test', expiresAt: Date.now()+60_000 }), journal: `${directory}/reports` });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
-  const connection = { url: `ws://127.0.0.1:${address.port}/bridge`, computerId: 'computer', assistantId: 'assistant', bearer: 'short-lived-test' };
-  const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+  const driver = {
+    rpc: () => Promise.resolve({ thread: { id: 'thread' } }),
+    grant: () => Promise.resolve(),
+    credential: () => ({ value: 'short-lived-test', expiresAt: Date.now() + 60_000 }),
+    journal: `${directory}/reports`,
+  };
+  const { server, channel, listen } = computerChannel(driver);
+  const address = await listen();
+  const connection = {
+    url: `ws://127.0.0.1:${address.port}/bridge`, computerId: 'computer',
+    assistantId: 'assistant', bearer: 'short-lived-test'
+  };
+  const key = generateKeyPairSync('ec', {
+    namedCurve: 'P-256', privateKeyEncoding: { type: SigningFormat.Private, format: 'pem' },
+    publicKeyEncoding: { type: SigningFormat.Public, format: 'pem' }
+  });
   await writeFile(`${directory}/key.pem`, key.privateKey, { mode: 0o600 });
-  const tokens = await tokenIssuer({ privateKeyPath: `${directory}/key.pem`, issuer: 'https://bridge.test/' });
+  const tokens = await tokenIssuer({
+    privateKeyPath: `${directory}/key.pem`, issuer: 'https://bridge.test/'
+  });
   let position = 0;
-  for (const type of ['computer.claimed', 'computer.ready']) {
-    const result = await nats.store.append({ expectedSequence: position, event: { id: type, commandId: type, type,
-      silo: 'test', subject: 'computer-assistant', source: 'test', principal: { kind: 'system', id: 'test' }, time: new Date().toISOString(),
-      data: { computerId: 'computer', assistantId: 'assistant', generation: 1, ...(type === 'computer.claimed' ? { tokenId: 'token:test' } : { podUid: 'pod' }) } } });
-    if (result.status !== 'appended') throw new Error('Computer fixture failed'); position = result.sequence;
+  for (const type of [SharedEvent.ComputerClaimed, SharedEvent.ComputerReady]) {
+    const event = {
+      id: type, commandId: type, type, silo: 'test',
+      subject: 'computer-assistant', source: 'test',
+      principal: { kind: MessageField.System, id: 'test' },
+      time: new Date().toISOString(),
+      data: {
+        computerId: 'computer', assistantId: 'assistant', generation: 1,
+        ...(type === SharedEvent.ComputerClaimed ? { tokenId: 'token:test' } : { podUid: 'pod' })
+      },
+    };
+    const result = await nats.store.append({ expectedSequence: position, event });
+    if (result.status !== WorkStatus.Appended)
+      throw new Error('Computer fixture failed');
+    position = result.sequence;
   }
-  await new BudgetActor(nats.store, 'test').start(2000, 20000, 'personal-default');
-  await nats.store.append({ expectedSequence: 0, event: envelope('test', 'assistant-assistant', 'assistant.created', { assistantId: 'assistant', ownerId: 'alice', kind: 'personal' }) });
+  const actor = new BudgetActor(nats.store, 'test');
+  await actor.start(2000, 20000, 'personal-default');
+  await nats.store.append({
+    expectedSequence: 0,
+    event: envelope('test', 'assistant-assistant', SharedEvent.AssistantCreated, {
+      assistantId: 'assistant', ownerId: 'alice', kind: AssistantKind.Personal
+    })
+  });
   let link = await connectBridge(options, connection, tokens);
   let reconnect = false;
-  function closed(code: number) {
+  function closed(code: number)
+  {
     reconnect = code === 1011;
   }
   link.socket.on('close', closed);
-  async function waitForPosition(expected: number) {
-    async function reachedPosition() {
+  async function waitForPosition(expected: number)
+  {
+    async function reachedPosition()
+    {
       try {
         // Match the production connector's next-poll recovery after unavailable persistence.
         if (reconnect) {
@@ -154,166 +317,260 @@ it('recovers the server connector from the NATS report sequence without gaps or 
     await until(reachedPosition);
   }
   try {
-    link.socket.send(JSON.stringify({ type: 'turn', id: 'message', conversationId: 'conversation', assistantId: 'assistant', text: 'Hello', token: 'short-lived-turn', expiresAt: Date.now()+60_000 }));
+    link.socket.send(JSON.stringify({
+      type: BridgeExample.Turn, id: 'message', conversationId: 'conversation', assistantId: 'assistant',
+      text: 'Hello', token: 'short-lived-turn', expiresAt: Date.now() + 60_000
+    }));
     await waitForPosition(1);
-    channel.notification({ method: 'item/agentMessage/delta', params: { threadId: 'thread', itemId: 'reply', delta: 'Hello back' } });
+    channel.notification({
+      method: SessionExample.MessageDelta,
+      params: { threadId: 'thread', itemId: 'reply', delta: 'Hello back' }
+    });
     await waitForPosition(2);
-    link.socket.terminate(); await once(link.socket, 'close'); await link.settled();
-    channel.notification({ method: 'item/completed', params: { threadId: 'thread', item: { type: 'agentMessage', id: 'reply', text: 'Hello back' } } });
-    channel.notification({ method: 'turn/completed', params: { threadId: 'thread', turn: { status: 'completed' } } });
+    link.socket.terminate();
+    await once(link.socket, 'close');
+    await link.settled();
+    channel.notification({
+      method: SessionExample.ItemFinished,
+      params: { threadId: 'thread', item: { type: ReplyItem.Text, id: 'reply', text: 'Hello back' } }
+    });
+    channel.notification({
+      method: SessionExample.FinishTurn, params: { threadId: 'thread', turn: { status: SessionExample.Completed } }
+    });
     link = await connectBridge(options, connection, tokens);
     link.socket.on('close', closed);
     await waitForPosition(4);
-    const reports = (await chatHistory(nats.store, 'test', 'conversation')).flatMap(r => r.event.report ? [r.event.report.sequence] : []);
-    expect(reports).toEqual([1, 2, 3, 4]);
-  } finally { link.socket.terminate(); await channel.close(); server.close(); await nats.close(); await rm(directory, { recursive: true, force: true }); }
-}, 30_000);
+    const history = await chatHistory(nats.store, 'test', 'conversation');
+    const reports: number[] = [];
+    for (const row of history) {
+      if (row.event.report)
+        reports.push(row.event.report.sequence);
+    }
+    assert.deepEqual(reports, [1, 2, 3, 4]);
+  } finally {
+    link.socket.terminate();
+    await channel.close();
+    server.close();
+    await nats.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+}
 
-it('reconnects after 121 seconds and executes the pending message once with a fresh grant', async () => {
-  const directory = await mkdtemp(`${tmpdir()}/bridge-refresh-`), server = createServer();
-  const initial = Date.now(); let now = initial, runs = 0;
-  const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
-  const channel = bridgeChannel(server, {
-    rpc: method => { if (method === 'turn/start') runs++; return Promise.resolve({ thread: { id: 'thread' } }); },
-    grant: (_thread, _conversation, token, expiry) => {
-      if (token !== 'fresh' || expiry <= now) return Promise.reject(new Error('Expired grant'));
+it('reconnects after 121 seconds and executes the pending message once with a fresh grant',
+  refreshGrantAfterExpiry);
+
+async function refreshGrantAfterExpiry()
+{
+  const directory = await mkdtemp(`${tmpdir()}/bridge-refresh-`);
+  const initial = Date.now();
+  let now = initial, runs = 0;
+  function currentTime()
+  {
+    return now;
+  }
+  const clock = vi.spyOn(Date, 'now');
+  clock.mockImplementation(currentTime);
+  const { server, channel, connect } = computerChannel({
+    rpc(method)
+    {
+      if (method === SessionExample.StartTurn)
+        runs++;
+      return Promise.resolve({ thread: { id: 'thread' } });
+    },
+    grant(_thread, _conversation, token, expiry)
+    {
+      if (token !== renewedGrant || expiry <= now)
+        return Promise.reject(new Error('Expired grant'));
       return Promise.resolve();
     },
     credential: () => ({ value: 'computer', expiresAt: now + 600_000 }), journal: `${directory}/reports`,
   });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
-  const connect = async () => {
-    const socket = new WebSocket(`ws://127.0.0.1:${address.port}/bridge`, { headers: { 'x-bridge-token': 'computer' } });
-    await once(socket, 'open'); return socket;
-  };
-  let socket = await connect();
+  let socket = await connect('computer');
   try {
-    const first = once(socket, 'message');
-    socket.send(JSON.stringify({ type: 'resume', since: 0 }));
-    const input = { type: 'turn', id: 'message', conversationId: 'conversation', assistantId: 'assistant', text: 'Hello', token: 'old', expiresAt: initial + 120_000 };
-    socket.send(JSON.stringify(input)); await first;
-    socket.terminate(); await once(socket, 'close');
+    const first = waitForSocket(socket, 'message');
+    socket.send(JSON.stringify({ type: BridgeExample.Resume, since: 0 }));
+    const input = {
+      type: BridgeExample.Turn, id: 'message', conversationId: 'conversation', assistantId: 'assistant',
+      text: 'Hello', token: 'old', expiresAt: initial + 120_000
+    };
+    socket.send(JSON.stringify(input));
+    await first;
+    socket.terminate();
+    await once(socket, 'close');
     now += 121_000;
-    socket = await connect();
-    socket.send(JSON.stringify({ type: 'resume', since: 1 }));
-    socket.send(JSON.stringify({ ...input, token: 'fresh', expiresAt: now + 120_000 }));
-    socket.send(JSON.stringify({ type: 'ack', sequence: 1, token: 'fresh', expiresAt: now + 120_000 }));
-    await until(() => runs === 1, 1000);
-    expect(runs).toBe(1);
-  } finally { clock.mockRestore(); socket.terminate(); await channel.close(); server.close(); await rm(directory, { recursive: true, force: true }); }
-});
+    socket = await connect('computer');
+    socket.send(JSON.stringify({ type: BridgeExample.Resume, since: 1 }));
+    socket.send(JSON.stringify({ ...input, token: renewedGrant, expiresAt: now + 120_000 }));
+    socket.send(JSON.stringify({ type: BridgeExample.Acknowledge, sequence: 1, token: renewedGrant, expiresAt: now + 120_000 }));
+    function hasRun()
+    {
+      return runs === 1;
+    }
+    await until(hasRun, 1000);
+    assert.strictEqual(runs, 1);
+  } finally {
+    clock.mockRestore();
+    socket.terminate();
+    await channel.close();
+    server.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+}
 
-it('interrupts the requested Codex turn and retains the partial report', async () => {
-  const directory = await mkdtemp(`${tmpdir()}/bridge-stop-`), server = createServer();
-  const reports: { type: string; text?: string | undefined }[] = [];
-  const channel = bridgeChannel(server, {
-    rpc(method, params) {
-      if (method === 'thread/start') return Promise.resolve({ thread: { id: 'thread' } });
-      if (method === 'turn/start') {
-        channel.notification({ method: 'item/agentMessage/delta', params: { threadId: 'thread', itemId: 'reply', delta: 'Partial' } });
+it('interrupts the requested Codex turn and retains the partial report',
+  stopWithPartialReply);
+
+async function stopWithPartialReply()
+{
+  const directory = await mkdtemp(`${tmpdir()}/bridge-stop-`);
+  const reports: BridgeReportSummary[] = [];
+  const { server, channel, listen } = computerChannel({
+    rpc(method, params)
+    {
+      if (method === SessionExample.StartThread)
+        return Promise.resolve({ thread: { id: 'thread' } });
+      if (method === SessionExample.StartTurn) {
+        channel.notification({
+          method: SessionExample.MessageDelta,
+          params: { threadId: 'thread', itemId: 'reply', delta: 'Partial' }
+        });
         return Promise.resolve({ turn: { id: 'codex-turn' } });
       }
-      expect(method).toBe('turn/interrupt'); expect(params).toEqual({ threadId: 'thread', turnId: 'codex-turn' });
-      channel.notification({ method: 'turn/completed', params: { threadId: 'thread', turn: { status: 'interrupted' } } });
+      assert.strictEqual(method, SessionExample.InterruptTurn);
+      const interrupted = { threadId: 'thread', turnId: 'codex-turn' };
+      assert.deepEqual(params, interrupted);
+      channel.notification({
+        method: SessionExample.FinishTurn,
+        params: { threadId: 'thread', turn: { status: SessionExample.Interrupted } }
+      });
       return Promise.resolve({});
     },
-    async grant() {}, credential: () => ({ value: 'test', expiresAt: Date.now() + 60_000 }), journal: `${directory}/reports`,
+    async grant()
+    {
+    }, credential: () => ({
+      value: 'test', expiresAt: Date.now() + 60_000
+    }), journal: `${directory}/reports`,
   });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
+  const address = await listen();
   const socket = new WebSocket(`ws://127.0.0.1:${address.port}/bridge`, { headers: { 'x-bridge-token': 'test' } });
-  socket.on('message', raw => {
-    const row = z.object({ sequence: z.number(), type: z.string(), text: z.string().optional() }).parse(JSON.parse(Buffer.isBuffer(raw) ? raw.toString() : ''));
-    reports.push(row); socket.send(JSON.stringify({ type: 'ack', sequence: row.sequence, token: 'turn', expiresAt: Date.now() + 60_000 }));
-  });
+  addReportCollector(socket, reports, acknowledgeReport);
   try {
-    await once(socket, 'open'); socket.send(JSON.stringify({ type: 'resume', since: 0 }));
-    socket.send(JSON.stringify({ type: 'turn', id: 'message', conversationId: 'conversation', assistantId: 'assistant', text: 'Hello', token: 'turn', expiresAt: Date.now() + 60_000 }));
-    await until(() => reports.some(row => row.text === 'Partial'));
-    socket.send(JSON.stringify({ type: 'stop', turnId: 'message', conversationId: 'conversation' }));
-    await until(() => reports.some(row => row.type === 'agent.turn_failed'), 1500);
-    expect(reports.find(row => row.type === 'agent.message_delta')?.text).toBe('Partial');
-  } finally { socket.terminate(); await channel.close(); server.close(); await rm(directory, { recursive: true, force: true }); }
-});
+    await once(socket, 'open');
+    socket.send(JSON.stringify({ type: BridgeExample.Resume, since: 0 }));
+    socket.send(JSON.stringify({
+      type: BridgeExample.Turn, id: 'message', conversationId: 'conversation', assistantId: 'assistant',
+      text: 'Hello', token: 'turn', expiresAt: Date.now() + 60_000
+    }));
+    await until(reportContainsText(reports, 'Partial'));
+    socket.send(JSON.stringify({ type: BridgeExample.Stop, turnId: 'message', conversationId: 'conversation' }));
+    await until(reportContainsType(reports, BridgeExample.Failed), 1500);
+    function streamed(report: BridgeReportSummary)
+    {
+      return report.type === BridgeExample.MessageDelta;
+    }
+    assert.strictEqual(reports.find(streamed)?.text, 'Partial');
+  } finally {
+    socket.terminate();
+    await channel.close();
+    server.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+}
 
-it('replays reports written before a channel restart without executing the turn again', async () => {
+it('replays reports written before a channel restart without executing the turn again',
+  replayJournalAfterRestart);
+
+async function replayJournalAfterRestart()
+{
   const directory = await mkdtemp(`${tmpdir()}/bridge-restart-journal-`);
-  const server = createServer();
   const journal = `${directory}/reports`;
   let starts = 0;
   const artifact = { id: 'a'.repeat(64), name: 'report.txt', size: 5, sha256: 'b'.repeat(64) };
   const driver = {
-    artifactSnapshot() { return Promise.resolve({}); },
-    artifactList() { return Promise.resolve(starts ? [artifact] : []); },
-    rpc(method: string, _params: Record<string, unknown>) {
-      if (method === 'thread/start') {
+    artifactSnapshot()
+    {
+      return Promise.resolve({});
+    },
+    artifactList()
+    {
+      return Promise.resolve(starts ? [artifact] : []);
+    },
+    rpc(method: string)
+    {
+      if (method === SessionExample.StartThread) {
         return Promise.resolve({ thread: { id: 'thread' } });
       }
-      if (method === 'turn/start') {
+      if (method === SessionExample.StartTurn) {
         starts++;
         channel.notification({
-          method: 'item/agentMessage/delta',
+          method: SessionExample.MessageDelta,
           params: { threadId: 'thread', delta: 'Saved' },
         });
       }
       return Promise.resolve({});
     },
-    async grant() {},
+    async grant()
+    {
+    },
     credential: testCredential,
     journal,
   };
-  let channel = bridgeChannel(server, driver);
+  const bridge = computerChannel(driver);
+  const { server, connect } = bridge;
+  let channel = bridge.channel;
   const reports: BridgeReportSummary[] = [];
   let socket: WebSocket | undefined;
   try {
-    socket = await openBridgeSocket(server);
+    socket = await connect('test');
     addReportCollector(socket, reports, acknowledgeReport);
-    const initialResume = { type: 'resume', since: 0 };
+    const initialResume = { type: BridgeExample.Resume, since: 0 };
     const firstTurn = { ...testTurn };
     socket.send(JSON.stringify(initialResume));
     socket.send(JSON.stringify(firstTurn));
     await until(reportContainsText(reports, 'Saved'));
-    expect(starts).toBe(1);
+    assert.strictEqual(starts, 1);
     channel.notification({
-      method: 'turn/completed',
-      params: { threadId: 'thread', turn: { status: 'completed' } },
+      method: SessionExample.FinishTurn,
+      params: { threadId: 'thread', turn: { status: SessionExample.Completed } },
     });
-    await until(reportContainsType(reports, 'agent.turn_completed'));
+    await until(reportContainsType(reports, BridgeExample.Completed));
     socket.terminate();
     await once(socket, 'close');
     socket = undefined;
     await channel.close();
 
-    channel = bridgeChannel(server, driver);
+    channel = bridge.restore();
     reports.length = 0;
-    socket = await openBridgeSocket(server);
+    socket = await connect('test');
     addReportCollector(socket, reports, acknowledgeReport);
-    const replayResume = { type: 'resume', since: 1 };
+    const replayResume = { type: BridgeExample.Resume, since: 1 };
     socket.send(JSON.stringify(replayResume));
     await until(reportContainsSequenceAndText(reports, 2, 'Saved'));
     const replayedReports = reports.filter(hasSecondSequence);
-    expect(replayedReports).toEqual([
-      { sequence: 2, type: 'agent.message_delta', text: 'Saved' },
+    assert.deepEqual(replayedReports, [
+      { sequence: 2, type: BridgeExample.MessageDelta, text: 'Saved' },
     ]);
-    await until(reportContainsType(reports, 'agent.turn_completed'));
-    expect(reports.at(-1)?.artifacts).toEqual([artifact]);
-    expect(starts).toBe(1);
+    await until(reportContainsType(reports, BridgeExample.Completed));
+    assert.deepEqual(reports.at(-1)?.artifacts, [artifact]);
+    assert.strictEqual(starts, 1);
     const journalContents = await readFile(journal, 'utf8');
     const journalText = journalContents.trim();
     const journalRows = journalText.split('\n');
-    expect(journalRows).toHaveLength(3);
+    assert.lengthOf(journalRows, 3);
   } finally {
     socket?.terminate();
     await channel.close();
     server.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
 
-it('marks an executing turn failed when the channel restarts', async () => {
+it('marks an executing turn failed when the channel restarts',
+  failInterruptedTurn);
+
+async function failInterruptedTurn()
+{
   const directory = await mkdtemp(`${tmpdir()}/bridge-crash-recovery-`);
-  const server = createServer();
   const journal = `${directory}/reports`;
   const startedReport = {
     sequence: 1,
@@ -321,7 +578,7 @@ it('marks an executing turn failed when the channel restarts', async () => {
     conversationId: 'conversation',
     turnId: 'message',
     assistantId: 'assistant',
-    type: 'agent.turn_started',
+    type: BridgeExample.Started,
     threadId: 'thread',
   };
   const startedReportLine = `${JSON.stringify(startedReport)}\n`;
@@ -329,207 +586,235 @@ it('marks an executing turn failed when the channel restarts', async () => {
   await writeFile(`${journal}.executions`, 'message\n');
   const driver = {
     rpc: rejectUnexpectedExecution,
-    async grant() {},
+    async grant()
+    {
+    },
     credential: testCredential,
     journal,
   };
-  const channel = bridgeChannel(server, driver);
+  const { server, channel, connect } = computerChannel(driver);
   const reports: BridgeReportSummary[] = [];
-  const socket = await openBridgeSocket(server);
+  const socket = await connect('test');
   addReportCollector(socket, reports);
   try {
-    const resume = { type: 'resume', since: 1 };
+    const resume = { type: BridgeExample.Resume, since: 1 };
     socket.send(JSON.stringify(resume));
-    await until(reportContainsType(reports, 'agent.turn_failed'));
-    expect(reports).toEqual([{ sequence: 2, type: 'agent.turn_failed' }]);
+    await until(reportContainsType(reports, BridgeExample.Failed));
+    assert.deepEqual(reports, [{ sequence: 2, type: BridgeExample.Failed }]);
     const journalContents = await readFile(journal, 'utf8');
     const journalText = journalContents.trim();
     const journalRows = journalText.split('\n');
     const reportTypes = journalRows.map(readReportType);
-    expect(reportTypes).toEqual(['agent.turn_started', 'agent.turn_failed']);
+    assert.deepEqual(reportTypes, [BridgeExample.Started, BridgeExample.Failed]);
   } finally {
     socket.terminate();
     await channel.close();
     server.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
 
-function readReportType(line: string) {
+function readReportType(line: string)
+{
   const reportSchema = z.object({ type: z.string() });
-  const parsedLine = JSON.parse(line) as unknown;
-  const report = reportSchema.parse(parsedLine);
+  const report = reportSchema.parse(JSON.parse(line));
   return report.type;
 }
 
-it('recovers a started turn from a legacy journal without execution markers', async () => {
+it('recovers a started turn from a legacy journal without execution markers',
+  recoverLegacyJournal);
+
+async function recoverLegacyJournal()
+{
   const directory = await mkdtemp(`${tmpdir()}/bridge-legacy-journal-`);
-  const server = createServer();
   const journal = `${directory}/reports`;
   const legacyStartedReport = {
     sequence: 1,
     conversationId: 'conversation',
     turnId: 'message',
     assistantId: 'assistant',
-    type: 'agent.turn_started',
+    type: BridgeExample.Started,
     threadId: 'thread',
   };
   const legacyStartedPacket = `${JSON.stringify(legacyStartedReport)}\n`;
   await writeFile(journal, legacyStartedPacket);
 
-  const channel = bridgeChannel(server, {
+  const { server, channel, connect } = computerChannel({
     rpc: rejectUnexpectedExecution,
-    async grant() {},
+    async grant()
+    {
+    },
     credential: testCredential,
     journal,
   });
   const reports: BridgeReportSummary[] = [];
-  const socket = await openBridgeSocket(server);
+  const socket = await connect('test');
   addReportCollector(socket, reports);
   try {
-    const resumeAfterFirstReport = { type: 'resume', since: 1 };
+    const resumeAfterFirstReport = { type: BridgeExample.Resume, since: 1 };
     socket.send(JSON.stringify(resumeAfterFirstReport));
-    await until(reportContainsType(reports, 'agent.turn_failed'));
-    expect(reports).toEqual([{ sequence: 2, type: 'agent.turn_failed' }]);
+    await until(reportContainsType(reports, BridgeExample.Failed));
+    assert.deepEqual(reports, [{ sequence: 2, type: BridgeExample.Failed }]);
   } finally {
     socket.terminate();
     await channel.close();
     server.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
 
-it('stops a turn while thread start is pending before it can execute', async () => {
+it('stops a turn while thread start is pending before it can execute',
+  stopPendingThread);
+
+async function stopPendingThread()
+{
   const directory = await mkdtemp(`${tmpdir()}/bridge-stop-preparing-`);
-  const server = createServer();
-  let releaseThreadStart!: (value: unknown) => void;
+  let releaseThreadStart!: (value: ThreadStartReply) => void;
   let turnStarts = 0;
-  function captureThreadStartRelease(resolve: (value: unknown) => void) {
+  function captureThreadStartRelease(resolve: (value: ThreadStartReply) => void)
+  {
     releaseThreadStart = resolve;
   }
-  const threadStart = new Promise<unknown>(captureThreadStartRelease);
+  const threadStart = new Promise<ThreadStartReply>(captureThreadStartRelease);
   const reports: BridgeReportSummary[] = [];
-  const channel = bridgeChannel(server, {
-    rpc(method) {
-      if (method === 'thread/start') {
+  const { server, channel, connect } = computerChannel({
+    rpc(method)
+    {
+      if (method === SessionExample.StartThread) {
         return threadStart;
       }
-      if (method === 'turn/start') {
+      if (method === SessionExample.StartTurn) {
         turnStarts++;
       }
       return Promise.resolve({});
     },
-    async grant() {},
+    async grant()
+    {
+    },
     credential: testCredential,
     journal: `${directory}/reports`,
   });
-  const socket = await openBridgeSocket(server);
+  const socket = await connect('test');
   addReportCollector(socket, reports, acknowledgeReport);
   try {
-    socket.send(JSON.stringify({ type: 'resume', since: 0 }));
+    socket.send(JSON.stringify({ type: BridgeExample.Resume, since: 0 }));
     socket.send(JSON.stringify(testTurn));
     socket.send(JSON.stringify(testStop));
-    const socketClosed = once(socket, 'close');
-    socket.send(JSON.stringify({ type: 'invalid' }));
+    const socketClosed = socketClose(socket);
+    socket.send(JSON.stringify({ type: ChannelEvent.Invalid }));
     await socketClosed;
     releaseThreadStart({ thread: { id: 'thread' } });
-    const resumedSocket = await openBridgeSocket(server);
+    const resumedSocket = await connect('test');
     addReportCollector(resumedSocket, reports, acknowledgeReport);
-    resumedSocket.send(JSON.stringify({ type: 'resume', since: 0 }));
-    await until(reportContainsType(reports, 'agent.turn_failed'));
-    expect(turnStarts).toBe(0);
+    resumedSocket.send(JSON.stringify({ type: BridgeExample.Resume, since: 0 }));
+    await until(reportContainsType(reports, BridgeExample.Failed));
+    assert.strictEqual(turnStarts, 0);
   } finally {
     socket.terminate();
     await channel.close();
     server.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
 
-it('refuses a different turn delivered to an occupied conversation', async () => {
+it('refuses a different turn delivered to an occupied conversation',
+  refuseOccupiedConversation);
+
+async function refuseOccupiedConversation()
+{
   const directory = await mkdtemp(`${tmpdir()}/bridge-occupied-conversation-`);
-  const server = createServer();
-  let releaseTurnStart!: (value: unknown) => void;
+  let releaseTurnStart!: (value: TurnStartReply) => void;
   let threadStarts = 0;
-  function captureTurnStartRelease(resolve: (value: unknown) => void) {
+  function captureTurnStartRelease(resolve: (value: TurnStartReply) => void)
+  {
     releaseTurnStart = resolve;
   }
-  const turnStart = new Promise<unknown>(captureTurnStartRelease);
-  const channel = bridgeChannel(server, {
-    rpc(method) {
-      if (method === 'thread/start') {
+  const turnStart = new Promise<TurnStartReply>(captureTurnStartRelease);
+  const { server, channel, connect } = computerChannel({
+    rpc(method)
+    {
+      if (method === SessionExample.StartThread) {
         threadStarts++;
         return Promise.resolve({ thread: { id: 'thread' } });
       }
-      if (method === 'turn/start') {
+      if (method === SessionExample.StartTurn) {
         return turnStart;
       }
       return Promise.resolve({});
     },
-    async grant() {},
+    async grant()
+    {
+    },
     credential: testCredential,
     journal: `${directory}/reports`,
   });
   const reports: BridgeReportSummary[] = [];
-  let socket = await openBridgeSocket(server);
+  let socket = await connect('test');
   addReportCollector(socket, reports, acknowledgeReport);
   try {
-    socket.send(JSON.stringify({ type: 'resume', since: 0 }));
+    socket.send(JSON.stringify({ type: BridgeExample.Resume, since: 0 }));
     socket.send(JSON.stringify(testTurn));
-    await until(reportContainsType(reports, 'agent.turn_started'));
+    await until(reportContainsType(reports, BridgeExample.Started));
     const otherTurn = { ...testTurn, id: 'other-message', text: 'Another request' };
     socket.send(JSON.stringify(otherTurn));
-    const socketClosed = once(socket, 'close');
-    socket.send(JSON.stringify({ type: 'invalid' }));
+    const socketClosed = socketClose(socket);
+    socket.send(JSON.stringify({ type: ChannelEvent.Invalid }));
     await socketClosed;
     releaseTurnStart({ turn: { id: 'codex-turn' } });
-    expect(threadStarts).toBe(1);
+    assert.strictEqual(threadStarts, 1);
     channel.notification({
-      method: 'turn/completed',
-      params: { threadId: 'thread', turn: { status: 'completed' } },
+      method: SessionExample.FinishTurn,
+      params: { threadId: 'thread', turn: { status: SessionExample.Completed } },
     });
-    socket = await openBridgeSocket(server);
+    socket = await connect('test');
     addReportCollector(socket, reports, acknowledgeReport);
-    const replay = { type: 'resume', since: 0 };
+    const replay = { type: BridgeExample.Resume, since: 0 };
     socket.send(JSON.stringify(replay));
-    await until(reportContainsType(reports, 'agent.turn_completed'));
-    expect(reports.some(isAdditionalTurnStartedReport)).toBe(false);
+    await until(reportContainsType(reports, BridgeExample.Completed));
+    assert.strictEqual(reports.some(isAdditionalTurnStartedReport), false);
   } finally {
     socket.terminate();
     await channel.close();
     server.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
 
-it('refuses turn dispatch before the socket has resumed', async () => {
+it('refuses turn dispatch before the socket has resumed',
+  refuseBeforeResume);
+
+async function refuseBeforeResume()
+{
   const directory = await mkdtemp(`${tmpdir()}/bridge-dispatch-before-resume-`);
-  const server = createServer();
   let rpcCalls = 0;
-  const channel = bridgeChannel(server, {
-    rpc() {
+  const { server, channel, connect } = computerChannel({
+    rpc()
+    {
       rpcCalls++;
       return Promise.resolve({});
     },
-    async grant() {},
+    async grant()
+    {
+    },
     credential: testCredential,
     journal: `${directory}/reports`,
   });
-  const socket = await openBridgeSocket(server);
+  const socket = await connect('test');
   try {
-    const closed = once(socket, 'close');
+    const closed = socketClose(socket);
     socket.send(JSON.stringify(testTurn));
     await closed;
-    expect(rpcCalls).toBe(0);
+    assert.strictEqual(rpcCalls, 0);
   } finally {
     socket.terminate();
     await channel.close();
     server.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
 
-interface BridgeReportSummary {
+interface BridgeReportSummary
+{
   artifacts?: ReturnType<typeof artifactListSchema.parse> | undefined;
   sequence: number;
   type: string;
@@ -539,7 +824,7 @@ interface BridgeReportSummary {
 const testCredential = () => ({ value: 'test', expiresAt: Date.now() + 60_000 });
 
 const testTurn = {
-  type: 'turn',
+  type: BridgeExample.Turn,
   id: 'message',
   conversationId: 'conversation',
   assistantId: 'assistant',
@@ -549,54 +834,44 @@ const testTurn = {
 };
 
 const testStop = {
-  type: 'stop',
+  type: BridgeExample.Stop,
   turnId: 'message',
   conversationId: 'conversation',
 };
 
-function rejectUnexpectedExecution() {
+function rejectUnexpectedExecution()
+{
   return Promise.reject(new Error('Recovery must not execute a turn'));
-}
-
-async function openBridgeSocket(server: ReturnType<typeof createServer>) {
-  if (!server.listening) {
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-  }
-  const address = server.address();
-  if (!address || typeof address === 'string') {
-    throw new Error('No port');
-  }
-  const url = `ws://127.0.0.1:${address.port}/bridge`;
-  const socket = new WebSocket(url, { headers: { 'x-bridge-token': 'test' } });
-  await once(socket, 'open');
-  return socket;
 }
 
 function addReportCollector(
   socket: WebSocket,
   reports: BridgeReportSummary[],
   acknowledge: (socket: WebSocket, report: BridgeReportSummary) => void = ignoreAcknowledgement,
-) {
+)
+{
   const reportSchema = z.object({
     sequence: z.number(),
     artifacts: artifactListSchema.optional(),
     type: z.string(),
-    text: z.string().optional(),
+    text: z.optional(z.string()),
   });
-  function handleReport(raw: WebSocket.RawData) {
-    const messageText = Buffer.isBuffer(raw) ? raw.toString() : '';
-    const parsedMessage = JSON.parse(messageText) as unknown;
-    const report = reportSchema.parse(parsedMessage);
+  function handleReport(raw: WebSocket.RawData)
+  {
+    if (!Buffer.isBuffer(raw))
+      throw new Error('Expected a Computer report');
+
+    const report = readSocketMessage(raw, reportSchema);
     reports.push(report);
     acknowledge(socket, report);
   }
   socket.on('message', handleReport);
 }
 
-function acknowledgeReport(socket: WebSocket, report: BridgeReportSummary) {
+function acknowledgeReport(socket: WebSocket, report: BridgeReportSummary)
+{
   const acknowledgement = {
-    type: 'ack',
+    type: BridgeExample.Acknowledge,
     sequence: report.sequence,
     token: 'turn',
     expiresAt: Date.now() + 60_000,
@@ -604,22 +879,30 @@ function acknowledgeReport(socket: WebSocket, report: BridgeReportSummary) {
   socket.send(JSON.stringify(acknowledgement));
 }
 
-function ignoreAcknowledgement() {}
+function ignoreAcknowledgement()
+{
+}
 
-function reportContainsType(reports: BridgeReportSummary[], type: string) {
-  function hasReportType(report: BridgeReportSummary) {
+function reportContainsType(reports: BridgeReportSummary[], type: string)
+{
+  function hasReportType(report: BridgeReportSummary)
+  {
     return report.type === type;
   }
-  return function containsReport() {
+  return function containsReport()
+  {
     return reports.some(hasReportType);
   };
 }
 
-function reportContainsText(reports: BridgeReportSummary[], text: string) {
-  function hasReportText(report: BridgeReportSummary) {
+function reportContainsText(reports: BridgeReportSummary[], text: string)
+{
+  function hasReportText(report: BridgeReportSummary)
+  {
     return report.text === text;
   }
-  return function containsReportText() {
+  return function containsReportText()
+  {
     return reports.some(hasReportText);
   };
 }
@@ -628,41 +911,51 @@ function reportContainsSequenceAndText(
   reports: BridgeReportSummary[],
   sequence: number,
   text: string,
-) {
-  function hasSequenceAndText(report: BridgeReportSummary) {
+)
+{
+  function hasSequenceAndText(report: BridgeReportSummary)
+  {
     return report.sequence === sequence && report.text === text;
   }
-  return function containsSequenceAndText() {
+  return function containsSequenceAndText()
+  {
     return reports.some(hasSequenceAndText);
   };
 }
 
-function hasSecondSequence(report: BridgeReportSummary) {
+function hasSecondSequence(report: BridgeReportSummary)
+{
   return report.sequence === 2;
 }
 
-function isAdditionalTurnStartedReport(report: BridgeReportSummary) {
-  return report.type === 'agent.turn_started' && report.sequence > 1;
+function isAdditionalTurnStartedReport(report: BridgeReportSummary)
+{
+  return report.type === BridgeExample.Started && report.sequence > 1;
 }
 
-it('retries a failed Stop after turn/start returns, retaining the active turn and its reports', async () => {
+it('retries a failed Stop after turn/start returns, retaining the active turn and its reports',
+  retryFailedStop);
+
+async function retryFailedStop()
+{
   const directory = await mkdtemp(`${tmpdir()}/bridge-stop-race-`);
-  const server = createServer();
-  let releaseTurnStart!: (value: unknown) => void;
+  let releaseTurnStart!: (value: TurnStartReply) => void;
   let interrupts = 0;
-  function captureTurnStartRelease(resolve: (value: unknown) => void) {
+  function captureTurnStartRelease(resolve: (value: TurnStartReply) => void)
+  {
     releaseTurnStart = resolve;
   }
-  const turnStart = new Promise<unknown>(captureTurnStartRelease);
+  const turnStart = new Promise<TurnStartReply>(captureTurnStartRelease);
   const reports: BridgeReportSummary[] = [];
-  const channel = bridgeChannel(server, {
-    rpc(method) {
-      if (method === 'thread/start') {
+  const { server, channel, connect } = computerChannel({
+    rpc(method)
+    {
+      if (method === SessionExample.StartThread) {
         return Promise.resolve({ thread: { id: 'thread' } });
       }
-      if (method === 'turn/start') {
+      if (method === SessionExample.StartTurn) {
         channel.notification({
-          method: 'item/agentMessage/delta',
+          method: SessionExample.MessageDelta,
           params: { threadId: 'thread', itemId: 'reply', delta: 'Partial' },
         });
         return turnStart;
@@ -672,20 +965,22 @@ it('retries a failed Stop after turn/start returns, retaining the active turn an
         return Promise.reject(new Error('Transport unavailable'));
       }
       channel.notification({
-        method: 'turn/completed',
-        params: { threadId: 'thread', turn: { status: 'interrupted' } },
+        method: SessionExample.FinishTurn,
+        params: { threadId: 'thread', turn: { status: SessionExample.Interrupted } },
       });
       return Promise.resolve({});
     },
-    async grant() {},
+    async grant()
+    {
+    },
     credential: testCredential,
     journal: `${directory}/reports`,
   });
-  let socket = await openBridgeSocket(server);
+  let socket = await connect('test');
   addReportCollector(socket, reports, acknowledgeReport);
   const stop = { ...testStop };
   try {
-    const resume = { type: 'resume', since: 0 };
+    const resume = { type: BridgeExample.Resume, since: 0 };
     const turn = { ...testTurn };
     socket.send(JSON.stringify(resume));
     socket.send(JSON.stringify(turn));
@@ -699,82 +994,95 @@ it('retries a failed Stop after turn/start returns, retaining the active turn an
     await until(replayArrived);
     releaseTurnStart({ turn: { id: 'codex-turn' } });
     await until(interruptSent);
-    expect(reports.some(isFailedTurnReport)).toBe(false);
+    assert.strictEqual(reports.some(isFailedTurnReport), false);
     socket.terminate();
-    socket = await openBridgeSocket(server);
+    socket = await connect('test');
     addReportCollector(socket, reports, acknowledgeReport);
     socket.send(JSON.stringify(resume));
     channel.notification({
-      method: 'item/agentMessage/delta',
+      method: SessionExample.MessageDelta,
       params: { threadId: 'thread', itemId: 'reply', delta: ' still running' },
     });
     await until(reportContainsText(reports, ' still running'));
     socket.send(JSON.stringify(stop));
-    await until(reportContainsType(reports, 'agent.turn_failed'));
-    expect(interrupts).toBe(2);
+    await until(reportContainsType(reports, BridgeExample.Failed));
+    assert.strictEqual(interrupts, 2);
   } finally {
     socket.terminate();
     await channel.close();
     server.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
-
-function isFailedTurnReport(report: BridgeReportSummary) {
-  return report.type === 'agent.turn_failed';
 }
 
-async function keepsBridgeOpenAfterInvalidToolNotification() {
+function isFailedTurnReport(report: BridgeReportSummary)
+{
+  return report.type === BridgeExample.Failed;
+}
+
+async function keepsBridgeOpenAfterInvalidToolNotification()
+{
   const directory = await mkdtemp(`${tmpdir()}/bridge-invalid-tool-`);
-  const server = createServer();
   let turnStarted = false;
-  function rpc(method: string) {
-    if (method === 'thread/start') {
+  function rpc(method: string)
+  {
+    if (method === SessionExample.StartThread) {
       return Promise.resolve({ thread: { id: 'thread' } });
     }
-    if (method === 'turn/start') turnStarted = true;
+    if (method === SessionExample.StartTurn)
+      turnStarted = true;
     return Promise.resolve({ turn: { id: 'codex-turn' } });
   }
-  async function grant() {}
-  async function catalogue() {}
-  async function discovered() {}
+  async function grant()
+  {
+  }
+  async function catalogue()
+  {
+  }
+  async function discovered()
+  {
+  }
   const driver = { rpc, grant, catalogue, discovered, credential: testCredential,
     journal: `${directory}/reports` };
-  const channel = bridgeChannel(server, driver);
-  const socket = await openBridgeSocket(server);
+  const { server, channel, connect } = computerChannel(driver);
+  const socket = await connect('test');
   const reports: BridgeReportSummary[] = [];
   addReportCollector(socket, reports, acknowledgeReport);
   try {
-    const resume = { type: 'resume', since: 0 };
+    const resume = { type: BridgeExample.Resume, since: 0 };
     const tool = { key: 'oc_0123456789', serverId: 'fixture', connectionId: 'installed',
       definitions: [], modes: {} };
     const turn = { ...testTurn, tools: [tool] };
     socket.send(JSON.stringify(resume));
     socket.send(JSON.stringify(turn));
-    function started() { return turnStarted; }
+    function started()
+    {
+      return turnStarted;
+    }
     await until(started);
-    const item = { type: 'mcpToolCall', id: 'call_1', server: tool.key,
-      tool: 'x'.repeat(201), status: 'completed' };
-    function notify(method: string, reportedItem: unknown) {
+    const item = { type: ReplyItem.Tool, id: 'call_1', server: tool.key,
+      tool: 'x'.repeat(201), status: SessionExample.Completed };
+    function notify(method: string, reportedItem: typeof item)
+    {
       const notification = { method, params: { threadId: 'thread', item: reportedItem } };
       channel.notification(notification);
     }
     notify('item/started', item);
-    notify('item/completed', item);
+    notify(SessionExample.ItemFinished, item);
     const valid = { ...item, id: 'functions.write:0', tool: 'write' };
     notify('item/started', valid);
-    notify('item/completed', valid);
-    const completed = { method: 'turn/completed',
-      params: { threadId: 'thread', turn: { status: 'completed' } } };
+    notify(SessionExample.ItemFinished, valid);
+    const completed = { method: SessionExample.FinishTurn,
+      params: { threadId: 'thread', turn: { status: SessionExample.Completed } } };
     channel.notification(completed);
-    await until(reportContainsType(reports, 'agent.turn_completed'));
-    expect(reports).toEqual([
-      { sequence: 1, type: 'agent.turn_started' },
-      { sequence: 2, type: 'agent.tool_call_started' },
-      { sequence: 3, type: 'agent.tool_call_finished' },
-      { sequence: 4, type: 'agent.turn_completed' },
+    await until(reportContainsType(reports, BridgeExample.Completed));
+    assert.deepEqual(reports, [
+      { sequence: 1, type: BridgeExample.Started },
+      { sequence: 2, type: ChannelEvent.ToolStarted },
+      { sequence: 3, type: ChannelEvent.ToolFinished },
+      { sequence: 4, type: BridgeExample.Completed },
     ]);
-    expect(socket.readyState).toBe(WebSocket.OPEN);
+    assert.strictEqual(socket.readyState, WebSocket.OPEN);
   } finally {
     socket.terminate();
     await channel.close();

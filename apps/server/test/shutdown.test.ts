@@ -1,13 +1,14 @@
 import { connect } from 'node:net';
 import { once } from 'node:events';
-import { socketClose } from './support/socket-close.ts';
+import { socketClose } from './support/sockets/socket-close.ts';
 import { z } from 'zod';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
-import { parseJsonLines, startServer, TEST_OIDC_ENV, type RunningServer } from './support/process.ts';
+import { parseJsonLines, startServer, TEST_OIDC_ENV } from './support/process/process.ts';
+import type { RunningServer } from './support/process/process.types.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let server: RunningServer | undefined;

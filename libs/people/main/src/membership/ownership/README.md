@@ -10,6 +10,7 @@ Read appointments in order and keep unconfirmed changes out of the owner list.
 
 - [ownership-confirmation.ts](ownership-confirmation.ts) confirms a saved appointment once.
 - [ownership.ts](ownership.ts) checks the saved owner list and member records.
+  Each member ID must be text and match its stream before the first owner list can be saved.
 - [commands.ts](commands.ts) checks permission and saves the requested change.
 
 ## How it connects
@@ -27,5 +28,5 @@ and run from the repository root.
 
 ```sh
 nice -n 10 npx vitest run libs/models/main/test/ownership-migration.test.ts
-nice -n 10 npx vitest run apps/server/test/ownership.test.ts apps/server/test/ownership-coordination.test.ts
+nice -n 10 npx vitest run apps/server/test/people/ownership/ownership.test.ts apps/server/test/people/ownership/ownership-coordination.test.ts
 ```

@@ -1,27 +1,27 @@
 import { createHash } from 'node:crypto';
-import { once } from 'node:events';
-import { createServer } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { expect, it } from 'vitest';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { event, natsFixture } from '@opencrane/event-store/testing';
-import { bridgeChannel } from '../../computer/test/server.ts';
-import { connectBridge } from '../src/chat/bridge.ts';
-
+import { assert, expect, it } from 'vitest';
 import { chatCommand } from '@opencrane/conversations/commands';
+import { event, natsFixture } from '@opencrane/event-store/testing';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { fileCommand } from '@opencrane/files-submission/commands';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
+import { connectBridge } from '../src/chat/bridge.ts';
+import { AssistantKind, SharedEvent } from './conversations/examples.ts';
 
-async function refusesQueuedFileAfterRemoval() {
+const fileUploaded = 'file.uploaded';
+const conversationRefused = 'conversation_refused';
+
+async function refusesQueuedFileAfterRemoval()
+{
   const nats = await natsFixture();
   const directory = await mkdtemp(`${tmpdir()}/bridge-file-access-`);
-  const server = createServer();
 
-
-  const joined = event('joined', 'member-alice', 'member.joined');
+  const joined = event('joined', 'member-alice', SharedEvent.MemberJoined);
   joined.data = { ...joined.data, memberId: 'alice' };
-  const assistant: EventEnvelope = event('assistant', 'assistant-assistant', 'assistant.created');
-  assistant.data = { assistantId: 'assistant', ownerId: 'alice', kind: 'personal' };
+  const assistant: EventEnvelope = event('assistant', 'assistant-assistant', SharedEvent.AssistantCreated);
+  assistant.data = { assistantId: 'assistant', ownerId: 'alice', kind: AssistantKind.Personal };
   await nats.seed([joined, assistant]);
   const member = { silo: 'test', memberId: 'alice' };
   const creation = { id: 'create', conversationId: 'chat', assistantId: 'assistant' };
@@ -33,7 +33,7 @@ async function refusesQueuedFileAfterRemoval() {
     mime: 'text/plain', size: bytes.length, sha256: hash.digest('hex'),
     objectKey: 'test/chat/queued-file', uploadedBy: 'alice' };
   await fileCommand(nats.store, { silo: 'test', memberId: 'alice', eventId: 'upload',
-    type: 'file.uploaded', value: file });
+    type: fileUploaded, value: file });
   const removed: EventEnvelope = event('removed', 'member-alice', 'member.removed');
   removed.data = { memberId: 'alice', removedBy: 'owner' };
   const invited = event('later-invitation', 'member-alice', 'member.invited');
@@ -41,27 +41,36 @@ async function refusesQueuedFileAfterRemoval() {
   await nats.seed([removed, invited]);
   const before = await nats.store.head('conversation-chat');
   let deliveredBytes = 0;
-  function receiveFile(_metadata: unknown, content: Buffer) {
+  type FileReceiver = NonNullable<Parameters<typeof computerChannel>[0]['file']>;
+  const receiveFile: FileReceiver = (_metadata, content) =>
+  {
     deliveredBytes += content.length;
     return Promise.resolve();
+  };
+  function rpc()
+  {
+    return Promise.resolve({});
   }
-  function rpc() { return Promise.resolve({}); }
-  function grant() { return Promise.resolve(); }
-  function credential() { return { value: 'computer', expiresAt: Date.now() + 60_000 }; }
+  function grant()
+  {
+    return Promise.resolve();
+  }
+  function credential()
+  {
+    return { value: 'computer', expiresAt: Date.now() + 60_000 };
+  }
   const driver = { journal: `${directory}/reports`, rpc, grant, credential, file: receiveFile };
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('No computer port');
+  const { server, channel, listen } = computerChannel(driver);
+  const address = await listen();
   const options = { silo: 'test', store: nats.store };
   const input = { computerId: 'computer', assistantId: 'assistant', bearer: 'computer',
     url: `ws://127.0.0.1:${address.port}/bridge` };
   const link = await connectBridge(options, input);
   try {
-    await expect(link.deliver(file, bytes)).rejects.toMatchObject({ kind: 'conversation_refused' });
-    expect(deliveredBytes).toBe(0);
-    expect(await nats.store.head('conversation-chat')).toBe(before);
+    const delivery = expect(link.deliver(file, bytes));
+    await delivery.rejects.toMatchObject({ kind: conversationRefused });
+    assert.strictEqual(deliveredBytes, 0);
+    assert.strictEqual(await nats.store.head('conversation-chat'), before);
   } finally {
     link.socket.terminate();
     await link.settled();

@@ -6,12 +6,12 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
-import { routineControlSchema, routineDefinitionSchema } from '@opencrane/events';
+import { routineControlSchema, routineDefinitionSchema } from '@opencrane/events/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { routineMetadataSchema } from '../src/routine-read.ts';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

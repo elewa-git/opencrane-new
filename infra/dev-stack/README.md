@@ -16,9 +16,9 @@ the request body. The saved approval use identifies the gateway’s decision.
 
 ## Where it fits
 
-This package belongs to infrastructure. Docker Compose runs the local services;
-[infra/devbox](../devbox/README.md) prepares Kubernetes for assistant computers.
+Docker Compose runs the local services. [Devbox](../devbox/README.md) prepares Kubernetes.
 The launcher starts the apps with their service connections and private settings.
+[Gateway startup and catalogue checks](private-gateway.ts) share the budget leader's lifetime.
 Local tests use the [Isolation library](../../libs/isolation/README.md) to check
 assistant computers in Kubernetes. They use [Computers](../../libs/computers/README.md)
 to pause computers and measure how long it takes them to wake.
@@ -87,7 +87,7 @@ The [private launcher](private-services.ts) starts [Budget](../../apps/budget/RE
 1. **A fresh stack starts.** Startup prepares services, sign-in and the free AI
    provider and the built-in personal Memory tool policy, then starts the apps.
    [Provider setup](provider-setup.ts) checks each saved change through
-   [Protocol](../../libs/protocol/main/src/providers/setup.ts). A missing reply
+   [Protocol](../../libs/protocol/models/chat-default/src/setup.ts). A missing reply
    triggers a lookup of the original command so setup cannot repeat a paid test.
    It waits for ownership changes to finish, then checks owner permissions and website readiness before
    running the core browser journey by default. The chat check gives the assistant
@@ -132,12 +132,10 @@ infra/dev-stack/status.sh
 infra/dev-stack/down.sh
 ```
 
-`claim.sh --id 1` checks only slot 1 when the other slot needs to stay available.
-
 A fresh start replaces that stack's data and credentials. Always stop the claimed
 stack when finished, including after a failure.
 [README.robot.md](README.robot.md#starting-and-stopping-the-stack) explains readiness,
-restart behaviour and focused tests. Type checks run with
+restart behaviour and the [wake timing check](README.robot.md#computer-wake-timing). Type checks run with
 `nice -n 10 npm run typecheck:dev-stack`.
 
 ## Where to read more

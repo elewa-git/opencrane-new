@@ -1,12 +1,12 @@
 import { afterEach, expect, it } from 'vitest';
 import Fastify from 'fastify';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readToolPolicy } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { installWorker } from '../src/integrations/install-worker.ts';
-import { discoveryStatus } from '@opencrane/tools';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
+import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
 
 const imageDigest = 'a'.repeat(64);
 const locator = `registry.example.test/startup@sha256:${imageDigest}`;
@@ -45,8 +45,7 @@ async function setup(credentialContract?: unknown) {
   const worker = installWorker(app, nats.store, 'test', { resolve: refuseNetwork });
   const data = { serverId: 'startup', kind: 'hosted', locator, registeredBy: 'admin',
     ...(credentialContract === undefined ? {} : { credentialContract }) };
-  const schema = getEventDefinition('mcp.server_registered')!.dataSchema;
-  const registration = schema.parse(data);
+  const registration = mcpServerRegisteredDataSchema.parse(data);
   const event = envelope('test', 'mcp-startup', 'mcp.server_registered', registration, 'register');
   const registered = await nats.store.append({ event, expectedSequence: 0 });
   expect(registered.status).toBe('appended');
@@ -156,7 +155,9 @@ const rawFields = ['token', 'bearer', 'refreshToken', 'clientSecret'];
 function rejectsMaterial(field: string) {
   const data = { serverId: 'startup', kind: 'hosted', locator, registeredBy: 'admin',
     credentialContract: { ...contract, [field]: 'synthetic-secret' } };
-  expect(getEventDefinition('mcp.server_registered')!.dataSchema.safeParse(data).success).toBe(false);
+  const result = mcpServerRegisteredDataSchema.safeParse(data);
+  const rejected = expect(result.success);
+  rejected.toBe(false);
 }
 it.each(rawFields)('refuses raw %s material in the saved contract', rejectsMaterial);
 

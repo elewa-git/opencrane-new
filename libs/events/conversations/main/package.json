@@ -1,0 +1,21 @@
+{
+  "name": "@opencrane/events-conversations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who belongs to a conversation and what each member has read or archived.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./children": "./src/children.ts",
+    "./groups": "./src/groups.ts",
+    "./ids": "./src/ids.ts",
+    "./modes": "./src/modes.ts",
+    "./preferences": "./src/preferences.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

@@ -11,7 +11,9 @@ and leaves the current command with the group.
 
 [GroupDetailStore](group-detail.store.ts) follows a command until the list catches up.
 [GroupSearchStore](group-search.store.ts) waits for typing to pause and combines search
-results.
+results. The [review types](group-detail.types.ts) identify the selected member,
+the draft removal and each grant made through that group. [Change messages](group-change-messages.ts)
+distinguish a request that needs a status check from one the server refused.
 
 ## How it connects
 

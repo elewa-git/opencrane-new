@@ -1,11 +1,8 @@
 import { joinInventory, type InventoryContext, type InventorySnapshot,
   type InventoryCode } from './joined-inventory.ts';
 import { persistenceScan } from './persistence.ts';
+import { toolClasses, type ToolClass } from './persistence-tools.types.ts';
 
-const toolClasses = [
-  'shell', 'file', 'browser', 'codeHost', 'externalMcp', 'skills', 'plugins', 'spawn',
-] as const;
-export type ToolClass = typeof toolClasses[number];
 type Category = 'pvc' | 'rollout' | 'cache' | 'outbox' | 'logs' | 'dumps';
 type Location = { category: Category; path: string };
 type Installation = Pick<InventoryContext, 'serverInstallationId' | 'computerInstallationId' |

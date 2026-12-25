@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
-import { sameImplementation } from '../whole-stream-moves.mjs';
+import { movedSources } from './module-moves.mjs';
 import { qualityBase } from './baseline.mjs';
 import {
   declarationName, recordDeclarations, transferredDeclarations,
@@ -244,30 +244,6 @@ export function inspectTypeScript(tree)
   return compare(new Map(), tree).current;
 }
 
-/** Move an old inventory exactly once, using the same binding and JSDoc checks as read guards. */
-function relocated(before, after)
-{
-  const paths = new Map();
-  const removed = new Map();
-  for (const [path, text] of before)
-    if (!after.has(path))
-      removed.set(path, text);
-  for (const [path, text] of after)
-  {
-    if (before.has(path))
-      continue;
-    for (const [old, original] of removed)
-    {
-      if (!sameImplementation(original, text))
-        continue;
-      paths.set(old, path);
-      removed.delete(old);
-      break;
-    }
-  }
-  return paths;
-}
-
 /** Parse an unchanged file just once while still detecting ambiguous declaration names. */
 function compare(before, after)
 {
@@ -292,7 +268,7 @@ function compare(before, after)
       continue;
     inspectFile(path, text, prior, previous);
   }
-  const files = relocated(before, after);
+  const files = movedSources(before, after);
   const declarations = transferredDeclarations(previous, registry);
   const allowed = [];
   for (const issue of prior)

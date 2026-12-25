@@ -1,13 +1,13 @@
 import { expect, it, vi } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { parseEventByType } from '@opencrane/events/parse';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { totals } from '../src/budgets/state.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { totals } from '@opencrane/budgets-replay/totals';
+import { priceTableId } from '@opencrane/models-pricing';
 import { managedProviderCallsEnabled } from '../src/admission/providers/provider-turns.ts';
 import { ingestUsage } from '../src/index.ts';
 import { startTestDecision } from './support/test-decision.ts';

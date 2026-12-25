@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
@@ -18,7 +19,7 @@ const tool = { review, name: 'read', revision, reviewed: true, definition, costC
 const catalogue = { serverId: 'fixture', toolCount: 1, schemaDigest,
   checkedAt, expiresAt, connectionId: 'installed', accountMode: 'none', tools: [tool] };
 
-function record(type: string, data: unknown, silo = 'test', subject = 'mcp-fixture') {
+function record(type: string, data: EventPayload, silo = 'test', subject = 'mcp-fixture') {
   return { ...event(type), type, subject, silo, data, time: checkedAt };
 }
 async function refusesAppend(forged: ReturnType<typeof record>) {
@@ -56,7 +57,7 @@ it.each(['description', 'inputSchema', 'outputSchema'] as const)(
   'refuses changed %s bytes with the old tool revision', refusesForgedRevision);
 
 async function refusesIncompleteSnapshot(kind: 'definition' | 'count' | 'digest' | 'name') {
-  let invalid: unknown;
+  let invalid: EventPayload;
   if (kind === 'definition') invalid = { ...catalogue, tools: [{ ...tool, definition: undefined }] };
   else if (kind === 'count') invalid = { ...catalogue, toolCount: 2 };
   else if (kind === 'digest') invalid = { ...catalogue, schemaDigest: 'f'.repeat(64) };

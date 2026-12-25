@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { remoteFixture } from "@opencrane/models/testing/remote-mcp";
 import { afterEach, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { registerRemote, discoveryStatus } from '@opencrane/tools';
-import { installWorker } from '../src/integrations/install-worker.ts';
-import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { registerRemote, discoveryStatus } from '@opencrane/tools-catalogue/registration';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 
 vi.setConfig({ testTimeout: 20_000 });

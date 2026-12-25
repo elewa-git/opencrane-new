@@ -1,5 +1,5 @@
 import { handlerSubscriptions, type HandlerName } from "@opencrane/events/handlers";
-import type { EventEnvelope } from "@opencrane/events/envelope";
+import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import type { Query } from "@opencrane/projections";
 
 export interface HandlerAttempt {

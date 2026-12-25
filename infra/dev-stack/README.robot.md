@@ -594,6 +594,16 @@ The screenshots are saved directly in `docs/process/work-links-1225-s1/`, outsid
 the stack directory, so teardown cannot remove them. This check does not fetch
 link previews or contact a real model provider.
 
+## Computer wake timing
+
+[Wake timing](wake-latency.ts) adds [timestamps](wake-bridge.ts) to copies of the
+Computer bridge, Codex connection and socket for a disposable test image.
+Check that every timestamp still matches one action without starting a cluster.
+
+```sh
+nice -n 10 node --experimental-strip-types --test infra/dev-stack/wake-bridge.test.ts
+```
+
 ## Starting and stopping the stack
 
 On `ocn-dev`, with Node 22, installed workspaces (`npm ci`), Docker Compose,
@@ -879,6 +889,15 @@ operation lock held after the command finishes.
 | Server / browser | 48000 / 44200 | 25105 / 25106 | 25205 / 25206 |
 | Model gateway / decision / readiness / stub | 43000–43003 | 25107–25110 | 25207–25210 |
 | ClamAV | 43310 | 25111 | 25211 |
+| Budget settlement | 43005 | 25115 | 25215 |
+
+Budget binds `BUDGET_SETTLEMENT_PORT` on loopback in the private models process.
+Only the dispatcher receives `BUDGET_SETTLEMENT_URL`. Its `dispatcher.env`
+sets the same destination during initial registration, subscription preview,
+upgrade and normal operation. It sends `/settle` and
+`/computer-lost` to this listener. Secondary stacks publish the matching port
+on host loopback, then relay to the listener inside the shared NATS network.
+The Approver keeps its own port for permission decisions.
 
 Relay namespaces append `-gateway`. Each stack has its own namespace-only lifecycle
 ServiceAccount and RBAC, NATS CA/certificates/NKeys, PostgreSQL passwords (including
@@ -1383,6 +1402,11 @@ nice -n 10 node --experimental-strip-types --test infra/dev-stack/stack-start.te
 
 ## Phase 2 model gateway
 
+[Private services](private-services.ts) supplies the [gateway operations](private-gateway.ts)
+to the process holding the budget lease. It starts the gateway and checks remote
+catalogues on the same lease. The local network rehearsal replaces the network
+argument at the monitor call site before the process can start.
+
 `up.sh` starts the model decision and pinned agentgateway binary, budget projection,
 settlement handler and a loopback-only scripted SSE provider. It derives public
 JWKS from the same lifecycle signing key and supplies the same `TOKEN_ISSUER`.
@@ -1781,7 +1805,7 @@ paid model test, enable `modelForTask('chat_turn')` and `gpt-6-luna`, explicitly
 select the silo default, drain, then switch on. Every write waits for its receipt.
 After enabling models, setup waits up to 120 seconds for `seed-provider-default` to
 record the first binding. It then reads that position for the explicit Owner selection.
-[Protocol](../../libs/protocol/main/src/providers/setup.ts) checks the saved revision
+[Protocol](../../libs/protocol/models/chat-default/src/setup.ts) checks the saved revision
 and positions before the next command. A malformed binding stops selection without
 repeating the model test. An unreadable write reply still leads to the original
 receipt lookup, never another write.

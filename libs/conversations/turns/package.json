@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/conversations-turns",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Order Stop requests and reports, and check whether a saved event ended a particular turn.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/turn-end.ts",
+    "./agent-session": "./src/agent-session.ts",
+    "./report-rejected": "./src/report-rejected.ts",
+    "./write-priority": "./src/write-priority.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
+    "zod": "4.6.6",
+    "@opencrane/events-envelope": "0.1.0"
+  }
+}

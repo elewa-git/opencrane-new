@@ -1,14 +1,23 @@
 /** @file Keep role changes and departure reviews separate during one member visit. */
 
-import { bothProjectionsCurrent } from '../../projections';
 import { computed, signal, type Signal } from '@angular/core';
-import type { MemberRemovalReceipt } from '@opencrane/protocol';
+import type { MemberRemovalReceipt } from '@opencrane/protocol-people-members/types';
+import { bothProjectionsCurrent } from '../../projections';
+import { ScreenState } from '../../connection/reads/read-state.types';
 import { fetchDeparture, fetchMember, fetchMemberAccess, fetchRemovalStatus,
   fetchMemberRoleStatus, sendMemberRemoval, sendMemberRole } from './members-api';
 import {
-  MemberConflict, MemberResult, type Access, type AccessState, type Departure,
-  type Detail, type Header, type MemberReply, type RoleStatus, type ScreenState,
+  AccessState, MemberConflict, MemberResult, MemberRole, RemovalState, RoleChangeState,
+  RoleEffect, roleWithArticle, type Access, type AssignableRole, type Departure,
+  type DepartureState, type Detail, type Header, type MemberReply, type RoleStatus,
 } from './members.types';
+
+const unnamedMember = 'Member';
+const unconfirmedRoleMessage = "We couldn't tell whether the role change was saved.";
+const roleApplying = 'Role change saved. Access is still updating.';
+const unconfirmedRemoval = 'The result is unknown. Check status before taking another action.';
+const ownerRoleNotice = 'This person is an Owner. Manage owners on the Owners page.';
+const ownerRemovalNotice = 'Owners step down first.';
 
 /** Read a person's details and coordinate one change at a time. */
 export class MemberDetailStore
@@ -18,23 +27,22 @@ export class MemberDetailStore
   private readonly memberValue = signal<Header | Detail | undefined>(undefined);
   private readonly detailValue = signal<Detail | undefined>(undefined);
   private readonly accessValue = signal<Access | undefined>(undefined);
-  private readonly stateValue = signal<ScreenState>('loading');
-  private readonly accessStateValue = signal<AccessState>('idle');
+  private readonly stateValue = signal<ScreenState>(ScreenState.Loading);
+  private readonly accessStateValue = signal<AccessState>(AccessState.Idle);
   private readonly memberLoadedAtValue = signal<string | undefined>(undefined);
   private readonly accessLoadedAtValue = signal<string | undefined>(undefined);
   private readonly denialStatusValue = signal<number | undefined>(undefined);
   private readonly drawerOpenValue = signal(false);
   private readonly departureValue = signal<Departure | undefined>(undefined);
-  private readonly departureStateValue = signal<'loading' | 'ready' | 'failed'>('loading');
-  private readonly removalStateValue = signal<'idle' | 'sending' | 'unknown' | 'removed'>('idle');
+  private readonly departureStateValue = signal<DepartureState>(ScreenState.Loading);
+  private readonly removalStateValue = signal<RemovalState>(RemovalState.Idle);
   private readonly removalNoticeValue = signal('');
   private readonly removalReceiptValue = signal<MemberRemovalReceipt | undefined>(undefined);
   private readonly checkingStatusValue = signal(false);
   private readonly lostAfterRemovalValue = signal(false);
   private readonly roleOpenValue = signal(false);
-  private readonly chosenRoleValue = signal<'member' | 'admin'>('member');
-  private readonly roleStateValue = signal<'idle' | 'sending' | 'unknown' | 'applying'
-    | 'confirmed' | 'unchanged'>('idle');
+  private readonly chosenRoleValue = signal<AssignableRole>(MemberRole.member);
+  private readonly roleStateValue = signal<RoleChangeState>(RoleChangeState.Idle);
   private readonly roleNoticeValue = signal('');
   private readonly roleCheckingValue = signal(false);
   private readonly commandId = signal<string | undefined>(undefined);
@@ -80,6 +88,10 @@ export class MemberDetailStore
   readonly roleState = this.roleStateValue.asReadonly();
   /** Explain which role change was saved or refused. */
   readonly roleNotice = this.roleNoticeValue.asReadonly();
+  /** Direct the reviewer to ownership when the ordinary role command cannot be used. */
+  readonly roleNeedsOwnership = computed(this.ownershipRequiredForRole.bind(this));
+  /** Offer the step-down procedure when this person cannot leave as an owner. */
+  readonly removalNeedsOwnership = computed(this.ownershipRequiredForRemoval.bind(this));
   /** Disable duplicate checks for the same role command. */
   readonly roleChecking = this.roleCheckingValue.asReadonly();
   /** Label the person using the details the viewer may see. */
@@ -102,6 +114,18 @@ export class MemberDetailStore
   {
     this.memberId = memberId;
     this.focusAccessHeading = focusAccessHeading;
+  }
+
+  /** Explain either an ownership refusal or a promotion during the role change. */
+  private ownershipRequiredForRole(): boolean
+  {
+    return this.roleState() === RoleChangeState.Unchanged || this.roleNotice() === ownerRoleNotice;
+  }
+
+  /** Identify the removal refusal that must be resolved through ownership. */
+  private ownershipRequiredForRemoval(): boolean
+  {
+    return this.removalNotice() === ownerRemovalNotice;
   }
 
   /** Block removal until the role command has a definite outcome. */
@@ -129,18 +153,18 @@ export class MemberDetailStore
   /** Use a neutral label until a display name is available. */
   private memberName(): string
   {
-    return this.member()?.displayName || 'Member';
+    return this.member()?.displayName || unnamedMember;
   }
 
   /** Review a permitted role change only when no other member change is pending. */
   openRole(): boolean
   {
     const detail = this.detail();
-    if (!detail?.permissions.changeRole || detail.role === 'owner'
-      || this.roleCommandId() || this.commandId() || this.state() !== 'ready')
+    if (!detail?.permissions.changeRole || detail.role === MemberRole.owner
+      || this.roleCommandId() || this.commandId() || this.state() !== ScreenState.Ready)
       return false;
-    this.roleStateValue.set('idle');
-    this.chosenRoleValue.set(detail.role === 'admin' ? 'admin' : 'member');
+    this.roleStateValue.set(RoleChangeState.Idle);
+    this.chosenRoleValue.set(detail.role);
     this.roleNoticeValue.set('');
     this.roleOpenValue.set(true);
     return true;
@@ -153,17 +177,17 @@ export class MemberDetailStore
       return;
     this.roleGeneration += 1;
     this.roleOpenValue.set(false);
-    if (this.roleState() === 'sending')
+    if (this.roleState() === RoleChangeState.Sending)
     {
-      this.roleStateValue.set('unknown');
-      this.roleNoticeValue.set("We couldn't tell whether the role change was saved.");
+      this.roleStateValue.set(RoleChangeState.Unconfirmed);
+      this.roleNoticeValue.set(unconfirmedRoleMessage);
     }
   }
 
   /** Accept only Member or Admin from the role controls. */
   selectRole(value: string): void
   {
-    if (value === 'member' || value === 'admin')
+    if (value === MemberRole.member || value === MemberRole.admin)
       this.chosenRoleValue.set(value);
   }
 
@@ -176,30 +200,30 @@ export class MemberDetailStore
     const generation = ++this.roleGeneration;
     const commandId = crypto.randomUUID();
     this.roleCommandId.set(commandId);
-    this.roleStateValue.set('sending');
+    this.roleStateValue.set(RoleChangeState.Sending);
     const body = { commandId, expectedSequence: detail.memberSequence,
       newRole: this.chosenRole() };
     const result = await sendMemberRole(this.memberId(), body, this.request.signal);
     if (this.clearOnDenial(result))
       return;
-    if (generation !== this.roleGeneration || this.state() === 'access')
+    if (generation !== this.roleGeneration || this.state() === ScreenState.Access)
       return;
     if (result.kind === MemberResult.Ok)
     {
       this.closeRole();
-      this.roleStateValue.set('applying');
-      this.roleNoticeValue.set('Role change saved. Access is still updating.');
+      this.roleStateValue.set(RoleChangeState.Applying);
+      this.roleNoticeValue.set(roleApplying);
       void this.checkRoleStatus();
       return;
     }
     if (result.kind === MemberResult.Conflict || result.kind === MemberResult.Invalid)
     {
       this.roleCommandId.set(undefined);
-      this.roleStateValue.set('idle');
+      this.roleStateValue.set(RoleChangeState.Idle);
       this.closeRole();
       if (result.kind === MemberResult.Conflict && result.reason === MemberConflict.Owner)
       {
-        this.roleNoticeValue.set('This person is an Owner. Manage owners on the Owners page.');
+        this.roleNoticeValue.set(ownerRoleNotice);
       }
       else if (result.kind === MemberResult.Conflict)
       {
@@ -212,14 +236,14 @@ export class MemberDetailStore
       }
       return;
     }
-    this.roleStateValue.set('unknown');
-    this.roleNoticeValue.set("We couldn't tell whether the role change was saved.");
+    this.roleStateValue.set(RoleChangeState.Unconfirmed);
+    this.roleNoticeValue.set(unconfirmedRoleMessage);
   }
 
   /** Prevent unchanged, unauthorised or overlapping role submissions. */
   private canSubmitRole(detail: Detail): boolean
   {
-    return this.roleOpen() && this.roleState() === 'idle'
+    return this.roleOpen() && this.roleState() === RoleChangeState.Idle
       && this.chosenRole() !== detail.role && detail.permissions.changeRole
       && !this.commandId();
   }
@@ -236,21 +260,21 @@ export class MemberDetailStore
     this.roleCheckingValue.set(false);
     if (this.clearOnDenial(result))
       return;
-    if (generation !== this.roleGeneration || this.state() === 'access')
+    if (generation !== this.roleGeneration || this.state() === ScreenState.Access)
       return;
     if (result.kind === MemberResult.Ok)
     {
       this.showRoleStatus(result.value);
       return;
     }
-    this.roleStateValue.set('unknown');
+    this.roleStateValue.set(RoleChangeState.Unconfirmed);
     if (result.kind === MemberResult.Missing)
     {
       this.roleNoticeValue.set('No result recorded yet. The original request may still arrive.');
     }
     else
     {
-      this.roleNoticeValue.set("We couldn't tell whether the role change was saved.");
+      this.roleNoticeValue.set(unconfirmedRoleMessage);
     }
   }
 
@@ -259,9 +283,9 @@ export class MemberDetailStore
   {
     if (this.roleOpen())
       this.closeRole();
-    if (status.effect === 'none_target_became_owner')
+    if (status.effect === RoleEffect.none_target_became_owner)
     {
-      this.roleStateValue.set('unchanged');
+      this.roleStateValue.set(RoleChangeState.Unchanged);
       this.roleNoticeValue.set('The role was not changed. This person became an Owner.');
       this.roleCommandId.set(undefined);
       void this.refresh();
@@ -269,14 +293,13 @@ export class MemberDetailStore
     }
     if (!bothProjectionsCurrent(status.projection))
     {
-      this.roleStateValue.set('applying');
-      this.roleNoticeValue.set('Role change saved. Access is still updating.');
+      this.roleStateValue.set(RoleChangeState.Applying);
+      this.roleNoticeValue.set(roleApplying);
       return;
     }
-    this.roleStateValue.set('confirmed');
-    const role = status.newRole === 'admin' ? 'Admin' : 'Member';
-    const article = role === 'Admin' ? 'an' : 'a';
-    this.roleNoticeValue.set(`${this.name()} is now ${article} ${role}`);
+    this.roleStateValue.set(RoleChangeState.Confirmed);
+    const role = roleWithArticle[status.newRole];
+    this.roleNoticeValue.set(`${this.name()} is now ${role}`);
     this.roleCommandId.set(undefined);
     void this.refresh();
   }
@@ -284,13 +307,14 @@ export class MemberDetailStore
   /** Review a possible departure or resume checking an earlier removal. */
   openDeparture(): boolean
   {
-    if (!this.detail() || this.member()?.role === 'owner' || this.state() !== 'ready'
+    if (!this.detail() || this.member()?.role === MemberRole.owner
+      || this.state() !== ScreenState.Ready
       || this.roleCommandId())
       return false;
     this.drawerOpenValue.set(true);
     if (!this.commandId())
     {
-      this.removalStateValue.set('idle');
+      this.removalStateValue.set(RemovalState.Idle);
       this.removalNoticeValue.set('');
       void this.readDeparture();
     }
@@ -306,11 +330,11 @@ export class MemberDetailStore
     if (!this.commandId())
       this.departureValue.set(undefined);
     if (!this.commandId())
-      this.removalStateValue.set('idle');
-    if (this.commandId() && this.removalState() === 'sending')
+      this.removalStateValue.set(RemovalState.Idle);
+    if (this.commandId() && this.removalState() === RemovalState.Sending)
     {
-      this.removalStateValue.set('unknown');
-      this.removalNoticeValue.set('The result is unknown. Check status before taking another action.');
+      this.removalStateValue.set(RemovalState.Unconfirmed);
+      this.removalNoticeValue.set(unconfirmedRemoval);
     }
   }
 
@@ -321,7 +345,7 @@ export class MemberDetailStore
       return;
     const generation = ++this.drawerGeneration;
     this.departureValue.set(undefined);
-    this.departureStateValue.set('loading');
+    this.departureStateValue.set(ScreenState.Loading);
     const result = await fetchDeparture(this.memberId(), this.request.signal);
     if (this.clearOnDenial(result))
       return;
@@ -329,19 +353,19 @@ export class MemberDetailStore
       return;
     if (result.kind !== MemberResult.Ok)
     {
-      this.departureStateValue.set('failed');
+      this.departureStateValue.set(ScreenState.Failed);
       return;
     }
     this.departureValue.set(result.value);
-    this.departureStateValue.set('ready');
+    this.departureStateValue.set(ScreenState.Ready);
   }
 
   /** Require permission, a complete review and no unresolved shared work or role change. */
   private removalAllowed(): boolean
   {
     const review = this.departure();
-    return this.drawerOpen() && this.removalState() === 'idle'
-      && this.departureState() === 'ready' && !!review?.complete
+    return this.drawerOpen() && this.removalState() === RemovalState.Idle
+      && this.departureState() === ScreenState.Ready && !!review?.complete
       && review.permissions.remove && review.ownedSharedWork.length === 0
       && !this.roleCommandId();
   }
@@ -355,7 +379,7 @@ export class MemberDetailStore
     const generation = this.drawerGeneration;
     const commandId = crypto.randomUUID();
     this.commandId.set(commandId);
-    this.removalStateValue.set('sending');
+    this.removalStateValue.set(RemovalState.Sending);
     const body = { commandId, expectedSequence: review.memberSequence,
       reviewRevision: review.reviewRevision };
     const result = await sendMemberRemoval(this.memberId(), body, this.request.signal);
@@ -373,10 +397,10 @@ export class MemberDetailStore
     if (result.kind === MemberResult.Conflict)
     {
       this.commandId.set(undefined);
-      this.removalStateValue.set('idle');
+      this.removalStateValue.set(RemovalState.Idle);
       if (result.reason === MemberConflict.Owner)
       {
-        this.removalNoticeValue.set('Owners step down first.');
+        this.removalNoticeValue.set(ownerRemovalNotice);
       }
       else
       {
@@ -385,8 +409,8 @@ export class MemberDetailStore
       await this.readDeparture();
       return;
     }
-    this.removalStateValue.set('unknown');
-    this.removalNoticeValue.set('The result is unknown. Check status before taking another action.');
+    this.removalStateValue.set(RemovalState.Unconfirmed);
+    this.removalNoticeValue.set(unconfirmedRemoval);
   }
 
   /** Check progress for the same command and preserve any confirmed removal. */
@@ -401,7 +425,7 @@ export class MemberDetailStore
     this.checkingStatusValue.set(false);
     if (this.clearOnDenial(result))
       return;
-    if (this.removalState() !== 'removed'
+    if (this.removalState() !== RemovalState.Removed
       && (generation !== this.drawerGeneration || !this.drawerOpen()))
       return;
     if (result.kind === MemberResult.Ok)
@@ -414,7 +438,7 @@ export class MemberDetailStore
       this.removalNoticeValue.set('Access ended. Progress is not available yet.');
       return;
     }
-    this.removalStateValue.set('unknown');
+    this.removalStateValue.set(RemovalState.Unconfirmed);
     if (result.kind === MemberResult.Missing)
     {
       this.removalNoticeValue.set('No result recorded yet; the original request may still arrive.');
@@ -430,7 +454,7 @@ export class MemberDetailStore
   {
     this.generation += 1;
     this.removalReceiptValue.set(receipt);
-    this.removalStateValue.set('removed');
+    this.removalStateValue.set(RemovalState.Removed);
     this.removalNoticeValue.set('Access ended when the removal was saved.');
     this.closeDeparture();
   }
@@ -438,11 +462,11 @@ export class MemberDetailStore
   /** Read access only when the latest member reply includes full details. */
   async refresh(): Promise<void>
   {
-    if (this.state() === 'access' || this.removalState() === 'removed'
+    if (this.state() === ScreenState.Access || this.removalState() === RemovalState.Removed
       || this.request.signal.aborted)
       return;
     const generation = ++this.generation;
-    this.stateValue.set('loading');
+    this.stateValue.set(ScreenState.Loading);
     const result = await fetchMember(this.memberId(), this.request.signal);
     if (this.request.signal.aborted)
       return;
@@ -452,12 +476,12 @@ export class MemberDetailStore
       return;
     if (result.kind === MemberResult.Missing)
     {
-      this.clearForMissingMember();
+      this.clearMember();
       return;
     }
     if (result.kind !== MemberResult.Ok)
     {
-      this.stateValue.set('failed');
+      this.stateValue.set(ScreenState.Failed);
       return;
     }
     this.memberValue.set(result.value);
@@ -465,19 +489,19 @@ export class MemberDetailStore
     {
       this.detailValue.set(undefined);
       this.accessValue.set(undefined);
-      this.accessStateValue.set('idle');
+      this.accessStateValue.set(AccessState.Idle);
       this.memberLoadedAtValue.set(new Date().toISOString());
       this.accessLoadedAtValue.set(undefined);
-      this.stateValue.set('ready');
+      this.stateValue.set(ScreenState.Ready);
       return;
     }
     this.detailValue.set(result.value);
     this.memberLoadedAtValue.set(new Date().toISOString());
-    this.stateValue.set('ready');
-    if (!this.roleCommandId() && (this.roleState() === 'confirmed'
-      || this.roleState() === 'unchanged'))
-      this.roleStateValue.set('idle');
-    this.accessStateValue.set('loading');
+    this.stateValue.set(ScreenState.Ready);
+    if (!this.roleCommandId() && (this.roleState() === RoleChangeState.Confirmed
+      || this.roleState() === RoleChangeState.Unchanged))
+      this.roleStateValue.set(RoleChangeState.Idle);
+    this.accessStateValue.set(AccessState.Loading);
     await this.readAccess(generation);
   }
 
@@ -494,33 +518,17 @@ export class MemberDetailStore
       return;
     if (result.kind === MemberResult.Missing)
     {
-      this.clearForMissingMember();
+      this.clearMember();
       return;
     }
     if (result.kind !== MemberResult.Ok)
     {
-      this.accessStateValue.set('failed');
+      this.accessStateValue.set(AccessState.Failed);
       return;
     }
     this.accessValue.set(result.value);
     this.accessLoadedAtValue.set(new Date().toISOString());
-    this.accessStateValue.set('ready');
-  }
-
-  /** Clear both sets of details and drafts when the member can no longer be found. */
-  private clearForMissingMember(): void
-  {
-    this.generation += 1;
-    this.request.abort();
-    this.memberValue.set(undefined);
-    this.detailValue.set(undefined);
-    this.accessValue.set(undefined);
-    this.clearDeparture();
-    this.clearRole();
-    this.memberLoadedAtValue.set(undefined);
-    this.accessLoadedAtValue.set(undefined);
-    this.accessStateValue.set('idle');
-    this.stateValue.set('missing');
+    this.accessStateValue.set(AccessState.Ready);
   }
 
   /** Withdraw access even if an earlier request fails after a newer one succeeds. */
@@ -528,26 +536,35 @@ export class MemberDetailStore
   {
     if (result.kind !== MemberResult.Denied)
       return false;
-    this.clearForAccessLoss(result.status);
+    this.clearMember(result.status);
     return true;
   }
 
-  /** Hide private details and focus the notice explaining why access ended. */
-  private clearForAccessLoss(status: number): void
+  /** Cancel both reads and discard drafts when a member disappears or access ends.
+   * Supply the refusal status only when the screen must explain lost access.
+   */
+  private clearMember(status?: number): void
   {
     this.generation += 1;
     this.request.abort();
     this.memberValue.set(undefined);
     this.detailValue.set(undefined);
     this.accessValue.set(undefined);
-    this.lostAfterRemovalValue.set(!!this.commandId());
+    if (status !== undefined)
+      this.lostAfterRemovalValue.set(!!this.commandId());
     this.clearDeparture();
     this.clearRole();
     this.memberLoadedAtValue.set(undefined);
     this.accessLoadedAtValue.set(undefined);
-    this.denialStatusValue.set(status);
-    this.accessStateValue.set('idle');
-    this.stateValue.set('access');
+    if (status !== undefined)
+      this.denialStatusValue.set(status);
+    this.accessStateValue.set(AccessState.Idle);
+    if (status === undefined)
+    {
+      this.stateValue.set(ScreenState.Missing);
+      return;
+    }
+    this.stateValue.set(ScreenState.Access);
     this.focusTimer = globalThis.setTimeout(this.focusAccessHeading, 0);
   }
 

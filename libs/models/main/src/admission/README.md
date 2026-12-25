@@ -25,7 +25,7 @@ Check permission again before making the connection and while it stays open.
 - [Delegated work](descendant-admission.ts) checks the original turn, access and
   spending allowance. A saved start alone cannot authorise a call.
 - [Nightly preparation](decision-maintenance.ts) accepts only the saved scope and night.
-- [Signed commands](signed-value.validator.ts) keep the original fields until the
+- [Signed commands](../../../decision-request/src/signed-value.validator.ts) keep the original fields until the
   budget or provider service has checked the signature.
 - [Request checks](../../../decision-request/README.md) reject oversized or unreadable input.
 - [private-callers.ts](private-callers.ts) keeps a private turn tied to its computer thread.

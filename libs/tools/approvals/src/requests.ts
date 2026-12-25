@@ -1,6 +1,7 @@
 /** @file List visible requests and check a live retry against the original requester and chat. */
-import type { StoredEvent } from '@opencrane/event-store';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
+import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';
 import { readEvents } from '@opencrane/projections';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
 
@@ -58,7 +59,7 @@ async function indexedApprovalEvents(options: ApprovalRequestOptions, conversati
     `SELECT position, event_id FROM audit_entries
       WHERE silo = $1 AND conversation_id = $2 AND metadata->>'type' = $3
         AND position >= $4 AND position <= $5 ORDER BY position`,
-    [options.silo, conversationId, 'tool.approval_requested', historyPosition,
+    [options.silo, conversationId, ApprovalEventType.Requested, historyPosition,
       projectedHead]);
   const events: StoredEvent[] = [];
   for (const reference of indexed.rows) {
@@ -88,7 +89,7 @@ async function unprojectedApprovalEvents(options: ApprovalRequestOptions, conver
 /** Keep only requests for this silo and conversation with a matching approval id. */
 function isApprovalRequestFor(event: StoredEvent, silo: string, conversationId: string)
 {
-  if (event.event.silo !== silo || event.event.type !== 'tool.approval_requested') {
+  if (event.event.silo !== silo || event.event.type !== ApprovalEventType.Requested) {
     return false;
   }
   const request = toolApprovalRequestedDataSchema.parse(event.event.data);
@@ -103,7 +104,7 @@ function requireApprovalRequestEvent(event: StoredEvent, silo: string,
   const request = toolApprovalRequestedDataSchema.parse(event.event.data);
   if (event.event.id !== eventId || event.event.silo !== silo ||
       event.event.subject !== `approval-${request.approvalId}` ||
-      event.event.type !== 'tool.approval_requested' ||
+      event.event.type !== ApprovalEventType.Requested ||
       request.conversationId !== conversationId) {
     throw new Error('Approval history changed');
   }

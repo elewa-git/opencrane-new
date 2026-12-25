@@ -5,6 +5,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commitBase } from './test/support/git-repository.mjs';
+import {
+  assistantRoute, assistantReads, assistantHandler, turnDetails, operations,
+  formerOptions, movedReads, movedHandler, incompleteSplits,
+} from './test/support/assistant-readers.mjs';
+import { removalTransfer, welcomeTransfer } from './test/support/command-handlers.mjs';
+import {
+  oldDelivery, modelsDelivery, toolsDelivery, configurationTypes, configurationImport,
+  gatewayManifest, gatewayPackage, configuration, acknowledgement,
+  documentedAcknowledgement, acknowledgementImport, changedDeliveryContracts,
+} from './test/support/gateway-acknowledgement.mjs';
 import { accessExample, grantExample } from './test/support/permission-handlers.mjs';
 
 const checker = fileURLToPath(new URL('./check-whole-stream-reads.mjs', import.meta.url));
@@ -509,26 +519,15 @@ const migration = 'libs/models/src/budget-migration.ts';
 const movedActor = 'libs/models/main/src/actor.ts';
 const movedMigration = 'libs/models/main/src/budget-migration.ts';
 const eventStore = 'libs/event-store/main/src/';
-const oldDelivery = 'libs/models/src/gateway-delivery.ts';
-const modelsDelivery = 'libs/models/main/src/gateway-delivery.ts';
-const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
-const configurationTypes = 'libs/events/main/src/gateway-configuration.ts';
-const configuration = 'type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;';
-const acknowledgement = [
-  "export type GatewayAcknowledgement = Pick<Configuration, 'generation' | 'recordDigest' | 'members'> &",
-  '  { position: number };',
-].join('\n');
-const acknowledgementImport = "import type { GatewayAcknowledgement } from '@opencrane/events';";
-
 function moveDelivery(destination) {
   const reads = original.repeat(2);
   writeFile(oldDelivery, [configuration, acknowledgement, reads].join('\n'));
   writeBaseline({ [oldDelivery]: 2 });
   const base = commitBase(repository);
   rmSync(join(repository, oldDelivery));
-  writeFile(configurationTypes, configuration + '\n' + acknowledgement);
-  writeFile('libs/events/main/src/index.ts',
-    "export type { GatewayAcknowledgement } from './gateway-configuration.ts';");
+  const types = [configurationImport, configuration, documentedAcknowledgement];
+  writeFile(configurationTypes, types.join('\n'));
+  writeFile(gatewayManifest, JSON.stringify(gatewayPackage));
   writeFile(destination, [acknowledgementImport, configuration, reads].join('\n'));
   writeBaseline({ [destination]: 2 });
   return base;
@@ -551,13 +550,7 @@ function rejectsEditedDelivery(file, previous, next) {
   expect(result.status).toBe(1);
   expect(result.stderr).toContain(toolsDelivery + ': new baseline entry');
 }
-test.each([
-  [toolsDelivery, "'conversation'", "'member'"],
-  [toolsDelivery, '@opencrane/events', './other.ts'],
-  [toolsDelivery, 'import type', 'import'],
-  [configurationTypes, 'position: number', 'position: string'],
-  ['libs/events/main/src/index.ts', './gateway-configuration.ts', './other.ts'],
-])('refuses an altered delivery transfer in %s at %s', rejectsEditedDelivery);
+test.each(changedDeliveryContracts)('refuses an altered delivery transfer in %s at %s', rejectsEditedDelivery);
 
 const builderImports = [
   "import { randomUUID } from 'node:crypto';",
@@ -566,7 +559,7 @@ const builderImports = [
 const movedBuilderImports = [
   "import { randomUUID } from 'node:crypto';",
   "import { parseEventByType } from '@opencrane/events/parse';",
-  "import type { EventEnvelope } from '@opencrane/events/envelope';",
+  "import type { EventEnvelope } from '@opencrane/events-envelope/types';",
 ].join('\n');
 const builder = [
   '/** Build the event. */',
@@ -575,8 +568,8 @@ const builder = [
   '}',
 ].join('\n');
 const oldHistory = "import { history } from './event-history.ts';";
-const newHistory = "import { history } from '@opencrane/event-store';";
-const newEnvelope = "import { envelope } from '@opencrane/event-store';";
+const newHistory = "import { history } from '@opencrane/event-store/event-history';";
+const newEnvelope = "import { envelope } from '@opencrane/event-store/model-event';";
 const oldActor = [
   oldHistory,
   "import { envelope, migrateBudgetDefault } from './budget-migration.ts';",
@@ -597,12 +590,16 @@ const migrate = [
   '}',
 ].join('\n');
 
+const storePaths = {
+  exports: {
+    './event-history': './src/event-history.ts',
+    './model-event': './src/model-event.ts',
+  },
+};
+
 /** Give the moved imports real declarations so a same-named substitute cannot pass. */
 function writeEventStore() {
-  writeFile(eventStore + 'index.ts', [
-    "export { history } from './event-history.ts';",
-    "export { envelope } from './model-event.ts';",
-  ].join('\n'));
+  writeFile('libs/event-store/main/package.json', JSON.stringify(storePaths));
   writeFile(eventStore + 'event-history.ts', 'export function history() { return []; }');
   writeFile(eventStore + 'model-event.ts', movedBuilderImports + '\n\n' + builder + '\n');
 }
@@ -629,6 +626,55 @@ function acceptsModelsMove() {
   expect(result.stdout).toContain('known: 10; rebuild: 0');
 }
 test('verifies both original Models readers after the Event Store extraction', acceptsModelsMove);
+
+/** Separate the helper before moving the reader. A later edit must not conceal a bad move. */
+function recordedBuilder(change)
+{
+  const first = 'libs/event-store/src/model-event.ts';
+  const moved = eventStore + 'model-event.ts';
+  const base = moveModels();
+  const earlier = [builderImports, '', builder, ''].join('\n');
+  const firstEnvelope = "import { envelope } from '@opencrane/event-store';";
+  const remainder = [firstEnvelope, oldHistory, '', migrate].join('\n');
+  const current = readFileSync(join(repository, moved), 'utf8');
+  const reader = readFileSync(join(repository, movedMigration), 'utf8');
+  rmSync(join(repository, moved));
+  rmSync(join(repository, movedMigration));
+  writeFile(first, change === 'extraction' ? earlier.replace('randomUUID()', '1') : earlier);
+  writeFile(migration, change === 'reader' ? remainder.replace("'budget'", "'member'") : remainder);
+  writeBaseline({ [movedActor]: 9, [migration]: 1 });
+  commitBase(repository);
+  rmSync(join(repository, first));
+  rmSync(join(repository, migration));
+  writeFile(moved, change === 'move' ? earlier.replace('randomUUID()', '1') : earlier);
+  writeFile(movedMigration, reader);
+  writeBaseline({ [movedActor]: 9, [movedMigration]: 1 });
+  commitBase(repository);
+  writeFile(moved, current.replace('Build the event.', 'Check the writer before saving.'));
+  if (change === 'copy')
+    writeFile(first, earlier);
+  if (change === 'latest read')
+    writeFile(movedMigration, reader.replace("'budget'", "'member'"));
+  return runCheck(base);
+}
+
+function permitsLaterBuilderEdit()
+{
+  const result = recordedBuilder();
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 10; rebuild: 0');
+}
+
+function refusesChangedExtraction(change)
+{
+  const result = recordedBuilder(change);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(movedMigration + ': new baseline entry');
+}
+
+test('uses the committed builder extraction before a separate edit', permitsLaterBuilderEdit);
+const badTransfers = ['extraction', 'reader', 'move', 'copy', 'latest read'];
+test.each(badTransfers)('refuses a builder transfer with a changed %s', refusesChangedExtraction);
 
 const budgetActor = 'libs/models/main/src/budgets/actor.ts';
 
@@ -669,6 +715,67 @@ function acceptsBudgetGrouping() {
   expect(result.stdout).toContain('known: 10; rebuild: 0');
 }
 test('keeps the single default payer read beside the nine actor reads', acceptsBudgetGrouping);
+
+const payerMigration = 'libs/budgets/ceilings/src/budget-migration.ts';
+const payerModule = '@opencrane/budgets-ceilings/migration';
+
+/** Move the only payer reader to its declared package and remove the actor's forwarding export. */
+function movePayerReader()
+{
+  const base = groupMigration();
+  const reader = readFileSync(join(repository, budgetMigration), 'utf8');
+  rmSync(join(repository, budgetMigration));
+  writeFile(payerMigration, reader);
+  const manifest = {
+    name: '@opencrane/budgets-ceilings',
+    exports: { './migration': './src/budget-migration.ts' },
+  };
+  writeFile('libs/budgets/ceilings/package.json', JSON.stringify(manifest));
+  const actor = readFileSync(join(repository, budgetActor), 'utf8');
+  const forwarding = "\nexport { migrateBudgetDefault } from './budget-migration.ts';";
+  const direct = actor.replace(forwarding, '');
+  writeFile(budgetActor, direct.replace('./budget-migration.ts', payerModule));
+  writeBaseline({ [budgetActor]: 9, [payerMigration]: 1 });
+  return base;
+}
+
+/** Accept the direct dependency only if all original reads still belong to the same callers. */
+function acceptsDirectPayer()
+{
+  const result = runCheck(movePayerReader());
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 10; rebuild: 0');
+}
+test('recognises a single direct default payer import in the budget actor', acceptsDirectPayer);
+
+/** Reject a second reader or an import that points at a different destination. */
+function rejectsFalsePayerMove(issue)
+{
+  const base = movePayerReader();
+  const actor = readFileSync(join(repository, budgetActor), 'utf8');
+  const reader = readFileSync(join(repository, payerMigration), 'utf8');
+  if (issue === 'duplicate')
+    writeFile(budgetMigration, reader);
+  if (issue === 'changed read')
+    writeFile(payerMigration, reader.replace("'budget'", "'member'"));
+  if (issue === 'private import')
+    writeFile(budgetActor, actor.replace(payerModule, './budget-migration.ts'));
+  if (issue === 'wrong export')
+  {
+    const manifest = {
+      name: '@opencrane/budgets-ceilings',
+      exports: { './migration': './src/other.ts' },
+    };
+    writeFile('libs/budgets/ceilings/package.json', JSON.stringify(manifest));
+    writeFile('libs/budgets/ceilings/src/other.ts', 'export function migrateBudgetDefault() {}');
+  }
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  const path = issue === 'changed read' ? payerMigration : budgetActor;
+  expect(result.stderr).toContain(path + ': new baseline entry');
+}
+const invalidPayerMoves = ['duplicate', 'changed read', 'private import', 'wrong export'];
+test.each(invalidPayerMoves)('refuses a false default payer move with %s', rejectsFalsePayerMove);
 
 function rejectsSecondDefaultReader() {
   const base = groupMigration();
@@ -720,9 +827,10 @@ const modelsChanges = [
   [eventStore + 'model-event.ts', 'id: randomUUID()', 'id: 1'],
   [eventStore + 'model-event.ts', 'node:crypto', './other.ts'],
   [eventStore + 'model-event.ts', 'events/parse', 'events/other'],
-  [eventStore + 'model-event.ts', 'events/envelope', 'events/other'],
+  [eventStore + 'model-event.ts', 'events-envelope/types', 'events/other'],
+  [eventStore + 'model-event.ts', 'events-envelope/types', 'events/envelope'],
   [eventStore + 'model-event.ts', 'import type { EventEnvelope', 'import { EventEnvelope'],
-  [eventStore + 'index.ts', './event-history.ts', './wrong.ts'],
+  ['libs/event-store/main/package.json', './src/event-history.ts', './src/wrong.ts'],
 ];
 
 function rejectsEditedModelsMove(file, previous, next) {
@@ -743,27 +851,11 @@ function rejectsOtherActorTransfer(count, target) {
 test.each([[8, movedActor], [9, 'libs/models/main/src/other.ts']])(
   'does not extend the Models transfer to count %s at %s', rejectsOtherActorTransfer);
 
-const assistantRoute = 'apps/server/src/assistants/routes.ts';
-const assistantReads = 'libs/agents/shared/src/assistant-reads.ts';
-const routeImports = "import { change, visibleAssistant } from '@opencrane/agents-shared/reads';";
-const readImports = "import { history } from '@opencrane/event-store';";
-const assistantHandler = 'function readAssistants() { return [visibleAssistant(), change()]; }';
-const turnDetails = 'const turnDetails = true;';
-const operations = [
-  'function visibleAssistant() { return assistantRow(); }',
-  "function assistantRow() { return history(store, 'computer'); }",
-  "function change() { return history(store, 'assistant'); }",
-  'function isBusy() { return turnDetails; }',
-];
-const readExports = 'export { change, visibleAssistant };';
-const movedReads = [readImports, turnDetails, ...operations, readExports].join('\n');
-const movedHandler = [routeImports, assistantHandler].join('\n');
-
 /** Compare a route with the same two reads moved to a single library. */
 function checkAssistantSplit(next, handler = movedHandler, destination = assistantReads,
   retained = false) {
   const originalImports = "import { history } from '@opencrane/models';";
-  const body = [originalImports, turnDetails, assistantHandler, ...operations].join('\n');
+  const body = [originalImports, formerOptions, turnDetails, assistantHandler, ...operations].join('\n');
   writeFile(assistantRoute, body);
   writeBaseline({ [assistantRoute]: 2 });
   const base = commitBase(repository);
@@ -790,22 +882,6 @@ function refusesAlteredAssistantReaders(next, handler, destination, retained) {
   expect(result.stderr).toContain('new baseline entry');
 }
 
-const incompleteSplits = [
-  [readImports + '\n' + movedReads],
-  [movedReads, assistantHandler],
-  [movedReads, movedHandler.replace('/reads', '/other')],
-  [movedReads, movedHandler, assistantReads, true],
-  [movedReads.replace("'computer'", "'member'")],
-  [movedReads.replace('return assistantRow();', 'return true;')],
-  [movedReads.replace('return turnDetails;', 'return false;')],
-  [movedReads.replace('function change', 'function other')],
-  [movedReads.replace('import { history }', 'import { other as history }')],
-  [movedReads.replace('export { change, visibleAssistant };', '')],
-  [movedReads, movedHandler.replace('return [', 'return false && [')],
-  [movedReads, movedHandler + '\n' + operations[0]],
-  [movedReads, movedHandler, 'libs/agents/shared/src/copy.ts'],
-];
-
 test.each(incompleteSplits)('refuses an altered assistant split %#', refusesAlteredAssistantReaders);
 
 /** Exercise the account split from both recorded Models layouts. */
@@ -816,20 +892,21 @@ const optInManifest = 'libs/models/main/package.json';
 const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
 /** Keep each import path, alias and type binding explicit in the account split. */
 const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';`;
-const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';`;
+const optInCommandImports = `import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema as id } from '@opencrane/events/ids';
+import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from '@opencrane/models';
 import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
@@ -911,7 +988,7 @@ const optInErrors = [
   ['entry point', { target: './src/index.ts' }],
   ['original alias', { previous: previousImports.replace('as digest', 'as other') }],
   ['record identifier source', {
-    command: nextCommand.replace('@opencrane/events/ids', '@opencrane/events'),
+    command: nextCommand.replace('@opencrane/events-fields/ids', '@opencrane/events'),
   }],
   ['record identifier alias', {
     command: nextCommand.replace('recordIdSchema as id', 'recordIdSchema as other'),
@@ -925,8 +1002,8 @@ const optInErrors = [
   ['type binding', { fold: nextFold.replace('import type { EventEnvelope', 'import { EventEnvelope') }],
   ['fold connection schema', { fold: nextFold.replace('events/connections', 'events') }],
   ['command connection schema', { command: nextCommand.replace('events/connections', 'events') }],
-  ['envelope source', { fold: nextFold.replace('events/envelope', 'events/other') }],
-  ['command envelope', { command: nextCommand.replace('events/envelope', 'events/other') }],
+  ['envelope source', { fold: nextFold.replace('events-envelope/types', 'events/other') }],
+  ['command envelope', { command: nextCommand.replace('events-envelope/types', 'events/other') }],
   ['export', { fold: nextFold.replace(optInExport, '') }],
   ['fold body', { fold: nextFold.replace('rows.length', '0') }],
   ['extra declaration', { fold: nextFold + '\nconst extra = 1;' }],
@@ -961,11 +1038,11 @@ import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
 import type { GroupOptions } from '@opencrane/people';
 import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';`,
-  readerImports: `import { recordIdSchema } from '@opencrane/events/ids';
+  readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
-import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol';
+import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { GroupOptions } from '@opencrane/people';
 import { loadToolAccess } from './policy/access-reads.ts';`,
   readerExport: 'export { parameters, loadFacts };',
@@ -1048,6 +1125,18 @@ const catalogueChanges = [
   ['original alias', factsExample, {
     previous: factsExample.previous.replace('readToolPolicy', 'other as readToolPolicy'),
   }],
+  ['old Protocol path', factsExample, {
+    readerImports: factsExample.readerImports.replace('protocol/integrations', 'protocol'),
+  }],
+  ['retired access query', accessExample, {
+    routeImports: accessExample.routeImports.replace('protocol-models-access', 'protocol'),
+  }],
+  ['redirected grant schema', accessExample, {
+    readerImports: accessExample.readerImports.replace('protocol-models-access', 'protocol-other'),
+  }],
+  ['retired grant import', accessExample, {
+    readerImports: accessExample.readerImports.replace('@opencrane/events-grants', '@opencrane/events'),
+  }],
   ['different group type', accessExample, {
     readerImports: accessExample.readerImports.replace('type { GroupOptions }', '{ GroupOptions }'),
   }],
@@ -1100,8 +1189,8 @@ const currentHandlerImport = oldHandlerImport.replace('HandlerRuntime', 'Handler
 const newImageImports = imageImports.replace(oldHandlerImport, currentHandlerImport);
 const newImageEvents = [
   "import { getEventDefinition } from '@opencrane/events/event-lookup';",
-  "import { hostedImageCheckRequestedSchema } from '@opencrane/events';",
-  "import type { EventEnvelope } from '@opencrane/events/envelope';",
+  "import { hostedImageCheckRequestedSchema } from '@opencrane/events/hosted-image';",
+  "import type { EventEnvelope } from '@opencrane/events-envelope/types';",
 ].join('\n');
 const directImageImports = newImageImports.replace(originalImageEvents, newImageEvents);
 const catalogueImageImports = directImageImports.replace('@opencrane/models', '../index.ts');
@@ -1171,7 +1260,10 @@ const changedImageChecks = [
   ['a runtime scanner import', { imports: catalogueImageImports.replace('type Scan', 'Scan') }],
   ['another handler package', { imports: catalogueImageImports.replace('handlers', 'other') }],
   ['another lookup', { imports: catalogueImageImports.replace('events/event-lookup', 'events') }],
-  ['another envelope', { imports: catalogueImageImports.replace('events/envelope', 'events') }],
+  ['the old image import', {
+    imports: catalogueImageImports.replace('events/hosted-image', 'events'),
+  }],
+  ['another envelope', { imports: catalogueImageImports.replace('events-envelope/types', 'events') }],
   ['a different reader', { imports: catalogueImageImports.replace('index.ts', 'other.ts') }],
 ];
 
@@ -1245,12 +1337,18 @@ const grantChanges = [
   ['new directory', { destination: grantReader.replace('policy/', 'other/') }],
   ['wrong entry', { entry: './src/other.ts' }],
   ['extra export', { publish: grantExport + '\nexport { activeTarget };' }],
+  ['retired permission command', {
+    link: grantHandlerImports.replace('protocol-models-access', 'protocol'),
+  }],
+  ['redirected permission command', {
+    imports: grantOperationImports.replace('protocol-models-access', 'protocol-other'),
+  }],
   ['wrong importer', { link: grantHandlerImports.replace('tools-catalogue', 'other') }],
   ['different error', { imports: grantOperationImports.replace('TargetConflict', 'alias') }],
   ['renamed alias', { imports: grantOperationImports.replace('ModelAccessOptions', 'Other') }],
   ['changed order', { body: grantWithoutType + '\n' + grantType }],
   ['different reader', { imports: grantOperationImports.replace(
-    "import { history } from '@opencrane/event-store';", renamedReader) }],
+    "import { history } from '@opencrane/event-store/event-history';", renamedReader) }],
 ];
 
 /** Require the two original reads on each side, including their access checks and deadlines. */
@@ -1343,6 +1441,58 @@ function acceptsGroupedAccess() {
 
 test('accepts the Memory access move from the grouped layout', acceptsGroupedAccess);
 
+/** Keep the type extraction, file move and later grant checks in different commits. */
+function memoryReadHistory(change = {})
+{
+  writeFile(formerMemory, oldScopeTypes + originalChecks);
+  writeBaseline({ [formerMemory]: 2 });
+  const base = commitBase(repository);
+  writeFile(formerMemory, newScopeTypes + originalChecks);
+  writeFile('apps/server/src/memory/access.types.ts', memoryOptions);
+  commitBase(repository);
+
+  rmSync(join(repository, formerMemory));
+  rmSync(join(repository, 'apps/server/src/memory/access.types.ts'));
+  const moved = newScopeTypes + originalChecks;
+  writeFile(memoryLibrary, moved + (change.duringMove ?? ''));
+  writeFile(memoryTypes, memoryOptions);
+  writeBaseline({ [memoryLibrary]: 2 });
+  commitBase(repository);
+
+  const later = change.later ?? originalChecks;
+  writeFile(memoryLibrary, newScopeTypes + later + '\nconst recipient = true;');
+  commitBase(repository);
+  return runCheck(base);
+}
+
+/** A later change to a field check leaves the two original read expressions intact. */
+function acceptsReviewedMemoryHistory()
+{
+  const result = memoryReadHistory();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('follows Memory type extraction before a move and a later edit', acceptsReviewedMemoryHistory);
+
+/** Moving executable code and editing it in the same commit remains forbidden. */
+function blocksEditedMemoryMove()
+{
+  const result = memoryReadHistory({ duringMove: '\nstart();' });
+  expect(result.status).toBe(1);
+}
+
+test('rejects Memory logic changes during the move', blocksEditedMemoryMove);
+
+/** A later change in which stream is read cannot reuse the allowance. */
+function blocksMemoryStreamChange()
+{
+  const later = originalChecks.replace('store, grants', 'store, assistant');
+  const result = memoryReadHistory({ later });
+  expect(result.status).toBe(1);
+}
+
+test('rejects changed Memory reads after the move', blocksMemoryStreamChange);
+
 const priorParticipationImport =
   "import type { ParticipationOptions } from '@opencrane/conversations';\n";
 const priorMemoryOptions = priorParticipationImport +
@@ -1379,43 +1529,6 @@ function refusesMemoryMove(_reason, change) {
 
 test.each(rejectedMemoryMoves)('rejects a Memory access move with %s', refusesMemoryMove);
 
-const removalTransfer = {
-  previous: 'apps/server/src/members/removal.ts',
-  reader: 'libs/people/main/src/membership/removal.ts',
-  count: 4,
-  previousImport: "import { recordIdSchema } from '@opencrane/events';",
-  commandImport: "import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol';",
-  folder: 'libs/protocol/main/src',
-  packageName: '@opencrane/protocol',
-  file: 'members.ts',
-  ids: "import { welcomeStartedDataSchema } from '@opencrane/events';\n" +
-    "import { recordIdSchema } from '@opencrane/events/ids';",
-  schema: 'const removalBody = z.object({ commandId: recordIdSchema }).strict();',
-  publish: 'export { removalBody as memberRemovalCommandSchema };',
-  barrel: "export { memberRemovalCommandSchema, type MemberRemovalReceipt } from './members.ts';",
-};
-const welcomeTransfer = {
-  previous: 'apps/server/src/onboarding/welcome.ts',
-  reader: 'libs/agents/personal/onboarding/src/welcome/welcome.ts',
-  count: 1,
-  previousImport: "import { idSchema, MemberRefusal } from '../members/guard.ts';",
-  commandImport: `import { MemberRefusal } from '@opencrane/people';
-import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
-  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-onboarding';`,
-  folder: 'libs/protocol/agents/onboarding/src',
-  packageName: '@opencrane/protocol-agents-onboarding',
-  file: 'welcome-commands.ts',
-  ids: "import { chatIdSchema as idSchema } from '@opencrane/events';",
-  schema: `const common = { commandId: idSchema };
-const start = z.strictObject(common);
-const answer = z.strictObject(common);
-const inputSchema = z.union([start, answer]);`,
-  publish: `export { start as welcomeStartSchema, answer as welcomeAnswerSchema,
-  inputSchema as welcomeCommandSchema };`,
-  barrel: `export { welcomeStartSchema, welcomeAnswerSchema, welcomeCommandSchema }
-  from './welcome-commands.ts';`,
-};
-
 /** Track each read in Git so a moved command cannot account for another reader. */
 function transferCommand(contract, edit = {})
 {
@@ -1434,12 +1547,15 @@ function transferCommand(contract, edit = {})
     edit.publish ?? contract.publish];
   if (edit.append)
     moved.push(edit.append);
+  const path = contract === welcomeTransfer ? './commands' : '.';
   const manifest = {
-    name: contract.packageName, exports: { '.': edit.entry ?? './src/index.ts' },
+    name: edit.packageName ?? contract.packageName,
+    exports: { [path]: edit.entry ?? './src/' + contract.file },
   };
   writeFile(join(dirname(contract.folder), 'package.json'), JSON.stringify(manifest));
   writeFile(join(contract.folder, contract.file), moved.join('\n'));
-  writeFile(join(contract.folder, 'index.ts'), edit.barrel ?? contract.barrel);
+  if (edit.barrel)
+    writeFile(join(contract.folder, 'index.ts'), edit.barrel);
   writeBaseline({ [target]: contract.count });
   return runCheck(base);
 }
@@ -1454,20 +1570,62 @@ function acceptsCommandTransfer(contract)
 test.each([welcomeTransfer, removalTransfer])('shares the command schema for $reader',
   acceptsCommandTransfer);
 
+/** Keep the reviewed declarations identical when the public checks gain descriptions. */
+function acceptsWelcomeDescriptions()
+{
+  const schema = welcomeTransfer.schema.replaceAll('\nconst ', '\n/** Check a field. */\nconst ');
+  const result = transferCommand(welcomeTransfer, { schema });
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('shares the command schema with descriptions on Welcome declarations',
+  acceptsWelcomeDescriptions);
+
 const changedCommands = [
+  ['the former onboarding barrel', {
+    commandImport: welcomeTransfer.commandImport.replace('agents-welcome/commands', 'agents-onboarding'),
+  }],
+  ['the old nested barrel in place of direct commands', {
+    entry: './src/index.ts', barrel: welcomeTransfer.barrel,
+  }],
+  ['an ordinary block comment', {
+    schema: welcomeTransfer.schema.replace('const start', '/* Start. */\nconst start'),
+  }],
+  ['a line comment', {
+    schema: welcomeTransfer.schema.replace('const start', '// Start.\nconst start'),
+  }],
+  ['a second description', {
+    schema: welcomeTransfer.schema.replace('const start', '/** One. */\n/** Two. */\nconst start'),
+  }],
+  ['a call after a description', {
+    schema: welcomeTransfer.schema.replace('const start', '/** Start. */\nsend();\nconst start'),
+  }],
+  ['a change inside a declaration', {
+    schema: welcomeTransfer.schema.replace('z.union', '/** Changed. */ z.union'),
+  }],
+  ['an unrelated manifest', { packageName: '@opencrane/protocol-agents-onboarding' }],
+  ['the old member refusal export', {
+    commandImport: welcomeTransfer.commandImport.replace('people/member-refusal', 'people'),
+  }],
   ['changed read', { reads: "history(store, 'other');\n" }],
   ['another path', { target: destination }],
   ['original reader left in place', { keepPrevious: true }],
   ['a different validator', { schema: welcomeTransfer.schema.replace('union', 'intersection') }],
   ['a declaration inside a comment', { schema: '/*' + welcomeTransfer.schema + '*/' }],
   ['a different ID', { ids: welcomeTransfer.ids.replace('chatIdSchema', 'recordIdSchema') }],
-  ['a type-only export', { barrel: welcomeTransfer.barrel.replace('export', 'export type') }],
+  ['the former conversation barrel', {
+    ids: "import { chatIdSchema as idSchema } from '@opencrane/events';",
+  }],
+  ['an unrelated conversation module', {
+    ids: "import { chatIdSchema as idSchema } from '@opencrane/events-conversations/groups';",
+  }],
+  ['a type-only export', { publish: welcomeTransfer.publish.replace('export', 'export type') }],
   ['a missing export', { publish: '' }],
   ['a redirected package', { entry: './src/other.ts' }],
   ['invalid syntax', { append: 'const = ;' }],
   ['a side effect', { append: 'send();' }],
   ['a different package', {
-    commandImport: welcomeTransfer.commandImport.replace('protocol-agents-onboarding', 'other'),
+    commandImport: welcomeTransfer.commandImport.replace('protocol-agents-welcome', 'other'),
   }],
 ];
 
@@ -1481,14 +1639,26 @@ function refusesCommandTransfer(_case, edit)
 test.each(changedCommands)('refuses a command schema transfer with %s', refusesCommandTransfer);
 
 const changedRemovalCommands = [
-  ['a redirected ID check', { ids: removalTransfer.ids.replace('events/ids', 'other') }],
+  ['the old Protocol import', {
+    commandImport: removalTransfer.commandImport.replace('protocol-people-removal', 'protocol'),
+  }],
+  ['a barrel in place of the removal command', {
+    entry: './src/index.ts', barrel: removalTransfer.barrel,
+  }],
+  ['the old package name', { packageName: '@opencrane/protocol' }],
+  ['a redirected package entry', { entry: './src/other.ts' }],
+  ['a type-only export', { publish: removalTransfer.publish.replace('export', 'export type') }],
+  ['a missing export', { publish: '' }],
+  ['an extra statement', { append: 'send();' }],
+  ['a redirected ID check', { ids: removalTransfer.ids.replace('events-fields/ids', 'other') }],
+  ['the former ID path', { ids: removalTransfer.ids.replace('events-fields', 'events') }],
   ['a replaced read', { reads: original.repeat(3) + "history(store, 'other');\n" }],
   ['the original reader left in place', { keepPrevious: true }],
   ['a changed validator', { schema: removalTransfer.schema.replace('.strict()', '') }],
   ['a different package', {
     commandImport: removalTransfer.commandImport.replace('protocol', 'other'),
   }],
-  ['invalid syntax beside existing member schemas', { append: 'const = ;' }],
+  ['invalid syntax beside the removal command', { append: 'const = ;' }],
 ];
 
 /** Match all four member reads even when the total stays the same. */

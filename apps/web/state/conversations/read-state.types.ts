@@ -1,3 +1,5 @@
+/** @file Name the stages of a browser read shared across conversation panels. */
+
 /** Keep each list, transcript or search read separate from page access. */
 export const ReadState = {
   /** No conversation has been selected or the visit ended. */

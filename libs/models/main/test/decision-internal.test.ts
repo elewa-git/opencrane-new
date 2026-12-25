@@ -1,6 +1,12 @@
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
+import { z } from 'zod';
+
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { fixture } from './fixture.ts';
+
+// Spell out the public reply independently of the spending contracts.
+const budgetExample = { Organisation: 'global', Refused: 'refused' } as const;
+const refusal = { status: budgetExample.Refused };
 
 /** Refuse malformed event references before the budget actor sees them. */
 async function expectRecordedRefusal(response: Response)
@@ -62,7 +68,7 @@ async function forwardsRecordedEvents()
   lost.mockResolvedValue(undefined);
   settle.mockResolvedValue(undefined);
   const method = 'POST';
-  const base = setup.options.decisionUrl;
+  const base = setup.budgetUrl;
   const loss = base + '/computer-lost';
   const payment = base + '/settle';
   const eventId = 'event:'.padEnd(300, '0');
@@ -73,6 +79,13 @@ async function forwardsRecordedEvents()
   const computer = JSON.stringify({ subject, eventId });
   const wrong = JSON.stringify({ permitId: permitId + '-', eventId });
   const extra = JSON.stringify({ eventId, subject, permitId });
+  const approver = setup.options.decisionUrl;
+  const reference = { method, body };
+  const lostComputer = { method, body: computer };
+  const wrongService = await fetch(approver + '/settle', reference);
+  const wrongLoss = await fetch(approver + '/computer-lost', lostComputer);
+  assert.strictEqual(wrongService.status, 404);
+  assert.strictEqual(wrongLoss.status, 404);
   await rejectsInvalidReferences(payment, loss);
   await checksUnmatchedReference(payment, body);
   await checksUnmatchedReference(loss, computer);
@@ -113,7 +126,7 @@ async function checksPrivateRoutes()
   expect(await wrongMethod.text()).toBe('');
   const budget = await fetch(base + '/budgets', { method, body });
   expect(budget.status).toBe(403);
-  expect(await budget.json()).toStrictEqual({ status: 'refused' });
+  expect(await budget.json()).toStrictEqual(refusal);
   const path = '/dispatch/mcp/fixture/installed';
   const request = { method, body };
   const wrongPort = await fetch(base + path, request);
@@ -139,7 +152,8 @@ async function checksBudgetSignature()
   const configure = vi.spyOn(setup.actor, 'configure');
   onTestFinished(configure.mockRestore.bind(configure));
   const command = {
-    commandId: 'budget-change', expectedSequence: 0, scope: 'global', ceilingCents: 200,
+    commandId: 'budget-change', expectedSequence: 0,
+    scope: budgetExample.Organisation, ceilingCents: 200,
   };
   const extra = { unexpected: true, ...command };
   const signed = { silo: 'test', memberId: 'alice', commandDigest: sha256HexOfJson(extra) };
@@ -152,7 +166,7 @@ async function checksBudgetSignature()
   {
     const response = await fetch(url, { method: 'POST', headers, body });
     expect(response.status).toBe(status);
-    expect(await response.json()).toStrictEqual({ status: 'refused' });
+    expect(await response.json()).toStrictEqual(refusal);
   }
 
   await refused(JSON.stringify(extra), 400);
@@ -172,3 +186,38 @@ async function checksBudgetSignature()
 }
 
 it('checks the budget signature before interpreting any fields', checksBudgetSignature);
+
+const failures = [
+  { value: 'private budget failure', code: 503 },
+  { value: new z.ZodError([]), code: 400 },
+];
+
+/** Keep an unexpected thrown value out of the public response to an authenticated change. */
+async function refusesUnexpectedBudgetFailure(failure: typeof failures[number])
+{
+  const setup = await fixture();
+  onTestFinished(setup.close.bind(setup), 30_000);
+  const configure = vi.spyOn(setup.actor, 'configure');
+  onTestFinished(configure.mockRestore.bind(configure));
+  configure.mockRejectedValueOnce(failure.value);
+
+  const command = {
+    commandId: 'budget-failure',
+    expectedSequence: 0,
+    scope: budgetExample.Organisation,
+    ceilingCents: 200,
+  };
+  const signed = { silo: 'test', memberId: 'alice', commandDigest: sha256HexOfJson(command) };
+  const token = await setup.tokens.budget(signed);
+  const headers = { authorization: 'Bearer ' + token.value };
+  const request = { method: 'POST', headers, body: JSON.stringify(command) };
+  const response = await fetch(setup.options.decisionUrl + '/budgets', request);
+
+  assert.strictEqual(configure.mock.calls.length, 1);
+  assert.strictEqual(response.status, failure.code);
+  const body = await response.text();
+  assert.strictEqual(body, '{"status":"refused"}');
+}
+
+const refusedChanges = it.each(failures);
+refusedChanges('returns $code without disclosing the budget failure', refusesUnexpectedBudgetFailure);

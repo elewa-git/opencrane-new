@@ -1,16 +1,19 @@
 import { unknownOAuthResult } from './oauth-failure.ts';
-import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { type Binding, authorityFence } from '@opencrane/authz';
-import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthStartedDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Db } from '@opencrane/projections';
 import type { connectionCustody } from '@opencrane/secrets';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { activeMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { connectionServer } from '@opencrane/models';
@@ -26,11 +29,10 @@ export const inputSchema = z.strictObject({ userId: id, serverId: id, connection
 type Session = z.infer<typeof sessionSchema>;
 type Input = z.infer<typeof inputSchema>;
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'prepareAttempt' | 'readAttempt'>;
-type ConfigurationLoader = (serverId: string) => Promise<unknown>;
 
 /** Accept session and configuration only from trusted server code. No public route calls this. */
 export async function startPersonalOAuth(store: EventStore, binding: Binding,
-  rawSession: unknown, custody: Custody, raw: unknown, loadConfiguration: ConfigurationLoader,
+  rawSession: unknown, custody: Custody, raw: unknown, loadConfiguration: OAuthConfigurationLoader,
   db: Pick<Db, 'lock'>) {
   try {
     const session = sessionSchema.parse(rawSession);
@@ -64,7 +66,7 @@ export async function startPersonalOAuth(store: EventStore, binding: Binding,
 
 /** Return the original receipt on a matching retry or record a new attempt. */
 async function recordStart(store: EventStore, binding: Binding, session: Session,
-  custody: Custody, input: Input, loadConfiguration: ConfigurationLoader) {
+  custody: Custody, input: Input, loadConfiguration: OAuthConfigurationLoader) {
   const saved = await checkPersonalOAuthStart(store, binding, session, custody, input,
     loadConfiguration);
   const checked = await saved.checkCurrent(saved.original?.sequence ?? 0);
@@ -74,7 +76,7 @@ async function recordStart(store: EventStore, binding: Binding, session: Session
 
 /** Reuse the original consent bindings and publication checks for a private callback. */
 export async function checkPersonalOAuthStart(store: EventStore, binding: Binding, session: Session,
-  custody: Custody, input: Input, loadConfiguration: ConfigurationLoader, claimed?: StoredEvent) {
+  custody: Custody, input: Input, loadConfiguration: OAuthConfigurationLoader, claimed?: StoredEvent) {
   const subject = `connection-${session.userId}-${input.serverId}-${input.profileId}`;
   const rows = await history(store, subject, binding.silo, performance.now() + 10_000);
   const configuration = oauthConfigurationSchema.parse(await loadConfiguration(input.serverId));

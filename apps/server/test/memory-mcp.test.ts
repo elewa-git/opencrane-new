@@ -2,14 +2,16 @@
 import { afterEach, beforeEach, expect, it, vi, type TestContext } from 'vitest';
 import * as crypto from 'node:crypto';
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { memoryFixtureDirectory, memoryFixtureKeys } from './support/memory-directory.ts';
+import { memoryFixtureDirectory, memoryFixtureKeys } from './support/memory/facts/memory-directory.ts';
 import { request, type IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as pause } from 'node:timers/promises';
-import { proxy } from '../../computer/test/server.ts';
+import { localTestProxy } from '../../computer/test/support/bridge/local-proxy.ts';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { encodeSession } from '@opencrane/auth';
-import { EventStore, envelope, history } from '@opencrane/event-store';
+import { EventStore } from '@opencrane/event-store/jetstream';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
@@ -32,14 +34,14 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-conte
 import { memoryCleanupRecordedEventSchema } from '@opencrane/events/memory';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import * as memoryPreparation from '../../../libs/models/main/src/memory-prepare-request.ts';
 import * as correctionCommands from '@opencrane/memory-changes/correct';
 import * as commandHistory from '@opencrane/memory-changes/command-history';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
-import { checkInvoiceRecall, invoiceRecallFixtureText } from './support/memory-search.ts';
-import { memoryClock } from './support/memory-clock.ts';
-import { timeMemoryPath } from './support/memory-path-timing.ts';
+import { checkInvoiceRecall, invoiceRecallFixtureText } from './support/memory/facts/memory-search.ts';
+import { memoryClock } from './support/memory/timing/memory-clock.ts';
+import { timeMemoryPath } from './support/memory/timing/memory-path-timing.ts';
 
 declare module 'vitest' {
   interface TaskMeta {
@@ -1152,26 +1154,33 @@ async function changesDuringAdmission(change: string) {
 it.each(admissionChanges)('rechecks changes during backend admission: %s',
   changesDuringAdmission);
 
-async function controlProxy(socketPath: string, path: string, input: unknown) {
-  function send(resolve: (status: number | undefined) => void, reject: (error: Error) => void) {
-    function accept(response: IncomingMessage) {
+async function controlProxy(socketPath: string, path: string, input: z.core.util.JSONType)
+{
+  function send(resolve: (status: number | undefined) => void, reject: (error: Error) => void)
+  {
+    function accept(response: IncomingMessage)
+    {
       response.resume();
-      function ended() { resolve(response.statusCode); }
+      function ended()
+      {
+        resolve(response.statusCode);
+      }
       response.once('end', ended);
     }
     const outgoing = request({ socketPath, path, method: 'POST' }, accept);
     outgoing.once('error', reject);
     outgoing.end(JSON.stringify(input));
   }
-  expect(await new Promise(send)).toBe(200);
+  const status = expect(await new Promise<number | undefined>(send));
+  status.toBe(200);
 }
 
 it('recalls through the thread proxy, real gateway and backend with replaced credentials',
   async function completePath() {
     const directory = memoryFixtureDirectory(setup);
     const controlSocket = `${directory}/memory-control.sock`;
-    const options = { callerPath: `${directory}/memory-caller`, controlSocket, port: 0 };
-    const local = await proxy(`http://127.0.0.1:${setup.options.port}`, options);
+    const gateway = `http://127.0.0.1:${setup.options.port}`;
+    const local = await localTestProxy(gateway, `${directory}/memory-caller`, controlSocket);
     try {
       const loadKey = 'a'.repeat(32);
       const toolKey = 'oc_0123456789';

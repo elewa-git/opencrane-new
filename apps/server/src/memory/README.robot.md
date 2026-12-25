@@ -4,7 +4,7 @@ Use [Memory access](../../../../libs/memory/main/README.robot.md) for scope
 resolution, rights and the shared refusal type. Server supplies the authenticated
 requester. Check conversation membership separately before showing a source.
 
-[Protocol](../../../../libs/protocol/main/src/memory/README.md) checks the bodies
+[Protocol](../../../../libs/protocol/memory/README.md) checks the bodies
 for saving, correcting and forgetting a fact. These checks establish the command
 shape only. Use [Memory changes](../../../../libs/memory/changes/README.robot.md)
 to save, correct or forget a fact and recover the outcome. It owns the database
@@ -112,7 +112,7 @@ Synchronous qualification and reference-expiry checks follow the last awaited re
 Failed validation retains the original block for a fully checked retry. The consumer
 reserves each attempt before waiting and removes the block only when delivery begins.
 
-The bridge starts one [revision check](../../../../libs/memory/changes/README.robot.md#watching-loaded-revisions)
+The [private turn bridge](turns/bridge.ts) starts one [revision check](../../../../libs/memory/changes/README.robot.md#watching-loaded-revisions)
 per turn. It supplies the latest saved facts and controls the polling interval.
 The bridge asks [Recall](../../../../libs/memory/recall/README.robot.md#withdrawing-loaded-facts)
 to check the cause and record withdrawal for the original turn.

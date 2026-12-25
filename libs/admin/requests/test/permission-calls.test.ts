@@ -3,7 +3,7 @@
 import Fastify from 'fastify';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
+import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { ChangeUnknown, ProviderConflict, ProviderRefused, TargetConflict } from '@opencrane/models';
 import { MemberAccessRefused, type GroupOptions } from '@opencrane/people';
 import { BadReadInput, registerPermissionRoutes } from '../src/permission-routes.ts';

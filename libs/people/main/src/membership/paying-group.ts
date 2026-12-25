@@ -1,7 +1,8 @@
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { history } from '@opencrane/event-store';
-import { data } from '@opencrane/events/envelope';
+import { history } from '@opencrane/event-store/event-history';
+import { data } from '@opencrane/events-envelope/fields';
 
 export class PayingGroupRefused extends Error {}
 export class AuthorityApplying extends Error {}

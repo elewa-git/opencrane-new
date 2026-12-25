@@ -85,7 +85,7 @@ The deployment collector's filesystem and Docker observations remain simulated.
 - PASS: the focused sustained-activity and existing final-await cases, 9/9. The
   premature, concurrent, lost-reply and retry cases also passed, 5/5.
 - PASS: run one, 363/363 across `memory-initial-delivery.test.ts`, `memory.test.ts`
-  and `apps/computer/test/worker-input.test.ts`. The renderer's `turn-input.test.ts`
+  and `apps/computer/test/worker-input.test.ts`. The renderer's `apps/server/test/conversations/turns/tools/turn-input.test.ts`
   passed separately, 22/22.
 - PASS: run two, 356/356 across initial delivery, memory and the renderer. Initial
   delivery (89), memory (245) and renderer (22) therefore each passed twice.

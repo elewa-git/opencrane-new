@@ -4,16 +4,16 @@ import { link, lstat, open, unlink } from 'node:fs/promises';
 import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
   egressCloseSchema,
-  egressDestinationSchema,
   egressObservationId,
   egressObservationSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-egress/observations';
+import { egressDestinationSchema } from '@opencrane/events-egress';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { envelope } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { envelope } from '@opencrane/event-store/model-event';
 import { isPublicAddress } from '@opencrane/isolation';
 
 type Binding = { requestId: string; permitId: string; channel: 'command' | 'desktop';

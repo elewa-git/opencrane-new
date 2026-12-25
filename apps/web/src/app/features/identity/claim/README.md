@@ -16,7 +16,7 @@ This folder shows the page where someone becomes the first owner of a new OpenCr
 | `claim.component.ts` | Clears the code and forwards the form. |
 | [Page states](../../../../../state/identity/claim.types.ts) | Explain when to sign in, claim or continue setup. |
 | [Claim store](../../../../../state/identity/claim.store.ts) | Checks sign-in and submits the request. |
-| [Form](claim.component.html) and [styles](../../../elements/entry-form.css) | Draw the setup form and its result. |
+| [Form](claim.component.html) and [styles](claim.component.css) | Use the [shared form rules](../../../elements/entry-form.css) for setup and its result. |
 
 ## How it connects
 

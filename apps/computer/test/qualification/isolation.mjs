@@ -16,7 +16,7 @@ const reportType = {
 /** Send test passes through standard input. Read replies from the driver over the same connection. */
 function connect(namespace, pod)
 {
-  const driver = new URL('../private-driver.mjs', import.meta.url);
+  const driver = new URL('./private/private-driver.mjs', import.meta.url);
   const source = readFileSync(driver, 'utf8');
   const args = [
     '-n', namespace, 'exec', '-i', pod, '--', 'node', '--experimental-strip-types',

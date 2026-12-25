@@ -1,3 +1,5 @@
+/** @file Remember whether the current page is showing its phone navigation. */
+
 import { signal } from '@angular/core';
 
 import { phoneMaxWidth } from '../viewport';
@@ -6,6 +8,7 @@ import { phoneMaxWidth } from '../viewport';
 export class PhoneMenuStore
 {
   private readonly openValue = signal(false);
+  /** Keep the menu button and drawer in step while this page is visible. */
   readonly open = this.openValue.asReadonly();
 
   /** Show the destinations when the person opens the phone menu. */

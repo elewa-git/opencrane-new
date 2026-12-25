@@ -4,11 +4,13 @@ import { dirname, relative, resolve } from 'node:path';
 
 import ts from 'typescript';
 
+import { movedDependencies } from './style-dependencies.mjs';
+
 const webProjects = [
   'apps/web/tsconfig.app.json',
   'apps/web/tsconfig.spec.json',
   'apps/web/test/tsconfig.json',
-  'apps/web/test/tsconfig.live-view.json',
+  'apps/web/test/pages/tsconfig.json',
 ];
 
 /** Every Web file must belong to a project checked by the stricter browser compiler gate. */
@@ -92,10 +94,11 @@ function directories(files)
 }
 
 /** Use the snapshot for local modules and installed packages for external declarations. */
-function compilerHost(files, options)
+function compilerHost(files, options, installed = files)
 {
   const host = ts.createCompilerHost(options, true);
   const folders = directories(files);
+  const locate = movedDependencies(files, installed, folders);
 
   /** Hide new and removed files from the other revision's module resolver. */
   function fileExists(file)
@@ -104,13 +107,13 @@ function compilerHost(files, options)
       return false;
     if (inRepository(file))
       return files.has(relative(process.cwd(), file));
-    return host.fileExists(file);
+    return host.fileExists(locate(file));
   }
 
   /** Keep old folders visible to TypeScript's module resolution. */
   function directoryExists(folder)
   {
-    return folders.has(relative(process.cwd(), folder)) || host.directoryExists(folder);
+    return folders.has(relative(process.cwd(), folder)) || host.directoryExists(locate(folder));
   }
 
   /** Read local package metadata from the same tree as the importing file. */
@@ -121,20 +124,26 @@ function compilerHost(files, options)
     const name = relative(process.cwd(), file);
     if (inRepository(file) || files.has(name))
       return files.get(name);
-    return host.readFile(file);
+    return host.readFile(locate(file));
   }
 
   /** Parse the saved text directly. The default host would reopen the working copy. */
   function getSourceFile(file, language, onError, fresh)
   {
     if (!inRepository(file))
-      return host.getSourceFile(file, language, onError, fresh);
+      return host.getSourceFile(locate(file), language, onError, fresh);
     const text = readFile(file);
     if (text !== undefined)
       return ts.createSourceFile(file, text, language, true);
   }
 
-  return { ...host, fileExists, directoryExists, readFile, getSourceFile };
+  /** Resolve imports from a moved dependency against its installed siblings. */
+  function realpath(file)
+  {
+    return host.realpath(locate(file));
+  }
+
+  return { ...host, fileExists, directoryExists, readFile, getSourceFile, realpath };
 }
 
 /** Use the repository lint configuration and include new apps and tests before staging. */
@@ -161,10 +170,10 @@ function projectOptions(files)
 }
 
 /** Bind syntax for projects with separate compilers and fully check root project types. */
-export function styleProgram(files, names, syntaxOnly)
+export function styleProgram(files, names, syntaxOnly, installed = files)
 {
   const options = syntaxOnly ? { noLib: true, noResolve: true, types: [] } : projectOptions(files);
-  const host = compilerHost(files, options);
+  const host = compilerHost(files, options, installed);
   const program = ts.createProgram(names, options, host);
   if (!syntaxOnly)
   {

@@ -20,13 +20,15 @@ flowchart LR
   registry["Events<br/>saved changes"] -.-> discovery
   projection["Projections<br/>tool policy"] -.-> discovery
   tools["Tools<br/>gateway configuration"] -.-> discovery
+  discovery -.-> platforms["Registration<br/>hosted image platforms"]
   discovery -.-> fields["Fields<br/>cents and identifiers"]
 ```
 
 ## What it is responsible for
 
 - Check the identifiers, counts, tool definitions and rejection codes.
-- Bind a hosted run to one container and one workload generation.
+- Bind a hosted run to one container, one workload generation and a
+  [supported image platform](../registration/src/platform.ts).
 - Check the dates supplied with an inspection.
 - Define the [account and access modes](src/modes.ts) used during review and replay.
 - Check the review revision and settings digest attached to a publication request.

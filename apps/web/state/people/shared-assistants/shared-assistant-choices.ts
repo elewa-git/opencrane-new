@@ -2,9 +2,10 @@
 
 import type { z } from 'zod';
 import { classifyStatus, fetchGroup, fetchGroups } from '../groups/requests/groups-api';
-import { GroupReply, type Outcome } from '../groups/requests/groups.types';
+import { GroupMethod, GroupReply, type Outcome } from '../groups/requests/groups.types';
 import {
-  assistantReply, modelReply, readFailure, ChoiceState, type AdminChoicesResult, type CheckedList,
+  assistantReply, modelReply, readFailure, ChoiceState, type AdminChoicesResult,
+  type CheckedList, type ModelChoice,
 } from './shared-assistant-admin.types';
 
 /** Combine the owner group, payer choices, current assistants and active models. */
@@ -56,22 +57,23 @@ async function readChoices<T extends CheckedList>(
 {
   const response = await fetch(url, { headers: { accept: 'application/json' }, signal });
   if (!response.ok)
-    return { kind: classifyStatus(response.status, 'GET') };
-  const parsed = readFailure.or(schema).safeParse(await response.json());
+    return { kind: classifyStatus(response.status, GroupMethod.Read) };
+  const reply = readFailure.or(schema);
+  const parsed = reply.safeParse(await response.json());
   if (!parsed.success)
     return { kind: GroupReply.Unavailable };
   if (parsed.data.httpStatus !== undefined)
-    return { kind: classifyStatus(parsed.data.httpStatus, 'GET') };
+    return { kind: classifyStatus(parsed.data.httpStatus, GroupMethod.Read) };
   return { kind: GroupReply.Ok, value: parsed.data };
 }
 
 /** Exclude retired models from the permission choices. */
-function modelIsActive(model: { id: string; retired?: boolean | undefined }): boolean
+function modelIsActive(model: ModelChoice): boolean
 {
   return !model.retired;
 }
 /** Keep the identifier used to match a model with its group permission. */
-function modelId(model: { id: string }): string
+function modelId(model: ModelChoice): string
 {
   return model.id;
 }

@@ -3,12 +3,12 @@
 import {
   chatChangeSchema, chatColleaguesSchema, chatContextSchema, chatFeedSchema,
   chatListSchema, chatParticipantsSchema, type ChatConversation, type ChatRow,
-} from '@opencrane/protocol';
-import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
+} from '@opencrane/protocol/chat';
+import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import type { z } from 'zod';
 import { retryRead } from '../../../connection/reads/read-retry';
-import type { HistoryPage } from '../../chat-history.types';
-import { findConversation } from '../../conversation-list.store';
+import type { HistoryPage } from '../../requests/history-page.types';
+import { findConversation } from '../../list/conversation-list.store';
 import {
   ConversationLookup, DirectResult, firstColleaguePage, HistoryAction, type ArchiveCommand, type CloseConversation,
   type ConversationPage,

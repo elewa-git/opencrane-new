@@ -1,14 +1,15 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
-  assistantCreatedDataSchema,
   onboardingCompletedDataSchema,
   welcomeAnswerRecordedDataSchema,
   welcomeStartedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/survey';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers';
 import { authorityFence } from '@opencrane/authz';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';

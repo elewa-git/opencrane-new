@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { routine, joinedMember } from './routine-fixture.ts';
 import { createStore, memberAuthorisation, rebuildMembers } from '../src/index.ts';
 import { objectId, TupleClient, type Binding } from '../src/client.ts';

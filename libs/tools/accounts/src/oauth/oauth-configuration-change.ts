@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { mcpOAuthConfigurationDataSchema } from '@opencrane/events';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { mcpOAuthConfigurationDataSchema } from '@opencrane/events/mcp-events';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
-import type { OAuthConfigurationLoader } from '@opencrane/models';
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 
 type Change = { changeId: string; sequence: number };
 

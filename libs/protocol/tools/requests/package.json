@@ -6,6 +6,7 @@
   "description": "Check the request and signed thread of an agent tool call.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./inventory": "./src/inventory.types.ts",
     "./request": "./src/request.ts",
     "./call": "./src/call.ts"
   },

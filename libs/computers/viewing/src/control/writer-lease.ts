@@ -1,15 +1,18 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { computerSummary, type ComputerControl, type ComputerSummary } from '@opencrane/auth';
-import { readEventAt, readStreamSummary, type EventStore } from '@opencrane/event-store';
+import { computerSummary, type ComputerControl, type ComputerSummary } from '@opencrane/auth/computer-summary';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { takeoverStartedLeaseDataSchema, takeoverRenewedDataSchema,
   takeoverReturnRequestedDataSchema, takeoverEndedWithProofDataSchema,
-  takeoverClosureUnknownDataSchema, takeoverEndReasonSchema } from '@opencrane/events';
-import { envelope } from '@opencrane/event-store';
+  takeoverClosureUnknownDataSchema, takeoverEndReasonSchema } from '@opencrane/events-computers-control/control';
+import { envelope } from '@opencrane/event-store/model-event';
 
 const id = recordIdSchema;
 const readyIdentity = z.object({ assistantId: id, computerId: id,
@@ -66,7 +69,7 @@ function commandId(eventId: string, subject: string) {
 }
 /** Append once at the checked position and verify the saved event before returning. */
 async function append(store: EventStore, silo: string, subject: string,
-  type: string, data: Record<string, unknown>, input: Return,
+  type: string, data: EventPayload, input: Return,
   sequence: number, checkAccess: AccessCheck, system = false) {
   const event = envelope(silo, subject, type, data);
   event.id = commandId(input.commandId, subject);

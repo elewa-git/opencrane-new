@@ -1,10 +1,5 @@
 [
   {
-    "file": "apps/computer/src/turn-runner.ts",
-    "rule": "max-lines",
-    "max": 1001
-  },
-  {
     "file": "apps/server/test/approvals.test.ts",
     "rule": "max-lines",
     "max": 1686
@@ -50,11 +45,6 @@
     "max": 4126
   },
   {
-    "file": "apps/server/test/routine-sender.test.ts",
-    "rule": "max-lines",
-    "max": 1980
-  },
-  {
     "file": "apps/server/test/routine-session.test.ts",
     "rule": "max-lines",
     "max": 2512
@@ -63,11 +53,6 @@
     "file": "libs/models/main/test/connection-custody.test.ts",
     "rule": "max-lines",
     "max": 6104
-  },
-  {
-    "file": "libs/models/main/test/connection-selection.test.ts",
-    "rule": "max-lines",
-    "max": 1502
   },
   {
     "file": "libs/models/main/test/mcp-dispatch.test.ts",

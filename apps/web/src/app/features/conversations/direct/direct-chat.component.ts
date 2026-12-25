@@ -4,15 +4,16 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, HostListener, afterEveryRender, effect, inject,
   viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { PaperSurface } from '../../../elements/appearance/paper';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigation-menu.component';
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
-import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/recipient-picker.store';
+import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/direct/recipients/recipient-picker.store';
 import { RecipientPickerComponent } from '../recipients/recipient-picker.component';
-import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.service';
+import { WebSocketStore } from '../../../../../state/connection/websocket.store';
+import { ConnectionState } from '../../../../../state/connection/websocket.types';
 import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
 import { ChatComposerComponent } from '../elements/chat-composer.component';
 import { requestedDirectConversationId, updateDirectConversationAddress } from './presentation/direct-chat-address';
@@ -23,9 +24,10 @@ import {
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './presentation/direct-chat-display';
-import { ConversationMode } from '../../../../../state/conversations/conversation-list.types';
+import { ConversationMode } from '../../../../../state/conversations/list/conversation-list.types';
+import { ConversationEvent } from '../../../../../state/conversations/conversation-event.types';
 import {
-  ChangeState, DirectEvent,
+  ChangeState,
 } from '../../../../../state/conversations/direct/requests/chat-api.types';
 import { ParticipantState } from '../../../../../state/conversations/direct/participants/participants.types';
 import { SendPhase, SendState } from '../../../../../state/conversations/direct/sending/sending.types';
@@ -46,7 +48,7 @@ import {
   templateUrl: './direct-chat.component.html',
   styleUrl: './direct-chat.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [WebSocketService],
+  providers: [WebSocketStore],
 })
 export class DirectChatComponent implements OnInit, OnDestroy
 {
@@ -75,7 +77,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   /** Keep the page and its access notice on the same set of states. */
   protected readonly visitState = PageState;
   protected readonly mode = ConversationMode;
-  protected readonly events = DirectEvent;
+  protected readonly events = ConversationEvent;
   protected readonly participantState = ParticipantState;
   protected readonly sendPhase = SendPhase;
   protected readonly sendState = SendState;
@@ -91,7 +93,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   /** Give the template the button that opened the current review. */
   protected readonly childOpener = this.view.childOpener;
   /** Create fresh state and a dedicated socket for each visit. */
-  protected readonly page = new DirectPageStore(this.pageView(), inject(WebSocketService));
+  protected readonly page = new DirectPageStore(this.pageView(), inject(WebSocketStore));
   private readonly composerElement = viewChild<ElementRef<HTMLElement>>('composer');
   private readonly accessHeading = viewChild<ElementRef<HTMLElement>>('accessHeading');
   private readonly participantHeading = viewChild<ElementRef<HTMLElement>>('participantHeading');

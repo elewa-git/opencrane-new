@@ -2,120 +2,24 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
-import { readAtBase } from './ci/baseline.mjs';
-
-/** Retain both the exported and local names, including type-only imports split into a new line. */
-function namedBinding(specifier, typeOnly) {
-  const kind = typeOnly || specifier.isTypeOnly ? 'type' : 'value';
-  const exported = specifier.propertyName ?? specifier.name;
-  return [kind, 'named', exported.text, specifier.name.text];
-}
-
-/** Ignore module paths but keep the exact set of bindings, including duplicates. */
-function importBindings(clause) {
-  const bindings = [];
-  const kind = clause.isTypeOnly ? 'type' : 'value';
-  if (clause.name) bindings.push([kind, 'default', clause.name.text]);
-  const names = clause.namedBindings;
-  if (!names) return bindings;
-  if (ts.isNamespaceImport(names)) {
-    bindings.push([kind, 'namespace', names.name.text]);
-    return bindings;
-  }
-  for (const entry of names.elements) {
-    bindings.push(namedBinding(entry, clause.isTypeOnly));
-  }
-  return bindings;
-}
-
-/** Ignore only documentation attached to a declaration, never text inside strings or templates. */
-function documentation(source) {
-  const comments = [];
-  /** Collect the original offsets so the remaining source can be compared verbatim. */
-  function visit(node) {
-    for (const doc of node.jsDoc ?? []) {
-      comments.push({ start: doc.getStart(source), end: doc.end, text: doc.getText(source) });
-    }
-    ts.forEachChild(node, visit);
-  }
-  visit(source);
-  return comments;
-}
-
-/** Compare ordinary imports as bindings. Keep side effects and import attributes verbatim. */
-function imports(source) {
-  const declarations = [];
-  for (const statement of source.statements) {
-    if (!ts.isImportDeclaration(statement) || !statement.importClause || statement.attributes) {
-      continue;
-    }
-    const bindings = importBindings(statement.importClause);
-    if (bindings.length) {
-      declarations.push({ start: statement.getStart(source), end: statement.end, bindings });
-    }
-  }
-  return declarations;
-}
-
-/** Compare code between imports byte for byte. Ignore indentation following added declarations. */
-function moveParts(content) {
-  const source = ts.createSourceFile('move.ts', content, ts.ScriptTarget.Latest, true);
-  const comments = documentation(source);
-  const parts = [...comments, ...imports(source)];
-  parts.sort(byStart);
-  const bindings = [];
-  const summaries = [];
-  let code = '';
-  let position = 0;
-  for (const part of parts) {
-    code += content.slice(position, part.start);
-    if (part.bindings) {
-      for (const binding of part.bindings) bindings.push([code.length, ...binding]);
-    } else {
-      summaries.push([code.length, part.text]);
-    }
-    position = part.end;
-    while (position < content.length && /\s/u.test(content[position])) position++;
-  }
-  code += content.slice(position);
-  bindings.sort(compareBindings);
-  return { code, bindings, summaries };
-}
-
-/** Process disjoint source ranges in their original order. */
-function byStart(first, second) {
-  return first.start - second.start;
-}
-
-/** Permit a split to group type imports separately from runtime imports. */
-function compareBindings(first, second) {
-  return first.join('\0').localeCompare(second.join('\0'));
-}
-
-/** Keep existing summaries at their original declarations while permitting new ones. */
-function retainsSummaries(before, after) {
-  let index = 0;
-  for (const summary of after) {
-    if (isDeepStrictEqual(before[index], summary)) index++;
-  }
-  return index === before.length;
-}
-
-/** A path change must not hide a refactor or transfer a read to a different operation. */
-export function sameImplementation(before, after) {
-  if (before === after) return true;
-  const previous = moveParts(before);
-  const current = moveParts(after);
-  return previous.code === current.code &&
-    isDeepStrictEqual(previous.bindings, current.bindings) &&
-    retainsSummaries(previous.summaries, current.summaries);
-}
+import { importBindings, sameImplementation } from './ci/module-moves.mjs';
+import { readAtBase, readAtRevision } from './ci/baseline.mjs';
+import { transferredAcknowledgement } from './gateway-acknowledgement-move.mjs';
 
 const originalMigration = 'libs/models/main/src/budget-migration.ts';
 const groupedMigration = 'libs/models/main/src/budgets/budget-migration.ts';
 
-/** Move the actor's export and the single recorded read together. Reject a second copy. */
+/** Keep the only default payer reader beside the commands that save spending limits. */
+export const ceilingMigration = 'libs/budgets/ceilings/src/budget-migration.ts';
+
+/** Accept one recorded payer reader. Reject a duplicate at either earlier location. */
 export function budgetMigrationFile() {
+  if (existsSync(ceilingMigration))
+  {
+    if (existsSync(originalMigration) || existsSync(groupedMigration))
+      return;
+    return ceilingMigration;
+  }
   if (!existsSync(groupedMigration)) return originalMigration;
   if (!existsSync(originalMigration)) return groupedMigration;
 }
@@ -123,36 +27,64 @@ export function budgetMigrationFile() {
 const firstDelivery = 'libs/models/src/gateway-delivery.ts';
 const modelsDelivery = 'libs/models/main/src/gateway-delivery.ts';
 const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
-const configurationTypes = 'libs/events/main/src/gateway-configuration.ts';
-const eventExports = 'libs/events/main/src/index.ts';
+const configurationTypes = 'libs/events/tools/gateway/src/gateway-configuration.types.ts';
+const gatewayManifest = 'libs/events/tools/gateway/package.json';
+
+/** Read all parts of a move from the same revision, including the original type exports. */
+function contentAtMove(file, revision)
+{
+  if (revision)
+    return readAtRevision(file, revision);
+  if (existsSync(file))
+    return readFileSync(file, 'utf8');
+}
 
 /** Check the actual declaration so a comment or string cannot stand in for a type or export. */
-export function hasStatement(file, expected) {
-  if (!existsSync(file)) return false;
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest);
+export function hasStatement(file, expected, revision) {
+  const content = contentAtMove(file, revision);
+  if (!content)
+    return false;
+  const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest);
   for (const statement of source.statements) {
     if (statement.getText(source) === expected) return true;
   }
   return false;
 }
 
+const acknowledgementImport =
+  "import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';";
+
+/** Require delivery to read the acknowledgement from the package that checks saved routes. */
+function importsGatewayAcknowledgement(file)
+{
+  if (!existsSync(gatewayManifest))
+    return false;
+  const manifest = JSON.parse(readFileSync(gatewayManifest, 'utf8'));
+  if (manifest.name !== '@opencrane/events-tools-gateway' ||
+      manifest.exports?.['.'] !== './src/gateway-configuration.ts' ||
+      manifest.exports?.['./types'] !== './src/gateway-configuration.types.ts')
+    return false;
+  return hasStatement(file, acknowledgementImport);
+}
+
 /** Follow the separately reviewed type extraction from the original delivery module. */
-function sameGatewayDelivery(before, file, after) {
-  const imported = "import type { GatewayAcknowledgement } from '@opencrane/events';";
-  const exported = "export type { GatewayAcknowledgement } from './gateway-configuration.ts';";
-  if (!hasStatement(file, imported) || !hasStatement(eventExports, exported)) return false;
+function sameGatewayDelivery(before, file, after)
+{
+  if (!importsGatewayAcknowledgement(file))
+    return false;
+  if (!existsSync(configurationTypes))
+    return false;
   const source = ts.createSourceFile(firstDelivery, before, ts.ScriptTarget.Latest);
-  let acknowledgement;
-  let configuration;
-  for (const statement of source.statements) {
-    if (!ts.isTypeAliasDeclaration(statement)) continue;
-    if (statement.name.text === 'GatewayAcknowledgement') acknowledgement = statement;
-    if (statement.name.text === 'Configuration') configuration = statement;
-  }
-  if (!acknowledgement || !configuration) return false;
-  if (!hasStatement(configurationTypes, configuration.getText(source))) return false;
-  if (!hasStatement(configurationTypes, acknowledgement.getText(source))) return false;
-  const expected = imported + '\n' + before.slice(0, acknowledgement.getFullStart()) +
+  const contents = readFileSync(configurationTypes, 'utf8');
+  const target = ts.createSourceFile(configurationTypes, contents, ts.ScriptTarget.Latest);
+  const schemaImport =
+    "import type { gatewayConfigurationSchema } from './gateway-configuration.ts';";
+  if (target.statements.length !== 3 || target.statements[0].getText(target) !== schemaImport)
+    return false;
+  const acknowledgement = transferredAcknowledgement(source, target);
+  if (!acknowledgement)
+    return false;
+  const expected = acknowledgementImport + '\n' + before.slice(0, acknowledgement.getFullStart()) +
     before.slice(acknowledgement.end);
   return sameImplementation(expected, after);
 }
@@ -276,8 +208,8 @@ function isStringList(statement) {
   return value.elements.every(ts.isStringLiteral);
 }
 
-/** Keep the read and every other statement identical after a separate list extraction. */
-export function sameAfterListMove(before, program, file) {
+/** Resolve the list today and check the reader as it was written at the time of the move. */
+export function sameAfterListMove(before, program, file, movedReader) {
   const current = program.getSourceFile(file);
   if (!current) return false;
   const previous = ts.createSourceFile('prior.ts', before, ts.ScriptTarget.Latest, true);
@@ -291,16 +223,11 @@ export function sameAfterListMove(before, program, file) {
       if (list.getText(previous) !== text) continue;
       const remaining = before.slice(0, list.getFullStart()) + before.slice(list.end);
       const reconstructed = statement.getText(current) + '\n' + remaining;
-      if (sameImplementation(reconstructed, current.text)) return true;
+      if (sameImplementation(reconstructed, movedReader ?? current.text)) return true;
     }
   }
   return false;
 }
-
-// Remove these comparisons when the split sources and their counts are in the base revision.
-const assistantReads = new Set(['turnDetails', 'visibleAssistant', 'assistantRow', 'change', 'isBusy']);
-const readImport = "import { change, visibleAssistant } from '@opencrane/agents-shared/reads';";
-const readExport = 'export { change, visibleAssistant };';
 
 /** Allow two files to use the same binding but reject duplicates within a file. */
 function addBindings(bindings, names) {
@@ -358,13 +285,6 @@ function sameDeclarations(before, files) {
   return !remaining.length && isDeepStrictEqual(original.bindings, bindings);
 }
 
-/** Accept only the reviewed handover of both reads, keeping each declaration in one place. */
-export function sameAssistantReads(before, handler, operations) {
-  const readers = { content: operations, wiring: [readExport], names: assistantReads };
-  const routes = { content: handler, wiring: [readImport] };
-  return sameDeclarations(before, [readers, routes]);
-}
-
 const handler = 'apps/ops/src/departure-cleanup.ts';
 const people = 'libs/people/main/src/membership/departure/cleanup.ts';
 const computers = 'libs/computers/lifecycle/src/departure.ts';
@@ -375,6 +295,19 @@ const peopleNames = new Set([
   'categories', 'actor', 'Change', 'readHistory', 'savedDeparture', 'cleanupInputs',
   'personalAssistants', 'grantChanges', 'appendChanges', 'cleanupId',
 ]);
+
+const payloadImport = "import type { EventPayload } from '@opencrane/events-definitions/types';";
+const oldChange = 'type Change = { type: string; resource: string; data: Record<string, unknown> };';
+const savedChange = 'type Change = { type: string; resource: string; data: EventPayload };';
+
+/** Match the one reviewed type substitution without changing either operation under comparison. */
+function departureDeclarations(previous, cleanup)
+{
+  if (!hasStatement(people, savedChange))
+    return previous;
+  cleanup.wiring.push(payloadImport);
+  return previous.replace(oldChange, savedChange);
+}
 
 /** Transfer one departure read or its existing dynamic writer only after checking all three files. */
 export function movedDeparture(key, before, after) {
@@ -403,7 +336,8 @@ export function movedDeparture(key, before, after) {
       "import {\n" + shared + "} from '@opencrane/people/departure';",
     ],
   };
-  return sameDeclarations(previous, [cleanup, suspension, dispatcher]);
+  const original = departureDeclarations(previous, cleanup);
+  return sameDeclarations(original, [cleanup, suspension, dispatcher]);
 }
 
 /** Keep this transfer limited to the original three company choice reads. */
@@ -414,22 +348,23 @@ const optInManifest = 'libs/models/main/package.json';
 const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
 /** Keep each import path, alias and type binding explicit in the account split. */
 const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';`;
-const optInId = "import { recordIdSchema as id } from '@opencrane/events/ids';";
+import type { EventEnvelope } from '@opencrane/events-envelope/types';`;
+const optInId = "import { recordIdSchema as id } from '@opencrane/events-fields/ids';";
 const optInLink = "import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';";
-const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
+const optInCommandImports = `import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 ${optInId}
 import { type Binding, authorityFence } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from '@opencrane/models';
 ${optInLink}`;
@@ -505,17 +440,17 @@ import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
 import { readModelAccessCandidates } from '@opencrane/projections';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
-  from '@opencrane/protocol';
+  from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people';`,
   link: `import { parameters, registered, progress, loadToolAccess }
   from '@opencrane/tools-catalogue/access-reads';`,
-  readerImports: `import { recordIdSchema } from '@opencrane/events/ids';
+  readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
-import { readEventAt } from '@opencrane/event-store';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { inventoryIndexState, readToolGrantReferences } from '@opencrane/projections';
-import { modelAccessGrantSchema } from '@opencrane/protocol';
+import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people';`,
   publish: 'export { parameters, registered, progress };',
 };
@@ -533,11 +468,11 @@ import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
 import type { GroupOptions } from '@opencrane/people';`,
   link: "import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';",
-  readerImports: `import { recordIdSchema } from '@opencrane/events/ids';
+  readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
-import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol';
+import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { GroupOptions } from '@opencrane/people';
 import { loadToolAccess } from './policy/access-reads.ts';`,
   publish: 'export { parameters, loadFacts };',
@@ -594,11 +529,14 @@ const originalHandlers =
 const scannerImport =
   "import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';";
 const eventStoreType = "import type { EventStore } from '@opencrane/event-store';";
+const imageEventImports = [
+  "import { getEventDefinition } from '@opencrane/events/event-lookup';",
+  "import { hostedImageCheckRequestedSchema } from '@opencrane/events/hosted-image';",
+  "import type { EventEnvelope } from '@opencrane/events-envelope/types';",
+].join('\n');
 const imageImports = [
   "import { isDeepStrictEqual } from 'node:util';",
-  "import { getEventDefinition } from '@opencrane/events/event-lookup';",
-  "import { hostedImageCheckRequestedSchema } from '@opencrane/events';",
-  "import type { EventEnvelope } from '@opencrane/events/envelope';",
+  imageEventImports,
   eventStoreType,
   scannerImport,
   "import { readHostedImageScanAttempt } from '../index.ts';",
@@ -606,16 +544,26 @@ const imageImports = [
   "import { z } from 'zod';",
 ].join('\n');
 
+// The catalogue reader moved before the three Events imports were separated.
+const firstImageEvents = [
+  'import { getEventDefinition, hostedImageCheckRequestedSchema,',
+  "  type EventEnvelope } from '@opencrane/events';",
+].join('\n');
+const firstImageImports = imageImports.replace(imageEventImports, firstImageEvents);
+
 /** Check the earlier Scan type move before transferring the single hosted image read. */
-export function movedImageCheck(previous, old, file, content)
+export function movedImageCheck(previous, old, file, content, revision)
 {
   if (file !== imageHandler || old.count !== 1 || previous !== 'apps/ops/src/hosted-image-check.ts')
     return false;
-  if (!existsSync(handlerTypes) || readAtBase(handlerTypes) !== undefined)
+  if (readAtBase(handlerTypes) !== undefined)
     return false;
-  if (!_hasExactImports(content, imageImports) || !hasStatement(handlerIndex, scannerExport))
+  const expected = revision ? firstImageImports : imageImports;
+  if (!_hasExactImports(content, expected) || !hasStatement(handlerIndex, scannerExport, revision))
     return false;
-  const type = readFileSync(handlerTypes, 'utf8');
+  const type = contentAtMove(handlerTypes, revision);
+  if (!type)
+    return false;
   const source = ts.createSourceFile(handlerTypes, type, ts.ScriptTarget.Latest);
   if (source.statements.length !== 2 || !ts.isTypeAliasDeclaration(source.statements[1]))
     return false;

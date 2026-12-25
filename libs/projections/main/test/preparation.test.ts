@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import * as observability from '@opencrane/observability';
+import * as observability from '@opencrane/observability/handler-log';
+import { createLogger } from '@opencrane/observability';
 import { event } from '@opencrane/event-store/testing';
 import {
   ProjectionRunner, memoryProjection, memoryKeys, memoryScopeId,
@@ -42,7 +43,7 @@ it.each(['store', 'tag'])(
     function write(line: string) {
       logs.push(line);
     }
-    const logger = observability.createLogger('memory-handler-test', {
+    const logger = createLogger('memory-handler-test', {
       level: 'info', destination: { write },
     });
     // Observe the callback that runHandler executes inside its span.

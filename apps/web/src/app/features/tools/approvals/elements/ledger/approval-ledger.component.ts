@@ -1,7 +1,7 @@
 /** @file Summarise the action, account and expiry shown in an approval drawer. */
 
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import type { ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { utcDateTime } from '../../../../../../../state/presentation';
 
 /** Explain which action the requester is deciding. */

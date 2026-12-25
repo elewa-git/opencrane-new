@@ -1,19 +1,24 @@
 /** @file Save remote tool registrations and read their latest discovery or startup outcome. */
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { remoteEndpoint } from '@opencrane/isolation';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import {
+  mcpServerRegisteredDataSchema,
+  ToolRegistrationEventType,
+} from '@opencrane/events-tools-registration/server';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import {
   hostedCredentialContractSchema, startupRefusalSchema,
 } from '@opencrane/events-tools-credentials/startup';
 import { CredentialMode, StartupRefusal } from '@opencrane/events-tools-credentials/values';
 
-import { startupContractRejection, startupRegistrationSchema } from './startup-credentials.ts';
+import { startupContractRejection, startupRegistrationSchema } from '@opencrane/tools-credentials-startup/registration';
 
 const registrationSchema = startupRegistrationSchema.extend({ kind: z.string() });
 
@@ -28,11 +33,13 @@ export function remoteReference(silo: string, locator: string) {
 export async function registerRemote(store: EventStore, silo: string, memberId: string, raw: unknown) {
   const input = z.object({ locator: z.string().max(2048) }).strict().parse(raw);
   const { serverId, changeRef, locator } = remoteReference(silo, input.locator);
-  const data = getEventDefinition('mcp.server_registered')!.dataSchema.parse({ serverId, kind: 'remote', locator, registeredBy: memberId });
+  const registration = { serverId, kind: ToolServerSource.Remote, locator, registeredBy: memberId };
+  const data = mcpServerRegisteredDataSchema.parse(registration);
   const rows = await history(store, `mcp-${serverId}`, silo);
   if (!rows.length) {
     // Different admins share the source reference, but not JetStream message-id deduplication.
-    const event = serverEvent({ ...envelope(silo, `mcp-${serverId}`, 'mcp.server_registered', data, changeRef),
+    const saved = envelope(silo, `mcp-${serverId}`, ToolRegistrationEventType.Registered, data, changeRef);
+    const event = serverEvent({ ...saved,
       id: randomUUID(), principal: { kind: 'human' as const, id: memberId } });
     const result = await store.append({ event, expectedSequence: 0 });
     if (result.status !== 'appended' && result.status !== 'conflict') throw new Error('Registration unavailable');
@@ -66,7 +73,7 @@ export async function discoveryStatus(store: EventStore, silo: string, serverId:
 
 /** Find the registration that started the current review. */
 function isRegistration(row: StoredEvent) {
-  return row.event.type === 'mcp.server_registered';
+  return row.event.type === ToolRegistrationEventType.Registered;
 }
 
 /** Consider a refusal as well as a successful reply. */

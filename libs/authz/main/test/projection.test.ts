@@ -4,9 +4,10 @@ import { once } from "node:events";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { OpenFgaClient, ConsistencyPreference } from "@openfga/sdk";
 import { transformer } from "@openfga/syntax-transformer";
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from "@opencrane/event-store/testing";
 import { parseEventByType } from "@opencrane/events/parse";
-import type { EventEnvelope } from "@opencrane/events/envelope";
+import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { createLogger } from "@opencrane/observability";
 import { pgDb } from "@opencrane/projections";
 import { HandlerRuntime } from "@opencrane/handlers";
@@ -595,12 +596,12 @@ it.each(['member.joined', 'silo.owner_bootstrapped', 'member.role_changed'])(
 interface OldPermissionCase {
   type: string;
   subject: string;
-  data: Record<string, unknown>;
+  data: EventPayload;
   laterType: string;
-  laterData: Record<string, unknown>;
+  laterData: EventPayload;
 }
 function savedPermission(id: string, type: string, subject: string,
-  data: Record<string, unknown>): EventEnvelope {
+  data: EventPayload): EventEnvelope {
   const raw = event(id, subject, type);
   return { ...raw, data };
 }
@@ -688,7 +689,7 @@ const crossStreamParticipantCases = [
 ];
 
 function participantChange(id: string, type: string, subject: string) {
-  let data: Record<string, unknown>;
+  let data: EventPayload;
   if (type === 'participant.added') {
     data = { conversationId: 'chat', participantId: 'bob', addedBy: 'alice' };
   } else {
@@ -752,7 +753,7 @@ it.each(crossStreamParticipantCases)(
 
 async function stableCreation(type: string) {
   const projection = memberAuthorisation(await createStore(fga.apiUrl, 'test'));
-  let data: Record<string, unknown>;
+  let data: EventPayload;
   let subject: string;
   if (type === 'team.created') {
     subject = 'team-sales';
@@ -778,7 +779,7 @@ it.each(['team.created', 'provider.created', 'assistant.created'])(
 async function oldOwnershipAfterMemberRemoval(type: string) {
   const nats = await natsFixture();
   try {
-    let data: Record<string, unknown> = { memberId: 'alice' };
+    let data: EventPayload = { memberId: 'alice' };
     if (type === 'ownership.seeded') {
       data = { ownerIds: ['alice'] };
     } else if (type === 'ownership.transferred') {

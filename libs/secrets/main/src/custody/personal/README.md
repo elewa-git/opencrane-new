@@ -23,5 +23,5 @@ supplies the key store. The event history contains no key bytes.
 Run with the test NATS server and a disposable PostgreSQL database in `PG_TEST_URL`.
 
 ```sh
-nice -n 10 npx vitest run apps/ops/test/personal-keys.test.ts
+nice -n 10 npx vitest run apps/ops/test/onboarding/personal-keys.test.ts
 ```

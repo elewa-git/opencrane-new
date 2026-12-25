@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 
 import { z } from 'zod';
 
-import { priceTableId } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models-pricing';
 
 import { setupProvider } from './provider-setup.ts';
 

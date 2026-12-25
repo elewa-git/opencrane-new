@@ -1,16 +1,22 @@
 import Fastify from 'fastify';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { TimeoutError, natsFixture } from '@opencrane/event-store/testing';
-import { installWorker } from '../src/integrations/install-worker.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 
-async function logsSafeReconciliationCause(error: unknown, causes: string[]) {
+type SimulatedFailure = Error | { token: string };
+
+async function logsSafeReconciliationCause(error: SimulatedFailure, causes: string[])
+{
   const nats = await natsFixture();
   onTestFinished(nats.close);
   const app = Fastify();
   const warning = vi.spyOn(app.log, 'error');
   const reader = vi.spyOn(nats.store, 'readStream');
-  function failRead(): never {
-    throw error;
+  const nextEvent = vi.fn<() => Promise<never>>();
+  nextEvent.mockRejectedValue(error);
+  async function* failRead(): AsyncGenerator<never, void, void>
+  {
+    yield nextEvent();
   }
   reader.mockImplementation(failRead);
   const worker = installWorker(app, nats.store, 'test');
@@ -20,8 +26,8 @@ async function logsSafeReconciliationCause(error: unknown, causes: string[]) {
   try {
     await vi.advanceTimersByTimeAsync(1000);
     const details = { event: 'mcp.install_reconciliation_failed', causes };
-    expect(warning).toHaveBeenCalledExactlyOnceWith(details,
-      'MCP install reconciliation unavailable');
+    const result = expect(warning);
+    result.toHaveBeenCalledExactlyOnceWith(details, 'MCP install reconciliation unavailable');
   } finally {
     await app.close();
     vi.useRealTimers();
@@ -33,7 +39,7 @@ const appendFailure = new Error('Discovery append unavailable', { cause });
 Object.assign(appendFailure, { token: 'PRIVATE_TOKEN', arguments: { text: 'PRIVATE_FACT' } });
 const privateFailure = new Error('PRIVATE_FACT and PRIVATE_TOKEN');
 privateFailure.cause = privateFailure;
-const failures: [unknown, string[]][] = [
+const failures: [SimulatedFailure, string[]][] = [
   [appendFailure, ['discovery_append_unavailable', 'event_store_unavailable']],
   [privateFailure, ['unclassified']],
   [{ token: 'PRIVATE_TOKEN' }, ['unclassified']],

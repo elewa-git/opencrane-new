@@ -3,12 +3,13 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { z } from 'zod';
+import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { conversations, readConversation, readEvents } from '@opencrane/projections';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz';
 import { approvalCards, decideApproval, losslessJson, readApproval } from '../src/index.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture, reviewCatalogue } from './fixture.ts';
 import capture from './fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };
 
@@ -557,7 +558,7 @@ async function refusesLegacyCatalogue() {
       return row.event.type === 'mcp.server_discovered';
     }
     const saved = rows.find(isDiscovery);
-    const data = z.record(z.string(), z.unknown()).parse(saved?.event.data);
+    const data = mcpServerDiscoveredDataSchema.parse(saved?.event.data);
     const legacy = { ...data, checkedAt: undefined, expiresAt: undefined };
     await setup.append('mcp-fixture', 'mcp.server_discovered', legacy);
     const publication = { serverId: 'fixture', publishedBy: 'alice' };
@@ -598,11 +599,14 @@ async function refusesForgedEvidence(attack: 'revision' | 'server') {
       return row.event.type === 'mcp.server_discovered';
     }
     const saved = rows.find(isDiscovery);
-    const catalogue = z.record(z.string(), z.unknown()).parse(saved?.event.data);
+    const catalogue = mcpServerDiscoveredDataSchema.parse(saved?.event.data);
     const checkedAt = new Date().toISOString();
     const expiresAt = new Date(Date.parse(checkedAt) + 300_000).toISOString();
     if (attack === 'revision') {
-      const tools = z.array(z.record(z.string(), z.unknown())).parse(catalogue['tools']);
+      const tools = catalogue.tools;
+      if (!tools?.[0]) {
+        throw new Error('Expected a tool in the captured catalogue');
+      }
       tools[0] = { ...tools[0], definition: toolDefinition.canonical.replace('object', 'string') };
       const changed = { ...catalogue, tools };
       const data = { serverId: 'fixture', previousSchemaDigest: catalogueDigest,
@@ -613,7 +617,7 @@ async function refusesForgedEvidence(attack: 'revision' | 'server') {
       const invalidHistory = [forged, publication];
       await setup.nats.seed(invalidHistory);
     } else {
-      const originalExpiry = Date.parse(String(catalogue['expiresAt']));
+      const originalExpiry = Date.parse(String(catalogue.expiresAt));
       const remainingMs = Math.max(0, originalExpiry - Date.now() + 1);
       await pause(remainingMs);
       const data = { serverId: 'another-server', outcome: 'unchanged',

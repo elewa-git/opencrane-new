@@ -8,8 +8,8 @@ import { isRecordId } from '@opencrane/protocol-record-ids';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { ScreenshotCaptureStore, captureView } from './screenshot-capture.store';
 import { CaptureNotice, CapturePhase, type CaptureState } from './screenshot-capture.types';
-import { savedFileReceipt } from '../../../test/support/workspace-message';
-import type { ChatAttachment } from '../../conversations/chat-state';
+import { savedFileReceipt } from '../../../test/support/conversations/workspace-message';
+import type { ChatAttachment } from '../records/attachment.types.ts';
 
 interface RecordedFetch {
   url: string;

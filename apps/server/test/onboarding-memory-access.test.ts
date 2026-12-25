@@ -1,19 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
-import { createEventStore } from '@opencrane/event-store';
-import { grantGivenDataSchema } from '@opencrane/events';
-import { installMemoryPolicy } from '@opencrane/tools';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import { grantGivenDataSchema } from '@opencrane/events-grants';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { modelGrantHandler } from '@opencrane/models';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fga, fixture } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
 import type { MemoryOptions } from '@opencrane/memory';
-import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
+import { personalMemoryKeysFixture } from './support/memory/delivery/personal-memory-keys.ts';
 
 let setup: Awaited<ReturnType<typeof fixture>>;
 let keys: ReturnType<typeof personalMemoryKeysFixture>;

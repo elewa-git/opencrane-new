@@ -2,17 +2,21 @@
 import { z } from 'zod';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
-import { gatewayObservationSchema, toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
+import { gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
-import { eventEnvelopeSchema } from '@opencrane/events/envelope';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import {
   approvalDecidedDataSchema,
   approvalUsedDataSchema,
 } from '@opencrane/events-tools-approvals/decision';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { modelAccessChangeSchema, modelAccessCommandSchema, toolPolicySchema }
-  from '@opencrane/protocol';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import {
+  modelAccessChangeSchema,
+  modelAccessCommandSchema,
+} from '@opencrane/protocol-models-access';
 
 const modelIdField = { modelId: true } as const;
 const receiptWithoutModel = modelAccessChangeSchema.omit(modelIdField);

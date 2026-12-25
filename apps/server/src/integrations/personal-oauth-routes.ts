@@ -1,22 +1,25 @@
-import { personalOAuthConsentCommandSchema as startSchema } from '@opencrane/protocol';
+import {
+  personalOAuthConsentCommandSchema as startSchema,
+} from '@opencrane/protocol/personal-connections';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readConnectionSelection, requirePersonalConnectionAccess }
   from '@opencrane/models';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { GroupOptions } from '@opencrane/tools';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { sameOrigin } from '../members/guard.ts';
 import { invalidBody } from './instance-routes.ts';
 import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
-  from '@opencrane/tools';
-import { personalOAuthCallbackPath } from '@opencrane/tools';
+  from '@opencrane/tools-accounts/oauth/actions';
+import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
 import { sameAttempt, oauthSessionDigest, readOAuthHandoff, saveOAuthHandoff }
   from './personal-oauth-context.ts';
-import type { PersonalOAuthContext, PersonalOAuthCallback } from '@opencrane/tools';
+import type { PersonalOAuthContext, PersonalOAuthCallback }
+  from '@opencrane/tools-accounts/oauth/context';
 
 const parametersSchema = z.strictObject({ serverId: recordIdSchema });
 const emptySchema = z.strictObject({});

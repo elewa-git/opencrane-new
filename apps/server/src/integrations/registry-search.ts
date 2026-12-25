@@ -2,7 +2,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { registryQuerySchema } from '@opencrane/protocol-tools-installation/registry-query';
-import { pageSize, matchingRows, readPage } from '@opencrane/tools-catalogue/registry-search';
+import { pageSize, matchingRows, readPage } from '@opencrane/tools-registry';
 
 /** Direct every lookup to the official public registry. */
 const registryUrl = 'https://registry.modelcontextprotocol.io/v0.1/servers';

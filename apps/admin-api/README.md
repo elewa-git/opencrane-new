@@ -1,0 +1,68 @@
+# Admin API
+
+## What this is
+
+Handle organisation permission settings on an independent HTTP listener.
+Owners and administrators decide which models, tools and websites people and
+assistants may use. They can review these settings while Web Server is offline.
+
+## Where it fits
+
+The [process](src/main.ts) opens its own connections to the existing event
+store and PostgreSQL database. The [permission setter](src/permission-setter/README.md) accepts a browser
+session for one organisation. It asks the [Admin libraries](../../libs/admin/README.md)
+to identify the member and check their current role before reading or saving a setting.
+
+```mermaid
+flowchart LR
+  browser["Admin client"] -->|Session and request| api["Admin API"]
+  api -->|Select operation| settings["Admin permissions"]
+  settings -->|Check caller| checks["Browser and membership checks"]
+  checks -->|Find member| identities["PostgreSQL membership feed"]
+  settings -->|Verify access| roles["Saved roles and OpenFGA"]
+  settings -->|Conditional append| events["NATS JetStream"]
+```
+
+The [installed Server](../server/src/server.ts) still hosts these routes.
+Admin API can run as a separate local process. The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
+routes requests from ingress directly to Admin API once the gateway can check
+the administrator's permission. The listener has no connection to Approver.
+
+## What it is responsible for
+
+Serve permission settings for a single installation. Keep changes closed during
+recovery while allowing authorised reads. Leave connections to agents, tool
+calls and budget settlement to their respective services.
+
+## Processes it handles
+
+1. Verify the organisation and silo before opening a local port.
+2. Check the session, browser origin for writes and the member's current authority.
+3. Return a saved change when the same member repeats the same command.
+4. Stop accepting requests and let existing requests finish before shutdown.
+
+## How to run or test it
+
+Run these commands from the repository root. The tests need Docker and
+the local NATS binary. They open temporary loopback ports.
+
+```sh
+nice -n 10 npm run typecheck -w apps/admin-api
+nice -n 10 npx vitest run apps/admin-api/test
+```
+
+To run against an existing development installation, supply its
+[service settings](README.robot.md#process-settings) and a free local port.
+Use `npm start -w apps/admin-api`. The service reports its port when ready.
+Stop it with Ctrl+C.
+
+## Folders
+
+- [Source](src/README.md) describes the service boundary.
+- [Tests](test/README.md) show how separate listeners see the same policy.
+
+## Where to read more
+
+Read the [listener contract](README.robot.md), the
+[permission operations](../../libs/admin/permissions/README.md) and the
+[deployment checks](../../docs/architecture/migration-plan.md#cross-replica-checks).

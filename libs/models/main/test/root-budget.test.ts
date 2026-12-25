@@ -7,11 +7,15 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { databases } from '@opencrane/authz/testing';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { BudgetActor, budgetSummary, priceTableId,
-  budgets, readBudget, totals } from '../src/index.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { applyBudget, emptyBudget, type BudgetState } from '../src/budgets/state.ts';
+import { BudgetActor, budgets } from '../src/index.ts';
+import { readBudget } from '@opencrane/budgets-pages';
+import { applyBudget } from '@opencrane/budgets-replay';
+import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
+import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
+import { priceTableId } from '@opencrane/models-pricing';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { checkRootReservation, rootTotals } from '../src/budgets/root-budget.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

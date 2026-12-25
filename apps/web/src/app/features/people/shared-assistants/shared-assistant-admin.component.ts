@@ -2,20 +2,35 @@
 
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
-import type { SharedAssistantGrant, SharedAssistantRow } from '@opencrane/protocol';
+import type {
+  SharedAssistantGrant, SharedAssistantRow,
+} from '@opencrane/protocol-agents-shared/types';
+import { ComputerStatus } from '@opencrane/protocol-computers-inventory/status';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
+import {
+  accessChangedMessage, PeopleNotice,
+} from '../../../../../state/people/people.types';
 import { PendingStage, type SharedAssistantView }
   from '../../../../../state/people/shared-assistants/shared-assistant-admin.types';
 import { SharedAssistantAdminStore }
   from '../../../../../state/people/shared-assistants/shared-assistant-admin.store';
+import { GrantResource } from '../../../../../state/access/resource.types';
 
 /** Connect the assistant form and review dialog to the group draft. */
-@Component({ selector: 'oc-shared-assistant-admin', imports: [SharedStateComponent, OverlayPanelComponent],
+@Component({
+  selector: 'oc-shared-assistant-admin',
+  imports: [SharedStateComponent, OverlayPanelComponent],
   templateUrl: './shared-assistant-admin.component.html', styleUrl: './shared-assistant-admin.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush })
-export class SharedAssistantAdminComponent implements OnInit, OnDestroy {
+export class SharedAssistantAdminComponent implements OnInit, OnDestroy
+{
   protected readonly stages = PendingStage;
+  protected readonly notices = PeopleNotice;
+  protected readonly accessChangedMessage = accessChangedMessage;
+  protected readonly unnamedGroup = 'Group';
+  protected readonly sendingLabel = 'Sending…';
+  protected readonly cancelLabel = 'Cancel';
   /** Identify the group that will own the assistant. */
   readonly groupId = input.required<string>();
   protected readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
@@ -74,16 +89,24 @@ export class SharedAssistantAdminComponent implements OnInit, OnDestroy {
       nameField.value = '';
   }
 
+  /** Use the same resource label when choosing and reviewing assistant permissions. */
+  protected grantLabel(grant: SharedAssistantGrant): string
+  {
+    if (grant.resourceType === GrantResource.Model)
+      return 'Model';
+    return 'Tool server';
+  }
+
   /** Show the lifecycle state returned for the assistant. */
   protected stateLabel(row: SharedAssistantRow): string
   {
-    if (row.status === 'ready')
+    if (row.status === ComputerStatus.ready)
       return 'Ready';
-    if (row.status === 'claiming' || row.status === 'starting')
+    if (row.status === ComputerStatus.claiming || row.status === ComputerStatus.starting)
       return 'Setting up';
-    if (row.status === 'lost')
+    if (row.status === ComputerStatus.lost)
       return 'Computer lost';
-    if (row.status === 'retired')
+    if (row.status === ComputerStatus.retired)
       return 'Removed';
     return 'Paused';
   }
@@ -91,11 +114,11 @@ export class SharedAssistantAdminComponent implements OnInit, OnDestroy {
   /** Explain the assistant’s current availability without guessing a queue position. */
   protected stateDetail(row: SharedAssistantRow): string
   {
-    if (row.status === 'lost')
+    if (row.status === ComputerStatus.lost)
     {
       return 'The computer was lost. This page cannot report a failed setup or offer a retry.';
     }
-    if (row.status === 'retired')
+    if (row.status === ComputerStatus.retired)
       return 'The assistant was removed.';
     if (row.busy)
       return 'One computer serves one run at a time.';
@@ -122,13 +145,15 @@ export class SharedAssistantAdminComponent implements OnInit, OnDestroy {
   /** Return keyboard focus to the page when a control disappears. */
   private focusHeading(): void
   {
-    this.heading()?.nativeElement.focus();
+    const heading = this.heading();
+    heading?.nativeElement.focus();
   }
 
   /** Place the cursor in the name field for the next draft. */
   private focusNameField(): void
   {
-    this.nameField()?.nativeElement.focus();
+    const input = this.nameField();
+    input?.nativeElement.focus();
   }
 }
 

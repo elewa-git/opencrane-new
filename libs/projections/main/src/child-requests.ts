@@ -2,9 +2,9 @@ import {
   childRetryRequestedEventSchema,
   childStartFailedEventSchema,
   childRequestedEventSchema,
-  childActivatedEventSchema,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+} from '@opencrane/events/child-request';
+import { childActivatedEventSchema } from '@opencrane/events/child-activation';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 

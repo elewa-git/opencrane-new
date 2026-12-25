@@ -105,6 +105,8 @@ spec:
             {{- end }}
             - { name: MODEL_DECISION_URL, value: {{ $modelDecisionUrl | quote }} }
             {{- if $dispatcher }}
+            - name: BUDGET_SETTLEMENT_URL
+              value: {{ printf "http://server:%s" (include "opencrane.budgetSettlementPort" $root) | quote }}
             - { name: KUBECONFIG, value: "/run/kubeconfig/config.json" }
             - name: KUBE_NAMESPACE
               valueFrom:

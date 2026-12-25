@@ -1,11 +1,11 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
 import { z } from 'zod';
 import { memoryScopeId } from '@opencrane/projections';
 import { readDeploymentQualification } from '../qualification/reader.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import {
   approvalActivity, confirmDecisionAccess, LoadedMemoryRefused, prepareLoadedMemory, readToolPolicy,
 }
@@ -16,7 +16,7 @@ import { currentMembership } from '@opencrane/people';
 import { decisionAuthorityFence } from '@opencrane/authz';
 import { buildPrivateTurnCorrectTools, buildPrivateTurnForgetTools,
   buildPrivateTurnMemoryTools, buildPrivateTurnRecallTools, buildPrivateTurnRememberTools,
-  checkPrivateTurnTools } from '@opencrane/tools-catalogue/turn-tools';
+  checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
 
 const builders = { recall: buildPrivateTurnRecallTools, remember: buildPrivateTurnRememberTools,
   correct: buildPrivateTurnCorrectTools, forget: buildPrivateTurnForgetTools,
@@ -189,13 +189,6 @@ async function confirmPositions(input: Input, positions: ReadonlyMap<string, num
 }
 
 const stopIdentity = z.object({ turnId: z.string() });
-const receiptId = recordIdSchema;
-export const recallReceipt = z.strictObject({
-  type: z.enum(['recall_pending', 'recall_loaded']), loadId: z.uuid(),
-  silo: receiptId, requesterId: receiptId, assistantId: receiptId, computerId: receiptId,
-  conversationId: receiptId, turnId: receiptId, threadId: receiptId,
-  generation: z.int().positive(), inputGeneration: z.int().positive(), expiresAt: z.int().positive(),
-});
 
 type RecallLoadInput = Pick<Input, 'store' | 'binding' | 'silo' | 'requesterId' |
   'assistantId' | 'baseMessageBytes' | 'caller' | 'callers' | 'grant'>;
@@ -244,11 +237,12 @@ export async function preparePersonalRecallLoad(input: RecallLoadInput, pending:
   }
 }
 
+/** Check the pending receipt and save the access positions before offering private tools. */
 async function prepareRecallRequest(input: Input, pending: unknown, deadline: number) {
   const membership = await savedMember(input, deadline);
   const receipt = recallReceipt.parse(pending);
   const expected = expectedRecallReceipt(input, receipt.loadId);
-  requireSameReceipt(receipt, expected, 'recall_pending');
+  requireSameReceipt(receipt, expected, RecallMessage.Pending);
   await accessFacts(input, membership, deadline);
   for (const subject of [`assistant-${input.assistantId}`, 'mcp-memory']) {
     const position = await input.store.head(subject, deadline);
@@ -259,7 +253,7 @@ async function prepareRecallRequest(input: Input, pending: unknown, deadline: nu
   await confirmPositions(input, membership.positions, deadline);
   await prepared.confirm();
   const encoded = JSON.stringify(prepared.tools);
-  const request = { ...receipt, type: 'recall_load' as const, tools: structuredClone(prepared.tools) };
+  const request = { ...receipt, type: RecallMessage.Load, tools: structuredClone(prepared.tools) };
   if (Buffer.byteLength(JSON.stringify(request)) > 120 * 1024) {
     throw new LoadedMemoryRefused();
   }
@@ -305,13 +299,14 @@ function createRecallCompletion(input: Input, prepared: RecallPreparation, deadl
   return { complete, confirm };
 }
 
+/** Recheck the caller, access positions and deployment before accepting the loaded tools. */
 async function completeRecallLoad(input: Input, preparation: RecallPreparation,
   reply: unknown, deadline: number) {
   const { positions, expected, measured, encoded } = preparation;
   await confirmPositions(input, positions, deadline);
-  requireSameReceipt(recallReceipt.parse(reply), expected, 'recall_loaded');
+  requireSameReceipt(recallReceipt.parse(reply), expected, RecallMessage.Loaded);
   const currentIdentity = expectedRecallReceipt(input, expected.loadId);
-  requireSameReceipt(currentIdentity, expected, 'recall_pending');
+  requireSameReceipt(currentIdentity, expected, RecallMessage.Pending);
   const current = await readDeploymentQualification(input.silo);
   if (current.runId !== measured.runId) {
     throw new LoadedMemoryRefused();
@@ -334,20 +329,22 @@ function requireRecallCaller(input: Input,
   }
 }
 
+/** Bind the load to the member, turn, thread and expiry of the original grant. */
 function expectedRecallReceipt(input: Input, loadId: string) {
   const grant = input.grant;
   if (!grant || input.operation !== 'all') {
     throw new LoadedMemoryRefused();
   }
-  return { type: 'recall_pending' as const, loadId, silo: input.silo,
+  return { type: RecallMessage.Pending, loadId, silo: input.silo,
     requesterId: input.requesterId, assistantId: input.assistantId,
     computerId: grant.computerId, conversationId: grant.conversation,
     turnId: grant.turnId, threadId: grant.thread, generation: grant.generation,
     inputGeneration: grant.inputGeneration, expiresAt: grant.expires };
 }
 
+/** Reject a late or mismatched reply even if it names the expected turn. */
 function requireSameReceipt(actual: z.infer<typeof recallReceipt>,
-  expected: z.infer<typeof recallReceipt>, type: 'recall_pending' | 'recall_loaded') {
+  expected: z.infer<typeof recallReceipt>, type: z.infer<typeof recallReceipt>['type']) {
   if (actual.type !== type || expected.expiresAt <= Date.now()) {
     throw new LoadedMemoryRefused();
   }

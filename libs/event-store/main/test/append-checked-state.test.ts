@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
-import { appendCheckedState, type AppendCommand, type AppendResult } from '../src/index.ts';
+import { appendCheckedState } from '../src/append-checked-state.ts';
+import type { AppendCommand, AppendResult } from '../src/contract.ts';
 
 function request() {
   return {

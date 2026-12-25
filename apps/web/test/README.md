@@ -13,17 +13,15 @@ Individual Angular components keep their specs alongside the component.
 
 - [Dev server checks](dev-server-config.test.ts) keep local workspace packages
   out of Vite’s dependency cache when a developer edits their source.
-- [Transcript checks](chat-state.test.ts) replay text and stop requests.
-  Server recovery tests use the same [transcript](chat-state.ts).
-- [Workspace command checks](workspace-command.test.ts) reject malformed sends,
-  stops, session creation and read receipts in browser fixtures.
+- [Conversation tests](conversations/README.md) check transcript replay, workspace
+  commands, chat in Chromium and who can read a private reply.
+  Server recovery tests [replay the conversation](conversations/replay-conversation.ts)
+  through the same code that builds the transcript for Web.
 - [Diagram frame checks](mermaid-renderer.test.ts) run the public script with a test
   parent window. They check who can request a drawing and what it sends back on refusal.
-- [chat-browser.test.ts](chat-browser.test.ts) follows a chat in a browser.
-- [private-reply-browser.test.ts](private-reply-browser.test.ts) exercises a private reply.
 - [favicon.test.ts](favicon.test.ts) and [theme.test.ts](theme.test.ts) check shared visual assets.
-- [live-view-main.ts](live-view-main.ts) and [overlays-main.ts](overlays-main.ts) start isolated browser views.
-  Both use the [website startup check](../src/startup-error.ts) to report failures.
+- [Standalone browser pages](pages/README.md) start the viewer and drawer controls
+  separately from the main website.
 - [People](people/README.md) checks keyboard focus when a review closes.
 - [Support](support/README.md) supplies controlled replies and workspace setup.
 

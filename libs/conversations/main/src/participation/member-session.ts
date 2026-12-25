@@ -1,8 +1,9 @@
 import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
-import { MemberRefusal } from '@opencrane/people';
-import { chatAccess, ChatAccessApplying, isChatRefused } from './access.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { chatAccess, isChatRefused } from './access.ts';
+import { ParticipationApplying as ChatAccessApplying } from './participation.ts';
 import type { GroupOptions } from '@opencrane/people';
-import type { ParticipationOptions } from './options.ts';
+import type { ParticipationOptions } from '@opencrane/people/group-options';
 
 /** Look up a signed-in member before checking their access to a conversation. */
 export interface MemberOptions extends ParticipationOptions {

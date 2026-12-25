@@ -1,5 +1,5 @@
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { ToolPolicy } from './integrations.ts';
 import { z } from 'zod';
 

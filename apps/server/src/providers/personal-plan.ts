@@ -3,10 +3,15 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { requestChatGptAccount as sendCommand } from '@opencrane/models';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { AuthorityApplying } from '@opencrane/people';
-import { chatGptCommandSchema, currentChatGptUsage, type ChatGptResult } from '@opencrane/protocol';
+import {
+  chatGptCommandSchema,
+  currentChatGptUsage,
+  type ChatGptResult,
+} from '@opencrane/protocol/chatgpt';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { MemberRefusal, sameOrigin } from '../members/guard.ts';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { sameOrigin } from '../members/guard.ts';
 import type { ProviderOptions } from './routes.ts';
 
 const path = '/api/me/chatgpt';

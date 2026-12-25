@@ -65,7 +65,7 @@
     </aside>
   }
   <oc-modal-sheet [open]="store.selection() !== undefined" title="Start a private session?"
-    backLabel="Cancel" [returnFocusTo]="selectionOpener"
+    backLabel="Cancel" [returnFocusTo]="selectionFocus.opener()"
     (closed)="store.cancelSelection()">
     @if (store.selection(); as assistant) {
       <h2>Start a session with {{ assistant.name ?? assistant.assistantId }}?</h2>

@@ -27,12 +27,20 @@ Only Tools reads that stored token for revocation.
 
 `changeConnectionSelection` optionally takes a trusted configuration loader. OAuth
 selection stays unavailable without it. New choices require the current profile revision.
+The [configuration reader](oauth-selection.ts) can receive incomplete operator
+settings. A reader must validate the full configuration before trusting it.
+A missing entry has no settings and cannot authorise an OAuth call.
 `readConnectionSelection` takes the same loader and an optional tool name for internal
 eligibility checks. It checks that exact reviewed tool against the typed scope map and
 actual saved scopes. It returns verified status, selection sequence, profile id, current
 profile revision and generation only. My tools sets `requireGrant` so an empty
 selection still checks the member's current tool grant. The read creates no
 permit or approval.
+
+Use `ConnectionSelectionStatus` from `@opencrane/models/connection-selection`
+to distinguish missing access, an unverified key and a current verified account.
+Only notices that ask about renewal can receive `refresh_required`. They must
+never take this as permission to use the expired token.
 
 The original selected revision pins the account. Valid same-account refresh preserves
 that choice, while returned generation and revision advance. Old approvals cannot gain

@@ -1,6 +1,7 @@
-import type { SessionConfigurationInput } from '@opencrane/events/session-configuration';
-import type { EventStore } from '@opencrane/event-store';
-import { conversationCreatedDataSchema, sessionAssistantSchema } from '@opencrane/events';
+import type { SessionConfigurationInput } from '@opencrane/events/session-configuration/types';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { creationEvent } from '../sessions/private-session.ts';
 

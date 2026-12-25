@@ -1,4 +1,4 @@
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 
 /** Allow another call to start without accepting a changed review or policy. */
 export async function requireOnlyAdmissions(store: EventStore, silo: string,

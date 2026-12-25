@@ -1,18 +1,21 @@
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
-import { providerIdSchema, providerModelIdSchema,
-  providerDispatchedSchema } from '@opencrane/events';
+import { providerDispatchedSchema } from '@opencrane/events-models-providers';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { verifyCommand } from '@opencrane/auth';
 import type { JSONWebKeySet } from 'jose';
 import { BudgetActor, BudgetRefused } from '../../budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { appendProvider, providerAuthority, providerHistory, providerReceipt,
   ProviderConflict, ProviderRefused, ProviderUnpriced, providerPermission } from '../../selection/providers/providers.ts';
-import { costCents, isActiveModel, priceTableId } from '../../selection/pricing.ts';
-import { data as eventData } from '@opencrane/events/envelope';
+import { costCents, isActiveModel, priceTableId } from '@opencrane/models-pricing';
+import { data as eventData } from '@opencrane/events-envelope/fields';
 import type { ProviderSecrets } from '@opencrane/secrets';
 
 const providerContentSchema = z.object({
@@ -40,7 +43,7 @@ const providerResponseSchema = z.object({
 const providerModelListSchema = z.object({
   data: z.array(z.object({ id: z.string().min(1) })),
 });
-const id = providerIdSchema;
+const id = recordIdSchema;
 const modelId = providerModelIdSchema;
 const common = { providerId: id, commandId: id, expectedRevision: z.int().positive() };
 export const providerVerificationSchema = z.discriminatedUnion('action', [
@@ -98,7 +101,7 @@ export async function requestProviderVerification(store: EventStore, binding: Bi
   const current = await checkRevision(store, binding, memberId, input);
   const data = requestedData(input, memberId);
   let type = 'provider.verification_requested';
-  let payload: unknown = data;
+  let payload: EventPayload = data;
   if (input.action === 'skip') {
     type = 'provider.verification_recorded';
     payload = { ...data, outcome: 'skipped' };

@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, expect, it } from 'vitest';
 
-import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { createDemoServer } from '../src/server.ts';
 import { inventoryReply, quoteReply, refusalReply } from './support/replies.ts';
 

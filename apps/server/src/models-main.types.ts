@@ -1,13 +1,40 @@
 /** @file Describe the installed services supplied by the current budget leader to Approver. */
 
 import type { Binding } from '@opencrane/authz';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type {
   DecisionListener, DecisionServiceIdentity, DispatchOptions,
   ProviderVerificationOptions,
 } from '@opencrane/models';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { EgressRelayRegistry } from '@opencrane/models/egress-relay';
-import type { Db } from '@opencrane/projections/db';
+import type { StartGateway } from '@opencrane/models/gateway-types';
+import type { Db, Query } from '@opencrane/projections/db';
+
+/** Let the leader check freshness without giving it a client for remote tool servers. */
+interface CatalogueMonitor
+{
+  /** Refresh the installation list and report any failure to the process supervising the lease. */
+  tick: (onError: (error: Error) => void) => void;
+  /** Refuse a tool call when the current registration has no recent matching catalogue. */
+  requireCurrent: (serverId: string) => void;
+  /** Cancel pending checks before the leader releases its database connection. */
+  close: () => void;
+}
+
+/** Supply the two operations that Agent Gateway owns while the silo has a leader. */
+export interface GatewayServices
+{
+  /** Start the gateway with this installation's private listeners. */
+  startGateway: StartGateway;
+  /** Keep tool approvals tied to the remote descriptions reviewed in this silo. */
+  remoteCatalogueWatch: (
+    database: Query,
+    store: EventStore,
+    silo: string,
+    requireLeader: () => Promise<void>,
+  ) => CatalogueMonitor;
+}
 
 /** Reuse the leader's writer and the same credentials on all private routes. */
 export interface ApproverServices

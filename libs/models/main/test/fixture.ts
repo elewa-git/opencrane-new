@@ -1,8 +1,11 @@
+/** @file Build isolated Models histories for decisions, tool approvals and budget checks. */
 export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';
+import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import type { DecisionConversationRead } from '../src/admission/decision-conversation.ts';
 import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
 import { freePort } from '@opencrane/event-store/testing';
 import type { McpDispatchOptions } from '../src/mcp-dispatch.types.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -15,7 +18,9 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, onTestFinished } from 'vitest';
 import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
-import { createEventStore, type Clock, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
+import type { Clock } from '@opencrane/event-store/clock';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createStore, memberAuthorisation, grantStream } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
@@ -23,11 +28,14 @@ import { HandlerRuntime } from '@opencrane/handlers';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage, models, settlementHandler } from '../src/index.ts';
+import {
+  reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage,
+} from '../src/index.ts';
+import { models } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 export let fga: Awaited<ReturnType<typeof openfga>>;
 beforeAll(async () => { fga = await openfga(); }, 120_000);
@@ -90,7 +98,7 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   // Keep gateway reads separate from backend query probes, as in the real processes.
   const decisionDb = pgDb(dbs.queue);
   const conversationHistory = decisionConversationReader(nats.store, decisionDb, 'test');
-  const append = async (subject: string, type: string, payload: unknown) => {
+  const append = async (subject: string, type: string, payload: EventPayload) => {
     let data = payload;
     if (type === 'mcp.server_discovered') {
       const checkedAt = new Date().toISOString();
@@ -265,7 +273,7 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   }
   const runner = new ProjectionRunner(db, nats.store, logger); await runner.initialise(budgets);
   await provisionDispatcher(nats.connection);
-  const runtime = new HandlerRuntime({ db, logger, silo: 'test', handlers: [settlementHandler(decision.url), ...(grants === 'reactions' ? [modelGrantHandler(nats.store), auth.handler] : [])], retryDelay: 1 });
+  const runtime = new HandlerRuntime({ db, logger, silo: 'test', handlers: [settlementHandler(decision.budgetUrl), ...(grants === 'reactions' ? [modelGrantHandler(nats.store), auth.handler] : [])], retryDelay: 1 });
   await runtime.start(); await runtime.work();
   const abort = new AbortController(); const dispatching = dispatch(nats.connection, runtime, abort.signal);
   void dispatching.catch(() => undefined);
@@ -297,7 +305,7 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   };
   // The stub's 1,000 input tokens must fit within the request's byte bound.
   const body = { model: allowedModel, input: real ? 'Say OK.' : 'Say OK.'.repeat(150), max_output_tokens: 128, stream: true, store: false, reasoning: { effort: 'minimal' } };
-  return { databaseUrl: dbs.queue.options.connectionString,
+  return { databaseUrl: dbs.queue.options.connectionString, budgetUrl: decision.budgetUrl,
     gatewayChild: () => gatewayChild,
     dispatchOptions, mcpPrecondition, tokens, stopDispatch, refuseMcpConnection,
     upstreamBody: () => upstreamBody, get actor() { return actor; }, append, headers, t, c, sign, issue, credentials, binding, identity: { jwks: { keys: [jwk] }, issuer, conversationHistory },
@@ -387,12 +395,13 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
     {
       await gateway.stop();
       const decisionPort = Number(new URL(decision.url).port);
+      const budgetPort = Number(new URL(decision.budgetUrl).port);
       await decision.close();
       actor = new BudgetActor(nats.store, 'test', actor.now);
       await actor.start();
       decision = await startTestDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
         binding,
-        { port: decisionPort, dispatchOptions });
+        { port: decisionPort, budgetPort, dispatchOptions });
       // Callers retain the options object when they send the old permit after a restart.
       options.decisionUrl = decision.url;
       options.dispatchUrl = decision.dispatchUrl;

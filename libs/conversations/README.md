@@ -10,10 +10,16 @@ history for each conversation.
 ## Where it fits
 
 [Conversations](../../docs/architecture/areas.md#conversations) runs inside
-the [server](../../apps/server/src/chat/routes.ts). The [main package](main/README.md)
-checks participation, saves messages and selects the exchanges an assistant
-may use. Server sends the work to the [assistant computer](../../apps/computer/README.md)
-and receives its replies.
+the [server](../../apps/server/src/chat/routes.ts). [Chat commands](commands/README.md)
+check whether a request contains the right fields. The [main package](main/README.md)
+checks participation and saves messages. [Context](context/README.md) selects
+the earlier exchanges an assistant may receive.
+Server sends the work to the [assistant computer](../../apps/computer/README.md)
+and receives its replies. [Frames](frames/README.md) identifies the type
+of each incoming message without discarding any fields.
+[Reports](reports/README.md) checks the message and selects the fields to save.
+[Turns](turns/README.md) orders Stop requests
+and reports. It also checks whether a saved event ended a particular turn.
 
 [Event Store](../event-store/README.md) saves the chat history in NATS
 JetStream. Conversations uses PostgreSQL to find older changes quickly.
@@ -57,20 +63,20 @@ flowchart LR
 
 ## How to run or test it
 
-Run from the repository root. The [private history tests](../../apps/server/test/private-context.test.ts)
-and [Stop tests](../../apps/server/test/write-priority.test.ts) exercise these
+Run from the repository root. The [private history tests](context/test/private-context.test.ts)
+and [Stop tests](turns/test/write-priority.test.ts) exercise these
 rules without starting an assistant.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/conversations
-nice -n 10 npx vitest run apps/server/test/private-context.test.ts apps/server/test/write-priority.test.ts
+nice -n 10 npx vitest run libs/conversations/context/test/private-context.test.ts libs/conversations/turns/test/write-priority.test.ts
 ```
 
 Prepare a search for recent conversations about a launch. The default
 section is `recent` and the first page asks for up to 20 results.
 
 ```ts
-import { conversationListQuery } from '@opencrane/conversations';
+import { conversationListQuery } from '@opencrane/conversations/list-cursor';
 
 const search = conversationListQuery.parse({ q: 'launch' });
 ```

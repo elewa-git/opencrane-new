@@ -37,7 +37,8 @@ Screenshots and assistant publications still need an up-to-date list.
 
 File lists use the saved read tables before checking newer events. They return a waiting response while the file table catches up with a saved upload. The website checks again before showing the upload as Ready. Other chat activity does not hold up the list, and old messages do not need to be replayed.
 
-Delivery sends one 64 KiB block at a time and waits for the computer to
+[Delivery](delivery.ts) sends the [shared transfer messages](../../../../libs/events/main/src/file-delivery.ts)
+one 64 KiB block at a time. It waits for the computer to
 confirm the file id and digest. The computer can keep a copy the member has
 edited. If the transfer fails, a late reply cannot restart it. Reconnecting
 can try delivery again. The chat can still stop work for a spending limit

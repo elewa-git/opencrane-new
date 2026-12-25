@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/protocol-models-access",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check who can use a model and how an administrator can change that access.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/model-access.ts",
+    "./types": "./src/model-access.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

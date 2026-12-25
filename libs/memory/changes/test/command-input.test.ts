@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { memoryForgetCommandSchema } from '@opencrane/protocol';
+import { memoryForgetCommandSchema } from '@opencrane/protocol-memory-changes/forget';
 import { MemoryRefused } from '@opencrane/memory';
 import { readCommandBody, readChangeTarget } from '../src/command-input.ts';
 

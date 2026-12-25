@@ -1,0 +1,39 @@
+# Effect records
+
+## Gateway reports
+
+Use `EffectEventType.Observed`, `EffectEventType.Uncertain` and
+`EffectEventType.Resolved` to identify the three records.
+Import the [validators](src/effects.ts) from `@opencrane/events-effects`
+and [EffectObservedData](src/effects.types.ts) from `@opencrane/events-effects/types`.
+The [registry](../main/src/registry.ts) associates these records with the effect stream.
+
+- `effect.observed` requires the permit and computer identifiers, tool,
+  destination, cost in whole euro cents and either `success` or `error`.
+  [Usage](../models/usage/README.robot.md) is optional.
+- `effect.uncertain` identifies the permit and computer. The reason must be
+  `settle_timeout`, `computer_lost`, `unknown_tariff`, `missing_usage` or
+  `transport_failure`. It supplies no final charge.
+
+## Choices used by review forms
+
+Import [the saved choices](src/effect-values.ts) from `@opencrane/events-effects/values`.
+`ObservationOutcome` distinguishes a successful attempt from an error. `EffectReason`
+describes why a charge is uncertain. `EffectEvidenceKind` distinguishes a provider
+receipt from evidence that the request never went out. `EffectResolution` names
+the two final outcomes available to the reviewer.
+
+## Resolution
+
+`effect.resolved` requires the permit, reservation, person resolving the
+charge, outcome and `settledCents`. A `released` reservation requires zero
+cents. The other outcome is `settled`. Include one to ten evidence records.
+Each has a reference and digest. A `provider_receipt` includes `amountCents`.
+A `dispatch_record` requires `notDispatched` to be true. All objects reject
+unrecognised fields. Do not include raw credentials or provider responses.
+
+## Verification
+
+Run the [package checks](README.md#how-to-run-or-test-it) for the catalogue
+and the [settlement tests](../../models/main/test/settlement-handler.test.ts)
+to check replay against the original reservation.

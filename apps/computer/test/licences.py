@@ -68,6 +68,46 @@ assert result(tool_package, tool_evidence) == 'PASS', 'tool report check uses th
 tool_evidence['notices']['/app/libs/events/LICENSE'] = 'changed licence'
 assert result(tool_package, tool_evidence) == 'FAIL', 'changed tool check licence requires review'
 
+fields_package = dict(tool_package, name='@opencrane/events-fields')
+fields_notice = '/app/libs/events-fields/LICENSE'
+repository_notice = (root.parent.parent / 'LICENSE').read_text()
+fields_evidence = {'notices': {fields_notice: repository_notice}}
+assert result(fields_package, fields_evidence) == 'PASS', 'record identifiers use the repository licence'
+fields_evidence['notices'][fields_notice] = 'changed licence'
+assert result(fields_package, fields_evidence) == 'FAIL', 'a changed identifier licence requires review'
+nested_notices = {'/app/libs/events/LICENSE': repository_notice,
+                  '/app/libs/events/fields/LICENSE': repository_notice}
+installed_events = dict(tool_package, locations=[{'path': '/app/libs/events/package.json'}])
+assert result(installed_events, {'notices': nested_notices}) == 'FAIL', 'a nested notice changes the package'
+
+json_package = dict(tool_package, name='@opencrane/protocol-json')
+json_notice = '/app/libs/protocol-json/LICENSE'
+json_evidence = {'notices': {json_notice: repository_notice}}
+assert result(json_package, json_evidence) == 'PASS', 'the JSON reader uses the repository licence'
+json_evidence['notices'][json_notice] = 'changed licence'
+assert result(json_package, json_evidence) == 'FAIL', 'a changed JSON reader licence requires review'
+
+for workspace in [
+    'events-agents',
+    'events-computers-control',
+    'events-conversations-turns',
+    'events-tools-catalogue',
+    'protocol-tools-call-status',
+]:
+    dependency = dict(tool_package, name=f'@opencrane/{workspace}')
+    notice = f'/app/libs/{workspace}/LICENSE'
+    notices = {'notices': {notice: repository_notice}}
+    assert result(dependency, notices) == 'PASS', workspace
+    notices['notices'][notice] = 'changed licence'
+    assert result(dependency, notices) == 'FAIL', workspace
+
+report_package = dict(tool_package, name='@opencrane/events-conversations-reports')
+report_notice = '/app/libs/events-conversations-reports/LICENSE'
+report_evidence = {'notices': {report_notice: repository_notice}}
+assert result(report_package, report_evidence) == 'PASS', 'the report module uses the repository licence'
+report_evidence['notices'][report_notice] = 'changed licence'
+assert result(report_package, report_evidence) == 'FAIL', 'a changed report module licence requires review'
+
 isolation_package = {'name': '@opencrane/isolation', 'version': '0.1.0', 'type': 'npm',
                      'licenses': [{'value': 'AGPL-3.0-or-later'}]}
 isolation_evidence = {'notices': {'/app/libs/isolation/LICENSE': (root.parent.parent / 'LICENSE').read_text()}}

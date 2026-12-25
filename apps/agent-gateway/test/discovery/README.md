@@ -1,0 +1,30 @@
+# Installation tests
+
+Check that registration works while the public web server is offline.
+
+## What it is responsible for
+
+Prove that the gateway uses its own network settings and finishes recording
+a refusal before releasing the event store.
+
+## Main files
+
+[installation.test.ts](installation.test.ts) records a remote registration,
+supplies a private DNS answer and stops the listener during discovery.
+
+[Catalogue monitoring](remote-catalogue-watch.test.ts) covers stale reviews, lease loss,
+a delayed database read and local renewal of the built-in Memory policy.
+
+## How it connects
+
+The test uses a local NATS server and the [real installation worker](../../src/discovery/README.md).
+The supplied resolver returns loopback so the test needs no external service.
+
+## How to run or test it
+
+Run from the root with the repository's NATS test binary available.
+Set `PG_TEST_URL` to a disposable PostgreSQL database for catalogue monitoring.
+
+```sh
+nice -n 10 npx vitest run apps/agent-gateway/test/discovery
+```

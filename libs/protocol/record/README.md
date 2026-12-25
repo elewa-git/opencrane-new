@@ -10,6 +10,9 @@ Keep private event contents out of the reply.
 
 ## Main files
 
+The [receipts package](receipts/README.md) confirms that a change has a saved position.
+An upload also needs a file id.
+
 [Identifiers](ids/README.md) checks references from links, form fields
 and browser storage before Web sends a request.
 

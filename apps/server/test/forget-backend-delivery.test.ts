@@ -10,24 +10,24 @@ import {
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
 import { authorityFence } from '@opencrane/authz';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import Fastify from 'fastify';
 import { encodeSession } from '@opencrane/auth';
 import { registerMemoryCommands } from '../src/memory/commands-routes.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
-import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';
 import { z } from 'zod';
 import { Client } from 'pg';
 import { computers, groups, memoryScopeId, type Db } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { subscribePrivateOutput } from '../src/chat/private-output.ts';
-import { forgetTool } from '../src/memory/mcp.ts';
+import { subscribePrivateOutput } from '../src/chat/live/private-output.ts';
+import { forgetTool } from '@opencrane/events/memory-recall';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';
 import { commandReference } from '@opencrane/memory-changes/command-history';
-import { recallBackend, scopeId, threadId } from './support/recall-backend.ts';
+import { recallBackend, scopeId, threadId } from './support/memory/delivery/recall-backend.ts';
 
 function createMockOptions() {
   return { spy: true };
@@ -528,7 +528,8 @@ async function refusesForget(reason: typeof refusals[number]) {
   if (reason === 'forged-thread') {
     identity.threadId = 'forged';
   }
-  const response = await test.native.call(thread, 'forget', args, {}, reason, identity);
+  const options = { callId: reason, identity };
+  const response = await test.native.call(thread, 'forget', args, options);
   await expectNoForget(test, response);
 }
 it.each(refusals)('refuses native Forget for %s', refusesForget, 120_000);

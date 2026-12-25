@@ -1,13 +1,13 @@
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
-import { egressObservationSchema } from '@opencrane/events';
+import { egressObservationSchema } from '@opencrane/events-egress/observations';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { expect, it, onTestFinished } from 'vitest';
 import { databases } from '@opencrane/authz/testing';
 import { auditTrail, pgDb, ProjectionRunner, readAudit } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { egressFixture } from './egress-fixture.ts';
 import { clientHello } from './egress-hello-fixture.ts';
 
@@ -68,8 +68,8 @@ async function unavailableAppend(accepted: boolean) {
   }
   setup.store.readStream = unavailableRead;
   let attempted = 0;
-  async function unavailable(command: import('@opencrane/event-store').AppendCommand)
-    : Promise<import('@opencrane/event-store').AppendResult> {
+  async function unavailable(command: import('@opencrane/event-store/contract').AppendCommand)
+    : Promise<import('@opencrane/event-store/contract').AppendResult> {
     attempted++;
     const cause = new Error('private-outage-canary');
     if (!accepted) return { status: 'unavailable', cause };

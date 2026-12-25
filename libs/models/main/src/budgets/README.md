@@ -10,17 +10,17 @@ paid call from starting.
 
 ## Main files
 
-- [state.ts](state.ts) rebuilds holds, spending limits and charges from saved events.
-- [reservation.ts](reservation.ts) checks the original call and its recorded charge.
+- [state.ts](../../../../budgets/replay/src/state.ts) rebuilds holds, spending limits and charges from saved events.
+- [reservation.ts](../../../../budgets/reservations/src/reservation.ts) checks the original call and its recorded charge.
 - [actor.ts](actor.ts) handles holds, charges and releases in the order they arrive.
-- [budget-migration.ts](budget-migration.ts) sets the missing default payer on older installations.
-- [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.
+- [budget-migration.ts](../../../../budgets/ceilings/src/budget-migration.ts) sets the missing default payer on older installations.
+- [Write recovery](../../../../budgets/writer/README.md) checks interrupted writes for the active actor.
 - [budget-config.ts](budget-config.ts) checks who can change a spending limit.
-- [budget-scope.ts](budget-scope.ts) checks which payer or assistant the limit covers.
-- [budget-page.types.ts](budget-page.types.ts) lists what each page needs from the silo.
-- [budget-choices.ts](budget-choices.ts) lists available groups or assistants and their limits.
-- [budget-resource.ts](budget-resource.ts) checks that the chosen group or assistant is available.
-- [ceiling-command.ts](ceiling-command.ts) checks for a previous limit change on a retry.
+- [budget-scope.ts](../../../../budgets/choices/src/budget-scope.ts) checks which payer or assistant the limit covers.
+- [budget-page.types.ts](../../../../budgets/pages/src/budget-page.types.ts) lists what each page needs from the silo.
+- [budget-choices.ts](../../../../budgets/choices/src/budget-choices.ts) lists available groups or assistants and their limits.
+- [budget-resource.ts](../../../../budgets/choices/src/budget-resource.ts) checks that the chosen group or assistant is available.
+- [ceiling-command.ts](../../../../budgets/ceilings/src/ceiling-command.ts) checks for a previous limit change on a retry.
 - [pending-budget-stops.ts](pending-budget-stops.ts) finds which unfinished turns need a stop.
 - [root-budget.ts](root-budget.ts) checks which payer belongs to the work.
 - [Accounting](accounting/README.md) looks up the current charge for a saved decision.
@@ -29,7 +29,7 @@ paid call from starting.
 ## How it connects
 
 [Model usage](../../../../events/models/usage/README.md) checks the saved token counts.
-[Model pricing](../selection/pricing.ts) supplies the original tariff for each
+[Model pricing](../../../pricing/src/pricing.ts) supplies the original tariff for each
 charge. Replay uses the saved call date to put the cost in the right period.
 
 [Budget](../../../../../apps/budget/src/main.ts) takes the silo lease and starts the
@@ -38,8 +38,11 @@ The [decision service](../decision.ts) asks it to reserve money. The
 [event store](../../../../event-store/README.md) keeps the saved changes for replay.
 
 [Server](../../../../../apps/server/src/models/budget-choices.ts) asks for one page of
-choices and checks administrator access before showing it. A signed request may arrive
-after a change to the group or assistant. Check the choice again before saving it.
+choices and checks administrator access before showing it. [Budget scopes](../../../../events/fields/src/budget.types.ts)
+identify the organisation, paying group or assistant. The list and the editor use
+[the same replies](../../../../protocol/models/budgets/src/choices.ts) to distinguish
+a zero limit from a missing limit or a failed read. A signed request may arrive
+after a group or assistant changes. Check the choice again before saving it.
 
 See the [detailed guide](README.robot.md) for reservations, limits, accounting and recovery.
 

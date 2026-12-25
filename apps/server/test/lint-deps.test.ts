@@ -55,9 +55,13 @@ async function createRepository(directory: string)
     await writeFile(join(tests, 'fixture.test.ts'), ownImport);
   }
   await mkdir(join(directory, 'libs'), { recursive: true });
-  const helper = "export { fixture } from '../src/fixture.ts';\n";
-  await writeFile(join(directory, 'apps/computer/test/server.ts'), helper);
-  const helperImport = "import { fixture } from '../../computer/test/server.ts';\n";
+  const bridge = join(directory, 'apps/computer/test/support/bridge');
+  const bridgeFolder = { recursive: true };
+  await mkdir(bridge, bridgeFolder);
+  const sourceImport = "import { fixture } from '../../../src/fixture.ts';\n";
+  const helper = sourceImport + 'export const channel = { ready: fixture };\n';
+  await writeFile(join(bridge, 'channel.ts'), helper);
+  const helperImport = "import { channel } from '../../computer/test/support/bridge/channel.ts';\n";
   await writeFile(join(directory, 'apps/server/test/helper.test.ts'), helperImport);
   const specification = join(directory, 'apps/server/src/fixture.spec.ts');
   await writeFile(specification, "import { fixture } from './fixture.ts';\n");

@@ -1,12 +1,19 @@
 /** @file Register Computer lifecycle, desktop access and reports from running turns. */
+import { ComputerTurnEventType } from '@opencrane/events-computers/delegation';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 import {
+  computerClaimed,
   computerClaimedDataSchema,
+  computerLost,
   computerLostDataSchema,
+  computerReady,
   computerReadyDataSchema,
+  computerResumed,
   computerResumedDataSchema,
+  computerRetired,
   computerRetiredDataSchema,
+  computerSuspended,
   computerSuspendedDataSchema,
 } from '@opencrane/events-computers/lifecycle';
 import {
@@ -17,71 +24,70 @@ import {
   computerViewDataSchema,
   computerViewRefusedDataSchema,
   computerViewStoppedDataSchema,
-} from '@opencrane/events-computers/views';
+} from '@opencrane/events-computers-viewing/views';
+import { agentMessageCompletedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
+import { ConversationEventType } from './chat-event-type.ts';
+import { computerTurnClosedDataSchema, computerTurnStartedDataSchema } from './data.ts';
 import {
-  agentMessageCompletedDataSchema,
-  agentTurnStopRequestedDataSchema,
-  computerTurnClosedDataSchema,
-  computerTurnStartedDataSchema,
-} from './data.ts';
-import {
+  TakeoverEvent,
   takeoverStartedLeaseDataSchema,
   takeoverEndedWithProofDataSchema,
-} from './takeover.ts';
+} from '@opencrane/events-computers-control/control';
 
 /** Keep Computer claims, restarts, retirement and changes of control in catalogue order. */
 export const computerEvents = [
   event(
-    'computer.claimed',
+    computerClaimed,
     'computer',
     'The server committed a computer claim and token id for reconciliation.',
     computerClaimedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1', sandboxUid: 'sandbox-uid-1', generation: 1, tokenId: 'token:1' },
   ),
   event(
-    'computer.ready',
+    computerReady,
     'computer',
     'The reconciler observed a ready Pod and delivered its committed credential.',
     computerReadyDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1', generation: 1 },
   ),
   event(
-    'computer.suspended',
+    computerSuspended,
     'computer',
     'The server committed suspension intent for an idle computer.',
     computerSuspendedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1' },
   ),
   event(
-    'computer.resumed',
+    computerResumed,
     'computer',
     'The server committed resume intent and a rotated computer token id.',
     computerResumedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1', generation: 1, tokenId: 'token:2' },
   ),
   event(
-    'computer.lost',
+    computerLost,
     'computer',
     "The computer's Pod disappeared unexpectedly.",
     computerLostDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1' },
   ),
   event(
-    'computer.retired',
+    computerRetired,
     'computer',
     'The computer was retired and its snapshots are due for deletion.',
     computerRetiredDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1' },
   ),
   event(
-    'takeover.started',
+    TakeoverEvent.Started,
     'computer',
     'A person started a live-view takeover of a computer.',
     takeoverStartedDataSchema.or(takeoverStartedLeaseDataSchema),
     { assistantId: 'asst_1', computerId: 'computer_1', requestedBy: 'mem_1' },
   ),
   event(
-    'takeover.ended',
+    TakeoverEvent.Ended,
     'computer',
     'A live-view takeover ended and control returned to the agent.',
     takeoverEndedDataSchema.or(takeoverEndedWithProofDataSchema),
@@ -92,7 +98,7 @@ export const computerEvents = [
 /** Keep desktop leases and reports from running turns in the conversation catalogue. */
 export const bridgeEvents = [
   event(
-    'agent.turn_stop_requested',
+    ConversationEventType.TurnStopRequested,
     'conversation',
     'A member or spending stop requested interruption; retain earlier recorded text.',
     agentTurnStopRequestedDataSchema,
@@ -106,9 +112,12 @@ export const bridgeEvents = [
     { sessionId: 'view_1', conversationId: 'conv_1', computerId: 'computer_1', assistantId: 'asst_1', memberId: 'mem_1', generation: 1, expiresAt: '2026-10-03T12:02:00Z' }),
   event('computer.view_stopped', 'view', 'The proxy stopped a desktop session.', computerViewStoppedDataSchema,
     { sessionId: 'view_1', conversationId: 'conv_1', computerId: 'computer_1', assistantId: 'asst_1', memberId: 'mem_1', generation: 1, expiresAt: '2026-10-03T12:02:00Z', reason: 'access_changed' }),
-  event('computer.turn_started', 'computer', 'The server admitted a turn and fenced idle suspension.', computerTurnStartedDataSchema,
+  event(ComputerTurnEventType.Started, 'computer',
+    'The server admitted a turn and fenced idle suspension.', computerTurnStartedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1', conversationId: 'conv_1', turnId: 'turn_1', threadId: 'thread_1', requesterId: 'mem_1', task: 'chat_turn' }),
-  event('computer.turn_closed', 'computer', 'The server permanently closed a turn and released its suspend fence.', computerTurnClosedDataSchema,
+  event(ComputerTurnEventType.Closed, 'computer',
+    'The server permanently closed a turn and released its suspend fence.',
+    computerTurnClosedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1', conversationId: 'conv_1', turnId: 'turn_1', threadId: 'thread_1', requesterId: 'mem_1', task: 'chat_turn', status: 'completed' }),
   event(ComputerReportType.MessageDelta, 'conversation', 'The bridge reported streamed assistant text.', agentMessageCompletedDataSchema,
     { conversationId: 'conv_1', turnId: 'turn_1', messageId: 'msg_1', utterance: 'Hello', contentType: 'text' }),

@@ -1,6 +1,6 @@
-import type { ThreadSummary } from '@opencrane/auth';
-import type { SessionConfiguration } from '@opencrane/events/session-configuration';
-import { ReportRejected } from './report-rejected.ts';
+import type { ThreadSummary } from '@opencrane/auth/computer-summary';
+import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
+import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { TurnAdmissionRejected } from './turn-authority.ts';
 
 type ThreadBinding = {

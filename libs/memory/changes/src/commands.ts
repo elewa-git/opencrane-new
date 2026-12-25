@@ -1,23 +1,26 @@
-import { memorySaveCommandSchema as commandInput } from '@opencrane/protocol';
-import type { MemorySaveCommand as Input } from '@opencrane/protocol';
+/** @file Check and save Memory commands, then reconcile any writes interrupted by a restart. */
+
+import { commandInput } from '@opencrane/protocol-memory-save';
+import type { MemorySaveCommand as Input } from '@opencrane/protocol-memory-save/types';
 import { readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';
 import type { AgentWrite } from './commands.types.ts';
 import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { rmSync } from 'node:fs';
 import { opendir } from 'node:fs/promises';
 import { setImmediate } from 'node:timers/promises';
 import { z } from 'zod';
+import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory/tool-context';
 import { memoryReferences } from '@opencrane/memory/references';
 import { readActiveMember } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
-import type { AppendResult, StoredEvent } from '@opencrane/event-store';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
   type Scope } from '@opencrane/memory';
 import { bindingReceipt } from './maintenance/binding.ts';
@@ -31,6 +34,7 @@ import { acquireMemoryWrite } from './admission.ts';
 import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/memory/operations';
 
 const identifier = recordIdSchema;
+/** Check the scope and command identifiers before looking up a saved Memory change. */
 export const changeParams = z.strictObject({ scopeId: z.string().regex(/^[a-f0-9]{64}$/u),
   commandId: identifier });
 
@@ -108,7 +112,7 @@ function checkDependencies(rows: StoredEvent[], scope: Scope, input: Input,
 /** Limit assistant writes to the requesting member’s own scope. */
 function requireAgentPersonScope(scope: Scope, requester: string) {
   if (scope.scopeKind !== 'person' || scope.ownerId !== requester) {
-    throw new MemoryToolRefused('agent_person_scope_only');
+    throw new MemoryToolRefused(MemoryToolRefusal.PersonOnly);
   }
 }
 

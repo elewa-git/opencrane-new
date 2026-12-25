@@ -1,5 +1,6 @@
 /** @file Share the installation form choices and progress labels between stores and templates. */
-import { hostedAdmissionSchema, sharedStateKindSchema } from '@opencrane/protocol';
+import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
+import { sharedStateKindSchema } from '@opencrane/protocol-status';
 import { mcpDiscoveryStatusSchema } from '@opencrane/protocol-tools-installation';
 
 /** Choose how the admin supplies the server to register. */
@@ -62,9 +63,6 @@ export type PackagePlatform = typeof PackagePlatform[keyof typeof PackagePlatfor
 
 /** Compare a package check with the states defined by the admission reply. */
 export const AdmissionStatus = hostedAdmissionSchema.shape.status.enum;
-
-/** Submit one registration or check its progress through the organisation API. */
-export const registrationsUrl = '/api/org/integrations';
 
 /** Explain why the page discards its draft and private results after an access refusal. */
 export const noAdminAccess = 'You no longer have permission. Ask an Owner or Admin.';

@@ -21,11 +21,13 @@ It uses the request's cookie header and the supplied time. A later expired
 duplicate cannot hide an earlier valid cookie. The caller still checks the
 organisation, membership, permissions and the Origin of any write.
 
-`@opencrane/auth/testing` exposes the loopback provider used by server contract tests
-and `sessionCookie(config, overrides?)`. The cookie builder returns request headers
+`@opencrane/auth/testing/fixtures` exposes `testAuthConfig` and
+`sessionCookie(config, overrides?)`. The cookie builder returns request headers
 `{ cookie }`. Defaults are `sub: 'owner'`, `orgId: 'org-acme'`, `roles: []`,
 `authTime` in current Unix seconds and `exp: 2000000000`. Named overrides accept
 any `SessionData` field. The configured cookie name and session codec are reused.
+The [local provider](../../../tests/fixtures/auth/README.md) handles discovery and
+sign-in for these tests. The test that starts the provider closes it.
 From the repository root, this example demonstrates same-origin return-path handling:
 
 ```sh
@@ -102,6 +104,8 @@ identity boundaries and [server](../../../apps/server/README.md) for the logout 
 ## Computer and turn credentials
 
 The Computer image tests import the issuer from `@opencrane/auth/tokens`.
+The issuer and verifier import the [workload signature algorithm](../workloads/src/public-keys.ts)
+from `@opencrane/auth-workloads/public-keys`.
 `tokenIssuer` signs ES256 computer grants (10 minutes) and turn grants (2 minutes).
 It exports public `jwks`; `tokenVerifier(jwks, issuer)` applies the same strict
 signature, audience and lifetime checks without loading a private key.
@@ -113,8 +117,14 @@ requires `threadId`, `task` and the model chosen by the server from its routing
 table. Model admission refuses a request whose model differs from the grant.
 For a saved personal choice without a company binding, the initial and renewed
 passes include `useChatGptPlan: true`. Only the first recorded turn start supplies
-this hint. The pass omits `chatGptPlanRef`. Models checks the saved reference
+this hint. The pass omits `chatGptPlanRef`. The [credential reader](src/credentials.ts) uses the
+[posted message](../../events/conversations/turns/src/messages.ts) check for this digest.
+Models checks the saved reference
 against the message and current connection before sending.
+A turn pass accepts up to 20 personal account selections. Use
+`maximumPersonalSelections` from `@opencrane/auth/tokens` before signing.
+Each entry binds one server and profile to the revision the member selected.
+
 Shared child passes also sign `sharingClass: shared_only` separately from the
 restricted execution mode. The issuer validates this optional claim and reads `sessionConfiguration` before signing;
 unknown values are refused. Initial and renewed passes use the same issuer.
@@ -132,6 +142,10 @@ Old readiness events without a generation fail closed until the reconciler obser
 and records readiness again. Token values never enter events or projections.
 
 ## Computer summary
+
+Import `ComputerControlPhase`, `readComputerControl` and `computerSummary` directly from
+`@opencrane/auth/computer-summary`. The phase describes what the Computer stream confirms.
+An unverified transition cannot grant control or release an existing pause.
 
 Native descendant start/close records parse but do not enter the authority summary's
 turn or thread maps. `computerCredentials.turn` refuses `task: native_descendant`

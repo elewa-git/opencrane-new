@@ -2,9 +2,11 @@
 
 import { z } from 'zod';
 import {
-  sharedAssistantListSchema, sharedAssistantModelsSchema, type SharedAssistantCreateCommand,
-  type SharedAssistantRow,
-} from '@opencrane/protocol';
+  sharedAssistantListSchema, sharedAssistantModelsSchema,
+} from '@opencrane/protocol-agents-shared';
+import type {
+  SharedAssistantCreateCommand, SharedAssistantRow,
+} from '@opencrane/protocol-agents-shared/types';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 
 /** Keep HTTP failures distinct from checked lists even if a reply contains both fields. */
@@ -16,6 +18,9 @@ const listOnly = { httpStatus: forbiddenStatus.optional() };
 export const assistantReply = sharedAssistantListSchema.extend(listOnly);
 /** Accept only a model list without an HTTP failure. */
 export const modelReply = sharedAssistantModelsSchema.extend(listOnly);
+
+/** Limit the assistant picker to model identifiers and retirement flags from a checked list. */
+export type ModelChoice = z.output<typeof modelReply>['models'][number];
 
 /** Only the checked lists can supply assistant and model options. */
 export type CheckedList = z.output<typeof assistantReply> | z.output<typeof modelReply>;

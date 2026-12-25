@@ -1,9 +1,8 @@
 /** @file Explain spending status and recognise links to a specific effect. */
 
 import { isRecordId } from '@opencrane/protocol-record-ids';
-import { isRecordedNotApplied, needsReview, waitingForUsage } from './effect-rules';
-import type { BudgetEditorLoadState } from './budget-limit.types';
-import type { EffectStatus } from '@opencrane/protocol-models-effects';
+import { isRecordedNotApplied, needsReview, waitingForUsage } from './effects/effect-rules';
+import type { EffectStatus } from '@opencrane/protocol-models-effects/types';
 import {
   ReadStatus, SpendingReadState, type ReadResult, type PendingResolution, type PendingNotice,
 } from './spending.types';
@@ -18,7 +17,7 @@ export function lostReplyMessage(permitId: string, commandId: string): string
 }
 
 /** Choose the editor state from the latest read, keeping unavailability visible. */
-export function readStateFor<T>(result: ReadResult<T>): BudgetEditorLoadState
+export function readStateFor<T>(result: ReadResult<T>): SpendingReadState
 {
   if (result.state === ReadStatus.Ready)
     return SpendingReadState.Ready;
@@ -46,8 +45,8 @@ export function linkedEffectId(): string | null
 
 /** Combine the two read states without hiding a failure behind a successful response. */
 export function spendingPageStatus(
-  budgetState: BudgetEditorLoadState,
-  effectsState: BudgetEditorLoadState,
+  budgetState: SpendingReadState,
+  effectsState: SpendingReadState,
 ): string
 {
   if (budgetState === SpendingReadState.Loading || effectsState === SpendingReadState.Loading)

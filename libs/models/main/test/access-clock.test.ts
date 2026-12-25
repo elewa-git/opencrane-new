@@ -1,12 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { manualClock, natsFixture, event } from '@opencrane/event-store/testing';
-import { EventStore } from '@opencrane/event-store';
+import { EventStore } from '@opencrane/event-store/jetstream';
 import { jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { authorityFence } from '@opencrane/authz';
 import { payingGroupAuthority } from '@opencrane/people';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { priceTableId } from '../src/selection/pricing.ts';
-import { accessDeadline } from '../src/budgets/budget-writer.ts';
+import { priceTableId } from '@opencrane/models-pricing';
+import { accessDeadline } from '@opencrane/budgets-writer';
 
 let nats: Awaited<ReturnType<typeof natsFixture>> | undefined;
 async function close() {

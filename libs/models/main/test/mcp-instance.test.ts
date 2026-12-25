@@ -2,16 +2,22 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
-import { applyMcpInstance, mcpInstanceId, mcpInstances, pgDb, ProjectionRunner }
-  from '@opencrane/projections';
-import { mcpInstanceCommand, mcpInstanceStatus, mcpInstanceChange, mcpAdminInstanceStop,
-  mcpAdminInstanceChange } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { applyMcpInstance, mcpInstanceId, mcpInstances } from '@opencrane/projections/mcp-instances';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import {
+  mcpInstanceCommand,
+  mcpInstanceStatus,
+  mcpInstanceChange,
+  mcpAdminInstanceStop,
+  mcpAdminInstanceChange,
+} from '@opencrane/tools-catalogue/instances/commands';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -60,7 +66,7 @@ async function start() {
   const result = await nats.store.append({ event, expectedSequence: 0 });
   expect(result.status).toBe('appended');
   if (result.status !== 'appended') throw new Error('Start fixture failed');
-  const stop = { action: 'stop', changeRef: `stop-${counter}`,
+  const stop = { action: 'stop' as const, changeRef: `stop-${counter}`,
     expectedSequence: result.sequence, runGeneration: 1 };
   return { identity, reference, data, event, sequence: result.sequence, stop };
 }
@@ -208,7 +214,7 @@ it('replay and own status reads cannot wake, release material or make a 404 term
 
 async function refusesWake() {
   const fixture = await start();
-  const wake = { ...fixture.stop, action: 'wake' };
+  const wake = { ...fixture.stop, action: 'wake' as const };
   await expect(mcpInstanceCommand(nats.store, binding, 'alice', fixture.reference, wake))
     .rejects.toThrow('profile_or_admission_unavailable');
   expect(await nats.store.head(fixture.event.subject)).toBe(fixture.sequence);

@@ -1,15 +1,26 @@
-import { conversationStatus, isAgentTurn } from './chat-state';
-import { TurnAuthor, type Turn } from './chat-state.types';
-import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
-import { ConversationReadFailure } from './conversation-list.types';
-import { findConversation } from './conversation-list.store';
-import type { PendingChatMessage } from './pending-message.types';
+/** @file Choose an assistant session and prepare its messages for the current member. */
+
+import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol/chat';
+import { SessionExecutionMode } from './session-mode.types';
+import { ConversationEvent } from './conversation-event.types';
+import {
+  AssistantKind, ConversationMode, ConversationReadFailure, ConversationStatus,
+  SessionLookup, type AgentResume,
+} from './list/conversation-list.types';
+import { findConversation } from './list/conversation-list.store';
+import type { PendingChatMessage } from './requests/pending-message.types';
+import { conversationStatus, isAgentTurn } from './turns/chat-state';
+import { TurnAuthor, type Turn } from './turns/chat-state.types';
+
+const newSessionTitle = 'New session';
+const shortTitleLimit = 24;
 
 /** Keep a new session id for retries and take a copy of the selected attachments. */
 export function createPendingMessage(
   text: string, selectedId: string, creationId: string, memoryFree: boolean,
   attachmentIds: string[] = [],
-): { pending: PendingChatMessage; creationId: string } {
+): { pending: PendingChatMessage; creationId: string }
+{
   let nextCreationId = creationId;
   if (!selectedId && !nextCreationId) {
     nextCreationId = crypto.randomUUID();
@@ -17,9 +28,10 @@ export function createPendingMessage(
   const conversationId = selectedId || nextCreationId;
   const pending: PendingChatMessage = { id: crypto.randomUUID(), conversationId,
     text: text.trim() };
-  if (attachmentIds.length) pending.attachmentIds = [...attachmentIds];
+  if (attachmentIds.length)
+    pending.attachmentIds = [...attachmentIds];
   if (memoryFree) {
-    pending.executionMode = 'memory_free';
+    pending.executionMode = SessionExecutionMode.memory_free;
   }
   return { pending, creationId: nextCreationId };
 }
@@ -28,118 +40,145 @@ export function createPendingMessage(
 export function workspaceTitle(
   denied: boolean, selected: string,
   turns: { author: string; text: string }[], conversations: ChatConversation[],
-): string {
-  if (denied) return 'Unavailable';
-  if (!selected) return 'New session';
+): string
+{
+  if (denied)
+    return 'Unavailable';
+  if (!selected)
+    return newSessionTitle;
   let savedTitle = '';
   for (const conversation of conversations) {
     if (conversation.conversationId === selected && conversation.title
-      && conversation.title !== 'New session') savedTitle = conversation.title;
+      && conversation.title !== newSessionTitle)
+      savedTitle = conversation.title;
   }
   // Show a long saved title in full; short session names still follow the first message.
-  if (savedTitle.length > 24) return savedTitle;
+  if (savedTitle.length > shortTitleLimit)
+    return savedTitle;
   for (const turn of turns) {
-    if (turn.author === TurnAuthor.You && turn.text) return sessionSlug(turn.text);
+    if (turn.author === TurnAuthor.You && turn.text)
+      return sessionSlug(turn.text);
   }
-  return savedTitle || 'New session';
+  return savedTitle || newSessionTitle;
 }
 
 /** Find the paying group for the selected assistant session. */
 export function selectedSessionPayingGroupId(
   conversations: ChatConversation[], selectedId: string,
-): string {
-  const selectedRow = conversations.find(isSelectedConversation.bind(null, selectedId));
-  if (!selectedRow || selectedRow.mode !== 'agent_session') return '';
+): string
+{
+  const selectedRow = sessionById(conversations, selectedId);
+  if (!selectedRow || selectedRow.mode !== ConversationMode.Assistant)
+    return '';
   return selectedRow.payingGroupId ?? '';
 }
 
 /** Distinguish sessions with a team assistant from other conversations. */
-export function isTeamConversation(row: ChatConversation | undefined): boolean {
-  return row?.mode === 'agent_session' && row.assistantKind === 'team';
+export function isTeamConversation(row: ChatConversation | undefined): boolean
+{
+  return row?.mode === ConversationMode.Assistant && row.assistantKind === AssistantKind.Team;
 }
 
 /** Include a session opened by a saved link once in the current list. */
 export function includeRequestedConversation(
   rows: ChatConversation[], requested: ChatConversation,
-): ChatConversation[] {
+): ChatConversation[]
+{
   for (const row of rows) {
-    if (row.conversationId === requested.conversationId) return rows;
+    if (row.conversationId === requested.conversationId)
+      return rows;
   }
   return [...rows, requested];
 }
 
+/** Look up the saved session before asking for another page or accepting a new draft. */
+export function sessionById(
+  sessions: ChatConversation[], conversationId: string,
+): ChatConversation | undefined
+{
+  return sessions.find(isSelectedConversation.bind(null, conversationId));
+}
+
 /** Match the selected session using its saved identifier. */
-function isSelectedConversation(conversationId: string, row: ChatConversation): boolean {
+function isSelectedConversation(conversationId: string, row: ChatConversation): boolean
+{
   return row.conversationId === conversationId;
 }
 
 /** Keep assistant sessions with a readable title for the workspace list. */
-export function displayAgentSessions(rows: ChatConversation[]): ChatConversation[] {
+export function displayAgentSessions(rows: ChatConversation[]): ChatConversation[]
+{
   const sessions: ChatConversation[] = [];
   for (const row of rows) {
-    if (row.mode !== 'agent_session') continue;
-    const title = row.title?.trim() || 'New session';
+    if (row.mode !== ConversationMode.Assistant)
+      continue;
+    const title = row.title?.trim() || newSessionTitle;
     sessions.push({ ...row, title });
   }
   return sessions;
 }
 
-type AgentResume = { kind: 'found'; row: ChatConversation }
-  | { kind: 'missing' } | { kind: 'denied' } | { kind: 'unavailable' }
-  | { kind: 'changed' };
-
 /** Resume only a visible assistant session and distinguish a stale list from denied access. */
 export async function resumeAgentSession(
   conversationId: string, known: ChatConversation[],
-): Promise<AgentResume> {
-  let row = known.find(candidate => candidate.conversationId === conversationId);
+): Promise<AgentResume>
+{
+  let row = sessionById(known, conversationId);
   if (!row) {
     try {
       row = await findConversation(conversationId) ?? undefined;
     } catch (error) {
       if (error instanceof Error && error.message === ConversationReadFailure.AccessChanged) {
-        return { kind: 'denied' };
+        return { kind: SessionLookup.Denied };
       }
       if (error instanceof Error && error.message === ConversationReadFailure.ListChanged) {
-        return { kind: 'changed' };
+        return { kind: SessionLookup.Changed };
       }
-      return { kind: 'unavailable' };
+      return { kind: SessionLookup.Unavailable };
     }
   }
-  if (row?.mode !== 'agent_session') return { kind: 'missing' };
+  if (row?.mode !== ConversationMode.Assistant)
+    return { kind: SessionLookup.Missing };
   const displayed = displayAgentSessions([row]);
-  return { kind: 'found', row: displayed[0]! };
+  return { kind: SessionLookup.Found, row: displayed[0]! };
 }
 
 /** Find the assistant attached to the selected session. */
 export function selectedSessionAssistant(
   selected: () => ChatConversation | undefined, ownAssistant: () => string | null,
-): string | null {
+): string | null
+{
   const conversation = selected();
-  if (conversation?.mode === 'agent_session') return conversation.assistantId;
+  if (conversation?.mode === ConversationMode.Assistant)
+    return conversation.assistantId;
   return ownAssistant();
 }
 
 /** Refresh the selected title and status from the latest saved turns. */
 export function updateSessionSummaries(
   conversations: ChatConversation[], selected: string, rows: ChatRow[], turns: Turn[],
-): ChatConversation[] {
+): ChatConversation[]
+{
   let title: string | undefined;
   let latest: Turn | undefined;
   for (const turn of turns) {
-    if (isAgentTurn(turn)) latest = turn;
+    if (isAgentTurn(turn))
+      latest = turn;
     if (!title && (turn.author === TurnAuthor.You || turn.author === TurnAuthor.Participant) && turn.text) {
       title = sessionSlug(turn.text);
     }
   }
   let status = conversationStatus(latest?.state);
   for (const row of rows) {
-    if (row.type === 'conversation.closed') status = 'closed';
+    if (row.type === ConversationEvent.Closed)
+      status = ConversationStatus.Closed;
   }
   /** Keep other sessions and an existing title intact while updating the list. */
-  function updateConversation(row: ChatConversation): ChatConversation {
-    if (row.conversationId !== selected) return row;
-    if (title && (!row.title || row.title === 'New session')) {
+  function updateConversation(row: ChatConversation): ChatConversation
+  {
+    if (row.conversationId !== selected)
+      return row;
+    if (title && (!row.title || row.title === newSessionTitle)) {
       return { ...row, title, status };
     }
     return { ...row, status };

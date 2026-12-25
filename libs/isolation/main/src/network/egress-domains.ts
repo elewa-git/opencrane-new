@@ -1,5 +1,6 @@
-import { readEventAt, type EventStore } from '@opencrane/event-store';
-import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
 
 /** Read the exact saved policy at the position used for this connection check. */
 export async function readEgressDomains(store: EventStore, silo: string, deadline: number) {

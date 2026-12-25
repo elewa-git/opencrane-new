@@ -1,11 +1,12 @@
-import { sessionAssistantSchema } from '@opencrane/events';
+import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';
 import {
   AuthorityApplying, groupMembership,
 } from '@opencrane/people';
 import { authorityFence, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { readFirstEvent, type EventStore } from '@opencrane/event-store';
+import { readFirstEvent } from '@opencrane/event-store/first-event';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readActiveMember, GroupRefused } from '@opencrane/people';
 
 type SessionAuthorityOptions = { silo: string; store: EventStore; binding: Binding };

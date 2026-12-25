@@ -3,13 +3,15 @@ import { requirePersonalConnectionAccess } from '@opencrane/models';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
 import { MemberAccessRefused } from '@opencrane/people';
 import { readPersonalToolPermissions } from '@opencrane/projections';
-import { recordIdSchema } from '@opencrane/events/ids';
-import { personalToolChoiceSchema, personalToolPermissionsSchema,
-  type PersonalToolPermission } from '@opencrane/protocol';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { personalToolChoiceSchema, personalToolPermissionsSchema }
+  from '@opencrane/protocol-tools-permissions';
+import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions/types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { requireMember, MemberRefusal } from '../members/guard.ts';
-import type { GroupOptions } from '@opencrane/tools';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import type { IntegrationOptions } from './routes.ts';
 import { invalidBody } from './instance-routes.ts';
 import { personalConnectionRefusal, logPersonalConnectionFailure }

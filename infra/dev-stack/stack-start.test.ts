@@ -462,3 +462,19 @@ async function custodySettingsMatchUpgradeAndDispatcher() {
 }
 test('custody settings reach handler preparation before the dispatcher starts',
   custodySettingsMatchUpgradeAndDispatcher);
+
+async function startupIsolatesSettlement()
+{
+  const restart = { repeat: true, upgradeReport: 'safe' } as const;
+  const result = await ownerStart(restart);
+  assert.equal(result.status, 0, result.output + result.failure);
+  assert.match(result.operations, /budget-port 43005\n/u);
+  const url = 'http://127.0.0.1:43005';
+  assert.ok(result.operations.includes(`budget-preparation ${url}\n`));
+  assert.ok(result.operations.includes(`budget-upgrade --dry-run ${url}\n`));
+  assert.ok(result.operations.includes(`budget-upgrade --confirm-writers-stopped ${url}\n`));
+  assert.match(result.operations, /budget-url http:\/\/127\.0\.0\.1:43005\n/u);
+}
+
+test('only the owner dispatcher receives the separate Budget settlement destination',
+  startupIsolatesSettlement);

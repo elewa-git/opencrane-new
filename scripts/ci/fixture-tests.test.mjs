@@ -13,19 +13,19 @@ function partitionsTests() {
   const imageFiles = image.filter(isTestFile);
   const browserFiles = browser.filter(isTestFile);
   assert.deepEqual(imageFiles, [
-    'apps/computer/test/assistant-native.test.ts',
-    'apps/computer/test/codex-config.test.ts',
-    'apps/computer/test/display-attacks.test.ts',
-    'apps/computer/test/document-tools-native.test.ts',
-    'apps/computer/test/private-recall-call.test.ts',
-    'apps/computer/test/private-write-call.test.ts',
-    'apps/computer/test/supervisor-identity.test.ts',
-    'apps/computer/test/supervisor-restart.test.ts',
-    'apps/computer/test/supervisor-stop.test.ts',
-    'apps/computer/test/terminal-environment.test.ts',
-    'apps/computer/test/terminal-native.test.ts',
-    'apps/computer/test/web-command-users.test.ts',
-    'apps/computer/test/workspace-native-output.test.ts',
+    'apps/computer/test/sessions/assistant-native.test.ts',
+    'apps/computer/test/sessions/codex-config.test.ts',
+    'apps/computer/test/desktop/display-attacks.test.ts',
+    'apps/computer/test/installation/document-tools-native.test.ts',
+    'apps/computer/test/memory/private-recall-call.test.ts',
+    'apps/computer/test/memory/private-write-call.test.ts',
+    'apps/computer/test/supervision/supervisor-identity.test.ts',
+    'apps/computer/test/supervision/supervisor-restart.test.ts',
+    'apps/computer/test/supervision/supervisor-stop.test.ts',
+    'apps/computer/test/desktop/terminal-environment.test.ts',
+    'apps/computer/test/output/terminal-native.test.ts',
+    'apps/computer/test/web/web-command-users.test.ts',
+    'apps/computer/test/output/workspace-native-output.test.ts',
     'apps/server/test/bridge-credentials.test.ts',
     'apps/server/test/screenshot-browser.test.ts',
     'apps/server/test/upload.test.ts',
@@ -40,8 +40,8 @@ function partitionsTests() {
     'apps/server/test/journey-integration-fixture.test.ts',
     'apps/server/test/live-view-k3d.test.ts',
     'apps/server/test/provider-login.test.ts',
-    'apps/web/test/chat-browser.test.ts',
-    'apps/web/test/private-reply-browser.test.ts',
+    'apps/web/test/conversations/chat-browser.test.ts',
+    'apps/web/test/conversations/private-reply-browser.test.ts',
   ]);
   verifyFiles(fixtureFiles, [imageFiles, browserFiles]);
   for (const group of ['1', '2', '3', '4']) {
@@ -184,7 +184,7 @@ test('refuses unexpected files', rejectsUnexpectedFile);
 test('checks new fixture use whenever CI verifies file lists', checksFixtureEntriesOnEveryVerification);
 
 function detectsRealChatBrowserScripts() {
-  const file = 'apps/web/test/chat-browser.test.ts';
+  const file = 'apps/web/test/conversations/chat-browser.test.ts';
   const source = readFileSync(file, 'utf8');
   assert.equal(needsFixtures(source, file), true);
   const scripts = [
@@ -202,7 +202,7 @@ function detectsRealChatBrowserScripts() {
 function verifiesRealChatBrowserAssignment() {
   const directory = mkdtempSync(join(tmpdir(), 'ci-chat-files-'));
   const script = resolve('scripts/ci/test-files.mjs');
-  const chatTest = 'apps/web/test/chat-browser.test.ts';
+  const chatTest = 'apps/web/test/conversations/chat-browser.test.ts';
   const files = [...new Set([...fixtureFiles, chatTest])];
   const directoryOptions = { recursive: true };
   const executionOptions = { cwd: directory, encoding: 'utf8' };

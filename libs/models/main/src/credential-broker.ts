@@ -1,14 +1,14 @@
 /** @file Send a personal credential once after verifying the decision and saving its audit. */
 
 import { isDeepStrictEqual } from 'node:util';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Db } from '@opencrane/projections';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { CredentialOwner, maximumReleaseLifetimeMs }
   from '@opencrane/events-tools-credentials/values';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
 import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence,

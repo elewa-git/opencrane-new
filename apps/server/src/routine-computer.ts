@@ -1,5 +1,5 @@
 import type { connectBridge } from './chat/bridge.ts';
-import { cancelRoutineThread } from './chat/routine-thread.ts';
+import { cancelRoutineThread } from './chat/routines/routine-thread.ts';
 import { loadRoutinePreparation, prepareRoutineSession } from './routine-session.ts';
 import { prepareRoutineInput } from './routine-input.ts';
 import { allocateRoutineRoot } from './routine-root.ts';

@@ -1,10 +1,64 @@
 /** @file Identify the operation choosing each saved event name for the ownership check. */
 import ts from 'typescript';
 
+import { AddonEventType } from '../libs/events/main/src/addon-requests.ts';
+import { ConversationEventType } from '../libs/events/main/src/chat-event-type.ts';
+import { HostedImageEventType } from '../libs/events/main/src/hosted-image.ts';
+import { McpInstanceEventType } from '../libs/events/main/src/mcp-instance.ts';
+import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
+import { EffectEventType } from '../libs/events/effects/src/effects.ts';
+import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
+import { GatewayEventType } from '../libs/events/tools/gateway/src/gateway-configuration.ts';
+import { ToolPermissionEventType } from '../libs/events/tools/permissions/src/tool-permissions.ts';
+import { ToolRegistrationEventType } from '../libs/events/tools/registration/src/server.ts';
 import { declaration, sourceProgram } from './ci/bindings.mjs';
 
-const decisionsPackage = '@opencrane/events-decisions';
+const eventOwners = new Map([
+  ['@opencrane/events/addon-requests', { symbol: 'AddonEventType', names: AddonEventType }],
+  ['@opencrane/events/chat-event-type', {
+    symbol: 'ConversationEventType',
+    names: ConversationEventType,
+  }],
+  ['@opencrane/events/hosted-image', {
+    symbol: 'HostedImageEventType',
+    names: HostedImageEventType,
+  }],
+  ['@opencrane/events/mcp-instance', {
+    symbol: 'McpInstanceEventType',
+    names: McpInstanceEventType,
+  }],
+  ['@opencrane/events-conversations-reports', {
+    symbol: 'ComputerReportType',
+    names: ComputerReportType,
+  }],
+  ['@opencrane/events-decisions', { symbol: 'DecisionEventType', names: DecisionEventType }],
+  ['@opencrane/events-effects', { symbol: 'EffectEventType', names: EffectEventType }],
+  ['@opencrane/events-tools-approvals/decision', {
+    symbol: 'ApprovalEventType',
+    names: ApprovalEventType,
+  }],
+  ['@opencrane/events-tools-gateway', { symbol: 'GatewayEventType', names: GatewayEventType }],
+  ['@opencrane/events-tools-registration/server', {
+    symbol: 'ToolRegistrationEventType',
+    names: ToolRegistrationEventType,
+  }],
+  ['@opencrane/events-tools-permissions', {
+    symbol: 'ToolPermissionEventType',
+    names: ToolPermissionEventType,
+  }],
+]);
+
+/** Avoid binding files that cannot contain an import of a recorded event name. */
+function usesEventNames(code)
+{
+  for (const owner of eventOwners.keys())
+  {
+    if (code.includes(owner))
+      return true;
+  }
+  return false;
+}
 
 // Identify the operation choosing the event. A shared append helper can serve several owners.
 const eventArguments = new Map([
@@ -181,10 +235,10 @@ function tableEntries(node) {
   return entries;
 }
 
-/** Only bind files that could import a decision name. Other writers need syntax alone. */
+/** Resolve imported names against their local scope and inspect other writers by syntax. */
 function writerSource(file, code)
 {
-  if (!code.includes(decisionsPackage))
+  if (!usesEventNames(code))
     return { source: ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true) };
 
   const files = new Map([[file, code]]);
@@ -192,21 +246,20 @@ function writerSource(file, code)
   return { source: program.getSourceFile(file), checker: program.getTypeChecker() };
 }
 
-/** Read a field only from a direct runtime import of the Decisions event names. */
-function decisionName(node, checker)
+/** Read a field only from a direct runtime import of the object that owns the event name. */
+function importedEventName(node, checker)
 {
   const binding = declaration(node.expression, checker);
   if (!binding || !ts.isImportSpecifier(binding) || binding.isTypeOnly)
     return;
   const clause = binding.parent.parent;
   const symbol = binding.propertyName ?? binding.name;
-  if (clause.isTypeOnly || symbol.text !== 'DecisionEventType')
-    return;
-  if (clause.parent.moduleSpecifier.text !== decisionsPackage)
+  const owner = eventOwners.get(clause.parent.moduleSpecifier.text);
+  if (clause.isTypeOnly || !owner || symbol.text !== owner.symbol)
     return;
   const field = node.name.text;
-  if (Object.hasOwn(DecisionEventType, field))
-    return DecisionEventType[field];
+  if (Object.hasOwn(owner.names, field))
+    return owner.names[field];
 }
 
 /** Handle takeover and approval names built from a finite set of phases. */
@@ -226,7 +279,7 @@ function eventTypes(node, checker, seen = new Set()) {
   if (ts.isStringLiteralLike(node)) return [node.text];
   if (checker && ts.isPropertyAccessExpression(node))
   {
-    const name = decisionName(node, checker);
+    const name = importedEventName(node, checker);
     if (typeof name === 'string')
       return [name];
   }

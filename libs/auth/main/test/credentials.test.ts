@@ -65,7 +65,7 @@ async function refusesSuspensionFromAnotherConnection() {
   const headers = { authorization: `Bearer ${test.computer.value}`,
     'x-turn-token': turn.value, 'session-id': 'thread' };
   expect(await test.credentials.check(headers)).toMatchObject({ computer: { computer: 'computer' } });
-  const { createEventStore } = await import('@opencrane/event-store');
+  const { createEventStore } = await import('@opencrane/event-store/jetstream');
   const other = await createEventStore(await nats.client('command'));
   const suspended = event('suspend', 'computer-assistant', 'computer.suspended');
   const command = { expectedSequence: await other.head(suspended.subject), historyChecked: true as const,

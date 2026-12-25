@@ -10,38 +10,50 @@ and the complete message.
 
 This [Events](../../README.md) package is a list of values used in the
 browser and in the customer installation. [Protocol](../../../protocol/main/src/chat.ts)
-uses them to recognise tool updates in chat. The package has no runtime dependencies.
-Importing the names opens no connection and grants no right to write.
+uses them to recognise tool updates in chat. Importing the names
+loads no validators and grants no right to write. The [registry](../../main/src/registry.ts)
+also imports two private reports. They use the [turn checks](../turns/README.md)
+and [event definitions](../../definitions/README.md).
 
 ```mermaid
 flowchart LR
   server["Server<br/>turn checks"] -.-> reports["Computer reports<br/>saved names"]
   conversations["Conversations<br/>incoming reports"] -.-> reports
-  events["Events<br/>conversation records"] -.-> reports
+  events["Events<br/>conversation records"] -.-> private["Private reports<br/>loss and exit"]
+  private -.-> reports
+  private -.-> turns["Turns<br/>report fields"]
+  private -.-> definitions["Definitions<br/>typed examples"]
   protocol["Protocol<br/>chat replies"] -.-> reports
 ```
 
 ## What it is responsible for
 
+- Record the [kind and outcome](src/native.ts) of a refused Codex request without
+  storing the arguments or treating refusal as permission.
 - Give each reported change one name that survives replay.
+- Describe the reports that tell Server when a private process exits or loses part of its reply.
 - Distinguish a report about the agent's work from Server admitting a turn.
 - Let a browser recognise a tool update without loading the event registry.
 
 ## Processes it handles
 
-The agent reports that it started work. [Conversations](../../../conversations/main/src/turns/computer-report.schema.ts)
+The agent reports that it started work. [Conversations](../../../conversations/reports/src/computer-report.schema.ts)
 checks the report. [Server](../../../../apps/server/src/chat/reports.ts)
 checks the turn before it writes to the conversation in NATS JetStream.
 The Computer cannot report a turn admission on Server's behalf.
 
+If the Computer restarts before Server saves the complete reply, it can report
+the loss against the original conversation and turn. The
+[private reports](src/private-reports.ts) record the identifiers without the missing text.
+
 ## How to run or test it
 
-Run from the repository root. The [examples](../../../../apps/server/test/report-events.test.ts)
+Run from the repository root. The [examples](../../../conversations/reports/test/report-events.test.ts)
 check all thirteen report names against the registry and try a refused name.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-conversations-reports
-nice -n 10 npx vitest run apps/server/test/report-events.test.ts
+nice -n 10 npx vitest run libs/conversations/reports/test/report-events.test.ts
 ```
 
 To recognise a complete reply, compare the checked report's type with

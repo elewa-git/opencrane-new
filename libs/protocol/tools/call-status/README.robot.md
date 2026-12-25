@@ -3,14 +3,16 @@
 Import the check from `@opencrane/protocol-tools-call-status`.
 Import `OriginalCallStatus` from `@opencrane/protocol-tools-call-status/types`.
 Import `CallRetry` from `@opencrane/protocol-tools-call-status/retry`.
-The [approval route](../../../../apps/server/src/chat/approvals.ts) checks access
+The [approval route](../../../../apps/server/src/chat/approvals/approvals.ts) checks access
 after loading the result. The [reader](../../../tools/approvals/README.robot.md)
 owns the decision about a retry.
 
 ## Waiting calls
 
-Import `waitingSchema` and `ApprovalFrame` from
-`@opencrane/protocol-tools-call-status/waiting`. Server sends
+Import `ApprovalFrame` and `ApprovalSettlement` from `@opencrane/protocol-tools-call-status/frames` to
+read message names and answers without loading any validators. The retry answer
+requires the original request on this Computer. A local timeout grants no permission. Import `waitingSchema`
+from `@opencrane/protocol-tools-approvals/waiting`. Server sends
 `retained_call_read` to ask about one live call and matches the
 `retained_call_status` reply to that read. Only Server sends
 `approval_settled` after checking the decision.

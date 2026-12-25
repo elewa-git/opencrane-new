@@ -5,6 +5,14 @@ import type {
   OwnershipChange, OwnershipCommand, OwnershipOwner,
 } from '@opencrane/protocol-people-ownership/types';
 
+import type { ScreenState } from '../../connection/reads/read-state.types';
+
+/** An empty owner list still counts as a successful read. */
+export type OwnerListState = Exclude<ScreenState, typeof ScreenState.Missing>;
+
+/** Announce a successful retry when focus returns to the owner list. */
+export const ownersLoaded = 'Owners loaded';
+
 /** Keep focus changes and wording in the ownership screen. */
 export type OwnershipView = {
   /** Stop returning focus to a control that is no longer available. */

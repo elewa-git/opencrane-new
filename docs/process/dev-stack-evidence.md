@@ -130,7 +130,7 @@ and the computers projection passed after the repeated run:
 | `npm run lint` | PASS |
 | `npm run typecheck` | PASS |
 | `npx tsc -p infra/dev-stack/tsconfig.json` | PASS |
-| `npx vitest run apps/ops/test/credentials.test.ts` | PASS, 1 test; real NATS and agentgateway |
+| `npx vitest run apps/ops/test/gateway/credentials.test.ts` | PASS, 1 test; real NATS and agentgateway |
 | `PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres npx vitest run libs/projections/test/computers.test.ts` | PASS, 1 test; real PostgreSQL |
 
 The projection test was initially skipped without `PG_TEST_URL`; the explicit

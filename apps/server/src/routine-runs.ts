@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
-import { routineControlSchema, routineMissedSchema } from '@opencrane/events';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { routineControlSchema, routineMissedSchema } from '@opencrane/events/routines';
 import { MemberAccessRefused } from '@opencrane/people';
-import type { GroupOptions } from '@opencrane/tools';
-import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations';
+import type { GroupOptions } from '@opencrane/tools-accounts/options';
+import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
 
 export const routineRunsQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(50).default(20),

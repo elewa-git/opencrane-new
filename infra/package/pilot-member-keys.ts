@@ -8,8 +8,8 @@ import {
   personaRevisedDataSchema,
   surveyStepSavedDataSchema,
   welcomeAnswerRecordedDataSchema,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+} from '@opencrane/events/survey';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { onboardingKeyIdentity, type conversationKeys } from '@opencrane/projections';
 import { z } from 'zod';
 import { beginBackupDecryption, beginBackupEncryption, hashBackupBytes,

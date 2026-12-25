@@ -18,12 +18,12 @@ give each check its own row.
 
 [Tools](../../features/tools/integrations/README.md) and
 [Models](../../features/models/providers/README.md) use the same
-[status controls](../status/README.md). [Web state](../../../../state/tools/integration-facts-map.ts)
+[status controls](../status/README.md). [Web state](../../../../state/tools/details/facts/integration-facts-map.ts)
 prepares the rows.
 
 ## How to run or test it
 
-Run the [connection checks](../../features/tools/integrations/integration-detail.component.spec.ts)
+Run the [connection checks](../../features/tools/integrations/details/integration-detail.component.spec.ts)
 from the repository root. Include an installed tool whose connection is unavailable.
 
 ```sh

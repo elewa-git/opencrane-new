@@ -17,11 +17,11 @@ Owners and admins use the Spending page to review the organisation’s costs. Th
 
 | File | What it does |
 | --- | --- |
-| [Budget stop notice](budget-stop-notice.component.ts) | Explain which limit stopped a reply. Show only the amounts the [stop store](../../../../../state/models/spending/budget-stop.store.ts) receives for this reader. |
-| `spending.component.*`, [spending reads](../../../../../state/models/spending/spending-reads.ts), [page status](../../../../../state/models/spending/spending-view.ts) | Load budgets and calls and coordinate page status. |
-| `budget-limit-editor.component.*`, `money-card.component.*`, [money formatter](../../../../../state/models/spending-money.ts) | Display amounts and edit a [budget draft](../../../../../state/models/spending/budget-limit.store.ts). |
+| [Budget stop notice](stops/budget-stop-notice.component.ts) | Explain which limit stopped a reply. Show only the amounts the [stop store](../../../../../state/models/spending/stops/budget-stop.store.ts) receives for this reader. |
+| `spending.component.*`, [spending reads](../../../../../state/models/spending/requests/spending-reads.ts), [page status](../../../../../state/models/spending/spending-view.ts) | Load budgets and calls and coordinate page status. |
+| `budget-limit-editor.component.*`, `money-card.component.*`, [money formatter](../../../../../state/models/spending-money.ts) | Display amounts and edit a [budget draft](../../../../../state/models/spending/limits/budget-limit.store.ts). |
 | `held-effects-list.component.*`, `effect-evidence-list.component.*` | List unresolved calls and their recorded evidence. |
-| `effect-resolution-drawer.component.*`, [call review](../../../../../state/models/spending/effect-rules.ts) | Review a final charge or proof a call was not sent using a [private draft](../../../../../state/models/spending/effect-resolution.store.ts). |
+| `effect-resolution-drawer.component.*`, [call review](../../../../../state/models/spending/effects/effect-rules.ts) | Review a final charge or proof a call was not sent using a [private draft](../../../../../state/models/spending/effects/effect-resolution.store.ts). |
 
 ## How it connects
 
@@ -39,13 +39,13 @@ Browse [all website pages and shared controls](../../../README.md).
 
 ## How to run or test it
 
-The [save tests](../../../../../state/models/spending/spending-reads.spec.ts) check that only the
+The [save tests](../../../../../state/models/spending/requests/spending-reads.spec.ts) check that only the
 [exact refusal](../../../../../../../libs/protocol/main/README.robot.md#account-links-and-spending)
 keeps an unconfirmed change available for correction.
 
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/models/spending/*.spec.ts' \
-  --include='../state/models/spending/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/models/spending/**/*.spec.ts' \
+  --include='../state/models/spending/**/*.spec.ts'
 ```

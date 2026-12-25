@@ -1,7 +1,12 @@
 /** @file Keep desktop access current by checking the same computer throughout a viewing session. */
+import { ViewStop } from '@opencrane/events-computers-viewing/views';
 import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 import { viewLeaseMs, ViewLeaseStatus } from '@opencrane/protocol-computers-viewing/values';
 import { ViewCheckUnavailable, viewCheckMs } from './view-access.ts';
+
+import { ViewOutcome, type ViewPhase } from './view-timing.ts';
+
+type LeasePhase = typeof ViewPhase[keyof typeof ViewPhase];
 
 // Count permission from the check's start, keeping delivery below the two-second revocation bound.
 // Check every 250 ms so overlapping replies can renew it before the 1,500 ms lease ends.
@@ -185,7 +190,7 @@ export class ViewLease<Computer> {
       const computer = await deadline(this.check());
       this.acceptSuccess(startedAt, computer);
     } catch (error) {
-      this.acceptFailure(error);
+      this.acceptFailure(error instanceof ViewCheckUnavailable);
     } finally {
       this.inFlight--;
     }
@@ -217,8 +222,9 @@ export class ViewLease<Computer> {
   }
 
   /** End viewing on refusal and let an unavailable answer expire naturally. */
-  private acceptFailure(error: unknown) {
-    if (this.state === LeaseState.Stopped || error instanceof ViewCheckUnavailable)
+  private acceptFailure(unavailable: boolean)
+  {
+    if (this.state === LeaseState.Stopped || unavailable)
       return;
     this.deny();
   }
@@ -268,18 +274,20 @@ export function relativeLeaseExpiry(
 }
 
 /** Distinguish a temporary outage from a refused request to view the desktop. */
-export function checkOutcome(error: unknown) {
-  if (error instanceof ViewCheckUnavailable) return 'unavailable' as const;
-  return 'denied' as const;
+export function checkOutcome(error: Error | undefined)
+{
+  if (error instanceof ViewCheckUnavailable)
+    return ViewStop.Unavailable;
+  return ViewOutcome.Denied;
 }
 
 /** Report which check was unavailable without disclosing the underlying error. */
 export function checkFailureDetails(
-  phase: 'admission' | 'upgrade' | 'post_audit' | 'renewal',
+  phase: LeasePhase,
   checkedAtMonotonic: number,
   validUntilAt: number | undefined,
   sessionStartedAt: number | undefined,
-  error: unknown,
+  error: Error | undefined,
 ) {
   const failure = leaseCheckDetails(
     phase, checkedAtMonotonic, validUntilAt, sessionStartedAt,
@@ -290,7 +298,7 @@ export function checkFailureDetails(
 
 /** Keep the phase, check time and expiry together for a single access check. */
 export function leaseCheckDetails(
-  phase: 'admission' | 'upgrade' | 'post_audit' | 'renewal',
+  phase: LeasePhase,
   checkedAtMonotonic: number,
   validUntilAt: number | undefined,
   sessionStartedAt: number | undefined,

@@ -1,7 +1,9 @@
+/** @file Check how a personal assistant gets access to Memory tools. */
 import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import * as crypto from 'node:crypto';
 import * as processes from 'node:child_process';
-import type { TurnSummary } from '@opencrane/auth';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -9,18 +11,21 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { privateCallers, readToolPolicy }
   from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { memoryScopeId } from '@opencrane/projections';
 import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { privateToolOffer } from './support/private-catalogue.ts';
-import { initialQualificationFixture } from './support/initial-qualification.ts';
+import { privateToolOffer } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import { initialQualificationFixture } from './support/memory/delivery/initial-qualification.ts';
 import { preparePersonalMemoryTools, preparePersonalRecallLoad }
   from '../src/chat/personal-memory-tools.ts';
-import { checkPrivateTurnTools, type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
-import { correctTool, forgetTool, recallTool, rememberTool } from '../src/memory/mcp.ts';
+import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
+import type { TurnToolServerState } from '@opencrane/tools-offers/types';
+import {
+  correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
+} from '@opencrane/events/memory-recall';
 
 async function cryptoModule() {
   const actual = await vi.importActual<typeof import('node:crypto')>('node:crypto');
@@ -60,7 +65,7 @@ async function fixture(operation: Operation = 'recall', role = 'owner', deployme
   onTestFinished(nats.close);
   const binding = await createStore(fga.apiUrl, 'test');
   const auth = memberAuthorisation(binding);
-  async function save(subject: string, type: string, data: unknown, apply = true) {
+  async function save(subject: string, type: string, data: EventPayload, apply = true) {
     const event = envelope('test', subject, type, data);
     if (type === 'mcp.server_reviewed') event.principal = { kind: 'human', id: 'alice' };
     await nats.seed([event]);

@@ -12,11 +12,12 @@ offer a status check before the member tries the same request again.
 ## Main files
 
 - [The picker](shared-assistant-picker.component.ts) displays each choice and opens the confirmed session.
+- [Dialog focus](../../../../../state/dialogs/README.md) remembers the selected row and cancels pending focus when the member leaves.
 - [The confirmation](shared-assistant-picker.component.html) names the assistant and paying group.
 
 ## How it connects
 
-The [session store](../../../../../state/conversations/shared-session.store.ts)
+The [session store](../../../../../state/conversations/shared/shared-session.store.ts)
 loads the list from [Server](../../../../../../server/src/assistants/README.md)
 and clears private details if access is refused. The picker uses the
 [public computer status](../../../../../../../libs/protocol/computers/inventory/src/status.ts)

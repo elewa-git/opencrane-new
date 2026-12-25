@@ -18,7 +18,7 @@ record that holds it.
 ## How it connects
 
 The [registry](../../../main/src/registry.ts) checks the record. The
-[card contract](../../../../protocol/main/src/approvals.ts) checks the reason.
+[card contract](../../../../protocol/tools/approvals/src/approvals.ts) checks the reason.
 
 ## How to run or test it
 

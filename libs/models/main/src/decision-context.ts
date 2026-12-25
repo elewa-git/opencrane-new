@@ -3,17 +3,16 @@ import { randomUUID } from 'node:crypto';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, type DecisionGrants } from '@opencrane/authz';
-import {
-  conversationCreatedDataSchema,
-  conversationEventId,
-  messagePostedDataSchema,
-  sessionAssistantSchema,
-} from '@opencrane/events';
-import { readEventFields } from '@opencrane/events/envelope';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import { sessionAssistantSchema } from '@opencrane/events-agents';
+import { conversationEventId } from '@opencrane/events/conversation';
+import { readEventFields } from '@opencrane/events-envelope/fields';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
+import { readFirstEvent } from '@opencrane/event-store/first-event';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { type BudgetActor } from './budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import type { ChatGptGrants } from './admission/chatgpt/link.ts';
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { queuedMessage, queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
@@ -25,8 +24,10 @@ import type { decisionActivity } from './decision-activity.ts';
 import { modelForTask } from './selection/routing.ts';
 import { requestSchema } from './admission/model-request.ts';
 import { activeMember, groupMembership } from '@opencrane/people';
-import { ModelRequestRefused as RequestRefused, chatGptPlan, type ModelCall } from './budgets/state.ts';
-import { priceTableId } from './selection/pricing.ts';
+import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
+import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
+import type { ModelCall } from '@opencrane/budgets-replay/types';
+import { priceTableId } from '@opencrane/models-pricing';
 import { messageEvidence } from './admission/decision-summary.ts';
 import type { CheckedDecisionCredentials } from './decision-context.types.ts';
 

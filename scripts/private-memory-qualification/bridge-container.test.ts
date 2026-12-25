@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { openComputerBridge, uploadComputer } from '../../apps/server/test/support/upload-computer.ts';
-import { privateToolOffer } from '../../apps/server/test/support/private-catalogue.ts';
+import { openComputerBridge } from '../../tests/fixtures/computer/src/computer-bridge.ts';
+import { uploadComputer } from '../../tests/fixtures/computer/src/upload-computer.ts';
+import { privateToolOffer } from '../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { proveComputerBridge } from './bridge-proof.ts';
 import { proveComputerSupervisor } from './supervisor-proof.ts';
 import { proveComputerProxy } from './proxy-proof.ts';
@@ -46,7 +47,7 @@ writeFileSync('/run/executor/supervisor/bridge-identity',
 setInterval(() => {}, 1000);
 `;
     const bridge = `
-import { startBridgeProtection } from '/app/apps/computer/src/service-protection.ts';
+import { startBridgeProtection } from '/app/apps/computer/src/supervisor/service-protection.ts';
 await startBridgeProtection();
 setInterval(() => {}, 1000);
 `;

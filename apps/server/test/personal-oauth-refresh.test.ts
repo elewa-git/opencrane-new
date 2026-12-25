@@ -1,17 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { connectMcpCatalogue, connectionProfiles, type Db } from '@opencrane/projections';
-import { myToolsSchema } from '@opencrane/protocol';
+import { myToolsSchema } from '@opencrane/protocol/personal-connections';
 import { registerMyTools } from '../src/integrations/my-tools.ts';
-import { readOwnConnectionProfile } from '@opencrane/tools';
-import { personalOAuthRefresh, revokePersonalOAuth } from '@opencrane/tools';
+import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
+import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
+import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
 import { foldConnection, readConnectionSelection, changeConnectionSelection,
   readToolPolicy, setToolPolicy } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { startConsent, providerDecision } from './support/oauth-consent.ts';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
-import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
+import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 
 async function connectedFixture(refreshable = true, beforeRefresh?: () => Promise<void>) {
   const fixture = await personalOAuthFixture(undefined, beforeRefresh);
@@ -220,9 +221,14 @@ async function revokedConnectionReconnects() {
   const { setup, options, connection } = fixture;
   const reference = { serverId: setup.serverId, profileId: connection.profileId };
   const profile = await readOwnConnectionProfile(options.store, options.binding, 'alice', reference);
-  const command = { ...reference, userId: 'alice', connectionId: (await fixture.profile())
-    .data!.activation.connectionId, changeRef: randomUUID(), expectedSequence: profile!.profileRevision,
-    expectedGeneration: profile!.generation };
+  if (!profile || profile.generation === null)
+    throw new Error('The connected OAuth profile needs an active generation');
+  const saved = await fixture.profile();
+  if (!saved.data)
+    throw new Error('The connected OAuth profile needs a saved activation');
+  const command = { ...reference, userId: 'alice', connectionId: saved.data.activation.connectionId,
+    changeRef: randomUUID(), expectedSequence: profile.profileRevision,
+    expectedGeneration: profile.generation };
   await revokePersonalOAuth(options.store, options.binding, 'alice', command, setup.db);
   await fixture.refresh('alice', setup.serverId);
   expect(fixture.provider.refreshes()).toBe(0);

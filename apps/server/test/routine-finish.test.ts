@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { event, lostReplyStore } from '@opencrane/event-store/testing';
 import { foldRoutineHistory } from '@opencrane/authz';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { foldRoutine, type RoutineState } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
-import { BudgetActor, budgets, readBudget, rebuildBudgetProjection, totals } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { BudgetActor, budgets, rebuildBudgetProjection } from '@opencrane/models';
+import { readBudget } from '@opencrane/budgets-pages';
+import { totals } from '@opencrane/budgets-replay/totals';
+import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
 import { database } from '../../../libs/projections/main/test/database.ts';
@@ -37,7 +40,7 @@ const computerSubject = `computer-${root.assistantId}`;
 const turn = { ...root, task: 'chat_turn', messageId: run.messageId, executionMode: 'restricted' };
 const { generation: _generation, allowanceCents: _allowance, ...started } = turn;
 const { executionMode: _mode, ...closedIdentity } = started;
-function record(subject: string, type: string, data: unknown): EventEnvelope {
+function record(subject: string, type: string, data: EventPayload): EventEnvelope {
   const id = `fixture-${++serial}`;
   let actor = 'opencrane-server';
   let kind: 'human' | 'system' = 'system';
@@ -50,7 +53,7 @@ function record(subject: string, type: string, data: unknown): EventEnvelope {
   return { ...event(id, subject, type), commandId: id, source: 'opencrane-server',
     principal: { kind, id: actor }, data };
 }
-async function save(subject: string, type: string, data: unknown) {
+async function save(subject: string, type: string, data: EventPayload) {
   const saved = record(subject, type, data);
   await nats.seed([saved]);
   return { eventId: saved.id, position: await nats.store.head(subject) };

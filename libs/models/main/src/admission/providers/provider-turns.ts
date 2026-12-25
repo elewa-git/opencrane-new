@@ -1,8 +1,10 @@
-import { applyBudget, budgetStopId, emptyBudget, exceededReasons, scopeStopId,
-  type BudgetState } from '../../budgets/state.ts';
-import { providerBindingSchema, providerDrainSchema, providerRetiredSchema } from '@opencrane/events';
-import { readStreamSummary, type EventStore, type StoredEvent,
-  type SummaryKind } from '@opencrane/event-store';
+import { applyBudget, budgetStopId, exceededReasons, scopeStopId } from '@opencrane/budgets-replay';
+import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
+import { providerBindingSchema, providerDrainSchema, providerRetiredSchema } from '@opencrane/events-models-providers';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 type Choice = { providerId: string; bindingSequence: number; model: string; state: 'active' | 'paused' };
 type Routing = { draining: boolean; choices: Map<string, Choice> };

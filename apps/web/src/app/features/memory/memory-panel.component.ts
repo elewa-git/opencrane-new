@@ -18,7 +18,7 @@ import {
   scopeName,
   sourceLink,
 } from '../../../../state/memory/requests/memory-panel-reads';
-import { MemoryFocusStore } from '../../../../state/memory/focus/memory-focus.store';
+import { DialogFocusStore } from '../../../../state/dialogs/dialog-focus.store';
 import { MemoryPanelStore } from '../../../../state/memory/memory-panel.store';
 import { DetailState, ListState, ScopeState } from '../../../../state/memory/memory-panel.types';
 import { SaveState } from '../../../../state/memory/save/memory-save.types';
@@ -54,8 +54,8 @@ export class MemoryPanelComponent implements OnDestroy
   readonly accessDenied = input(false);
 
   protected readonly editor = viewChild(MemoryEditComponent);
-  protected readonly detailFocus = new MemoryFocusStore();
-  protected readonly saveFocus = new MemoryFocusStore();
+  protected readonly detailFocus = new DialogFocusStore();
+  protected readonly saveFocus = new DialogFocusStore();
   protected readonly panel = new MemoryPanelStore<HTMLElement>(this.releaseFocus.bind(this));
   protected readonly saveForm = this.panel.saveForm;
   protected readonly MemoryFactKind = MemoryFactKind;

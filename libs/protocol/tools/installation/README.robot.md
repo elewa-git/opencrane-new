@@ -19,7 +19,9 @@ the registry.
 [Registration checks](src/tool-installation.ts) run in the browser. A
 `registrySearchReplySchema` result contains up to 20 entries. Each has
 a name and version of 1 to 200 characters, a description of up to 500
-characters and an HTTPS address of up to 2048 characters.
+characters and an HTTPS address of up to 2048 characters. Use
+`maximumResults`, `maximumLabelLength`, `maximumDescriptionLength` and
+`maximumAddressLength` from the same module when selecting public listings.
 
 `remoteRegistrationReplySchema` needs a string `changeRef`.
 `hostedRegistrationReplySchema` also needs a string `serverId`.

@@ -1,0 +1,36 @@
+# Image worker callback
+
+The [scan type](scan.types.ts) describes one check of a tool image.
+
+## What it is responsible for
+
+Keep the queue handler and the worker on the same function signature.
+
+## Main files
+
+Use [scan.types.ts](scan.types.ts) for the saved attempt, worker callbacks,
+optional cancellation signal and result. Use [settings.ts](settings.ts)
+to validate the operator file, the saved attempt and the list of image layers.
+It also supplies the file limits and refusal reasons used when checking a signature
+or reading a local image. The [input reader](../../inputs/README.md) and
+[malware client](../../malware/README.md) both check the private scanner
+address with `isScannerEndpoint` before reading credentials. The licence and vulnerability checks share
+a [Syft](../../licences/README.md) version and process limits here.
+[settings.types.ts](settings.types.ts) derives both types from those checks.
+
+## How it connects
+
+The [Catalogue handler](../../../catalogue/src/hosted/hosted-image-check.ts)
+passes an [event store](../../../../event-store/main/src/jetstream.ts) to
+the [worker](../../../../../infra/clamav/image-worker.d.mts). The settings
+validator accepts only the [platforms](../../../../events/tools/registration/src/platform.ts)
+supported by tool registration. See the
+[package guide](../README.md) for the call sequence.
+
+## How to run or test it
+
+Run the check from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w libs/tools/images/contracts -w libs/tools/catalogue
+```

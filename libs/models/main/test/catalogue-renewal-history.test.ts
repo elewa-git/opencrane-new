@@ -1,9 +1,10 @@
 import { expect, it, onTestFinished } from 'vitest';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { installMemoryPolicy, mcpCatalogueWatch } from '@opencrane/tools';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
+import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { preparePersonalCall } from '../src/personal-tool-context.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy } from '../src/mcp.ts';

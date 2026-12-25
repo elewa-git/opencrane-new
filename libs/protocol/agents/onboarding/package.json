@@ -5,17 +5,19 @@
   "type": "module",
   "description": "Check the saved answers returned by the welcome survey.",
   "license": "AGPL-3.0-or-later",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./progress": "./src/progress.ts"
+    "./entry": "./src/entry.ts",
+    "./progress": "./src/progress.ts",
+    "./types": "./src/progress.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/events": "0.1.0",
+    "@opencrane/protocol-agents-survey": "0.1.0",
     "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/protocol-identity-sessions": "0.1.0"
   }
 }

@@ -1,21 +1,20 @@
 import { afterEach, beforeEach, expect, it, onTestFailed, vi } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { generateKeyPairSync, type ECKeyPairOptions } from 'node:crypto';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { tokenIssuer } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { event } from '@opencrane/event-store/testing';
-import { isEventStoreUnavailable } from '@opencrane/event-store';
-import { foldRoutine } from '@opencrane/events';
+import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor, rootTotals, readRootStopEvidence }
   from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { ProjectionRunner, routines } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
 import { createLogger, type Logger } from '@opencrane/observability';
@@ -32,15 +31,15 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { bridgeChannel } from '../../computer/test/server.ts';
+import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import * as turns from '@opencrane/computers-lifecycle/turns';
-import * as credentials from '../src/chat/turn-credentials.ts';
+import * as credentials from '../src/chat/credentials/turn-credentials.ts';
 import * as routineSession from '../src/routine-session.ts';
 import { stopUnconfirmedRoutine } from '../src/routine-delivery-stop.ts';
 import { createRoutineComposition, createRoutineDelivery } from '../src/routine-composition.ts';
 import { bindRoutineBudgetOwner } from '../src/routine-delivery-owner.ts';
-import { createRoutineWake } from '../src/chat/routine-wake.ts';
+import { createRoutineWake } from '../src/chat/routines/routine-wake.ts';
 import { resumeComputer } from '@opencrane/computers';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
@@ -66,7 +65,7 @@ function clock() {
   return now;
 }
 
-function record(id: string, subject: string, type: string, data: unknown): EventEnvelope {
+function record(id: string, subject: string, type: string, data: EventPayload): EventEnvelope {
   return { ...event(id, subject, type), source: 'opencrane-server', commandId: id, data };
 }
 function forbidden(): never {
@@ -174,7 +173,6 @@ async function setup() {
   traceRoutineAppends(dispatchObservation, nats.store);
 }
 async function startComputer() {
-  const server = createServer();
   const executedThreads: string[] = [];
   const frames: Record<string, unknown>[] = [];
   let nativeStarts = 0;
@@ -186,11 +184,12 @@ async function startComputer() {
   }
   function privateSession() {
     const lifetime = Promise.withResolvers<void>();
-    let threadId: string | undefined;
+    // The loader sends thread/start before it can use this private thread.
+    let threadId: string;
     function close() {
       lifetime.resolve();
     }
-    function rpc(method: string, params: Record<string, unknown>) {
+    function rpc(method: string, params: Record<string, z.core.util.JSONType>) {
       if (method === 'thread/start') {
         nativeStarts++;
         threadId = `native-${nativeStarts}`;
@@ -209,13 +208,8 @@ async function startComputer() {
     return Promise.resolve(session);
   }
   const driver = { rpc: forbidden, grant, credential, privateSession, journal: `${directory}/journal` };
-  const channel = bridgeChannel(server, driver);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string') {
-    throw new Error('Fixture unavailable');
-  }
+  const { server, channel, listen } = computerChannel(driver);
+  const address = await listen();
   const keyOptions: ECKeyPairOptions<'pem', 'pem'> = { namedCurve: 'P-256',
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' } };

@@ -119,8 +119,8 @@ flowchart LR
 ```
 
 The callers now import `envelope` and `history` directly from
-[Event Store](../../libs/event-store/README.md). The budget migration remains
-in Models. Conversations decides how a recorded closure affects a session.
+[Event Store](../../libs/event-store/README.md). The [default payer migration](../../libs/budgets/ceilings/src/budget-migration.ts)
+now belongs to Budgets. Conversations decides how a recorded closure affects a session.
 
 ### Why operator commands need the same handler list as workers
 
@@ -145,12 +145,27 @@ whole package graph as well as file cycles, including type imports. A question
 in the [domain examples](domain-dependencies.csv) can point the other way.
 The app then supplies an answer or operation.
 
-1. Events, Observability, Protocol, Event Store, Auth
+1. Events, [turn endings](../../libs/conversations/turns/README.md), Observability, Protocol, Event Store, Auth
 2. Projections, Handlers, Authz
 3. Isolation, People, Secrets, shared Memory (`libs/memory/main`),
-   tool checks (`libs/tools/dispatch` and `libs/tools/remote`), Models
-4. Conversations, Agents, Computers, Files, remaining Tools packages, Admin
-5. Memory History, Recall and Changes, then Routines when reopened
+   tool checks (`libs/tools/dispatch` and `libs/tools/remote`)
+4. [Model pricing](../../libs/models/pricing/README.md),
+   [private request checks](../../libs/models/decision-request/README.md),
+   [refusal audits](../../libs/models/decision-audit/README.md),
+   [Budgets](../../libs/budgets/README.md), then the other Models packages
+5. Remaining Conversations packages, Agents, Computers, Files, remaining Tools packages, Admin
+6. Memory History, Recall and Changes, then Routines when reopened
+
+Models checks whether a completion, failure or Stop request ended the turn
+before it admits further work. The turn reader imports only Events and the
+validation library. It cannot start a conversation, contact a provider or
+import Models. Models cannot load conversation commands through this reader.
+
+The budget writer needs the original tariff to check a late charge. A payer
+change can carry a signed command. Neither the price list nor the request
+reader needs a budget or access to the model provider. Budget replay can
+therefore check a charge without loading a provider or starting a writer.
+Keep these imports one way, including imports used only for types.
 
 Protocol needs Events. Projections needs Protocol and Observability. Handlers
 needs Projections. These edges explain the extra positions in the order.

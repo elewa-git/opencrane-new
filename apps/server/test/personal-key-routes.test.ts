@@ -5,7 +5,7 @@ import { createLogger } from '@opencrane/observability';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { registerPersonalKeyRoutes } from '../src/integrations/personal-key-routes.ts';
 import { registerPersonalConnectionNeeds } from '../src/integrations/personal-needs-route.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { personalKeyFixture } from './support/personal-key.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });

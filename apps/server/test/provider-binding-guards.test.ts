@@ -1,19 +1,20 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation, deleteStoreById } from '@opencrane/authz';
 import * as authorisation from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
-import type { AppendCommand, AppendResult } from '@opencrane/event-store';
+import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { applyProvider, pgDb, providers, routines, ProjectionRunner,
   rebuildProviderProjection } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { providerDefaultHandler, providerHistory, providerSecretRef } from '@opencrane/models';
 import { buildServer } from '../src/server.ts';
 import { chatDefaultCommand, chatModel, chatVerification } from './support/chat-default.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const configOptions = { expectedOrgId: 'org-acme' };
 const config = testAuthConfig(configOptions);
@@ -40,7 +41,7 @@ afterAll(closeServices);
 export interface FixtureAppendOptions {
   subject: string;
   type: string;
-  data: unknown;
+  data: EventPayload;
   commandId?: string | undefined;
   apply?: boolean;
 }

@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { systemClock, type StoredEvent } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { systemClock } from '@opencrane/event-store/clock';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import { currentAdmission, currentMembership, ownershipSubject } from '@opencrane/people';
 
@@ -9,7 +11,7 @@ const ownership = ownershipSubject('test');
 function fixture() {
   const rows: StoredEvent[] = [];
   const starts: [string, number][] = [];
-  function add(type: string, data: Record<string, unknown>) {
+  function add(type: string, data: EventPayload) {
     const subject = type.startsWith('ownership.') ? ownership : member;
     const sequence = rows.length + 1;
     const saved = event('event-' + sequence, subject, type);

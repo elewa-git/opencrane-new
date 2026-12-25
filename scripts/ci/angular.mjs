@@ -12,7 +12,7 @@ import { priorTree, regressions, reportFindings, workingTree } from './quality-f
 
 const app = 'apps/web/src/app/';
 const state = 'apps/web/state/';
-const shells = new Set([app + 'app.component.ts', app + 'app-page.component.ts']);
+const shells = new Set([app + 'app.component.ts', app + 'navigation/app-page.component.ts']);
 const feature = /^apps\/web\/src\/app\/features\/[a-z0-9-]+\//u;
 const store = /^apps\/web\/state\/[a-z0-9-]+\//u;
 const componentFile = /^[a-z0-9]+(?:-[a-z0-9]+)*\.component\.ts$/u;

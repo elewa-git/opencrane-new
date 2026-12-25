@@ -15,6 +15,7 @@ world. Put a rule that several programs must apply in its owning
 | --- | --- |
 | [Website](web/README.md) | Change a page or the journey between pages. |
 | [Server](server/README.md) | Check who can make a request or how a change is recorded. |
+| [Admin API](admin-api/README.md) | Follow the separate listener for model, tool and website permissions. |
 | [Agent Gateway](agent-gateway/README.md) | Follow a permitted connection from a computer to an outside site. |
 | [Approver](approver/README.md) | Trace a private permission request from Agent Gateway. |
 | [Budget](budget/README.md) | See how one writer starts and keeps the right to record spending. |

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import {
   pendingPersonalKeySchema, savedPersonalKeySchema, personalKeyChangeSchema,
   personalKeySelectionSchema, savedPersonalOAuthAttemptSchema,
-} from '../src/index.ts';
+} from '../src/personal-connections.ts';
 
 function keyReceipts() {
   const pending = { kind: 'key', profileId: 'member', changeRef: crypto.randomUUID() };

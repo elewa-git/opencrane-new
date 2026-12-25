@@ -6,27 +6,28 @@ import { readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { z } from 'zod';
 import { promisify } from 'node:util';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { databases } from '@opencrane/authz/testing';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, pgDb, ProjectionRunner, mcpCatalogue, readPublication }
   from '@opencrane/projections';
-import { expect, it, onTestFinished, vi } from 'vitest';
-import { gatewayObservationSchema } from '@opencrane/events';
+import { assert, expect, it, onTestFinished, vi } from 'vitest';
+import { gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { eventEnvelopeSchema } from '@opencrane/events/envelope';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { publicationEntry } from '../src/publication.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { publicationDigest } from '../src/publication.ts';
 import { gatewayConfigurationCurrent, prepareGatewayConfiguration }
   from '../src/admission/gateway-generation.ts';
 import { startTestGateway } from './support/test-gateway.ts';
-import { gatewayConfigurationWorker } from '@opencrane/tools';
-import { gatewayDelivery } from '@opencrane/tools';
+import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
+import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { acquireGatewayTestLock, freePort, gatewayFixture }
   from './gateway-delivery-fixture.ts';
 
@@ -636,9 +637,10 @@ async function savesOneReceiptPerObservation() {
     configurationObservation: receipts[0]!.event.data });
   expect(await gatewayConfigurationCurrent(setup.nats.store, 'test', setup.record)).toBe(true);
   const bravoEntry = { ...member.entry, serverId: 'bravo' };
+  const eventFields = z.record(z.string(), z.json());
   for (const row of original) {
-    const fields = z.record(z.string(), z.unknown()).parse(row.event.data);
-    let data: Record<string, unknown> = { ...fields, serverId: 'bravo' };
+    const fields = eventFields.parse(row.event.data);
+    let data: EventPayload = { ...fields, serverId: 'bravo' };
     if (row.event.type === 'mcp.server_reviewed') {
       data = { ...data, policyRevision: await setup.nats.store.head('mcp-bravo') };
     }
@@ -819,6 +821,34 @@ async function refusesOldDelivery() {
 }
 it('refuses an older saved record passed directly to delivery without changing the file',
   refusesOldDelivery);
+
+/** Check scheduled failures without mistaking a rejected lease for an authorised delivery. */
+async function reportsRejectedLease()
+{
+  const setup = await fixture();
+  const refused = new Error('Lease expired');
+  const rejection = 'Lease server unavailable';
+  const requireLeader = vi.fn<() => Promise<void>>();
+  requireLeader.mockRejectedValueOnce(refused);
+  requireLeader.mockRejectedValueOnce(rejection);
+
+  const options = { ...setup.options, requireLeader };
+  const worker = gatewayConfigurationWorker(options);
+  onTestFinished(worker.close);
+  const first = Promise.withResolvers<Error>();
+  worker.tick(first.resolve);
+  const original = await first.promise;
+  assert.strictEqual(original, refused);
+
+  const second = Promise.withResolvers<Error>();
+  worker.tick(second.resolve);
+  const reported = await second.promise;
+  assert.instanceOf(reported, Error);
+  assert.strictEqual(reported.cause, rejection);
+  assert.isNull(worker.acknowledged());
+}
+
+it('reports a rejected lease as an error without dropping the original cause', reportsRejectedLease);
 
 async function reconcilesLatestOnly() {
   const setup = await fixture();

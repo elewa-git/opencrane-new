@@ -1,25 +1,27 @@
-import { canAdminCloseGroup } from '@opencrane/conversations';
+/** @file Serve chat lists, histories and commands for the signed-in member. */
+
+import { canAdminCloseGroup } from '@opencrane/conversations/group-close-access';
 import {
   requirePersonalWelcome,
   WelcomeRequired,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-required';
 import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
-import { chatHistoryReply } from './history.ts';
-import { isPublicChatId } from '@opencrane/conversations';
-import { chatDisplayData } from '@opencrane/conversations';
-import { participantCommand, participantList } from '@opencrane/conversations';
+import { chatHistoryReply } from './live/history.ts';
+import { parameters, validatePublicCommandIds } from './commands/public-ids.ts';
+import { chatDisplayData } from '@opencrane/conversations/display';
+import { participantCommand, participantList } from '@opencrane/conversations/participants';
 import { MemberAccessRefused } from '@opencrane/people';
 import { PayingGroupRefused } from '@opencrane/people';
 import { isAuthorityChanged, memberAuthorisation } from '@opencrane/authz';
 import { privateSessionReader, sharedAssistantAuthority,
   writePrivateSession } from '@opencrane/conversations/private-session';
 import { summary } from '@opencrane/conversations/list-summary';
-import { childOrigin } from '@opencrane/conversations';
+import { childOrigin } from '@opencrane/conversations/children/origin';
 import { conversationListQuery, conversationListCursor, newestListMatch,
   ConversationListChanged,
   ConversationListIncomplete }
-  from '@opencrane/conversations';
+  from '@opencrane/conversations/list-cursor';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth';
@@ -31,35 +33,35 @@ import {
   writeChatAccess,
   activeChatMember,
   isChatRefused,
-  ChatAccessApplying,
   conversationParticipationReader,
 } from '@opencrane/conversations/access';
+import { ParticipationApplying as ChatAccessApplying }
+  from '@opencrane/conversations/participation';
 import type { ChatOptions } from './options.ts';
-import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { requireMember } from '../members/guard.ts';
 import { colleagues, chatChange } from '@opencrane/conversations/reads';
-import { chatCommand, chatInput, ChatConflict, InvalidChatRequest, readChatCommand } from '@opencrane/conversations/commands';
-import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from '@opencrane/conversations';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { chatCommand, ChatConflict } from '@opencrane/conversations/commands';
+import {
+  chatCommandFields,
+  InvalidChatRequest,
+  readChatCommand,
+} from '@opencrane/conversations-commands';
+import type { ChatCommand } from '@opencrane/conversations-commands/types';
+import { ChatWriteAction } from '@opencrane/conversations-commands/write-check';
+import type { ChatWriteOperation } from '@opencrane/conversations-commands/write-check.types';
+import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from '@opencrane/conversations/groups';
 import { personalContext } from '@opencrane/conversations/context';
 import { canChoosePersonalPlan } from '@opencrane/conversations/plan-access';
 import { withPersonalSetup } from './personal-chat-setup.ts';
 import { stateCommand, stateChange, listPreference } from '@opencrane/conversations/state';
-import { closeCommand } from '@opencrane/conversations';
+import { closeCommand } from '@opencrane/conversations/close';
 import { welcomeListChoice } from '@opencrane/conversations/list-welcome';
 
-export type { ChatOptions } from './options.ts';
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;
 const id = idSchema;
-const publicChatId = id.refine(isPublicChatId, 'Reserved routine session prefix');
-const parameters = z.object({
-  conversationId: publicChatId.optional(), commandId: publicChatId.optional(),
-});
-const publicCommandIds = z.object({ id: publicChatId, conversationId: publicChatId.optional() });
-
-function validatePublicCommandIds(request: FastifyRequest) {
-  if (request.method === 'POST') {
-    publicCommandIds.parse(request.body);
-  }
-}
 
 /** Apply the same session and conversation checks to reads, ordinary sends and plan choices. */
 export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, chat?: ChatOptions) {
@@ -144,30 +146,29 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
       if (preferences) {
         const result = await stateCommand(configured, memberId,
           idSchema.parse(conversationId), request.body);
-        return reply.code(appendStatusCode(result)).send(result.status === 'appended'
-          ? result : { status: result.status });
+        return sendChatReceipt(reply, result);
       }
       if (closing) {
         const result = await closeCommand(configured, memberId,
           idSchema.parse(conversationId), request.body);
-        return reply.code(appendStatusCode(result)).send(result.status === 'appended'
-          ? result : { status: result.status });
+        return sendChatReceipt(reply, result);
       }
       if (request.method === 'GET') {
         return await readChatRoute(request, reply, configured, memberId, config.cookieSecret,
           conversationId, commandId, access);
       }
       const result = await write(request, configured, memberId, conversationId);
-      const code = appendStatusCode(result);
-      let response: unknown = { status: result.status };
-      if (result.status === 'appended') response = result;
-      return reply.code(code).send(response);
+      return sendChatReceipt(reply, result);
     } catch (error) {
       return chatRefusal(request, reply, error);
     }
   }
 }
 
+/**
+ * Return a chat view or check progress on one command.
+ * Check the member's choices for the current join before looking for a visible chat change.
+ */
 async function readChatRoute(request: FastifyRequest, reply: FastifyReply,
   options: ChatOptions, memberId: string, secret: string,
   conversationId: string | undefined, commandId: string | undefined,
@@ -181,12 +182,13 @@ async function readChatRoute(request: FastifyRequest, reply: FastifyReply,
   if (preference) return reply.send(preference);
   const change = await chatChange(options, memberId, conversationId,
     commandId, access.historyPosition);
-  if (change.status === 'appended') {
+  if (change.status === AppendStatus.Appended) {
     return reply.send(change);
   }
   return reply.code(404).send(change);
 }
 
+/** Return the current participants on a read or send the receipt for a membership change. */
 async function participantReply(request: FastifyRequest, reply: FastifyReply,
   options: ChatOptions, memberId: string, conversationId: string) {
   if (request.method === 'GET') {
@@ -194,10 +196,7 @@ async function participantReply(request: FastifyRequest, reply: FastifyReply,
     return reply.send(result);
   }
   const result = await participantCommand(options, memberId, conversationId, request.body);
-  const code = appendStatusCode(result);
-  let response: unknown = { status: result.status };
-  if (result.status === 'appended') response = result;
-  return reply.code(code).send(response);
+  return sendChatReceipt(reply, result);
 }
 
 /** Return the requested chat view and check personal readiness only on the chat home route. */
@@ -228,6 +227,7 @@ type ListQuery = z.infer<typeof conversationListQuery>;
 type ListCandidate = Awaited<ReturnType<typeof conversationListCandidates>>[number];
 type ListAccess = Awaited<ReturnType<ReturnType<typeof conversationParticipationReader>>>;
 
+/** Decide whether the member can see the close action for this conversation. */
 async function listCanClose(options: ChatOptions, memberId: string,
   candidate: ListCandidate, access: ListAccess, status: string): Promise<boolean> {
   const row = candidate.conversation;
@@ -247,11 +247,13 @@ async function listCanClose(options: ChatOptions, memberId: string,
   return permission.status !== 'unavailable' && permission.allowed;
 }
 
+/** Check access in batches and keep the original activity order for the list revision. */
 async function visibleListMatches(options: ChatOptions, memberId: string,
   query: ListQuery, candidates: ListCandidate[]) {
   const visibleCandidates: typeof candidates = [];
   const readPrivate = privateSessionReader(options, memberId);
   const readParticipation = conversationParticipationReader(options, memberId);
+  /** Skip inaccessible chats and limit each summary to the history the member may read. */
   async function authorisedSummary(candidate: (typeof candidates)[number]) {
     const row = candidate.conversation;
     try {
@@ -312,6 +314,7 @@ async function visibleListMatches(options: ChatOptions, memberId: string,
   // Restore activity order after concurrent access checks finish in a different order.
   const visibleIds = new Set<string>();
   for (const candidate of visibleCandidates) visibleIds.add(candidate.conversation.conversationId);
+  /** Keep only chats that passed the access checks when comparing list revisions. */
   function isVisible(candidate: (typeof candidates)[number]) {
     return visibleIds.has(candidate.conversation.conversationId);
   }
@@ -319,6 +322,7 @@ async function visibleListMatches(options: ChatOptions, memberId: string,
   return { matches, authorised, isVisible };
 }
 
+/** Return one page only if the visible chats and welcome entry stayed current. */
 async function conversationList(options: ChatOptions, memberId: string,
   input: unknown, secret: string) {
   const query = conversationListQuery.parse(input);
@@ -351,6 +355,7 @@ async function conversationList(options: ChatOptions, memberId: string,
       position: welcome.position });
   }
   allMatches.sort(newestListMatch);
+  /** Continue after the last displayed chat, using join order to break activity ties. */
   function beforeCursor(match: (typeof allMatches)[number]) {
     const [activity, joined] = match.position;
     const [beforeActivity, beforeJoined] = cursor.before;
@@ -358,6 +363,7 @@ async function conversationList(options: ChatOptions, memberId: string,
   }
   const remaining = allMatches.filter(beforeCursor);
   const page = remaining.slice(0, query.limit);
+  /** Return the chat summary without exposing the positions used for pagination. */
   function summaryRow(match: (typeof allMatches)[number]) {
     return match.row;
   }
@@ -376,7 +382,8 @@ async function write(
   request: FastifyRequest, options: ChatOptions, memberId: string,
   conversationId: string | undefined,
 ) {
-  const { input, useChatGptPlan, offerId } = readChatCommand(request.body, memberId, conversationId);
+  const fields = chatCommandFields.parse(request.body);
+  const { input, useChatGptPlan, offerId } = readChatCommand(fields, memberId, conversationId);
   const member = { silo: options.silo, memberId };
   let chatGptPlanRef: string | undefined;
   if ('assistantId' in input) {
@@ -393,10 +400,11 @@ async function write(
       chatGptPlanRef = await confirmChatGptPlan(options.planVerification, member, input, offerId);
     }
   }
-  async function checkFresh(operation: 'retry' | 'append') {
-    // Check access just before the append; slow history reads have their own time limit.
+  /** Check current access only after the writer has finished reading history. */
+  async function checkFresh(operation: ChatWriteOperation)
+  {
     let snapshot;
-    if (operation === 'append' && 'participantIds' in input) {
+    if (operation === ChatWriteAction.Append && 'participantIds' in input) {
       snapshot = await reviewedGroup(options, memberId, input);
     }
     const request = { memberId, conversationId, relation: 'post' as const };
@@ -409,7 +417,7 @@ async function write(
     let colleagueId = fresh.colleagueId;
     if ('colleagueId' in input) colleagueId = input.colleagueId;
     // Allow retries to report a saved result; require both people for new messages.
-    if (operation === 'append' && colleagueId) {
+    if (operation === ChatWriteAction.Append && colleagueId) {
       try {
         await activeChatMember(options, colleagueId, fresh);
       } catch (error) {
@@ -431,10 +439,16 @@ async function write(
   return chatCommand(options.store, context, input, checkFresh);
 }
 
+/**
+ * Check every proposed participant before creating a new group chat.
+ * Require another review if the team changed since the member chose its participants.
+ */
 async function groupCreationAuthority(options: ChatOptions,
-  input: z.infer<typeof chatInput>, operation: 'retry' | 'append', fresh: Fresh,
+  input: ChatCommand, operation: ChatWriteOperation, fresh: Fresh,
   snapshot: Awaited<ReturnType<typeof reviewedGroup>>) {
-  if (operation === 'retry' || !('participantIds' in input)) return;
+  if (operation === ChatWriteAction.Retry || !('participantIds' in input))
+    return;
+  /** Check each proposed member under the same deadline as the group write. */
   function activeParticipant(participantId: string) {
     return activeChatMember(options, participantId, fresh);
   }
@@ -448,6 +462,7 @@ async function groupCreationAuthority(options: ChatOptions,
   }
 }
 
+/** Ask for a new group review if access changed before the write. */
 async function confirmChatAccess(fresh: Fresh, reviewedSnapshot: boolean) {
   try {
     await fresh();
@@ -459,9 +474,13 @@ async function confirmChatAccess(fresh: Fresh, reviewedSnapshot: boolean) {
   }
 }
 
+/**
+ * Check that the member can start a chat with this assistant.
+ * Keep watching the paying group for a team assistant until the write.
+ */
 async function assistantCreation(
   options: ChatOptions, memberId: string,
-  input: Extract<z.infer<typeof chatInput>, { assistantId: string }>, fresh: Fresh,
+  input: Extract<ChatCommand, { assistantId: string }>, fresh: Fresh,
 ) {
   fresh.include(`assistant-${input.assistantId}`);
   const details = await assistantCreationDetails(options, memberId, input, fresh.deadline);
@@ -512,8 +531,25 @@ function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: unknow
   return reply.code(503).send({ status: 'unavailable' });
 }
 
-function appendStatusCode(result: Awaited<ReturnType<typeof chatCommand>>) {
-  if (result.status === 'appended') return 200;
-  if (result.status === 'unavailable') return 503;
+type ChatReceipt = Awaited<ReturnType<typeof chatCommand>>;
+
+/** Only a saved change has a public receipt. Keep the cause of a refusal private. */
+function sendChatReceipt(reply: FastifyReply, result: ChatReceipt)
+{
+  const code = appendStatusCode(result);
+  reply.code(code);
+  if (result.status === AppendStatus.Appended)
+    return reply.send(result);
+  const refusal = { status: result.status };
+  return reply.send(refusal);
+}
+
+/** Tell the client whether the save succeeded, conflicted or could not be confirmed. */
+function appendStatusCode(result: ChatReceipt)
+{
+  if (result.status === AppendStatus.Appended)
+    return 200;
+  if (result.status === AppendStatus.Unavailable)
+    return 503;
   return 409;
 }

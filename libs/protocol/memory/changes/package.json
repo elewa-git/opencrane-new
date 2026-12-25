@@ -1,0 +1,22 @@
+{
+  "name": "@opencrane/protocol-memory-changes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check requests to correct or forget a saved Memory fact.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./target": "./src/target.ts",
+    "./correct": "./src/correct.ts",
+    "./forget": "./src/forget.ts",
+    "./types": "./src/changes.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

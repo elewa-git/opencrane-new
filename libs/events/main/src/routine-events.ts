@@ -1,4 +1,4 @@
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 import * as schemas from './routines.ts';
 
 const definition = {

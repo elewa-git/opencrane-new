@@ -1,22 +1,31 @@
-import { ProviderChatComponent } from './provider-chat.component';
+/** @file Show available model providers and the controls for changing keys and access. */
+
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { scheduleControlFocus } from '../../../../../state/dialogs/dialog-focus.store';
+import { ProviderChatComponent } from './chat/provider-chat.component';
 import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
-import { ModelAccessEditorComponent } from './model-access-editor.component';
-import { ProviderSetupAccessComponent } from './provider-setup-access.component';
-import { ModelTableComponent } from './model-table.component';
+import { ModelAccessEditorComponent } from './access/model-access-editor.component';
+import { ProviderSetupAccessComponent } from './access/setup/provider-setup-access.component';
+import { ModelTableComponent } from './table/model-table.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { SetupStep, SetupProgress } from '../../../../../state/models/providers/provider-setup.types';
-import { ProviderKind, type ProviderRow } from '../../../../../state/models/providers/provider.types';
+import { SetupStep, SetupProgress } from '../../../../../state/models/providers/setup/provider-setup.types';
+import { ProviderKind, type ProviderRow } from '../../../../../state/models/providers/requests/provider.types';
 import { ModelRegistryStore } from '../../../../../state/models/providers/model-registry.store';
-import { ProviderControls, inputValue } from './provider-controls';
+import { ProviderControls, inputValue } from './elements/provider-controls';
 
+/** Submit the active step using the same key for initial and replacement credentials. */
+const submitKey = 'Enter';
+/** The welcome page links directly to initial provider setup. */
+const welcomeSource = 'welcome';
+
+/** Return keyboard focus to the affected provider after an edit or a key change. */
 @Component({
   selector: 'oc-models',
   imports: [SharedStateComponent, OverlayPanelComponent, IntegrationFactsComponent, ModelAccessEditorComponent, ModelTableComponent,
     ProviderSetupAccessComponent, ProviderChatComponent],
   templateUrl: './model-registry.component.html',
-  styleUrls: ['./model-registry.component.css', './provider-setup.css'],
+  styleUrl: './model-registry.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModelRegistryComponent extends ProviderControls
@@ -26,7 +35,7 @@ export class ModelRegistryComponent extends ProviderControls
   protected readonly kinds = ProviderKind;
   protected override readonly store = new ModelRegistryStore(this.view);
   protected readonly fromWelcome = new URLSearchParams(globalThis.location.search)
-    .get('from') === 'welcome';
+    .get('from') === welcomeSource;
 
   /** Keep the opening button available for the return from a new connection. */
   protected openSetup(opener: HTMLElement): void
@@ -79,7 +88,7 @@ export class ModelRegistryComponent extends ProviderControls
   /** Make Enter follow the same creation path as the setup button. */
   protected enterProviderName(event: Event): void
   {
-    if (!(event instanceof KeyboardEvent) || event.key !== 'Enter')
+    if (!(event instanceof KeyboardEvent) || event.key !== submitKey)
     {
       return;
     }
@@ -90,7 +99,7 @@ export class ModelRegistryComponent extends ProviderControls
   /** Route Enter to the correct action for an initial key or a replacement. */
   protected enterKey(event: Event, replacing: boolean): void
   {
-    if (!(event instanceof KeyboardEvent) || event.key !== 'Enter')
+    if (!(event instanceof KeyboardEvent) || event.key !== submitKey)
     {
       return;
     }
@@ -124,7 +133,7 @@ export class ModelRegistryComponent extends ProviderControls
 function focusProviderRowAfterRender(id: string): void
 {
   const focus = focusProviderRow.bind(null, id);
-  globalThis.setTimeout(focus, 0);
+  scheduleControlFocus(focus);
 }
 
 /** Focus the provider action or fall back to the page heading if its row disappeared. */
@@ -142,5 +151,6 @@ function focusProviderRow(id: string): void
     action?.focus();
     return;
   }
-  document.querySelector<HTMLElement>('h1')?.focus();
+  const heading = document.querySelector<HTMLElement>('h1');
+  heading?.focus();
 }

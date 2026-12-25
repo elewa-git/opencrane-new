@@ -20,12 +20,15 @@ flowchart LR
   server -->|reads member changes| views["Projections<br/>PostgreSQL"]
   views -.-> checks["Protocol<br/>member updates"]
   server -.-> checks
+  menu["Web<br/>organisation menu"] -.-> checks
+  checks -.-> membership["Membership events<br/>member roles"]
 ```
 
 ## What it is responsible for
 
 - Check the position where the reader wants to start or resume.
-- Check a member's details before they appear in an update.
+- Check a member's details against the [roles](../../../events/people/membership/README.md)
+  before they appear in an update.
 - Distinguish a changed member from readiness, a request to start over or a refusal.
 - Keep each reply tied to the version of the directory that produced it.
 

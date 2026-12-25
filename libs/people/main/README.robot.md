@@ -41,7 +41,7 @@ Keep the original `MemberAccessRefused` class when a role or permission is missi
 If the permission is present, check that every saved change has been applied.
 A missing receipt raises `AuthorityApplying`. A service outage remains an error.
 
-The [ownership access tests](../../../apps/server/test/ownership-access.test.ts)
+The [ownership access tests](../../../apps/server/test/people/ownership/ownership-access.test.ts)
 check both relations while a promotion is waiting for OpenFGA.
 
 ## Personal assistant ID
@@ -104,9 +104,9 @@ The group route imports `GroupOptions` from `@opencrane/people/group-options`,
 `readActiveMember` from `@opencrane/people/member-authority` and
 `RequiredMemberPermission` from `@opencrane/people/member-permissions`.
 It checks the admin permission after loading the requested details.
-[Member reads](../../../apps/server/src/members/read-routes.ts) pass the wider
-[Tools settings](../../tools/accounts/src/options.ts) to
-[Inventory](../../../apps/server/src/members/inventory-routes.ts) to check tool access.
+[Member reads](../../../apps/server/src/members/directory/read-routes.ts) pass the wider
+[Tools settings](../../tools/accounts/src/options.types.ts) to
+[Inventory](../../../apps/server/src/members/directory/inventory-routes.ts) to check tool access.
 
 Import `groupCommand` directly from `@opencrane/people/groups` for creation, addition
 or removal. [The shared command](../../protocol/people/groups/src/group-command.ts)
@@ -156,9 +156,8 @@ one joined account. Other outcomes are `none` and `ambiguous`.
 
 ## Refusals
 
-`idSchema` is the same object as `chatIdSchema` from `@opencrane/events`.
-The [server guard](../../../apps/server/src/members/guard.ts) re-exports it and
-`MemberRefusal` from People. Keep one constructor so callers can recognise
+Import `MemberRefusal` and `MemberAccessStatus` from [its module](src/membership/guard.ts) using
+`@opencrane/people/member-refusal`. Keep one constructor so callers can recognise
 the error with `instanceof`. Server chooses the status code and response.
 The error retains the original cause when supplied.
 
@@ -205,7 +204,7 @@ appointment positions to check the members projection. Check the permission
 receipts for both events when an appointment applies.
 
 [`@opencrane/people/removal`](src/membership/removal.ts) first checks the
-[removal command](../../protocol/main/src/members.ts) with
+[removal command](../../protocol/people/removal/README.robot.md) with
 `memberRemovalCommandSchema`. It then checks the saved request and target
 before loading the inventory. Require a complete review
 with the same revision. After loading membership history, check the saved
@@ -248,7 +247,7 @@ through the public package. The real service fixtures need the NATS test binary,
 PostgreSQL and OpenFGA.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/email-admission.test.ts apps/server/test/member-refusals.test.ts
-nice -n 10 npx vitest run apps/server/test/groups.test.ts apps/server/test/audit-membership.test.ts
-nice -n 10 npx vitest run apps/server/test/invitations.test.ts apps/server/test/member-joined.test.ts
+nice -n 10 npx vitest run apps/server/test/email-admission.test.ts apps/server/test/people/members/member-refusals.test.ts
+nice -n 10 npx vitest run apps/server/test/people/groups/groups.test.ts apps/server/test/audit-membership.test.ts
+nice -n 10 npx vitest run apps/server/test/people/invitations/invitations.test.ts apps/server/test/people/invitations/member-joined.test.ts
 ```

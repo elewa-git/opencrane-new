@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { createServer, type Socket } from 'node:net';
 import { expect, it, vi } from 'vitest';
 import { FileUnavailable } from '@opencrane/files';
-import { scanFile } from './support/clamd.ts';
+import { scanFile } from './support/uploads/clamd.ts';
 
 async function scannerTimeout() {
   const sockets = new Set<Socket>();

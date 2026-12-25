@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { SandboxClient } from '@opencrane/isolation';
 import { watchBridges } from '../src/chat/bridge.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { viewFixture } from './support/view-fixture.ts';
+import { viewFixture } from './support/viewing/view-fixture.ts';
 
 type Frame = Record<string, unknown>;
 type Turn = { conversationId: string; turnId: string };

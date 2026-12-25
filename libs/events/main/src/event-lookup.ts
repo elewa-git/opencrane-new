@@ -1,5 +1,5 @@
 /** @file Find the registered schema for a saved event or list the supported event names. */
-import type { EventDefinition } from './definition.ts';
+import type { EventDefinition } from '@opencrane/events-definitions/types';
 import { eventRegistry } from './registry.ts';
 
 const registryByType = new Map(eventRegistry.map((entry) => [entry.type, entry]));

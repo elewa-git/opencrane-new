@@ -13,7 +13,10 @@ them.
 [MemberDetailStore](member-detail.store.ts) owns a visit and its pending requests. [Member
 requests](members-api.ts) check the [access review](../../../../../libs/protocol/people/inventory/README.md)
 before showing what the member would lose. [Member types](members.types.ts)
-distinguish a restricted header from the full details.
+distinguish a restricted header from the full details. The store uses the same
+[role choices](members.types.ts) for confirmation and for the resulting message.
+When a member becomes an owner during a review, the store tells the page to
+offer the separate [ownership controls](../ownership/README.md).
 
 ## How it connects
 

@@ -24,10 +24,17 @@ The member inventory integration tests check overflow and the shared reply schem
 
 ## Tool explanations
 
+`ToolSection` identifies unavailable policy, list limits and current availability.
+These fields can be missing even after a grant is confirmed.
+The Web tool editor and member page use the same values as Server.
+`ToolAccessReason` names the checks the current Server can explain.
+The reply schema still accepts other reason strings. Web displays a general
+message for a reason introduced by a newer Server.
+
 `toolAccessExplanationSchema` checks the safe explanation reply. MCP member access
 rows can carry up to 50 `toolExplanations` and a nullable `toolExplanationTotal`.
-A null total means the full count could not be checked. Grant sources distinguish `direct`, `group`
-and `assistant`. Profile history absence and IAM failure remain separate fields.
+A null total means the full count could not be checked. [Grant sources](../../../events/grants/src/recipients.ts)
+distinguish `direct`, `group` and `assistant`. Profile history absence and IAM failure remain separate fields.
 Publication and availability stay unavailable until the missing checks are built.
 See the [API contract](../../../../docs/api/members.md#tool-access-explanations).
 
@@ -42,5 +49,5 @@ admin-only tool explanation shape.
 
 [Contract tests](test/member-inventory.test.ts) check the two explanation
 replies, the fifty-tool limit and the removal fields.
-[Server tests](../../../../apps/server/test/member-inventory.test.ts)
+[Server tests](../../../../apps/server/test/people/inventory/member-inventory.test.ts)
 check the live permissions and the saved grant history.

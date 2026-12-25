@@ -1,0 +1,92 @@
+/** @file Check the common fields around each saved event before a reader uses its data. */
+import { z } from 'zod';
+
+import { id, requestReferenceSchema } from '@opencrane/events-fields';
+
+/** Identify the writers whose records an approval reader needs to distinguish. */
+export const EventSource = {
+  /** Record a member's command after Server has checked the session and access. */
+  Server: 'opencrane-server',
+  /** Record a permission decision or the outcome of a tool dispatch. */
+  Models: 'models',
+} as const;
+
+/** Name who caused a saved change without granting access to the affected resource. */
+export const PrincipalKind = {
+  /** A person issued the command. */
+  Human: 'human',
+  /** An assistant acted for a person or group. */
+  Agent: 'agent',
+  /** A service recorded the change without a person issuing a command. */
+  System: 'system',
+} as const;
+
+const optionalId = id.optional();
+const principalKinds = Object.values(PrincipalKind);
+
+/** Check the optional identifiers that connect a request to its related records. */
+export const correlationIdsSchema = z.strictObject({
+  request: requestReferenceSchema.optional(),
+  conversation: optionalId,
+  turn: optionalId,
+  permit: optionalId,
+  reservation: optionalId,
+  approval: optionalId,
+});
+
+/** Identify the person, agent or system that caused an event when one was recorded. */
+export const principalSchema = z.strictObject({
+  id,
+  kind: z.enum(principalKinds),
+});
+
+const integer = z.int();
+const digestText = z.string();
+const reportReceipt = z.strictObject({
+  sequence: integer.positive(),
+  digest: digestText.regex(/^[a-f0-9]{64}$/u),
+});
+
+const maximumEarlierReports = 63;
+const earlierReports = z.array(reportReceipt);
+const nonEmptyReports = earlierReports.min(1);
+const reportWindow = nonEmptyReports.max(maximumEarlierReports);
+const reportFields = reportReceipt.extend({
+  computerId: id,
+  preceding: reportWindow.optional(),
+});
+const report = reportFields.refine(orderedReports);
+
+/** Require earlier report receipts to precede the current sequence in increasing order. */
+function orderedReports(value: z.infer<typeof reportFields>)
+{
+  let previous = 0;
+  for (const receipt of value.preceding ?? [])
+  {
+    if (receipt.sequence <= previous || receipt.sequence >= value.sequence)
+      return false;
+    previous = receipt.sequence;
+  }
+  return true;
+}
+
+/** Combine shared metadata checks with the payload schema owned by an event definition. */
+export function eventEnvelopeSchema<DataSchema extends z.ZodType>(dataSchema: DataSchema)
+{
+  return z.strictObject({
+    // JetStream uses this stable id as Nats-Msg-Id to recognise a retried append.
+    id,
+    type: id,
+    // Earlier records have no command id. Later keys apply to one principal and subject.
+    commandId: optionalId,
+    source: id,
+    time: z.iso.datetime({ offset: true }),
+    // The CloudEvents subject identifies the stream within the customer silo.
+    subject: id,
+    silo: id,
+    principal: principalSchema.optional(),
+    correlation: correlationIdsSchema.default({}),
+    report: report.optional(),
+    data: dataSchema,
+  });
+}

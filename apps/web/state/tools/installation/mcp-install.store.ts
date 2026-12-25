@@ -1,14 +1,15 @@
 /** @file Keep an installation draft and check the original request before offering a retry. */
 import { computed, signal } from '@angular/core';
-import { sharedStateKindSchema } from '@opencrane/protocol';
+import { sharedStateKindSchema } from '@opencrane/protocol-status';
 import {
   mcpDiscoveryStatusSchema, remoteRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';
 import type { DiscoveryStatus } from '@opencrane/protocol-tools-installation/types';
 import { knownLabel } from '../../presentation';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
+import { integrationServerUrl, registrationsUrl } from '../register-address';
 import {
-  InstallPhase, InstallSource, type RemotePhase, registrationsUrl, noAdminAccess,
+  InstallPhase, InstallSource, type RemotePhase, noAdminAccess,
 } from './installation.types';
 
 /** Keep the address in this tab until its registration is resolved or access ends. */
@@ -343,7 +344,7 @@ export class McpInstallStore
   private discoveryUrl(): string
   {
     if (this.serverId) {
-      return `${registrationsUrl}/${encodeURIComponent(this.serverId)}/discovery`;
+      return `${integrationServerUrl(this.serverId)}/discovery`;
     }
     return `${registrationsUrl}/discovery?locator=${encodeURIComponent(this.locator())}`;
   }

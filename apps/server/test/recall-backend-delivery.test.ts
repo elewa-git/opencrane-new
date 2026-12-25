@@ -1,9 +1,9 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
-import { recallBackend, factText, scopeId, threadId } from './support/recall-backend.ts';
+import { recallBackend, factText, scopeId, threadId } from './support/memory/delivery/recall-backend.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 function createMockOptions() {
