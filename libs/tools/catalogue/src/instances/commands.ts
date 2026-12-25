@@ -31,6 +31,7 @@ export const McpInstanceAction = {
 } as const;
 
 const requestActions = Object.values(McpInstanceAction);
+const stopFields = mcpInstanceStopSchema.keyof();
 const savedStop = mcpInstanceStopSchema.shape;
 const commandSchema = z.strictObject({
   action: z.enum(requestActions),
@@ -99,6 +100,18 @@ function receipt(row: StoredEvent)
     sequence: row.sequence, runGeneration: data.runGeneration };
 }
 
+type Stop = z.output<typeof mcpInstanceStopSchema>;
+
+/** Compare every checked stop field, including its requester and run, during recovery. */
+function sameStop(saved: Stop, attempted: Stop): boolean
+{
+  for (const field of stopFields.options) {
+    if (saved[field] !== attempted[field])
+      return false;
+  }
+  return true;
+}
+
 /** Accept an earlier stop only when the saved event matches this request. */
 function reconcileStop(saved: StoredEvent, attempted: EventEnvelope)
 {
@@ -111,7 +124,7 @@ function reconcileStop(saved: StoredEvent, attempted: EventEnvelope)
   }
   const savedPayload = mcpInstanceStopSchema.parse(event.data);
   const attemptedPayload = mcpInstanceStopSchema.parse(attempted.data);
-  if (JSON.stringify(savedPayload) !== JSON.stringify(attemptedPayload)) {
+  if (!sameStop(savedPayload, attemptedPayload)) {
     throw new McpInstanceRefused(McpInstanceRefusal.Conflict, differentPayload);
   }
 }
@@ -168,7 +181,8 @@ export async function mcpInstanceCommand(store: EventStore, binding: Binding,
     if (input.runGeneration === undefined) {
       data.runGeneration = saved.runGeneration;
     }
-    if (JSON.stringify(saved) !== JSON.stringify(mcpInstanceStopSchema.parse(data))) {
+    const attempted = mcpInstanceStopSchema.parse(data);
+    if (!sameStop(saved, attempted)) {
       throw new McpInstanceRefused(McpInstanceRefusal.Conflict, differentPayload);
     }
     await fresh();

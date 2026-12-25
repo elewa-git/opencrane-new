@@ -25,6 +25,7 @@ import { McpInstanceRefusal, McpInstanceRefused } from './refusal.ts';
 const observationReadTimeoutMs = 10_000;
 const payloadMismatch = 'Observation payload mismatch';
 const revisionMismatch = 'Observation revision mismatch';
+const reportFields = mcpInstanceObservedSchema.keyof();
 const expectedSequence = mcpInstanceStopSchema.shape.expectedSequence;
 const runIdentity = mcpInstanceStartSchema.pick({
   instanceId: true, siloId: true, userId: true, profileId: true, serverId: true,
@@ -89,8 +90,10 @@ function checkSavedObservation(saved: StoredEvent, attempted: EventEnvelope)
   }
   const savedData = mcpInstanceObservedSchema.parse(event.data);
   const attemptedData = mcpInstanceObservedSchema.parse(attempted.data);
-  if (JSON.stringify(savedData) !== JSON.stringify(attemptedData)) {
-    throw new McpInstanceRefused(McpInstanceRefusal.Conflict, payloadMismatch);
+  // A missing reason and an omitted optional field on the wire both read as undefined.
+  for (const field of reportFields.options) {
+    if (savedData[field] !== attemptedData[field])
+      throw new McpInstanceRefused(McpInstanceRefusal.Conflict, payloadMismatch);
   }
   return { status: McpInstanceOutcome.Applied, sequence: saved.sequence,
     runGeneration: savedData.runGeneration };
