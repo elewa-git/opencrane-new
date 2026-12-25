@@ -63,8 +63,9 @@ async function checkCleanup(rows: ReturnType<typeof savedRow>[])
   const append = vi.spyOn(nats.store, 'append');
   append.mockImplementation(recordAttempt);
   try {
-    const outcome = await cleanClosedConversation(options, 'chat_1', 'assistant_1',
-      rows, idleAssistant, refused, refuseConnection);
+    const closedChat = { conversationId: 'chat_1', assistantId: 'assistant_1',
+      rows, assistant: idleAssistant };
+    const outcome = await cleanClosedConversation(options, closedChat, refused, refuseConnection);
     assert.isFalse(outcome.pending);
     return attempts;
   } finally {

@@ -34,7 +34,7 @@ import type { ChatOptions } from './options.ts';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { cleanClosedConversation, recoverTerminalTurns } from './commands/close-cleanup.ts';
-import type { CloseCleanupCursor } from './commands/close-cleanup.types.ts';
+import type { CloseCleanupCursor, TurnRecovery } from './commands/close-cleanup.types.ts';
 
 import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input/types';
 
@@ -152,6 +152,18 @@ function computerUnavailable(type: string, computerId: string, refused: Set<stri
   return type !== 'computer.ready' || refused.has(computerId);
 }
 
+/** Keep each saved ending bound to the Computer that accepted the turn. */
+function turnRecovery(conversation: AgentSession, computerId: string,
+  rows: ChatRows, assistant: ReturnType<typeof assistantSnapshot>): TurnRecovery
+{
+  return {
+    computerId, assistantId: conversation.assistantId,
+    conversationId: conversation.conversationId, rows, closed: assistant.closed,
+    started: assistant.started, turnComputers: assistant.turnComputers,
+    lostTurns: assistant.lostTurns, privateStarted: assistant.privateStarted,
+  };
+}
+
 export async function processConversation(options: WatchOptions, tokens: Tokens,
   conversation: AgentSession, assistant: ReturnType<typeof assistantSnapshot>,
   refused: Set<string>, connection: Connection,
@@ -184,8 +196,9 @@ export async function processConversation(options: WatchOptions, tokens: Tokens,
     return row.event.type === 'conversation.closed';
   }
   if (rows.some(isConversationClosed)) {
-    return cleanClosedConversation(options, conversation.conversationId,
-      conversation.assistantId, rows, assistant, refused, connection, closeCursor);
+    const closedChat = { conversationId: conversation.conversationId,
+      assistantId: conversation.assistantId, rows, assistant };
+    return cleanClosedConversation(options, closedChat, refused, connection, closeCursor);
   }
   if (await childRequestHeld(options, created)) {
     return { pending: true, retry: true };
@@ -198,9 +211,8 @@ export async function processConversation(options: WatchOptions, tokens: Tokens,
   }
   if (!assistant.kind) return { pending: waitingWork, retry: waitingWork };
   const computer = computerData.parse(current.data);
-  await recoverTerminalTurns(options, computer.computerId, conversation.assistantId,
-    conversation.conversationId, rows, assistant.closed, assistant.started,
-    assistant.turnComputers, assistant.lostTurns, assistant.privateStarted);
+  const recovery = turnRecovery(conversation, computer.computerId, rows, assistant);
+  await recoverTerminalTurns(options, recovery);
   const configuration = sessionConfiguration({ conversation: created, assistantKind: assistant.kind,
     memoryEnabled: false });
   const allUploads = conversationUploads(rows, configuration.uploads);

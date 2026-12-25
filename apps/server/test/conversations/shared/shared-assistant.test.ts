@@ -1384,8 +1384,9 @@ async function acceptsLateSharedChildFailureAfterCleanup()
         sentStops: new Map<string, number>() };
       return Promise.resolve(link);
     }
-    await cleanClosedConversation(chat!, test.conversationId, test.context.assistantId,
-      rows, assistant, new Set<string>(), connection);
+    const closedChat = { conversationId: test.conversationId,
+      assistantId: test.context.assistantId, rows, assistant };
+    await cleanClosedConversation(chat!, closedChat, new Set<string>(), connection);
 
     const start = await test.childReport(ActorId.Alice, turnId, SharedEvent.TurnStarted);
     const startCheck = expect(start);

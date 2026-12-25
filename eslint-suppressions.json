@@ -90,11 +90,6 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/commands/close-cleanup.ts": {
-    "max-params": {
-      "count": 5
-    }
-  },
   "libs/conversations/main/src/participation/participation.ts": {
     "max-params": {
       "count": 2
