@@ -145,5 +145,5 @@ Keep the cause within the service.
 `personalMemoryReadiness` checks a supplied path or `MEMORY_KEY_DIRECTORY`.
 It returns the device and inode as `directoryId` and a `confirm` function.
 Confirm the same directory, owner and key files again before use. The check
-never creates a key or changes permissions. The [Server fixture](../../../apps/server/test/support/personal-memory-keys.ts)
+never creates a key or changes permissions. The [Server fixture](../../../apps/server/test/support/memory/delivery/personal-memory-keys.ts)
 can replace the directory to test a change after admission.
