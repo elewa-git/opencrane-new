@@ -1,69 +1,101 @@
+/** @file Exercise an ordinary personal thread on the real Computer proxy with a scripted session. */
+
 import { randomUUID } from 'node:crypto';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
-import type { recallProxy } from '../../../computer/test/memory/recall-proxy-fixture.ts';
+import { messageObjectSchema } from '@opencrane/protocol-json';
+import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
+import { MemoryExample } from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { memoryCall, memoryReply, wireVersion }
   from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
-import { Method, type MemoryFields } from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
-import type { preflightFixture } from '../../../computer/test/recall/private-recall-preflight-fixture.ts';
+import { Method, type MemoryFields, type ProxyMethod }
+  from '../../../../tests/fixtures/computer/src/memory/mcp.types.ts';
+import type { recallProxy } from '../../../computer/test/memory/recall-proxy-fixture.ts';
+import type { preflightFixture }
+  from '../../../computer/test/recall/private-recall-preflight-fixture.ts';
 
-const record = z.record(z.string(), z.unknown());
+const endpointAddress = z.string();
+const ordinaryThread = 'returned-native-1';
+const ordinaryTurn = 'native-personal-turn';
+
 type Runtime = Awaited<ReturnType<typeof recallProxy>>;
 type Native = Awaited<ReturnType<typeof preflightFixture>>;
 
-// Drive the ordinary thread through the real proxy, without replacing its access checks.
-export function personalMemoryClient(native: Native, runtime: Runtime) {
+/** Check the caller and grant on the ordinary proxy without replacing its access checks. */
+export function personalMemoryClient(native: Native, runtime: Runtime)
+{
   let endpoint: string | undefined;
   const received: string[] = [];
-  async function request(method: string, params: MemoryFields = {}, headers: Record<string, string> = {}) {
-    if (!endpoint) throw new Error('Memory tool was not offered');
+  /** Apply caller overrides after the defaults to exercise forged headers. */
+  async function request(method: ProxyMethod, params: MemoryFields = {},
+    headers: Record<string, string> = {})
+  {
+    if (!endpoint)
+      throw new Error('Memory tool was not offered');
     const metadata = { 'io.modelcontextprotocol/protocolVersion': wireVersion };
     const body = { jsonrpc: '2.0', id: 1, method, params: { _meta: metadata, ...params } };
     const options = { method: 'POST', body: JSON.stringify(body), headers: {
       authorization: `Bearer ${runtime.caller}`, 'mcp-method': method,
       'mcp-protocol-version': wireVersion, ...headers } };
-    const response = await fetch(runtime.url + new URL(endpoint).pathname, options);
+    const address = new URL(endpoint);
+    const response = await fetch(runtime.url + address.pathname, options);
     return memoryReply(response);
   }
-  async function rpc(method: string, params: MemoryFields) {
+  /** Discover the offered tools when the ordinary thread starts or resumes. */
+  async function rpc(method: string, params: MemoryFields)
+  {
     received.push(method);
-    if (method === 'thread/start' || method === 'thread/resume') {
+    if (method === SessionExample.StartThread || method === SessionExample.ResumeThread) {
       if (params['config']) {
-        const config = record.parse(params['config']);
-        const servers = record.parse(config['mcp_servers']);
-        const server = Object.values(servers)[0];
+        const config = messageObjectSchema.parse(params['config']);
+        const servers = messageObjectSchema.parse(config['mcp_servers']);
+        const [server] = Object.values(servers);
         if (server) {
-          endpoint = z.string().parse(record.parse(server)['url']);
+          const selected = messageObjectSchema.parse(server);
+          endpoint = endpointAddress.parse(selected['url']);
           await request(Method.Discover);
           await request(Method.Tools);
         }
       }
-      return { thread: { id: 'returned-native-1', ephemeral: false } };
+      return { thread: { id: ordinaryThread, ephemeral: false } };
     }
-    if (method === 'thread/loaded/list') return { data: [] };
-    return { turn: { id: 'native-personal-turn' } };
+    if (method === SessionExample.LoadedThreads)
+      return { data: [] };
+    return { turn: { id: ordinaryTurn } };
   }
-  function call(...parameters: Parameters<Native['call']>) {
+  /** Bind one request to the thread unless a refusal test overrides its identity. */
+  function call(...parameters: Parameters<Native['call']>)
+  {
     const [thread, name, args, options = {}] = parameters;
     const { headers = {}, callId = randomUUID(), identity = {} } = options;
     const params = memoryCall(name, args, identity.threadId ?? thread, callId);
-    return request(Method.Call, params, { ...headers, 'mcp-name': name,
-      authorization: `Bearer ${identity.caller ?? runtime.caller}` });
+    const requestHeaders = { ...headers, 'mcp-name': name,
+      authorization: `Bearer ${identity.caller ?? runtime.caller}` };
+    return request(Method.Call, params, requestHeaders);
   }
+  /** Send an exact lookup through the same path as the other Memory tools. */
   function recall(thread: string, args: MemoryFields, headers: Record<string, string> = {},
-    callId: string = randomUUID()) {
+    callId: string = randomUUID())
+  {
     const options = { headers, callId };
-    return call(thread, 'recall', args, options);
+    return call(thread, MemoryExample.Recall, args, options);
   }
-  async function waitForTurnStarts(expected: number) {
-    function started() {
+  /** Wait until the expected number of native turns has started. */
+  async function waitForTurnStarts(expected: number)
+  {
+    /** Count only turn starts, excluding discovery and thread setup. */
+    function started()
+    {
       const starts = received.filter(isTurnStart);
-      expect(starts).toHaveLength(expected);
+      const observedStarts = expect(starts);
+      observedStarts.toHaveLength(expected);
     }
     await vi.waitFor(started);
   }
-  function isTurnStart(method: string) {
-    return method === 'turn/start';
+  /** Identify requests that run a model turn. */
+  function isTurnStart(method: string)
+  {
+    return method === SessionExample.StartTurn;
   }
   return { ...native, driver: { ...native.driver, rpc }, call, recall, received, waitForTurnStarts };
 }
