@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
+import type { JsonObject } from '../../src/json/message.types.ts';
 import { acceptPrivateLaunch } from '../../src/private/private-launch.ts';
 import { openPrivateSession } from '../../src/private/private-session.ts';
 import { proxy } from '../../src/gateway/proxy.ts';
@@ -31,7 +32,7 @@ async function pendingConnections(holdExit = false, pauseAcknowledgements = true
     function receive(line: string) {
       const message = record(JSON.parse(line));
       if (!message['id']) return;
-      let result: unknown = {};
+      let result: JsonObject = {};
       if (message['method'] === 'thread/start') {
         const id = `native-${++nextThread}`;
         result = { thread: { id, ephemeral: true, path: null, environments: [] } };
@@ -74,7 +75,7 @@ async function pendingConnections(holdExit = false, pauseAcknowledgements = true
   }
   const connection = vi.spyOn(net, 'connect').mockImplementation(connectPrivate);
   let computer: Computer;
-  function notification(message: Record<string, unknown>) {
+  function notification(message: JsonObject) {
     computer.channel.notification(message);
   }
   function privateSession() {
@@ -137,7 +138,7 @@ function startReplacement(socket: WebSocket, conversationId: string) {
   socket.send(JSON.stringify(frame));
 }
 
-function isStart(frame: Record<string, unknown>) {
+function isStart(frame: JsonObject) {
   return frame['type'] === 'agent.turn_started';
 }
 
@@ -161,7 +162,7 @@ async function checksReleasedCapacity(computer: Computer, socket: WebSocket) {
   stop(socket, 'second-replacement', 'second');
   function replacementsEnded() {
     for (const id of ['first', 'second']) {
-      function ended(frame: Record<string, unknown>) {
+      function ended(frame: JsonObject) {
         return frame['type'] === 'agent.turn_failed'
           && frame['turnId'] === `${id}-replacement`;
       }
@@ -182,7 +183,7 @@ async function releasesCancelledConnections(cause: Cancellation) {
     const socket = await cancelConnections(test, cause);
     function bothEnded() {
       for (const id of ['first', 'second']) {
-        function ended(frame: Record<string, unknown>) {
+        function ended(frame: JsonObject) {
           return frame['type'] === 'agent.turn_failed' && frame['turnId'] === id;
         }
         expect(computer.frames.filter(ended)).toHaveLength(1);
@@ -224,7 +225,7 @@ async function waitsForSupervisorExit() {
       expect(test.nativeSockets[0]?.readableEnded).toBe(true);
     }
     await vi.waitFor(inputEnded);
-    function isExit(frame: Record<string, unknown>) {
+    function isExit(frame: JsonObject) {
       return frame['type'] === 'agent.private_exited';
     }
     expect(computer.frames.filter(isExit)).toEqual([]);
