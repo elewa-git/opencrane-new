@@ -1,4 +1,5 @@
 /** @file Supply the grants, catalogue and account checks used by chat and connection notices. */
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
 import { effectiveToolMode } from '@opencrane/events-tools-permissions';
 import type { Binding } from '@opencrane/authz/client';
@@ -24,7 +25,7 @@ export interface TurnToolReaderOptions {
   /** Check requester and assistant permissions in the same silo. */
   binding: Binding;
   /** Read the current sign-in settings when checking the selected account. */
-  loadOAuthConfiguration?: (serverId: string) => Promise<unknown>;
+  loadOAuthConfiguration?: OAuthConfigurationLoader;
 }
 
 /** Share the live turn's access and verified-account readers with connection notices. */

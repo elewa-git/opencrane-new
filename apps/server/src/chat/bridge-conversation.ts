@@ -1,3 +1,4 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { PreparePersonalOAuth } from '@opencrane/models';
 import { prepareOAuthToolServers } from '@opencrane/tools';
 import { turnIdData, pendingMessage, pendingUploads, turnMessage, conversationUploads }
@@ -45,7 +46,7 @@ export type WatchOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'sto
     objects?: Client;
     catalogue?: Pick<ReturnType<typeof connectMcpCatalogue>, 'rows'>;
     preparePersonalOAuth?: PreparePersonalOAuth;
-    loadOAuthConfiguration?: (serverId: string) => Promise<unknown>;
+    loadOAuthConfiguration?: OAuthConfigurationLoader;
     installRetainedCall?: (read: NonNullable<ChatOptions['retainedCall']>) => void;
     installRoutineWake?: (wake: ReturnType<typeof createRoutineWake>) => void;
   };

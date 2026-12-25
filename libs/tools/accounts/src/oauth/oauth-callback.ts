@@ -1,3 +1,4 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { unknownOAuthResult } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { randomUUID } from 'node:crypto';
@@ -52,7 +53,7 @@ function callbackParameters(parameters: URLSearchParams) {
 /** Accept trusted session and configuration from server code. No public route calls this. */
 export async function claimPersonalOAuthCallback(store: EventStore, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
-  loadConfiguration: (serverId: string) => Promise<unknown>, db: Pick<Db, 'lock'>) {
+  loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>) {
   try {
     const session = sessionSchema.parse(rawSession);
     const input = callbackSchema.parse(raw);

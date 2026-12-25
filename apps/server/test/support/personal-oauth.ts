@@ -42,7 +42,7 @@ export async function personalOAuthFixture(accessToken?: string,
     issuer: provider.issuer, consentEndpoint: `${provider.issuer}authorize`,
     tokenEndpoint: `${provider.issuer}token`, redirectUri: callbackUri,
     clientId: provider.clientId, protocolScopes: ['openid'], toolScopes: tools,
-    identityVerification: { algorithm: 'RS256', publicKey: provider.publicKey } };
+    identityVerification: { algorithm: 'RS256' as const, publicKey: provider.publicKey } };
   function loadConfiguration() {
     return Promise.resolve(configuration);
   }

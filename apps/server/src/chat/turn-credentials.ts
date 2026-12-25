@@ -1,3 +1,4 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { PreparePersonalOAuth } from '@opencrane/models';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
@@ -35,7 +36,7 @@ type BridgeOptions = { recall?: ReturnType<typeof recallBridge> } &
   Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & { keyDirectory?: string;
     catalogue?: Pick<ReturnType<typeof connectMcpCatalogue>, 'rows'>;
     preparePersonalOAuth?: PreparePersonalOAuth;
-    loadOAuthConfiguration?: (serverId: string) => Promise<unknown> };
+    loadOAuthConfiguration?: OAuthConfigurationLoader };
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
 
 /** Recheck access around signing so that a revoked turn cannot receive credentials. */

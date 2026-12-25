@@ -1,3 +1,4 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -129,7 +130,7 @@ async function appendRefreshClaim(store: EventStore, event: EventEnvelope,
 /** Start or join an internal attempt. Saving its reference grants no provider send or tool use. */
 export async function startPersonalOAuthRefresh(store: EventStore, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
-  loadConfiguration: (serverId: string) => Promise<unknown>, db: Pick<Db, 'lock'>) {
+  loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>) {
   try {
     const session = sessionSchema.parse(rawSession);
     const input = refreshInput.parse(raw);

@@ -1,3 +1,4 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
@@ -38,7 +39,7 @@ function verifiedResult(result: Evidence) {
 /** Send only from the live claim. Restart can recover private bytes, never send again. */
 export async function exchangePersonalOAuthRefresh(store: EventStore, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
-  loadConfiguration: (serverId: string) => Promise<unknown>, db: Pick<Db, 'lock'>,
+  loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>,
   liveClaim?: unknown, network: RemoteNetwork = {}) {
   const live = takePersonalOAuthRefreshClaim(liveClaim);
   try {

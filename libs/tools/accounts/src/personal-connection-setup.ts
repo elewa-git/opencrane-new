@@ -1,4 +1,5 @@
 import type { AuthConfig } from '@opencrane/auth';
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { createLogger } from '@opencrane/observability';
 import { oauthConfigurationSchema, readCatalogueState } from '@opencrane/models';
 import { personalOAuthConfigured } from './oauth/oauth-attempt.ts';
@@ -51,7 +52,7 @@ export function matchesOAuthSetup(settings: Configuration, target: Target, redir
  */
 export async function personalConnectionMethod(options: ConnectionSetup, target: Target,
   catalogue?: CatalogueState) {
-  let raw: unknown;
+  let raw: Awaited<ReturnType<OAuthConfigurationLoader>>;
   try {
     raw = await options.loadOAuthConfiguration?.(target.serverId);
   } catch {

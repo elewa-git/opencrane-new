@@ -1,3 +1,4 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Db } from '@opencrane/projections';
 import { foldConnection } from '@opencrane/models';
@@ -14,7 +15,7 @@ type Custody = ReturnType<typeof connectionCustody>;
 
 /** Run privately after a saved revoke. This worker grants no member access or receipt. */
 export async function finishPersonalOAuthRevoke(store: EventStore, siloId: string,
-  custody: Custody, raw: unknown, loadConfiguration: (serverId: string) => Promise<unknown>,
+  custody: Custody, raw: unknown, loadConfiguration: OAuthConfigurationLoader,
   db: Pick<Db, 'lock'>, network: RemoteNetwork = {}) {
   try {
     const input = refreshInput.parse(raw);

@@ -9,7 +9,10 @@ import { oauthPolicyCurrent } from './oauth-policy.ts';
 
 type Selection = Extract<z.infer<typeof connectionSelectedDataSchema>, { action: 'select' }>;
 export class SelectionConfigurationUnavailable extends Error {}
-export type OAuthConfigurationLoader = (serverId: string) => Promise<unknown>;
+/** Read the operator's candidate settings. Check every required field before using them. */
+export type OAuthConfigurationLoader = (
+  serverId: string,
+) => Promise<Partial<z.input<typeof oauthConfigurationSchema>> | undefined>;
 
 /** Check saved account evidence only. No result from here permits a credential release. */
 export async function selectedOAuth(rows: StoredEvent[], serverRows: StoredEvent[],

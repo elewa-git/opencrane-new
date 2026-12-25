@@ -1,3 +1,4 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { PersonalKeyDependencies } from './personal/personal-key-save.ts';
 import type { RemoteNetwork } from '@opencrane/isolation';
 import type { connectionCustody } from '@opencrane/secrets';
@@ -12,5 +13,5 @@ export interface PersonalOAuthDependencies {
 export interface GroupOptions extends MembershipOptions {
   personalOAuth?: PersonalOAuthDependencies;
   personalKeys?: PersonalKeyDependencies;
-  loadOAuthConfiguration?: (serverId: string) => Promise<unknown>;
+  loadOAuthConfiguration?: OAuthConfigurationLoader;
 }

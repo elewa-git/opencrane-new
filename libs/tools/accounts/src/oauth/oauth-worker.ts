@@ -1,3 +1,4 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { unknownOAuthResult } from './oauth-failure.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
@@ -35,7 +36,7 @@ export function personalOAuthEvidence(value: unknown) {
 /** Run only from trusted live orchestration. Replay never calls this worker. */
 export async function exchangePersonalOAuth(store: EventStore, binding: Binding,
   rawSession: unknown, custody: Custody, raw: unknown,
-  loadConfiguration: (serverId: string) => Promise<unknown>, db: Pick<Db, 'lock'>,
+  loadConfiguration: OAuthConfigurationLoader, db: Pick<Db, 'lock'>,
   liveClaim?: unknown, network: RemoteNetwork = {}) {
   // Consume before waiting, so neither a retry nor a copied event can inherit this permission.
   const live = takePersonalOAuthClaim(liveClaim);

@@ -1,3 +1,4 @@
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -34,7 +35,7 @@ function write(line: string) {
 }
 const logDestination = { write };
 function startApp(store = nats.store, silo = 'test',
-  loadOAuthConfiguration?: (serverId: string) => Promise<unknown>) {
+  loadOAuthConfiguration?: OAuthConfigurationLoader) {
   function memberId(_silo: string, _issuer: string, subject: string) {
     return Promise.resolve(subject);
   }
