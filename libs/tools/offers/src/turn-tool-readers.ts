@@ -10,6 +10,17 @@ import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import type { ReportedTool, TurnToolReaderOptions, TurnToolServerState }
   from './turn-tools.types.ts';
 
+/** Keep the reviewed definition with its revision so callers can compare both. */
+function discoveryTool(tool: ReportedTool)
+{
+  return {
+    name: tool.name,
+    revision: tool.revision,
+    ...(tool.definition ? { definition: tool.definition } : {}),
+    ...(tool.review ? { review: tool.review } : {}),
+  };
+}
+
 /** Share the live turn's access and verified-account readers with connection notices. */
 export function turnToolReaders(options: TurnToolReaderOptions)
 {
@@ -21,16 +32,6 @@ export function turnToolReaders(options: TurnToolReaderOptions)
     const discovered = policy.catalogue;
     if (!discovered || !isToolPolicyAvailable(policy)) {
       return undefined;
-    }
-    /** Keep the reviewed definition with its revision so callers can compare both. */
-    function discoveryTool(tool: ReportedTool)
-    {
-      return {
-        name: tool.name,
-        revision: tool.revision,
-        ...(tool.definition ? { definition: tool.definition } : {}),
-        ...(tool.review ? { review: tool.review } : {}),
-      };
     }
     const discoveryTools = (discovered.tools ?? []).map(discoveryTool);
     const policyTools: TurnToolServerState['policyTools'] = [];
