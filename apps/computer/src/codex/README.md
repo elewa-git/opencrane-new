@@ -10,7 +10,8 @@ Codex and return replies to the caller that started each one.
 ## Main files
 
 - [assistant-brief.ts](assistant-brief.ts) combines the base identity and approved persona.
-- [codex-config.ts](codex-config.ts) chooses session instructions and process settings.
+- [codex-config.ts](codex-config.ts) chooses session instructions and process settings from
+  the [admitted turn](../turns/input/turn-frame.types.ts).
 - [codex-connection.ts](codex-connection.ts) matches replies to requests over the Codex pipes.
 - [Codex messages](notifications/README.md) name thread operations, turns and display updates.
 - [http.ts](http.ts) checks JSON objects and reads or writes bounded messages.

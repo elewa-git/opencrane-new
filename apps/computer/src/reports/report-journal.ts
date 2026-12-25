@@ -12,11 +12,12 @@ import {
 import {
   nativeTurnCompleted, sharedOnly, TurnExecutionMode, TurnStatus,
 } from '@opencrane/events-conversations-turns/fields';
-import { computerSessionConfiguration, type ComputerSessionFacts } from '../codex/codex-config.ts';
+import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { parseArtifacts } from '../files/artifacts.ts';
 import { jsonObject } from '../json/message.ts';
 import type { JsonObject } from '../json/message.types.ts';
 import { readAssistantKind, requiredString } from '../turns/input/turn-frame.ts';
+import type { ComputerSessionFacts } from '../turns/input/turn-frame.types.ts';
 import type { BridgeReport } from './report-journal.types.ts';
 
 const requestKindSchema = z.enum(NativeRequestKind);

@@ -3,7 +3,7 @@
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import type { Turn } from '../turns/input/turn-frame.types.ts';
+import type { ComputerSessionFacts } from '../turns/input/turn-frame.types.ts';
 import { briefTemplate, defaultSoulFile } from './assistant-brief.ts';
 
 /** Keep the local stub when the Computer starts without a configured model. */
@@ -24,20 +24,6 @@ const InstructionTemplate = {
   /** Keep local files and tools out of an isolated turn. */
   Private: 'environment-private',
 } as const;
-
-/** Turn details that determine which session settings may be used. */
-export type ComputerSessionFacts = {
-  /** Conversation that owns the session. */
-  conversationId?: string | undefined;
-  /** Requested mode for ordinary or restricted execution. */
-  executionMode?: Turn['executionMode'] | undefined;
-  /** Sharing rules that limit which private features are available. */
-  sharingClass?: Turn['sharingClass'] | undefined;
-  /** Sender attempt that distinguishes unattended routine preparation. */
-  senderAttemptId?: string | undefined;
-  /** Kind of assistant that will receive the instructions. */
-  assistantKind?: Turn['assistantKind'];
-};
 
 /** Derive settings from admitted turn facts. Ignore any supplied configuration. */
 export function computerSessionConfiguration(turn: ComputerSessionFacts)

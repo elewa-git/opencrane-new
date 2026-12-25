@@ -8,8 +8,8 @@ import type {
 import type {
   nativeTurnCompleted, sharedOnly, TurnExecutionMode, TurnStatus,
 } from '@opencrane/events-conversations-turns/fields';
-import type { ComputerSessionFacts } from '../codex/codex-config.ts';
 import type { Artifact } from '../files/metadata/files.types.ts';
+import type { ComputerSessionFacts } from '../turns/input/turn-frame.types.ts';
 
 /** A turn event and the fields Server needs to process its result. */
 export interface BridgeReport {

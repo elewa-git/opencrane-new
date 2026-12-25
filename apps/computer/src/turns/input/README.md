@@ -10,7 +10,7 @@ from private context.
 ## Main files
 
 - [turn-frame.ts](turn-frame.ts) validates a turn and its permitted tools.
-- [turn-frame.types.ts](turn-frame.types.ts) describes the admitted turn and tool server.
+- [turn-frame.types.ts](turn-frame.types.ts) describes the admitted turn, its session settings and the tool server.
 - [turn-input.ts](turn-input.ts) builds the input for the chosen session.
 - [read-attachment.py](read-attachment.py) reads an attachment as the workspace user.
 
