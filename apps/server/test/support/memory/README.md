@@ -20,6 +20,8 @@ or forgetting a fact. Each test still chooses who has access.
 
 - [Memory delivery fixtures](delivery/README.md) connect a Computer to a real gateway and Memory service.
 
+- [Personal plan fixtures](private/README.md) test a subscription that uses a private Memory tool.
+
 ## How it connects
 
 The [Models helpers](../../../../../libs/models/main/test/support/catalogue-evidence.ts)

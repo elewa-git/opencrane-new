@@ -7,7 +7,7 @@ import { memoryRecallTool } from '@opencrane/events/memory-recall';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 
-import { MemoryExample } from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import { MemoryExample } from '../../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 
 const namespace = 'mcp__memory';
 const functionTool = 'function';

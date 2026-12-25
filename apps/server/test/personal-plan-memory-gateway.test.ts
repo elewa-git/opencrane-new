@@ -19,8 +19,8 @@ import { Method } from '../../../tests/fixtures/computer/src/memory/mcp.types.ts
 import { MemoryExample } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { registerMemoryMcp } from '../src/memory/mcp.ts';
 import { privatePlanMessages } from './support/private-plan-chats.ts';
-import { memoryTools, privateRecallProvider, readRecallCall } from './support/private-recall-provider.ts';
-import { privatePlanMemory, signedPrivateMemoryTurn } from './support/private-plan-memory.ts';
+import { memoryTools, privateRecallProvider, readRecallCall } from './support/memory/private/private-recall-provider.ts';
+import { privatePlanMemory, signedPrivateMemoryTurn } from './support/memory/private/private-plan-memory.ts';
 
 const macOS = 'darwin';
 const macExecutable = 'darwin-arm64';

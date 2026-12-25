@@ -21,12 +21,12 @@ conditions, keeping each expected result with its scenario.
 - [private-plan-chats.ts](private-plan-chats.ts) reads setup and posts messages as two members,
   runs turn admission and records replies and failures from each simulated computer.
   It follows the generated gateway routes for the trial, follow-ups and the company spending check.
-- [private-plan-memory.ts](private-plan-memory.ts) prepares a saved fact and grants for a
+- [private-plan-memory.ts](memory/private/private-plan-memory.ts) prepares a saved fact and grants for a
   personal plan, then obtains the computer's turn pass through initial Memory delivery.
 - [recall-backend.ts](memory/delivery/recall-backend.ts) connects a Computer to the real Memory handler.
   It checks the caller and recorded conversation after a successful delivery. It leaves
   signature verification with the handler and uses exact search.
-- [private-recall-provider.ts](private-recall-provider.ts) simulates a subscription asking
+- [private-recall-provider.ts](memory/private/private-recall-provider.ts) simulates a subscription asking
   the computer for Recall and answering with the returned fact.
 - [Routine sender](routines/README.md) identifies the scheduled run and the private thread
   that may execute it.
