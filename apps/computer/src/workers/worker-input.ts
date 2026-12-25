@@ -7,13 +7,18 @@ type OwnedEntry = { path: string; descriptor?: number; identity: fs.Stats };
 type Entry = OwnedEntry & { descriptor: number };
 const directoryFlags = fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW;
 
+// Reject duplicate separators and relative steps before following any directory handle.
+const unsafePathSegments = new Set(['', '.', '..']);
+
 /** Check that two observations refer to the same filesystem entry. */
-function sameIdentity(first: fs.Stats, second: fs.Stats | undefined) {
+function sameIdentity(first: fs.Stats, second: fs.Stats | undefined)
+{
   return second !== undefined && first.dev === second.dev && first.ino === second.ino;
 }
 
 /** Verify the opened entry still occupies the expected path. */
-function checkedEntry(path: string, descriptor: number, before: fs.Stats): Entry {
+function checkedEntry(path: string, descriptor: number, before: fs.Stats): Entry
+{
   const identity = fs.fstatSync(descriptor);
   if (!sameIdentity(before, identity)) {
     fs.closeSync(descriptor);
@@ -23,7 +28,8 @@ function checkedEntry(path: string, descriptor: number, before: fs.Stats): Entry
 }
 
 /** Reject a parent folder with unsafe ownership or access. */
-function checkParent(entry: Entry, privateParent: boolean) {
+function checkParent(entry: Entry, privateParent: boolean)
+{
   const stat = entry.identity;
   const owner = process.geteuid!();
   if (!stat.isDirectory() || (stat.uid !== owner && stat.uid !== 0) || (stat.mode & 0o022)) {
@@ -35,7 +41,8 @@ function checkParent(entry: Entry, privateParent: boolean) {
 }
 
 /** Recheck all created entries before releasing the directory. */
-function checkEntries(entries: OwnedEntry[]) {
+function checkEntries(entries: OwnedEntry[])
+{
   for (const entry of entries) {
     if (entry.descriptor === undefined) {
       throw new Error();
@@ -56,9 +63,11 @@ function checkEntries(entries: OwnedEntry[]) {
 }
 
 /** Retain each parent handle while preparing the worker files. */
-function openParent(path: string, parents: Entry[]) {
+function openParent(path: string, parents: Entry[])
+{
   const parts = path.split('/');
-  if (!path.startsWith('/') || parts.slice(1).some(unsafePart)) {
+  const descendants = parts.slice(1);
+  if (!path.startsWith('/') || descendants.some(unsafePart)) {
     throw new Error();
   }
   let current = '/';
@@ -78,12 +87,14 @@ function openParent(path: string, parents: Entry[]) {
 }
 
 /** Reject path segments that could escape the intended parent. */
-function unsafePart(part: string) {
-  return part === '' || part === '.' || part === '..';
+function unsafePart(part: string)
+{
+  return unsafePathSegments.has(part);
 }
 
 /** Record the new directory and its identity for cleanup. */
-function createDirectory(parent: Entry, name: string, owned: OwnedEntry[]) {
+function createDirectory(parent: Entry, name: string, owned: OwnedEntry[])
+{
   const path = `/proc/self/fd/${parent.descriptor}/${name}`;
   fs.mkdirSync(path, { mode: 0o700 });
   const before = fs.lstatSync(path);
@@ -102,7 +113,8 @@ function createDirectory(parent: Entry, name: string, owned: OwnedEntry[]) {
 }
 
 /** Write the authorised bytes to a newly created file. */
-function createFile(parent: Entry, name: string, bytes: string, owned: OwnedEntry[]) {
+function createFile(parent: Entry, name: string, bytes: string, owned: OwnedEntry[])
+{
   const path = `/proc/self/fd/${parent.descriptor}/${name}`;
   const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT |
     fs.constants.O_EXCL | fs.constants.O_NOFOLLOW;
@@ -119,7 +131,8 @@ function createFile(parent: Entry, name: string, bytes: string, owned: OwnedEntr
 }
 
 /** Release the handles held during preparation. */
-function closeEntries(entries: OwnedEntry[]) {
+function closeEntries(entries: OwnedEntry[])
+{
   for (const entry of entries.reverse()) {
     if (entry.descriptor !== undefined) {
       fs.closeSync(entry.descriptor);
@@ -128,7 +141,8 @@ function closeEntries(entries: OwnedEntry[]) {
 }
 
 /** Remove only entries that still belong to this operation. */
-function removeOwned(owned: OwnedEntry[]) {
+function removeOwned(owned: OwnedEntry[])
+{
   let failed = false;
   // Keep descriptors open until all removals finish, so inode numbers cannot be reused.
   // Never recurse into a directory or follow a replacement link during cleanup.
@@ -155,12 +169,14 @@ function removeOwned(owned: OwnedEntry[]) {
 // Accept the supervisor's private parent, never a path or environment from a command.
 // Prepare files only. A future launcher must still isolate its runtime and enforce limits.
 /** Create the authorised workspace and provide cleanup for the caller. */
-export function prepareWorkerInput(plan: ReturnType<typeof workerRequest>, parentPath: string) {
+export function prepareWorkerInput(plan: ReturnType<typeof workerRequest>, parentPath: string)
+{
   const parents: Entry[] = [];
   const owned: OwnedEntry[] = [];
   let closed = false;
   /** Keep files for scanning after launch or remove the entries created here. */
-  function cleanup(keepFiles = false) {
+  function cleanup(keepFiles = false)
+  {
     if (closed) {
       return;
     }
