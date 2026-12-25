@@ -57,7 +57,8 @@ checks when moving a responsibility between packages.
   its single reader moves to the ceiling commands. Check the actor's direct
   import against that function and reject copies at either earlier path.
   The [event writer check](event-writers.mjs) recognises direct named imports
-  of `ComputerReportType` from `@opencrane/events-conversations-reports`,
+  of `AddonEventType` from `@opencrane/events/addon-requests`,
+  `ComputerReportType` from `@opencrane/events-conversations-reports`,
   `DecisionEventType` from `@opencrane/events-decisions`,
   `EffectEventType` from `@opencrane/events-effects`,
   `McpInstanceEventType` from `@opencrane/events/mcp-instance`,

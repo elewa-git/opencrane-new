@@ -477,3 +477,24 @@ function instanceEvents()
 }
 
 test('recognises only instance events from the instance contract', instanceEvents);
+
+/** Check both request operations through direct imports, including aliases. */
+function addonEvents()
+{
+  const direct = "import { AddonEventType } from '@opencrane/events/addon-requests';";
+  const alias = direct.replace('AddonEventType', 'AddonEventType as Addon');
+  const request = 'envelope(silo, subject, AddonEventType.Requested, data);';
+  const decision = 'envelope(silo, subject, Addon.Decided, data);';
+  const wrongModule = alias.replace('events/addon-requests', 'tools-addons');
+  const local = alias + 'function write(Addon) { ' + decision + ' }';
+  const requestName = recordedType(direct + request);
+  const decisionName = recordedType(alias + decision);
+  const unrelated = recordedType(wrongModule + decision);
+  const hidden = recordedType(local);
+  expect(requestName).toBe('addon.requested');
+  expect(decisionName).toBe('addon.decided');
+  expect(unrelated).toBe('unresolved Addon.Decided');
+  expect(hidden).toBe('unresolved Addon.Decided');
+}
+
+test('counts the request and its decision only under their event contract', addonEvents);
