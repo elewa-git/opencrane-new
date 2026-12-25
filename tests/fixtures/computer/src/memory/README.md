@@ -1,7 +1,7 @@
-# Private Memory test catalogue
+# Private Memory test requests
 
 Let Server, Computer and the native checks prepare the same reviewed Memory tools
-for one private assistant turn.
+for one private assistant turn and check how Codex discovers them.
 
 ## What it is responsible for
 
@@ -13,6 +13,9 @@ fixtures do not enable semantic Recall or change the saved facts.
 
 [Private catalogue](private-catalogue.ts) sets up a caller and its turn grant.
 Its `privateToolOffer` helper lists the tools the Computer expects to discover.
+
+[Memory MCP](mcp.ts) names the protocol version, discovery steps and tool calls
+that these fixtures expect on the wire.
 
 ## How it connects
 

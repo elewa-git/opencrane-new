@@ -9,6 +9,7 @@ import { checkPrivateTurnTools, buildPrivateTurnMemoryTools }
 import { privateCallers } from '@opencrane/models/private-callers';
 import { MemoryExample, privateCatalogue, privateToolOffer }
   from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import { Method, wireVersion } from '../../../../tests/fixtures/computer/src/memory/mcp.ts';
 import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import type { CodexRpc } from '../../src/codex/notifications/requests.types.ts';
 import type { JsonObject, JsonValue } from '../../src/json/message.types.ts';
@@ -32,7 +33,6 @@ type ChangeSelection = typeof changeSelections[number];
 const primaryTurn = 'A';
 const otherTurn = 'B';
 const turnLifetimeMs = 60_000;
-const wireVersion = '2026-07-28';
 const missingCaller = '';
 const memoryRoute = '/mcp/memory/server';
 const loadRefusal = 'Private tools could not be loaded';
@@ -43,14 +43,6 @@ const permitted = 'allow';
 const blockedPolicy = 'block';
 const needsConfirmation = 'ask';
 const failedCheck = 'FAIL';
-
-const Method = {
-  Tools: 'tools/list',
-  Call: 'tools/call',
-  Discover: 'server/discover',
-  Reload: 'config/mcpServer/reload',
-  Inventory: 'mcpServerStatus/list',
-} as const;
 
 type ProxyMethod = typeof Method.Tools | typeof Method.Discover | typeof Method.Call;
 
