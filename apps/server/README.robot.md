@@ -4535,8 +4535,8 @@ transport after fifteen seconds. Strict receipt checks require the exact Pod,
 generation, takeover and affected turns, an epoch, an empty execution inventory,
 executor exit, desktop inventory, a complete or unavailable quiet proof and disabled control.
 
-Server runs the [bridge](src/chat/bridge-control.ts) and the
-[deadline watcher](src/chat/bridge-deadline.ts). Both use
+Server runs the [bridge](src/chat/bridge/bridge-control.ts) and the
+[deadline watcher](src/chat/bridge/bridge-deadline.ts). Both use
 [`@opencrane/computers-viewing/pause-time`](../../libs/computers/viewing/src/control/pause-observation.ts)
 to check how long the original request has left.
 [Viewing](../../libs/computers/viewing/src/control/bridge-pausing.ts)

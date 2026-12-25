@@ -216,8 +216,8 @@ const computerDestinations = _restrictedEntry('destinations-only-in-settings-rou
 // Keep pause receipts and failures with the signed bridge and its independent deadline watcher.
 const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline',
   'libs/computers/viewing/src/control/bridge-pausing.ts', [
-    'apps/server/src/chat/bridge-control.ts',
-    'apps/server/src/chat/bridge-deadline.ts',
+    'apps/server/src/chat/bridge/bridge-control.ts',
+    'apps/server/src/chat/bridge/bridge-deadline.ts',
     'apps/server/test/bridge-control.test.ts',
     'apps/server/test/bridge-gate.test.ts',
     'apps/server/test/bridge-deadline.test.ts',
@@ -227,8 +227,8 @@ const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline'
 // Only existing bridge callers can check or clear a request's remaining time.
 const pauseObservations = _restrictedEntry('pause-observations-only-in-bridge',
   'libs/computers/viewing/src/control/pause-observation.ts', [
-    'apps/server/src/chat/bridge-control.ts',
-    'apps/server/src/chat/bridge-deadline.ts',
+    'apps/server/src/chat/bridge/bridge-control.ts',
+    'apps/server/src/chat/bridge/bridge-deadline.ts',
     'apps/server/src/chat/bridge-poll.ts',
     'apps/server/test/bridge-deadline.test.ts',
   ]);

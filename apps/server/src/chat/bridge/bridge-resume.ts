@@ -1,9 +1,9 @@
 import type { WebSocket } from 'ws';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '../options.ts';
 import { bridgeControl } from './bridge-control.ts';
 import { recoverBudgetRefusals } from '@opencrane/conversations/budget-refusal';
 import { requireWakeLive, type WakeControl } from './bridge-opening.ts';
-import { reportPosition } from './reports.ts';
+import { reportPosition } from '../reports.ts';
 
 type ResumeOptions = Pick<ChatOptions, 'silo' | 'store'>;
 type ResumeInput = { computerId: string; assistantId: string };

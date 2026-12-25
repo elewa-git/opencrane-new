@@ -9,7 +9,7 @@ A member needs a control lease to send keyboard or mouse input. A
 ## Where it fits
 
 The [Computer](../../../../apps/computer/src/supervisor/supervisor-stop.ts)
-reports whether work stopped. [Server](../../../../apps/server/src/chat/bridge-control.ts)
+reports whether work stopped. [Server](../../../../apps/server/src/chat/bridge/bridge-control.ts)
 checks the reply before a [control lease](../../../computers/viewing/src/control/writer-lease.ts)
 can begin. The [event registry](../../main/src/registry.ts) checks saved records
 during writes and replay. These checks run in memory.

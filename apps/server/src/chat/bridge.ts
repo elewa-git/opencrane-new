@@ -3,7 +3,7 @@
 import { pendingRoutineStarts } from './routines/routine-start.ts';
 import { createRoutineWake } from './routines/routine-wake.ts';
 import { openBridge, openBridgeSocket, requireWakeLive,
-  type BridgeInput, type WakeControl } from './bridge-opening.ts';
+  type BridgeInput, type WakeControl } from './bridge/bridge-opening.ts';
 import { recallBridge } from './recall-bridge.ts';
 import { privateOutput } from './live/private-output.ts';
 import { pullArtifact } from '../files/artifacts.ts';
@@ -33,7 +33,7 @@ import { createLogger, type Logger } from '@opencrane/observability';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { z } from 'zod';
 import { SandboxClient } from '@opencrane/isolation';
-import { bridgeControl } from './bridge-control.ts';
+import { bridgeControl } from './bridge/bridge-control.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recordBridgeReports, canCombineReports, turnStatus } from './reports.ts';
@@ -42,7 +42,7 @@ import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { bridgeApprovals } from './approvals/bridge-approvals.ts';
 import { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
 import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations/bridge-report-kind';
-import { resumeBridgeReports } from './bridge-resume.ts';
+import { resumeBridgeReports } from './bridge/bridge-resume.ts';
 import type { ChatOptions } from './options.ts';
 
 type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &

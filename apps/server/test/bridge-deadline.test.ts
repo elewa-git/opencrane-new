@@ -4,7 +4,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
-import { watchTakeoverDeadline } from '../src/chat/bridge-deadline.ts';
+import { watchTakeoverDeadline } from '../src/chat/bridge/bridge-deadline.ts';
 import { pauseTimeRemaining } from '@opencrane/computers-viewing/pause-time';
 import { saveFailed, savePausing, savePaused } from '@opencrane/computers-viewing/pausing';
 import { takeoverClock, trackPauseObservations } from './support/takeover-clock.ts';

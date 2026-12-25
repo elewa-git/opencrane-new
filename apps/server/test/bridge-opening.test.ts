@@ -8,7 +8,7 @@ import { until } from '@opencrane/authz/testing';
 import { natsFixture, event } from '@opencrane/event-store/testing';
 import { connectBridge } from '../src/chat/bridge.ts';
 
-import { openBridgeSocket } from '../src/chat/bridge-opening.ts';
+import { openBridgeSocket } from '../src/chat/bridge/bridge-opening.ts';
 
 async function cancelledHandshakeClosesSocket() {
   const server = createServer();

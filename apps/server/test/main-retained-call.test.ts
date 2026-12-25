@@ -43,8 +43,8 @@ vi.mock('@opencrane/projections', () => ({
 vi.mock('@opencrane/conversations/participation', () => ({ requireLegacyClosesProjected: vi.fn() }));
 vi.mock('../src/chat/children/child-recovery.ts', () => ({ startChildRecovery: vi.fn() }));
 vi.mock('@opencrane/computers-viewing/desktop', () => ({ desktopConnection: vi.fn() }));
-vi.mock('../src/chat/start.ts', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../src/chat/start.ts')>();
+vi.mock('../src/chat/bridge/start.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../src/chat/bridge/start.ts')>();
   function startBridges(options: ChatOptions) {
     options.retainedCall = wiring.read;
     return Promise.resolve(vi.fn());

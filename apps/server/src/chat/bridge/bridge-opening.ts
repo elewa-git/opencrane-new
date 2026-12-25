@@ -7,7 +7,7 @@ import { type Logger } from '@opencrane/observability';
 import { SandboxClient } from '@opencrane/isolation';
 import { executorStop } from '@opencrane/computers-viewing/stop-executor';
 import { readyBridgePass } from './bridge-control.ts';
-import type { WatchOptions } from './bridge-conversation.ts';
+import type { WatchOptions } from '../bridge-conversation.ts';
 
 export type BridgeInput = { url: string; computerId: string; assistantId: string;
   bearer: string; generation?: number };

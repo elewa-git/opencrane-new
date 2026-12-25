@@ -19,7 +19,7 @@ import type { FileOptions } from './files/routes.ts';
 import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
 import { conversationKeys } from '@opencrane/projections';
 import { startChildRecovery } from './chat/children/child-recovery.ts';
-import { startBridges } from './chat/start.ts';
+import { startBridges } from './chat/bridge/start.ts';
 import type { ChatOptions } from './chat/options.ts';
 import { dispatcherReady } from './chat/dispatcher-status.ts';
 import { loadAuthConfig } from '@opencrane/auth';

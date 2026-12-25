@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth';
-import { readyBridgePass } from './bridge-control.ts';
+import { readyBridgePass } from './bridge/bridge-control.ts';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;

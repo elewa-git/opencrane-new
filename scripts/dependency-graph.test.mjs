@@ -1053,8 +1053,8 @@ function _allowsPauseOperations()
 {
   _pauseFixtures();
   const both = pausingImport + '\n' + pauseTimeImport;
-  write('apps/server/src/chat/bridge-control.ts', both);
-  write('apps/server/src/chat/bridge-deadline.ts', both);
+  write('apps/server/src/chat/bridge/bridge-control.ts', both);
+  write('apps/server/src/chat/bridge/bridge-deadline.ts', both);
   write('apps/server/src/chat/bridge-poll.ts', pauseTimeImport);
   write('apps/server/test/bridge-control.test.ts', pausingImport);
   write('apps/server/test/bridge-gate.test.ts', pausingImport);
@@ -1070,7 +1070,7 @@ function _refusesOtherPauseCallers()
 {
   _pauseFixtures();
   write('apps/server/src/chat/bridge-poll.ts', pausingImport);
-  write('apps/server/src/chat/bridge-control-copy.ts', pauseTimeImport);
+  write('apps/server/src/chat/bridge/bridge-control-copy.ts', pauseTimeImport);
   write('libs/computers/viewing/src/index.ts', "export * from './control/bridge-pause-time.ts';");
   const rules = ruleNames(['apps', 'libs']);
   expect(rules.sort()).toEqual([pauseClockGuard, pauseTimeGuard, pauseWriterGuard]);

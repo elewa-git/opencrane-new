@@ -34,7 +34,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-control.ts": {
+  "apps/server/src/chat/bridge/bridge-control.ts": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -44,7 +44,7 @@
       "count": 2
     }
   },
-  "apps/server/src/chat/bridge-opening.ts": {
+  "apps/server/src/chat/bridge/bridge-opening.ts": {
     "max-params": {
       "count": 1
     }
@@ -57,7 +57,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-resume.ts": {
+  "apps/server/src/chat/bridge/bridge-resume.ts": {
     "max-params": {
       "count": 1
     }

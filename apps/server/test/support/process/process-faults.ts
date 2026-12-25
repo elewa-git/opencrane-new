@@ -11,7 +11,7 @@ const processHooks: RegisterHooksOptions = {
   load(url, context, nextLoad)
   {
     const loaded = nextLoad(url, context);
-    if (process.env['TEST_CHILD_RECOVERY'] && url.endsWith('/chat/start.ts')) {
+    if (process.env['TEST_CHILD_RECOVERY'] && url.endsWith('/chat/bridge/start.ts')) {
       return { ...loaded, source: 'export async function startBridges() { return async () => {}; }' };
     }
     if (process.env['TEST_CHILD_RECOVERY'] && url.endsWith('/chat/children/child-recovery.ts')) {

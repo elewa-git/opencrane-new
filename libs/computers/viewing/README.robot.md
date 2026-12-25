@@ -62,8 +62,8 @@ inventory. Each transition uses the expected computer stream position and
 checks the saved event against the original data. No new read of the whole
 computer stream is needed.
 
-The [bridge](../../../apps/server/src/chat/bridge-control.ts) and its
-[watcher](../../../apps/server/src/chat/bridge-deadline.ts) use
+The [bridge](../../../apps/server/src/chat/bridge/bridge-control.ts) and its
+[watcher](../../../apps/server/src/chat/bridge/bridge-deadline.ts) use
 [`@opencrane/computers-viewing/pause-time`](src/control/pause-observation.ts).
 Both consult the [same observation](src/control/bridge-pause-time.ts) as the
 writer. It belongs to one event store, silo, assistant and takeover ID.
