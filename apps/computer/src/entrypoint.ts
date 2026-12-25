@@ -19,6 +19,7 @@ import { supervisorSocket } from './executor/control.ts';
 import { supervisorStop } from './supervisor/supervisor-stop.ts';
 import { supervisePrivateChild } from './private/private-supervisor.ts';
 import { workerExecutor } from './workers/worker-executor.ts';
+import type { WorkerRefusal } from './workers/worker-executor.types.ts';
 import { createServer, connect, type Socket } from 'node:net';
 import { startSupervisorProtection } from './supervisor/service-protection.ts';
 
@@ -232,45 +233,76 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   const outputEnvironment = { ...process.env, ...bridgeEnvironment };
   const output = executorOutput(publish, outputEnvironment);
   /** Provide the executor connection admitted by the supervisor. */
-  const executor = (args: string[]) => createServer(socket => {
-    if (!supervisor.admit(socket)) return;
-    const child = watch(spawn('/usr/local/bin/tool-user', args, { stdio: ['pipe', 'pipe', 'inherit'] }), false);
-    if (!child.stdin || !child.stdout) throw new Error('Missing executor pipes');
-    if (args.length === 0) {
-      /** Reply to the caller over the active executor socket. */
-      function reply(value: unknown) {
-        const frame = `${JSON.stringify(value)}\n`;
-        if (socket.writableLength + Buffer.byteLength(frame) > 65_536) {
-          socket.destroy();
-          return;
+  function executor(args: string[])
+  {
+    const maximumReplyBytes = 65_536;
+
+    /** Attach one local client after the supervisor accepts its connection. */
+    function attach(socket: Socket)
+    {
+      if (!supervisor.admit(socket))
+        return;
+      const program = spawn('/usr/local/bin/tool-user', args, { stdio: ['pipe', 'pipe', 'inherit'] });
+      const child = watch(program, false);
+      if (!child.stdin || !child.stdout)
+        throw new Error('Missing executor pipes');
+      if (args.length === 0) {
+        /** Reply to the caller over the active executor socket. */
+        function reply(value: WorkerRefusal)
+        {
+          const frame = `${JSON.stringify(value)}\n`;
+          if (socket.writableLength + Buffer.byteLength(frame) > maximumReplyBytes) {
+            socket.destroy();
+            return;
+          }
+          socket.write(frame);
         }
-        socket.write(frame);
+        /** Close an executor connection that sent an invalid frame. */
+        function refuseFrame()
+        {
+          socket.destroy();
+        }
+        const owner = Symbol();
+        const observeRequest = output.request.bind(undefined, owner);
+        const observeResponse = output.response.bind(undefined, owner);
+        const closeOutput = output.close.bind(undefined, owner);
+        const lineOptions = { input: child.stdout };
+        const lines = createInterface(lineOptions);
+        lines.on('line', observeResponse);
+        socket.on('close', closeOutput);
+        const input = workerExecutor(reply, observeRequest);
+        input.on('error', refuseFrame);
+        /** Stop reading executor requests when the connection ends. */
+        function closeInput()
+        {
+          input.destroy();
+        }
+        socket.on('close', closeInput);
+        socket.pipe(input);
+        input.pipe(child.stdin);
+      } else {
+        socket.pipe(child.stdin);
       }
-      /** Close an executor connection that sent an invalid frame. */
-      function refuseFrame() { socket.destroy(); }
-      const owner = Symbol();
-      const observeRequest = output.request.bind(undefined, owner);
-      const observeResponse = output.response.bind(undefined, owner);
-      const closeOutput = output.close.bind(undefined, owner);
-      const lineOptions = { input: child.stdout };
-      const lines = createInterface(lineOptions);
-      lines.on('line', observeResponse);
-      socket.on('close', closeOutput);
-      const input = workerExecutor(reply, observeRequest);
-      input.on('error', refuseFrame);
-      /** Stop reading executor requests when the connection ends. */
-      function closeInput() { input.destroy(); }
-      socket.on('close', closeInput);
-      socket.pipe(input);
-      input.pipe(child.stdin);
-    } else {
-      socket.pipe(child.stdin);
+      child.stdout.pipe(socket);
+      /** Stop the client sending commands when the executor can no longer read them. */
+      function disconnect()
+      {
+        socket.destroy();
+      }
+
+      /** Close the input pipe so the executor can stop without a signal across user IDs. */
+      function closePipe()
+      {
+        child.stdin?.destroy();
+      }
+
+      child.stdin.on('error', disconnect);
+      socket.on('error', closePipe);
+      socket.on('close', closePipe);
     }
-    child.stdout.pipe(socket);
-    child.stdin.on('error', () => socket.destroy());
-    // EOF shuts down the executor without signalling across UIDs (CAP_KILL is dropped).
-    socket.on('error', () => child.stdin?.destroy()); socket.on('close', () => child.stdin?.destroy());
-  });
+
+    return createServer(attach);
+  }
   // Only UID 1000 can traverse this root-owned directory. No path-based socket chmod/chown.
   process.umask(0o111);
   /** Verify a private launch request on its own local connection. */

@@ -16,6 +16,7 @@ check isolation and scanning requirements without enabling workers in production
   generation.
 - [worker-dispatch.ts](worker-dispatch.ts) checks readiness and waits for the supplied worker to
   exit.
+- [Refusal fields](worker-executor.types.ts) limit what the worker can tell its caller.
 - [worker-executor.ts](worker-executor.ts) keeps disabled operations out of the normal executor.
 
 ## How it connects
