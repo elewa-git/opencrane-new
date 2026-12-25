@@ -9,6 +9,7 @@ completion or interruption for Server to replay.
 
 ## Main files
 
+- [Preparing turn input](input/README.md)
 - [Artifacts](artifacts.test.ts)
 - [Turn model](turn-model.test.ts)
 - [Turn runner artifacts](turn-runner-artifacts.test.ts)

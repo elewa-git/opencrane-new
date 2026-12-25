@@ -11,7 +11,7 @@ an operation.
 
 ## Main files
 
-- [Turn input](turn-input.test.ts) checks attachment paths, limits on
+- [Turn input](../../../../../computer/test/turns/input/turn-input.test.ts) checks attachment paths, limits on
   extracted text and how the request labels remembered content.
 - [Reading permission](turn-tool-readers.test.ts) checks account selection
   and assistant consent during the same request.

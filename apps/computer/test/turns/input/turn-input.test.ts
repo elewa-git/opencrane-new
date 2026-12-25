@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { expect, it } from 'vitest';
-import { turnInput, initialMemoryInput } from '../../../../../computer/test/server.ts';
+import { turnInput, initialMemoryInput } from '../../../src/turns/input/turn-input.ts';
 
 const pdf = { fileId: 'pdf', name: 'project.pdf', mime: 'application/pdf' };
 const notes = { fileId: 'text', name: 'notes.txt', mime: 'text/plain' };

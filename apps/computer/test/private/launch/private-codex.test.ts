@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { PassThrough } from 'node:stream';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
-import { memoryFreeConfig, privateConfig, privateEnvironments } from '../../computer/test/server.ts';
-import { codexConnection } from '../../computer/test/server.ts';
-import { privateCodexLaunch } from '../../computer/test/server.ts';
+import { memoryFreeConfig, privateConfig, privateEnvironments }
+  from '../../../src/codex/codex-config.ts';
+import { codexConnection } from '../../../src/codex/codex-connection.ts';
+import { privateCodexLaunch } from '../../../src/codex/private-codex.ts';
 
 const disablesToolsAndPersistentHistoryInThePrivate = () => {
   const config = privateConfig('test-model');
@@ -78,7 +79,7 @@ it(
 );
 
 const keepsPrivateMemoryLimitsAndBoundsWebStorage = () => {
-  const source = readFileSync(new URL('../../computer/sandbox-template.json', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../../sandbox-template.json', import.meta.url), 'utf8');
   const template = z.object({ spec: z.object({ podTemplate: z.object({ spec: z.object({
     volumes: z.array(z.object({ name: z.string(), emptyDir: z.object({
       medium: z.string().optional(), sizeLimit: z.string().optional() }).optional() })),

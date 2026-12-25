@@ -9,6 +9,7 @@ process is being removed.
 
 ## Main files
 
+- [Starting a private Codex process](launch/README.md)
 - [Private session](private-session.test.ts)
 - [Private stop](private-stop.test.ts)
 - [Private supervisor](private-supervisor.test.ts)
