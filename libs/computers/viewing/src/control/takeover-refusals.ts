@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { takeoverRefusedDataSchema } from '@opencrane/events-computers-viewing/control';
+import { takeoverRefusedDataSchema } from '@opencrane/events-computers-control/control';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { ChatRefused } from '@opencrane/conversations/access';

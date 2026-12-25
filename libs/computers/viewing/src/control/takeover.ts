@@ -8,7 +8,7 @@ import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { takeoverRequestedDataSchema } from '@opencrane/events-computers-viewing/control';
+import { takeoverRequestedDataSchema } from '@opencrane/events-computers-control/control';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';

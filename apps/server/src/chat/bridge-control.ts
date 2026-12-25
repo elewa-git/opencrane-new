@@ -18,7 +18,7 @@ import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { computerReady } from '@opencrane/events-computers/lifecycle';
 import {
   BridgeStopFrame, maxBridgeTurns, QuietProof,
-} from '@opencrane/events-computers-viewing/stop-proof';
+} from '@opencrane/events-computers-control/stop-proof';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createLogger } from '@opencrane/observability';
 

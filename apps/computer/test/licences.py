@@ -89,7 +89,7 @@ assert result(json_package, json_evidence) == 'FAIL', 'a changed JSON reader lic
 
 for workspace in [
     'events-agents',
-    'events-computers-viewing',
+    'events-computers-control',
     'events-conversations-turns',
     'events-tools-catalogue',
     'protocol-tools-call-status',

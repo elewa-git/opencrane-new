@@ -13,7 +13,7 @@ access. These checks run without a live machine or a database connection.
 
 [Computer records](main/README.md) cover the lifecycle, tool profiles, delegated
 turns and earlier changes of control. [Viewing](viewing/README.md) checks each
-read-only desktop session. Its [control records](viewing/src/control.ts)
+read-only desktop session. [Control records](control/README.md)
 describe who can send input and when a lease ends.
 
 ## How it connects
@@ -24,6 +24,8 @@ whether a member can see a particular desktop.
 
 ## How to run or test it
 
-Run the [record checks](main/README.md#how-to-run-or-test-it) and
-[view checks](viewing/README.md#how-to-run-or-test-it) from the repository root. The examples distinguish changes to the Computer from
+Run the [record checks](main/README.md#how-to-run-or-test-it),
+[control checks](control/README.md#how-to-run-or-test-it) and
+[view checks](viewing/README.md#how-to-run-or-test-it) from the repository root.
+The examples distinguish changes to the Computer from
 other activity recorded while it is running.

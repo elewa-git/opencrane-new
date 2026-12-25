@@ -1,6 +1,6 @@
 # Desktop view examples
 
-Check that records distinguish requests, sessions and leases.
+Check that records distinguish attempts, active sessions and stops.
 
 ## What it is responsible for
 
@@ -10,9 +10,6 @@ Test the expiry, Computer generation and reason for stopping or refusing a view.
 
 [View examples](views.test.ts) include a view with an explicit time zone,
 a stop after access changes and a failure before a conversation is known.
-
-[Control examples](control.test.ts) distinguish proof of control from earlier
-records, renewals and requests to close an input session.
 
 ## How it connects
 

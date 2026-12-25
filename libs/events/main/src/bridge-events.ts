@@ -33,7 +33,7 @@ import {
   TakeoverEvent,
   takeoverStartedLeaseDataSchema,
   takeoverEndedWithProofDataSchema,
-} from '@opencrane/events-computers-viewing/control';
+} from '@opencrane/events-computers-control/control';
 
 /** Keep Computer claims, restarts, retirement and changes of control in catalogue order. */
 export const computerEvents = [

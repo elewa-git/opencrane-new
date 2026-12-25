@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import {
   QuietProof, executorExited, executorStop, maxBridgeTurns,
-} from '@opencrane/events-computers-viewing/stop-proof';
+} from '@opencrane/events-computers-control/stop-proof';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { envelope } from '@opencrane/event-store/model-event';

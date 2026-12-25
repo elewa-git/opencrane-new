@@ -11,7 +11,7 @@ import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { takeoverStartedLeaseDataSchema, takeoverRenewedDataSchema,
   takeoverReturnRequestedDataSchema, takeoverEndedWithProofDataSchema,
-  takeoverClosureUnknownDataSchema, takeoverEndReasonSchema } from '@opencrane/events-computers-viewing/control';
+  takeoverClosureUnknownDataSchema, takeoverEndReasonSchema } from '@opencrane/events-computers-control/control';
 import { envelope } from '@opencrane/event-store/model-event';
 
 const id = recordIdSchema;

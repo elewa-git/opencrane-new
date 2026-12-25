@@ -43,6 +43,7 @@
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-budgets": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
+    "@opencrane/events-computers-control": "0.1.0",
     "@opencrane/events-computers-viewing": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",

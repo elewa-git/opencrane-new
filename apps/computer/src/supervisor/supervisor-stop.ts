@@ -12,7 +12,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual, promisify } from 'node:util';
 import {
   QuietProof, executorStop, maxBridgeTurns,
-} from '@opencrane/events-computers-viewing/stop-proof';
+} from '@opencrane/events-computers-control/stop-proof';
 import { body, json } from '../codex/http.ts';
 import { stopPath, supervisorSocket } from '../executor/control.ts';
 import { jsonObject } from '../json/message.ts';

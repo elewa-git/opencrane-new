@@ -2,7 +2,7 @@
 
 import type { WebSocket } from 'ws';
 import { RecallMessage } from '@opencrane/events/recall-receipt';
-import { BridgeStopFrame } from '@opencrane/events-computers-viewing/stop-proof';
+import { BridgeStopFrame } from '@opencrane/events-computers-control/stop-proof';
 import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import type { filePackets } from '../../files/files.ts';

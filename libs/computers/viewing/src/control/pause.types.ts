@@ -1,6 +1,6 @@
 import type { ComputerControl } from '@opencrane/auth/computer-summary';
 import type { takeoverPausingDataSchema, takeoverPausedDataSchema,
-  takeoverFailedDataSchema } from '@opencrane/events-computers-viewing/control';
+  takeoverFailedDataSchema } from '@opencrane/events-computers-control/control';
 import type { z } from 'zod';
 import type { StopExecution } from './options.types.ts';
 

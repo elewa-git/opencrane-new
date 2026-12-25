@@ -798,7 +798,7 @@ licence. The Computer reads only the required source files from each package.
 - `@opencrane/events-agents/kinds`, `@opencrane/events-conversations-turns/fields`
   and `@opencrane/events-tools-catalogue/modes` identify assistant kinds, execution modes
   and tool permissions. The reports package supplies only Computer report names.
-- `@opencrane/events-computers-viewing/stop-proof` names the supervisor receipt, the
+- `@opencrane/events-computers-control/stop-proof` names the supervisor receipt, the
   desktop checks and the maximum number of turns allowed in a signed stop request.
 - `@opencrane/protocol-json` checks messages. `@opencrane/protocol-tools-call-status/frames`
   names the approval messages. The image does not include the rest of the tool catalogue.

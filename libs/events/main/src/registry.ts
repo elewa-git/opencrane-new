@@ -21,7 +21,7 @@ import { routineEvents, modernRoutineExamples } from './routine-events.ts';
 import * as routines from './routines.ts';
 import { egressEvents } from '@opencrane/events-egress';
 
-import { takeoverEvents } from '@opencrane/events-computers-viewing/control';
+import { takeoverEvents } from '@opencrane/events-computers-control/control';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
   from '@opencrane/events-conversations/preferences';
 import {

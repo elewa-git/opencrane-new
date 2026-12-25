@@ -18,7 +18,7 @@ import {
   takeoverPausingDataSchema, takeoverPausedDataSchema, takeoverFailedDataSchema,
   takeoverStartedLeaseDataSchema, takeoverRenewedDataSchema, takeoverReturnRequestedDataSchema,
   takeoverEndedWithProofDataSchema, takeoverClosureUnknownDataSchema, takeoverEndReasonSchema,
-} from '@opencrane/events-computers-viewing/control';
+} from '@opencrane/events-computers-control/control';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 
 const missingCommandId = '';

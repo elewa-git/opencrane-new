@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
-import { BridgeStopFrame, QuietProof } from '@opencrane/events-computers-viewing/stop-proof';
+import { BridgeStopFrame, QuietProof } from '@opencrane/events-computers-control/stop-proof';
 import type { JsonObject } from '../json/message.types.ts';
 import { requireBridgeGateAuthority, type GateBinding, type GateIdentity } from './bridge-gate-authority.ts';
 

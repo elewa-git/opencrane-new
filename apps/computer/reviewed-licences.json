@@ -2829,18 +2829,18 @@
       },
       "bundled": []
     },
-    "npm:@opencrane/events-computers-viewing@0.1.0": {
+    "npm:@opencrane/events-computers-control@0.1.0": {
       "detected": [
         "AGPL-3.0-or-later"
       ],
       "files": {
-        "/app/libs/events-computers-viewing/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
+        "/app/libs/events-computers-control/LICENSE": "sha256:d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19"
       },
       "primary": {
         "spdx": [
           "AGPL-3.0-or-later"
         ],
-        "source": "/app/libs/events-computers-viewing/LICENSE",
+        "source": "/app/libs/events-computers-control/LICENSE",
         "reason": "OpenCrane supplies the supervisor stop and desktop readiness choices under the repository AGPL-3.0-or-later licence."
       },
       "bundled": []

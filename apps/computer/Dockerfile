@@ -103,11 +103,11 @@ COPY --from=project libs/models/main/src/selection/routing.ts /app/libs/models/s
 COPY --from=project libs/models/main/src/admission/private-callers.ts /app/libs/models/src/admission/private-callers.ts
 # Share only the entry points for assistant kinds, turns, tool modes and approval messages.
 COPY --from=project libs/events/agents/package.json /app/libs/events-agents/package.json
-COPY --from=project libs/events/computers/viewing/package.json /app/libs/events-computers-viewing/package.json
+COPY --from=project libs/events/computers/control/package.json /app/libs/events-computers-control/package.json
 COPY --from=project LICENSE /app/libs/events-agents/LICENSE
-COPY --from=project LICENSE /app/libs/events-computers-viewing/LICENSE
+COPY --from=project LICENSE /app/libs/events-computers-control/LICENSE
 COPY --from=project libs/events/agents/src/kinds.ts /app/libs/events-agents/src/kinds.ts
-COPY --from=project libs/events/computers/viewing/src/stop-proof.ts /app/libs/events-computers-viewing/src/stop-proof.ts
+COPY --from=project libs/events/computers/control/src/stop-proof.ts /app/libs/events-computers-control/src/stop-proof.ts
 COPY --from=project libs/events/conversations/turns/package.json /app/libs/events-conversations-turns/package.json
 COPY --from=project LICENSE /app/libs/events-conversations-turns/LICENSE
 COPY --from=project libs/events/conversations/turns/src/fields.ts /app/libs/events-conversations-turns/src/fields.ts
@@ -146,7 +146,7 @@ COPY --from=project libs/events/main/src/command-activity-label.ts /app/libs/eve
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
     ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation && \
     ln -s ../../libs/events-agents /app/node_modules/@opencrane/events-agents && \
-    ln -s ../../libs/events-computers-viewing /app/node_modules/@opencrane/events-computers-viewing && \
+    ln -s ../../libs/events-computers-control /app/node_modules/@opencrane/events-computers-control && \
     ln -s ../../libs/events-conversations-turns /app/node_modules/@opencrane/events-conversations-turns && \
     ln -s ../../libs/events-tools-catalogue /app/node_modules/@opencrane/events-tools-catalogue && \
     ln -s ../../libs/protocol-tools-call-status /app/node_modules/@opencrane/protocol-tools-call-status && \
