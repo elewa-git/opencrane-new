@@ -17,22 +17,39 @@ export interface ProxyGrant {
   /** Generation allowed to use this permission. */
   generation?: number;
 }
-/** Keep approved call bytes tied to the original Computer, connection and thread. */
-export interface RetainedRequest {
-  raw: Buffer;
+
+/** Match a pending approval to the original request before allowing a retry. */
+interface RetainedIdentity {
+  /** Approval that governs this request. */
   approvalId: string;
+  /** Invocation identifier supplied by the caller. */
   callId: string;
+  /** Turn that holds the permission to run the tool. */
   turnId: string;
+  /** Conversation in which the tool was offered. */
   conversationId: string;
+  /** Computer that retained the original request. */
   computerId: string;
+  /** Refuse to reuse an approval after this Computer generation ends. */
   generation: number;
+  /** Tool server selected by the caller. */
   serverId: string;
+  /** Connection authorised to reach the selected server. */
   connectionId: string;
+  /** Exact tool name approved for this invocation. */
   toolName: string;
+}
+
+/** Keep retry data inside the Computer while its original client remains connected. */
+export interface RetainedRequest extends RetainedIdentity {
+  /** Resend the original bytes without changing number text or metadata. */
+  raw: Buffer;
+  /** Codex thread whose active grant must still match when the call resumes. */
   thread: string;
 }
-/** Public details of a held tool call without its original request bytes. */
-export type RetainedCallSignal = Omit<RetainedRequest, 'raw' | 'thread'> & {
-  /** Expiry of the held request as returned to the bridge. */
+
+/** Give the bridge the approval identity and expiry without exposing the request bytes. */
+export interface RetainedCallSignal extends RetainedIdentity {
+  /** Time after which the bridge must stop waiting for this request. */
   expiresAt: string;
-};
+}
