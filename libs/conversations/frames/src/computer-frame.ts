@@ -2,6 +2,9 @@
 import { z } from 'zod';
 import type { ComputerFrame } from './computer-frame.types.ts';
 
+/** Interrupt the matching turn on the Computer that received it. */
+export const stopFrame = 'stop';
+
 /** Check the type without copying the message or removing unexpected fields. */
 function hasFrameType<Value>(value: Value): value is Value & ComputerFrame
 {

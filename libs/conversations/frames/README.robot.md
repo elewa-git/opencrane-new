@@ -11,6 +11,12 @@ Use `ComputerFrame` from `@opencrane/conversations-frames/types`. Its only
 declared property is `readonly type: string`. Parse the complete object
 again with the selected validator before using any other field.
 
+## Stop requests
+
+Server sends `stopFrame` with the original turn and conversation ids.
+The reason distinguishes a closed conversation from a spending stop.
+Only the latter includes the saved stop id.
+
 ## Object identity
 
 Return the same object. Copying just the known fields could hide an

@@ -5,7 +5,8 @@
 Identify the kind of message Server receives from a Computer without changing
 the message.
 A frame is a single message on the connection. Its type tells
-Server which checks to run next.
+Server which checks to run next. This package also names the Stop message
+Server sends when a spending limit or a closed chat prevents further work.
 
 ## Where it fits
 
