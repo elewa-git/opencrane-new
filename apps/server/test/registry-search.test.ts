@@ -9,6 +9,18 @@ import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
+// Keep wire examples independent of the code that accepts or refuses them.
+const RegistryExample = {
+  AccessChecked: 'ok',
+  Active: 'active',
+  Deprecated: 'deprecated',
+  Deleted: 'deleted',
+  StreamableHttp: 'streamable-http',
+  ServerSentEvents: 'sse',
+  StandardIo: 'stdio',
+  Unavailable: 'unavailable',
+} as const;
+
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 const headers = integrationSessionHeaders(config);
 const binding = { silo: 'test', apiUrl: 'https://fga.example.test',
@@ -42,7 +54,7 @@ function setup()
   app = Fastify();
   const options = { silo: binding.silo, binding, feed: { memberId }, catalogue: { rows, tools } };
   registerIntegrationRoutes(app, config, options);
-  check.mockResolvedValue({ status: 'ok', allowed: true });
+  check.mockResolvedValue({ status: RegistryExample.AccessChecked, allowed: true });
   const permission = vi.spyOn(access, 'check');
   permission.mockImplementation(check);
   vi.stubGlobal('fetch', registry);
@@ -64,7 +76,8 @@ type ListedAddress = {
   url?: string;
 };
 
-function result(remotes: ListedAddress[], status = 'active', isLatest = true)
+function result(remotes: ListedAddress[], status: string = RegistryExample.Active,
+  isLatest = true)
 {
   const server = { ...sample, remotes, websiteUrl: 'https://unrelated.example.com' };
   const _meta = { 'io.modelcontextprotocol.registry/official': { status, isLatest } };
@@ -73,7 +86,7 @@ function result(remotes: ListedAddress[], status = 'active', isLatest = true)
 
 function remote(url: string)
 {
-  return { type: 'streamable-http', url };
+  return { type: RegistryExample.StreamableHttp, url };
 }
 
 async function search(address = url)
@@ -87,7 +100,7 @@ async function checksAccess()
   assert.equal(missing.statusCode, 401);
   const wrongOrg = await app.inject({ url, headers: headers('admin', 'other') });
   assert.equal(wrongOrg.statusCode, 403);
-  check.mockResolvedValue({ status: 'ok', allowed: false });
+  check.mockResolvedValue({ status: RegistryExample.AccessChecked, allowed: false });
   const refused = await search();
   assert.equal(refused.statusCode, 403);
   assert.deepEqual(check.mock.calls.at(-1), ['admin', 'admin']);
@@ -151,9 +164,16 @@ async function filtersEntries()
     'https://tools.example.com/mcp#fragment'];
   const endpoints = unsuitable.map(remote);
   const remotes = [remote(locator)];
-  const servers = [null, result(remotes, 'deprecated'), result(remotes, 'deleted'),
-    result(remotes, 'active', false), { server: { ...sample, remotes } },
-    result([...endpoints, { type: 'sse', url: locator }, { type: 'stdio' }])];
+  const outdated = { type: RegistryExample.ServerSentEvents, url: locator };
+  const local = { type: RegistryExample.StandardIo };
+  const servers = [
+    null,
+    result(remotes, RegistryExample.Deprecated),
+    result(remotes, RegistryExample.Deleted),
+    result(remotes, RegistryExample.Active, false),
+    { server: { ...sample, remotes } },
+    result([...endpoints, outdated, local]),
+  ];
   registry.mockResolvedValue(Response.json({ servers }));
   const response = await search();
   assert.equal(response.statusCode, 200);
@@ -187,7 +207,7 @@ async function failsClosed()
     registry.mockResolvedValueOnce(failure);
     const response = await search();
     assert.equal(response.statusCode, 503);
-    assert.deepEqual(response.json(), { status: 'unavailable' });
+    assert.deepEqual(response.json(), { status: RegistryExample.Unavailable });
   }
   registry.mockRejectedValueOnce(new Error('network timeout'));
   const failed = await search();
@@ -244,3 +264,44 @@ async function limitsCandidates()
   assert.equal(failure.statusCode, 503);
 }
 it('accepts a hundred registry entries and refuses an oversized page', limitsCandidates);
+
+/** Ignore private registry extensions while checking every field that Web will receive. */
+async function checksReturnedFields()
+{
+  const target = remote(locator);
+  const listing = result([target]);
+  const name = 'x'.repeat(200);
+  const description = 'y'.repeat(500);
+  const server = { ...listing.server, name: ' ' + name + ' ', description };
+  const valid = { ...listing, server };
+  const longName = { ...server, name: name + 'x' };
+  const longDescription = { ...server, description: description + 'y' };
+  const badLabel = { ...server, version: '1\u200f.2' };
+  const validText = JSON.stringify(valid);
+  const invalid = [
+    { ...listing, server: longName },
+    { ...listing, server: longDescription },
+    { ...listing, server: badLabel },
+  ];
+  const text = invalid.map(asJson);
+  const nested = '['.repeat(10000) + '1e999' + ']'.repeat(10000);
+  const extended = '{"extra":' + nested + ', ' + validText.slice(1);
+  const rows = [...text, extended];
+  const body = '{"servers":[' + rows.join(',') + ']}';
+  const json = { 'content-type': 'application/json' };
+  const pageResponse = new Response(body, { headers: json });
+  registry.mockResolvedValueOnce(pageResponse);
+
+  const response = await search();
+  assert.equal(response.statusCode, 200);
+  const page = registrySearchReplySchema.parse(response.json());
+  const expected = [{ ...sample, name, description, locator }];
+  assert.deepEqual(page.rows, expected);
+}
+it('trims labels, checks reply limits and ignores deep registry extensions', checksReturnedFields);
+
+/** Serialise each listing before adding fields that cannot round-trip through JSON.stringify. */
+function asJson(listing: ReturnType<typeof result>)
+{
+  return JSON.stringify(listing);
+}
