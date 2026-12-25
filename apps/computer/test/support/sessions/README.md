@@ -10,6 +10,7 @@ delivers output over several reads. The real runner decides when the turn ends.
 ## Main files
 
 - [private-connection.ts](private-connection.ts) identifies only the private executor socket.
+- [session-record.ts](session-record.ts) checks the instructions given to a session.
 - [session-runner-fixture.ts](session-runner-fixture.ts) records reports from the turn runner.
 - [turn-parser.ts](turn-parser.ts) checks tool offers with the computer's parser.
 - [workspace-output-executor.ts](workspace-output-executor.ts) returns chosen output batches.

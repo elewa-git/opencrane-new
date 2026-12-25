@@ -5,6 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { generateKeyPairSync } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { WebSocket } from 'ws';
+import { z } from 'zod';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { requireBridgeGateAuthority } from '../../src/bridge/bridge-gate-authority.ts';
 import { bridgeChannel } from '../../src/bridge/channel.ts';
@@ -17,6 +18,23 @@ import { flushBridge } from '../support/bridge-socket.ts';
 import { SessionExample } from '../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import { BridgeExample } from '../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
 import { memoryFreeExecution } from '../support/bridge-examples.ts';
+
+const threadName = z.string();
+const frameSchema = z.looseObject({
+  /** Codex thread named by the bridge. Messages about the whole connection omit it. */
+  threadId: threadName.optional(),
+});
+
+/** Keep the checked thread name with the other fields received from the bridge. */
+type ReceivedFrame = JsonObject & Pick<z.output<typeof frameSchema>, 'threadId'>;
+
+/** Reject a frame with an invalid thread before a test compares its fields. */
+function receivedFrame(bytes: Buffer): ReceivedFrame
+{
+  const frame = jsonObject(parseJson(bytes.toString()));
+  const { threadId } = frameSchema.parse(frame);
+  return threadId === undefined ? frame : { ...frame, threadId };
+}
 
 const noThread = '';
 const privateEncoding = 'pkcs8';
@@ -55,7 +73,7 @@ export async function fixture(savedKey = true, privateLifetime?: Promise<void>,
   const loaded = new Set<string>();
   const catalogues = new Set<string>();
   const grants = new Set<string>();
-  const frames: JsonObject[] = [];
+  const frames: ReceivedFrame[] = [];
   let threads = 0;
   let acknowledge = true;
   function noPrivateSession()
@@ -124,7 +142,7 @@ export async function fixture(savedKey = true, privateLifetime?: Promise<void>,
     const socket = new WebSocket(url, { headers: { 'x-bridge-token': 'test' } });
     function receive(bytes: Buffer)
     {
-      const frame = jsonObject(parseJson(bytes.toString()));
+      const frame = receivedFrame(bytes);
       frames.push(frame);
       if (acknowledge && frame['type'] === BridgeExample.Started) {
         const ack = { type: BridgeExample.Acknowledge, sequence: frame['sequence'], token: 'fresh',

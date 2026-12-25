@@ -436,9 +436,10 @@ async function stopWithPartialReply()
         });
         return Promise.resolve({ turn: { id: 'codex-turn' } });
       }
-      assert.strictEqual(method, SessionExample.InterruptTurn);
+      // Compare a copy because these assertions would narrow the generic request itself.
+      const request: { method: string; params: object } = { method, params };
       const interrupted = { threadId: 'thread', turnId: 'codex-turn' };
-      assert.deepEqual(params, interrupted);
+      assert.deepEqual(request, { method: SessionExample.InterruptTurn, params: interrupted });
       channel.notification({
         method: SessionExample.FinishTurn,
         params: { threadId: 'thread', turn: { status: SessionExample.Interrupted } }
