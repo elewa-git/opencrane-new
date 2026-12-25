@@ -8,7 +8,7 @@ import {
 } from '@opencrane/agents-personal-onboarding/persona/approved-persona';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
-import type { createRoutineWake } from './routine-wake.ts';
+import type { createRoutineWake } from './routines/routine-wake.ts';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
 import { pendingBudgetStops } from '@opencrane/models';
 import { sendBudgetStops } from './bridge-budget-stops.ts';

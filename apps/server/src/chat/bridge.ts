@@ -1,7 +1,7 @@
 /** @file Connect Server to assistant computers and resume delivery after a disconnection. */
 
-import { pendingRoutineStarts } from './routine-start.ts';
-import { createRoutineWake } from './routine-wake.ts';
+import { pendingRoutineStarts } from './routines/routine-start.ts';
+import { createRoutineWake } from './routines/routine-wake.ts';
 import { openBridge, openBridgeSocket, requireWakeLive,
   type BridgeInput, type WakeControl } from './bridge-opening.ts';
 import { recallBridge } from './recall-bridge.ts';
@@ -12,7 +12,7 @@ import { routineBridge } from '../routine-bridge.ts';
 import { memoryBridge } from '../memory/turns/bridge.ts';
 import type { ReportAcknowledgement } from './turn-credentials.types.ts';
 import { releaseTurnCredentials, sendAcknowledgement } from './turn-credentials.ts';
-import { prepareRoutineThread } from './routine-thread.ts';
+import { prepareRoutineThread } from './routines/routine-thread.ts';
 import { admitBridgeTurn, checkedReportStage } from './bridge-turn-admission.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import { FileFrame } from '@opencrane/events/file-delivery';

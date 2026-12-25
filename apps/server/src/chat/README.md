@@ -180,6 +180,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 
 | File | What it does |
 | --- | --- |
+| [Routine hand-off](routines/README.md) | Recover a waiting computer and link the saved start to its original connection. |
 | [Command ids](commands/README.md) | Reject private session ids in a public URL or message. |
 | [routes.ts](routes.ts), [commands.ts](../../../../libs/conversations/main/src/turns/messages/commands.ts), [groups.ts](../../../../libs/conversations/main/src/participation/groups.ts), [reads.ts](../../../../libs/conversations/main/src/turns/history/reads.ts) | Handle conversation creation, messages, group choices and saved results. Account uses the same saved facts for the member's projected groups. |
 | [options.ts](options.ts), [access.ts](../../../../libs/conversations/main/src/participation/access.ts), [participation.ts](../../../../libs/conversations/main/src/participation/participation.ts), [participants.ts](../../../../libs/conversations/main/src/participation/participants.ts), [private-session.ts](../../../../libs/conversations/main/src/sessions/private-session.ts) | Check current access, latest joins and participant changes. |

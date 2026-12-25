@@ -3,7 +3,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { routineActivationSchema } from '@opencrane/events/routines';
 import { stopUnconfirmedRoutine } from './routine-delivery-stop.ts';
 import type { connectBridge } from './chat/bridge.ts';
-import { cancelRoutineThread } from './chat/routine-thread.ts';
+import { cancelRoutineThread } from './chat/routines/routine-thread.ts';
 import { claimRoutineActivation, readRoutineActivation } from './routine-activation.ts';
 
 // Check saved identity only. Missing delivery evidence never proves that a send is safe.

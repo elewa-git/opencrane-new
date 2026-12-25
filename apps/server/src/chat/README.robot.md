@@ -408,7 +408,7 @@ failure through the backend. See the [own-check receipt](../../../../docs/proces
 
 ## Routine hand-off completion
 
-`routine-wake.ts` reads the saved computer claim before resuming a suspended
+`routines/routine-wake.ts` reads the saved computer claim before resuming a suspended
 computer. It waits for a ready record with the same computer id and generation,
 then asks the bridge watcher for its existing authenticated connection. It checks
 the saved identity again after connecting. The watcher installs this internal wake

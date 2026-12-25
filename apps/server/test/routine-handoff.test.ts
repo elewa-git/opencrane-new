@@ -39,7 +39,7 @@ import * as routineSession from '../src/routine-session.ts';
 import { stopUnconfirmedRoutine } from '../src/routine-delivery-stop.ts';
 import { createRoutineComposition, createRoutineDelivery } from '../src/routine-composition.ts';
 import { bindRoutineBudgetOwner } from '../src/routine-delivery-owner.ts';
-import { createRoutineWake } from '../src/chat/routine-wake.ts';
+import { createRoutineWake } from '../src/chat/routines/routine-wake.ts';
 import { resumeComputer } from '@opencrane/computers';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
