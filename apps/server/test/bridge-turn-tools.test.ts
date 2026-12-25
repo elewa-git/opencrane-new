@@ -20,12 +20,33 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 
-const use = vi.hoisted(() => vi.fn());
+type Member = ReturnType<typeof import('@opencrane/authz/members').memberAuthorisation>;
+type Grant = Pick<Awaited<ReturnType<Member['use']>>, 'allowed'>;
+type CheckGrant = (...input: Parameters<Member['use']>) => Promise<Grant>;
 
-vi.mock('@opencrane/authz', async importOriginal => {
-  const original = await importOriginal<typeof import('@opencrane/authz')>();
-  return { ...original, memberAuthorisation: () => ({ use }) };
-});
+/** Let each test control grant timing and failures without a live OpenFGA instance. */
+function prepareGrant()
+{
+  return vi.fn<CheckGrant>();
+}
+
+const use = vi.hoisted(prepareGrant);
+
+/** Supply the grant check used by the turn reader. */
+function memberAuthorisation()
+{
+  return { use };
+}
+
+/** Preserve the other member operations, including membership and stream checks. */
+async function memberModule()
+{
+  const original = await vi.importActual<typeof import('@opencrane/authz/members')>(
+    '@opencrane/authz/members');
+  return { ...original, memberAuthorisation };
+}
+
+vi.mock('@opencrane/authz/members', memberModule);
 
 const parsedDefinition = losslessJson('{"name":"read","inputSchema":{"type":"object"}}');
 const definition = parsedDefinition.canonical;
@@ -539,7 +560,8 @@ it.each([false, true])('offers Ask only to a computer advertising support: %s',
 
 async function refusesQueuedTurnAndToolsAfterRemoval() {
   const fixture = bridgeFixture({ binding: true });
-  use.mockResolvedValue(true);
+  const permission = { allowed: true };
+  use.mockResolvedValue(permission);
   const removed = envelope('test', 'member-person', 'member.removed', {
     memberId: 'person', removedBy: 'owner',
   });
