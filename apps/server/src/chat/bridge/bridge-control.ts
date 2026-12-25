@@ -283,8 +283,10 @@ export function bridgeControl(options: Options, computer: Computer, tokens: Toke
   {
     reconcile();
     // Share the current attempt so timer and connection checks never sign in parallel.
-    if (!sending)
-      sending = sendUntilChecked(sendOnce).finally(finishedSending);
+    if (!sending) {
+      const pending = sendUntilChecked(sendOnce);
+      sending = pending.finally(finishedSending);
+    }
     return sending;
   }
   /** Refuse an approval when the required stop request has yet to reach the Computer. */
