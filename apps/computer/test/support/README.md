@@ -14,6 +14,7 @@ the production image. Exercise the real turn parser and Web client.
 - [Bridge socket](bridge-socket.ts) waits for a reply before an assertion reads earlier messages.
 - [Bridge messages](../../../../tests/fixtures/computer/src/examples/bridge-examples.ts) name requests and replies.
 - [Report checks](bridge-examples.ts) validate sequences, execution modes and stop receipts.
+- [HTTP requests](http.ts) wait for a continue response before sending a delayed body.
 
 - [Sessions](sessions/README.md) prepare a turn and simulate workspace output.
 - [Web](web/README.md) supplies local sites and a bounded exchange folder.
