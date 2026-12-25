@@ -40,8 +40,8 @@ it('captures the first executor output before a native command watcher exists',
 
 function ignoresUnboundOutput() {
   const test = fixture();
-  const fileHelper = { metadata: undefined };
-  test.start('upload', fileHelper);
+  const fileHelper = { method: 'process/start', params: { processId: 'upload' } };
+  test.observer.request(test.owner, fileHelper);
   test.output(Buffer.from('file bytes'), 1, test.owner, 'upload');
   expect(test.current()).toEqual([]);
   test.start();
