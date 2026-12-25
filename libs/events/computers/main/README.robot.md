@@ -39,7 +39,7 @@ against malformed records.
 
 Import `@opencrane/events-computers/takeover` to read earlier start and end
 records. [Computer events](../../main/src/bridge-events.ts) accept those records
-alongside the current [lease and proof formats](../viewing/src/control.ts).
+alongside the current [lease and proof formats](../control/src/control.ts).
 Successful parsing does not grant a right to control a Computer.
 
 ## Profiles

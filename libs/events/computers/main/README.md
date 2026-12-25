@@ -80,5 +80,5 @@ nice -n 10 npm run check:events
 
 - [Module guide](src/README.md) lists the owners for each record.
 - [Record formats](README.robot.md) gives the direct imports and replay rules.
-- [Current takeover records](../viewing/src/control.ts) check the lease and proof.
+- [Current takeover records](../control/src/control.ts) check the lease and proof.
 - [Event catalogue](../../../../docs/architecture/events.md) describes which services react.
