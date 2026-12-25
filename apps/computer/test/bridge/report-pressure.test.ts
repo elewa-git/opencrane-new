@@ -1,14 +1,21 @@
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it } from 'vitest';
+import { z } from 'zod';
 import { until } from '@opencrane/authz/testing';
 import type { CodexRequests } from '../../src/codex/notifications/requests.types.ts';
-import { record } from '../../src/codex/http.ts';
+import { jsonObject, parseJson } from '../../src/json/message.ts';
+import type { JsonObject } from '../../src/json/message.types.ts';
 import { fixture } from './bridge-gate-fixture.ts';
+import { SessionExample } from '../support/session-examples.ts';
+import { BridgeExample } from '../support/bridge-examples.ts';
 
-async function stopsWhileReplayingAStreamingReply(piece: string) {
+const replyText = z.string();
+
+async function stopsWhileReplayingAStreamingReply(piece: string)
+{
   const computer = await fixture();
-  const saved = new Map<number, Record<string, unknown>>();
+  const saved = new Map<number, JsonObject>();
   const closed = Promise.withResolvers<void>();
   const timers = new Set<NodeJS.Timeout>();
   let streaming = true;
@@ -18,22 +25,24 @@ async function stopsWhileReplayingAStreamingReply(piece: string) {
   let streamingAtStop = false;
   let stopSent = false;
   const rpc = computer.driver.rpc.bind(computer.driver);
-  function replyPiece() {
-    if (!streaming) return;
+  function replyPiece()
+  {
+    if (!streaming)
+      return;
     pieces++;
     const params = { threadId: 'thread-1', itemId: 'reply', delta: piece };
-    const notification = { method: 'item/agentMessage/delta', params };
+    const notification = { method: SessionExample.MessageDelta, params };
     computer.channel.notification(notification);
   }
   function modelRpc<Method extends keyof CodexRequests>(
     method: Method, params: CodexRequests[Method],
   )
   {
-    if (method === 'turn/interrupt') {
+    if (method === SessionExample.InterruptTurn) {
       streaming = false;
-      const turn = { id: 'codex-thread-1', status: 'interrupted' };
+      const turn = { id: 'codex-thread-1', status: SessionExample.Interrupted };
       const completed = { threadId: 'thread-1', turn };
-      const notification = { method: 'turn/completed', params: completed };
+      const notification = { method: SessionExample.FinishTurn, params: completed };
       computer.channel.notification(notification);
     }
     return rpc(method, params);
@@ -42,7 +51,10 @@ async function stopsWhileReplayingAStreamingReply(piece: string) {
   let producer: NodeJS.Timeout | undefined;
   try {
     computer.start('first');
-    function started() { return computer.calls.includes('turn/start:thread-1'); }
+    function started()
+    {
+      return computer.calls.includes('turn/start:thread-1');
+    }
     await until(started, 2000);
     computer.socket.terminate();
     await once(computer.socket, 'close');
@@ -51,15 +63,18 @@ async function stopsWhileReplayingAStreamingReply(piece: string) {
     producer = setInterval(replyPiece, 5);
     computer.pauseAcks();
     const socket = await computer.connect(false);
-    function stop() {
+    function stop()
+    {
       streamingAtStop = streaming;
-      const frame = { type: 'stop', turnId: 'first', conversationId: 'first' };
+      const frame = { type: BridgeExample.Stop, turnId: 'first', conversationId: 'first' };
       socket.send(JSON.stringify(frame));
     }
-    function receive(bytes: Buffer) {
-      const report = record(JSON.parse(bytes.toString()));
+    function receive(bytes: Buffer)
+    {
+      const report = jsonObject(parseJson(bytes.toString()));
       const sequenceValue = report['sequence'];
-      if (typeof sequenceValue !== 'number') return;
+      if (typeof sequenceValue !== 'number')
+        return;
       const sequence = sequenceValue;
       outstanding++;
       outstandingBytes += bytes.length;
@@ -68,41 +83,51 @@ async function stopsWhileReplayingAStreamingReply(piece: string) {
         socket.close(1013, 'Report queue limit');
         return;
       }
-      function persist() {
+      function persist()
+      {
         timers.delete(timer);
         outstanding--;
         outstandingBytes -= bytes.length;
-        if (socket.readyState !== socket.OPEN) return;
+        if (socket.readyState !== socket.OPEN)
+          return;
         saved.set(sequence, report);
-        const ack = { type: 'ack', sequence, token: 'fresh', expiresAt: Date.now() + 60_000 };
+        const ack = { type: BridgeExample.Acknowledge, sequence, token: 'fresh', expiresAt: Date.now() + 60_000 };
         socket.send(JSON.stringify(ack));
-        if (report['type'] === 'agent.turn_failed') closed.resolve();
+        if (report['type'] === BridgeExample.Failed)
+          closed.resolve();
       }
       const timer = setTimeout(persist, 25);
       timers.add(timer);
-      if (!stopSent && report['type'] === 'agent.message_delta') {
+      if (!stopSent && report['type'] === BridgeExample.MessageDelta) {
         stopSent = true;
         setTimeout(stop, 10);
       }
     }
     socket.on('message', receive);
     const startedAt = performance.now();
-    const resume = { type: 'resume', since: 1 };
+    const resume = { type: BridgeExample.Resume, since: 1 };
     socket.send(JSON.stringify(resume));
     const expired = delay(2000);
     await Promise.race([closed.promise, expired]);
-    expect(streamingAtStop).toBe(true);
-    expect(streaming, 'Stop reaches the model while reports are being saved').toBe(false);
-    function isClosure(report: Record<string, unknown>) {
-      return report['type'] === 'agent.turn_failed';
+    const activeWhenStopped = expect(streamingAtStop);
+    activeWhenStopped.toBe(true);
+    const stillStreaming = expect(streaming, 'Stop reaches the model while reports are being saved');
+    stillStreaming.toBe(false);
+    function isClosure(report: JsonObject)
+    {
+      return report['type'] === BridgeExample.Failed;
     }
-    expect([...saved.values()].some(isClosure)).toBe(true);
-    expect(performance.now() - startedAt).toBeLessThan(2000);
+    const savedClosure = expect([...saved.values()].some(isClosure));
+    savedClosure.toBe(true);
+    const elapsed = expect(performance.now() - startedAt);
+    elapsed.toBeLessThan(2000);
     let partial = '';
     for (const report of saved.values()) {
-      if (report['type'] === 'agent.message_delta') partial += String(report['text']);
+      if (report['type'] === BridgeExample.MessageDelta)
+        partial += replyText.parse(report['text']);
     }
-    expect(partial).toBe(piece.repeat(pieces));
+    const reply = expect(partial);
+    reply.toBe(piece.repeat(pieces));
   } finally {
     clearInterval(producer);
     for (const timer of timers) clearTimeout(timer);

@@ -12,4 +12,18 @@ export const SessionExample = {
   FinishTurn: 'turn/completed',
   /** Mark a turn as successful in that notification. */
   Completed: 'completed',
+  /** Interrupt the selected turn while leaving the connection open. */
+  InterruptTurn: 'turn/interrupt',
+  /** Stop delivering updates for one thread. */
+  ReleaseThread: 'thread/unsubscribe',
+  /** List the threads still holding resources. */
+  LoadedThreads: 'thread/loaded/list',
+  /** Report that the native process has closed its thread. */
+  ThreadClosed: 'thread/closed',
+  /** Append text to a reply as the model produces it. */
+  MessageDelta: 'item/agentMessage/delta',
+  /** Confirm that Codex honoured the request to stop. */
+  Interrupted: 'interrupted',
+  /** Report that the model turn could not finish. */
+  Failed: 'failed',
 } as const;
