@@ -8,6 +8,7 @@ import { expect, it, vi } from 'vitest';
 import { until as waitUntil } from '@opencrane/authz/testing';
 import { bridgeChannel } from '../../../src/bridge/channel.ts';
 import { reportJournal, type BridgeReport } from '../../../src/reports/report-journal.ts';
+import type { JsonObject, JsonValue } from '../../../src/json/message.types.ts';
 import type { PrivateSession } from '../../../src/turns/threads/routine-threads.types.ts';
 import type { TurnDriver } from '../../../src/turns/driver/turn-driver.types.ts';
 import type { Turn } from '../../../src/turns/input/turn-frame.types.ts';
@@ -27,12 +28,22 @@ function deferred<Value>() {
   });
   return { promise, resolve };
 }
-type RequestFields = Record<string, z.core.util.JSONType>;
-type SessionCall = (method: string, params: RequestFields) => ReturnType<PrivateSession['rpc']>;
+type SessionCall = (method: string, params: JsonObject) => ReturnType<PrivateSession['rpc']>;
 type TestSession = PrivateSession & { threadId: string; rpc: ReturnType<typeof vi.fn<SessionCall>>;
-  close: ReturnType<typeof vi.fn>; end(this: void): void };
-async function fixture(options: { path?: string; ephemeral?: boolean; context?: unknown; initialInput?: string;
-  acknowledge?: boolean; noPrivate?: boolean; delayedStart?: boolean; delayedGrant?: boolean; threadId?: string } = {}) {
+  close: ReturnType<typeof vi.fn<() => void>>; end(this: void): void };
+type ChannelOptions = {
+  path?: string;
+  ephemeral?: boolean;
+  context?: JsonValue;
+  initialInput?: string;
+  acknowledge?: boolean;
+  noPrivate?: boolean;
+  delayedStart?: boolean;
+  delayedGrant?: boolean;
+  threadId?: string;
+};
+
+async function fixture(options: ChannelOptions = {}) {
   const directory = options.path ?? mkdtempSync(`${tmpdir()}/private-turn-`);
   const journal = `${directory}/reports`;
   const server = createServer();
@@ -51,7 +62,7 @@ async function fixture(options: { path?: string; ephemeral?: boolean; context?: 
     function close() {
       closure.resolve();
     }
-    function rpc(method: string, _params: RequestFields) {
+    function rpc(method: string, _params: JsonObject) {
       if (method === 'thread/start') return Promise.resolve({ thread: {
         id: threadId, ephemeral: options.ephemeral ?? true,
         path: options.ephemeral === false ? '/disk/thread' : null, environments: [],
@@ -101,12 +112,12 @@ async function fixture(options: { path?: string; ephemeral?: boolean; context?: 
     return socket;
   }
   let socket = await connect();
-  function send(id = 'alice', executionMode = 'restricted', sharingClass?: 'shared_only') {
+  function send(id: string = 'alice', executionMode: string = 'restricted', sharingClass?: 'shared_only') {
     socket.send(JSON.stringify({ type: 'turn', id, conversationId: id.split('-')[0],
       requesterId: id.split('-')[0], assistantId: 'assistant', executionMode, sharingClass,
       text: 'message-canary', token: 'preparing', expiresAt: Date.now() + 60_000 }));
   }
-  function notify(threadId: string, method: string, data: Record<string, unknown>) {
+  function notify(threadId: string, method: string, data: JsonObject) {
     channel.notification({ method, params: { threadId, ...data } });
   }
   function finish(index = 0) {
@@ -331,7 +342,7 @@ const forgetsTextCoveredByResumeEvenWhenIts = () => {
     const journal = reportJournal({ journal: `${directory}/reports` });
     const report = journal.append({ id: 'turn', conversationId: 'conversation', assistantId: 'assistant',
       executionMode: 'restricted' }, 'agent.message_delta', { text: 'secret' });
-    journal.replay(1, new Map(), vi.fn());
+    journal.replay(1, new Map<number, BridgeReport>(), vi.fn<(report: BridgeReport) => void>());
     expect(report).not.toHaveProperty('text');
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -558,7 +569,7 @@ async function usesSharedWording() {
   try {
     test.send('child', 'restricted', 'shared_only');
     await test.running();
-    function isTurn(call: [string, RequestFields]) {
+    function isTurn(call: [string, JsonObject]) {
       return call[0] === 'turn/start';
     }
     const call = test.sessions[0]!.rpc.mock.calls.find(isTurn);
@@ -587,7 +598,7 @@ async function usesInitialInputOnce() {
   try {
     test.send();
     await test.running();
-    function isStart(call: [string, RequestFields]) {
+    function isStart(call: [string, JsonObject]) {
       return call[0] === 'turn/start';
     }
     const starts = test.sessions[0]!.rpc.mock.calls.filter(isStart);
