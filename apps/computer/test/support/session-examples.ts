@@ -26,4 +26,10 @@ export const SessionExample = {
   Interrupted: 'interrupted',
   /** Report that the model turn could not finish. */
   Failed: 'failed',
+  /** End the current command item in the native thread. */
+  ItemFinished: 'item/completed',
+  /** Identify a local command in the native stream. */
+  CommandItem: 'commandExecution',
+  /** Confirm that no further events should be delivered. */
+  Unsubscribed: 'unsubscribed',
 } as const;

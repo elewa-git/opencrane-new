@@ -37,10 +37,18 @@ export const BridgeExample = {
   Unavailable: 'bridge_unavailable',
   /** Start a file transfer through the same bridge connection. */
   FileBegin: 'file_begin',
+  /** Report that the requested private thread is unavailable. */
+  PrepareRefused: 'routine_prepare_refused',
+  /** Confirm that the local display no longer exposes a personal reply. */
+  Cleared: 'private_output_cleared',
+  /** Report an allowed command on an ordinary workspace. */
+  CommandRan: 'agent.command_ran',
 } as const;
 
 /** Match the reason saved when an admitted turn could not finish. */
 export const FailureExample = {
+  /** Refuse an attempt to run a local tool during a restricted turn. */
+  RestrictedTool: 'restricted_tool_refused',
   /** The native model failed independently of a stop request. */
   Model: 'model_error',
   /** The bridge observed an interruption after a stop request. */
