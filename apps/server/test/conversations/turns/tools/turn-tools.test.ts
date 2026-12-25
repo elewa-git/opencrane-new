@@ -105,6 +105,54 @@ it('offers a personal server only for the requester with a verified explicit cho
   expect(bob).toEqual([]);
 });
 
+async function offerDefinition(definition: string)
+{
+  const candidate = serverState('sample');
+  const read = candidate.discoveryTools[0]!;
+  read.definition = definition;
+  function readServer()
+  {
+    return Promise.resolve(candidate);
+  }
+  function canUse()
+  {
+    return Promise.resolve(true);
+  }
+  const input = {
+    rows: [{ serverId: candidate.serverId }],
+    requesterId: 'alice',
+    assistantId: 'helper',
+    baseMessageBytes: 100,
+    readServer,
+    canUse,
+  };
+  return buildTurnTools(input);
+}
+
+async function omitInvalidDefinition()
+{
+  const incomplete = '{"name":"read","inputSchema":';
+  const offered = await offerDefinition(incomplete);
+  const result = expect(offered);
+  result.toEqual([]);
+}
+
+it('omits an otherwise reviewed tool when its JSON is incomplete', omitInvalidDefinition);
+
+async function preserveDefinitionText()
+{
+  const levels = 6_000;
+  const deepValue = '['.repeat(levels) + '1e999' + ']'.repeat(levels);
+  const definition = '{"name":"read","inputSchema":{"__proto__":' + deepValue + '}}';
+  const offered = await offerDefinition(definition);
+  const result = expect(offered);
+  result.toHaveLength(1);
+  const received = expect(offered[0]?.definitions);
+  received.toEqual([definition]);
+}
+
+it('keeps the original spelling of deep, valid JSON in the reviewed tool', preserveDefinitionText);
+
 it('drops whole servers when their definitions exceed the message budget', async () => {
   const rows = [{ serverId: 'first' }, { serverId: 'second' }];
   const first = serverState('first', {
