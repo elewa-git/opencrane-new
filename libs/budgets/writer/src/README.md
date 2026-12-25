@@ -15,6 +15,9 @@ outcomes and limits the time available to repeat an access check.
 [The append callback](budget-writer.types.ts) restricts the changes a
 budget operation can ask the writer to record.
 
+[The settlement handler](settlement-handler.ts) sends the saved event ID to the writer.
+It carries the permit ID for a charge or the stream name for a lost Computer.
+
 ## How it connects
 
 The [event store](../../../event-store/main/README.md) supplies saved

@@ -1,5 +1,6 @@
 /** @file Build isolated Models histories for decisions, tool approvals and budget checks. */
 export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';
+import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import type { DecisionConversationRead } from '../src/admission/decision-conversation.ts';
 import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
 import { freePort } from '@opencrane/event-store/testing';
@@ -29,7 +30,6 @@ import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import {
   reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage,
-  settlementHandler,
 } from '../src/index.ts';
 import { models } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';

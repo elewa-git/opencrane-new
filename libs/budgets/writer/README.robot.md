@@ -23,6 +23,12 @@ selected change before the store accepts a write.
 - Keep the original access callback on a retry. `accessDeadline` caps the
   check at two seconds and preserves an earlier deadline.
 
+## Settlement jobs
+
+Import `settlementHandler` from `@opencrane/budgets-writer/settlement-handler`.
+Ops registers this handler for observed and resolved effects and lost Computers.
+A failed request must fail the job so the queue can retry the original reference.
+
 ## Verification
 
 [Recovery tests](../../models/main/test/budget-recovery.test.ts) exercise

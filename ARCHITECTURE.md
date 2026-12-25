@@ -354,7 +354,7 @@ flowchart TB
   `models`. The silo identifies which installation owns the stream. Projector
   can rebuild the spending tables independently. Replay runs no live jobs.
 
-The [current settlement handler](libs/models/main/src/budgets/settlement/settlement-handler.ts)
+The [current settlement handler](libs/budgets/writer/src/settlement-handler.ts)
 still posts to the private listener. The [migration plan](docs/architecture/migration-plan.md#6-five-service-deployments)
 separates this work from permission checks. See the [event catalogue](docs/architecture/events.md)
 for the evidence each command needs.

@@ -243,7 +243,7 @@ No stack or paid provider call proves this route yet.
 - Only reservation ids, token counts and a fixed error outcome survive the gateway log filter.
   Observations are appended as `effect.observed`; the existing handler runtime
   checks the event and delivers `settle-budget` to the decision process.
-  The [handler](settlement/settlement-handler.ts) forwards the non-empty permit id
+  The [handler](../../../../budgets/writer/src/settlement-handler.ts) forwards the non-empty permit id
   from a report or resolution with its event id. The [decision process](../decision.ts)
   checks the permit format at `/settle` and reads the recorded amount.
   A computer loss sends only its subject and event id to `/computer-lost`.

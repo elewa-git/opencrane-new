@@ -17,6 +17,7 @@ decision through the [event store](../../event-store/main/README.md).
 ```mermaid
 flowchart LR
   service["Budget service"] -->|starts| actor["Budget actor"]
+  worker["Ops worker"] -.->|send saved event references| writer
   actor -->|save a decision| writer["Budget writer"]
   writer -->|conditional append| store["Event store"]
   store -->|publish| log["NATS JetStream"]
@@ -26,6 +27,10 @@ flowchart LR
 
 [Budget operations](src/budget-writer.types.ts) supply the event name
 and fields. The event catalogue checks the fields before a write.
+
+The [Ops worker](../../../apps/ops/src/worker.ts) uses the
+[settlement handler](src/settlement-handler.ts) when a saved report changes a charge.
+It sends references only. The actor reads the amount from the event log.
 
 ## What it is responsible for
 

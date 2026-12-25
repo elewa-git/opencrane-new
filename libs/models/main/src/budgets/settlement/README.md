@@ -10,7 +10,7 @@ disagree, keep the conflict visible so an authorised person can review it.
 ## Main files
 
 - [settlement-amount.ts](settlement-amount.ts) checks usage, the amount and repeated timeout reports.
-- [settlement-handler.ts](settlement-handler.ts) forwards the saved event ID for settlement.
+- [settlement-handler.ts](../../../../../budgets/writer/src/settlement-handler.ts) forwards the saved event ID for settlement.
 - [effect-access.ts](effect-access.ts) checks who may review or resolve an uncertain charge.
 - [reconciliation.ts](reconciliation.ts) checks evidence before resolving an uncertain charge.
 

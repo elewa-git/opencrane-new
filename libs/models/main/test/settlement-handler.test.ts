@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { envelope } from '@opencrane/event-store/model-event';
 import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events-effects';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { settlementHandler } from '../src/budgets/settlement/settlement-handler.ts';
+import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 
 const base = 'http://127.0.0.1:3001';
 const handler = settlementHandler(base);

@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/budget-writer.ts",
-    "./types": "./src/budget-writer.types.ts"
+    "./types": "./src/budget-writer.types.ts",
+    "./settlement-handler": "./src/settlement-handler.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -15,7 +16,9 @@
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-effects": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
-    "@opencrane/events-fields": "0.1.0"
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/handlers": "0.1.0"
   }
 }

@@ -1,3 +1,4 @@
+/** @file Notify the budget writer when a saved event can change a charge. */
 import { effectObservedDataSchema } from '@opencrane/events-effects';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

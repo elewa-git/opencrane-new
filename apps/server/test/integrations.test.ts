@@ -1,3 +1,4 @@
+import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import { checkSpendingEditor } from './support/spending-journey.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
@@ -10,7 +11,7 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { budgets, BudgetActor, settlementHandler } from '@opencrane/models';
+import { budgets, BudgetActor } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
 import { priceTableId } from '@opencrane/models-pricing';
 import { startTestDecision } from '@opencrane/models/testing/decision';

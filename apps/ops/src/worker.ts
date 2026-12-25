@@ -1,5 +1,6 @@
+import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import { scanConnections, connectionCleanupHandler } from '@opencrane/tools';
-import { budgets, settlementHandler, modelGrantHandler,
+import { budgets, modelGrantHandler,
   providerDefaultHandler, initialiseBudgetProjection, budgetStopHandler } from '@opencrane/models';
 import { ownershipSeedHandler, ownershipConfirmationHandler } from '@opencrane/people';
 import {

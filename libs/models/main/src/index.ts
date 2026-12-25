@@ -6,7 +6,6 @@ export { privateCallers } from './admission/private-callers.ts';
 export { budgetStopHandler, queuedPayer } from './budgets/budget-stop-handler.ts';
 export { pendingBudgetStops, type BudgetStop } from './budgets/pending-budget-stops.ts';
 export { turnBudgetStop, turnBudgetStopDetails } from './budgets/budget-turn.ts';
-export { settlementHandler } from './budgets/settlement/settlement-handler.ts';
 export { authorise as authoriseEffect, authoriseRead as authoriseEffectRead }
   from './budgets/settlement/effect-access.ts';
 export type { EffectAccessOptions } from './budgets/settlement/effect-access.types.ts';

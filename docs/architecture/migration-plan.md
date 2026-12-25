@@ -344,7 +344,7 @@ share a process until a permit can be checked safely across replicas.
    It reads registrations from the event log and opens no public port. Preserve reviewed destinations, credential
    isolation, approvals and the final access check before a send.
 4. **Separate settlement and recovery.** The current
-   [worker](../../libs/models/main/src/budgets/settlement/settlement-handler.ts)
+   [worker](../../libs/budgets/writer/src/settlement-handler.ts)
    sends saved references through [the private routes](../../libs/models/main/src/admission/decision-internal.ts)
    at `/settle` and `/computer-lost`. Route those references to Budget instead.
    The [writer](../../libs/models/main/src/budgets/README.md) checks the original
