@@ -2,6 +2,12 @@
 
 import type { BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import type { CommandActivityLabel } from '@opencrane/events/command-activity-label';
+import type {
+  NativeRequestKind, NativeRequestOutcome,
+} from '@opencrane/events-conversations-reports/native';
+import type {
+  nativeTurnCompleted, sharedOnly, TurnExecutionMode, TurnStatus,
+} from '@opencrane/events-conversations-turns/fields';
 import type { ComputerSessionFacts } from '../codex/codex-config.ts';
 import type { Artifact } from '../files/metadata/files.types.ts';
 
@@ -30,9 +36,9 @@ export interface BridgeReport {
   /** Request identifier assigned by Codex. */
   nativeRequestId?: string;
   /** Category of native request that the bridge answered. */
-  requestKind?: 'shell' | 'file_change' | 'permissions' | 'user_input' | 'other';
+  requestKind?: typeof NativeRequestKind[keyof typeof NativeRequestKind];
   /** Whether the native request was declined or unsupported. */
-  outcome?: 'declined' | 'unsupported';
+  outcome?: typeof NativeRequestOutcome[keyof typeof NativeRequestOutcome];
   /** Server key reported by Codex. */
   serverName?: string;
   /** Registered tool server for this call. */
@@ -40,7 +46,7 @@ export interface BridgeReport {
   /** Tool named in the request. */
   toolName?: string;
   /** Completion status of the reported operation. */
-  status?: 'completed' | 'failed';
+  status?: typeof TurnStatus.Completed | typeof TurnStatus.Failed;
   /** Elapsed operation time in milliseconds. */
   durationMs?: number;
   /** Digest identifying the command without sending its contents. */
@@ -62,13 +68,13 @@ export interface BridgeReport {
   /** Reply content permitted in this report. */
   text?: string;
   /** Restrictions applied to this turn's execution. */
-  executionMode?: 'restricted' | 'memory_free';
+  executionMode?: typeof TurnExecutionMode[keyof typeof TurnExecutionMode];
   /** Whether the conversation accepts only shared input. */
-  sharingClass?: 'shared_only';
+  sharingClass?: typeof sharedOnly;
   /** Safe explanation for an unsuccessful turn. */
   reason?: BridgeFailureReason;
   /** Evidence of a matching native terminal notification. */
-  nativeTermination?: 'turn_completed';
+  nativeTermination?: typeof nativeTurnCompleted;
   /** Whether reply text must stay in process memory rather than on disk. */
   memoryOnly?: boolean;
 }
