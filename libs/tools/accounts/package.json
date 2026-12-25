@@ -22,7 +22,7 @@
     "./oauth/handoff": "./src/oauth/personal-oauth-handoff.validator.ts",
     "./oauth/refresh": "./src/oauth/oauth-refresh-runtime.ts",
     "./oauth/revoke": "./src/oauth/revoke-account.ts",
-    "./options": "./src/options.ts",
+    "./options": "./src/options.types.ts",
     "./own-change": "./src/connection-change-read.ts",
     "./own-profile": "./src/connection-profile-read.ts",
     "./personal/key": "./src/personal/personal-key-save.ts",

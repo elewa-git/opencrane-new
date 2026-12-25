@@ -3,7 +3,7 @@ import type { AuthConfig } from '@opencrane/auth';
 import type {
   PersonalConnectionNeed as Hint,
 } from '@opencrane/protocol/personal-connections/types';
-import type { GroupOptions } from './options.ts';
+import type { Candidate, GroupOptions } from './options.types.ts';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod,
   type ConnectionSetup } from './personal-connection-setup.ts';
 import { SelectionConfigurationUnavailable } from '@opencrane/models';
@@ -14,7 +14,6 @@ import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 
 type PersonalConnectionNeedsOptions = Omit<GroupOptions, 'feed'>;
-type Candidate = Pick<TurnToolServerState, 'serverId' | 'connectionId' | 'serverInfo'>;
 const serverFields = { server_id: recordIdSchema };
 const serverRow = z.object(serverFields);
 

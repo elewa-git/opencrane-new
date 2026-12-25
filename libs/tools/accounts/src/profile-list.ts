@@ -6,7 +6,7 @@ import { loadPersonalProfileMetadata } from './connection-profile-admin-read.ts'
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 import type { Query as ProjectionQuery } from '@opencrane/projections';
-import type { GroupOptions } from './options.ts';
+import type { GroupOptions } from './options.types.ts';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
 
 const id = recordIdSchema;

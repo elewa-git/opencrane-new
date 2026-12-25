@@ -2,7 +2,7 @@
 
 ## Account services
 
-[GroupOptions](src/options.ts) extends the [People options](../../people/main/src/membership/groups/options.ts)
+[GroupOptions](src/options.types.ts) extends the [People options](../../people/main/src/membership/groups/options.ts)
 with optional key handling, OAuth services and a reader for the current configuration.
 [Server](../../../apps/server/src/server.ts) supplies those services.
 The options describe dependencies only. They grant no access.

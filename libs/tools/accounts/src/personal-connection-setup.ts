@@ -5,10 +5,9 @@ import { oauthConfigurationSchema, readCatalogueState } from '@opencrane/models'
 import { personalOAuthConfigured } from './oauth/oauth-attempt.ts';
 import { remoteEndpoint } from '@opencrane/isolation';
 import type { z } from 'zod';
-import type { GroupOptions } from './options.ts';
+import type { GroupOptions, Target } from './options.types.ts';
 import { personalOAuthCallbackPath } from './oauth/callback-path.ts';
 
-type Target = { serverId: string; connectionId: string };
 type Services = Pick<GroupOptions, 'personalKeys' | 'personalOAuth' | 'loadOAuthConfiguration'>;
 type Configuration = z.infer<typeof oauthConfigurationSchema>;
 type CatalogueState = Awaited<ReturnType<typeof readCatalogueState>>;
