@@ -27,6 +27,7 @@ import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures'
 import { buildServer } from '../src/server.ts';
 import { completeWelcome } from './support/onboarding/completed-welcome.ts';
 import { seedMemoryHistory } from './support/memory/facts/memory-history-seed.ts';
+import { claims, evidence } from './support/memory/delivery/initial-delivery-example.ts';
 import { initialMemoryTiming } from './support/memory/timing/initial-memory-timing.ts';
 import * as memoryOperations from '@opencrane/memory/operations';
 
@@ -45,16 +46,7 @@ vi.mock('@opencrane/observability', async function memoryLogging(importOriginal)
 let setup: Awaited<ReturnType<typeof fixture>>;
 let options: MemoryOptions;
 let keys: ReturnType<typeof personalMemoryKeysFixture>;
-const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',
-  generation: 1, conversation: 'conversation', turn: 'turn', thread: 'thread' };
 const scopeId = memoryScopeId('test', 'person', 'alice');
-const runtime = { sourceSha: 'a'.repeat(40), imageDigest: `sha256:${'b'.repeat(64)}`,
-  environmentId: 'synthetic-test' };
-const qualification = { ...runtime, result: 'PASS', checks: { privateTurns: 'PASS',
-  nativeRecall: 'PASS', requesterIsolation: 'PASS', sessionIsolation: 'PASS',
-  invalidation: 'PASS', unrelatedActivity: 'PASS', stopReconnect: 'PASS',
-  replacementReload: 'PASS', persistence: 'PASS' } };
-const evidence = { runtime, qualification };
 vi.mock('node:fs', async function filesystem(importOriginal) {
   const original = await importOriginal<typeof import('node:fs')>();
   return { ...original };

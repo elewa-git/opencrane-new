@@ -12,6 +12,7 @@ facts the Server returned. The fixture cannot grant access by decoding a token.
 - [recall-backend.ts](recall-backend.ts) starts the service and pairs it with a Computer.
 - [personal-memory-client.ts](personal-memory-client.ts) simulates a personal assistant calling the approved tools.
 - [personal-memory-keys.ts](personal-memory-keys.ts) provides a temporary directory for the member's keys.
+- [Initial delivery examples](initial-delivery-example.ts) identify a private turn and a caller claim the Server must refuse.
 - [initial-qualification.ts](initial-qualification.ts) builds the initial delivery evidence required by the test.
 
 ## How it connects
