@@ -17,7 +17,7 @@ import { memoryJourney } from '../../../scripts/private-memory-qualification/mem
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { privateToolOffer } from './support/private-catalogue.ts';
+import { privateToolOffer } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { initialQualificationFixture } from './support/initial-qualification.ts';
 import { preparePersonalMemoryTools, preparePersonalRecallLoad }
   from '../src/chat/personal-memory-tools.ts';

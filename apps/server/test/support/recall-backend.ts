@@ -1,7 +1,7 @@
 import { personalMemoryClient } from './personal-memory-client.ts';
 import { once } from 'node:events';
 import { personalMemoryKeysFixture } from './personal-memory-keys.ts';
-import { privateToolOffer } from './private-catalogue.ts';
+import { privateToolOffer } from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { z } from 'zod';
 import { expect, onTestFinished, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';

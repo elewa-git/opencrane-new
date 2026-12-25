@@ -8,7 +8,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { openComputerBridge } from '../../tests/fixtures/computer/src/computer-bridge.ts';
 import { uploadComputer } from '../../tests/fixtures/computer/src/upload-computer.ts';
-import { privateToolOffer } from '../../apps/server/test/support/private-catalogue.ts';
+import { privateToolOffer } from '../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { proveComputerBridge } from './bridge-proof.ts';
 import { proveComputerSupervisor } from './supervisor-proof.ts';
 import { proveComputerProxy } from './proxy-proof.ts';

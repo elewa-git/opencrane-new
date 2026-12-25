@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { privateToolOffer } from '../../../server/test/support/private-catalogue.ts';
+import { privateToolOffer } from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { privateLaunchContext } from '../../src/private/private-launch-context.ts';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
 import { preflightFixture } from './private-recall-preflight-fixture.ts';

@@ -1,7 +1,7 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { privateCatalogue, privateToolOffer } from './support/private-catalogue.ts';
+import { privateCatalogue, privateToolOffer } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { buildPrivateTurnMemoryTools, checkPrivateTurnTools } from '@opencrane/tools-catalogue/turn-tools';
 
 async function fixture() {

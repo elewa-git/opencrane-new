@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { privateCatalogue, privateToolOffer, checkPrivateTurnTools }
-  from '../../../../server/test/support/private-catalogue.ts';
+  from '../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { privateConfig, privateEnvironments } from '../../../src/codex/codex-config.ts';
 import { codexConnection } from '../../../src/codex/codex-connection.ts';
 import { parseTurn } from '../../../src/turns/input/turn-frame.ts';

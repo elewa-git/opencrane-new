@@ -10,6 +10,8 @@ returned fixture and must call `close` after use.
 
 ## Main files
 
+[Memory fixtures](memory/README.md) prepare the private tool catalogue for a test turn.
+
 [Wire examples](examples/README.md) let both ends check the same requests and replies.
 
 [Computer setup](upload-computer.ts) runs the test image. The

@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { privateCatalogue, privateToolOffer, checkPrivateTurnTools }
-  from '../../../../server/test/support/private-catalogue.ts';
+  from '../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { threadLoads } from '../../../src/turns/threads/thread-loads.ts';
 import { parseTurn } from '../../../src/turns/input/turn-frame.ts';
 import { approvalHolds } from '../../../src/turns/approval-holds.ts';

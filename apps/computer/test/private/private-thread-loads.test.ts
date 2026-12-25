@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { expect, it, vi } from 'vitest';
 import type { JsonObject, JsonValue } from '../../src/json/message.types.ts';
 import { privateCatalogue, privateToolOffer, checkPrivateTurnTools, buildPrivateTurnMemoryTools }
-  from '../../../server/test/support/private-catalogue.ts';
+  from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { approvalHolds } from '../../src/turns/approval-holds.ts';
 import { mcpProxy } from '../../src/gateway/mcp-proxy.ts';

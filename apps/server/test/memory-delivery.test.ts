@@ -1,7 +1,7 @@
 /* eslint max-lines: ["error", { max: 1558, skipBlankLines: true, skipComments: true }] */
 import { preflightFixture } from '../../computer/test/recall/private-recall-preflight-fixture.ts';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
-import { privateToolOffer } from './support/private-catalogue.ts';
+import { privateToolOffer } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { createHash, randomUUID } from 'node:crypto';
