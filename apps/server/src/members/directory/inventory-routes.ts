@@ -10,7 +10,8 @@ import { currentMembership, readActiveMember, MemberAccessRefused } from '@openc
 import { memberInventory, reviewedRevision } from '@opencrane/people/inventory';
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { MemberChangeResult } from '@opencrane/protocol-people-members';
-import { extendToolAvailability, type GroupOptions } from '@opencrane/tools';
+import { extendToolAvailability } from '@opencrane/tools-catalogue/member-availability';
+import type { GroupOptions } from '@opencrane/tools';
 
 import { memberRefused, memberUnavailable } from '../shared/member-http.ts';
 
