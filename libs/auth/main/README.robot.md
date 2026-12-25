@@ -121,6 +121,10 @@ this hint. The pass omits `chatGptPlanRef`. The [credential reader](src/credenti
 [posted message](../../events/conversations/turns/src/messages.ts) check for this digest.
 Models checks the saved reference
 against the message and current connection before sending.
+A turn pass accepts up to 20 personal account selections. Use
+`maximumPersonalSelections` from `@opencrane/auth/tokens` before signing.
+Each entry binds one server and profile to the revision the member selected.
+
 Shared child passes also sign `sharingClass: shared_only` separately from the
 restricted execution mode. The issuer validates this optional claim and reads `sessionConfiguration` before signing;
 unknown values are refused. Initial and renewed passes use the same issuer.

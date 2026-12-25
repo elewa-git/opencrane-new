@@ -10,12 +10,15 @@ import { readFile } from 'node:fs/promises';
 import { createPublicKey, randomUUID } from 'node:crypto';
 import { createLocalJWKSet, exportJWK, importPKCS8, importSPKI, jwtVerify, SignJWT, type JSONWebKeySet, type JWTPayload } from 'jose';
 
+/** Limit the account selections signed into one turn pass. */
+export const maximumPersonalSelections = 20;
+
 const turnClaimsSchema = optionalProviderTurnBindingSchema.safeExtend({
   useChatGptPlan: z.literal(true).optional(),
   sharingClass: z.literal('shared_only').optional(),
   personalSelections: z.array(z.object({ serverId: recordIdSchema,
     profileId: recordIdSchema,
-    selectionRevision: z.int().positive() })).max(20).optional(),
+    selectionRevision: z.int().positive() })).max(maximumPersonalSelections).optional(),
 });
 export type PersonalTurnSelection = NonNullable<z.infer<typeof turnClaimsSchema>['personalSelections']>[number];
 
