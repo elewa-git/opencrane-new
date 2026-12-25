@@ -35,18 +35,29 @@ export const ProxyControlPath = {
   Grant: '/grant',
 } as const;
 
+/** Connect only the local bridge to the proxy through this Unix socket. */
+export const proxyControlSocket = '/run/codex/control.sock';
+
+const noControlKey = '';
+
 /** Wait for confirmation of a command sent through the local control socket. */
 export function proxyControl(path: string, input: ControlTarget,
-  socketPath = '/run/codex/control.sock', controlKey = '') {
+  socketPath = proxyControlSocket, controlKey = noControlKey)
+{
   /** Send a JSON command with the control credential. */
-  function send(resolve: () => void, reject: (error: Error) => void) {
+  function send(resolve: () => void, reject: (error: Error) => void)
+  {
     /** Drain the response before completing the request. */
-    function receive(response: IncomingMessage) {
+    function receive(response: IncomingMessage)
+    {
       response.resume();
       /** Accept only a successful control response. */
-      function end() {
-        if (response.statusCode === 200) resolve();
-        else reject(new Error('Proxy control request refused'));
+      function end()
+      {
+        if (response.statusCode === 200)
+          resolve();
+        else
+          reject(new Error('Proxy control request refused'));
       }
       response.on('end', end);
       response.on('error', reject);
@@ -55,7 +66,10 @@ export function proxyControl(path: string, input: ControlTarget,
     const options = { socketPath, path, method: 'POST', headers };
     const outgoing = request(options, receive);
     /** Close the request if the proxy fails to respond in time. */
-    function timeout() { outgoing.destroy(new Error('Proxy control request timed out')); }
+    function timeout()
+    {
+      outgoing.destroy(new Error('Proxy control request timed out'));
+    }
     outgoing.on('error', reject);
     const timeoutMs = path === ProxyControlPath.Ready ? 11_000 : 5000;
     outgoing.setTimeout(timeoutMs, timeout);
@@ -66,10 +80,12 @@ export function proxyControl(path: string, input: ControlTarget,
 
 /** Connect thread grants to the current computer credential. */
 export function proxyGrants(control: (path: string, input: GrantRequest) => Promise<void>,
-  credential: () => GrantCredential) {
+  credential: () => GrantCredential)
+{
   /** Install the turn grant or withdraw access when the token is empty. */
   function grant(thread: string, conversation: string, token: string,
-    expires: number, turnId: string) {
+    expires: number, turnId: string)
+  {
     const input = { thread, turnId, conversation, token, expires };
     if (!token) {
       return control(ProxyControlPath.Drop, input);
