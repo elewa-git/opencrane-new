@@ -13,6 +13,11 @@ test suite. The real Server bridge still decides which work is due.
 [Replay checks](replay.ts) validate the model and text sent to the driver.
 They also record how often Server looks for pending work in PostgreSQL.
 
+[An older journal](legacy-journal.ts) numbers reports across two conversations.
+[Credential expiry](expiry.ts) keeps a message pending when the first socket
+closes. The [delivery checks](credential-checks.ts) require the replacement
+connection to deliver that message exactly once.
+
 ## How it connects
 
 [Bridge replay tests](../../bridge-replay.test.ts) use these helpers to
