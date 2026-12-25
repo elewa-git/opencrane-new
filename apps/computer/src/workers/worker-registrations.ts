@@ -104,7 +104,7 @@ export function workerRegistrations(owner: Owner, now = Date.now) {
   const savedOwner = { siloId: owner.siloId, computerId: owner.computerId,
     generation: owner.generation };
   Object.freeze(savedOwner);
-  const state: State = { owner: savedOwner, current: new Map(), seen: new Map(), disposed: false };
+  const state: State = { owner: savedOwner, current: new Map<string, Entry>(), seen: new Map<string, string>(), disposed: false };
 
   /** Save a checked approval with its private input. */
   function register(value: Registration, input: string) {
