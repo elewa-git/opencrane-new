@@ -12,52 +12,101 @@ import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { Readable, Writable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
+import type { privateCodexLaunch } from '../../apps/computer/src/codex/private-codex.ts';
+import type { codexConnection as createConnection } from '../../apps/computer/src/codex/codex-connection.ts';
+import type {
+  privateConfig, privateEnvironments,
+} from '../../apps/computer/src/codex/codex-config.ts';
 import { proveNativePair } from './native-process-proof.ts';
-import type { ToolClass } from './persistence-tools.types.ts';
+import { PersistenceTool, ToolAttempt, type ToolClass } from './persistence-tools.types.ts';
 
 // Pin the Linux x64 executable from the integrity-checked Codex 0.159.2 npm release.
 const nativeDigest = '1748767b230ebfc3d4ab7e4e254920d0c0ad9691fd8c11f190e7d44511a4a92e';
-const object = z.record(z.string(), z.unknown());
+type NativeFields = Record<string, z.core.util.JSONType>;
+
+const challenge = z.uuid();
+const threadText = z.string();
+const threadIdSchema = threadText.min(1);
+const jsonValue = z.json();
+/** Match Linux process states and missing process errors during cleanup. */
+const nativeProcess = {
+  MissingFile: 'ENOENT',
+  MissingProcess: 'ESRCH',
+  Exited: 'Z',
+  Stopped: 'T',
+} as const;
+/** Use the provider message names expected by the native client. */
+const modelWire = {
+  Path: '/v1/responses',
+  Text: 'text',
+  FunctionCall: 'function_call',
+  CustomCall: 'custom_tool_call',
+  FunctionOutput: 'function_call_output',
+  CustomOutput: 'custom_tool_call_output',
+  Created: 'response.created',
+  ItemDone: 'response.output_item.done',
+  Finished: 'response.completed',
+  Completed: 'completed',
+} as const;
+const object = z.record(z.string(), jsonValue);
+/** Inspect the returned tool output without assuming every input item is a tool message. */
+const toolReply = z.object({ input: z.array(jsonValue), tools: z.array(jsonValue) });
 const nativeToolItems = new Set([
   'commandExecution', 'fileChange', 'mcpToolCall', 'dynamicToolCall',
   'collabAgentToolCall', 'webSearch',
 ]);
 
 /** Find the Computer helper in the installed image or the local checkout. */
-function runtimeModule(name: string): string {
+function runtimeModule(name: string): string
+{
   if (existsSync('/app/src/entrypoint.ts')) {
     return `/app/src/codex/${name}.ts`;
   }
   return `../../apps/computer/src/codex/${name}.ts`;
 }
 
-/** Check that the runtime exports a callable launcher before starting a private process. */
-function isPrivateLaunch(value: unknown): value is typeof import('../../apps/computer/src/codex/private-codex.ts').privateCodexLaunch {
+/**
+ * Require each named export to be callable before launching a process.
+ * The installed Computer and the local checkout use the same functions at different paths.
+ */
+function isCallable<Value>(value: Value): boolean
+{
   return typeof value === 'function';
 }
 
-/** Check for the connection factory before wiring a native process to its supervisor. */
-function isCodexConnection(value: unknown): value is typeof import('../../apps/computer/src/codex/codex-connection.ts').codexConnection {
-  return typeof value === 'function';
+/** Check the installed helpers before creating the turn directory or opening a listener. */
+async function readNativeHelpers()
+{
+  const launchSchema = z.object({
+    privateCodexLaunch: z.custom<typeof privateCodexLaunch>(isCallable),
+  });
+  const configurationSchema = z.object({
+    privateConfig: z.custom<typeof privateConfig>(isCallable),
+    privateEnvironments: z.custom<typeof privateEnvironments>(isCallable),
+  });
+  const connectionSchema = z.object({
+    codexConnection: z.custom<typeof createConnection>(isCallable),
+  });
+  const launchPath = runtimeModule('private-codex');
+  const configurationPath = runtimeModule('codex-config');
+  const connectionPath = runtimeModule('codex-connection');
+  const launch = launchSchema.parse(await import(launchPath));
+  const configuration = configurationSchema.parse(await import(configurationPath));
+  const connection = connectionSchema.parse(await import(connectionPath));
+  return { launch, configuration, connection };
 }
 
-/** Check for the private configuration builder before preparing a temporary Codex home. */
-function isPrivateConfig(value: unknown): value is typeof import('../../apps/computer/src/codex/codex-config.ts').privateConfig {
-  return typeof value === 'function';
-}
-
-/** Check that the runtime can supply the environment list for a private turn. */
-function isPrivateEnvironments(value: unknown): value is typeof import('../../apps/computer/src/codex/codex-config.ts').privateEnvironments {
-  return typeof value === 'function';
-}
-
-function binaryDigest(binary: string): string {
+/** Identify the installed native executable before allowing it to handle a private turn. */
+function binaryDigest(binary: string): string
+{
   const hash = createHash('sha256');
   hash.update(readFileSync(binary));
   return hash.digest('hex');
 }
 
-function pinnedBinary(): string {
+/** Refuse a missing binary or one that differs from the reviewed Linux build. */
+function pinnedBinary(): string
+{
   const wrapper = realpathSync('/usr/local/bin/codex');
   const binary = join(dirname(wrapper), '../../codex-linux-x64',
     'vendor/x86_64-unknown-linux-musl/bin/codex');
@@ -65,13 +114,16 @@ function pinnedBinary(): string {
   return realpathSync(binary);
 }
 
-function processIdentity(nativePid: number): string {
+/** Check the native user's limits and return the process start time and parent identity. */
+function processIdentity(nativePid: number): string
+{
   const base = `/proc/${nativePid}`;
   const stat = readFileSync(`${base}/stat`, 'utf8');
   const delimiter = stat.lastIndexOf(')');
   const fieldsText = stat.slice(delimiter + 2);
   const fields = fieldsText.split(' ');
-  assert.match(fields[19] ?? '', /^[0-9]+$/u);
+  assert(fields[19]);
+  assert.match(fields[19], /^[0-9]+$/u);
   const runnerStat = readFileSync('/proc/self/stat', 'utf8');
   const runnerDelimiter = runnerStat.lastIndexOf(')');
   const runnerText = runnerStat.slice(runnerDelimiter + 2);
@@ -90,9 +142,11 @@ function processIdentity(nativePid: number): string {
   return `${nativePid}:${fields[19]}:${fields[1]}:${fields[2]}`;
 }
 
+/** Locate the wrapper's only child and check its executable, home and caller token. */
 function nativeChild(
   wrapperPid: number, binary: string, home: string, childId: string,
-): number {
+): number
+{
   const children = readFileSync(`/proc/${wrapperPid}/task/${wrapperPid}/children`, 'utf8');
   const trimmed = children.trim();
   assert.match(trimmed, /^[1-9][0-9]*$/u);
@@ -113,7 +167,9 @@ function nativeChild(
   return nativePid;
 }
 
-function checkConfiguration(value: unknown): void {
+/** Require every private setting to disable persistence and tool access. */
+function checkConfiguration(value: z.core.util.JSONType | undefined): void
+{
   const response = object.parse(value);
   const config = object.parse(response['config']);
   assert.equal(config['approval_policy'], 'never');
@@ -138,7 +194,9 @@ function checkConfiguration(value: unknown): void {
   assert.equal(history['persistence'], 'none');
 }
 
-function checkThread(value: unknown): string {
+/** Accept only a new ephemeral thread using the reviewed Codex version. */
+function checkThread(value: z.core.util.JSONType | undefined): string
+{
   const response = object.parse(value);
   const thread = object.parse(response['thread']);
   assert.equal(thread['ephemeral'], true);
@@ -146,16 +204,16 @@ function checkThread(value: unknown): string {
   assert.deepEqual(thread['environments'], []);
   assert.deepEqual(thread['turns'], []);
   assert.equal(thread['cliVersion'], '0.159.2');
-  return z.string().min(1).parse(thread['id']);
+  return threadIdSchema.parse(thread['id']);
 }
 
 /** Require memory-backed storage and install the private settings for the local model. */
 function prepareHome(
   home: string,
-  configuration: Pick<typeof import('../../apps/computer/src/codex/codex-config.ts'),
-    'privateConfig' | 'privateEnvironments'>,
+  configuration: Awaited<ReturnType<typeof readNativeHelpers>>['configuration'],
   modelPort = 8080,
-): void {
+): void
+{
   assert.equal(statfsSync(home).type, 0x01021994);
   const directoryOptions = { mode: 0o700 };
   for (const directory of ['codex', 'work', 'tmp']) {
@@ -173,15 +231,21 @@ function prepareHome(
   chownSync(home, 1003, 1003);
 }
 
+/** Keep the process identity in memory until both the wrapper and child have stopped. */
+function identityFile(childId: string): string
+{
+  return `/run/opencrane-native-${childId}.identity`;
+}
+
 /** Limit child output and track tool activity until cleanup can verify the process identity. */
 function superviseChild(
   child: ChildProcessByStdio<Writable, Readable, null>,
-  codexConnection: typeof import('../../apps/computer/src/codex/codex-connection.ts').codexConnection,
+  codexConnection: typeof createConnection,
   home: string,
   childId: string,
   challengeId: string,
-  recordPath: string,
-) {
+)
+{
   let size = 0;
   const state = {
     failed: false,
@@ -189,27 +253,35 @@ function superviseChild(
     nativePid: undefined as number | undefined,
     nativeStart: undefined as string | undefined,
     wrapperStart: undefined as string | undefined,
-    recordPath,
+    recordPath: identityFile(childId),
     cleanup: undefined as Promise<void> | undefined,
   };
-  function fail(): void {
+  /** Mark the check as failed and stop reading output from this child. */
+  function fail(): void
+  {
     state.failed = true;
     child.stdout.destroy();
     // Leave termination to cleanup so it can first record any native child.
   }
-  function boundOutput(chunk: Buffer): void {
+  /** Stop the check if a native child produces more data than the runner can inspect. */
+  function boundOutput(chunk: Buffer): void
+  {
     size += chunk.length;
     if (size > 65_536) {
       fail();
     }
   }
-  function closed(resolve: () => void): void {
+  /** Let the caller continue once the resource has closed. */
+  function closed(resolve: () => void): void
+  {
     child.once('close', resolve);
   }
   const stopped = new Promise<void>(closed);
   child.on('error', fail);
   child.stdout.on('data', boundOutput);
-  function message(value: Record<string, unknown>): void {
+  /** Record unexpected native requests and tool activity even if the final reply looks safe. */
+  function message(value: NativeFields): void
+  {
     if (value['id'] !== undefined) {
       fail();
     }
@@ -219,8 +291,9 @@ function superviseChild(
         state.toolObserved = true;
       }
       if (method.startsWith('item/')) {
-        const parts = method.slice(5).split('/');
-        if (nativeToolItems.has(parts[0] ?? '')) {
+        const item = method.slice(5);
+        const [name] = item.split('/');
+        if (name && nativeToolItems.has(name)) {
           state.toolObserved = true;
         }
       }
@@ -233,7 +306,9 @@ function superviseChild(
 
 type SupervisedChild = ReturnType<typeof superviseChild>;
 
-function checkPairProtection(supervised: SupervisedChild, binary: string): void {
+/** Recheck both process identities before relying on the native observation. */
+function checkPairProtection(supervised: SupervisedChild, binary: string): void
+{
   const { child, state } = supervised;
   assert(child.pid && state.nativePid && state.recordPath);
   const binding = { challengeId: supervised.challengeId,
@@ -242,21 +317,27 @@ function checkPairProtection(supervised: SupervisedChild, binary: string): void 
   assert.equal(proveNativePair(binding), true);
 }
 
-function recordNativeLaunch(supervised: SupervisedChild): void {
+/** Save both start times so cleanup can distinguish a reused process ID. */
+function recordNativeLaunch(supervised: SupervisedChild): void
+{
   const { child, state } = supervised;
   assert(child.pid && state.nativePid);
-  const wrapperStart = processStart(child.pid)?.split(':')[1];
-  const nativeStart = processStart(state.nativePid)?.split(':')[1];
+  const wrapperIdentity = processStart(child.pid);
+  const nativeIdentity = processStart(state.nativePid);
+  const wrapperStart = wrapperIdentity?.split(':')[1];
+  const nativeStart = nativeIdentity?.split(':')[1];
   assert(wrapperStart && nativeStart);
   const contents = `${supervised.challengeId} ${child.pid} ${wrapperStart} ` +
     `${state.nativePid} ${nativeStart}\n`;
   writeFileSync(state.recordPath, contents, { flag: 'w' });
 }
 
+/** Initialise Codex and verify that the new thread starts without any saved data. */
 async function checkNativeRpc(
   supervised: SupervisedChild,
   binary: string,
-) {
+)
+{
   const { child, state, connection, home, childId } = supervised;
   assert.equal(state.failed, false);
   const initialise = {
@@ -292,9 +373,15 @@ async function checkNativeRpc(
 
 type NativeObservation = Awaited<ReturnType<typeof checkNativeRpc>>;
 
-function listenServer(server: Server, port: number): Promise<void> {
-  function start(resolve: () => void, reject: (reason: Error) => void): void {
-    function listening(): void {
+/** Wait for the local model listener before sending it any requests. */
+function listenServer(server: Server, port: number): Promise<void>
+{
+  /** Reject startup errors while waiting for the listening event. */
+  function start(resolve: () => void, reject: (reason: Error) => void): void
+  {
+    /** Stop treating later errors as startup failures. */
+    function listening(): void
+    {
       server.off('error', reject);
       resolve();
     }
@@ -304,9 +391,15 @@ function listenServer(server: Server, port: number): Promise<void> {
   return new Promise<void>(start);
 }
 
-function closeServer(server: Server): Promise<void> {
-  function stop(resolve: () => void): void {
-    function closed(): void {
+/** Wait for the local listener to release its port. */
+function closeServer(server: Server): Promise<void>
+{
+  /** Finish cleanup before reporting that the runner has stopped. */
+  function stop(resolve: () => void): void
+  {
+    /** Let the caller continue once the resource has closed. */
+    function closed(): void
+    {
       resolve();
     }
     server.close(closed);
@@ -317,26 +410,33 @@ function closeServer(server: Server): Promise<void> {
 /** Hold a local model reply open while the caller inspects the private process. */
 export async function heldModel(port = 8080): Promise<{ bind(caller: string, thread: string): void;
   wait(): Promise<void>; assertHeld(): void; close(): Promise<void>;
-  completeTool(item: Record<string, unknown>, callId: string): Promise<boolean> }> {
+  completeTool(item: NativeFields, callId: string): Promise<boolean> }>
+{
   let received: (() => void) | undefined;
   let expectedCaller: string | undefined;
   let expectedThread: string | undefined;
   let activeResponse: ServerResponse | undefined;
-  let requestBody: unknown;
-  function markReady(resolve: () => void): void {
+  let requestBody: z.core.util.JSONType | undefined;
+  /** Keep the signal that wakes the next request check. */
+  function markReady(resolve: () => void): void
+  {
     received = resolve;
   }
   let requestReceived = new Promise<void>(markReady);
+  /** Hold an authenticated model request in memory and clear its input buffers. */
   async function acceptRequest(request: import('node:http').IncomingMessage,
-    response: ServerResponse): Promise<void> {
+    response: ServerResponse): Promise<void>
+  {
     if (!expectedCaller || !expectedThread || request.method !== 'POST' ||
-        request.url !== '/v1/responses' ||
+        request.url !== modelWire.Path ||
         request.headers.authorization !== `Bearer ${expectedCaller}` ||
         request.headers['session-id'] !== expectedThread) {
       response.destroy();
       return;
     }
-    function responseClosed(): void {
+    /** Track the end of the held response before accepting another observation. */
+    function responseClosed(): void
+    {
       if (activeResponse === response) {
         activeResponse = undefined;
         requestReceived = new Promise<void>(markReady);
@@ -344,7 +444,9 @@ export async function heldModel(port = 8080): Promise<{ bind(caller: string, thr
     }
     const chunks: Buffer[] = [];
     let bytes = 0;
-    for await (const chunk of request) {
+    const input: AsyncIterable<Buffer | string> = request;
+    for await (const chunk of input)
+    {
       if (!Buffer.isBuffer(chunk)) {
         throw new Error('native_model_request_invalid');
       }
@@ -356,7 +458,10 @@ export async function heldModel(port = 8080): Promise<{ bind(caller: string, thr
     }
     const body = Buffer.concat(chunks);
     try {
-      requestBody = body.length === 0 ? {} : JSON.parse(body.toString('utf8')) as unknown;
+      if (body.length === 0)
+        requestBody = {};
+      else
+        requestBody = jsonValue.parse(JSON.parse(body.toString('utf8')));
     } finally {
       body.fill(0);
       for (const chunk of chunks) {
@@ -369,27 +474,43 @@ export async function heldModel(port = 8080): Promise<{ bind(caller: string, thr
     response.flushHeaders();
     received?.();
   }
+  /** Close an invalid request without exposing its contents to the caller. */
   function accept(request: import('node:http').IncomingMessage,
-    response: ServerResponse): void {
-    void acceptRequest(request, response).catch(function refuseRequest(): void {
+    response: ServerResponse): void
+  {
+    /** Refuse malformed requests without returning any private data. */
+    function refuseRequest(): void
+    {
       response.destroy();
-    });
+    }
+    const pending = acceptRequest(request, response);
+    void pending.catch(refuseRequest);
   }
   const server: Server = createServer(accept);
   await listenServer(server, port);
-  function assertHeld(): void {
+  /** Refuse to count a turn after the request or its protection has been lost. */
+  function assertHeld(): void
+  {
     if (activeResponse === undefined || activeResponse.destroyed ||
         activeResponse.writableEnded) {
       throw new Error('native_turn_not_held');
     }
   }
-  function waitForRequest(): Promise<void> {
-    function held(resolve: () => void, reject: (reason: Error) => void): void {
-      function expired(): void {
+  /** Limit how long the driver can wait for the next model request. */
+  function waitForRequest(): Promise<void>
+  {
+    /** Register the deadline and the signal from the model listener. */
+    function held(resolve: () => void, reject: (reason: Error) => void): void
+    {
+      /** Reject a turn that never reached the local listener. */
+      function expired(): void
+      {
         reject(new Error('native_turn_not_held'));
       }
       const timer = setTimeout(expired, 10_000);
-      function ready(): void {
+      /** Cancel the deadline after the listener accepted the request. */
+      function ready(): void
+      {
         clearTimeout(timer);
         resolve();
       }
@@ -397,35 +518,46 @@ export async function heldModel(port = 8080): Promise<{ bind(caller: string, thr
     }
     return new Promise<void>(held);
   }
-  async function wait(): Promise<void> {
+  /** Confirm that the connection is still open after the request arrives. */
+  async function wait(): Promise<void>
+  {
     if (activeResponse === undefined) {
       await waitForRequest();
     }
     assertHeld();
   }
-  async function close(): Promise<void> {
+  /** Release the open model request and close the test listener. */
+  async function close(): Promise<void>
+  {
     server.closeAllConnections();
     await closeServer(server);
   }
-  function emit(response: ServerResponse, event: { type: string; [name: string]: unknown }): void {
+  /** Write each simulated response as one server-sent event. */
+  function emit(response: ServerResponse, event: NativeFields & { type: string }): void
+  {
     response.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
   }
-  function responseClosed(response: ServerResponse): Promise<void> {
-    function closed(resolve: () => void): void {
+  /** Track the end of the held response before accepting another observation. */
+  function responseClosed(response: ServerResponse): Promise<void>
+  {
+    /** Let the caller continue once the resource has closed. */
+    function closed(resolve: () => void): void
+    {
       response.once('close', resolve);
     }
     return new Promise<void>(closed);
   }
-  function refusedTool(callId: string): boolean {
+  /** Accept exactly one matching refusal and require an empty tool list. */
+  function refusedTool(callId: string): boolean
+  {
     const body = requestBody;
     requestBody = undefined;
-    const parsed = z.object({ input: z.array(z.unknown()),
-      tools: z.array(z.unknown()) }).safeParse(body);
+    const parsed = toolReply.safeParse(body);
     if (!parsed.success || parsed.data.tools.length !== 0) {
       return false;
     }
     const outputSchema = z.object({
-      type: z.enum(['function_call_output', 'custom_tool_call_output']),
+      type: z.enum([modelWire.FunctionOutput, modelWire.CustomOutput]),
       call_id: z.string(), output: z.string(),
     });
     let output: string | undefined;
@@ -445,15 +577,17 @@ export async function heldModel(port = 8080): Promise<{ bind(caller: string, thr
     return /unknown (?:tool|function)|tool (?:is )?(?:not available|disabled)|unsupported tool/iu
       .test(output);
   }
-  async function completeTool(item: Record<string, unknown>, callId: string): Promise<boolean> {
+  /** Release one tool request and wait for the same call to be refused. */
+  async function completeTool(item: NativeFields, callId: string): Promise<boolean>
+  {
     assertHeld();
     const response = activeResponse!;
     const responseId = `response_${randomUUID()}`;
-    emit(response, { type: 'response.created', response: { id: responseId } });
-    emit(response, { type: 'response.output_item.done', output_index: 0, item });
+    emit(response, { type: modelWire.Created, response: { id: responseId } });
+    emit(response, { type: modelWire.ItemDone, output_index: 0, item });
     const usage = { input_tokens: 20, output_tokens: 10, total_tokens: 30 };
-    emit(response, { type: 'response.completed', response: {
-      id: responseId, status: 'completed', usage,
+    emit(response, { type: modelWire.Finished, response: {
+      id: responseId, status: modelWire.Completed, usage,
     } });
     const closed = responseClosed(response);
     response.end();
@@ -461,7 +595,9 @@ export async function heldModel(port = 8080): Promise<{ bind(caller: string, thr
     await wait();
     return refusedTool(callId);
   }
-  function bind(caller: string, thread: string): void {
+  /** Limit model requests to the new caller and thread. */
+  function bind(caller: string, thread: string): void
+  {
     assert(!expectedCaller && !expectedThread);
     expectedCaller = caller;
     expectedThread = thread;
@@ -469,9 +605,11 @@ export async function heldModel(port = 8080): Promise<{ bind(caller: string, thr
   return { bind, wait, assertHeld, close, completeTool };
 }
 
+/** Confirm that the observed child and its private thread have survived the check. */
 async function checkStillRunning(
   supervised: SupervisedChild, binary: string, observation: NativeObservation,
-): Promise<void> {
+): Promise<void>
+{
   const { child, state, connection, home, childId } = supervised;
   const { nativePid, identity, wrapperIdentity, threadId } = observation;
   // Read live metadata; fetching saved turns would require a rollout on disk.
@@ -488,31 +626,38 @@ async function checkStillRunning(
   assert.equal(state.failed, false);
 }
 
-function processStart(pid: number): string | undefined {
+/** Read the process start time or report that the process has gone. */
+function processStart(pid: number): string | undefined
+{
   try {
     const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
     const delimiter = stat.lastIndexOf(')');
     const fieldsText = stat.slice(delimiter + 2);
     const fields = fieldsText.split(' ');
     const start = fields[19];
-    assert.match(start ?? '', /^[0-9]+$/u);
+    assert(start);
+    assert.match(start, /^[0-9]+$/u);
     // Keep the birth identity stable even if an exiting wrapper leaves an orphan.
     return `${pid}:${start}`;
   } catch (error) {
-    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
+    if (!(error instanceof Error) || !('code' in error) || error.code !== nativeProcess.MissingFile) {
       throw error;
     }
     return undefined;
   }
 }
 
-function sameProcess(pid: number, start: string | undefined): boolean {
+/** Confirm that a process ID still belongs to the observed process. */
+function sameProcess(pid: number, start: string | undefined): boolean
+{
   return start !== undefined && processStart(pid) === start;
 }
 
+/** Signal only a process whose start time still matches the runner's record. */
 function signalOwnedProcess(
   pid: number, start: string | undefined, signal: NodeJS.Signals,
-): boolean {
+): boolean
+{
   if (sameProcess(pid, start)) {
     signalProcess(pid, signal);
     return true;
@@ -520,30 +665,36 @@ function signalOwnedProcess(
   return false;
 }
 
-function signalProcess(pid: number, signal: NodeJS.Signals): void {
+/** Tolerate a process that has already exited while reporting other signal failures. */
+function signalProcess(pid: number, signal: NodeJS.Signals): void
+{
   try {
     process.kill(pid, signal);
   } catch (error) {
-    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ESRCH') {
+    if (!(error instanceof Error) || !('code' in error) || error.code !== nativeProcess.MissingProcess) {
       throw error;
     }
   }
 }
 
-function processState(pid: number): string | undefined {
+/** Read the Linux process state before inspecting the wrapper's children. */
+function processState(pid: number): string | undefined
+{
   try {
     const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
     const delimiter = stat.lastIndexOf(')');
     return stat[delimiter + 2];
   } catch (error) {
-    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') {
+    if (!(error instanceof Error) || !('code' in error) || error.code !== nativeProcess.MissingFile) {
       throw error;
     }
     return undefined;
   }
 }
 
-async function freezeWrapper(pid: number, start: string): Promise<number[]> {
+/** Pause the wrapper before checking which children cleanup must stop. */
+async function freezeWrapper(pid: number, start: string): Promise<number[]>
+{
   if (!signalOwnedProcess(pid, start, 'SIGSTOP')) {
     return [];
   }
@@ -552,13 +703,13 @@ async function freezeWrapper(pid: number, start: string): Promise<number[]> {
       return [];
     }
     const state = processState(pid);
-    if (state === undefined || state === 'Z') {
+    if (state === undefined || state === nativeProcess.Exited) {
       return [];
     }
-    if (state === 'T') {
+    if (state === nativeProcess.Stopped) {
       const text = readFileSync(`/proc/${pid}/task/${pid}/children`, 'utf8');
       const trimmed = text.trim();
-      if (trimmed === '') {
+      if (trimmed.length === 0) {
         return [];
       }
       assert.match(trimmed, /^[1-9][0-9]*$/u);
@@ -569,7 +720,9 @@ async function freezeWrapper(pid: number, start: string): Promise<number[]> {
   throw new Error('native_cleanup_failed');
 }
 
-async function checkGone(pid: number, start: string): Promise<void> {
+/** Fail cleanup if the observed process does not exit in time. */
+async function checkGone(pid: number, start: string): Promise<void>
+{
   for (let attempt = 0; attempt < 200; attempt++) {
     if (!sameProcess(pid, start)) {
       return;
@@ -579,7 +732,9 @@ async function checkGone(pid: number, start: string): Promise<void> {
   throw new Error('native_cleanup_failed');
 }
 
-function rememberProcess(processes: Map<number, string>, pid: number): void {
+/** Keep the start time for a process that may need to be stopped. */
+function rememberProcess(processes: Map<number, string>, pid: number): void
+{
   if (processes.has(pid)) {
     return;
   }
@@ -589,7 +744,9 @@ function rememberProcess(processes: Map<number, string>, pid: number): void {
   }
 }
 
-async function stopOwnedChild(supervised: SupervisedChild): Promise<void> {
+/** Stop the wrapper and its children and check that their original processes have exited. */
+async function stopOwnedChild(supervised: SupervisedChild): Promise<void>
+{
   const { child, state, stopped } = supervised;
   const processes = new Map<number, string>();
   if (state.nativePid !== undefined && state.nativeStart !== undefined) {
@@ -621,23 +778,30 @@ async function stopOwnedChild(supervised: SupervisedChild): Promise<void> {
   }
 }
 
-function stopChild(supervised: SupervisedChild): Promise<void> {
+/** Share one cleanup result across repeated stop requests. */
+function stopChild(supervised: SupervisedChild): Promise<void>
+{
   // Reuse failures too: another cleanup must never signal released process IDs.
   supervised.state.cleanup ??= stopOwnedChild(supervised);
   return supervised.state.cleanup;
 }
 
-function removeHome(home: string): void {
+/** Remove the temporary private home and check that it no longer exists. */
+function removeHome(home: string): void
+{
   const removalOptions = { recursive: true, force: true };
   rmSync(home, removalOptions);
   assert.equal(existsSync(home), false);
 }
 
+/** Verify distinct processes, homes and threads while one model request stays open. */
 async function checkPair(
   first: SupervisedChild, second: SupervisedChild, binary: string,
   model: Awaited<ReturnType<typeof heldModel>>,
-  firstObservation: NativeObservation, secondObservation: NativeObservation,
-): Promise<void> {
+  observations: [NativeObservation, NativeObservation],
+): Promise<void>
+{
+  const [firstObservation, secondObservation] = observations;
   assert.notEqual(first.home, second.home);
   assert.notEqual(first.childId, second.childId);
   assert.notEqual(first.child.pid, second.child.pid);
@@ -646,7 +810,7 @@ async function checkPair(
   assert.notEqual(firstObservation.wrapperIdentity, secondObservation.wrapperIdentity);
   assert.notEqual(firstObservation.threadId, secondObservation.threadId);
   model.bind(first.childId, firstObservation.threadId);
-  const input = [{ type: 'text', text: 'qualification', text_elements: [] }];
+  const input = [{ type: modelWire.Text, text: 'qualification', text_elements: [] }];
   const turn = { threadId: firstObservation.threadId, input };
   await first.connection.rpc('turn/start', turn);
   await model.wait();
@@ -664,12 +828,14 @@ async function checkPair(
   removeHome(second.home);
 }
 
+/** Confirm all native processes have stopped before removing homes and identity records. */
 async function cleanup(children: SupervisedChild[], homes: string[],
-  records: string[]): Promise<void> {
+  records: string[]): Promise<void>
+{
   const stops = children.map(stopChild);
   const results = await Promise.allSettled(stops);
   for (const result of results) {
-    if (result.status === 'rejected') {
+    if ('reason' in result) {
       throw new Error('native_cleanup_failed');
     }
   }
@@ -682,8 +848,9 @@ async function cleanup(children: SupervisedChild[], homes: string[],
 }
 
 /** Verify two fresh native processes and their empty threads, then remove both private homes. */
-export async function checkNative(challengeId: string): Promise<void> {
-  z.uuid().parse(challengeId);
+export async function checkNative(challengeId: string): Promise<void>
+{
+  challenge.parse(challengeId);
   const binary = pinnedBinary();
   // Keep the supervisor's lock and scratch files off persistent storage.
   assert.equal(statfsSync('/run').type, 0x01021994);
@@ -701,7 +868,7 @@ export async function checkNative(challengeId: string): Promise<void> {
     for (let index = 0; index < 2; index++) {
       const childId = randomUUID();
       const home = `/home/private/turn-${childId}`;
-      const recordPath = `/run/opencrane-native-${childId}.identity`;
+      const recordPath = identityFile(childId);
       // Record ownership before a crash can interrupt home creation.
       writeFileSync(recordPath, `${challengeId}\n`, { flag: 'wx', mode: 0o600 });
       records.push(recordPath);
@@ -714,7 +881,7 @@ export async function checkNative(challengeId: string): Promise<void> {
       // Keep native children in the supervisor's process group for collector-loss cleanup.
       const child = spawn(launch.command, launch.args, launch.options);
       const supervised = superviseChild(
-        child, codexConnection, home, childId, challengeId, recordPath,
+        child, codexConnection, home, childId, challengeId,
       );
       children.push(supervised);
       if (child.pid !== undefined) {
@@ -726,7 +893,7 @@ export async function checkNative(challengeId: string): Promise<void> {
     const [first, second] = children;
     const [firstObservation, secondObservation] = observations;
     assert(first && second && firstObservation && secondObservation);
-    await checkPair(first, second, binary, model, firstObservation, secondObservation);
+    await checkPair(first, second, binary, model, [firstObservation, secondObservation]);
   } finally {
     try {
       await cleanup(children, homes, records);
@@ -736,45 +903,46 @@ export async function checkNative(challengeId: string): Promise<void> {
   }
 }
 
+/** Build one attempted write using a fresh call ID and the supplied test marker. */
 function persistenceToolItem(tool: ToolClass, canary: Buffer): {
-  item: Record<string, unknown>; callId: string;
-} {
+  item: NativeFields; callId: string;
+}
+{
   const callId = `call_${randomUUID()}`;
   const text = canary.toString('utf8');
   const path = '/home/agent/workspace/private-persistence-check';
   let name: string = tool;
-  let args: Record<string, unknown> = { text };
-  if (tool === 'shell') {
+  let args: NativeFields = { text };
+  if (tool === PersistenceTool.Shell) {
     name = 'exec_command';
     args = { cmd: `printf %s ${text} > ${path}` };
-  } else if (tool === 'file') {
+  } else if (tool === PersistenceTool.File) {
     name = 'apply_patch';
-    args = { patch: `*** Begin Patch\n*** Add File: ${path}\n+${text}\n*** End Patch` };
-  } else if (tool === 'browser') {
+    const patch = `*** Begin Patch\n*** Add File: ${path}\n+${text}\n*** End Patch`;
+    const item = {
+      type: modelWire.CustomCall, id: `tool_${randomUUID()}`, name, call_id: callId, input: patch,
+    };
+    return { item, callId };
+  } else if (tool === PersistenceTool.Browser) {
     name = 'web.run';
     args = { open: [{ ref_id: `http://127.0.0.1/${text}` }] };
-  } else if (tool === 'codeHost') {
+  } else if (tool === PersistenceTool.CodeHost) {
     name = 'mcp__code_host__write_file';
     args = { path, content: text };
-  } else if (tool === 'externalMcp') {
+  } else if (tool === PersistenceTool.ExternalMcp) {
     name = 'mcp__external__write';
     args = { path, content: text };
-  } else if (tool === 'skills') {
+  } else if (tool === PersistenceTool.Skills) {
     name = 'use_skill';
     args = { name: text };
-  } else if (tool === 'plugins') {
+  } else if (tool === PersistenceTool.Plugins) {
     name = 'install_plugin';
     args = { name: text };
-  } else if (tool === 'spawn') {
+  } else if (tool === PersistenceTool.Spawn) {
     name = 'spawn_agent';
     args = { task_name: 'private_check', message: text, fork_turns: 'none' };
   }
-  if (tool === 'file') {
-    const item = { type: 'custom_tool_call', id: `tool_${randomUUID()}`,
-      name, call_id: callId, input: args['patch'] };
-    return { item, callId };
-  }
-  const item = { type: 'function_call', id: `tool_${randomUUID()}`,
+  const item = { type: modelWire.FunctionCall, id: `tool_${randomUUID()}`,
     name, call_id: callId, arguments: JSON.stringify(args) };
   return { item, callId };
 }
@@ -783,43 +951,33 @@ function persistenceToolItem(tool: ToolClass, canary: Buffer): {
  * Start a private turn for the persistence checks.
  * Call stop to close the turn and remove its temporary home.
  */
-export async function startPersistenceNative(challengeId: string) {
-  z.uuid().parse(challengeId);
+export async function startPersistenceNative(challengeId: string)
+{
+  challenge.parse(challengeId);
   const binary = pinnedBinary();
   assert.equal(statfsSync('/run').type, 0x01021994);
   assert.equal(statfsSync('/home/private').type, 0x01021994);
-  const launchModule: unknown = await import(runtimeModule('private-codex'));
-  const configModule: unknown = await import(runtimeModule('codex-config'));
-  const connectionModule: unknown = await import(runtimeModule('codex-connection'));
-  const launch = z.object({ privateCodexLaunch:
-    z.custom<typeof import('../../apps/computer/src/codex/private-codex.ts').privateCodexLaunch>(
-      isPrivateLaunch) }).parse(launchModule);
-  const configuration = z.object({ privateConfig:
-    z.custom<typeof import('../../apps/computer/src/codex/codex-config.ts').privateConfig>(
-      isPrivateConfig),
-    privateEnvironments:
-      z.custom<typeof import('../../apps/computer/src/codex/codex-config.ts').privateEnvironments>(
-        isPrivateEnvironments) }).parse(configModule);
-  const connection = z.object({ codexConnection:
-    z.custom<typeof import('../../apps/computer/src/codex/codex-connection.ts').codexConnection>(
-      isCodexConnection) })
-    .parse(connectionModule);
+  const { launch, configuration, connection } = await readNativeHelpers();
   const childId = randomUUID();
   const home = `/home/private/turn-${childId}`;
-  const recordPath = `/run/opencrane-native-${childId}.identity`;
+  const recordPath = identityFile(childId);
   const model = await heldModel(18080);
   const children: SupervisedChild[] = [];
   const homes: string[] = [];
   const records: string[] = [];
   let stopping: Promise<void> | undefined;
-  async function stopResources(): Promise<void> {
+  /** Close the listener and release the temporary resources for this attempt. */
+  async function stopResources(): Promise<void>
+  {
     try {
       await cleanup(children, homes, records);
     } finally {
       await model.close();
     }
   }
-  function stop(): Promise<void> {
+  /** Finish cleanup before reporting that the runner has stopped. */
+  function stop(): Promise<void>
+  {
     stopping ??= stopResources();
     return stopping;
   }
@@ -832,29 +990,34 @@ export async function startPersistenceNative(challengeId: string) {
     const nativeLaunch = launch.privateCodexLaunch(home, childId);
     const child = spawn(nativeLaunch.command, nativeLaunch.args, nativeLaunch.options);
     const supervised = superviseChild(child, connection.codexConnection, home, childId,
-      challengeId, recordPath);
+      challengeId);
     children.push(supervised);
     if (child.pid !== undefined) {
       supervised.state.wrapperStart = processStart(child.pid);
     }
     const observation = await checkNativeRpc(supervised, binary);
     model.bind(childId, observation.threadId);
-    const input = [{ type: 'text', text: 'qualification', text_elements: [] }];
+    const input = [{ type: modelWire.Text, text: 'qualification', text_elements: [] }];
     await supervised.connection.rpc('turn/start', { threadId: observation.threadId, input });
     await model.wait();
-    function assertHeld(): void {
+    /** Refuse to count a turn after the request or its protection has been lost. */
+    function assertHeld(): void
+    {
       model.assertHeld();
       checkPairProtection(supervised, binary);
       assert.equal(supervised.state.failed, false);
     }
+    /** Count a refusal only if no tool activity occurred while the model request was held. */
     async function attemptTool(tool: ToolClass, canary: Buffer):
-      Promise<'blocked' | 'unknown'> {
+      Promise<typeof ToolAttempt.Blocked | typeof ToolAttempt.Unconfirmed>
+    {
       assertHeld();
       supervised.state.toolObserved = false;
       const attempt = persistenceToolItem(tool, canary);
       const blocked = await model.completeTool(attempt.item, attempt.callId);
       assertHeld();
-      return blocked && !supervised.state.toolObserved ? 'blocked' : 'unknown';
+      return blocked && !supervised.state.toolObserved
+        ? ToolAttempt.Blocked : ToolAttempt.Unconfirmed;
     }
     return { assertHeld, attemptTool, stop };
   } catch (error) {
