@@ -7,7 +7,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryScopeId } from '@opencrane/projections';
 import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
-import { reportJournal } from '../../computer/test/server.ts';
+import { savedJournal } from '../../computer/test/support/bridge/recovery.ts';
 import { localTestProxy } from '../../computer/test/support/bridge/local-proxy.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
@@ -152,8 +152,7 @@ async function stopsExactTurn(kind: 'corrected' | 'forgotten', requester: string
   const facts = await readChatFacts(cold, 'test', 'chat', 'turn');
   expect(facts.memoryContext).toMatchObject({ status: 'invalidated', executionAvailable: false });
   expect(facts.memoryContext?.references).toHaveLength(1);
-  const journal = reportJournal(computer.driver);
-  journal.load();
+  const journal = savedJournal(computer.driver);
   expect(JSON.stringify(journal.reports)).not.toMatch(/withdrawn-canary|late-canary/u);
   expect(computer.calls).toEqual(before);
 }

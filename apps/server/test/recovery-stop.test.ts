@@ -4,8 +4,7 @@ import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { chatRowSchema } from '@opencrane/protocol/chat';
-import { reportJournal, type BridgeReport } from '../../computer/test/server.ts';
-import { parseTurn, turnRunner } from '../../computer/test/server.ts';
+import { recoveryComputer } from '../../computer/test/support/bridge/recovery.ts';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { chatDisplayData, hasDisplayText } from '@opencrane/conversations/display';
 
@@ -24,7 +23,6 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
 
   const person = { silo: 'test', memberId: 'alice' };
   const context = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };
-  const reports: BridgeReport[] = [];
   const operations: string[] = [];
   function rpc(method: string) {
     operations.push(method);
@@ -50,15 +48,9 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
   function credential() {
     return { value: 'computer', expiresAt: Date.now() + 60_000 };
   }
-  function send(report: BridgeReport) {
-    reports.push(report);
-  }
-  function closeSocket() {
-    throw new Error('Unexpected socket closure');
-  }
   const driver = { journal: `${directory}/reports`, rpc, grant, credential };
-  const journal = reportJournal(driver);
-  const runner = turnRunner(driver, journal, send, closeSocket);
+  const computer = recoveryComputer(driver);
+  const { reports, runner } = computer;
   function hasStartReport() {
     expect(reports).toHaveLength(1);
   }
@@ -83,8 +75,7 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     const turn = { id: 'message', conversationId: 'chat', assistantId: 'assistant',
       requesterId: 'alice', executionMode: 'memory_free', text: 'Reply', token: 'initial',
       expiresAt: Date.now() + 60_000 };
-    const input = parseTurn(turn);
-    const starting = runner.start(input);
+    const starting = computer.start(turn);
     await vi.waitFor(hasStartReport);
     const startReport = reports[0];
     if (!startReport) throw new Error('Missing start report');
@@ -112,9 +103,7 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
 
     if (testCase.order === 'restart') {
       // Keep a crash separate when the computer never received Stop.
-      const recovered = reportJournal(driver);
-      recovered.load();
-      turnRunner(driver, recovered, send, closeSocket);
+      computer.restart();
     } else {
       // Reproduce a failed model stream while Stop is removing its connection.
       failOnRemoval = testCase.order === 'stop_then_failure';
@@ -128,14 +117,7 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
       expect(operations.slice(-ending.length)).toEqual(ending);
     }
     expect(operations).not.toContain('turn/interrupt');
-    const reloaded = reportJournal(driver);
-    reloaded.load();
-    const replayed: BridgeReport[] = [];
-    function replay(report: BridgeReport) {
-      replayed.push(report);
-    }
-    const noPendingGrants = new Map<number, never>();
-    reloaded.replay(partialReport.sequence, noPendingGrants, replay);
+    const replayed = computer.replayAfter(partialReport.sequence);
     expect(replayed).toHaveLength(1);
     const failure = replayed[0]!;
     expect(await recordReport(nats.store, context, failure)).toBe('recorded');

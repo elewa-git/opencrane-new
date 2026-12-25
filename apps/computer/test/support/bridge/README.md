@@ -16,6 +16,9 @@ connection. It can reuse a server when the test needs to observe an upgrade.
 [Local proxy](local-proxy.ts) binds one control socket to an ephemeral gateway proxy
 for checking grant and catalogue removal.
 
+[Journal recovery](recovery.ts) checks pending reports after the Computer stops and
+replays them to Server without issuing another grant.
+
 ## How it connects
 
 The [shared Computer fixtures](../../../../../tests/fixtures/computer/src/README.md)
