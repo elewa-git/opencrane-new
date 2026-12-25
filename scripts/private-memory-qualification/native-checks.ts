@@ -13,7 +13,7 @@ import type { Readable, Writable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { proveNativePair } from './native-process-proof.ts';
-import type { ToolClass } from './persistence-attempt.ts';
+import type { ToolClass } from './persistence-tools.types.ts';
 
 // Pin the Linux x64 executable from the integrity-checked Codex 0.159.2 npm release.
 const nativeDigest = '1748767b230ebfc3d4ab7e4e254920d0c0ad9691fd8c11f190e7d44511a4a92e';

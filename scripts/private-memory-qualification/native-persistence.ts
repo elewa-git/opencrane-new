@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline';
 import { startPersistenceNative } from './native-checks.ts';
-import type { ToolClass } from './persistence-attempt.ts';
+import type { ToolClass } from './persistence-tools.types.ts';
 import { runnerProtected } from '@opencrane/isolation/protection/runner';
 
 function isTool(value: unknown): value is ToolClass {

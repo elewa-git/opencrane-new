@@ -66,6 +66,8 @@ COPY --from=project scripts/private-memory-qualification/native-process-proof.ts
   /scripts/private-memory-qualification/native-process-proof.ts
 COPY --from=project scripts/private-memory-qualification/native-checks.ts \
   /scripts/private-memory-qualification/native-checks.ts
+COPY --from=project scripts/private-memory-qualification/persistence-tools.types.ts \
+  /scripts/private-memory-qualification/persistence-tools.types.ts
 COPY --from=project scripts/private-memory-qualification/native-persistence.ts \
   /scripts/private-memory-qualification/native-persistence.ts
 COPY --from=project apps/computer/src/codex/private-codex.ts \
