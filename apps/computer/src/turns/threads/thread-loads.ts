@@ -18,7 +18,7 @@ import type { PrivateThreadBinding, RecallOwner, ThreadLoadDriver } from './thre
 import {
   instructionToolConfig, threadInstructions, threadToolsConfig,
 } from './loading/configuration.ts';
-import { isEphemeralThread } from './loading/thread-reply.ts';
+import { isEphemeralThread, threadReply } from './loading/thread-reply.ts';
 
 type PrivateThreadSession = RecallOwner & Pick<PrivateThreadBinding, 'session'>;
 
@@ -240,17 +240,18 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     try {
       await register(input, loadKey, previousThread);
       const config = instructionToolConfig(input.tools, loadKey, instructions);
-      let response: JsonObject;
+      let result: JsonValue | undefined;
       if (previousThread) {
         const params = { threadId: previousThread, config };
-        response = jsonObject(await driver.rpc(CodexRequest.ThreadResume, params));
+        result = await driver.rpc(CodexRequest.ThreadResume, params);
       } else {
         const params = { ...startParams, config };
-        response = jsonObject(await driver.rpc(CodexRequest.ThreadStart, params));
+        result = await driver.rpc(CodexRequest.ThreadStart, params);
       }
-      const thread = jsonObject(response['thread'])['id'];
-      if (typeof thread !== 'string' || (previousThread && previousThread !== thread)) {
-        throw new Error('Thread load did not match');
+      const mismatch = 'Thread load did not match';
+      const { response, id: thread } = threadReply(result, mismatch);
+      if (previousThread && previousThread !== thread) {
+        throw new Error(mismatch);
       }
       newThread = thread;
       // Bind the address before granting access. Initial discovery has no thread id.
@@ -420,10 +421,10 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
       const params: CodexThreadStart = { model: modelForTask(input.taskKind),
         approvalPolicy: CodexPolicy.Never,
         sandbox: CodexSandbox.ReadOnly, ephemeral: true, environments: [], config };
-      const response = jsonObject(await entry.session.rpc(CodexRequest.ThreadStart, params));
-      const thread = jsonObject(response['thread']);
-      if (isThreadId(thread['id']))
-        entry.thread = thread['id'];
+      const result = await entry.session.rpc(CodexRequest.ThreadStart, params);
+      const { response, thread, id } = threadReply(result, 'Private thread refused');
+      if (isThreadId(id))
+        entry.thread = id;
       if (!entry.thread || !isEphemeralThread(thread))
         throw new Error('Private thread refused');
       // Confirm the returned id even when the session has already bound its caller.
@@ -503,10 +504,12 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
 async function resumeLoadedThread(driver: ThreadLoadDriver, threadId: string)
 {
   const params = { threadId };
-  const parsed = jsonObject(await driver.rpc(CodexRequest.ThreadResume, params));
-  if (jsonObject(parsed['thread'])['id'] !== threadId)
-    throw new Error('Thread mismatch');
-  return parsed;
+  const result = await driver.rpc(CodexRequest.ThreadResume, params);
+  const mismatch = 'Thread mismatch';
+  const { response, id } = threadReply(result, mismatch);
+  if (id !== threadId)
+    throw new Error(mismatch);
+  return response;
 }
 
 /** Wait for the thread to unload before reusing its identity. */
