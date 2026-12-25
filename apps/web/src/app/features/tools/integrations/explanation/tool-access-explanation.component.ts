@@ -3,7 +3,7 @@
 import {
   ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit,
 } from '@angular/core';
-import { CheckedGrant, ProfileStatus } from '@opencrane/protocol-people-inventory/review';
+import { CheckedGrant, ProfileStatus, ToolAccessReason } from '@opencrane/protocol-people-inventory/review';
 import type {
   MemberAccessSource, MemberGrantStatus,
 } from '../../../../../../state/people/members/members.types';
@@ -17,19 +17,19 @@ const unnamedGroup = 'a group';
 const unfamiliarExplanation = "Another check didn't pass";
 
 const reasonText: Record<string, string> = {
-  missing_requester_grant: 'This person needs access to this integration.',
-  missing_assistant_grant: 'This assistant needs access to this integration.',
-  cannot_act_for_assistant: 'This assistant cannot act for this person.',
-  iam_unavailable: "Access couldn't be checked.",
-  publication_unavailable: 'Publishing is not available yet.',
-  profile_not_available_yet: 'Personal accounts are not available on this version.',
-  profile_unavailable: "The personal account couldn't be checked.",
-  tool_not_found: "This tool couldn't be checked.",
-  review_required: 'This tool needs review.',
-  tool_blocked: 'This tool is blocked.',
-  not_published: 'This integration is not published.',
-  catalogue_not_current: "The tool list couldn't be confirmed as current.",
-  inventory_unavailable: "Some access details couldn't be checked.",
+  [ToolAccessReason.NoRequesterGrant]: 'This person needs access to this integration.',
+  [ToolAccessReason.NoAssistantGrant]: 'This assistant needs access to this integration.',
+  [ToolAccessReason.CannotAct]: 'This assistant cannot act for this person.',
+  [ToolAccessReason.PermissionsUnavailable]: "Access couldn't be checked.",
+  [ToolAccessReason.PublicationUnavailable]: 'Publishing is not available yet.',
+  [ToolAccessReason.ProfileNotSupported]: 'Personal accounts are not available on this version.',
+  [ToolAccessReason.ProfileUnavailable]: "The personal account couldn't be checked.",
+  [ToolAccessReason.ToolMissing]: "This tool couldn't be checked.",
+  [ToolAccessReason.ReviewRequired]: 'This tool needs review.',
+  [ToolAccessReason.Blocked]: 'This tool is blocked.',
+  [ToolAccessReason.NotPublished]: 'This integration is not published.',
+  [ToolAccessReason.CatalogueOutdated]: "The tool list couldn't be confirmed as current.",
+  [ToolAccessReason.InventoryIncomplete]: "Some access details couldn't be checked.",
 };
 
 /** Present the checked permissions, account and reasons for the selected tool. */

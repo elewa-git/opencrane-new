@@ -12,7 +12,7 @@ import {
 } from '@opencrane/projections/tool-policy';
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import {
-  CheckedGrant, ProfileStatus, ReviewStatus,
+  CheckedGrant, ProfileStatus, ReviewStatus, ToolAccessReason,
 } from '@opencrane/protocol-people-inventory/review';
 import type { MemberAccessRow, ToolExplanation } from '@opencrane/protocol-people-inventory/types';
 
@@ -42,23 +42,24 @@ export async function explanationPolicy(options: GroupOptions, serverId: string,
   return { ...policy, published: isToolPolicyAvailable(policy) };
 }
 
+type AccessReason = typeof ToolAccessReason[keyof typeof ToolAccessReason];
 type GrantResult = ToolExplanation['person'];
 
 /** Explain missing grants separately from permission checks that could not finish. */
 function permissionReasons(person: GrantResult, assistant: GrantResult, actsFor: GrantResult)
 {
-  const reasons: string[] = [];
+  const reasons: AccessReason[] = [];
   if (person === CheckedGrant.Denied) {
-    reasons.push('missing_requester_grant');
+    reasons.push(ToolAccessReason.NoRequesterGrant);
   }
   if (assistant === CheckedGrant.Denied) {
-    reasons.push('missing_assistant_grant');
+    reasons.push(ToolAccessReason.NoAssistantGrant);
   }
   if (actsFor === CheckedGrant.Denied) {
-    reasons.push('cannot_act_for_assistant');
+    reasons.push(ToolAccessReason.CannotAct);
   }
   if ([person, assistant, actsFor].includes(CheckedGrant.Unavailable)) {
-    reasons.push('iam_unavailable');
+    reasons.push(ToolAccessReason.PermissionsUnavailable);
   }
   return reasons;
 }
@@ -130,26 +131,26 @@ export async function checkedToolGrants(options: GroupOptions, inventory: Invent
 function policyReasons(policy: ToolPolicy, tool: ToolPolicy['tools'][number] | undefined,
   profile: ToolExplanation['profile'], freshness: ToolExplanation['freshness'])
 {
-  const reasons = ['publication_unavailable'];
+  const reasons: AccessReason[] = [ToolAccessReason.PublicationUnavailable];
   if (profile === ProfileStatus.Absent) {
-    reasons.push('profile_not_available_yet');
+    reasons.push(ToolAccessReason.ProfileNotSupported);
   } else if (profile !== ProfileStatus.NotRequired) {
-    reasons.push('profile_unavailable');
+    reasons.push(ToolAccessReason.ProfileUnavailable);
   }
   if (!tool) {
-    reasons.push('tool_not_found');
+    reasons.push(ToolAccessReason.ToolMissing);
   }
   if (!tool?.reviewed) {
-    reasons.push('review_required');
+    reasons.push(ToolAccessReason.ReviewRequired);
   }
   if (tool?.mode === ToolMode.Block) {
-    reasons.push('tool_blocked');
+    reasons.push(ToolAccessReason.Blocked);
   }
   if (!policy.published) {
-    reasons.push('not_published');
+    reasons.push(ToolAccessReason.NotPublished);
   }
   if (freshness !== ReviewStatus.Current) {
-    reasons.push('catalogue_not_current');
+    reasons.push(ToolAccessReason.CatalogueOutdated);
   }
   return reasons;
 }
@@ -177,7 +178,7 @@ export function explainTool(inventory: Inventory, assistantId: string, toolName:
   const policyRefusals = policyReasons(policy, tool, profile, freshness);
   const reasons = [...grants.reasons, ...policyRefusals];
   if (!inventory.complete) {
-    reasons.push('inventory_unavailable');
+    reasons.push(ToolAccessReason.InventoryIncomplete);
   }
   // Keep availability closed until the gateway can acknowledge this exact publication.
   return { assistantId, toolName, checkedAt: new Date().toISOString(),

@@ -27,6 +27,9 @@ The member inventory integration tests check overflow and the shared reply schem
 `ToolSection` identifies unavailable policy, list limits and current availability.
 These fields can be missing even after a grant is confirmed.
 The Web tool editor and member page use the same values as Server.
+`ToolAccessReason` names the checks the current Server can explain.
+The reply schema still accepts other reason strings. Web displays a general
+message for a reason introduced by a newer Server.
 
 `toolAccessExplanationSchema` checks the safe explanation reply. MCP member access
 rows can carry up to 50 `toolExplanations` and a nullable `toolExplanationTotal`.
