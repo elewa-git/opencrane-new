@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 import { modelRuntimeSettings } from './model-settings.ts';
 import { chartValues, renderChart, renderedResources } from './chart-render-fixture.mjs';
 
@@ -70,6 +71,7 @@ function isolatesBudgetSettings()
         values.runtimeSettings = shared;
       const flags = upgrade ? ['--is-upgrade'] : [];
       const resources = renderedResources(values, flags);
+      checkDispatcher(resources, shared);
       const ports = settlementSettings(resources, listenerSetting);
       const urls = settlementSettings(resources, dispatcherSetting);
       assert.deepEqual(ports, [['Deployment/server', 'models', '43005']]);
@@ -135,3 +137,37 @@ function limitsBudgetIngress()
 
 test('only the local dispatcher can reach Budget settlement on the private Server service',
   limitsBudgetIngress);
+
+/** Use the actual launch command and subscription selector for fresh and upgraded dispatchers. */
+function checkDispatcher(resources, shared)
+{
+  const deployment = resources.get('Deployment/worker-dispatcher');
+  const containers = deployment.spec.template.spec.containers;
+  function dispatches(container)
+  {
+    return container.name === 'worker';
+  }
+
+  const worker = containers.find(dispatches);
+  assert.deepEqual(worker.command, ['node', 'infra/package/worker.mjs', 'dispatcher']);
+  const environment = { ...shared };
+  for (const setting of worker.env) {
+    if (setting.value !== undefined)
+      environment[setting.name] = setting.value;
+  }
+  const registered = dispatcherHandlerNames(environment);
+  const settlement = 'settle-budget';
+  const dream = 'dream-memory';
+  assert.ok(registered.includes(settlement));
+  assert.ok(registered.includes(dream));
+  const withoutBudget = { ...environment };
+  delete withoutBudget[dispatcherSetting];
+  const approvals = dispatcherHandlerNames(withoutBudget);
+  assert.equal(approvals.includes(settlement), false);
+  assert.ok(approvals.includes(dream));
+  const withoutApprover = { ...environment };
+  delete withoutApprover.MODEL_DECISION_URL;
+  const budgets = dispatcherHandlerNames(withoutApprover);
+  assert.ok(budgets.includes(settlement));
+  assert.equal(budgets.includes(dream), false);
+}
