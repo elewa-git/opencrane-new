@@ -1,6 +1,7 @@
 /** @file Describe how a Computer connects an admitted turn to the right private thread. */
 
 import type { privateCallers } from '@opencrane/models/private-callers';
+import type { CodexRpc } from '../../codex/notifications/requests.types.ts';
 import type { computerSessionInstructions } from '../../codex/codex-config.ts';
 import type { Turn } from '../input/turn-frame.types.ts';
 
@@ -9,7 +10,7 @@ export interface ThreadLoadDriver {
   /** Select instructions for this admitted turn. */
   instructions?(turn: Turn): ReturnType<typeof computerSessionInstructions>;
   /** Call the connected Codex process. */
-  rpc(method: string, params: Record<string, unknown>): Promise<unknown>;
+  rpc: CodexRpc;
   /** Associate an admitted tool catalogue with this load. */
   catalogue?(loadKey: string, conversation: string, tools: NonNullable<Turn['tools']>,
     thread: string | undefined, turnId: string,

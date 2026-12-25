@@ -3,7 +3,8 @@
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { chatTask, modelForTask } from '@opencrane/models/routing';
 import { RoutineFrame } from '../../bridge/frames.ts';
-import { CodexRequest } from '../../codex/notifications/requests.ts';
+import { CodexPolicy, CodexRequest, CodexSandbox } from '../../codex/notifications/requests.ts';
+import type { CodexThreadStart } from '../../codex/notifications/requests.types.ts';
 import { jsonObject } from '../../json/message.ts';
 import type { JsonObject } from '../../json/message.types.ts';
 import { requiredString } from '../input/turn-frame.ts';
@@ -19,8 +20,9 @@ const preparationWindowMs = 60_000;
 /** Start a read-only thread and reject a session that persists work. */
 export async function startPrivateThread(session: PrivateSession, taskKind: string)
 {
-  const params = { model: modelForTask(taskKind), approvalPolicy: 'never',
-    sandbox: 'read-only', ephemeral: true, environments: [] };
+  const params: CodexThreadStart = { model: modelForTask(taskKind),
+    approvalPolicy: CodexPolicy.Never,
+    sandbox: CodexSandbox.ReadOnly, ephemeral: true, environments: [] };
   const response = jsonObject(await session.rpc(CodexRequest.ThreadStart, params));
   const thread = jsonObject(response['thread']);
   const environments = thread['environments'];

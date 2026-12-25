@@ -7,7 +7,8 @@ import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { modelForTask } from '@opencrane/models/routing';
 import { computerSessionConfiguration, type computerSessionInstructions } from '../../codex/codex-config.ts';
-import { CodexRequest } from '../../codex/notifications/requests.ts';
+import { CodexPolicy, CodexRequest, CodexSandbox } from '../../codex/notifications/requests.ts';
+import type { CodexThreadStart } from '../../codex/notifications/requests.types.ts';
 import { jsonObject } from '../../json/message.ts';
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';
 import { privateCatalogue, samePrivateTools } from '../../private/recall/catalogue.ts';
@@ -180,7 +181,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
 
   /** Prepare the configuration and identity for a thread load. */
   async function prepare(input: Turn, previousThread: string | undefined,
-    startParams: JsonObject)
+    startParams: CodexThreadStart)
   {
     const { instructions, fingerprint } = threadInstructions(driver, input);
     const previousLoad = previousThread && loaded.get(previousThread);
@@ -229,7 +230,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
 
   /** Begin loading the selected thread into Codex. */
   async function startLoad(input: Turn, previousThread: string | undefined,
-    startParams: JsonObject, fingerprint: string,
+    startParams: CodexThreadStart, fingerprint: string,
     instructions: ReturnType<typeof computerSessionInstructions>)
   {
     const loadKey = newLoadKey();
@@ -238,13 +239,14 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     try {
       await register(input, loadKey, previousThread);
       const config = instructionToolConfig(input.tools, loadKey, instructions);
-      let method: string = CodexRequest.ThreadStart;
-      let params: JsonObject = { ...startParams, config };
+      let response: JsonObject;
       if (previousThread) {
-        method = CodexRequest.ThreadResume;
-        params = { threadId: previousThread, config };
+        const params = { threadId: previousThread, config };
+        response = jsonObject(await driver.rpc(CodexRequest.ThreadResume, params));
+      } else {
+        const params = { ...startParams, config };
+        response = jsonObject(await driver.rpc(CodexRequest.ThreadStart, params));
       }
-      const response = jsonObject(await driver.rpc(method, params));
       const thread = jsonObject(response['thread'])['id'];
       if (typeof thread !== 'string' || (previousThread && previousThread !== thread)) {
         throw new Error('Thread load did not match');
@@ -269,7 +271,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
 
   /** Reuse a matching thread or replace its configuration before the turn starts. */
   async function load(input: Turn, previousThread: string | undefined,
-    startParams: JsonObject)
+    startParams: CodexThreadStart)
   {
     try {
       const configuration = computerSessionConfiguration(input);
@@ -298,6 +300,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
 
   /** Recheck the private caller and tools before using the session. */
   function checkPrivate(entry: PrivateLoad, input: Turn)
+    : asserts entry is PrivateLoad & { thread: string }
   {
     const binding = entry.binding;
     if (!binding)
@@ -413,8 +416,9 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
       const proposed = { tools: parseTools(input.tools) };
       const tools = privateTools(input, proposed);
       const config = threadToolsConfig(tools, entry.loadKey);
-      const params = { model: modelForTask(input.taskKind), approvalPolicy: 'never',
-        sandbox: 'read-only', ephemeral: true, environments: [], config };
+      const params: CodexThreadStart = { model: modelForTask(input.taskKind),
+        approvalPolicy: CodexPolicy.Never,
+        sandbox: CodexSandbox.ReadOnly, ephemeral: true, environments: [], config };
       const response = jsonObject(await entry.session.rpc(CodexRequest.ThreadStart, params));
       const thread = jsonObject(response['thread']);
       if (isThreadId(thread['id']))
