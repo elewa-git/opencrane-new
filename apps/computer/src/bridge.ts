@@ -1,4 +1,5 @@
 /** @file Connect the agent to Server and start the proxy for approved tool calls. */
+import { checkedRpc } from './codex/notifications/request-reply.ts';
 import { terminalInput } from './terminal/terminal-input.ts';
 import { terminalMirror } from './terminal/output/terminal-mirror.ts';
 import { TerminalOutputSource } from './terminal/output/history/terminal-snapshot.types.ts';
@@ -195,7 +196,7 @@ const channel = bridgeChannel(server, {
   },
   retainedCall: runtimeProxy.retainedCall,
   modelRefusal: runtimeProxy.modelRefusal,
-  rpc: persistent.rpc,
+  rpc: checkedRpc(persistent),
   instructions: sessionInstructions,
   privateSession,
   /** Register this turn's tool catalogue with the local proxy. */

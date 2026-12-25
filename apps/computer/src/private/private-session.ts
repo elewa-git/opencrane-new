@@ -4,6 +4,8 @@ import { connect } from 'node:net';
 import { once } from 'node:events';
 import { privateLaunchContext } from './private-launch-context.ts';
 import { requestPrivateLaunch } from './private-launch.ts';
+import { checkedRpc } from '../codex/notifications/request-reply.ts';
+import type { JsonObject } from '../json/message.types.ts';
 import { codexConnection } from '../codex/codex-connection.ts';
 import { nativeRequests } from '../turns/threads/native-requests.ts';
 import { record } from '../codex/http.ts';
@@ -133,13 +135,15 @@ export async function openPrivateSession(options: SessionOptions) {
     close();
     throw new Error('Private Codex unavailable');
   }
+  const call = checkedRpc(connection);
   /** Send a private call through the live session. */
-  async function rpc(method: string, params: Record<string, unknown>) {
+  async function rpc(method: string, params: JsonObject)
+  {
     try {
       if (socket.destroyed || !matchesPrivateThread(method, params, threadId)) {
         throw new Error('Private thread refused');
       }
-      const result = await connection.rpc(method, params);
+      const result = await call(method, params);
       if (method === 'thread/start') {
         const thread = record(record(result)['thread']);
         if (threadId || typeof thread['id'] !== 'string' || thread['ephemeral'] !== true

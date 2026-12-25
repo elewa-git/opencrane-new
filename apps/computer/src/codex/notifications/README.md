@@ -11,6 +11,7 @@ still check the turn identity, permissions and message fields before using an up
 
 [Requests](requests.ts) choose a turn or thread operation.
 [Request fields](requests.types.ts) bind each operation to its permitted arguments.
+[Reply checks](request-reply.ts) reject malformed JSON before a turn reads its reply.
 [Notifications](methods.ts) name incoming updates, their items and the final turn states.
 
 ## How it connects
