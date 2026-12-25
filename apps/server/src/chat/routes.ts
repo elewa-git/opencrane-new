@@ -7,7 +7,7 @@ import {
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-required';
 import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
-import { chatHistoryReply } from './history.ts';
+import { chatHistoryReply } from './live/history.ts';
 import { parameters, validatePublicCommandIds } from './commands/public-ids.ts';
 import { chatDisplayData } from '@opencrane/conversations/display';
 import { participantCommand, participantList } from '@opencrane/conversations/participants';

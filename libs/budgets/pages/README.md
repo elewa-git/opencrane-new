@@ -31,7 +31,7 @@ flowchart LR
 
 ## Processes it handles
 
-[Chat](../../../apps/server/src/chat/context-live.ts) reads the saved budget
+[Chat](../../../apps/server/src/chat/live/context-live.ts) reads the saved budget
 and selects the member's share. [Spending settings](../../../apps/server/src/integrations/routes.ts)
 also asks for later changes, so a delayed projection cannot hide a new charge.
 Neither path writes a snapshot. Server decides which fields the member may see.

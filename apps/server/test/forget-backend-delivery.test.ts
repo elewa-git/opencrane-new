@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { Client } from 'pg';
 import { computers, groups, memoryScopeId, type Db } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { subscribePrivateOutput } from '../src/chat/private-output.ts';
+import { subscribePrivateOutput } from '../src/chat/live/private-output.ts';
 import { forgetTool } from '@opencrane/events/memory-recall';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
 import { readAgentChange } from '@opencrane/memory-changes/forget';

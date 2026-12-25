@@ -679,7 +679,7 @@ Fresh-install qualification is NOT RUN.
 
 ## Closed chat display (P4-6 PR 4b; Part of #88)
 
-The [history route](src/chat/history.ts) and its socket helper use
+The [history route](src/chat/live/history.ts) and its socket helper use
 [Conversations](../../libs/conversations/main/src/turns/history/rows.ts)
 to prepare rows. For HTTP, `loadHistory` reads the join facts and the page
 before Server checks current access once with `requireMember`.

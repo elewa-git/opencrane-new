@@ -62,7 +62,7 @@ flowchart LR
   control use the same saved joins.
 - Check who may join, leave or close a chat.
 - Start each [page](src/turns/history/rows.ts) at the earliest message the reader may see.
-  [Server](../../../apps/server/src/chat/history.ts) discards it if membership changes during the read.
+  [Server](../../../apps/server/src/chat/live/history.ts) discards it if membership changes during the read.
 - Check [which models a person can use and who can pay](src/sessions/personal-chat.ts).
 - Check each colleague before listing them as someone to contact.
 - Keep each person's archive and read choices separate for each time they join.

@@ -25,8 +25,8 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 import { subscribeSchema } from '@opencrane/protocol-people-updates';
 
 import { liveViewPath } from './computers/view.ts';
-import { contextSubscription } from './chat/context-live.ts';
-import { conversationSubscription } from './chat/realtime.ts';
+import { contextSubscription } from './chat/live/context-live.ts';
+import { conversationSubscription } from './chat/live/realtime.ts';
 import { trackSessionSocket } from './auth/session-sockets.ts';
 import { memberSubscription, type RealtimeOptions } from './realtime.ts';
 

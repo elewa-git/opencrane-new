@@ -108,7 +108,7 @@
       "count": 2
     }
   },
-  "apps/server/src/chat/private-output.ts": {
+  "apps/server/src/chat/live/private-output.ts": {
     "max-lines-per-function": {
       "count": 1
     },

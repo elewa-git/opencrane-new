@@ -148,7 +148,7 @@ message readers use separate checks before showing a member's history.
 
 Server reads `personalContext` from `@opencrane/conversations/context` for
 [HTTP](../../../apps/server/src/chat/routes.ts) and
-[live updates](../../../apps/server/src/chat/context-live.ts). Look up the
+[live updates](../../../apps/server/src/chat/live/context-live.ts). Look up the
 personal computer and member in the same silo. If a computer exists, check
 `actsFor` before returning its assistant ID. A refusal clears the ID. This
 read performs no append and starts no turn.
@@ -409,7 +409,7 @@ Import `chatDisplayData` and `hasDisplayText` from
 [`@opencrane/conversations/display`](src/turns/messages/display.ts).
 Only send the checked fields to a reader who has access to the message.
 
-Only the [history route](../../../apps/server/src/chat/history.ts) imports
+Only the [history route](../../../apps/server/src/chat/live/history.ts) imports
 [`@opencrane/conversations/history-rows`](src/turns/history/rows.ts).
 `loadHistory` reads the latest join and the requested page. It restricts the
 page to the history available from that join. Use one ten-second limit for

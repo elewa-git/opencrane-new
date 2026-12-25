@@ -1101,7 +1101,7 @@ const checkedChatRoutes = [
   {
     entry: 'history-rows',
     target: 'turns/history/rows.ts',
-    route: 'apps/server/src/chat/history.ts',
+    route: 'apps/server/src/chat/live/history.ts',
     guard: 'history-rows-only-in-checked-route',
   },
   {

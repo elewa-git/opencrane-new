@@ -10,7 +10,7 @@ Server which checks to run next.
 ## Where it fits
 
 The [Server bridge](../../../apps/server/src/chat/bridge.ts) uses the
-[private output reader](../../../apps/server/src/chat/private-output.ts) to decode
+[private output reader](../../../apps/server/src/chat/live/private-output.ts) to decode
 each message. This part of [Conversations](../README.md) checks for a
 string `type` and returns the same object, including unexpected fields.
 The private reply handler can then reject a reply containing a field

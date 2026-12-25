@@ -1,0 +1,31 @@
+# Chat history and live updates
+
+Show a member the messages they may read as the conversation changes.
+
+## What it is responsible for
+
+Read the visible history, send updates to connected members and discard
+private output as soon as it no longer belongs to the active turn.
+
+## Main files
+
+[History](history.ts) prepares an HTTP reply. [Conversation updates](realtime.ts)
+and [context updates](context-live.ts) feed subscriptions.
+[Private output](private-output.ts) delivers temporary replies to the
+authorised viewer.
+
+## How it connects
+
+[Chat routes](../routes.ts) answer history requests.
+[WebSocket handlers](../../websocket.ts) open subscriptions.
+[Conversations](../../../../../libs/conversations/README.md) owns the
+visibility rules. See the [private reply contract](../README.robot.md#live-private-reply-clearance)
+for the conditions that end a subscription.
+
+## How to run or test it
+
+With the [Server test services](../../../test/README.md) available, run
+
+```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/private-output.test.ts
+```

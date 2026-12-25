@@ -8,9 +8,9 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { validChatSession } from '@opencrane/conversations/session-auth';
 import { activeChatMember, isChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '../options.ts';
 import { personalContext } from '@opencrane/conversations/context';
-import { withPersonalSetup } from './personal-chat-setup.ts';
+import { withPersonalSetup } from '../personal-chat-setup.ts';
 
 /** Share the chat context subscription with Account for private spending updates. */
 export function contextSubscription(

@@ -40,7 +40,7 @@ uses the same list and search.
 
 ## How it connects
 
-The [history route](../../../../../../apps/server/src/chat/history.ts) uses the
+The [history route](../../../../../../apps/server/src/chat/live/history.ts) uses the
 same display rules for a page and a live socket. A change of join while
 loading invalidates the page.
 

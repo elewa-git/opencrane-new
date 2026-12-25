@@ -229,7 +229,7 @@ const childPublication = _restrictedEntry('child-publication-only-in-checked-rou
 // Only the history route checks current participation after reading a page.
 const historyRows = _restrictedEntry('history-rows-only-in-checked-route',
   'libs/conversations/main/src/turns/history/rows.ts', [
-    'apps/server/src/chat/history.ts',
+    'apps/server/src/chat/live/history.ts',
   ]);
 
 // Keep the payment choice in setup. A send can only ask for a fresh permission check.
