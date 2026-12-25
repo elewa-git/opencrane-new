@@ -2,7 +2,7 @@
 
 import { routineEvent as record } from '../routine-event.ts';
 import { expect, vi } from 'vitest';
-import { assistantProcessor } from '../../../src/chat/bridge-poll.ts';
+import { assistantProcessor } from '../../../src/chat/turns/bridge-poll.ts';
 import { createLogger } from '@opencrane/observability';
 import { conversationId, selection, SenderIdentity, SenderTurn } from './sender-identity.ts';
 import { routineAsk } from '../routine-ask.ts';

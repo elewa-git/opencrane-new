@@ -60,9 +60,9 @@ the same conversation. It leaves the request queued if a check is unavailable.
 computer and thread for a new turn. [Routine preparation](../../../../../../apps/server/src/routine-root.ts)
 uses the same model and computer checks.
 
-[Server](../../../../../../apps/server/src/chat/bridge-conversation.ts) checks whether
+[Server](../../../../../../apps/server/src/chat/turns/bridge-conversation.ts) checks whether
 to release the first input to the assistant's computer. When the computer reports
-a start, [Server checks again](../../../../../../apps/server/src/chat/bridge-turn-admission.ts)
+a start, [Server checks again](../../../../../../apps/server/src/chat/turns/bridge-turn-admission.ts)
 before asking for permission to spend. A mismatched activation leaves the work waiting.
 
 ## How to run or test it

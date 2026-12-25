@@ -42,7 +42,7 @@ import { socketInbox } from '../../support/sockets/socket-inbox.ts';
 import { socketClose } from '../../support/sockets/socket-close.ts';
 import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { buildServer } from '../../../src/server.ts';
-import { assistantSnapshot } from '../../../src/chat/bridge-conversation.ts';
+import { assistantSnapshot } from '../../../src/chat/turns/bridge-conversation.ts';
 import { cleanClosedConversation } from '../../../src/chat/commands/close-cleanup.ts';
 import {
   config, nats, fga, dbs, app, auth, runner, directory, chat, grants, creation, append, request,

@@ -37,7 +37,7 @@ conversation waiting until its saved start conditions match.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/chat/bridge-turn-admission.ts) checks whether
+[Server](../../../../../apps/server/src/chat/turns/bridge-turn-admission.ts) checks whether
 a turn can start. If the decision cannot be saved after a budget refusal,
 [reconnection](../../../../../apps/server/src/chat/bridge/bridge-resume.ts) asks this library
 to verify the computer's saved turn ending. It uses Event Store to recover the

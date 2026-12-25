@@ -65,7 +65,7 @@ flowchart LR
 1. **A member connects a tool.** Server checks the saved sign-in request before
    exchanging a code. The [account list](../accounts/README.md) only shows the
    connections that belong to that member.
-2. **A member sends a chat message.** The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
+2. **A member sends a chat message.** The [chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
    asks Tools to prepare personal accounts. A failed renewal removes that server
    from this turn's list before the bridge checks which other tools are allowed.
 

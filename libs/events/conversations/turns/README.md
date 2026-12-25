@@ -11,7 +11,7 @@ A post can also stand alone when nobody asks an assistant to reply.
 
 Within [Conversation events](../README.md), these checks run in memory.
 The [registry](../../main/src/registry.ts) checks the records saved in
-the conversation. [Server](../../../../apps/server/src/chat/bridge-poll.ts)
+the conversation. [Server](../../../../apps/server/src/chat/turns/bridge-poll.ts)
 and [Conversations](../../../conversations/main/src/turns/messages/bridge-input.ts)
 read stop requests. [Computers](../../../computers/lifecycle/src/computer-activity.ts)
 reads the outcome to track current work.

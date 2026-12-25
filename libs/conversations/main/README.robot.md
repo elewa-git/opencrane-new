@@ -384,7 +384,7 @@ checks access before returning any history to a caller.
 
 ### Selecting the next message for a computer
 
-[Server](../../../apps/server/src/chat/bridge-conversation.ts) calls
+[Server](../../../apps/server/src/chat/turns/bridge-conversation.ts) calls
 [`@opencrane/conversations/bridge-input`](src/turns/messages/bridge-input.ts)
 on the saved chat rows. Skip completed, failed and budget-stopped messages.
 A normal Stop skips a waiting message but still needs to reach a started

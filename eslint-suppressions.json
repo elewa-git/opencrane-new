@@ -39,7 +39,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-conversation.ts": {
+  "apps/server/src/chat/turns/bridge-conversation.ts": {
     "max-params": {
       "count": 2
     }
@@ -49,7 +49,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-poll.ts": {
+  "apps/server/src/chat/turns/bridge-poll.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -62,7 +62,7 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-turn-admission.ts": {
+  "apps/server/src/chat/turns/bridge-turn-admission.ts": {
     "max-params": {
       "count": 1
     }

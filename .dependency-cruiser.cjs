@@ -229,7 +229,7 @@ const pauseObservations = _restrictedEntry('pause-observations-only-in-bridge',
   'libs/computers/viewing/src/control/pause-observation.ts', [
     'apps/server/src/chat/bridge/bridge-control.ts',
     'apps/server/src/chat/bridge/bridge-deadline.ts',
-    'apps/server/src/chat/bridge-poll.ts',
+    'apps/server/src/chat/turns/bridge-poll.ts',
     'apps/server/test/bridge-deadline.test.ts',
   ]);
 
@@ -278,7 +278,7 @@ const closureHistory = _restrictedEntry('closure-history-only-in-closed-chat-rec
 // Keep the message, selected files and original Stop decision with the bridge.
 const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
   'libs/conversations/main/src/turns/messages/bridge-input.ts', [
-    'apps/server/src/chat/bridge-conversation.ts',
+    'apps/server/src/chat/turns/bridge-conversation.ts',
     'apps/server/test/saved-upload-guards.test.ts',
     'apps/server/test/conversations/shared/shared-assistant.test.ts',
     'apps/server/test/conversations/turns/tools/turn-tools.test.ts',

@@ -89,7 +89,7 @@ command id and returns its position with `projection.content: applying`.
 [child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts),
 [tool delivery](../../../../libs/conversations/main/src/turns/tool-delivery.ts),
 [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts),
-`bridge-conversation.ts` and `credentials/turn-credentials.ts` read `sessionConfiguration`
+`turns/bridge-conversation.ts` and `credentials/turn-credentials.ts` read `sessionConfiguration`
 from the events library. Server retains the socket, object reads and delivery.
 Conversations selects a pending message and assembles the text and permitted
 files before Server signs the pass.
@@ -105,7 +105,7 @@ Personal Memory replies, command results and checked files use the ordinary save
 checks the report. The [report mapper](../../../../libs/conversations/reports/src/computer-report.ts)
 selects the event fields. Server checks authority
 and handles replay, file publication and the conditional append.
-`bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
+`turns/bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
 from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary
 tool-list size limit with other reviewed tools. Memory-free, shared and routine turns
 keep their existing offers. Personal Memory tool preparation reuses saved grant and assistant events and reads
@@ -182,7 +182,7 @@ once every input and terminal is settled, including chats with more than 32 inpu
 ## Spending stops on the computer connection
 
 Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
-for [new work](bridge-conversation.ts), [polls](bridge-poll.ts) and
+for [new work](turns/bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
 [approval replies](approvals/bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
 tracks sends on this connection. Wait at least one second between attempts for a turn.
 A successful send cannot prove the computer stopped.

@@ -16,7 +16,7 @@ and the member’s access before supplying the approved text to a personal chat.
 ## How it connects
 
 [Survey commands](../survey/commands.ts) save revisions and approvals. The
-[Server chat bridge](../../../../../../apps/server/src/chat/bridge-conversation.ts)
+[Server chat bridge](../../../../../../apps/server/src/chat/turns/bridge-conversation.ts)
 uses the approved version for eligible personal turns. An edit or a survey
 restart leaves the last approval in effect.
 

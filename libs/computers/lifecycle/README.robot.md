@@ -18,7 +18,7 @@ Kubernetes. Ops supplies the client, token issuer, credential delivery function
 and time limits. See [the worker contract](../../../apps/ops/README.robot.md#idle-polling)
 for polling, retries and upgrades. `suspendComputer` requires the same ready state
 and no open turns. `resumeComputer` accepts an optional expected computer ID
-and generation, deadline and cancellation signal. The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
+and generation, deadline and cancellation signal. The [chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
 supplies the assistant ID. The [routine wake-up code](../../../apps/server/src/chat/routines/routine-wake.ts)
 also supplies the expected computer identity. Check the saved grant again
 before returning a pass for the requested computer.

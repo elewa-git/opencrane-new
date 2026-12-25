@@ -18,12 +18,12 @@ import { z } from 'zod';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
-import { assistantProcessor } from '../src/chat/bridge-poll.ts';
+import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation }
-  from '../src/chat/bridge-conversation.ts';
+  from '../src/chat/turns/bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { listOpenConversations } from '@opencrane/projections';
 import { viewFixture } from './support/viewing/view-fixture.ts';

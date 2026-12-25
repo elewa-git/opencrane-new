@@ -1,19 +1,19 @@
-import type { routineBridge } from '../routine-bridge.ts';
-import type { memoryBridge } from '../memory/turns/bridge.ts';
+import type { routineBridge } from '../../routine-bridge.ts';
+import type { memoryBridge } from '../../memory/turns/bridge.ts';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
-import type { bridgeControl } from './bridge/bridge-control.ts';
-import { watchTakeoverDeadline } from './bridge/bridge-deadline.ts';
+import type { bridgeControl } from '../bridge/bridge-control.ts';
+import { watchTakeoverDeadline } from '../bridge/bridge-deadline.ts';
 import { forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';
 import type { Logger } from '@opencrane/observability';
 import { history } from '@opencrane/computers';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import type { chatHistory } from '@opencrane/conversations/commands';
 import { readChatStopRows } from '@opencrane/conversations/chat-summary';
-import { agentSession } from './reports.ts';
+import { agentSession } from '../reports.ts';
 import { pendingBudgetStops } from '@opencrane/models';
-import { sendBudgetStops } from './budgets/bridge-budget-stops.ts';
+import { sendBudgetStops } from '../budgets/bridge-budget-stops.ts';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import {
   assistantSnapshot, processConversation, type ConversationProgress,

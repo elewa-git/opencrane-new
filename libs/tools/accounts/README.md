@@ -8,7 +8,7 @@ expires, the other services can still be available for the turn.
 
 ## Where it fits
 
-The [Server chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
+The [Server chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
 asks the [account helper](src/prepare-oauth-tool-servers.ts) to prepare a turn.
 [Ops](../../../apps/ops/src/worker.ts) checks which private credentials are safe to remove.
 Server and its [models process](../../../apps/server/src/models-main.ts)

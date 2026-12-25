@@ -1055,7 +1055,7 @@ function _allowsPauseOperations()
   const both = pausingImport + '\n' + pauseTimeImport;
   write('apps/server/src/chat/bridge/bridge-control.ts', both);
   write('apps/server/src/chat/bridge/bridge-deadline.ts', both);
-  write('apps/server/src/chat/bridge-poll.ts', pauseTimeImport);
+  write('apps/server/src/chat/turns/bridge-poll.ts', pauseTimeImport);
   write('apps/server/test/bridge-control.test.ts', pausingImport);
   write('apps/server/test/bridge-gate.test.ts', pausingImport);
   write('apps/server/test/bridge-pausing.test.ts', pausingImport);
@@ -1069,7 +1069,7 @@ test('keeps pause state and the original deadline with their callers', _allowsPa
 function _refusesOtherPauseCallers()
 {
   _pauseFixtures();
-  write('apps/server/src/chat/bridge-poll.ts', pausingImport);
+  write('apps/server/src/chat/turns/bridge-poll.ts', pausingImport);
   write('apps/server/src/chat/bridge/bridge-control-copy.ts', pauseTimeImport);
   write('libs/computers/viewing/src/index.ts', "export * from './control/bridge-pause-time.ts';");
   const rules = ruleNames(['apps', 'libs']);
@@ -1215,7 +1215,7 @@ function _bridgeMessageFixture()
 function _allowsMessageDelivery()
 {
   _bridgeMessageFixture();
-  write('apps/server/src/chat/bridge-conversation.ts', bridgeMessageImport);
+  write('apps/server/src/chat/turns/bridge-conversation.ts', bridgeMessageImport);
   write('apps/server/test/saved-upload-guards.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/shared/shared-assistant.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/turns/tools/turn-tools.test.ts', bridgeMessageImport);
@@ -1228,7 +1228,7 @@ test('allows the bridge input and delivery checks', _allowsMessageDelivery);
 function _refusesOtherMessageCallers()
 {
   _bridgeMessageFixture();
-  write('apps/server/src/chat/bridge-conversation-copy.ts', bridgeMessageImport);
+  write('apps/server/src/chat/turns/bridge-conversation-copy.ts', bridgeMessageImport);
   expect(ruleNames(['libs', 'apps'])).toEqual([bridgeMessageGuard]);
   const barrel = "export * from './turns/messages/bridge-input.ts';";
   write('libs/conversations/main/src/index.ts', barrel);

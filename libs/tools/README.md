@@ -85,7 +85,7 @@ flowchart LR
 2. **An administrator publishes the list.** The worker checks the saved
    publication and prepares the corresponding gateway settings. The
    assistant can only use tools that pass the member's permission checks.
-3. **One personal account needs attention.** The [chat bridge](../../apps/server/src/chat/bridge-conversation.ts)
+3. **One personal account needs attention.** The [chat bridge](../../apps/server/src/chat/turns/bridge-conversation.ts)
    leaves out that service when renewal fails. The assistant can still use
    other approved services in the same reply.
 
