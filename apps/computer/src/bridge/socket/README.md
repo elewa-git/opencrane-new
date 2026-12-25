@@ -9,6 +9,8 @@ and performs work. This code routes authenticated requests and delivers the repl
 
 ## Main files
 
+[Gate authority](gate-authority.types.ts) describes the Computer identity and the turns
+covered by a verified transfer of control.
 [replay.ts](replay.ts) limits pending reports and resends those that need another attempt.
 [receipts.ts](receipts.ts) returns preparation, approval and file results to the right connection.
 [connection.types.ts](connection.types.ts) describes the active socket and turn operations.

@@ -7,7 +7,7 @@ import type { RetainedCallSignal } from '../../gateway/tools/proxy.types.ts';
 import type { ThreadLoadDriver } from '../threads/thread-loads.types.ts';
 import type { WorkspaceFile } from '../../files/metadata/files.types.ts';
 import type { BridgeReport } from '../../reports/report-journal.types.ts';
-import type { GateIdentity } from '../../bridge/bridge-gate-authority.ts';
+import type { GateIdentity } from '../../bridge/socket/gate-authority.types.ts';
 import type { PrivateSession } from '../threads/routine-threads.types.ts';
 import type { Turn } from '../input/turn-frame.types.ts';
 

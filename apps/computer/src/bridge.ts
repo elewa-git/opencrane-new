@@ -29,7 +29,7 @@ import {
 import { json } from './codex/http.ts';
 import { jsonObject, parseJson } from './json/message.ts';
 import type { JsonObject } from './json/message.types.ts';
-import type { GateIdentity } from './bridge/bridge-gate-authority.ts';
+import type { GateIdentity } from './bridge/socket/gate-authority.types.ts';
 import { startBridgeProtection, startProxyProtection } from './supervisor/service-protection.ts';
 /** Stop on unhandled errors and report only a checked error name. */
 function stopped<Failure>(error: Failure)

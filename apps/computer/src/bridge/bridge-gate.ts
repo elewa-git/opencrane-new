@@ -6,7 +6,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { BridgeStopFrame, QuietProof } from '@opencrane/events-computers-control/stop-proof';
 import type { JsonObject } from '../json/message.types.ts';
-import { requireBridgeGateAuthority, type GateBinding, type GateIdentity } from './bridge-gate-authority.ts';
+import { requireBridgeGateAuthority } from './bridge-gate-authority.ts';
+import type { GateBinding, GateIdentity } from './socket/gate-authority.types.ts';
 
 const cleanupDeadlineMs = 30_000;
 const cleanupPollMs = 20;

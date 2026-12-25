@@ -6,7 +6,7 @@ import { RecallMessage } from '@opencrane/events/recall-receipt';
 import { SessionContext, SessionProcess } from '@opencrane/events/session-configuration/types';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { chatTask } from '@opencrane/models/routing';
-import type { GateIdentity } from '../bridge/bridge-gate-authority.ts';
+import type { GateIdentity } from '../bridge/socket/gate-authority.types.ts';
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { CodexItem } from '../codex/notifications/methods.ts';
 import { jsonObject } from '../json/message.ts';
