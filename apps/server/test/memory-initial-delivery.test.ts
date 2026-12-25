@@ -3,7 +3,7 @@ import { releaseTurnCredentials } from '../src/chat/turn-credentials.ts';
 import { recordReport } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { randomUUID } from 'node:crypto';
-import { initialMemoryInput } from '../../computer/test/server.ts';
+import { memoryDelivery } from '../../computer/test/support/bridge/initial-memory.ts';
 import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
 import { z } from 'zod';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
@@ -622,12 +622,6 @@ async function confirmsCapturedMembership() {
 it('confirms unchanged membership by position and reads a saved removal when it changes',
   confirmsCapturedMembership);
 
-const nativeTurn = { executionMode: 'restricted' as const, id: 'turn',
-  conversationId: 'conversation', assistantId: 'assistant', requesterId: 'alice',
-  threadId: 'thread', text: 'Answer this', token: 'test-token', expiresAt: 9999999999999,
-  taskKind: 'chat_turn', omittedAttachments: 0 };
-const transcript = { exchanges: [], omittedExchanges: 0 };
-
 async function deliversSelected(count: number, text: string) {
   for (let index = 0; index < count; index++) await fact(`fact-${index}`, text);
   const params = { conversationId: 'conversation', turnId: 'turn' };
@@ -639,11 +633,12 @@ async function deliversSelected(count: number, text: string) {
   const check = vi.spyOn(memberAuthorisation(options.binding), 'check');
   const use = vi.spyOn(memberAuthorisation(options.binding), 'use');
   const queries = vi.spyOn(options.db, 'query');
-  const frames: ReturnType<typeof initialMemoryInput>[] = [];
+  const delivery = memoryDelivery(claims);
+  const { frames } = delivery;
   async function receive(block: string) {
     expect((await state())?.initialLoaded).toBe(true);
     expect(block).toBe(preview.block);
-    frames.push(initialMemoryInput(nativeTurn, transcript, block, claims));
+    delivery.receive(block);
   }
   await expect(pending.consume(receive)).resolves.toBeUndefined();
   expect(frames).toHaveLength(1);

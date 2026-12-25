@@ -19,6 +19,9 @@ for checking grant and catalogue removal.
 [Journal recovery](recovery.ts) checks pending reports after the Computer stops and
 replays them to Server without issuing another grant.
 
+[Initial Memory delivery](initial-memory.ts) records each checked input for one
+restricted turn so Server can verify it was delivered once.
+
 ## How it connects
 
 The [shared Computer fixtures](../../../../../tests/fixtures/computer/src/README.md)
