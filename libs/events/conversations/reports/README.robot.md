@@ -4,6 +4,14 @@ Import `ComputerReportType` from `@opencrane/events-conversations-reports`.
 The [values](src/computer-report-type.ts) are persisted in conversation events.
 Changing a value would affect historical replay.
 
+## Native refusals
+
+Import `NativeRequestKind` and `NativeRequestOutcome` from
+`@opencrane/events-conversations-reports/native`. The Computer records the
+request category and either `declined` or `unsupported`. The
+[stored event](../../main/src/native-request.ts) rejects extra fields.
+Check [all saved choices](../../main/test/native-request.test.ts) before changing them.
+
 ## Who records a start
 
 `agent.turn_started` means the agent reported that work began.

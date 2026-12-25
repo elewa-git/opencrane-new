@@ -28,6 +28,8 @@ flowchart LR
 
 ## What it is responsible for
 
+- Record the [kind and outcome](src/native.ts) of a refused Codex request without
+  storing the arguments or treating refusal as permission.
 - Give each reported change one name that survives replay.
 - Describe the reports that tell Server when a private process exits or loses part of its reply.
 - Distinguish a report about the agent's work from Server admitting a turn.

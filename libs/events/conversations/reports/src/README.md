@@ -10,7 +10,8 @@ or a private process exiting. The caller checks who can send or read a report.
 ## Main files
 
 [computer-report-type.ts](computer-report-type.ts) lists the values accepted
-from the Computer. [private-reports.ts](private-reports.ts) pairs the loss
+from the Computer. [Native refusals](native.ts) tell readers which kind of request
+the process made and how the Computer answered it. [private-reports.ts](private-reports.ts) pairs the loss
 and exit reports with their checks and examples.
 
 ## How it connects
