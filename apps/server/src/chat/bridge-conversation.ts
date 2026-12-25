@@ -33,8 +33,8 @@ import { agentSession } from './reports.ts';
 import type { ChatOptions } from './options.ts';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/tool-delivery';
-import { cleanClosedConversation, recoverTerminalTurns,
-  type CloseCleanupCursor } from './commands/close-cleanup.ts';
+import { cleanClosedConversation, recoverTerminalTurns } from './commands/close-cleanup.ts';
+import type { CloseCleanupCursor } from './commands/close-cleanup.types.ts';
 
 import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input/types';
 

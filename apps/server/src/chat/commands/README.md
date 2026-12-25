@@ -14,7 +14,8 @@ unfinished turn and ask its original computer to stop.
 [Public ids](public-ids.ts) checks each conversation and command id.
 [Publication routes](publications.ts) handle the review and final request.
 [Close cleanup](close-cleanup.ts) checks the saved outcome before recording
-a missing result or sending Stop.
+a missing result or sending Stop. [Recovery inputs](close-cleanup.types.ts)
+keep each result tied to the original chat and Computer.
 
 ## How it connects
 

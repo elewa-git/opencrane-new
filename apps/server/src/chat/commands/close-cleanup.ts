@@ -15,12 +15,13 @@ import { history } from '@opencrane/computers';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
+import type { CloseCleanupCursor } from './close-cleanup.types.ts';
+
 type Link = { socket: WebSocket; connectionId: number; sentStops: Map<string, number> };
 type Options = { silo: string; store: EventStore };
 type CleanupDecision = { pending: boolean; stop: boolean };
 type CleanupWriter = { rows: ChatRows; saved: SavedTurns; sequence: number;
   computerStarts?: { turnIds: Set<string>; sequence: number } };
-export type CloseCleanupCursor = { index: number; pending: boolean };
 const recoveryItemLimit = 32;
 const recoveryTimeLimitMs = 1000;
 const computerData = z.object({ computerId: z.string() });
