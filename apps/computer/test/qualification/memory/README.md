@@ -21,9 +21,11 @@ right caller, thread and turn, and that a cancelled turn cannot continue.
 ## How it connects
 
 The [read test](../../memory/private-recall-call.test.ts) and [write test](../../memory/private-write-call.test.ts)
-mount the repository in the Computer image. Each probe uses the production proxy.
+mount the repository in the Computer image. Both prepare the
+[reviewed tools](../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts)
+for one caller and thread. Each probe uses the production proxy to check delivery.
 
 ## How to run or test it
 
 With the Computer test image available, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/computer/test/private-{recall,write}-call.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/computer/test/memory/private-{recall,write}-call.test.ts`.

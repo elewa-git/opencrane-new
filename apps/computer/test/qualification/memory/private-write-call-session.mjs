@@ -1,9 +1,12 @@
+/** @file Exercise the native private write session with the same reviewed tools as Recall. */
+
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { prepareWrite, writeOffer, checkPrivateTurnTools }
-  from '../../../../server/test/support/private-write-call.ts';
+import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
+import { privateCatalogue, privateToolOffer }
+  from '../../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { privateConfig, privateEnvironments } from '../../../src/codex/codex-config.ts';
 import { codexConnection } from '../../../src/codex/codex-connection.ts';
 import { parseTurn } from '../../../src/turns/input/turn-frame.ts';
@@ -12,7 +15,7 @@ export async function writeSession(name, operation, authority, loads, receipt) {
   const home = await mkdtemp('/tmp/write-call-');
   const input = parseTurn({ id: name, conversationId: 'chat', requesterId: 'alice',
     assistantId: 'assistant', executionMode: 'restricted', text: 'Write once', token: 'fixture',
-    expiresAt: Date.now() + 110_000, tools: writeOffer(operation) });
+    expiresAt: Date.now() + 110_000, tools: privateToolOffer(operation) });
   const identity = { turnId: name, conversation: input.conversationId, generation: 1,
     inputGeneration: 1, expires: input.expiresAt };
   const registration = authority.register(identity);
@@ -42,7 +45,7 @@ export async function writeSession(name, operation, authority, loads, receipt) {
     if (value.method === 'turn/completed') completed.resolve(value.params.turn);
     if (value.id !== undefined) {
       const identity = { threadId: expectedThread, turnId: expectedTurn,
-        serverName: writeOffer(operation)[0].key };
+        serverName: privateToolOffer(operation)[0].key };
       const reply = consentReply(value, identity, consents);
       if (reply.result) {
         checkConsentRefusals(value, identity);
@@ -66,7 +69,7 @@ export async function writeSession(name, operation, authority, loads, receipt) {
       assistantId: input.assistantId, computerId: 'computer', thread: started.thread.id };
     registration.bind(grant.thread);
     // Reuse synthetic preparation evidence; this does not qualify execution.
-    const tools = await prepareWrite(authority, registration.caller, grant, operation);
+    const { tools } = await privateCatalogue(authority, registration.caller, grant, operation);
     const binding = { ...owner, grant, tools, checkTools: checkPrivateTurnTools };
     const loaded = await loads.loadPrivate(input, binding);
     assert.equal(loaded.thread.id, grant.thread);
@@ -86,7 +89,7 @@ export async function writeSession(name, operation, authority, loads, receipt) {
     const result = await completed.promise;
     assert.equal(result.status, 'completed');
     assert.equal(nativeCall?.tool, operation);
-    assert.equal(nativeCall?.server, writeOffer(operation)[0].key);
+    assert.equal(nativeCall?.server, privateToolOffer(operation)[0].key);
     assert.equal(consents, 1);
     return { exposed, result: nativeCall.result };
   }
@@ -124,7 +127,7 @@ export async function scriptedWrite(request, response, state) {
   if (!output) {
     assert.equal(state.modelRequests, 1);
     const argumentsText = JSON.stringify(state.arguments);
-    const key = writeOffer(state.operation)[0].key;
+    const key = privateToolOffer(state.operation)[0].key;
     item = { type: 'function_call', id: 'fc_write', call_id: state.callId,
       name: state.operation, namespace: `mcp__${key}`, arguments: argumentsText };
   } else {
