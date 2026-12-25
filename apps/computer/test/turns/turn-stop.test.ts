@@ -69,7 +69,10 @@ async function stopFixture() {
       computer.loaded.add(id);
       return Promise.resolve({ thread: { id } });
     }
-    if (method === 'turn/start') started.get(String(fields['threadId']))?.resolve();
+    if (method === 'turn/start') {
+      const id = requiredString(fields, 'threadId');
+      started.get(id)?.resolve();
+    }
     if (method === 'turn/interrupt') interrupted.resolve();
     return result;
   }

@@ -60,9 +60,10 @@ async function preservesCallerAndResult()
   }
 }
 
-async function invalidThread()
+function invalidThread()
 {
-  return { thread: { id: undefined } };
+  const malformed = { thread: { id: undefined } };
+  return Promise.resolve(malformed);
 }
 
 async function rejectsInvalidFields()
