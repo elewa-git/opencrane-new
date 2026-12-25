@@ -21,7 +21,7 @@ const actorSchema = recordIdSchema;
 
 /** Save local revocation only. Provider revocation and private retirement need a separate worker. */
 export async function revokePersonalOAuth(store: EventStore, binding: Binding,
-  actorId: string, raw: unknown, db: Pick<Db, 'lock'>) {
+  actorId: string, raw: z.input<typeof refreshInput>, db: Pick<Db, 'lock'>) {
   try {
     const input = refreshInput.parse(raw);
     actorSchema.parse(actorId);

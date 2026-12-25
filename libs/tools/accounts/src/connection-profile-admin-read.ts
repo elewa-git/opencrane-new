@@ -24,7 +24,7 @@ type Reference = z.infer<typeof referenceSchema>;
 
 /** Read one member's saved profile without using their credentials or permissions. */
 export async function readAdminConnectionProfile(store: EventStore, binding: Binding,
-  actorId: string, raw: unknown) {
+  actorId: string, raw: Partial<z.input<typeof referenceSchema>>) {
   const reference = referenceSchema.parse(raw);
   id.parse(actorId);
   let result: z.infer<typeof adminMetadataSchema> | null = null;
