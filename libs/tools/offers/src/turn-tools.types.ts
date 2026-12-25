@@ -1,0 +1,51 @@
+/** @file Describe the discovery and policy fields used to choose the tools in one chat. */
+import type { z } from 'zod';
+
+import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import type { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
+
+type Catalogue = z.output<typeof mcpServerDiscoveredDataSchema>;
+type ReportedTool = NonNullable<Catalogue['tools']>[number];
+
+/** Compare the discovered definitions with the reviewed policy before offering a service. */
+export interface TurnToolServerState {
+  /** Identify the registered service whose current grants must be checked. */
+  serverId: string;
+  /** Require an active connection before offering any tool. */
+  connectionId: string | null;
+  /** Confirm the reviewed catalogue is available for use. */
+  published: boolean;
+  /** Determine whether the caller also needs consent to use a personal account. */
+  accountMode: typeof ToolAccountMode[keyof typeof ToolAccountMode] | null;
+  /** Retain the name and version reported by discovery when available. */
+  serverInfo?: {
+    /** Name the service that offered this list. */
+    name: string;
+    /** Identify the service release that supplied it. */
+    version: string;
+  };
+  /** Supply definitions from the most recent checked catalogue. */
+  discoveryTools: {
+    /** Find the tool named in the policy. */
+    name: string;
+    /** Compare this definition with the reviewed revision. */
+    revision: string;
+    /** Pass the checked JSON definition to the assistant when available. */
+    definition?: string;
+    /** Keep the action from a checked review when asking for approval. */
+    review?: Pick<NonNullable<ReportedTool['review']>, 'action'>;
+  }[];
+  /** Keep the reviewed revisions and effective access choices for this member. */
+  policyTools: {
+    /** Identify the action the administrator reviewed. */
+    name: string;
+    /** Match the discovery revision approved for this action. */
+    revision: string;
+    /** Exclude tools the administrator has yet to review. */
+    reviewed: boolean;
+    /** Require a known zero price before offering this action. */
+    costCents?: number;
+    /** Apply the member’s choice within the limits set by the administrator. */
+    mode: typeof ToolMode[keyof typeof ToolMode];
+  }[];
+}

@@ -3,6 +3,9 @@
 ## Tool offers
 
 Import `buildTurnTools` from `@opencrane/tools-offers/turn-tools`.
+The [server state](src/turn-tools.types.ts) is `TurnToolServerState` in
+`@opencrane/tools-offers/types`. It uses the published modes and a review
+action from the saved discovery record.
 [Selection](src/turn-tools.ts) checks the saved review and requires the
 same definition revision, zero cost and a supported mode. Ask also needs review
 details and a caller that can wait for approval. At most 20 servers fit in a

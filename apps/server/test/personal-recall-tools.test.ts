@@ -4,8 +4,8 @@ import { privateCallers } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
-import { buildPrivateTurnRecallTools, buildTurnTools,
-  type TurnToolServerState } from '@opencrane/tools-offers/turn-tools';
+import { buildPrivateTurnRecallTools, buildTurnTools } from '@opencrane/tools-offers/turn-tools';
+import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 

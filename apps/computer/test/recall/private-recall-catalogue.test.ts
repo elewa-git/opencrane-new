@@ -1,6 +1,7 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { buildRecallOffer, type TurnToolServerState } from '@opencrane/tools-offers/turn-tools';
+import { buildRecallOffer } from '@opencrane/tools-offers/turn-tools';
+import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import { privateToolOffer }
   from '../../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
 import { privateRecall } from '../../src/private/private-recall.ts';

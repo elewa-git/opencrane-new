@@ -6,6 +6,7 @@
   "description": "Select the reviewed tools an assistant may see on one turn.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./types": "./src/turn-tools.types.ts",
     "./turn-tools": "./src/turn-tools.ts",
     "./turn-readers": "./src/turn-tool-readers.ts",
     "./recall-qualification": "./src/recall-qualification.ts"
@@ -20,6 +21,7 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-permissions": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/observability": "0.1.0",

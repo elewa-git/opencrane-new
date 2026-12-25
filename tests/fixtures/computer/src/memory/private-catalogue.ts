@@ -9,8 +9,8 @@ import { memoryScopeId } from '@opencrane/projections';
 import {
   buildPrivateTurnRecallTools, buildPrivateTurnRememberTools,
   buildPrivateTurnCorrectTools, buildPrivateTurnForgetTools, buildPrivateTurnMemoryTools,
-  type TurnToolServerState,
 } from '@opencrane/tools-offers/turn-tools';
+import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import {
   memoryRecallTool as recallTool, rememberTool, correctTool, forgetTool,
 } from '@opencrane/events/memory-recall';

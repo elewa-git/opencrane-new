@@ -11,6 +11,7 @@ only if its permission and cost allow it.
 ## Main files
 
 - [turn-tools.ts](turn-tools.ts) builds offers and checks the exact private list before use.
+- [turn-tools.types.ts](turn-tools.types.ts) describes the review and policy used for a chat.
 - [turn-tool-readers.ts](turn-tool-readers.ts) checks grants, member choices and accounts.
 - [recall-qualification.ts](recall-qualification.ts) checks the installation’s test results.
 
