@@ -9,8 +9,10 @@ waiting without disclosing its arguments or the original request bytes.
 
 ## Main files
 
-[Proxy types](proxy.types.ts) describe the grant, the retained request and the
-smaller message sent to the bridge.
+- [Proxy types](proxy.types.ts) describe the grant, the retained request and the
+  smaller message sent to the bridge.
+- [Message checks](messages.ts) bound incoming requests and gateway replies.
+  They distinguish a request for approval from a final refusal.
 
 ## How it connects
 

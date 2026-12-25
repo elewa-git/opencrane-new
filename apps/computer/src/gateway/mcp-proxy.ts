@@ -14,30 +14,22 @@ import { parseTools } from '../turns/input/turn-frame.ts';
 import type { ToolServer } from '../turns/input/turn-frame.types.ts';
 import { hasGatewayRefusalMarker } from './model-refusals.ts';
 import { proxyRequests } from './proxy-requests.ts';
+import {
+  MAX_REQUEST_BYTES, McpMethod, VERSION, readRequest, refusalText, requestedApproval,
+  requireStateless, rpcVersion, toolError,
+} from './tools/messages.ts';
 import type {
   Catalogue, ProxyGrant, RetainedCallSignal, RetainedRequest,
 } from './tools/proxy.types.ts';
 
-const rpcVersion = '2.0';
-const approvalRequested = 'approval_requested';
-const textContent = 'text';
 const completeDiscovery = 'complete';
 const privateCache = 'private';
 const missingPath = '';
 const noApproval = '';
-const McpMethod = {
-  Discover: 'server/discover',
-  List: 'tools/list',
-  Call: 'tools/call',
-} as const;
-const supportedMethods = new Set<string>(Object.values(McpMethod));
-const VERSION = '2026-07-28';
 const discoveryTtlMs = 60_000;
 const discoveryWaitMs = 10_000;
 const discoveryPollMs = 20;
 const gatewayTimeoutMs = 120_000;
-const maximumReasonLength = 500;
-const MAX_REQUEST_BYTES = 1024 * 1024;
 const MAX_CATALOGUES = 64;
 const MAX_RETAINED_CALLS = 16;
 const MAX_RETAINED_BYTES = 8 * 1024 * 1024;
@@ -364,18 +356,6 @@ function catalogueBinding(input: ToolCatalogue | JsonObject) {
   return { key, conversation, thread, turnId };
 }
 
-/** Reject stateful requests on the stateless tool connection. */
-function requireStateless(incoming: IncomingMessage, method: JsonValue | undefined,
-  metadata: JsonObject) {
-  if (incoming.method !== 'POST' || incoming.headers['mcp-session-id'] !== undefined
-    || incoming.headers['mcp-protocol-version'] !== VERSION
-    || metadata['io.modelcontextprotocol/protocolVersion'] !== VERSION
-    || incoming.headers['mcp-method'] !== method
-    || typeof method !== 'string' || !supportedMethods.has(method)) {
-    throw new Error('Invalid MCP request');
-  }
-}
-
 /** Require a live grant for this tool call. */
 function liveCallGrant(load: Catalogue, server: ToolServer, thread: string,
   name: JsonValue | undefined, grants: Map<string, ProxyGrant>,
@@ -424,48 +404,6 @@ function listsTool(server: ToolServer, name: JsonValue | undefined) {
       return true;
   }
   return false;
-}
-
-/** Read the bounded request and validate its message shape. */
-async function readRequest(incoming: IncomingMessage) {
-  const chunks: Buffer[] = [];
-  let length = 0;
-  const stream: AsyncIterable<Uint8Array | string> = incoming;
-  for await (const chunk of stream) {
-    if (!Buffer.isBuffer(chunk)) throw new Error('Expected bytes');
-    length += chunk.length;
-    if (length > MAX_REQUEST_BYTES) throw new Error('MCP request too large');
-    chunks.push(chunk);
-  }
-  const raw = Buffer.concat(chunks);
-  const text = raw.toString('utf8');
-  const call = jsonObject(JSON.parse(text));
-  const id = call['id'];
-  if (call['jsonrpc'] !== rpcVersion || id === undefined)
-    throw new Error('Expected JSON-RPC request');
-  return { call, id, raw };
-}
-
-/** Reply to the original tool invocation with an error. */
-function toolError(response: ServerResponse, id: JsonValue, text: string) {
-  if (response.destroyed || response.writableEnded || response.headersSent) return;
-  const result = { content: [{ type: textContent, text }], isError: true };
-  json(response, { jsonrpc: rpcVersion, id, result });
-}
-
-/** Choose a safe refusal message for Codex. */
-function refusalText(raw: Buffer) {
-  try {
-    const text = raw.toString('utf8');
-    const body = jsonObject(JSON.parse(text));
-    const reason = body['reason'] ?? body['error'];
-    if (typeof reason === 'string' && reason.length <= maximumReasonLength) {
-      return `OpenCrane refused this tool call (${reason}). Nothing was sent to the tool.`;
-    }
-  } catch {
-    // Keep an unreadable refusal distinct from a confirmed tool result.
-  }
-  return 'OpenCrane refused this tool call. Nothing was sent to the tool.';
 }
 
 /** Forward one tool request using the current turn credentials. */
@@ -545,22 +483,6 @@ function forward(incoming: IncomingMessage, response: ServerResponse, gateway: s
     outgoing.end(raw);
   }
   return new Promise<void | typeof retainForRetry>(send);
-}
-
-/** Read the approval identity from a request for confirmation. */
-function requestedApproval(status: number | undefined, bytes: Buffer) {
-  if (status !== 403) return undefined;
-  try {
-    const text = bytes.toString('utf8');
-    const body = jsonObject(JSON.parse(text));
-    const approvalId = body['approvalId'];
-    if (body['reason'] === approvalRequested && typeof approvalId === 'string'
-      && /^[a-f0-9]{64}$/u.test(approvalId))
-      return approvalId;
-  } catch {
-    // Refuse unreadable decisions without keeping a call open.
-  }
-  return undefined;
 }
 
 /** Describe the server that supplied a discovered catalogue. */
