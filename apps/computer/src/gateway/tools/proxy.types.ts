@@ -1,5 +1,11 @@
 /** @file Bind a tool grant and a retained request to one active turn on the Computer. */
 
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+import type { JsonValue } from '../../json/message.types.ts';
+import type { ToolServer } from '../../turns/input/turn-frame.types.ts';
+import type { proxyRequests } from '../proxy-requests.ts';
+
 /** Credentials and lifetime of the current turn's tool access. */
 export interface ProxyGrant {
   /** Turn that received the grant. */
@@ -53,3 +59,71 @@ export type RetainedCallSignal = RetainedIdentity & {
   /** Time after which the bridge must stop waiting for this request. */
   expiresAt: string;
 };
+
+/** Keep the offered servers and their expiry tied to one registered tool list. */
+export interface Catalogue
+{
+  /** Require the original private turn when set. */
+  restricted: boolean;
+  /** Identify the current list for the conversation or private turn. */
+  owner: string;
+  /** Turn that supplied the definitions. */
+  turnId: string;
+  /** Refuse grants from a different conversation. */
+  conversation: string;
+  /** Attach the thread after discovery completes. */
+  thread?: string;
+  /** Tool definitions indexed by the local server key. */
+  servers: Map<string, ToolServer>;
+  /** Servers whose definitions the client has already requested. */
+  listed: Set<string>;
+  /** Release the registration if the client abandons it. */
+  expiry: NodeJS.Timeout;
+}
+
+/** Identify a catalogue before or after the client chooses a thread. */
+export type CatalogueBinding = Pick<Catalogue, 'conversation' | 'turnId'> & {
+  /** Local address used in the MCP endpoint. */
+  key: string;
+  /** Discovery starts without a thread. */
+  thread: string | undefined;
+};
+
+/** Check the named tool against the same server and thread on every attempt. */
+export interface ToolSelection
+{
+  /** Catalogue that admitted the tool. */
+  load: Catalogue;
+  /** Server from the active catalogue. */
+  server: ToolServer;
+  /** Thread named by the caller. */
+  thread: string;
+  /** Untrusted name checked against the admitted definitions. */
+  name: JsonValue | undefined;
+}
+
+/** Keep the client connection and gateway destination stable while a grant is renewed. */
+export interface ToolExchange
+{
+  /** Original request with the admitted tool name. */
+  incoming: IncomingMessage;
+  /** Return the result to this caller only. */
+  response: ServerResponse;
+  /** Agent Gateway address configured by the Computer. */
+  gateway: string;
+  /** Route and tool choices bound to this thread. */
+  selection: ToolSelection;
+  /** JSON-RPC identifier echoed in the response. */
+  id: JsonValue;
+  /** Cancel the outgoing request when the controlling turn stops. */
+  requests: ReturnType<typeof proxyRequests>;
+}
+
+/** Continue a call after a member has approved the exact retained request. */
+export interface ApprovedAttempt
+{
+  /** Reference to the member’s approval sent to the gateway. */
+  approvalId: string;
+  /** Retain the original bytes only while the response owns the call. */
+  keepFailedAttempt(): boolean;
+}

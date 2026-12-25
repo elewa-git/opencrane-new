@@ -14,18 +14,10 @@ import { parseTools } from '../turns/input/turn-frame.ts';
 import type { ToolServer } from '../turns/input/turn-frame.types.ts';
 import { hasGatewayRefusalMarker } from './model-refusals.ts';
 import { proxyRequests } from './proxy-requests.ts';
-import type { ProxyGrant, RetainedCallSignal, RetainedRequest } from './tools/proxy.types.ts';
+import type {
+  Catalogue, ProxyGrant, RetainedCallSignal, RetainedRequest,
+} from './tools/proxy.types.ts';
 
-interface Catalogue {
-  restricted: boolean;
-  owner: string;
-  turnId: string;
-  conversation: string;
-  thread?: string;
-  servers: Map<string, ToolServer>;
-  listed: Set<string>;
-  expiry: NodeJS.Timeout;
-}
 const rpcVersion = '2.0';
 const approvalRequested = 'approval_requested';
 const textContent = 'text';
