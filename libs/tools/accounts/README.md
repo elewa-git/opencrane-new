@@ -47,7 +47,6 @@ flowchart LR
   accounts -.-> secrets["libs/secrets<br/>credential storage"]
   accounts -->|looks up profile references| db["PostgreSQL<br/>profile index"]
   accounts -.-> store["libs/event-store<br/>saved account changes"]
-  accounts -.-> offers["libs/tools/offers<br/>tools available for this turn"]
 ```
 
 ## What it is responsible for
@@ -130,10 +129,11 @@ nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts
 The bridge supplies a renewal function and checks which services remain available.
 
 ```ts
-import type { PreparePersonalOAuth } from '@opencrane/models';
 import { prepareOAuthToolServers } from '@opencrane/tools-accounts/prepare-oauth-tool-servers';
 
-export function prepareForChat(memberId: string, renew: PreparePersonalOAuth)
+type RenewAccount = NonNullable<Parameters<typeof prepareOAuthToolServers>[2]>;
+
+export function prepareForChat(memberId: string, renew: RenewAccount)
 {
   const servers = [{ serverId: 'calendar' }, { serverId: 'mail' }];
   return prepareOAuthToolServers(servers, memberId, renew);
