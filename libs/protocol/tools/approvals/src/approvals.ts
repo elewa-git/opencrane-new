@@ -5,13 +5,14 @@ import { z } from 'zod';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { approvalCancelReasonSchema } from '@opencrane/events-tools-approvals';
 import { ApprovalChoice } from '@opencrane/events-tools-approvals/decision';
+import { ApprovalSettlement } from '@opencrane/protocol-tools-call-status/frames';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 /** Keep a retry distinct from a new decision on an unanswered request. */
 const ApprovalAction = {
   ...ApprovalChoice,
   /** Ask to repeat the same call after the gateway proved it was never sent. */
-  Retry: 'retry',
+  Retry: ApprovalSettlement.Retry,
 } as const;
 
 /** Describe the latest saved evidence independently of the actions a reader may take. */
@@ -19,15 +20,15 @@ const ApprovalState = {
   /** The requester can review the call before it proceeds. */
   Requested: 'requested',
   /** The requester consented and the call still needs a valid permit. */
-  Approved: ApprovalChoice.Approved,
+  Approved: ApprovalSettlement.Approved,
   /** The requester refused this call. */
-  Denied: 'denied',
+  Denied: ApprovalSettlement.Denied,
   /** The time allowed for a decision has passed. */
-  Expired: 'expired',
+  Expired: ApprovalSettlement.Expired,
   /** A change to the turn or access ended this request. */
-  Cancelled: 'cancelled',
+  Cancelled: ApprovalSettlement.Cancelled,
   /** A permit was used but the final result cannot be established from this card. */
-  OutcomeUnknown: 'outcome_unknown',
+  OutcomeUnknown: ApprovalSettlement.OutcomeUnknown,
 } as const;
 
 const maximumReviewCharacters = 8_000;

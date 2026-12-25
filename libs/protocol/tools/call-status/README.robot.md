@@ -9,8 +9,9 @@ owns the decision about a retry.
 
 ## Waiting calls
 
-Import `ApprovalFrame` from `@opencrane/protocol-tools-call-status/frames` to
-read the message names without loading any validators. Import `waitingSchema`
+Import `ApprovalFrame` and `ApprovalSettlement` from `@opencrane/protocol-tools-call-status/frames` to
+read message names and answers without loading any validators. The retry answer
+requires the original request on this Computer. A local timeout grants no permission. Import `waitingSchema`
 from `@opencrane/protocol-tools-approvals/waiting`. Server sends
 `retained_call_read` to ask about one live call and matches the
 `retained_call_status` reply to that read. Only Server sends

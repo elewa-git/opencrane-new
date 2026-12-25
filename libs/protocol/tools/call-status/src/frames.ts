@@ -11,3 +11,19 @@ export const ApprovalFrame = {
   /** The computer replies to one read without sending the tool arguments. */
   Reply: 'retained_call_status',
 } as const;
+
+/** Tell the original Computer how Server resolved the held tool request. */
+export const ApprovalSettlement = {
+  /** Renew the grant and submit the original request once. */
+  Approved: 'approved',
+  /** The member refused the request. */
+  Denied: 'denied',
+  /** The member did not decide before the approval expired. */
+  Expired: 'expired',
+  /** The turn or its permission ended before dispatch. */
+  Cancelled: 'cancelled',
+  /** A previous attempt might have reached the tool. Never repeat it. */
+  OutcomeUnknown: 'outcome_unknown',
+  /** Check the retained request after a separately authorised retry. */
+  Retry: 'retry',
+} as const;

@@ -1,6 +1,7 @@
 /** @file Pin the approval messages that a browser can receive or send. */
 
 import { assert, it } from 'vitest';
+import { ApprovalSettlement } from '@opencrane/protocol-tools-call-status/frames';
 import {
   approvalCardsSchema, approvalDecisionSchema, approvalDecisionReceiptSchema, approvalPageSchema,
 } from '../src/approvals.ts';
@@ -160,3 +161,15 @@ function checksCardAndDecisionNames()
 }
 
 it('keeps saved card states separate from decisions and retries', checksCardAndDecisionNames);
+
+/** Keep the retry wake separate from final answers displayed to the member. */
+function settledMessages()
+{
+  const expected = {
+    Approved: 'approved', Denied: 'denied', Expired: 'expired',
+    Cancelled: 'cancelled', OutcomeUnknown: 'outcome_unknown', Retry: 'retry',
+  };
+  assert.deepEqual(ApprovalSettlement, expected);
+}
+
+it('keeps wire answers and the retry wake separate from an unanswered request', settledMessages);
