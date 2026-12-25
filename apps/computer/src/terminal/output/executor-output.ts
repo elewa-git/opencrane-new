@@ -1,10 +1,22 @@
 /** @file Collect and filter executor output before forwarding it to the terminal. */
 
-import { terminalOutputFilter } from './terminal-output-filter.ts';
 import { StringDecoder } from 'node:string_decoder';
-import { record } from '../../codex/http.ts';
+import { ExecutorMethod } from '../../executor/requests.types.ts';
+import { jsonObject, parseJson } from '../../json/message.ts';
+import type { JsonObject } from '../../json/message.types.ts';
+import { terminalOutputFilter } from './terminal-output-filter.ts';
 import { outputTail, terminalCommandLimit } from './history/terminal-output.ts';
 import type { ExecutorCommandOutput, ExecutorOutputBatch } from './history/terminal-output.types.ts';
+
+const ExecutorNotification = {
+  Output: 'process/output',
+  Closed: 'process/closed',
+} as const;
+
+const OutputStream = {
+  Standard: 'stdout',
+  Error: 'stderr',
+} as const;
 
 type Command = {
   owner: symbol;
@@ -12,12 +24,13 @@ type Command = {
   value: ExecutorCommandOutput;
   stdout: StringDecoder;
   stderr: StringDecoder;
-  filters: Record<'stdout' | 'stderr', ReturnType<typeof terminalOutputFilter>>;
+  filters: Record<typeof OutputStream[keyof typeof OutputStream], ReturnType<typeof terminalOutputFilter>>;
   sequence: number;
 };
 
 /** Read the command text needed to identify sensitive output. */
-function executorCommandText(params: Record<string, unknown>): string {
+function executorCommandText(params: JsonObject): string
+{
   const argumentsValue = params['argv'];
   if (!Array.isArray(argumentsValue)) {
     return '';
@@ -33,8 +46,9 @@ function executorCommandText(params: Record<string, unknown>): string {
 
 /** Combine the process environment with the command's own settings. */
 function commandEnvironment(environment: NodeJS.ProcessEnv,
-  params: Record<string, unknown>): NodeJS.ProcessEnv {
-  const values = record(params['env'] ?? {});
+  params: JsonObject): NodeJS.ProcessEnv
+{
+  const values = jsonObject(params['env'] ?? {});
   const combined = { ...environment };
   for (const [name, value] of Object.entries(values)) {
     if (typeof value === 'string') {
@@ -46,7 +60,8 @@ function commandEnvironment(environment: NodeJS.ProcessEnv,
 
 /** Match a response to the owning connection and process. */
 function findCommand(commands: Command[], owner: symbol,
-  params: Record<string, unknown>): Command | undefined {
+  params: JsonObject): Command | undefined
+{
   const sequence = params['seq'];
   if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence)) {
     return;
@@ -63,8 +78,9 @@ function findCommand(commands: Command[], owner: symbol,
 }
 
 /** Finish decoding both streams before publishing the final result. */
-function finishOutput(command: Command): void {
-  const streams = ['stdout', 'stderr'] as const;
+function finishOutput(command: Command): void
+{
+  const streams = [OutputStream.Standard, OutputStream.Error];
   for (const stream of streams) {
     const text = command[stream].end();
     const output = command.filters[stream].append(text, true);
@@ -73,19 +89,27 @@ function finishOutput(command: Command): void {
   command.value.complete = true;
 }
 
+/** Return the display fields without exposing internal stream state. */
+function displayedOutput(command: Command): ExecutorCommandOutput
+{
+  return command.value;
+}
+
 // Observe the existing executor stream before Codex attaches its command watcher.
 // Keep full bounded snapshots so a busy desktop pipe can discard older frames.
 /** Track the recent commands for the active executor connections. */
 export function executorOutput(publish: (batch: ExecutorOutputBatch, immediate?: boolean) => void,
-  environment: NodeJS.ProcessEnv = process.env) {
+  environment: NodeJS.ProcessEnv = process.env)
+{
   let commands: Command[] = [];
   /** Allocate output buffers and filters when a process starts. */
-  function request(owner: symbol, request: Record<string, unknown>): void {
-    if (request['method'] !== 'process/start') {
+  function request(owner: symbol, request: JsonObject): void
+  {
+    if (request['method'] !== ExecutorMethod.Start) {
       return;
     }
-    const params = record(request['params']);
-    const metadata = record(params['metadata'] ?? {});
+    const params = jsonObject(request['params']);
+    const metadata = jsonObject(params['metadata'] ?? {});
     const processId = params['processId'];
     const threadId = metadata['threadId'];
     const itemId = metadata['toolCallId'];
@@ -106,24 +130,22 @@ export function executorOutput(publish: (batch: ExecutorOutputBatch, immediate?:
     }
   }
   /** Publish the latest visible command output as one batch. */
-  function changed(immediate = false): void {
-    /** Return the display fields without exposing internal stream state. */
-    function value(command: Command) {
-      return command.value;
-    }
-    const outputs = commands.map(value);
+  function changed(immediate = false): void
+  {
+    const outputs = commands.map(displayedOutput);
     const batch = { outputs };
     publish(batch, immediate);
   }
   /** Apply process output or a completion notification to the correct command. */
-  function response(owner: symbol, line: string): void {
-    const message = record(JSON.parse(line));
+  function response(owner: symbol, line: string): void
+  {
+    const message = jsonObject(parseJson(line));
     const method = message['method'];
-    if (method !== 'process/output' && method !== 'process/closed') {
+    if (method !== ExecutorNotification.Output && method !== ExecutorNotification.Closed) {
       return;
     }
-    const params = record(message['params']);
-    if (method === 'process/closed') {
+    const params = jsonObject(message['params']);
+    if (method === ExecutorNotification.Closed) {
       const command = findCommand(commands, owner, params);
       if (command) {
         finishOutput(command);
@@ -133,7 +155,7 @@ export function executorOutput(publish: (batch: ExecutorOutputBatch, immediate?:
     }
     const stream = params['stream'];
     const chunk = params['chunk'];
-    if ((stream !== 'stdout' && stream !== 'stderr') || typeof chunk !== 'string') {
+    if ((stream !== OutputStream.Standard && stream !== OutputStream.Error) || typeof chunk !== 'string') {
       return;
     }
     const command = findCommand(commands, owner, params);
@@ -148,9 +170,11 @@ export function executorOutput(publish: (batch: ExecutorOutputBatch, immediate?:
   }
 
   /** Forget the commands of a disconnected executor. */
-  function close(owner: symbol): void {
+  function close(owner: symbol): void
+  {
     /** Keep commands belonging to other connections. */
-    function otherOwner(command: Command) {
+    function otherOwner(command: Command)
+    {
       return command.owner !== owner;
     }
     commands = commands.filter(otherOwner);
