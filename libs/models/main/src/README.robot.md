@@ -371,6 +371,12 @@ registered address to a free, read-only tool and a published catalogue digest.
 owns the network call. `identityEvidence` binds the verified subject to the original
 review. Keep failed identity checks ahead of staging the key.
 
+[The independent review](bearer-connections.ts) checks the selected connection,
+its exact publication sequence, expiry and free read-only identity tool. Both peers
+can compare `reviewDigest`, derived from silo, member, server, connection, publication,
+endpoint digest, expiry, tool name, tool revision and catalogue revision. It contains
+no credential and confers no permission.
+
 For the final personal key check only, Approver passes a `PersonalKeyReview`
 to `requirePersonalConnectionAccess`. [Connection positions](connection-positions.ts)
 bind the saved member, ownership, grant and team streams to the first check.

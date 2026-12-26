@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 import { afterEach, expectTypeOf, it, vi } from 'vitest';
 
+import { identityTarget } from '@opencrane/models/bearer-connections';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
 import type { KeyCheckReference } from '@opencrane/tools-credentials-verification/check.types';
 
@@ -172,3 +173,25 @@ async function finalDeadline()
   await assert.rejects(permit.confirm(), /Authority snapshot expired/);
 }
 it('keeps the final authority deadline while waiting for permission', finalDeadline);
+
+/** Confirm the review with a separate read of the same saved configuration. */
+async function boundReview()
+{
+  const fixture = await accountReview();
+  const { reference, store } = fixture;
+  const permit = await fixture.approve(reference);
+  const saved = await identityTarget(store, reference);
+  assert.equal(permit.reviewDigest, saved.reviewDigest);
+  const other = { ...reference, memberId: 'bob' };
+  const second = await identityTarget(store, other);
+  assert.notEqual(second.reviewDigest, saved.reviewDigest);
+
+  const sequence = await fixture.republish();
+  const current = { ...reference, sequence };
+  const replacement = await identityTarget(store, current);
+  assert.equal(replacement.locator, saved.locator);
+  assert.equal(replacement.toolName, saved.toolName);
+  assert.notEqual(replacement.reviewDigest, saved.reviewDigest);
+  await assert.rejects(identityTarget(store, reference));
+}
+it('binds the review digest to both the member and the exact publication', boundReview);

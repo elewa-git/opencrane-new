@@ -22,7 +22,8 @@ in the current shared process. It receives the member, silo, MCP server,
 connection and saved stream sequence. Validate this [reference](../../libs/tools/credentials/verification/src/check.ts)
 before looking up any grant. Reject another silo, a stale or expired
 catalogue, a lost grant and any tool outside the published read-only review.
-Before the first access check, record the latest event position. Gateway calls
+Before the first access check, record the latest event position. Use the [saved review](../../libs/models/main/src/bearer-connections.ts) to
+bind the member and the complete published registration to a digest. Gateway calls
 `confirm` after DNS. Within the final two-second authority check, reject any
 change since that position on the member, ownership, grant and relevant team
 streams. Check the original publication sequence and expiry as well. An

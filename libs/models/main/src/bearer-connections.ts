@@ -1,10 +1,11 @@
 /** @file Validate personal connection changes and save references to staged credentials. */
 import { serverEvent } from '@opencrane/event-store/server-event';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
   requireConnectionEnabled, type ConnectionAccessCheck } from './connection-append.ts';
 import { stageMaterial } from '@opencrane/secrets/connection-stage-material';
-import type { identityEvidence } from './bearer-identity.ts';
+import { reviewedIdentity, type identityEvidence } from './bearer-identity.ts';
 import { sameSavedAccount } from './connection-account.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { refreshedOAuth, connectionOperationId } from './oauth-refresh-fold.ts';
@@ -279,6 +280,36 @@ export async function eligibleConnectionServer(
   }
   return { sequence: server.sequence, endpointDigest: server.endpointDigest,
     expiresAt: server.expiresAt, rows };
+}
+
+type IdentityLookup = Pick<Command, 'serverId' | 'connectionId'> & {
+  silo: string;
+  memberId: string;
+  sequence: number;
+};
+
+const unavailableIdentity = 'Identity check unavailable';
+
+/** Let both peers recognise the same saved review without sending a destination. */
+export async function identityTarget(store: EventStore, reference: IdentityLookup)
+{
+  const { silo, memberId, serverId, connectionId, sequence } = reference;
+  const server = await eligibleConnectionServer(store, silo, reference);
+  if (server.sequence !== sequence || !(Date.now() < server.expiresAt))
+    throw new Error(unavailableIdentity);
+
+  const review = reviewedIdentity(server.rows);
+  if (!review || review.serverId !== serverId || review.sequence !== sequence)
+    throw new Error(unavailableIdentity);
+
+  const { toolName, toolRevision, catalogueRevision, locator } = review;
+  const { endpointDigest, expiresAt } = server;
+  const evidence = [
+    silo, memberId, serverId, connectionId, sequence, endpointDigest, expiresAt,
+    toolName, toolRevision, catalogueRevision,
+  ];
+  const reviewDigest = sha256HexOfJson(evidence);
+  return { reviewDigest, locator, toolName, catalogueRevision, expiresAt };
 }
 
 function requireCurrent(state: State, input: Command) {
