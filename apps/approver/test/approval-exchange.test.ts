@@ -2,10 +2,8 @@
 
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import dns from 'node:dns';
 import { once } from 'node:events';
 import { dirname, join } from 'node:path';
-import type { LookupFunction } from 'node:net';
 import { connect } from 'node:tls';
 
 import { afterEach, it, vi } from 'vitest';
@@ -16,36 +14,13 @@ import {
 import type { KeyCheckReference } from '@opencrane/tools-credentials-verification/check.types';
 
 import { gatewayApproval } from '../../../infra/dev-stack/private-approval.ts';
-import { approvalFixture } from '../../../infra/dev-stack/test/approval-exchange.ts';
+import { approvalFixture, localService } from '../../../infra/dev-stack/test/approval-exchange.ts';
 import { accountReview } from './personal-key-history.ts';
 
 afterEach(vi.restoreAllMocks);
 
 const testNamespace = 'approval-test';
 const serviceAddress = 'approver.approval-test.svc';
-
-/** Resolve the test Service locally while leaving the TLS certificate and host checks intact. */
-function localService()
-{
-  const queries: string[] = [];
-  const resolver: { lookup: LookupFunction } = dns;
-  const lookup: LookupFunction = function lookup(hostname, options, done)
-  {
-    queries.push(hostname);
-    const address = '127.0.0.1';
-    const family = 4;
-    if (options.all)
-    {
-      const result = { address, family };
-      done(null, [result]);
-      return;
-    }
-    done(null, address, family);
-  };
-  const serviceLookup = vi.spyOn(resolver, 'lookup');
-  serviceLookup.mockImplementation(lookup);
-  return queries;
-}
 
 /** Only use the Service named in this installation's independent approval certificate. */
 async function approvesInNamespace()

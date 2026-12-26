@@ -29,6 +29,7 @@ both model modes. The owner and Compose stacks still check locally.
 
 [Process tests](personal-main.test.ts) start the real listener in a child process,
 check a reference and replace the process with a fresh one on the same port.
+The packaged Gateway client must then confirm a new review with that process.
 They verify that pending checks do not survive replacement, the event log stays
 unchanged and a lost permission service cannot grant access.
 

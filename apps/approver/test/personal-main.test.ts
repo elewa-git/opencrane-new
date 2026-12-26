@@ -9,7 +9,7 @@ import { connect as openTcp, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { connect } from 'node:tls';
-import { it, onTestFinished } from 'vitest';
+import { it, onTestFinished, vi } from 'vitest';
 
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
@@ -22,6 +22,8 @@ import {
 } from '@opencrane/tools-credentials-approval/channel';
 
 import { ensureApprovalCredentials } from '../../../infra/dev-stack/key-check-certificates.ts';
+import { gatewayApproval } from '../../../infra/dev-stack/private-approval.ts';
+import { localService, packagedSettings } from '../../../infra/dev-stack/test/approval-exchange.ts';
 import { personalSettings } from '../src/personal/settings.ts';
 import { saveAccountReview } from './personal-key-history.ts';
 
@@ -92,7 +94,8 @@ async function installation(packaged = true)
     PERSONAL_APPROVAL_CERT_FILE: join(path, 'approver.crt'),
     PERSONAL_APPROVAL_KEY_FILE: join(path, 'approver.key'),
   };
-  return { env, log, permissions, roles, port, saved };
+  const gateway = packagedSettings(directory, port, scope);
+  return { binding, env, gateway, log, permissions, roles, port, saved };
 }
 
 type Installation = Awaited<ReturnType<typeof installation>>;
@@ -193,6 +196,22 @@ async function waitForClose(handshake: Socket): Promise<void>
   await once(handshake, 'close');
 }
 
+/** Require the packaged client and the independent process to agree on the same saved review. */
+async function checkReplacement(fixture: Installation)
+{
+  const queries = localService();
+  try {
+    const flags = ['--report-gateway-exit'];
+    const { binding, gateway, log, saved } = fixture;
+    const request = await gatewayApproval(gateway, flags, log.store, binding);
+    const permit = await request(saved.reference);
+    await permit.confirm();
+    assert.deepEqual(queries, [serviceName]);
+  } finally {
+    vi.restoreAllMocks();
+  }
+}
+
 /** Stop pending reviews and unfinished handshakes without holding a budget lease. */
 async function independentLifecycle()
 {
@@ -214,6 +233,7 @@ async function independentLifecycle()
   await until(replacement.started);
   const current = await review(fixture);
   await current.confirm();
+  await checkReplacement(fixture);
   await replacement.stop();
   assert.equal(await fixture.log.store.head(), before);
 }
