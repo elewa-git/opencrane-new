@@ -1,9 +1,13 @@
+/** @file Give file operations one set of safe refusals and dependency errors. */
 import { z } from 'zod';
 import type { InspectionRefusal } from './inspection-refusal.ts';
 
+/** Refuse access without revealing whether a requested file exists. */
+export const conversationRefused = 'conversation_refused';
+
 const fileRefusals = {
   unauthenticated: { statusCode: 401, message: 'Unauthenticated' },
-  conversation_refused: { statusCode: 403, message: 'Conversation refused' },
+  [conversationRefused]: { statusCode: 403, message: 'Conversation refused' },
   team_files_refused: { statusCode: 403,
     message: 'Uploads and attachments are unavailable while members share one workspace' },
   id_reused: { statusCode: 409, message: 'Id reused' },

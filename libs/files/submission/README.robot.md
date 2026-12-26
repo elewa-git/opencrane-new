@@ -48,6 +48,7 @@ mismatched replies and changes to the approved digests.
 ## Refusals
 
 [refusals.ts](src/refusals.ts) defines `FileRefusal` and `FileUnavailable`.
+Use `conversationRefused` for a request that cannot reveal whether a file exists.
 `parseFileInput` converts a Zod validation error to an invalid request.
 `isDependencyOutage` recognises transport failures and unavailable services.
 [Server](../../../apps/server/src/files/README.robot.md) supplies the identity
