@@ -23,7 +23,7 @@ import { connectionAccount } from './connection-account.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { routineCompanyAskFacts, routineCompanyReleaseFacts }
   from './routine-company-release.ts';
-import type { CompanyProfileReader } from './company-selection.ts';
+import type { CompanyProfileReader } from './connection-selection.types.ts';
 import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
 type Access = { deadline: number; checkAccess: () => Promise<void> };

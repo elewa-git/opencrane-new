@@ -1,6 +1,9 @@
 /** @file Describe the evidence needed to change a saved tool account or check its availability. */
-import type { CompanyProfileReader } from './company-selection.ts';
+import type { companySelectionFacts } from './company-selection.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
+
+/** Read the saved profile or credential evidence that the company selection check accepts. */
+export type CompanyProfileReader = NonNullable<Parameters<typeof companySelectionFacts>[4]>;
 
 /** Check a company account against its saved profile and current provider settings. */
 export interface SelectionDependencies {

@@ -1,3 +1,4 @@
+/** @file Check a company account, tool policy and current provider settings before selection. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -20,12 +21,26 @@ const evidenceSchema = z.strictObject({
   accountId: z.string().min(1).max(300).optional(),
   scopes: z.array(z.string()).max(64), expiresAt: z.int().positive(),
 });
-// Accept only a trusted reader of saved evidence. Custody may be checked asynchronously.
-export type CompanyProfileReader = (rows: StoredEvent[]) => unknown;
+
+/** Keep ownership and status untrusted until the schema confirms a verified company account. */
+type ReportedProfile = Omit<z.input<typeof evidenceSchema>, 'status' | 'ownerKind'> & {
+  /** Require verification before using any reported scopes. */
+  status: string;
+  /** Reject a personal account even if its profile identifier matches. */
+  ownerKind: string;
+};
+
+/** A missing profile or a history read alone cannot prove the account is ready. */
+type ProfileReading = ReportedProfile | ReturnType<typeof foldCompanyConnection> | undefined;
+
+/** Read saved history locally or await proof from the private credential store. */
+type ReadProfile = (rows: StoredEvent[]) => ProfileReading | Promise<ProfileReading>;
+
 type Choice = { serverId: string; connectionId: string; profileId: string; profileRevision: number };
 
+/** Return the checked profile and positions only when the selected account can use a tool. */
 export async function companySelectionFacts(store: EventStore, silo: string, choice: Choice,
-  loadConfiguration?: OAuthConfigurationLoader, readProfile: CompanyProfileReader = foldCompanyConnection) {
+  loadConfiguration?: OAuthConfigurationLoader, readProfile: ReadProfile = foldCompanyConnection) {
   const deadline = performance.now() + 10_000;
   const subject = `connection-company:${choice.serverId}:${choice.profileId}`;
   const rows = await history(store, subject, silo, deadline);
@@ -55,6 +70,7 @@ export async function companySelectionFacts(store: EventStore, silo: string, cho
     throw new Error('Selection unavailable');
   }
   const loader = loadConfiguration;
+  /** Refuse a stale selection if the provider settings have changed since the check. */
   async function configurationCurrent() {
     const current = oauthConfigurationSchema.parse(await loader(choice.serverId));
     return oauthConfigurationDigest(current) === configurationDigest;
@@ -73,6 +89,7 @@ export async function companySelectionFacts(store: EventStore, silo: string, cho
     oauth };
 }
 
+/** Compare the provider settings with this server registration and reviewed policy. */
 function matchesConfiguration(configuration: z.infer<typeof oauthConfigurationSchema>,
   choice: Choice, server: ReturnType<typeof connectionServer>,
   policy: ReturnType<typeof toolPolicyFromRows>) {
@@ -82,6 +99,7 @@ function matchesConfiguration(configuration: z.infer<typeof oauthConfigurationSc
     configuration.policyRevision === policy.policyRevision;
 }
 
+/** Check the account against the selected installation and the latest profile revision. */
 function matchesChoice(account: z.infer<typeof evidenceSchema>, choice: Choice,
   silo: string, sequence: number) {
   return account.siloId === silo && account.serverId === choice.serverId &&
@@ -89,6 +107,7 @@ function matchesChoice(account: z.infer<typeof evidenceSchema>, choice: Choice,
     account.profileRevision === sequence && sequence === choice.profileRevision;
 }
 
+/** Require the protocol scopes and all the scopes of at least one reviewed tool. */
 function hasUsableTool(policy: ReturnType<typeof toolPolicyFromRows>,
   configuration: z.infer<typeof oauthConfigurationSchema>, scopes: string[]) {
   for (const scope of configuration.protocolScopes) {
@@ -101,6 +120,7 @@ function hasUsableTool(policy: ReturnType<typeof toolPolicyFromRows>,
     if (!tool.reviewed || tool.mode === 'block' || !required) {
       continue;
     }
+    /** Check each scope against the saved account. */
     function granted(scope: string) {
       return scopes.includes(scope);
     }

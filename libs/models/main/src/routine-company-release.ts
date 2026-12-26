@@ -13,7 +13,8 @@ import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approva
 import { z } from 'zod';
 import { history } from '@opencrane/event-store/event-history';
 import { foldCompanyConnection } from './company-bearer.ts';
-import { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
+import { companySelectionFacts } from './company-selection.ts';
+import type { CompanyProfileReader } from './connection-selection.types.ts';
 import { foldConnectionSelection } from './connection-selection.ts';
 import { connectionServer } from './connection-server.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';

@@ -11,13 +11,16 @@ import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-
 import { mcpOAuthConfigurationDataSchema } from '@opencrane/events-connections/oauth';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
-import { companySelectionFacts, type CompanyProfileReader } from '@opencrane/models/company-selection';
+import { companySelectionFacts } from '@opencrane/models/company-selection';
 import { foldCompanyConnection } from '@opencrane/models/company-bearer';
 import { foldConnectionSelection } from '@opencrane/models/connection-selection';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { groupMembership } from '@opencrane/people/paying-group';
 import { history } from '@opencrane/event-store/event-history';
+
+/** Use the same profile evidence contract as the Models account check. */
+type CompanyProfileReader = NonNullable<Parameters<typeof companySelectionFacts>[4]>;
 
 type Run = NonNullable<RoutineState['activeRun']>;
 
@@ -226,7 +229,7 @@ export async function checkRoutineCompanyPreflight(store: EventStore, binding: B
     const selected = requireChoice(selectionRows, run);
     let savedProfile: ReturnType<typeof requireSavedProfile> | undefined;
     let profileRows: StoredEvent[] = [];
-    let profileEvidence: unknown;
+    let profileEvidence: Awaited<ReturnType<CompanyProfileReader>>;
     /** Keep a separate copy of the checked profile for later comparisons. */
     async function checkedReader(rows: StoredEvent[]) {
       savedProfile = requireSavedProfile(rows, run);

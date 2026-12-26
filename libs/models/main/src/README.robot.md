@@ -644,8 +644,11 @@ and exact custody identity, but no live confirmation writer or execution entry u
 
 `changeConnectionSelection` accepts optional `ownerKind: personal | company`. Omission
 keeps personal behaviour. Company selection requires current requester membership and
-tool rights, current opt-in and a reviewed personal-mode installation. The pure trusted
-`CompanyProfileReader` receives saved company history before the short access check.
+tool rights, current opt-in and a reviewed personal-mode installation.
+The [profile reader](connection-selection.types.ts) receives saved company
+history before the short access check. Saved history alone does not prove
+credential custody. The [selection check](company-selection.ts) accepts a
+reported account only after checking its status and ownership.
 Its verified result binds silo, server, installation, profile revision, generation,
 accountDigest, configurationDigest, actual scopes and expiry. The command needs at least
 one enabled reviewed tool with its required scopes, plus the protocol scopes.
