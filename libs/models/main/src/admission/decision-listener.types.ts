@@ -1,5 +1,6 @@
 /** @file Describe the services a decision can use and the private address it exposes to Gateway. */
 
+import type { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 import type { tokenIssuer } from '@opencrane/auth/tokens';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 
@@ -25,7 +26,10 @@ export interface DecisionListener
 }
 
 /** Allow Approver to bind and issue a permit without giving it the operation that sends a call. */
-export type ToolPermitIssuer = ReturnType<typeof mcpDispatch>['permits'];
+export type ToolPermitIssuer = ReturnType<typeof mcpDispatch>['permits'] & {
+  /** Bind only the preparatory request. This cannot execute a Memory tool. */
+  preparationRoute: ReturnType<typeof memoryPreparation>;
+};
 
 /** Keep the tool receiver and its outstanding permits under the same gateway owner. */
 export interface ToolListener

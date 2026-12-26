@@ -44,6 +44,20 @@ function personalKeyViolation(binding, path, app)
     return 'personal-verification-agent';
 }
 
+const memoryClient = 'memory-preparation-client';
+const memoryTransport = 'libs/tools/dispatch/src/memory.ts';
+const memoryPath = '/mcp/memory/server/prepare';
+
+/** Allow only the Gateway to select the destination for signed Memory preparations. */
+function bindsMemory(binding, path)
+{
+  if (binding?.name !== 'memoryPreparation')
+    return false;
+  if (binding.path.startsWith('.'))
+    return join(dirname(path), binding.path) === memoryTransport;
+  return binding.path === '@opencrane/tools-dispatch/memory';
+}
+
 /** A saved bound function invokes its original operation only when the caller uses it. */
 function callTarget(expression, checker)
 {
@@ -112,6 +126,8 @@ const decisionPaths = new Set([
 /** A port can be reused by an unrelated local service. Check the route too. */
 function serviceEndpoint(url)
 {
+  if (url.pathname === memoryPath)
+    return memoryClient;
   if (commandOrigins.has(url.origin) && serviceCommands.has(url.pathname))
     return 'command-client';
   if (settlementOrigins.has(url.origin) && settlementPaths.has(url.pathname))
@@ -196,16 +212,15 @@ const settlementFields = new Set([
   'budgetUrl', 'settlementUrl', 'budgetSettlementUrl', 'BUDGET_SETTLEMENT_URL',
 ]);
 
-/** Recognise a former settlement path even if the caller reads the Approver host at runtime. */
-function settlementRoute(expression, checker)
+/** Read a fixed request path even if its host is supplied at runtime. */
+function requestPath(expression, checker)
 {
   if (ts.isTemplateExpression(expression))
-    return settlementPaths.has(expression.templateSpans.at(-1).literal.text);
+    return expression.templateSpans.at(-1).literal.text;
   if (ts.isBinaryExpression(expression))
-    return settlementPaths.has(literalText(expression.right, checker));
+    return literalText(expression.right, checker);
   if (ts.isNewExpression(expression) && expression.arguments?.length)
-    return settlementPaths.has(literalText(expression.arguments[0], checker));
-  return false;
+    return literalText(expression.arguments[0], checker);
 }
 
 /** Follow a local URL constant or a template substitution to the configured private address. */
@@ -218,6 +233,9 @@ function privateAddress(value, checker, seen = new Set())
   const url = literalAddress(expression, checker);
   if (url)
     return serviceEndpoint(url);
+  const route = requestPath(expression, checker);
+  if (route === memoryPath)
+    return memoryClient;
   const name = ts.isIdentifier(expression) ? expression.text : propertyName(expression, checker);
   const field = objectBinding(expression, checker)?.name;
   if (commandFields.has(name) || commandFields.has(field))
@@ -231,7 +249,7 @@ function privateAddress(value, checker, seen = new Set())
   for (const part of addressParts(expression, checker))
   {
     const rule = privateAddress(part, checker, seen);
-    if (rule === 'approver-client' && settlementRoute(expression, checker))
+    if (rule === 'approver-client' && settlementPaths.has(route))
       return 'retired-settlement-route';
     if (rule)
       return rule;
@@ -348,6 +366,8 @@ function addressViolation(path, node, gateway)
 function clientViolation(path, node, checker, gateway)
 {
   const rule = privateAddress(node.arguments[0], checker);
+  if (rule === memoryClient && path === memoryTransport)
+    return;
   if (rule === 'command-client' && commandClients.get(path) === caller(node))
     return;
   if (gateway && rule === 'approver-client')
@@ -452,6 +472,8 @@ export function serviceAccess(file, checker, add)
       add(settlement, node, caller(node) + ' uses ' + binding.name);
     if (!gateway && catalogueClient(binding, file.fileName))
       add('mcp-discovery-client', node, caller(node) + ' uses ' + binding.name);
+    if (!gateway && bindsMemory(binding, file.fileName))
+      add(memoryClient, node, caller(node) + ' uses ' + binding.name);
     const credentials = personalKeyViolation(binding, file.fileName, app);
     if (credentials)
       add(credentials, node, caller(node) + ' uses ' + binding.name);

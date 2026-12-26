@@ -26,7 +26,7 @@ flowchart LR
   gateway ---|Check permission| approver["Approver"]
   events["Silo event log"] -->|Registration| gateway
   gateway -->|Startup refusal, discovery or catalogue change| events
-  gateway -->|Present a tool permit| tools["Private tool listener"]
+  gateway -->|Signed preparation| memory["Silo Memory"]
   gateway -->|Check the relay destination| isolation["Isolation"]
 ```
 
@@ -57,7 +57,10 @@ permissions before the budget writer can set an allowance. This starts no turn.
 
 The [tool listener](src/tool-listener.ts) accepts one use of an approved MCP
 request. It gives Approver the operations for issuing a permit. Only the
-gateway keeps the receiver that can consume it.
+gateway keeps the receiver that can consume it. For a Memory request the
+gateway first binds the installed destination and sends the signed
+[preparation](../../libs/tools/dispatch/src/memory.ts) there. This lets
+Memory load history before the short access check starts.
 
 The [installation agent](src/discovery/README.md) reads registrations from the
 silo event log. For a hosted tool it asks [Tools](../../libs/tools/credentials/startup/README.md)

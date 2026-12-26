@@ -56,6 +56,14 @@ If a private handler fails before sending headers, the listener returns an empty
 503. After headers it interrupts the response. Log only the error name because
 a signed request can contain confidential data. Shutdown waits for accepted work.
 
+## Agent Memory preparation
+
+[The tool listener](src/tool-listener.ts) supplies Approver with a function
+that captures one [Memory destination](../../libs/tools/dispatch/README.robot.md).
+The current generation goes into the signed claims. A later route change cannot
+retarget this request. The [listener test](test/tool-listener.test.ts) changes
+the address after binding and checks that a 307 cannot forward the signed pass.
+
 ## Nightly Memory preparation
 
 The [private launcher](../../infra/dev-stack/private-services.ts) gives

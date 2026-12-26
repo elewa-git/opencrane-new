@@ -9,6 +9,7 @@ Pin the fields a caller may supply and reject addresses that mix a host with a U
 ## Main files
 
 [Route tests](route.test.ts) cover service names, connection identifiers and Memory settings.
+They reject an unrelated server, a remote locator and a route with no generation.
 
 [Observation tests](observation.test.ts) check which transport can supply each kind of evidence.
 

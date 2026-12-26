@@ -506,11 +506,6 @@
       "count": 1
     }
   },
-  "libs/models/main/src/memory-prepare-request.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "libs/models/main/src/native-call-check.ts": {
     "max-params": {
       "count": 3

@@ -227,8 +227,10 @@ async function prepareCall(pending: PendingRequest, verified: VerifiedTurn)
       credentials: dispatchOptions?.credentialDispatch };
     preparedPersonal = await preparePersonalCall(actor.store, binding, turnToken, personalRequest);
   }
-  const preparedMemory = await prepareMemoryDecision(memoryRoute, actor.store, binding,
-    memoryClaims, raw, req.headers, requestId, dispatchOptions, identity);
+  const memoryRequest = { memoryRoute, raw, headers: req.headers, requestId };
+  const preparationServices = { identity, preparationRoute: services.permits?.preparationRoute };
+  const preparedMemory = await prepareMemoryDecision(actor.store, binding, memoryClaims,
+    memoryRequest, preparationServices);
   const { preparation, reads: memoryReads } = preparedMemory;
   const subjects = [`member-${turnToken.requester}`, `assistant-${computer.assistant}`];
   const historyPrepared = managedRoute || memory.loaded || allocation !== undefined;

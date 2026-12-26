@@ -15,6 +15,18 @@ An optional `generation` follows the same identifier rules. If present,
 `revisionHeader` must equal `x-opencrane-mcp-revision`. Reject any other fields,
 including a remote locator. The dispatcher obtains that from the checked policy.
 
+## Signed Memory preparation
+
+Only [Agent Gateway](../../../apps/agent-gateway/src/tool-listener.ts) binds
+`memoryPreparation` from `@opencrane/tools-dispatch/memory`. Look up the
+built-in `memory/server` route for each request. Require a generation and
+a local host and port. Capture both before signing. A remote locator fails
+validation. Submit the unchanged body to `POST /mcp/memory/server/prepare`
+with the preparation credential in `x-memory-context`. Never follow a redirect.
+Limit history loading to ten seconds. Reject unsuccessful status codes before
+reading the reply. Require exactly a UUID `preparationId` and a string
+`inputGeneration`. Execution needs a new signed pass.
+
 ## Observations
 
 Use the [recorded outcomes](../../events/tools/calls/README.robot.md) to interpret the result.

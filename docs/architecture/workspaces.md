@@ -184,7 +184,7 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/credentials/startup`](../../libs/tools/credentials/startup/README.md) | `tools-credentials-startup` | `event-store`, `event-store-receipts`, `events-tools-credentials`, `events-tools-registration` |
 | [`libs/tools/credentials/verification`](../../libs/tools/credentials/verification/README.md) | `tools-credentials-verification` | `events-connections`, `events-fields`, `models-decision-request`, `protocol`, `secrets` |
 | [`libs/tools/discovery`](../../libs/tools/discovery/README.md) | `tools-discovery` | `events-json`, `events-tools-catalogue`, `events-tools-revisions`, `isolation`, `protocol-json`, `protocol-tools-requests` |
-| [`libs/tools/dispatch`](../../libs/tools/dispatch/README.md) | `tools-dispatch` | `events-fields`, `events-tools-calls` |
+| [`libs/tools/dispatch`](../../libs/tools/dispatch/README.md) | `tools-dispatch` | `events`, `events-fields`, `events-tools-calls`, `protocol-tools-requests` |
 | [`libs/tools/images/contracts`](../../libs/tools/images/contracts/README.md) | `tools-images-contracts` | `event-store`, `event-store-receipts`, `events`, `events-tools-images`, `events-tools-registration` |
 | [`libs/tools/images/inputs`](../../libs/tools/images/inputs/README.md) | `tools-images-inputs` | `events-digest`, `events-fields`, `events-tools-images`, `tools-images-contracts`, `tools-images-licences`, `tools-images-verification`, `tools-images-vulnerabilities` |
 | [`libs/tools/images/licences`](../../libs/tools/images/licences/README.md) | `tools-images-licences` | `events-digest`, `events-tools-images`, `protocol-json`, `tools-images-contracts`, `tools-images-verification` |

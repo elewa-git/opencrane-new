@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
+import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { ToolListener } from '@opencrane/models/decision-types';
 import { mcpDispatch } from '@opencrane/models/mcp-dispatch';
@@ -21,7 +22,9 @@ export async function startToolListener(
   actor: BudgetActor, port: number, options?: McpDispatchOptions,
 ): Promise<ToolListener>
 {
-  const { permits, receive } = mcpDispatch(actor, options);
+  const { permits: issuer, receive } = mcpDispatch(actor, options);
+  const preparationRoute = memoryPreparation(options?.routes ?? []);
+  const permits = { ...issuer, preparationRoute };
   const server = createServer(receive);
   server.listen(port, loopback);
   await once(server, 'listening');

@@ -4,6 +4,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import type { MemoryContext } from '@opencrane/memory/tool-context';
 
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
+import type { ToolPermitIssuer } from './admission/decision-listener.types.ts';
 import type { parseMemoryRequest } from './mcp.ts';
 
 /** Prepare only tool calls with an input. Discovery and execution use different credentials. */
@@ -40,4 +41,13 @@ export interface MemoryDecisionIdentity
     /** Sign a claim that cannot be used to execute the operation. */
     memoryContext: MemoryPreparationSigner;
   };
+}
+
+/** Keep signing in Approver and the choice of destination in Agent Gateway. */
+export interface MemoryPreparationServices
+{
+  /** Read and sign claims for the verified turn. */
+  identity: MemoryDecisionIdentity;
+  /** Refuse preparation when no Gateway has supplied its route. */
+  preparationRoute: ToolPermitIssuer['preparationRoute'] | undefined;
 }

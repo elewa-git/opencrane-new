@@ -144,6 +144,11 @@ for business and platform libraries.
 between readers and writers. The Server routes supply the requester and connections.
 Conversations uses the shared readers to rebuild the list of facts supplied to a turn.
 Before the next call, Models checks the recorded revisions and the member's current rights.
+For an agent's Memory call, [Gateway](apps/agent-gateway/src/tool-listener.ts)
+binds the configured destination to its generation. Approver signs the original
+request for preparation. [Gateway alone](libs/tools/dispatch/src/memory.ts)
+sends it and refuses redirects. A preparation can load history. Executing the
+tool still needs a separate permission check and a single-use permit.
 The nightly worker in Ops follows the same revisions without opening the fact text.
 Once access is confirmed, [Memory history](libs/memory/history/README.md) reads
 the facts and checks each source conversation separately before returning a link.

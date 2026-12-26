@@ -1,6 +1,7 @@
 /** @file Check the published tool route before a gateway can use it as a destination. */
 import { assert, it } from 'vitest';
 
+import { memoryPreparation } from '../src/memory.ts';
 import { mcpDispatchRouteSchema } from '../src/route.ts';
 
 const destination = {
@@ -45,3 +46,23 @@ function refusesInvalidDestination()
 it('accepts a host and port with optional Memory revision settings', acceptsConfiguredRoute);
 it('refuses invalid identifiers, ambiguous destinations and unrecognised fields',
   refusesInvalidDestination);
+
+/** Reject incomplete, unrelated and remote routes before asking Approver to sign. */
+function refusesUnboundPreparation()
+{
+  const configured = { ...destination, generation: 'current' };
+  const refused = [
+    destination,
+    { ...configured, connectionId: 'member' },
+    { ...configured, serverId: 'other' },
+    { ...configured, upstream: 'memory:9001/other' },
+    { ...configured, locator: 'https://other.invalid' },
+  ];
+  for (const route of refused)
+  {
+    const bind = memoryPreparation([route]);
+    assert.throws(bind);
+  }
+}
+
+it('prepares Memory only on a versioned local route', refusesUnboundPreparation);

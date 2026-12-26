@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import type { Binding } from '@opencrane/authz/client';
+import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 import { settlementReceiver } from '@opencrane/budgets-writer/settlement';
 import { createLogger } from '@opencrane/observability';
 
@@ -117,7 +118,9 @@ export async function startTestDecision(
 )
 {
   const logger = options.logger ?? createLogger('gateway-decision');
-  const { permits, receive } = mcpDispatch(actor, options.dispatchOptions);
+  const { permits: issuer, receive } = mcpDispatch(actor, options.dispatchOptions);
+  const preparationRoute = memoryPreparation(options.dispatchOptions?.routes ?? []);
+  const permits = { ...issuer, preparationRoute };
   const settings = { ...options, permits, logger };
   const handler = decisionHandler(actor, identity, binding, settings);
   const decision = await listen(handler, options.port);

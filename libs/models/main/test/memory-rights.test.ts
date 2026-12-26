@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { assert, afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { authorityFence } from '@opencrane/authz/checks/authority';
+import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
 import type { Binding } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { prepareMemoryReceipts } from '../src/memory-preparation.ts';
@@ -421,22 +422,19 @@ async function checksPreparationReply()
   const route = {
     serverId: 'memory', connectionId: 'server', generation: 'generation', upstream: 'localhost:1',
   };
-  function requireLeader()
-  {
-    return Promise.resolve();
-  }
   function sign()
   {
     return Promise.resolve('test-preparation');
   }
   const memoryContext = vi.fn(sign);
-  const options = { routes: [route], requireLeader };
+  const preparationRoute = memoryPreparation([route]);
   const identity = { memory: { memoryContext } };
+  const services = { preparationRoute, identity };
   const request = JSON.stringify(body);
-  function prepareForRoute(enabled: boolean)
+  function prepareForRoute(memoryRoute: boolean)
   {
-    return prepareMemoryDecision(enabled, store, binding, claims, request, headers,
-      requestId, options, identity);
+    const input = { memoryRoute, raw: request, headers, requestId };
+    return prepareMemoryDecision(store, binding, claims, input, services);
   }
   try
   {
@@ -458,6 +456,19 @@ async function checksPreparationReply()
     expect(memoryContext).toHaveBeenCalledTimes(2);
     expect(memoryContext).toHaveBeenCalledWith(expected, expect.any(Number));
     expect(fetch).toHaveBeenCalledTimes(2);
+    for (const [destination, sent] of fetch.mock.calls)
+    {
+      assert.equal(destination, 'http://localhost:1/mcp/memory/server/prepare');
+      assert.equal(sent?.method, 'POST');
+      assert.equal(sent?.redirect, 'error');
+      assert.equal(sent?.body, request);
+      const expectedHeaders = {
+        'content-type': 'application/json', 'mcp-method': 'tools/call',
+        'mcp-name': 'recall', 'mcp-protocol-version': headers['mcp-protocol-version'],
+        'x-memory-context': 'test-preparation',
+      };
+      assert.deepEqual(sent?.headers, expectedHeaders);
+    }
     expect(decisionActivity).not.toHaveBeenCalled();
   }
   finally

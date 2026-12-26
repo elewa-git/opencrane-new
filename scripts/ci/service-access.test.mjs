@@ -14,6 +14,7 @@ function violations(source, path = 'apps/server/src/routes.ts')
     ['libs/models/main/package.json', '{}'],
     ['libs/tools/catalogue/package.json', '{}'],
     ['libs/tools/discovery/package.json', '{}'],
+    ['libs/tools/dispatch/package.json', '{}'],
     ['libs/tools/remote/package.json', '{}'],
     [path, source],
   ]);
@@ -521,3 +522,33 @@ function personalKeyRoles()
   assert.deepEqual(violations('const requestIdentity = test; requestIdentity();'), []);
 }
 test('restrict the private key client and the verification agent to their owners', personalKeyRoles);
+
+/** Keep the private Memory preparation request on the Gateway path even with aliases. */
+function memoryPreparationOwners()
+{
+  const factory = [
+    "import { memoryPreparation as bind } from '@opencrane/tools-dispatch/memory';",
+    "import * as dispatch from '@opencrane/tools-dispatch/memory';",
+    'bind(routes);',
+    'dispatch.memoryPreparation(routes);',
+  ].join('\n');
+  const sends = [
+    'const destination = `http://${route.upstream}/mcp/memory/server/prepare`;',
+    'fetch(destination, request);',
+    "fetch('http://memory:9001/mcp/memory/server/prepare', request);",
+    "fetch(new URL('/mcp/memory/server/prepare', origin), request);",
+    "fetch(origin + '/mcp/memory/server/prepare', request);",
+  ].join('\n');
+  const approver = 'apps/approver/src/main.ts';
+  const gateway = 'apps/agent-gateway/src/tool-listener.ts';
+  const transport = 'libs/tools/dispatch/src/memory.ts';
+  const denied = ['memory-preparation-client', 'memory-preparation-client'];
+  assert.deepEqual(violations(factory, gateway), []);
+  assert.deepEqual(violations(factory, approver), denied);
+  assert.deepEqual(violations(factory), denied);
+  assert.deepEqual(violations(sends, approver), [...denied, ...denied]);
+  assert.deepEqual(violations(sends, transport), []);
+  assert.deepEqual(violations("app.post('/mcp/memory/server/prepare', receive);"), []);
+}
+
+test('keep signed Memory preparation under Agent Gateway', memoryPreparationOwners);

@@ -1231,11 +1231,12 @@ response header. Native admission is unchanged.
 
 ## Memory preparation request
 
-The models process asks the memory server to prepare recall, Correct or Forget before starting the
-short access check or signing the executable control. Preparation uses a separate
-`preparing: true` credential with the original two-second signature lifetime.
-Only its initial authentication uses that lifetime; loading has its own ten-second
-limit. The returned random `preparationId` and `inputGeneration` become signed claims
+[Gateway](../../../../../apps/agent-gateway/src/tool-listener.ts) selects the
+built-in Memory route and provides its generation. Approver signs the original
+request for that generation. Gateway sends the [preparation](../../../../tools/dispatch/src/memory.ts)
+before the short access check. The separate `preparing: true` credential lasts
+two seconds for Recall, Correct and Forget, and ten seconds for personal Remember.
+Only initial authentication uses that lifetime. Loading has a ten-second limit. The returned random `preparationId` and `inputGeneration` become signed claims
 on the later control. The [preparation claims](../memory-prepare-request.types.ts) carry the selected
 operation and its binding to the original request. Check the status before reading
 the reply, then require exactly a preparation id and input generation before

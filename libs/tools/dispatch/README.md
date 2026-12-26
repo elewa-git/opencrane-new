@@ -9,7 +9,8 @@ or remote adapter saw when it tried to send the request.
 
 ## Where it fits
 
-This [Tools](../README.md) package checks configuration in memory. The
+This [Tools](../README.md) package checks configuration and sends the
+signed preparation for a Memory call from Gateway. The
 [Server](../../../apps/server/src/models-memory.ts) reads the built-in
 Memory destination at startup. [Models](../../models/main/src/mcp-dispatch.ts)
 uses the same fields when it binds an approved request to a destination.
@@ -23,6 +24,7 @@ flowchart LR
   route -.-> ids["Events<br/>identifiers and dispatch evidence"]
   models["Models<br/>permit"] -.-> route
   gateway["Agent Gateway<br/>agent request"] -->|consume permit| models
+  gateway -->|signed preparation| memory["Built-in Memory"]
 ```
 
 ## What it is responsible for
@@ -36,6 +38,11 @@ flowchart LR
 
 **Memory starts.** The installer supplies a host, port and generation. Server
 checks the settings together before making the route available to the gateway.
+
+**An agent needs Memory.** Gateway selects the local destination.
+Approver signs the operation and generation. Gateway sends that request once
+and checks the reply. Following a redirect could give the signed request to
+another receiver, so a redirect ends preparation.
 
 **A connection fails.** A refusal before sending leaves a different record
 from a timeout while waiting. An uncertain result cannot justify a retry.
