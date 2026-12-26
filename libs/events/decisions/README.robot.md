@@ -6,6 +6,8 @@ Import `DecisionEventType` and `approvalRequired` directly from `@opencrane/even
 The module has no runtime dependencies, settings or network access.
 Use `approvalRequired` for the reason recorded when the gateway must wait for a
 person to approve the tool call. The corresponding outcome is `DecisionOutcome.Ask`.
+Use `approvalUsed` for the reason on an allowed call that consumed its single-use
+approval. Check the matching credential release and response separately.
 
 ## Records
 

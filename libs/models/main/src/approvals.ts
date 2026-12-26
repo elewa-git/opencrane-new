@@ -1,5 +1,6 @@
 /** @file Bind a tool request to the member who can approve it and record each permit use. */
 
+import { approvalMismatch, approvalUsed, DecisionOutcome } from '@opencrane/events-decisions';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import { z } from 'zod';
@@ -450,32 +451,38 @@ function approvalCard(current: Awaited<ReturnType<typeof readApproval>>, memberI
   return card;
 }
 
+
+/** Refuse a changed request without revealing or consuming the approval for the original one. */
+function mismatchedApproval()
+{
+  return { outcome: DecisionOutcome.Deny, reason: approvalMismatch, approvalId: undefined } as const;
+}
+
 /** Check the exact tool request and bind the single permitted use to this dispatch. */
 export async function approvalDecision(store: EventStore, silo: string, bound: Binding,
   policy: Policy, now: () => Date, fresh: FreshAuthority, requestId: string, conversationRows?: StoredEvent[]) {
-  if (policy.expectedApproval && policy.outcome !== 'ask') {
-    return { outcome: 'deny' as const, reason: 'approval_mismatch', approvalId: undefined };
+  if (policy.expectedApproval && policy.outcome !== DecisionOutcome.Ask) {
+    return mismatchedApproval();
   }
-  if (policy.outcome !== 'ask' || !policy.review) {
+  if (policy.outcome !== DecisionOutcome.Ask || !policy.review) {
     return { outcome: policy.outcome, reason: policy.reason, approvalId: undefined };
   }
   await fresh();
   const deadline = fresh.deadline ?? Infinity;
   const prepared = prepareApproval(silo, bound, policy);
   if (policy.expectedApproval && policy.expectedApproval !== prepared.approvalId) {
-    return { outcome: 'deny' as const, reason: 'approval_mismatch',
-      approvalId: undefined };
+    return mismatchedApproval();
   }
   const approval = await askApproval(store, silo, bound, policy, now(), deadline,
     prepared, conversationRows);
   // Require the approval id added by the held proxy path; a new Codex call lacks it.
   if (approval.retryRequested && policy.expectedApproval !== approval.request.approvalId) {
-    return { outcome: 'deny' as const, reason: 'approval_mismatch', approvalId: undefined };
+    return mismatchedApproval();
   }
   const used = await consumeApproval(store, silo, approval, requestId, fresh, now);
   if (used) {
-    return { outcome: 'allow' as const, reason: 'approval_used',
-      approvalId: approval.request.approvalId };
+    return { outcome: DecisionOutcome.Allow, reason: approvalUsed,
+      approvalId: approval.request.approvalId } as const;
   }
   // Read the saved state after a competing use. A stale approved read grants nothing
   // and must not tell the refused caller that the replacement use is still available.
@@ -485,8 +492,8 @@ export async function approvalDecision(store: EventStore, silo: string, bound: B
     const rows = await history(store, subject, silo, deadline);
     state = approvalRecord(rows).state;
   }
-  return { outcome: 'ask' as const, reason: `approval_${state}`,
-    approvalId: approval.request.approvalId };
+  return { outcome: DecisionOutcome.Ask, reason: `approval_${state}`,
+    approvalId: approval.request.approvalId } as const;
 }
 
 /** Limit how long the computer can wait for the member to review this request. */

@@ -37,6 +37,7 @@ carries requests. A saved record describes a past action and grants no new permi
 
 A chat reader checks the event name before selecting the right fields. The
 [decision record](src/decision-recorded.ts) includes the outcome.
+A consumed approval identifies the request that used it. It cannot prove a tool replied.
 The [event definitions](src/decision-events.ts) also check how many local tools a
 subscription response requested and the digest of those calls.
 The [dispatch record](../main/src/registry.ts) describes what happened to the call.

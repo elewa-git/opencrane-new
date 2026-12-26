@@ -4,6 +4,7 @@ import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { approvalUsed, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
@@ -49,7 +50,7 @@ function requireDecision(rows: StoredEvent[], decisionId: string, release: Relea
     refuse();
   }
   const decision = parsed.data;
-  const expected = { ...decision, route: 'mcp', outcome: 'allow', release,
+  const expected = { ...decision, route: DecisionRoute.Mcp, outcome: DecisionOutcome.Allow, release,
     requesterId: release.userId, assistantId: release.assistantId,
     conversationId: release.conversationId, turnId: release.turnId,
     requestId: release.requestId, permitId: release.permitId,
@@ -75,7 +76,7 @@ function validDecisionEvent(rows: StoredEvent[], decisionId: string, release: Re
 function companyDecisionMatches(event: EventEnvelope,
   decision: ReturnType<typeof decisionRecordedDataSchema.parse>,
   release: CompanyCredentialRelease) {
-  return decision.reason === 'approval_used' &&
+  return decision.reason === approvalUsed &&
     event.correlation.approval === release.approvalId;
 }
 /** Collect current account and permission records with the positions to check before use. */

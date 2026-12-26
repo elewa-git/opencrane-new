@@ -31,3 +31,9 @@ export const DecisionOutcome = {
 
 /** Record why the gateway must wait for a person to approve a tool call. */
 export const approvalRequired = 'approval_required';
+
+/** Confirm that the agent consumed the single-use approval for this tool request. */
+export const approvalUsed = 'approval_used';
+
+/** Refuse a request that does not match the approval held for this call. */
+export const approvalMismatch = 'approval_mismatch';
