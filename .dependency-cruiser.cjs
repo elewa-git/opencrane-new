@@ -9,7 +9,7 @@ const libraries = [
   'projections', 'handlers', 'authz',
   'isolation', 'people', 'secrets', 'memory/main',
   'tools/credentials/profiles', 'tools/credentials/consent', 'tools/credentials/oauth',
-  'tools/dispatch', 'tools/remote',
+  'tools/review', 'tools/dispatch', 'tools/remote',
   'models/pricing', 'models/decision-request', 'models/decision-audit', 'budgets', 'models',
   'conversations', 'agents', 'computers', 'files', 'tools', 'admin',
   'memory', 'routines',

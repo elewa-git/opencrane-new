@@ -152,6 +152,7 @@ function toolPackages()
   write('libs/tools/credentials/profiles/src/append.ts', "import '@opencrane/people';");
   library('tools/accounts', '@opencrane/tools-accounts');
   library('tools/credentials/oauth', '@opencrane/tools-credentials-oauth');
+  library('tools/review', '@opencrane/tools-review');
   library('tools/dispatch', '@opencrane/tools-dispatch');
   library('tools/remote', '@opencrane/tools-remote');
   library('tools/catalogue', '@opencrane/tools-catalogue');
@@ -167,6 +168,8 @@ function allowsToolChecks()
   write('libs/models/main/src/save.ts', "import '@opencrane/tools-credentials-profiles/append';");
   write('libs/tools/accounts/src/read.ts', "import '@opencrane/tools-credentials-profiles/account';");
   write('libs/models/main/src/oauth.ts', "import '@opencrane/tools-credentials-oauth';");
+  write('libs/models/main/src/policy.ts', "import '@opencrane/tools-review';");
+  write('libs/tools/catalogue/src/review.ts', "import '@opencrane/tools-review';");
   write('libs/models/main/src/route.ts', "import '@opencrane/tools-dispatch';");
   write('libs/models/main/src/reply.ts', "import '@opencrane/tools-remote';");
   write('libs/tools/catalogue/src/load.ts', "import '@opencrane/models';");
@@ -191,6 +194,10 @@ test.each([
   ['tools/credentials/consent', 'tools-catalogue', 'library-order-tools-credentials-consent'],
   ['tools/credentials/oauth', 'models', 'library-order-tools-credentials-oauth'],
   ['tools/credentials/oauth', 'tools-catalogue', 'library-order-tools-credentials-oauth'],
+  ['tools/review', 'models', 'library-order-tools-review'],
+  ['tools/review', 'tools-accounts', 'library-order-tools-review'],
+  ['tools/review', 'tools-catalogue', 'library-order-tools-review'],
+  ['tools/review', 'tools-approvals', 'library-order-tools-review'],
   ['tools/dispatch', 'models', 'library-order-tools-dispatch'],
   ['tools/remote', 'models', 'library-order-tools-remote'],
   ['tools/remote', 'tools-approvals', 'library-order-tools-remote'],
