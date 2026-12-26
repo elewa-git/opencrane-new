@@ -26,6 +26,7 @@ import {
 import { DeliveryExample } from '../../../memory/delivery/examples.ts';
 import { ordinaryMemberExample } from '../../../memory/examples.ts';
 import {
+  MemoryEvent,
   MemoryExample,
   MemoryScope,
   MemoryServer,
@@ -95,11 +96,13 @@ export function clearCapability()
 /** Use this test’s private fact keys for projection and removal checks. */
 export let keys: ReturnType<typeof memoryKeys>;
 /** Select the personal collection owned by the test member. */
-export const scopeId = memoryScopeId('test', MemoryScope.Person, ActorId.Alice);
+export const scopeId = memoryScopeId(MemoryExample.Silo, MemoryScope.Person, ActorId.Alice);
 /** Send Memory requests to the private tool server. */
 export const route = '/mcp/memory/server';
+/** Start on this thread but allow a separate thread ID in tests for misplaced grants. */
+const activeThread: string = DeliveryExample.Thread;
 /** Bind a tool call to the thread created for the test. */
-export const metadata = { threadId: 'thread', callId: 'memory-call',
+export const metadata = { threadId: activeThread, callId: 'memory-call',
   'io.modelcontextprotocol/protocolVersion': MemoryServer.Protocol,
   'io.modelcontextprotocol/clientCapabilities': {} };
 /** Allow refusal cases to vary the query without changing the signed call structure. */
@@ -122,23 +125,24 @@ function decrypt(identity: MemoryIdentity, encrypted: EncryptedFact)
 /** Review and publish the tools, then apply member and assistant grants. */
 export async function govern(target: Awaited<ReturnType<typeof fixture>>, recordedGrants = true)
 {
-  await target.append(DeliveryExample.Catalogue, 'mcp.server_registered', { serverId: 'memory',
+  await target.append(DeliveryExample.Catalogue, 'mcp.server_registered', { serverId: DeliveryExample.Server,
     kind: hostedServer, locator: `registry.example.test/opencrane/server@sha256:${'a'.repeat(64)}`,
     registeredBy: ActorId.Alice });
-  await target.append(DeliveryExample.Catalogue, 'mcp.server_discovered', { serverId: 'memory',
-    connectionId: 'server', accountMode: MemoryExample.None, ...memoryCatalogue });
-  await reviewCatalogue(target, 'memory');
+  await target.append(DeliveryExample.Catalogue, 'mcp.server_discovered', { serverId: DeliveryExample.Server,
+    connectionId: MemoryServer.Connection, accountMode: MemoryExample.None, ...memoryCatalogue });
+  await reviewCatalogue(target, DeliveryExample.Server);
   await mode(target, ToolMode.Allow);
-  const rememberPolicy = { serverId: 'memory', connectionId: 'server', toolName: MemoryTool.Remember,
+  const rememberPolicy = { serverId: DeliveryExample.Server, connectionId: MemoryServer.Connection,
+    toolName: MemoryTool.Remember,
     toolRevision: rememberTool.revision, mode: ToolMode.Allow, setBy: ActorId.Alice };
-  await target.append(DeliveryExample.Catalogue, 'mcp.tool_mode_set', rememberPolicy);
+  await target.append(DeliveryExample.Catalogue, MemoryEvent.ModeSet, rememberPolicy);
   await publishMemory(target);
   for (const granteeKind of [ordinaryMemberExample, MemoryExample.Assistant]) {
     const granteeId = granteeKind === ordinaryMemberExample ? ActorId.Alice : MemoryExample.Assistant;
-    const subject = grantStream(GrantResource.ToolServer, 'memory');
-    const fields = { resourceType: GrantResource.ToolServer, resourceId: 'memory',
+    const subject = grantStream(GrantResource.ToolServer, DeliveryExample.Server);
+    const fields = { resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server,
       granteeKind, granteeId, grantedBy: ActorId.Alice };
-    let grant = envelope('test', subject, SharedEvent.GrantGiven, fields);
+    let grant = envelope(MemoryExample.Silo, subject, SharedEvent.GrantGiven, fields);
     if (recordedGrants)
       grant = await target.append(subject, SharedEvent.GrantGiven, fields);
     await target.auth.handler.handle(grant, target.db);
@@ -149,15 +153,15 @@ export async function govern(target: Awaited<ReturnType<typeof fixture>>, record
 export function publishMemory(target: Awaited<ReturnType<typeof fixture>>)
 {
   return target.append(DeliveryExample.Catalogue, 'mcp.server_published',
-    { serverId: 'memory', publishedBy: ActorId.Alice });
+    { serverId: DeliveryExample.Server, publishedBy: ActorId.Alice });
 }
 
 /** Change only the selected Recall policy for this gateway. */
 export function mode(target: Awaited<ReturnType<typeof fixture>>,
   value: typeof ToolMode.Allow | typeof ToolMode.Ask | typeof ToolMode.Block)
 {
-  return target.append(DeliveryExample.Catalogue, 'mcp.tool_mode_set', { serverId: 'memory',
-    connectionId: 'server', toolName: MemoryTool.Recall, toolRevision: recallTool.revision,
+  return target.append(DeliveryExample.Catalogue, MemoryEvent.ModeSet, { serverId: DeliveryExample.Server,
+    connectionId: MemoryServer.Connection, toolName: MemoryTool.Recall, toolRevision: recallTool.revision,
     mode: value, setBy: ActorId.Alice });
 }
 
@@ -184,7 +188,7 @@ export async function prepare(team = false, correctionExpiry = false, correction
   for (let index = 0; index < 23; index++) {
     const number = String(index);
     const memoryId = `fact_${number.padStart(2, '0')}`;
-    const identity = { silo: 'test', scopeId, scopeKind: MemoryScope.Person,
+    const identity = { silo: MemoryExample.Silo, scopeId, scopeKind: MemoryScope.Person,
       ownerId: ActorId.Alice, memoryId, revision: 1 };
     keys.provision(identity);
     const text = invoiceRecallFixtureText(index);
@@ -207,15 +211,16 @@ export async function prepare(team = false, correctionExpiry = false, correction
   await setup.runner.run(projection);
   await prepareMemoryAccess(false);
   await prepareRecallPage(MemoryExample.Query);
-  const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
+  const memory = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, identity: setup.identity,
-    dispatchGeneration: 'memory-instance', keyDirectory: memoryFixtureDirectory(setup) };
+    dispatchGeneration: MemoryServer.Generation, keyDirectory: memoryFixtureDirectory(setup) };
   app = buildServer(testAuthConfig({ expectedOrgId: 'org-acme' }), { memory });
   app.addHook('preHandler', captureContext);
   const address = await app.listen({ host: '127.0.0.1', port: 0 });
   const upstream = new URL(address).host;
-  setup.options.mcpRoutes.push({ serverId: 'memory', connectionId: 'server', upstream,
-    generation: 'memory-instance', revisionHeader: 'x-opencrane-mcp-revision' });
+  setup.options.mcpRoutes.push({ serverId: DeliveryExample.Server,
+    connectionId: MemoryServer.Connection, upstream,
+    generation: MemoryServer.Generation, revisionHeader: 'x-opencrane-mcp-revision' });
   await restartMemoryGateway();
   // Check the gateway only after its access and data readers are ready.
   const discoveryHeaders = { ...headers, 'mcp-method': 'tools/list', 'mcp-name': '' };
@@ -291,13 +296,13 @@ export async function renewGatewayCredentials()
   setup.credentialTime(now - issuedAt);
   const renewed = await setup.issue();
   Object.assign(setup.headers, renewed);
-  const policy = await readToolPolicy(setup.nats.store, 'test', 'memory');
+  const policy = await readToolPolicy(setup.nats.store, MemoryExample.Silo, DeliveryExample.Server);
   if (!policy.catalogue) {
     throw new Error('Missing test memory catalogue');
   }
   const checkedAt = new Date().toISOString();
   const expiresAt = new Date(Date.parse(checkedAt) + MemoryTime.CatalogueLifetimeMs).toISOString();
-  const check = { serverId: 'memory', outcome: unchangedCatalogue,
+  const check = { serverId: DeliveryExample.Server, outcome: unchangedCatalogue,
     schemaDigest: policy.catalogue.schemaDigest, checkedAt, expiresAt };
   // Keep catalogue expiry from hiding the memory check each test intends to exercise.
   await setup.append(DeliveryExample.Catalogue, 'mcp.catalogue_checked', check);
@@ -321,7 +326,7 @@ afterEach(close);
 /** Wait for the projection and first exact lookup before starting the signed pass. */
 export async function prepareRecallPage(query: string)
 {
-  const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
+  const memory = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId } };
   const scope = { scopeId, scopeKind: MemoryScope.Person, ownerId: ActorId.Alice };
   const search = { q: query };
@@ -335,10 +340,11 @@ export async function prepareMemoryAccess(includeMemoryWrite = true)
 {
   const deadline = performance.now() + MemoryTime.PermissionReadMs;
   const checkApplied = setup.auth.applied.bind(setup.auth);
-  await readActiveMember(setup.nats.store, setup.binding, ActorId.Alice, 'member', checkApplied);
+  await readActiveMember(setup.nats.store, setup.binding, ActorId.Alice, ordinaryMemberExample,
+    checkApplied);
   await prepareConversationAccess(deadline);
   const resources: { resourceType: string; resourceId: string }[] = [
-    { resourceType: GrantResource.ToolServer, resourceId: 'memory' },
+    { resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server },
     { resourceType: DeliveryExample.Read, resourceId: scopeId },
   ];
   if (includeMemoryWrite) {
@@ -347,14 +353,15 @@ export async function prepareMemoryAccess(includeMemoryWrite = true)
   }
   for (const { resourceType, resourceId } of resources) {
     const subject = grantStream(resourceType, resourceId);
-    const grants = await history(setup.nats.store, subject, 'test', deadline);
+    const grants = await history(setup.nats.store, subject, MemoryExample.Silo, deadline);
     for (const grant of grants) {
       const applied = await setup.auth.applied(grant.event.id);
       assert.equal(applied, true);
     }
     const requester = await setup.auth.use(MemoryScope.Person, ActorId.Alice, resourceType, resourceId);
     assert.equal(requester.allowed, true);
-    const assistant = await setup.auth.use('assistant', 'assistant', resourceType, resourceId);
+    const assistant = await setup.auth.use(MemoryExample.Assistant, MemoryExample.Assistant,
+      resourceType, resourceId);
     assert.equal(assistant.allowed, true);
   }
 }
@@ -367,7 +374,7 @@ async function prepareConversationAccess(deadline: number)
     { subject: MemoryStream.Conversation, eventType: SharedEvent.ConversationCreated },
   ];
   for (const { subject, eventType } of creations) {
-    const rows = await history(setup.nats.store, subject, 'test', deadline);
+    const rows = await history(setup.nats.store, subject, MemoryExample.Silo, deadline);
     for (const row of rows) {
       if (row.event.type === eventType) {
         const applied = await setup.auth.applied(row.event.id);
@@ -375,10 +382,10 @@ async function prepareConversationAccess(deadline: number)
       }
     }
   }
-  const acting = await setup.auth.actsFor(ActorId.Alice, 'assistant');
+  const acting = await setup.auth.actsFor(ActorId.Alice, MemoryExample.Assistant);
   assert.equal(acting.allowed, true);
-  const participation = await setup.auth.conversation(ActorId.Alice, 'conversation', 'post');
+  const participation = await setup.auth.conversation(ActorId.Alice, MemoryExample.Conversation, 'post');
   assert.equal(participation.allowed, true);
   // Load the initial chat summary before the signed pass starts its short access checks.
-  await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation, MemoryExample.Turn);
 }

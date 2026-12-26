@@ -22,7 +22,8 @@ import { DeliveryExample } from '../../delivery/examples.ts';
 import { MemoryExample, MemoryStream, MemoryTool } from '../examples.ts';
 
 /** Check which events may prevent the last step of a change. */
-const interveningActivity = [ContextExample.Loaded, MemoryExample.Closed, DeliveryExample.Unrelated] as const;
+const interveningActivity = [ContextExample.Loaded, MemoryExample.Closed,
+  DeliveryExample.Unrelated] as const;
 
 async function correctionPublicationActivity(change: typeof interveningActivity[number])
 {
@@ -47,7 +48,7 @@ async function closedBeforePublicationWithUnavailableMembership(operation: Chang
     const event = eventTypeSchema.parse(command.event);
     if (event.type === eventType) {
       await setup.append('participation-conversation', MemoryExample.ConversationClosed, {
-        conversationId: 'conversation', closedBy: ActorId.Alice });
+        conversationId: MemoryExample.Conversation, closedBy: ActorId.Alice });
       publishing = true;
     }
     return originalAppend(command);

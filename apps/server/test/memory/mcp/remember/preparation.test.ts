@@ -38,7 +38,7 @@ async function refusesPreparedWrite(change: typeof withdrawnDependency | typeof 
     overrides = selected.overrides;
   }
   const dependency = body.params.arguments.dependsOn[0]!;
-  const dependencyIdentity = { silo: 'test', ...dependency,
+  const dependencyIdentity = { silo: MemoryExample.Silo, ...dependency,
     scopeKind: MemoryScope.Person, ownerId: ActorId.Alice };
   const originalCipher = crypto.createCipheriv;
   let prepared = false;
@@ -59,9 +59,10 @@ async function refusesPreparedWrite(change: typeof withdrawnDependency | typeof 
     if (change === MemoryExample.Turn && prepared && !closed) {
       closed = true;
       await setup.append(MemoryStream.Computer, 'computer.turn_closed', {
-        assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
-        turnId: selectedTurn, requesterId: ActorId.Alice, task: 'chat_turn',
-        payingGroupId: 'personal-default', status: WorkStatus.Completed });
+        assistantId: MemoryExample.Assistant, computerId: MemoryExample.Computer,
+          conversationId: MemoryExample.Conversation,
+        turnId: selectedTurn, requesterId: ActorId.Alice, task: MemoryExample.ChatTurn,
+        payingGroupId: MemoryExample.PersonalPayer, status: WorkStatus.Completed });
     }
     return originalHead(subject, deadline);
   }
@@ -72,13 +73,13 @@ async function refusesPreparedWrite(change: typeof withdrawnDependency | typeof 
     assert.equal((await admittedRemember(body, overrides)).statusCode, 403);
     assert.equal(prepared, true);
     for (const [command] of append.mock.calls) {
-      assert.notEqual(eventTypeSchema.parse(command.event).type, 'memory.written');
+      assert.notEqual(eventTypeSchema.parse(command.event).type, MemoryExample.Written);
     }
     const hash = crypto.createHash('sha256');
-    hash.update(JSON.stringify(['test', DeliveryExample.Agent, ActorId.Alice, scopeId,
+    hash.update(JSON.stringify([MemoryExample.Silo, DeliveryExample.Agent, ActorId.Alice, scopeId,
       body.params.arguments.commandId]));
     const memoryId = hash.digest('hex');
-    const identity = { silo: 'test', scopeId, scopeKind: MemoryScope.Person,
+    const identity = { silo: MemoryExample.Silo, scopeId, scopeKind: MemoryScope.Person,
       ownerId: ActorId.Alice, memoryId, revision: 1 };
     assert.equal(keys.status(identity), 'destroyed');
     assert.equal(existsSync(`${memoryFixtureDirectory(setup)}/command-${memoryId}.json`), false);
@@ -124,11 +125,12 @@ async function recoveryCleanup(stage: typeof recoveryStages[number])
   const journal = commandJournal(directory, receipt.memoryId);
   const entry = journal.read()!;
   const identity = entry.identity;
-  const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
+  const memory = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: directory };
   if (stage === legacyReceipt) {
     const hash = crypto.createHash('sha256');
-    hash.update(JSON.stringify(['test', MessageField.Human, ActorId.Alice, scopeId, entry.commandId]));
+    hash.update(JSON.stringify([MemoryExample.Silo, MessageField.Human, ActorId.Alice, scopeId,
+      entry.commandId]));
     const humanId = hash.digest('hex');
     const legacy = { ...entry, identity: { ...identity, memoryId: humanId },
       stage: ContextExample.Prepared };
@@ -167,7 +169,7 @@ it.each(recoveryStages)(
 
 async function closedDuringWrite()
 {
-  await refusesPreparedWrite('turn');
+  await refusesPreparedWrite(MemoryExample.Turn);
 }
 
 it('refuses a turn closed during write preparation', closedDuringWrite);

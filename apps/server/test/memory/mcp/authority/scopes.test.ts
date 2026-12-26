@@ -47,6 +47,7 @@ import {
 import { DeliveryExample } from '../../delivery/examples.ts';
 import { ordinaryMemberExample } from '../../examples.ts';
 import {
+  MemoryEvent,
   MemoryExample,
   MemoryScope,
   MemoryServer,
@@ -66,7 +67,7 @@ async function checkRevokedScope(target: typeof setup, backend: typeof app, body
   const scopeClaims = { scopes: [selectedId] };
   const revokedToken = await signedRecall(target, scopeClaims, body);
   const revoked = await target.append(grantStream(DeliveryExample.Read, selectedId),
-    'grant.revoked', revokedFields);
+    MemoryEvent.GrantRevoked, revokedFields);
   const direct = { method: 'POST' as const, url: route,
     headers: { ...headers, 'x-memory-context': revokedToken }, payload: body };
   assert.equal((await backend.inject(direct)).statusCode, 403);
@@ -96,9 +97,9 @@ async function scopedRecall(team: boolean)
     await target.runtime.stop();
     await govern(target);
     const scopes = await seedScopedFacts(target, team);
-    const memory = { silo: 'test', store: target.nats.store, db: target.db,
+    const memory = { silo: MemoryExample.Silo, store: target.nats.store, db: target.db,
       binding: target.binding, feed: { memberId }, identity: target.identity,
-      dispatchGeneration: 'memory-instance', keyDirectory: memoryFixtureDirectory(target) };
+      dispatchGeneration: MemoryServer.Generation, keyDirectory: memoryFixtureDirectory(target) };
     backend = buildServer(testAuthConfig(), { memory });
     let issued = '';
     function captureScoped(request: import('fastify').FastifyRequest,
@@ -110,12 +111,13 @@ async function scopedRecall(team: boolean)
     backend.addHook('preHandler', captureScoped);
     const address = await backend.listen({ host: '127.0.0.1', port: 0 });
     const upstream = new URL(address).host;
-    target.options.mcpRoutes.push({ serverId: 'memory', connectionId: 'server', upstream,
-      generation: 'memory-instance', revisionHeader: 'x-opencrane-mcp-revision' });
+    target.options.mcpRoutes.push({ serverId: DeliveryExample.Server,
+      connectionId: MemoryServer.Connection, upstream,
+      generation: MemoryServer.Generation, revisionHeader: 'x-opencrane-mcp-revision' });
     await restartMemoryGateway(target);
     await refuseUnboundScopes(target, backend);
     for (const scope of scopes) {
-      const selectedId = memoryScopeId('test', scope.scopeKind, scope.ownerId);
+      const selectedId = memoryScopeId(MemoryExample.Silo, scope.scopeKind, scope.ownerId);
       const argumentsValue = { scopeId: selectedId, query: '' };
       const scopedMetadata = { ...metadata, callId: selectedId };
       const body = { ...call, params: { ...call.params, arguments: argumentsValue,
@@ -128,7 +130,7 @@ async function scopedRecall(team: boolean)
       const expectedReply = { result: { structuredContent: expectedPage } };
       const resultCheck = expect(result);
       resultCheck.toMatchObject(expectedReply);
-      const expectedContext = { scopes: [selectedId], contentAccess: 'private' };
+      const expectedContext = { scopes: [selectedId], contentAccess: MemoryExample.Private };
       const decodeJwtCheck = expect(decodeJwt(issued));
       decodeJwtCheck.toMatchObject(expectedContext);
       await refuseInactiveAssistant(target, backend, body, selectedId);
@@ -155,7 +157,8 @@ it.each([false, true])('recalls only the selected scope with live grants (team=%
 async function refuseInactiveAssistant(target: typeof setup, backend: typeof app,
   body: typeof call, selectedId: string)
 {
-  const fields = { assistantId: 'assistant', changedBy: ActorId.Alice, changedFields: ['active'] };
+  const fields = { assistantId: MemoryExample.Assistant, changedBy: ActorId.Alice,
+    changedFields: ['active'] };
   await target.append(MemoryStream.Assistant, 'assistant.settings_changed',
     { ...fields, active: false });
   try {
@@ -171,7 +174,7 @@ async function refuseScopedRemember(target: typeof setup, backend: typeof app,
 {
   const argumentsValue = { commandId: 'write', scopeId: recall.params.arguments.scopeId,
     text: 'Private input', kind: DeliveryExample.Fact, pinned: false, expiresAt: null,
-    sources: [{ conversationId: 'conversation', messageId: 'plausible' }], dependsOn: [] };
+    sources: [{ conversationId: MemoryExample.Conversation, messageId: 'plausible' }], dependsOn: [] };
   const body = { ...recall, params: { ...recall.params, name: MemoryTool.Remember,
     arguments: argumentsValue } };
   const writeHeaders = { ...headers, 'mcp-name': MemoryTool.Remember, 'x-memory-context': token };
@@ -191,8 +194,8 @@ async function refuseUnboundScopes(target: typeof setup, backend: typeof app)
   await target.append('team-other', 'team.member_added', membership);
   const assistant = { assistantId: 'other', kind: AssistantKind.Personal, ownerId: ActorId.Alice };
   await target.append('assistant-other', SharedEvent.AssistantCreated, assistant);
-  const unboundScopes = [memoryScopeId('test', MemoryScope.Group, 'other'),
-    memoryScopeId('test', MemoryScope.Notes, 'other')];
+  const unboundScopes = [memoryScopeId(MemoryExample.Silo, MemoryScope.Group, 'other'),
+    memoryScopeId(MemoryExample.Silo, MemoryScope.Notes, 'other')];
   for (const selectedId of unboundScopes) {
     await allowScopedRead(target, selectedId);
     const argumentsValue = { scopeId: selectedId, query: '' };
@@ -233,8 +236,8 @@ async function recordedMemoryGrant(granteeKind: string)
     await govern(target);
     backend = await isolatedBackend(target);
     // Leave real permissions without matching events, as after an incorrect rebuild.
-    await grantMemory(target, 'member', ActorId.Alice, false);
-    await grantMemory(target, 'assistant', 'assistant', false);
+    await grantMemory(target, ordinaryMemberExample, ActorId.Alice, false);
+    await grantMemory(target, MemoryExample.Assistant, MemoryExample.Assistant, false);
     const granteeId = granteeKind === ordinaryMemberExample ? ActorId.Alice : MemoryExample.Assistant;
     const otherKind = granteeKind === ordinaryMemberExample ? MemoryExample.Assistant : ordinaryMemberExample;
     const otherId = otherKind === ordinaryMemberExample ? ActorId.Alice : MemoryExample.Assistant;
@@ -246,7 +249,7 @@ async function recordedMemoryGrant(granteeKind: string)
     const allowed = await target.call(headers, call, route);
     assert.equal(allowed.status, 200, allowed.text);
     const revoked = await target.append(grantStream(DeliveryExample.Read, scopeId),
-      'grant.revoked', { resourceType: DeliveryExample.Read, resourceId: scopeId,
+      MemoryEvent.GrantRevoked, { resourceType: DeliveryExample.Read, resourceId: scopeId,
         granteeId, revokedBy: ActorId.Alice });
     await target.auth.handler.handle(revoked, target.db);
     await grantMemory(target, granteeKind, granteeId, false);
@@ -275,15 +278,15 @@ it('requires recorded MCP grants independently of valid memory grants',
       await target.stopDispatch();
       await target.runtime.stop();
       await govern(target, false);
-      await grantMemory(target, 'member', ActorId.Alice);
-      await grantMemory(target, 'assistant', 'assistant');
+      await grantMemory(target, ordinaryMemberExample, ActorId.Alice);
+      await grantMemory(target, MemoryExample.Assistant, MemoryExample.Assistant);
       backend = await isolatedBackend(target);
       await assertRecallPreparationRefused(target, backend);
       for (const granteeKind of [ordinaryMemberExample, MemoryExample.Assistant]) {
         const granteeId = granteeKind === ordinaryMemberExample ? ActorId.Alice : MemoryExample.Assistant;
-        const fields = { resourceType: GrantResource.ToolServer, resourceId: 'memory',
+        const fields = { resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server,
           granteeKind, granteeId, grantedBy: ActorId.Alice };
-        const grant = await target.append(grantStream(GrantResource.ToolServer, 'memory'),
+        const grant = await target.append(grantStream(GrantResource.ToolServer, DeliveryExample.Server),
           SharedEvent.GrantGiven, fields);
         await target.auth.handler.handle(grant, target.db);
         if (granteeKind === ordinaryMemberExample)
@@ -308,8 +311,8 @@ it.each([undefined, Execution.MemoryFree] as const)(
       await target.stopDispatch();
       await target.runtime.stop();
       await govern(target);
-      await grantMemory(target, 'member', ActorId.Alice);
-      await grantMemory(target, 'assistant', 'assistant');
+      await grantMemory(target, ordinaryMemberExample, ActorId.Alice);
+      await grantMemory(target, MemoryExample.Assistant, MemoryExample.Assistant);
       backend = await isolatedBackend(target);
       await assertRecallPreparationRefused(target, backend);
     } finally {

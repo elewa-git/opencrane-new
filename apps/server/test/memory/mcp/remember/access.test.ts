@@ -43,6 +43,7 @@ import {
 import { DeliveryExample } from '../../delivery/examples.ts';
 import { ordinaryMemberExample } from '../../examples.ts';
 import {
+  MemoryEvent,
   MemoryExample,
   MemoryScope,
   MemoryServer,
@@ -72,7 +73,7 @@ async function prepareAdmissionWrite()
   const context = await verifyMemoryContext(token, setup.identity, parsed);
   const deadline = performance.now() + context.exp * MemoryTime.MillisecondCount - Date.now();
   const rights = await memoryRights(setup.nats.store, setup.binding, context, parsed, deadline);
-  const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
+  const memory = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   return { body, context, rights, deadline, memory };
 }
@@ -80,11 +81,11 @@ async function prepareAdmissionWrite()
 /** Cause the pending write to read an admission added during its final access check. */
 async function admitConcurrentRecall()
 {
-  const fields = { serverId: 'memory', connectionId: 'server',
+  const fields = { serverId: DeliveryExample.Server, connectionId: MemoryServer.Connection,
     requestId: MemoryServer.ConcurrentRequestId, toolName: MemoryTool.Recall,
     toolRevision: recallTool.revision, schemaDigest: memoryCatalogue.schemaDigest,
-    generation: 'memory-instance' };
-  return setup.append(DeliveryExample.Catalogue, 'mcp.dispatch_admitted', fields);
+    generation: MemoryServer.Generation };
+  return setup.append(DeliveryExample.Catalogue, MemoryEvent.Admitted, fields);
 }
 
 /** Keep the command failure to compare with the grant and admission seen during the write. */
@@ -106,8 +107,8 @@ async function captureRefusal(
 async function revokePendingWrite(grantSubject: string)
 {
   const fields = { resourceType: DeliveryExample.Write, resourceId: scopeId,
-    granteeKind: MemoryExample.Assistant, granteeId: 'assistant', revokedBy: ActorId.Alice };
-  return setup.append(grantSubject, 'grant.revoked', fields);
+    granteeKind: MemoryExample.Assistant, granteeId: MemoryExample.Assistant, revokedBy: ActorId.Alice };
+  return setup.append(grantSubject, MemoryEvent.GrantRevoked, fields);
 }
 
 async function refusesRevocationWhileReadingAdmission()
@@ -179,7 +180,7 @@ async function refusesRevocationWhileReadingAdmission()
     refusalCheck.toMatchObject({ message: 'Authority changed' });
     assert.equal(await originalHead(scopeSubject), scopePosition);
     for (const [saved] of appends.mock.calls) {
-      assert.notEqual(eventTypeSchema.parse(saved.event).type, 'memory.written');
+      assert.notEqual(eventTypeSchema.parse(saved.event).type, MemoryExample.Written);
     }
   } finally {
     appends.mockRestore();
@@ -187,7 +188,7 @@ async function refusesRevocationWhileReadingAdmission()
     head.mockRestore();
     if (revoked) {
       await setup.auth.handler.handle(revoked, setup.db);
-      await grantWrite('assistant');
+      await grantWrite(MemoryExample.Assistant);
     }
   }
 }
@@ -203,7 +204,7 @@ it('keeps admitted personal commands separate from human commands',
     const { scopeId: _scope, recallProof: _proof, ...command } = body.params.arguments;
     const humanInput = { ...command, sources: [], dependsOn: [] };
     const scope = { scopeId, scopeKind: MemoryScope.Person, ownerId: ActorId.Alice };
-    const options = { silo: 'test', store: setup.nats.store, db: setup.db,
+    const options = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
       binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
     const { remember } = await import('@opencrane/memory-changes/commands');
     const human = await remember(options, ActorId.Alice, scope, humanInput);
@@ -225,7 +226,7 @@ it('keeps admitted personal commands separate from human commands',
     rowsCheck.toHaveLength(1);
     const eventCheck = expect(rows[0]?.event);
     eventCheck.toMatchObject({ principal: { kind: DeliveryExample.Agent, id: ActorId.Alice },
-      correlation: { conversation: 'conversation', turn: 'turn' },
+      correlation: { conversation: MemoryExample.Conversation, turn: MemoryExample.Turn },
       data: { dependsOn: body.params.arguments.dependsOn, sources: [] } });
     const changedArguments = { ...body.params.arguments, text: 'Different fact' };
     const changed = { ...body, params: { ...body.params, arguments: changedArguments } };
@@ -342,7 +343,7 @@ async function refusesWriteGrant(granteeKind: string)
 {
   const body = await recalledRemember(`revoked-write-${granteeKind}`);
   const granteeId = granteeKind === ordinaryMemberExample ? ActorId.Alice : MemoryExample.Assistant;
-  const revoked = await setup.append(grantStream(DeliveryExample.Write, scopeId), 'grant.revoked', {
+  const revoked = await setup.append(grantStream(DeliveryExample.Write, scopeId), MemoryEvent.GrantRevoked, {
     resourceType: DeliveryExample.Write, resourceId: scopeId, granteeKind, granteeId,
       revokedBy: ActorId.Alice });
   const append = vi.spyOn(setup.nats.store, 'append');
@@ -366,7 +367,7 @@ it('keeps personal recall proof out of shared writes and forged shared-only cont
   {
     const body = await recalledRemember('shared-refusal');
     const argumentsValue = { ...body.params.arguments,
-      scopeId: memoryScopeId('test', MemoryScope.Notes, 'assistant') };
+      scopeId: memoryScopeId(MemoryExample.Silo, MemoryScope.Notes, MemoryExample.Assistant) };
     const changed = { ...body, params: { ...body.params, arguments: argumentsValue } };
     const append = vi.spyOn(setup.nats.store, 'append');
     try {
@@ -392,9 +393,9 @@ async function refusesChangedWrite(change: string)
     if (change === MemoryExample.Expiry) {
       await pause(MemoryTime.LateWriteMs);
     } else {
-      revoked = await setup.append(grantStream(DeliveryExample.Write, scopeId), 'grant.revoked', {
+      revoked = await setup.append(grantStream(DeliveryExample.Write, scopeId), MemoryEvent.GrantRevoked, {
         resourceType: DeliveryExample.Write, resourceId: scopeId, granteeKind: MemoryExample.Assistant,
-        granteeId: 'assistant', revokedBy: ActorId.Alice });
+        granteeId: MemoryExample.Assistant, revokedBy: ActorId.Alice });
     }
     return originalLock(name, work, options);
   }
@@ -410,7 +411,7 @@ async function refusesChangedWrite(change: string)
     lock.mockRestore();
     if (revoked) {
       await setup.auth.handler.handle(revoked, setup.db);
-      await grantWrite('assistant');
+      await grantWrite(MemoryExample.Assistant);
     }
   }
 }
@@ -423,14 +424,17 @@ it('refuses a recall proof from another live thread with an otherwise valid sign
   {
     const body = await recalledRemember('other-thread-proof');
     await setup.append(MemoryStream.Conversation, 'agent.turn_started', {
-      assistantId: 'assistant', conversationId: 'conversation', turnId: 'other-turn' });
+      assistantId: MemoryExample.Assistant, conversationId: MemoryExample.Conversation,
+        turnId: MemoryExample.OtherTurn });
     await setup.append(MemoryStream.Computer, 'computer.turn_started', {
-      assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
-      turnId: 'other-turn', threadId: 'other-thread', requesterId: ActorId.Alice, task: 'chat_turn',
-      payingGroupId: 'personal-default', executionMode: Execution.Restricted });
-    const otherMetadata = { ...metadata, threadId: 'other-thread' };
+      assistantId: MemoryExample.Assistant, computerId: MemoryExample.Computer,
+        conversationId: MemoryExample.Conversation,
+      turnId: MemoryExample.OtherTurn, threadId: MemoryExample.OtherThread, requesterId: ActorId.Alice,
+        task: MemoryExample.ChatTurn,
+      payingGroupId: MemoryExample.PersonalPayer, executionMode: Execution.Restricted });
+    const otherMetadata = { ...metadata, threadId: MemoryExample.OtherThread };
     const changed = { ...body, params: { ...body.params, _meta: otherMetadata } };
-    const overrides = { turn: 'other-turn', thread: 'other-thread' };
+    const overrides = { turn: MemoryExample.OtherTurn, thread: MemoryExample.OtherThread };
     const append = vi.spyOn(setup.nats.store, 'append');
     try {
       assert.equal((await backendRemember(changed, overrides)).statusCode, 403);
@@ -465,7 +469,7 @@ it('recovers an agent command after a saved append loses its reply', async funct
     append.mockRestore();
   }
   const { reconcileCommands } = await import('@opencrane/memory-changes/commands');
-  const options = { silo: 'test', store: setup.nats.store, db: setup.db,
+  const options = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   await pause(MemoryTime.LateWriteMs);
   await reconcileCommands(options);
@@ -480,9 +484,10 @@ it('recovers an agent command after a saved append loses its reply', async funct
 async function refusesRememberPolicy(policy: typeof ToolMode.Ask | typeof ToolMode.Block)
 {
   const body = await recalledRemember(`remember-policy-${policy}`);
-  const fields = { serverId: 'memory', connectionId: 'server', toolName: MemoryTool.Remember,
+  const fields = { serverId: DeliveryExample.Server, connectionId: MemoryServer.Connection,
+    toolName: MemoryTool.Remember,
     toolRevision: rememberTool.revision, mode: policy, setBy: ActorId.Alice };
-  await setup.append(DeliveryExample.Catalogue, 'mcp.tool_mode_set', fields);
+  await setup.append(DeliveryExample.Catalogue, MemoryEvent.ModeSet, fields);
   const append = vi.spyOn(setup.nats.store, 'append');
   try {
     assert.equal((await backendRemember(body)).statusCode, 403);
@@ -499,7 +504,7 @@ async function refusesRememberPolicy(policy: typeof ToolMode.Ask | typeof ToolMo
   } finally {
     append.mockRestore();
     const allowed = { ...fields, mode: ToolMode.Allow };
-    await setup.append(DeliveryExample.Catalogue, 'mcp.tool_mode_set', allowed);
+    await setup.append(DeliveryExample.Catalogue, MemoryEvent.ModeSet, allowed);
     await publishMemory(setup);
   }
 }
@@ -509,9 +514,10 @@ it.each([ToolMode.Ask, ToolMode.Block] as const)('refuses remember policy %s wit
 
 async function listsRecallWithSlowCatalogueReads()
 {
-  const fields = { serverId: 'memory', connectionId: 'server', toolName: MemoryTool.Remember,
+  const fields = { serverId: DeliveryExample.Server, connectionId: MemoryServer.Connection,
+    toolName: MemoryTool.Remember,
     toolRevision: rememberTool.revision, mode: ToolMode.Block, setBy: ActorId.Alice };
-  await setup.append(DeliveryExample.Catalogue, 'mcp.tool_mode_set', fields);
+  await setup.append(DeliveryExample.Catalogue, MemoryEvent.ModeSet, fields);
   const originalRead = setup.nats.store.readStream.bind(setup.nats.store);
   async function* delayedCatalogueRead(...args: Parameters<typeof originalRead>)
   {
@@ -534,7 +540,7 @@ async function listsRecallWithSlowCatalogueReads()
   } finally {
     reads.mockRestore();
     const allowed = { ...fields, mode: ToolMode.Allow };
-    await setup.append(DeliveryExample.Catalogue, 'mcp.tool_mode_set', allowed);
+    await setup.append(DeliveryExample.Catalogue, MemoryEvent.ModeSet, allowed);
     await publishMemory(setup);
   }
 }
@@ -546,7 +552,8 @@ it('refuses a valid recalled reference after its revision key is destroyed',
   {
     const body = await recalledRemember('destroyed-dependency');
     const dependency = body.params.arguments.dependsOn[0]!;
-    const identity = { silo: 'test', ...dependency, scopeKind: MemoryScope.Person, ownerId: ActorId.Alice };
+    const identity = { silo: MemoryExample.Silo, ...dependency, scopeKind: MemoryScope.Person,
+      ownerId: ActorId.Alice };
     keys.delete(identity);
     const append = vi.spyOn(setup.nats.store, 'append');
     try {

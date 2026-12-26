@@ -23,7 +23,14 @@ import { memoryFixtureDirectory } from '../../support/memory/facts/memory-direct
 import { coldLookupClock } from '../../support/memory/mcp/requests/recall.ts';
 import { recalledRemember } from '../../support/memory/mcp/requests/remember.ts';
 import { DeliveryExample } from '../delivery/examples.ts';
-import { MemoryExample, MemoryStream, MemoryTime, MemoryTool, ToolMode } from './examples.ts';
+import {
+  MemoryExample,
+  MemoryServer,
+  MemoryStream,
+  MemoryTime,
+  MemoryTool,
+  ToolMode,
+} from './examples.ts';
 
 /** Check the advertised tool arguments are a JSON object. */
 const objectSchema = 'object';
@@ -64,12 +71,13 @@ it('recalls through the thread proxy, real gateway and backend with replaced cre
       const loadKey = 'a'.repeat(32);
       const toolKey = 'oc_0123456789';
       const definition = JSON.stringify({ name: MemoryTool.Recall, inputSchema: { type: objectSchema } });
-      const tool = { key: toolKey, serverId: 'memory', connectionId: 'server',
+      const tool = { key: toolKey, serverId: DeliveryExample.Server, connectionId: MemoryServer.Connection,
         modes: { recall: ToolMode.Allow }, definitions: [definition] };
-      const catalogue = { loadKey, turnId: 'turn', conversation: 'conversation',
-        thread: 'thread', tools: [tool] };
+      const catalogue = { loadKey, turnId: MemoryExample.Turn, conversation: MemoryExample.Conversation,
+        thread: DeliveryExample.Thread, tools: [tool] };
       await controlProxy(controlSocket, '/catalogue', catalogue);
-      const grant = { thread: 'thread', turnId: 'turn', conversation: 'conversation',
+      const grant = { thread: DeliveryExample.Thread, turnId: MemoryExample.Turn,
+        conversation: MemoryExample.Conversation,
         computer: setup.headers.authorization.slice('Bearer '.length),
         token: setup.headers['x-turn-token'], expires: Date.now() + MemoryTime.LifetimeMs };
       await controlProxy(controlSocket, '/grant', grant);
@@ -82,7 +90,7 @@ it('recalls through the thread proxy, real gateway and backend with replaced cre
       const textCheck = expect(text);
       textCheck.toContain(MemoryExample.Pinned);
       const decodeJwtCheck = expect(decodeJwt(capability));
-      decodeJwtCheck.toMatchObject({ requester: ActorId.Alice, thread: 'thread' });
+      decodeJwtCheck.toMatchObject({ requester: ActorId.Alice, thread: DeliveryExample.Thread });
       const model = await setup.call({ 'x-memory-context': 'poisoned-memory-header' });
       assert.equal(model.status, 200, model.text);
       const providerHeadersCheck = expect(setup.providerHeaders());
@@ -160,7 +168,7 @@ const coldRecallSubjects = [
   MemoryStream.Member,
   MemoryStream.Assistant,
   MemoryStream.Conversation,
-  grantStream(GrantResource.ToolServer, 'memory'),
+  grantStream(GrantResource.ToolServer, DeliveryExample.Server),
 ];
 it.each(coldRecallSubjects)(
   'finishes a cold access lookup before signing the valid recall control: %s',

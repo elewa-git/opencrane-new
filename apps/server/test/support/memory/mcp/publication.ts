@@ -15,6 +15,7 @@ import { ContextExample } from '../../../memory/context/examples.ts';
 import { DeliveryExample } from '../../../memory/delivery/examples.ts';
 import { ordinaryMemberExample } from '../../../memory/examples.ts';
 import {
+  MemoryEvent,
   MemoryExample,
   MemoryScope,
   MemoryStream,
@@ -48,7 +49,7 @@ const lostAccess = 'lost access';
 /** Connect the command and the receipt check to the same private Memory keys. */
 export function correctionOptions()
 {
-  return { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding,
+  return { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db, binding: setup.binding,
     feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
 }
 
@@ -56,7 +57,7 @@ export function correctionOptions()
 export function correctionStatus(namespace = agentCommands, commandId = receiptId)
 {
   const config = testAuthConfig();
-  const session = { sub: ActorId.Alice, orgId: 'org-acme', roles: ['member'],
+  const session = { sub: ActorId.Alice, orgId: 'org-acme', roles: [ordinaryMemberExample],
     authTime: 1790856000, exp: 2000000000 };
   const cookie = `${config.cookieName}=${encodeSession(config, session)}`;
   const url = `/api/memory/${scopeId}/${namespace}/${commandId}`;
@@ -100,7 +101,7 @@ export async function invalidChange(change: typeof invalidCorrections[number],
   }
   if (change === mixedRequest) {
     const saved = await contextRecord();
-    const otherScope = memoryScopeId('test', MemoryScope.Group, AccessCase.Sales);
+    const otherScope = memoryScopeId(MemoryExample.Silo, MemoryScope.Group, AccessCase.Sales);
     await seedEvidence({ ...saved, action: ContextExample.Loaded, delivery: MemoryTool.Recall,
       callDigest: 'c'.repeat(64), dispatchDigest: 'd'.repeat(64), byteCount: 1,
       additions: [{ scopeId: otherScope, memoryId: 'foreign', revision: 1 }],
@@ -116,7 +117,7 @@ export async function invalidChange(change: typeof invalidCorrections[number],
     overrides['requester'] = ActorId.Bob;
   }
   if (change === DeliveryExample.Thread) {
-    overrides['thread'] = 'other-thread';
+    overrides.thread = MemoryExample.OtherThread;
   }
   if (change === DeliveryExample.Generation) {
     overrides['generation'] = 2;
@@ -126,7 +127,7 @@ export async function invalidChange(change: typeof invalidCorrections[number],
     await saveHumanCorrection(MemoryExample.Target);
   }
   if (change === lostAccess) {
-    await setup.append(grantStream(DeliveryExample.Write, scopeId), 'grant.revoked', {
+    await setup.append(grantStream(DeliveryExample.Write, scopeId), MemoryEvent.GrantRevoked, {
       resourceType: DeliveryExample.Write, resourceId: scopeId, granteeKind: ordinaryMemberExample,
       granteeId: ActorId.Alice, revokedBy: ActorId.Alice });
   }
@@ -168,7 +169,7 @@ export async function publicationActivity(
       publicationDeadline = command.deadline;
       if (change === MemoryExample.Closed) {
         await setup.append('participation-conversation', MemoryExample.ConversationClosed, {
-          conversationId: 'conversation', closedBy: ActorId.Alice });
+          conversationId: MemoryExample.Conversation, closedBy: ActorId.Alice });
       } else if (change === ContextExample.Loaded) {
         await seedEvidence({ ...prepared, action: ContextExample.Loaded, reason: MemoryExample.None,
           delivery: MemoryTool.Recall,

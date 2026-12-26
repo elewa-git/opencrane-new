@@ -47,6 +47,7 @@ import { timeMemoryPath } from '../../../support/memory/timing/memory-path-timin
 import { DeliveryExample } from '../../delivery/examples.ts';
 import { ordinaryMemberExample } from '../../examples.ts';
 import {
+  MemoryEvent,
   MemoryExample,
   MemoryScope,
   MemoryServer,
@@ -93,7 +94,7 @@ async function delayedBackend(operation: PreparedOperation,
     if (revoke) {
       const revokedGrant = { resourceType: DeliveryExample.Read, resourceId: scopeId,
         granteeKind: ordinaryMemberExample, granteeId: ActorId.Alice, revokedBy: ActorId.Alice };
-      await setup.append(grantStream(DeliveryExample.Read, scopeId), 'grant.revoked', revokedGrant);
+      await setup.append(grantStream(DeliveryExample.Read, scopeId), MemoryEvent.GrantRevoked, revokedGrant);
     }
   }
   const timing = timeMemoryPath(setup, step, delay);
@@ -303,7 +304,7 @@ async function revokedDuringCorrectPreparation()
       await pause(MemoryTime.SlowReadMs);
       const fields = { resourceType: DeliveryExample.Write, resourceId: scopeId,
         granteeKind: ordinaryMemberExample, granteeId: ActorId.Alice, revokedBy: ActorId.Alice };
-      await setup.append(grantStream(DeliveryExample.Write, scopeId), 'grant.revoked', fields);
+      await setup.append(grantStream(DeliveryExample.Write, scopeId), MemoryEvent.GrantRevoked, fields);
     }
   }
   const reads = vi.spyOn(setup.nats.store, 'readStream');
@@ -405,13 +406,14 @@ async function gatewayLoadedReceipts(operation: PreparedOperation,
   const requiredReceipts: string[] = [];
   if (otherScope) {
     await seedScopedFacts(setup, false);
-    const notesId = memoryScopeId('test', MemoryScope.Notes, 'assistant');
+    const notesId = memoryScopeId(MemoryExample.Silo, MemoryScope.Notes, MemoryExample.Assistant);
     const notesCall = { ...call, params: { ...call.params,
       arguments: { scopeId: notesId, query: '' },
       _meta: { ...metadata, callId: 'loaded-notes' } } };
     const loaded = await setup.call(headers, notesCall, route);
     assert.equal(loaded.status, 200, loaded.text);
-    const grants = await history(setup.nats.store, grantStream(DeliveryExample.Read, notesId), 'test');
+    const grants = await history(setup.nats.store, grantStream(DeliveryExample.Read, notesId),
+      MemoryExample.Silo);
     for (const grant of grants) requiredReceipts.push(grant.event.id);
   }
   let accessStarted = false;

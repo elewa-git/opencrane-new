@@ -12,9 +12,12 @@ import { messageObjectSchema } from '@opencrane/protocol-json';
 import { ActorId, MessageField } from '../../../../conversations/examples.ts';
 import { ContextExample } from '../../../../memory/context/examples.ts';
 import { DeliveryExample } from '../../../../memory/delivery/examples.ts';
+import { ordinaryMemberExample } from '../../../../memory/examples.ts';
 import {
+  MemoryEvent,
   MemoryExample,
   MemoryScope,
+  MemoryServer,
   MemoryStream,
   MemoryTime,
   MemoryTool,
@@ -45,8 +48,10 @@ async function loadChangeFacts(revision: number, recordLoaded = true)
 {
   if (revision === 2)
     await saveHumanCorrection(MemoryExample.Target);
-  const data = { conversationId: 'conversation', turnId: 'turn', requesterId: ActorId.Alice,
-    assistantId: 'assistant', computerId: 'computer', generation: 1, threadId: 'thread',
+  const data = { conversationId: MemoryExample.Conversation, turnId: MemoryExample.Turn,
+    requesterId: ActorId.Alice,
+    assistantId: MemoryExample.Assistant, computerId: MemoryExample.Computer, generation: 1,
+      threadId: DeliveryExample.Thread,
     inputGeneration: 'change-input', projectionGeneration: 'projection', action: ContextExample.Prepared,
     delivery: null, callDigest: null, dispatchDigest: null, additions: [], scopePositions: [],
     byteCount: 0, hasOmissions: false, reason: MemoryExample.None };
@@ -74,16 +79,17 @@ export async function changeRequest(operation: ChangeOperation, checkControl = t
   recordLoaded = true)
 {
   for (const tool of [recallTool, forgetTool, correctTool]) {
-    await setup.append(DeliveryExample.Catalogue, 'mcp.tool_mode_set', { serverId: 'memory',
-      connectionId: 'server', toolName: tool.name, toolRevision: tool.revision,
+    await setup.append(DeliveryExample.Catalogue, MemoryEvent.ModeSet, { serverId: DeliveryExample.Server,
+      connectionId: MemoryServer.Connection, toolName: tool.name, toolRevision: tool.revision,
       mode: ToolMode.Allow, setBy: ActorId.Alice });
   }
   await publishMemory(setup);
-  await grantWrite('member');
-  await grantWrite('assistant');
+  await grantWrite(ordinaryMemberExample);
+  await grantWrite(MemoryExample.Assistant);
   await prepareMemoryAccess();
   const recallProof = await loadChangeFacts(revision, recordLoaded);
-  const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+    MemoryExample.Turn);
   const dependsOn = chat.memoryContext!.references;
   const target = dependsOn[0] ?? { scopeId, memoryId: MemoryExample.Target, revision };
   const input: ChangeInput = { scopeId, memoryId: target.memoryId,
@@ -108,10 +114,11 @@ export async function preparedChangeClaims(request: ChangeRequest, overrides: Ch
   const parsed = parseMemoryRequest(JSON.stringify(request.body), request.requestHeaders);
   const dispatch = await memoryBinding(setup);
   dispatch.schemaDigest = request.catalogue.schemaDigest;
-  const claims = { silo: 'test', requester: ActorId.Alice, assistant: 'assistant',
-    computer: 'computer', generation: 1, conversation: 'conversation', turn: 'turn',
-    thread: 'thread', operation: request.body.params.name,
-    scopes: [request.body.params.arguments.scopeId], contentAccess: 'private' as const,
+  const claims = { silo: MemoryExample.Silo, requester: ActorId.Alice, assistant: MemoryExample.Assistant,
+    computer: MemoryExample.Computer, generation: 1, conversation: MemoryExample.Conversation,
+      turn: MemoryExample.Turn,
+    thread: DeliveryExample.Thread, operation: request.body.params.name,
+    scopes: [request.body.params.arguments.scopeId], contentAccess: MemoryExample.Private,
     bodyDigest: parsed.bodyDigest, callId: metadata.callId, requestId: crypto.randomUUID(),
     contextPosition: 0, dispatch };
   const fields = await prepareSignedMemory(setup, claims, request.body, request.requestHeaders);
@@ -153,8 +160,8 @@ export async function changePolicy(value: typeof ToolMode.Ask | typeof ToolMode.
 {
   const request = await changeRequest(operation);
   const tool = operation === MemoryTool.Correct ? correctTool : forgetTool;
-  await setup.append(DeliveryExample.Catalogue, 'mcp.tool_mode_set', { serverId: 'memory',
-    connectionId: 'server', toolName: operation, toolRevision: tool.revision,
+  await setup.append(DeliveryExample.Catalogue, MemoryEvent.ModeSet, { serverId: DeliveryExample.Server,
+    connectionId: MemoryServer.Connection, toolName: operation, toolRevision: tool.revision,
     mode: value, setBy: ActorId.Alice });
   await publishMemory(setup);
   const position = await setup.nats.store.head(MemoryStream.Conversation);
@@ -187,7 +194,7 @@ export async function saveHumanCorrection(memoryId: string)
     revision: 2, expectedRevision: 1, supersedes: { memoryId, revision: 1 }, reason: MessageField.Human,
     kind: DeliveryExample.Fact, pinned: false, expiresAt: null, sources: [], dependsOn: [],
     ciphertext: 'A'.repeat(40), keyId: `key:${'a'.repeat(64)}` };
-  const event = envelope('test', `scope-${scopeId}`, DeliveryExample.Corrected, data);
+  const event = envelope(MemoryExample.Silo, `scope-${scopeId}`, DeliveryExample.Corrected, data);
   event.principal = { kind: MessageField.Human, id: ActorId.Alice };
   event.source = 'opencrane-server';
   await setup.nats.seed([event]);

@@ -42,7 +42,14 @@ import {
 } from '../../../support/memory/mcp/requests/remember.ts';
 import { ContextExample } from '../../context/examples.ts';
 import { DeliveryExample } from '../../delivery/examples.ts';
-import { MemoryExample, MemoryScope, MemoryStream, MemoryTime, MemoryTool } from '../examples.ts';
+import {
+  MemoryEvent,
+  MemoryExample,
+  MemoryScope,
+  MemoryStream,
+  MemoryTime,
+  MemoryTool,
+} from '../examples.ts';
 
 /** Supply more facts than the signed evidence includes. */
 const extraReference = 'superset';
@@ -56,7 +63,8 @@ const emptyProof = 'empty';
 async function grantChangedDuringLineage(restore: boolean)
 {
   const body = await loadedWrite(`lineage-grant-change-${String(restore)}`);
-  const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+    MemoryExample.Turn);
   const scopeSubject = `scope-${scopeId}`;
   const before = await setup.nats.store.head(scopeSubject);
   const originalRead = setup.nats.store.readStream.bind(setup.nats.store);
@@ -79,12 +87,12 @@ async function grantChangedDuringLineage(restore: boolean)
       assert.equal(includeConversationCloses, true);
       changed = true;
       const fields = { resourceType: DeliveryExample.Write, resourceId: scopeId,
-        granteeKind: MemoryExample.Assistant, granteeId: 'assistant', revokedBy: ActorId.Alice };
+        granteeKind: MemoryExample.Assistant, granteeId: MemoryExample.Assistant, revokedBy: ActorId.Alice };
       const revoked = await setup.append(grantStream(DeliveryExample.Write, scopeId),
-        'grant.revoked', fields);
+        MemoryEvent.GrantRevoked, fields);
       await setup.auth.handler.handle(revoked, setup.db);
       if (restore)
-        await grantWrite('assistant');
+        await grantWrite(MemoryExample.Assistant);
     }
     yield* originalRead(subject, from, deadline, includeConversationCloses);
     if (lineageRead) {
@@ -130,12 +138,13 @@ async function rightsWithdrawnBeforeAppend(kind: string)
       changed = true;
       if (kind === DeliveryExample.Write) {
         const fields = { resourceType: DeliveryExample.Write, resourceId: scopeId,
-          granteeKind: MemoryExample.Assistant, granteeId: 'assistant', revokedBy: ActorId.Alice };
+          granteeKind: MemoryExample.Assistant, granteeId: MemoryExample.Assistant,
+            revokedBy: ActorId.Alice };
         const revoked = await setup.append(grantStream(DeliveryExample.Write, scopeId),
-          'grant.revoked', fields);
+          MemoryEvent.GrantRevoked, fields);
         await setup.auth.handler.handle(revoked, setup.db);
       } else {
-        const settings = { assistantId: 'assistant', changedBy: ActorId.Alice,
+        const settings = { assistantId: MemoryExample.Assistant, changedBy: ActorId.Alice,
           changedFields: ['active'], active: false };
         await setup.append(MemoryStream.Assistant, 'assistant.settings_changed', settings);
       }
@@ -159,7 +168,7 @@ async function rightsWithdrawnBeforeAppend(kind: string)
   }
 }
 
-it.each([DeliveryExample.Write, 'assistant_access'])(
+it.each([DeliveryExample.Write, MemoryExample.AssistantAccess])(
   'refuses %s withdrawn immediately before the real store append', rightsWithdrawnBeforeAppend);
 
 async function refusesWithoutFact(body: Awaited<ReturnType<typeof recalledRemember>>)
@@ -180,7 +189,8 @@ async function completeLoadedWrite()
   const secondCall = { ...call, params: { ...call.params,
     arguments: argumentsValue, _meta: secondMetadata } };
   assert.equal((await setup.call(headers, secondCall, route)).status, 200);
-  const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+    MemoryExample.Turn);
   body.params.arguments.dependsOn = [...chat.memoryContext!.references];
   body.params.arguments.dependsOn.reverse();
   const first = await backendRemember(body);
@@ -202,7 +212,8 @@ async function completeLoadedWrite()
   const filesBefore = readdirSync(directory);
   const cold = { readStream: setup.nats.store.readStream.bind(setup.nats.store),
     clock: setup.nats.store.clock };
-  const responseCheck = expect((await readChatFacts(cold, 'test', 'conversation', 'turn')).memoryContext);
+  const responseCheck = expect((await readChatFacts(cold, MemoryExample.Silo,
+    MemoryExample.Conversation, MemoryExample.Turn)).memoryContext);
   responseCheck
     .toEqual(chat.memoryContext);
   await setup.runner.rebuild(projection);
@@ -253,7 +264,7 @@ async function changedLoadedContext(change: string)
     if (change === ContextExample.Ended)
       data = { ...data, action: ContextExample.Ended, reason: ContextExample.Ended };
     if (change === MemoryScope.Group || change === MemoryScope.Notes) {
-      const otherScope = memoryScopeId('test', change, AccessCase.Sales);
+      const otherScope = memoryScopeId(MemoryExample.Silo, change, AccessCase.Sales);
       const additions = [{ scopeId: otherScope, memoryId: 'shared-fact', revision: 1 }];
       Object.assign(data, { action: ContextExample.Loaded, reason: MemoryExample.None,
         delivery: MemoryTool.Recall,
@@ -282,7 +293,8 @@ async function racesLoadedContext(change: string)
   const body = await loadedWrite();
   const prepared = await contextRecord();
   const original = setup.nats.store.readStream.bind(setup.nats.store);
-  const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+    MemoryExample.Turn);
   let changed = false;
   let sawIncrement = false;
   async function* read(subject: string, from?: number, deadline?: number,
@@ -292,7 +304,7 @@ async function racesLoadedContext(change: string)
       changed = true;
       if (change === MemoryExample.Closed) {
         await setup.append('participation-conversation', MemoryExample.ConversationClosed,
-          { conversationId: 'conversation', closedBy: ActorId.Alice });
+          { conversationId: MemoryExample.Conversation, closedBy: ActorId.Alice });
       } else {
         const data = { ...prepared, action: ContextExample.Invalidated, reason: ContextExample.Changed };
         if (change === ContextExample.Loaded) {
@@ -328,7 +340,7 @@ it.each([ContextExample.Loaded, ContextExample.Invalidated, MemoryExample.Closed
 async function obsoleteLoadedFact(change: string)
 {
   const expires = Date.now() + MemoryTime.LifetimeMs;
-  const identity = { silo: 'test', scopeId, scopeKind: MemoryScope.Person,
+  const identity = { silo: MemoryExample.Silo, scopeId, scopeKind: MemoryScope.Person,
     ownerId: ActorId.Alice, memoryId: 'expiring-loaded', revision: 1 };
   keys.provision(identity);
   await setup.append(`scope-${scopeId}`, MemoryExample.Written, {

@@ -56,7 +56,7 @@ async function recordCleanup(changeId: string,
     changeId, outcome,
     ...(outcome === DeliveryExample.Unavailable ? { failureCode: MemoryExample.CleanupExhausted } : {}) };
   const event = memoryCleanupRecordedEventSchema.parse({ id, commandId: id,
-    silo: 'test', subject: `scope-${scopeId}`, type: DeliveryExample.Cleaned,
+    silo: MemoryExample.Silo, subject: `scope-${scopeId}`, type: DeliveryExample.Cleaned,
     source: 'opencrane-worker', time: new Date().toISOString(),
     principal: { kind: ContextExample.Server, id: 'opencrane-worker' }, correlation: {}, data });
   await setup.nats.seed([event]);
@@ -104,10 +104,12 @@ async function checkForgetReplay(scope: Pick<MemoryIdentity, 'scopeId' | 'scopeK
 async function checkForgetCleanup(changeId: string)
 {
   const { memoryChanges } = await import('@opencrane/memory-changes/watch-revisions');
-  const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+    MemoryExample.Turn);
   const detect = memoryChanges(correctionOptions());
   await detect(chat.memoryContext!);
-  const invalidated = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const invalidated = await readChatFacts(setup.nats.store, MemoryExample.Silo,
+    MemoryExample.Conversation, MemoryExample.Turn);
   const memoryContextCheck = expect(invalidated.memoryContext);
   memoryContextCheck.toMatchObject({ status: ContextExample.Invalidated, reason: ContextExample.Changed });
   await recordCleanup(changeId, DeliveryExample.Unavailable);
@@ -131,7 +133,7 @@ async function savedAgentForget(lostReply: boolean)
   const initialReceipt = await correctionStatus();
   const initialCheck = expect(messageObjectSchema.parse(initialReceipt.json()));
   initialCheck.toEqual({ outcome: DeliveryExample.Unconfirmed });
-  const before = await history(setup.nats.store, `scope-${scopeId}`, 'test');
+  const before = await history(setup.nats.store, `scope-${scopeId}`, MemoryExample.Silo);
   const original = setup.nats.store.append.bind(setup.nats.store);
   async function append(command: Parameters<typeof original>[0])
   {
@@ -160,14 +162,14 @@ async function savedAgentForget(lostReply: boolean)
   const received = changeReplySchema.parse(JSON.parse(response.text));
   assert.equal(received.result.structuredContent.outcome,
     lostReply ? DeliveryExample.Unconfirmed : DeliveryExample.Accepted);
-  const rows = await history(setup.nats.store, `scope-${scopeId}`, 'test');
+  const rows = await history(setup.nats.store, `scope-${scopeId}`, MemoryExample.Silo);
   const rowsCheck = expect(rows);
   rowsCheck.toHaveLength(before.length + 1);
   const saved = rows.at(-1)!;
   const eventCheck = expect(saved.event);
   eventCheck.toMatchObject({ type: DeliveryExample.Forgotten,
     principal: { kind: DeliveryExample.Agent, id: ActorId.Alice }, correlation: {
-      conversation: 'conversation', turn: 'turn',
+      conversation: MemoryExample.Conversation, turn: MemoryExample.Turn,
         request: requestIdSchema.parse(decodeJwt(capability)['requestId']) },
     data: { memoryId: MemoryExample.Target, revision: 2, expectedRevision: 1 } });
   const files = readdirSync(memoryFixtureDirectory(setup));
@@ -212,7 +214,7 @@ it.each(invalidForgetClaims)('refuses an agent Forget with %s', invalidForget);
 async function forgetWithoutKeys()
 {
   const request = await changeRequest(MemoryTool.Forget, false);
-  const rows = await history(setup.nats.store, `scope-${scopeId}`, 'test');
+  const rows = await history(setup.nats.store, `scope-${scopeId}`, MemoryExample.Silo);
   for (const row of rows) {
     const key = z.object({ memoryId: z.string(), keyId: z.string() });
     const data = key.parse(row.event.data);
@@ -243,7 +245,7 @@ async function racedForget(other: typeof MemoryTool.Forget | typeof MemoryTool.C
   }
   const firstClaims = await preparedChangeClaims(first);
   const secondClaims = await preparedChangeClaims(second);
-  const before = await history(setup.nats.store, `scope-${scopeId}`, 'test');
+  const before = await history(setup.nats.store, `scope-${scopeId}`, MemoryExample.Silo);
   // Hold time still to test lock ordering. Separate cases check signed expiry.
   vi.useFakeTimers({ toFake: ['Date', 'performance'] });
   let results: Awaited<ReturnType<typeof sendChange>>[];
@@ -257,7 +259,7 @@ async function racedForget(other: typeof MemoryTool.Forget | typeof MemoryTool.C
   const statuses = results.map(responseStatus);
   const statusesCheck = expect(statuses);
   statusesCheck.toContain(200);
-  const after = await history(setup.nats.store, `scope-${scopeId}`, 'test');
+  const after = await history(setup.nats.store, `scope-${scopeId}`, MemoryExample.Silo);
   const afterCheck = expect(after);
   afterCheck.toHaveLength(before.length + 1);
   const latestReceipt = await correctionStatus();

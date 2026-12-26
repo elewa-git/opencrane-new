@@ -50,6 +50,7 @@ import {
 import { DeliveryExample } from '../../delivery/examples.ts';
 import { ordinaryMemberExample } from '../../examples.ts';
 import {
+  MemoryEvent,
   MemoryExample,
   MemoryScope,
   MemoryStream,
@@ -101,13 +102,17 @@ it('replaces caller context and returns bounded facts as data through the real g
     const replyBytes = Buffer.byteLength(response.text);
     const replyBytesCheck = expect(replyBytes);
     replyBytesCheck.toBeLessThanOrEqual(16384);
-    const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+    const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+      MemoryExample.Turn);
     assert.equal(chat.memoryContext?.recallBytes, replyBytes);
     const claims = decodeJwt(capability);
     const claimsCheck = expect(claims);
-    claimsCheck.toMatchObject({ silo: 'test', requester: ActorId.Alice, assistant: 'assistant',
-      computer: 'computer', generation: 1, conversation: 'conversation', turn: 'turn',
-      thread: 'thread', operation: MemoryTool.Recall, scopes: [scopeId], contentAccess: 'private' });
+    claimsCheck.toMatchObject({ silo: MemoryExample.Silo, requester: ActorId.Alice,
+      assistant: MemoryExample.Assistant,
+      computer: MemoryExample.Computer, generation: 1, conversation: MemoryExample.Conversation,
+        turn: MemoryExample.Turn,
+      thread: DeliveryExample.Thread, operation: MemoryTool.Recall, scopes: [scopeId],
+        contentAccess: MemoryExample.Private });
     const responseCheck = expect(claims.exp! - claims.iat!);
     responseCheck.toBeLessThanOrEqual(2);
     assert.notEqual(capability, headers['x-memory-context']);
@@ -195,11 +200,12 @@ it('refuses foreign scopes, mismatched threads, unsupported operations and forge
   {
     const bodies = [
       { ...call, params: { ...call.params, arguments: {
-        scopeId: memoryScopeId('test', MemoryScope.Person, ActorId.Bob), query: '' } } },
+        scopeId: memoryScopeId(MemoryExample.Silo, MemoryScope.Person, ActorId.Bob), query: '' } } },
       { ...call, params: { ...call.params, arguments: {
-        scopeId: memoryScopeId('test', MemoryScope.Notes, 'assistant'), query: '' } } },
+        scopeId: memoryScopeId(MemoryExample.Silo, MemoryScope.Notes, MemoryExample.Assistant),
+          query: '' } } },
       { ...call, params: { ...call.params, arguments: {
-        scopeId: memoryScopeId('test', MemoryScope.Group, AccessCase.Sales), query: '' } } },
+        scopeId: memoryScopeId(MemoryExample.Silo, MemoryScope.Group, AccessCase.Sales), query: '' } } },
       { ...call, params: { ...call.params, _meta: { ...metadata, threadId: 'other' } } },
       { ...call, params: { ...call.params, name: MemoryTool.Remember } },
     ];
@@ -235,7 +241,8 @@ async function refusesMissingPermission(granteeKind: string)
   const granteeId = granteeKind === ordinaryMemberExample ? ActorId.Alice : MemoryExample.Assistant;
   const fields = { resourceType: DeliveryExample.Read, resourceId: scopeId,
     granteeKind, granteeId, revokedBy: ActorId.Alice };
-  const revoked = envelope('test', grantStream(DeliveryExample.Read, scopeId), 'grant.revoked', fields);
+  const revoked = envelope(MemoryExample.Silo, grantStream(DeliveryExample.Read, scopeId),
+    MemoryEvent.GrantRevoked, fields);
   await setup.auth.handler.handle(revoked, setup.db);
   try {
     await assertRecallFinalRefused(token);
@@ -301,11 +308,11 @@ it('refuses preparation whose signed thread differs from the recorded start',
 it('refuses a start saved by another process and a computer that is no longer ready',
   async function computerState()
   {
-    const fields = { assistantId: 'assistant', computerId: 'computer',
-      conversationId: 'conversation', turnId: 'forged', threadId: 'forged-thread',
-      requesterId: ActorId.Alice, task: 'chat_turn', payingGroupId: 'personal-default',
+    const fields = { assistantId: MemoryExample.Assistant, computerId: MemoryExample.Computer,
+      conversationId: MemoryExample.Conversation, turnId: 'forged', threadId: 'forged-thread',
+      requesterId: ActorId.Alice, task: MemoryExample.ChatTurn, payingGroupId: MemoryExample.PersonalPayer,
       executionMode: Execution.Restricted };
-    const start = envelope('test', MemoryStream.Computer, 'computer.turn_started', fields);
+    const start = envelope(MemoryExample.Silo, MemoryStream.Computer, 'computer.turn_started', fields);
     start.source = 'opencrane-computer';
     await setup.nats.seed([start]);
     const forgedMetadata = { ...metadata, threadId: 'forged-thread' };
@@ -325,13 +332,14 @@ it('refuses a start saved by another process and a computer that is no longer re
       database.mockRestore();
     }
     await setup.append(MemoryStream.Computer, 'computer.claimed',
-      { assistantId: 'assistant', computerId: 'computer', generation: 1,
+      { assistantId: MemoryExample.Assistant, computerId: MemoryExample.Computer, generation: 1,
         tokenId: 'token:initial' });
     try {
       await assertRecallPreparationRefused(setup, app);
     } finally {
       await setup.append(MemoryStream.Computer, 'computer.ready',
-        { assistantId: 'assistant', computerId: 'computer', generation: 1, podUid: 'pod' });
+        { assistantId: MemoryExample.Assistant, computerId: MemoryExample.Computer, generation: 1,
+          podUid: 'pod' });
     }
   });
 
@@ -362,16 +370,19 @@ it('refuses conflicting secondary Codex thread metadata at both admission points
 const revokedGrants = [
   { resourceType: DeliveryExample.Read, resourceId: scopeId, granteeKind: ordinaryMemberExample,
     granteeId: ActorId.Alice },
-  { resourceType: GrantResource.ToolServer, resourceId: 'memory', granteeKind: ordinaryMemberExample,
+  { resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server,
+    granteeKind: ordinaryMemberExample,
     granteeId: ActorId.Alice },
-  { resourceType: GrantResource.ToolServer, resourceId: 'memory', granteeKind: MemoryExample.Assistant,
-    granteeId: 'assistant' },
+  { resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server,
+    granteeKind: MemoryExample.Assistant,
+    granteeId: MemoryExample.Assistant },
 ];
 async function refusesRevokedGrant(grant: (typeof revokedGrants)[number])
 {
   const token = await signedRecall(setup);
   const subject = grantStream(grant.resourceType, grant.resourceId);
-  const revoked = await setup.append(subject, 'grant.revoked', { ...grant, revokedBy: ActorId.Alice });
+  const revoked = await setup.append(subject, MemoryEvent.GrantRevoked, { ...grant,
+    revokedBy: ActorId.Alice });
   try {
     await assertRecallFinalRefused(token);
   } finally {
@@ -399,7 +410,7 @@ it('refuses when signing or verification is unavailable without reading facts',
       assert.equal(decision.status, 403);
       assert.equal(decision.headers.get('x-memory-context'), null);
       const identity = { ...setup.identity, jwks: { keys: [] } };
-      const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
+      const memory = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
         binding: setup.binding, feed: { memberId }, identity };
       const noVerifier = buildServer(testAuthConfig(), { memory });
       try {
@@ -432,14 +443,14 @@ async function changesDuringAdmission(change: string)
     if (watched === subject && !injected) {
       injected = true;
       if (change === DeliveryExample.Grant) {
-        revoked = await setup.append(subject, 'grant.revoked', { resourceType: DeliveryExample.Read,
+        revoked = await setup.append(subject, MemoryEvent.GrantRevoked, { resourceType: DeliveryExample.Read,
           resourceId: scopeId, granteeId: ActorId.Alice, revokedBy: ActorId.Alice });
       } else if (change === MemoryExample.Computer) {
         await setup.append(MemoryStream.Computer, 'computer.lost',
-          { assistantId: 'assistant', computerId: 'computer' });
+          { assistantId: MemoryExample.Assistant, computerId: MemoryExample.Computer });
       } else if (change === uploadedFile) {
         await setup.append(MemoryStream.Conversation, 'file.uploaded', {
-          conversationId: 'conversation', fileId: 'file', uploadedBy: ActorId.Alice,
+          conversationId: MemoryExample.Conversation, fileId: 'file', uploadedBy: ActorId.Alice,
           name: 'notes.txt', size: 1, sha256: 'a'.repeat(64), mime: 'text/plain',
           objectKey: 'test/conversation/file' });
       } else {
@@ -468,11 +479,12 @@ async function changesDuringAdmission(change: string)
     database.mockRestore();
     if (revoked) {
       await setup.auth.handler.handle(revoked, setup.db);
-      await grantMemory(setup, 'member', ActorId.Alice);
+      await grantMemory(setup, ordinaryMemberExample, ActorId.Alice);
     }
     if (change === MemoryExample.Computer) {
       await setup.append(MemoryStream.Computer, 'computer.ready',
-        { assistantId: 'assistant', computerId: 'computer', generation: 1, podUid: 'pod' });
+        { assistantId: MemoryExample.Assistant, computerId: MemoryExample.Computer, generation: 1,
+          podUid: 'pod' });
     }
   }
 }
@@ -484,9 +496,9 @@ it('rechecks stale grants at the backend and refuses an ended turn upstream', as
 {
   assert.equal((await setup.call(headers, call, route)).status, 200);
   const valid = capability;
-  const revoked = await setup.append(grantStream(DeliveryExample.Read, scopeId), 'grant.revoked', {
+  const revoked = await setup.append(grantStream(DeliveryExample.Read, scopeId), MemoryEvent.GrantRevoked, {
     resourceType: DeliveryExample.Read, resourceId: scopeId, granteeKind: MemoryExample.Assistant,
-    granteeId: 'assistant', revokedBy: ActorId.Alice });
+    granteeId: MemoryExample.Assistant, revokedBy: ActorId.Alice });
   const database = vi.spyOn(setup.db, 'query');
   try {
     const response = await app.inject({ method: 'POST', url: route,
@@ -500,16 +512,17 @@ it('rechecks stale grants at the backend and refuses an ended turn upstream', as
     await setup.auth.handler.handle(revoked, setup.db);
     const grant = await setup.append(grantStream(DeliveryExample.Read, scopeId), SharedEvent.GrantGiven, {
       resourceType: DeliveryExample.Read, resourceId: scopeId, granteeKind: MemoryExample.Assistant,
-      granteeId: 'assistant', grantedBy: ActorId.Alice });
+      granteeId: MemoryExample.Assistant, grantedBy: ActorId.Alice });
     await setup.auth.handler.handle(grant, setup.db);
     const restoredMetadata = { ...metadata, callId: 'restored-access' };
     const restored = { ...call, params: { ...call.params, _meta: restoredMetadata } };
     assert.equal((await setup.call(headers, restored, route)).status, 200);
     const active = capability;
     await setup.append(MemoryStream.Computer, 'computer.turn_closed', {
-      assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
-      turnId: 'turn', requesterId: ActorId.Alice, task: 'chat_turn',
-      payingGroupId: 'personal-default', status: WorkStatus.Completed });
+      assistantId: MemoryExample.Assistant, computerId: MemoryExample.Computer,
+        conversationId: MemoryExample.Conversation,
+      turnId: MemoryExample.Turn, requesterId: ActorId.Alice, task: MemoryExample.ChatTurn,
+      payingGroupId: MemoryExample.PersonalPayer, status: WorkStatus.Completed });
     const ended = await app.inject({ method: 'POST', url: route,
       headers: { ...headers, 'x-memory-context': active }, payload: restored });
     assert.equal(ended.statusCode, 403);

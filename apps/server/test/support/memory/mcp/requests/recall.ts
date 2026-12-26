@@ -67,15 +67,15 @@ export async function seedScopedFacts(target: typeof setup, team: boolean)
   await target.runner.initialise(scopedProjection);
   const scopes: Pick<MemoryIdentity, 'scopeKind' | 'ownerId'>[] = [
     { scopeKind: MemoryScope.Person, ownerId: ActorId.Alice },
-    { scopeKind: MemoryScope.Notes, ownerId: 'assistant' },
+    { scopeKind: MemoryScope.Notes, ownerId: MemoryExample.Assistant },
   ];
   if (team) {
     const groupScope = { scopeKind: MemoryScope.Group, ownerId: AccessCase.Sales };
     scopes.push(groupScope);
   }
   for (const scope of scopes) {
-    const selectedId = memoryScopeId('test', scope.scopeKind, scope.ownerId);
-    const identity = { silo: 'test', ...scope, scopeId: selectedId,
+    const selectedId = memoryScopeId(MemoryExample.Silo, scope.scopeKind, scope.ownerId);
+    const identity = { silo: MemoryExample.Silo, ...scope, scopeId: selectedId,
       memoryId: scope.scopeKind, revision: 1 };
     custody.provision(identity);
     const encrypted = custody.encrypt(identity, `Only ${scope.scopeKind} facts`);
@@ -95,7 +95,7 @@ export async function allowScopedRead(target: typeof setup, selectedId: string,
   requester: ReturnType<typeof scopedRequester> = { granteeKind: ordinaryMemberExample,
     granteeId: ActorId.Alice })
 {
-  const grantees = [requester, { granteeKind: MemoryExample.Assistant, granteeId: 'assistant' }];
+  const grantees = [requester, { granteeKind: MemoryExample.Assistant, granteeId: MemoryExample.Assistant }];
   for (const grantee of grantees) {
     const fields = { resourceType: DeliveryExample.Read, resourceId: selectedId,
       ...grantee, grantedBy: ActorId.Alice };
@@ -112,7 +112,7 @@ export async function grantMemory(target: typeof setup, kind: string, granteeId:
   const subject = grantStream(DeliveryExample.Read, scopeId);
   const fields = { resourceType: DeliveryExample.Read, resourceId: scopeId,
     granteeKind: kind, granteeId, grantedBy: ActorId.Alice };
-  let grant = envelope('test', subject, SharedEvent.GrantGiven, fields);
+  let grant = envelope(MemoryExample.Silo, subject, SharedEvent.GrantGiven, fields);
   if (recorded)
     grant = await target.append(subject, SharedEvent.GrantGiven, fields);
   await target.auth.handler.handle(grant, target.db);
@@ -125,14 +125,15 @@ export async function isolatedBackend(target: typeof setup)
   const projectionOptions = { decrypt: custody.decrypt };
   const emptyProjection = memoryProjection(projectionOptions);
   await target.runner.initialise(emptyProjection);
-  const memory = { silo: 'test', store: target.nats.store, db: target.db,
+  const memory = { silo: MemoryExample.Silo, store: target.nats.store, db: target.db,
     binding: target.binding, feed: { memberId }, identity: target.identity,
-    dispatchGeneration: 'memory-instance', keyDirectory: memoryFixtureDirectory(target) };
+    dispatchGeneration: MemoryServer.Generation, keyDirectory: memoryFixtureDirectory(target) };
   const backend = buildServer(testAuthConfig(), { memory });
   const address = await backend.listen({ host: '127.0.0.1', port: 0 });
   const upstream = new URL(address).host;
-  target.options.mcpRoutes.push({ serverId: 'memory', connectionId: 'server', upstream,
-    generation: 'memory-instance', revisionHeader: 'x-opencrane-mcp-revision' });
+  target.options.mcpRoutes.push({ serverId: DeliveryExample.Server,
+    connectionId: MemoryServer.Connection, upstream,
+    generation: MemoryServer.Generation, revisionHeader: 'x-opencrane-mcp-revision' });
   await restartMemoryGateway(target);
   return backend;
 }
@@ -140,10 +141,10 @@ export async function isolatedBackend(target: typeof setup)
 /** Bind a fresh permit to the selected backend generation and reviewed policy. */
 export async function memoryBinding(target: typeof setup)
 {
-  const policy = await readToolPolicy(target.nats.store, 'test', 'memory');
+  const policy = await readToolPolicy(target.nats.store, MemoryExample.Silo, DeliveryExample.Server);
   const hash = crypto.createHash('sha256');
   hash.update(crypto.randomUUID());
-  return { permitDigest: hash.digest('hex'), backendGeneration: 'memory-instance',
+  return { permitDigest: hash.digest('hex'), backendGeneration: MemoryServer.Generation,
     schemaDigest: memoryCatalogue.schemaDigest, policyRevision: policy.policyRevision };
 }
 
@@ -160,10 +161,11 @@ export async function recallClaims(target: typeof setup, body = call)
 {
   const parsed = parseMemoryRequest(JSON.stringify(body), headers);
   const dispatch = await memoryBinding(target);
-  return { silo: 'test', requester: ActorId.Alice, assistant: 'assistant',
-    computer: 'computer', generation: 1, conversation: 'conversation', turn: 'turn',
-    thread: 'thread', operation: MemoryTool.Recall, scopes: [parsed.input!.scopeId],
-      contentAccess: 'private' as const,
+  return { silo: MemoryExample.Silo, requester: ActorId.Alice, assistant: MemoryExample.Assistant,
+    computer: MemoryExample.Computer, generation: 1, conversation: MemoryExample.Conversation,
+      turn: MemoryExample.Turn,
+    thread: DeliveryExample.Thread, operation: MemoryTool.Recall, scopes: [parsed.input!.scopeId],
+      contentAccess: MemoryExample.Private,
     bodyDigest: parsed.bodyDigest, callId: body.params._meta.callId, dispatch,
     requestId: MemoryServer.RequestId, contextPosition: 0 };
 }

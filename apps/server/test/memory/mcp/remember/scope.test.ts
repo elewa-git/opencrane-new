@@ -36,18 +36,17 @@ import { DeliveryExample } from '../../delivery/examples.ts';
 import { ordinaryMemberExample } from '../../examples.ts';
 import { MemoryExample, MemoryScope, MemoryServer, MemoryTime, MemoryTool } from '../examples.ts';
 
-/** Report the permission refusal for writes outside the requester’s collection. */
-const personalScopeRequired = 'agent_person_scope_only';
-
 /** Request a real recall proof so a later refusal cannot be explained by missing evidence. */
 async function recallSharedFact(target: typeof setup, backend: typeof app, selectedId: string)
 {
   const recallArguments = { scopeId: selectedId, query: '' };
   const recallBody = { ...call, params: { ...call.params, arguments: recallArguments } };
   const parsed = parseMemoryRequest(JSON.stringify(recallBody), headers);
-  const claims = { silo: 'test', requester: ActorId.Alice, assistant: 'assistant',
-    computer: 'computer', generation: 1, conversation: 'conversation', turn: 'turn',
-    thread: 'thread', operation: MemoryTool.Recall, scopes: [selectedId], contentAccess: 'private',
+  const claims = { silo: MemoryExample.Silo, requester: ActorId.Alice, assistant: MemoryExample.Assistant,
+    computer: MemoryExample.Computer, generation: 1, conversation: MemoryExample.Conversation,
+      turn: MemoryExample.Turn,
+    thread: DeliveryExample.Thread, operation: MemoryTool.Recall, scopes: [selectedId],
+      contentAccess: MemoryExample.Private,
     bodyDigest: parsed.bodyDigest, callId: recallBody.params._meta.callId,
     requestId: MemoryServer.RequestId, contextPosition: 0 };
   const dispatch = await memoryBinding(target);
@@ -81,7 +80,7 @@ async function refusesSharedScope(scopeKind: typeof MemoryScope.Group | typeof M
     await govern(target);
     await seedScopedFacts(target, true);
     const ownerId = scopeKind === MemoryScope.Group ? AccessCase.Sales : MemoryExample.Assistant;
-    const selectedId = memoryScopeId('test', scopeKind, ownerId);
+    const selectedId = memoryScopeId(MemoryExample.Silo, scopeKind, ownerId);
     for (const granteeKind of [ordinaryMemberExample, MemoryExample.Assistant]) {
       const granteeId = granteeKind === ordinaryMemberExample ? ActorId.Alice : MemoryExample.Assistant;
       const fields = { resourceType: DeliveryExample.Write, resourceId: selectedId,
@@ -90,9 +89,9 @@ async function refusesSharedScope(scopeKind: typeof MemoryScope.Group | typeof M
         SharedEvent.GrantGiven, fields);
       await target.auth.handler.handle(grant, target.db);
     }
-    const memory = { silo: 'test', store: target.nats.store, db: target.db,
+    const memory = { silo: MemoryExample.Silo, store: target.nats.store, db: target.db,
       binding: target.binding, feed: { memberId }, identity: target.identity,
-      dispatchGeneration: 'memory-instance',
+      dispatchGeneration: MemoryServer.Generation,
       keyDirectory: memoryFixtureDirectory(target) };
     backend = buildServer(testAuthConfig(), { memory });
     // Finish server startup before issuing its two-second recall pass.
@@ -119,7 +118,7 @@ async function refusesSharedScope(scopeKind: typeof MemoryScope.Group | typeof M
       const refused = await backend.inject(writeRequest);
       assert.equal(refused.statusCode, 403);
       const refusedCheck = expect(messageObjectSchema.parse(refused.json()));
-      refusedCheck.toEqual({ status: MemoryExample.Refused, reason: personalScopeRequired });
+      refusedCheck.toEqual({ status: MemoryExample.Refused, reason: MemoryExample.PersonalOnly });
       const appendCheck = expect(append);
       appendCheck.not.toHaveBeenCalled();
       const decisionHeaders = { ...target.headers, ...rememberHeaders };
@@ -130,14 +129,16 @@ async function refusesSharedScope(scopeKind: typeof MemoryScope.Group | typeof M
       assert.equal(decision.status, 403);
       const refusal = z.object({ error: z.string() });
       const denied = refusal.parse(await decision.json());
-      assert.equal(denied.error, 'agent_person_scope_only');
+      assert.equal(denied.error, MemoryExample.PersonalOnly);
       assert.equal(await target.nats.store.head(`scope-${selectedId}`), before);
       const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
-      const agent = { deadline: performance.now() + MemoryTime.PassMs, conversation: 'conversation',
-        turn: 'turn', requestId: claims.requestId, confirm: confirmAgent, checkAccess: confirmAgent };
+      const agent = { deadline: performance.now() + MemoryTime.PassMs,
+        conversation: MemoryExample.Conversation,
+        turn: MemoryExample.Turn, requestId: claims.requestId, confirm: confirmAgent,
+          checkAccess: confirmAgent };
       const scope = { scopeId: selectedId, scopeKind, ownerId };
       const deniedWrite = expect(commandRemember(memory, ActorId.Alice, scope, argumentsValue, agent));
-      await deniedWrite.rejects.toThrow('agent_person_scope_only');
+      await deniedWrite.rejects.toThrow(MemoryExample.PersonalOnly);
     } finally {
       append.mockRestore();
     }
@@ -156,16 +157,17 @@ async function otherPerson()
 {
   const body = await recalledRemember('other-person-command');
   const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
-  const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
+  const memory = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
-  const scope = { scopeId: memoryScopeId('test', MemoryScope.Person, ActorId.Bob),
+  const scope = { scopeId: memoryScopeId(MemoryExample.Silo, MemoryScope.Person, ActorId.Bob),
     scopeKind: MemoryScope.Person, ownerId: ActorId.Bob };
-  const agent = { deadline: performance.now() + MemoryTime.PassMs, conversation: 'conversation',
-    turn: 'turn', requestId: MemoryServer.RequestId, confirm: confirmAgent, checkAccess: confirmAgent };
+  const agent = { deadline: performance.now() + MemoryTime.PassMs, conversation: MemoryExample.Conversation,
+    turn: MemoryExample.Turn, requestId: MemoryServer.RequestId, confirm: confirmAgent,
+      checkAccess: confirmAgent };
   const append = vi.spyOn(setup.nats.store, 'append');
   try {
     const deniedWrite = expect(commandRemember(memory, ActorId.Alice, scope, body.params.arguments, agent));
-    await deniedWrite.rejects.toThrow('agent_person_scope_only');
+    await deniedWrite.rejects.toThrow(MemoryExample.PersonalOnly);
     const appendCheck = expect(append);
     appendCheck.not.toHaveBeenCalled();
   } finally {
@@ -179,7 +181,7 @@ async function expiredDependency()
 {
   const body = await recalledRemember('expired-command-dependency');
   const expires = Date.now() + MemoryTime.LifetimeMs;
-  const identity = { silo: 'test', scopeId, scopeKind: MemoryScope.Person,
+  const identity = { silo: MemoryExample.Silo, scopeId, scopeKind: MemoryScope.Person,
     ownerId: ActorId.Alice, memoryId: 'expiring-dependency', revision: 1 };
   keys.provision(identity);
   await setup.append(`scope-${scopeId}`, MemoryExample.Written, {
@@ -188,13 +190,14 @@ async function expiredDependency()
     expiresAt: new Date(expires).toISOString(), sources: [], dependsOn: [],
     ...keys.encrypt(identity, 'Short-lived fact') });
   const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
-  const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
+  const memory = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   const scope = { scopeId, scopeKind: MemoryScope.Person, ownerId: ActorId.Alice };
   const dependency = { scopeId, memoryId: identity.memoryId, revision: 1 };
   const input = { ...body.params.arguments, dependsOn: [dependency] };
-  const agent = { deadline: performance.now() + MemoryTime.PassMs, conversation: 'conversation',
-    turn: 'turn', requestId: MemoryServer.RequestId, confirm: confirmAgent, checkAccess: confirmAgent };
+  const agent = { deadline: performance.now() + MemoryTime.PassMs, conversation: MemoryExample.Conversation,
+    turn: MemoryExample.Turn, requestId: MemoryServer.RequestId, confirm: confirmAgent,
+      checkAccess: confirmAgent };
   const clock = vi.spyOn(Date, 'now');
   clock.mockReturnValue(expires);
   const append = vi.spyOn(setup.nats.store, 'append');

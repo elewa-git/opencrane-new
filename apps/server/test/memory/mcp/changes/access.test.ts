@@ -43,8 +43,10 @@ import { ContextExample } from '../../context/examples.ts';
 import { DeliveryExample } from '../../delivery/examples.ts';
 import { ordinaryMemberExample } from '../../examples.ts';
 import {
+  MemoryEvent,
   MemoryExample,
   MemoryScope,
+  MemoryServer,
   MemoryStream,
   MemoryTime,
   MemoryTool,
@@ -122,9 +124,9 @@ async function changeGrant(resourceType: string, granteeKind: string, recorded: 
   const data = { resourceType, resourceId: scopeId, granteeKind, granteeId, revokedBy: ActorId.Alice };
   if (recorded) {
     // Leave OpenFGA allowed to prove that the saved grant is checked separately.
-    await setup.append(subject, 'grant.revoked', data);
+    await setup.append(subject, MemoryEvent.GrantRevoked, data);
   } else {
-    const event = envelope('test', subject, 'grant.revoked', data);
+    const event = envelope(MemoryExample.Silo, subject, MemoryEvent.GrantRevoked, data);
     await setup.auth.handler.handle(event, setup.db);
   }
   await refusedChange(request);
@@ -147,7 +149,8 @@ async function changeGrantDuringLineage(operation: ChangeOperation, restore: boo
   recorded = true)
 {
   const request = await changeRequest(operation);
-  const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+    MemoryExample.Turn);
   const scopeSubject = `scope-${scopeId}`;
   const before = await setup.nats.store.head(scopeSubject);
   const originalRead = setup.nats.store.readStream.bind(setup.nats.store);
@@ -165,15 +168,15 @@ async function changeGrantDuringLineage(operation: ChangeOperation, restore: boo
       assert.equal(deadline, originalDeadline);
       changed = true;
       const fields = { resourceType: DeliveryExample.Write, resourceId: scopeId,
-        granteeKind: MemoryExample.Assistant, granteeId: 'assistant', revokedBy: ActorId.Alice };
+        granteeKind: MemoryExample.Assistant, granteeId: MemoryExample.Assistant, revokedBy: ActorId.Alice };
       const subject = grantStream(DeliveryExample.Write, scopeId);
-      let revoked = envelope('test', subject, 'grant.revoked', fields);
+      let revoked = envelope(MemoryExample.Silo, subject, MemoryEvent.GrantRevoked, fields);
       if (recorded) {
-        revoked = await setup.append(subject, 'grant.revoked', fields);
+        revoked = await setup.append(subject, MemoryEvent.GrantRevoked, fields);
       }
       await setup.auth.handler.handle(revoked, setup.db);
       if (restore) {
-        await grantWrite('assistant');
+        await grantWrite(MemoryExample.Assistant);
       }
     }
     yield* originalRead(subject, from, deadline, includeConversationCloses);
@@ -273,12 +276,12 @@ it.each([ToolMode.Ask, ToolMode.Block] as const)('checks correct policy independ
 
 async function changeScope(kind: typeof MemoryScope.Group | typeof MemoryScope.Notes, loaded: boolean)
 {
-  const assistant = await history(setup.nats.store, MemoryStream.Assistant, 'test');
+  const assistant = await history(setup.nats.store, MemoryStream.Assistant, MemoryExample.Silo);
   const dataCheck = expect(assistant[0]?.event.data);
   dataCheck.toMatchObject({ kind: AssistantKind.Team });
   const request = await changeRequest(MemoryTool.Forget);
   const owner = kind === MemoryScope.Group ? AccessCase.Sales : MemoryExample.Assistant;
-  const otherScope = memoryScopeId('test', kind, owner);
+  const otherScope = memoryScopeId(MemoryExample.Silo, kind, owner);
   if (loaded) {
     const saved = await contextRecord();
     const loadedEvidence = { ...saved, action: ContextExample.Loaded, delivery: MemoryTool.Recall,
@@ -289,7 +292,7 @@ async function changeScope(kind: typeof MemoryScope.Group | typeof MemoryScope.N
     await refusedChange(request);
   } else {
     request.body.params.arguments.scopeId = otherScope;
-    await refusedChange(request, 'agent_person_scope_only');
+    await refusedChange(request, MemoryExample.PersonalOnly);
   }
 }
 
@@ -310,13 +313,14 @@ async function changedTargetProof(change: string)
   let memoryId = String(input.memoryId);
   const revision = 1;
   if (change === MemoryExample.Turn)
-    context.turn = 'other-turn';
+    context.turn = MemoryExample.OtherTurn;
   if (change === MemoryExample.Computer)
     context.generation = 2;
   if (change === otherInput)
     generation = 'other-input';
   if (change === MemoryExample.Missing) {
-    const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+    const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+      MemoryExample.Turn);
     memoryId = chat.memoryContext!.references[1]!.memoryId;
   }
   if (change === DeliveryExample.Unloaded) {
@@ -369,7 +373,8 @@ async function wrongChangeOperation()
 {
   const request = await changeRequest(MemoryTool.Correct);
   // Use forget's references so a dependency refusal cannot hide a missing operation check.
-  const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+    MemoryExample.Turn);
   request.body.params.arguments.dependsOn = chat.memoryContext!.references;
   const token = await changeToken(request, { operation: MemoryTool.Forget });
   const response = await sendChange(request, token);
@@ -398,9 +403,9 @@ async function missingChangeTool()
 {
   const request = await changeRequest(MemoryTool.Correct);
   const catalogue = catalogueEvidence([recallTool, forgetTool]);
-  await setup.append(DeliveryExample.Catalogue, 'mcp.server_discovered', { serverId: 'memory',
-    connectionId: 'server', accountMode: MemoryExample.None, ...catalogue });
-  await reviewCatalogue(setup, 'memory');
+  await setup.append(DeliveryExample.Catalogue, 'mcp.server_discovered', { serverId: DeliveryExample.Server,
+    connectionId: MemoryServer.Connection, accountMode: MemoryExample.None, ...catalogue });
+  await reviewCatalogue(setup, DeliveryExample.Server);
   await mode(setup, ToolMode.Allow);
   await publishMemory(setup);
   request.catalogue = catalogue;

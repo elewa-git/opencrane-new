@@ -45,7 +45,14 @@ import {
 } from '../../../support/memory/mcp/requests/change.ts';
 import { memoryClock } from '../../../support/memory/timing/memory-clock.ts';
 import { DeliveryExample } from '../../delivery/examples.ts';
-import { MemoryExample, MemoryScope, MemoryStream, MemoryTime, MemoryTool } from '../examples.ts';
+import {
+  MemoryEvent,
+  MemoryExample,
+  MemoryScope,
+  MemoryStream,
+  MemoryTime,
+  MemoryTool,
+} from '../examples.ts';
 
 /** Read the original receipt after the member has made another correction. */
 const supersededRevision = 'superseded';
@@ -110,7 +117,7 @@ async function savedAgentCorrection(lostReply: boolean)
   assert.equal(received.result.structuredContent.outcome,
     lostReply ? DeliveryExample.Unconfirmed : DeliveryExample.Accepted);
   appends.mockRestore();
-  const rows = await history(setup.nats.store, `scope-${scopeId}`, 'test');
+  const rows = await history(setup.nats.store, `scope-${scopeId}`, MemoryExample.Silo);
   const saved = rows.at(-1)!;
   const sequenceCheck = expect(saved.sequence);
   sequenceCheck.toBeGreaterThan(before);
@@ -120,7 +127,7 @@ async function savedAgentCorrection(lostReply: boolean)
   const eventCheck = expect(saved.event);
   eventCheck.toMatchObject({ type: DeliveryExample.Corrected,
     principal: { kind: DeliveryExample.Agent, id: ActorId.Alice }, correlation: {
-      conversation: 'conversation', turn: 'turn', request: requestId },
+      conversation: MemoryExample.Conversation, turn: MemoryExample.Turn, request: requestId },
     data: { memoryId: MemoryExample.Target, revision: 2, expectedRevision: 1,
       dependsOn: [{ scopeId, memoryId: MemoryExample.Pinned, revision: 1 }],
       sources: [{ memberId: ActorId.Alice, commandId: 'original-statement' }] } });
@@ -143,7 +150,8 @@ async function savedAgentCorrection(lostReply: boolean)
   const detailFactCheck = expect(await detailFact(correctionOptions(), ActorId.Alice, scope,
     MemoryExample.Target));
   detailFactCheck.toEqual(detail);
-  const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+    MemoryExample.Turn);
   const referencesCheck = expect(chat.memoryContext?.references);
   referencesCheck.toContainEqual({ scopeId, memoryId: MemoryExample.Target, revision: 1 });
   const next = await setup.call(headers, call, route);
@@ -168,8 +176,8 @@ async function revokeCorrectionAtAppend()
     if (event.type === DeliveryExample.Corrected) {
       intercepted = true;
       const fields = { resourceType: DeliveryExample.Write, resourceId: scopeId,
-        granteeKind: MemoryExample.Assistant, granteeId: 'assistant', revokedBy: ActorId.Alice };
-      await setup.append(grantStream(DeliveryExample.Write, scopeId), 'grant.revoked', fields);
+        granteeKind: MemoryExample.Assistant, granteeId: MemoryExample.Assistant, revokedBy: ActorId.Alice };
+      await setup.append(grantStream(DeliveryExample.Write, scopeId), MemoryEvent.GrantRevoked, fields);
     }
     return original(command);
   }
@@ -192,7 +200,7 @@ it('refuses an agent correction revoked inside the append boundary', revokeCorre
 /** Check both the saved event count and the change ID reported by the receipt. */
 async function checkSingleCorrection(before: number)
 {
-  const rows = await history(setup.nats.store, `scope-${scopeId}`, 'test');
+  const rows = await history(setup.nats.store, `scope-${scopeId}`, MemoryExample.Silo);
   const additions = rows.filter(afterOriginal);
   function afterOriginal(row: (typeof rows)[number])
   {
@@ -357,7 +365,7 @@ it('keeps a staged correction refused after member removal and a later dependenc
 async function correctionExpiresAtAppend()
 {
   const request = await changeRequest(MemoryTool.Correct, false);
-  const rows = await history(setup.nats.store, `scope-${scopeId}`, 'test');
+  const rows = await history(setup.nats.store, `scope-${scopeId}`, MemoryExample.Silo);
   const fields = z.object({ memoryId: z.string(), expiresAt: z.nullable(z.string()) });
   let expires = 0;
   for (const row of rows) {

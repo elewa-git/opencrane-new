@@ -76,8 +76,8 @@ function independentFact(fact: RecalledFact)
 /** Prepare a Remember request from the real Recall response and its proof. */
 export async function recalledRemember(commandId: string, query: string = MemoryExample.Query)
 {
-  await grantWrite('member');
-  await grantWrite('assistant');
+  await grantWrite(ordinaryMemberExample);
+  await grantWrite(MemoryExample.Assistant);
   await prepareMemoryAccess();
   await prepareRecallPage(query);
   const recallArguments = { ...call.params.arguments, query, limit: 2 };
@@ -109,9 +109,11 @@ export async function signedRemember(body: Awaited<ReturnType<typeof recalledRem
   overrides: ChangedClaims = {})
 {
   const parsed = parseMemoryRequest(JSON.stringify(body), rememberHeaders);
-  const claims = { silo: 'test', requester: ActorId.Alice, assistant: 'assistant',
-    computer: 'computer', generation: 1, conversation: 'conversation', turn: 'turn',
-    thread: 'thread', operation: MemoryTool.Remember, scopes: [scopeId], contentAccess: 'private',
+  const claims = { silo: MemoryExample.Silo, requester: ActorId.Alice, assistant: MemoryExample.Assistant,
+    computer: MemoryExample.Computer, generation: 1, conversation: MemoryExample.Conversation,
+      turn: MemoryExample.Turn,
+    thread: DeliveryExample.Thread, operation: MemoryTool.Remember, scopes: [scopeId],
+      contentAccess: MemoryExample.Private,
     bodyDigest: parsed.bodyDigest, callId: body.params._meta.callId,
     requestId: MemoryServer.RequestId, contextPosition: 0 };
   const dispatch = await memoryBinding(setup);
@@ -140,7 +142,7 @@ export async function admittedRemember(body: Awaited<ReturnType<typeof recalledR
     const context = await verifyMemoryContext(token, setup.identity, parsed);
     const deadline = performance.now() + context.exp * MemoryTime.MillisecondCount - Date.now();
     const rights = await memoryRights(setup.nats.store, setup.binding, context, parsed, deadline);
-    const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
+    const memory = { silo: MemoryExample.Silo, store: setup.nats.store, db: setup.db,
       binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
     const agent = { deadline, conversation: context.conversation, turn: context.turn,
       requestId: context.requestId, confirm: rights.confirm, checkAccess: rights.writeAuthority! };
@@ -166,11 +168,12 @@ export async function preparationTurn(body: Awaited<ReturnType<typeof recalledRe
   const turn = 'preparation-turn';
   const thread = 'preparation-thread';
   await setup.append(MemoryStream.Conversation, 'agent.turn_started', {
-    assistantId: 'assistant', conversationId: 'conversation', turnId: turn });
+    assistantId: MemoryExample.Assistant, conversationId: MemoryExample.Conversation, turnId: turn });
   await setup.append(MemoryStream.Computer, 'computer.turn_started', {
-    assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
-    turnId: turn, threadId: thread, requesterId: ActorId.Alice, task: 'chat_turn',
-    payingGroupId: 'personal-default', executionMode: Execution.Restricted });
+    assistantId: MemoryExample.Assistant, computerId: MemoryExample.Computer,
+      conversationId: MemoryExample.Conversation,
+    turnId: turn, threadId: thread, requesterId: ActorId.Alice, task: MemoryExample.ChatTurn,
+    payingGroupId: MemoryExample.PersonalPayer, executionMode: Execution.Restricted });
   const { recallProof } = await import('@opencrane/memory-recall/proof');
   const changedMetadata = { ...metadata, threadId: thread };
   const changedBody = { ...body, params: { ...body.params, _meta: changedMetadata } };
@@ -191,7 +194,8 @@ export async function preparationTurn(body: Awaited<ReturnType<typeof recalledRe
 export async function loadedWrite(commandId = fullProof)
 {
   const body = await recalledRemember(commandId, 'exactly');
-  const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+    MemoryExample.Turn);
   const dependsOn = [...chat.memoryContext!.references];
   dependsOn.reverse();
   const argumentsValue = { ...body.params.arguments, dependsOn };
@@ -201,7 +205,8 @@ export async function loadedWrite(commandId = fullProof)
 /** Read the first recorded Memory context from the conversation history. */
 export async function contextRecord()
 {
-  const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
+  const chat = await readChatFacts(setup.nats.store, MemoryExample.Silo, MemoryExample.Conversation,
+    MemoryExample.Turn);
   const events = chat.memoryContext!.events.values();
   const first = events.next().value!;
   return memoryContextRecordedEventSchema.parse(JSON.parse(first)).data;
@@ -212,8 +217,8 @@ export async function seedEvidence(data: MemoryContextRecord)
 {
   const id = crypto.randomUUID();
   const event = memoryContextRecordedEventSchema.parse({ id, commandId: id,
-    type: ContextExample.Recorded, subject: MemoryStream.Conversation, silo: 'test',
+    type: ContextExample.Recorded, subject: MemoryStream.Conversation, silo: MemoryExample.Silo,
     source: 'opencrane-server', time: new Date().toISOString(),
-    principal: { kind: ContextExample.Server, id: 'server' }, correlation: {}, data });
+    principal: { kind: ContextExample.Server, id: MemoryServer.Connection }, correlation: {}, data });
   await setup.nats.seed([event]);
 }
