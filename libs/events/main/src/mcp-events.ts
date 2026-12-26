@@ -24,6 +24,7 @@ import {
   connectionSelectedDataSchema,
 } from '@opencrane/events-connections/profiles';
 import { event } from '@opencrane/events-definitions';
+import { DIGEST_EXAMPLE } from '@opencrane/events-definitions/example';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import {
@@ -59,7 +60,6 @@ import {
   hostedImageScanClaimedSchema,
 } from '@opencrane/events-tools-images';
 
-const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 const CHANGED_DIGEST_EXAMPLE = 'fedcba9876543210'.repeat(4);
 
 const receipt = { verdict: HostedImageVerdict.Pass, checkedAt: '2026-10-15T00:00:00.000Z',
