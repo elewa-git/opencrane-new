@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { it } from 'vitest';
 
 import { envelope } from '@opencrane/event-store/model-event';
+import { personalCreationSchema } from '@opencrane/events-connections/accounts';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 import { sameAccountIdentity } from '../src/account.ts';
@@ -22,6 +23,10 @@ const SavedProfile = {
   Created: 'connection.created',
   /** Require the member who requested the change. */
   Human: 'human',
+  /** Identify a member-owned profile in a bearer activation. */
+  Personal: 'personal',
+  /** Require the first generation of the supplied key. */
+  FirstKey: 'bearer_create',
 } as const;
 
 it('requires both the issuer and the subject to recognise a verified account', function account()
@@ -43,6 +48,33 @@ function originalChange()
   event.principal = { kind: SavedProfile.Human, id: memberId };
   return event;
 }
+
+it('requires the saved generation before returning a personal profile receipt', function activation()
+{
+  const legacy = originalChange();
+  const fields = {
+    connectionId: 'installed',
+    ownerKind: SavedProfile.Personal,
+    purpose: SavedProfile.Personal,
+    generation: 1,
+    uid: 'synthetic',
+    resourceVersion: '1',
+    endpointDigest: 'a'.repeat(64),
+    operationId: 'save',
+    changedBy: memberId,
+    expectedSequence: 0,
+    appendUntil: 100_000,
+    reason: SavedProfile.FirstKey,
+  };
+  const current = { ...legacy.data, activation: fields };
+  const invalid = { ...legacy.data, activation: { ...fields, generation: 0 } };
+  const accepted = personalCreationSchema.parse(current);
+  const missing = personalCreationSchema.safeParse(legacy.data);
+  const rejected = personalCreationSchema.safeParse(invalid);
+  assert.deepEqual(accepted, current);
+  assert.equal(missing.success, false);
+  assert.equal(rejected.success, false);
+});
 
 /** Recheck every saved identifier before treating a retry as the original command. */
 function rejectsChange(originalEvent: EventEnvelope, attempt: EventEnvelope)

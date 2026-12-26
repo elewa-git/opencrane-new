@@ -10,7 +10,8 @@ installation, command and payload. Changing field order must be harmless.
 ## Main files
 
 [Profile tests](profile.test.ts) exercise both comparisons using a synthetic
-credential reference.
+credential reference. Require activation details for a receipt, even when an
+older event without them remains readable.
 
 ## How it connects
 

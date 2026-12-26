@@ -33,7 +33,9 @@ server check again inside that append.
 ## Confirmation
 
 Read only the recorded position after a successful append. The read has its own
-ten-second limit. Verify the event ID, silo, stream, type, command ID, human
+ten-second limit. Require `personalCreationSchema` from the
+[account records](../../../events/connections/main/README.robot.md#account-activation)
+before reporting a generation. Verify the event ID, silo, stream, type, command ID, human
 principal and data before returning the saved sequence, generation, change
 reference and verification status. Read `verified` and `saved_unverified` from
 [the saved key contract](../../../protocol/main/src/personal-connections.ts).

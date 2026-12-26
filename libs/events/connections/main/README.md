@@ -19,17 +19,19 @@ reads the record when rebuilding the list of available accounts.
 [Provider records](../../models/providers/src/providers.ts) use just
 the secret reference check. [Personal key verification](../../../models/main/src/bearer-identity.ts)
 checks the returned account identifier against the same rules as a saved activation.
+[Personal profiles](../../../tools/credentials/profiles/README.md) require that
+activation before returning a receipt for a specific credential generation.
 The checks run in memory.
 
 ```mermaid
 flowchart LR
-  tools["Tools<br/>account changes"] -.-> profiles["Connections<br/>accounts and choices"]
-  events["Events<br/>validate and replay"] -.-> profiles
-  models["Models<br/>check account identity and selection"] -.-> profiles
-  views["Projections<br/>list saved profiles"] -.-> profiles
-  profiles -.-> ids["Fields<br/>record identifiers"]
-  profiles -.-> refs["Secret references<br/>check key names"]
-  providers["Providers<br/>save a key reference"] -.-> refs
+  tools["Tools<br/>account changes"] -.->|check the activation| profiles["Connections<br/>accounts and choices"]
+  events["Events"] -.->|validate and replay| profiles
+  models["Models"] -.->|match account and selection| profiles
+  views["Projections"] -.->|list saved profiles| profiles
+  profiles -.->|check record IDs| ids["Fields"]
+  profiles -.->|check key names| refs["Secret references"]
+  providers["Providers"] -.->|check the saved reference| refs
 ```
 
 ## What it is responsible for

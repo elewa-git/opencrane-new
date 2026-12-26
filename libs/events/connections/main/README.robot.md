@@ -9,6 +9,9 @@ Use `connectionSubjectSchema` to check a returned identity before storing a key.
 A subject must contain 1 to 255 printable ASCII characters with no spaces.
 A personal profile can predate the activation fields. When present, the
 fields must describe a complete bearer or OAuth activation.
+Use `connectionCreatedDataSchema` when replaying records that can predate activation.
+Use `personalCreationSchema` to require an activation before confirming a saved
+revision, comparing generations or reporting an account identity.
 `personalConnectionCreation` checks the original user, server and profile
 against the stream before a projection uses the activation.
 A company credential also needs its registration and opt-in revisions.

@@ -104,7 +104,8 @@ const personalProfile = z.object({
 /** Accept personal profiles saved before activation details were recorded. */
 export const connectionCreatedDataSchema = personalProfile.strict();
 
-const personalCreationSchema = connectionCreatedDataSchema.required({ activation: true });
+/** Require activation details before a saved personal profile can identify a credential generation. */
+export const personalCreationSchema = connectionCreatedDataSchema.required({ activation: true });
 
 /** Read a personal activation only from its own profile stream. Return null on mismatch. */
 export function personalConnectionCreation(event: EventEnvelope)
