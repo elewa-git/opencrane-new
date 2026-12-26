@@ -99,7 +99,7 @@ export async function claimHostedImageScan(store: EventStore, silo: string,
 /** Keep scanner evidence private and tied to the exact attempt and malware result. */
 function matchesScanEvidence(scanEvidence: HostedImageProof['scanEvidence'], result: Result, silo: string)
 {
-  if (!hasAuthenticatedImageEvidence(scanEvidence))
+  if (!scanEvidence)
     return false;
   return scanEvidence.silo === silo && scanEvidence.serverId === result.serverId &&
     scanEvidence.attemptId === result.attemptId &&
@@ -138,24 +138,17 @@ async function currentMalwareEvidence(result: Result, silo: string, scanEvidence
   return now;
 }
 
-/** Record an image decision only after matching the current attempt and evidence. */
-export async function writeHostedAdmission(
+/** Read the current attempt and revalidate the receipt before preparing a conditional write. */
+async function prepareHostedAdmission(
   store: EventStore,
   silo: string,
-  raw: SubmittedResult,
+  result: Result,
   now: Date | undefined,
   proof: HostedImageProof,
 )
 {
-  const parsed = hostedImageCheckedSchema.safeParse(raw);
   const conflict = { status: AppendStatus.Conflict } as const;
-  if (!proof)
-    return conflict;
   const { scanEvidence, validateEvidence } = proof;
-  if (!parsed.success || !hasAuthenticatedImageEvidence(scanEvidence) ||
-      typeof validateEvidence !== 'function')
-    return conflict;
-  const result = parsed.data;
   const rows = await rowsFor(store, result.serverId);
   now ??= new Date();
   const state = foldHostedAdmission(rows, silo, result.serverId, now);
@@ -176,13 +169,45 @@ export async function writeHostedAdmission(
   const fields = [silo, subject, HostedImageEventType.Checked, result.attemptId];
   const eventId = sha256HexOfJson(fields);
   const event = envelope(silo, subject, HostedImageEventType.Checked, result, eventId, now);
-  const appendInput = { event, expectedSequence: rows.at(-1)!.sequence };
+  return { event, expectedSequence: rows.at(-1)!.sequence };
+}
+
+/** Match the confirmed event to both the supplied receipt and the permitted worker identity. */
+function savedImageCheckMatches(event: EventEnvelope, silo: string, result: Result)
+{
+  return same(event.data, result) && modelsResult(event, silo, result.serverId);
+}
+
+/** Record an image decision only after matching the current attempt and evidence. */
+export async function writeHostedAdmission(
+  store: EventStore,
+  silo: string,
+  raw: SubmittedResult,
+  now: Date | undefined,
+  proof: HostedImageProof,
+)
+{
+  const parsed = hostedImageCheckedSchema.safeParse(raw);
+  const conflict = { status: AppendStatus.Conflict } as const;
+  if (!proof)
+    return conflict;
+  const { scanEvidence, validateEvidence } = proof;
+  if (!parsed.success || !hasAuthenticatedImageEvidence(scanEvidence) ||
+      typeof validateEvidence !== 'function')
+    return conflict;
+  const result = parsed.data;
+  const original = { scanEvidence, validateEvidence };
+  const appendInput = await prepareHostedAdmission(store, silo, result, now, original);
+  if ('status' in appendInput)
+    return appendInput;
+  if (!hasAuthenticatedImageEvidence(scanEvidence))
+    return conflict;
   const appended = await store.append(appendInput);
   if (appended.status !== AppendStatus.Appended)
     return appended;
   // Check saved bytes because simultaneous retries can reach event-store deduplication.
   const saved = await store.readEvent(appended.sequence);
-  if (!same(saved.event.data, result) || !modelsResult(saved.event, silo, result.serverId))
+  if (!savedImageCheckMatches(saved.event, silo, result))
   {
     return conflict;
   }
