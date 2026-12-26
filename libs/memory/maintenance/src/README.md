@@ -17,6 +17,7 @@ actual spending.
 history of the scope. It also reads settings and nightly receipts.
 [Preparation](maintenance-preparation.ts) checks the original night and
 recovers a missing receipt if the allowance was already saved.
+[Admission options](maintenance-root.types.ts) describe the supplied budget writer and checks.
 [Access checks](maintenance-root.ts) confirm the member, assistant, payer,
 computer and provider before asking Models to set the spending limit.
 

@@ -12,8 +12,8 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { history } from '@opencrane/event-store/event-history';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
-import { admitMaintenanceRoot, MaintenanceRootRefused,
-  type MaintenanceAdmission } from './maintenance-root.ts';
+import { admitMaintenanceRoot, MaintenanceRootRefused } from './maintenance-root.ts';
+import type { MaintenanceAdmission } from './maintenance-root.types.ts';
 
 type Run = ReturnType<typeof memoryMaintenanceRecordedDataSchema.parse>;
 type Binding = ReturnType<typeof memoryMaintenanceBoundDataSchema.parse>;

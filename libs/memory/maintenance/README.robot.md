@@ -25,6 +25,7 @@ cover a changed binding, a missing route and recovery of a saved night.
 ## Nightly preparation
 
 Import `prepareNightlyMaintenance` from `@opencrane/memory-maintenance/maintenance-preparation`.
+Import `MaintenanceAdmission` from `@opencrane/memory-maintenance/maintenance-root.types`.
 Read the original night and its scope before checking access. Look for the
 saved result first. Recover a missing receipt from the exact budget event
 before requesting another allowance. If the outcome cannot be checked,

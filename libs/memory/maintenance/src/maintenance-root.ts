@@ -14,7 +14,6 @@ import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { decisionProvider } from '@opencrane/models/decision-provider';
 import { RootBudgetRefused } from '@opencrane/models/root-budget';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { isActiveModel, priceTableId } from '@opencrane/models-pricing';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';
@@ -22,6 +21,7 @@ import { type ProviderSecrets } from '@opencrane/secrets/provider-secrets';
 import { history } from '@opencrane/event-store/event-history';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { readAssistant, MemoryRefused } from '@opencrane/memory';
+import type { MaintenanceAdmission } from './maintenance-root.types.ts';
 
 type Binding = z.infer<typeof memoryMaintenanceBoundDataSchema>;
 type Intent = z.infer<typeof memoryMaintenanceRecordedDataSchema>;
@@ -31,9 +31,6 @@ const readyComputer = z.object({ assistantId: z.string(), computerId: z.string()
 const grantFields = z.object({ granteeKind: z.string().optional(),
   granteeId: z.string(), resourceType: z.string(), resourceId: z.string() });
 
-export type MaintenanceAdmission = { actor: BudgetActor; secrets: ProviderSecrets | undefined;
-  managedCalls: boolean;
-  qualification: (silo: string) => Promise<{ confirm: () => void }> };
 export class MaintenanceRootRefused extends Error {
   readonly reason: 'provider_unavailable' | 'access_denied' |
     'access_unavailable' | 'budget_unavailable' | 'price_unavailable';
