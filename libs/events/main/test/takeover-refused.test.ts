@@ -1,13 +1,25 @@
-import { expect, it } from 'vitest';
+/** @file Keep refusal records on the view stream free of private desktop and request details. */
+import { assert, it } from 'vitest';
+import { takeoverRefusedDataSchema } from '@opencrane/events-computers-control/control';
 import { getEventDefinition } from '../src/event-lookup.ts';
 
-function refusalContract() {
+function refusalContract()
+{
   const definition = getEventDefinition('takeover.refused');
-  expect(definition?.stream).toBe('view');
-  const schema = definition!.dataSchema;
-  const valid = { attemptId: 'attempt', actorId: 'alice', conversationId: 'chat', inputDigest: 'a'.repeat(64),
-    reason: 'requester_only' };
-  expect(schema.safeParse(valid).success).toBe(true);
+  assert.isDefined(definition);
+  assert.strictEqual(definition.stream, 'view');
+  assert.strictEqual(definition.dataSchema, takeoverRefusedDataSchema);
+
+  const valid = {
+    attemptId: 'attempt',
+    actorId: 'alice',
+    conversationId: 'chat',
+    inputDigest: 'a'.repeat(64),
+    reason: 'requester_only',
+  };
+  const refusal = definition.dataSchema.safeParse(valid);
+  assert.isTrue(refusal.success);
+
   const invalid = [
     { ...valid, reason: 'private-reason-canary' },
     { ...valid, actorId: 'unsafe identity' },
@@ -19,6 +31,9 @@ function refusalContract() {
     { ...valid, computerId: 'private-computer' },
     { ...valid, body: 'private-request-canary' },
   ];
-  for (const value of invalid) expect(schema.safeParse(value).success).toBe(false);
+  for (const value of invalid) {
+    const parsed = definition.dataSchema.safeParse(value);
+    assert.isFalse(parsed.success);
+  }
 }
 it('allows only safe refusal identifiers, a digest and fixed reasons', refusalContract);
