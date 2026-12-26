@@ -484,6 +484,41 @@ function gatewayWriters()
 
 test('identifies the owner of gateway requests and both kinds of receipt', gatewayWriters);
 
+/** Resolve both outcomes of profile control and account renewal against their own contracts. */
+function connectionWriters()
+{
+  const source = `
+    import { AccountEventType as Account } from '@opencrane/events-connections/accounts';
+    import { ProfileEventType as Profile } from '@opencrane/events-connections/profiles';
+    function saveAccount() {
+      const type = first ? Account.Created : Account.Refreshed;
+      return envelope(silo, subject, type, data, id);
+    }
+    function changeAccess() {
+      const type = revoke ? Profile.Revoked : Profile.Disabled;
+      return envelope(silo, subject, type, data, id);
+    }`;
+  const records = eventWriters('connections.ts', source);
+  expect(records).toMatchObject([
+    { operation: 'saveAccount', type: 'connection.created' },
+    { operation: 'saveAccount', type: 'connection.refreshed' },
+    { operation: 'changeAccess', type: 'connection.revoked' },
+    { operation: 'changeAccess', type: 'connection.disabled' },
+  ]);
+}
+
+test('recognises account and profile events on each branch of the write', connectionWriters);
+
+/** A similar export from another contract must never inherit the recorded writer. */
+function unrelatedConnectionNames()
+{
+  const wrong = "import { ProfileEventType as Profile } from '@opencrane/events-connections/accounts';";
+  const call = 'envelope(silo, subject, Profile.Disabled, data, id);';
+  expect(recordedType(wrong + call)).toBe('unresolved Profile.Disabled');
+}
+
+test('rejects a profile event imported from the account module', unrelatedConnectionNames);
+
 const hostedImport =
   "import { HostedImageEventType } from '@opencrane/events-tools-images';";
 const imageAlias =
