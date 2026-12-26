@@ -1,7 +1,10 @@
+/** @file Select spending stops to deliver before sending more work to a computer. */
+
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { z } from 'zod';
 
+/** Read the turn identifier shared by successful and failed completions. */
 const turnIdData = z.object({ turnId: z.string() });
 
 type BudgetStop = Extract<z.infer<typeof agentTurnStopRequestedDataSchema>, { reason: 'budget' }>;

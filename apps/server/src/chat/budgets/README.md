@@ -15,7 +15,7 @@ a stop for each affected turn.
 
 ## How it connects
 
-[Models](../../../../../libs/models/README.md) provides the recorded limits
+[Budget stops](../../../../../libs/budgets/stops/README.md) selects the recorded limits
 and spending evidence. [Budget messages](../../../../../libs/protocol/models/budgets/README.md)
 describe the fields the browser may receive. The [chat contract](../README.robot.md#spending-stops-on-the-computer-connection)
 shows when to send a stop.

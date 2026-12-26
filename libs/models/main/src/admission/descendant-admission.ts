@@ -23,7 +23,7 @@ import { groupMembership } from '@opencrane/people/paying-group';
 import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
 import { history } from '@opencrane/event-store/event-history';
 import { data } from '@opencrane/events-envelope/fields';
-import { requireDescendantAllowance } from '../budgets/budget-turn.ts';
+import { requireDescendantAllowance } from '@opencrane/budgets-stops/turn';
 
 type Start = z.infer<typeof computerTurnStartedDataSchema>;
 type Descendant = Extract<Start, { task: 'native_descendant' }>;

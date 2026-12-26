@@ -695,7 +695,13 @@ flowchart LR
 ### Models
 
 [Models](libs/models/README.md) handles selection, call admission and settlement.
-[Budgets](libs/budgets/README.md) owns replay of limits, holds and charges. Decide where a file belongs by the answer it provides. For example,
+[Budgets](libs/budgets/README.md) owns replay of limits, holds and charges.
+The [page reader](libs/budgets/pages/README.md) shows each member's charges.
+The [stop reader](libs/budgets/stops/README.md) supplies the allowance
+checks used by Conversations and Models. Server uses the same reader to
+explain a stop and to select which messages to send to the computer.
+
+Decide where a file belongs by the answer it provides. For example,
 a personal ChatGPT plan affects model admission. A personal tool account belongs
 to Tools and accounts.
 
@@ -708,10 +714,17 @@ libs/budgets/ceilings/src/
 libs/budgets/choices/src/
   budget-choices.ts
   budget-resource.ts
+  budget-resource.types.ts
   budget-scope.ts
+  refusal.ts
+libs/budgets/commands/src/
+  command-reply.ts
+  command-transport.ts
+  command-transport.types.ts
 libs/budgets/pages/src/
   budget-page.types.ts
   budget-read.ts
+  member-budget.ts
 libs/budgets/replay/src/
   snapshot.ts
   state.ts
@@ -721,12 +734,19 @@ libs/budgets/reservations/src/
   dispatch.ts
   dispatch.types.ts
   reservation.ts
+libs/budgets/stops/src/
+  budget-turn.ts
+  pending-budget-stops.ts
 libs/budgets/writer/src/
   budget-writer.ts
+  budget-writer.types.ts
+  settlement-handler.ts
+  settlement.ts
+  settlement.types.ts
 libs/models/pricing/src/
   pricing.ts
 libs/models/main/src/
-  index.ts
+  call-retry.ts
   selection/
     routing.ts
     providers/
@@ -734,7 +754,6 @@ libs/models/main/src/
     private-callers.ts
     providers/
     chatgpt/
-    call-retry.ts
   budgets/
     actor.ts
     budget-config.ts

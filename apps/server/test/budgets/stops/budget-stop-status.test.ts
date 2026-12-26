@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { conversations } from '@opencrane/projections/conversations';
-import * as models from '@opencrane/models/budget-turn';
+import * as models from '@opencrane/budgets-stops/turn';
 import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';

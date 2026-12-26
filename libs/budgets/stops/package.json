@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/budgets-stops",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check a turn’s spending allowance and explain a saved stop.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./pending": "./src/pending-budget-stops.ts",
+    "./turn": "./src/budget-turn.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-computers-turns": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/protocol-models-budgets": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

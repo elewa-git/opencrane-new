@@ -1,3 +1,5 @@
+/** @file Check delegated work and explain stops from a running summary of the silo budget. */
+
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -31,6 +33,7 @@ function addBudget(state: TurnBudget, row: StoredEvent) {
     if (dispatch.reservationId === undefined) state.callPositions.set(dispatch.callId, row.sequence);
   }
 }
+/** Retain call positions with each silo’s budget while a turn is in progress. */
 const turnBudget: SummaryKind<TurnBudget> = {
   name: 'turn-budget-stops', keep: 4, empty: emptyTurnBudget, add: addBudget,
 };

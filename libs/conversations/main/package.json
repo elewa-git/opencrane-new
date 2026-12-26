@@ -69,6 +69,7 @@
   "dependencies": {
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
+    "@opencrane/budgets-stops": "0.1.0",
     "@opencrane/conversations-commands": "0.1.0",
     "@opencrane/conversations-context": "0.1.0",
     "@opencrane/conversations-turns": "0.1.0",

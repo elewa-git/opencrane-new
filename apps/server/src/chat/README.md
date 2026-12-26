@@ -57,7 +57,7 @@ connected yet.
 - Includes the assistant service's ready or waiting state in authorised chat history and live updates.
 - Starts assistant turns, delivers files and work, and checks reports before saving replies.
 - Handles a person stopping a reply and manages tool approvals.
-- Sends [spending stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
+- Sends [spending stops](../../../../libs/budgets/stops/src/pending-budget-stops.ts)
   for unfinished turns before sending more work to the computer.
 - Checks [waiting calls](approvals/bridge-approvals.ts) independently. A slow approval cannot hold up
   the others. A saved stop reaches the computer before the decision.

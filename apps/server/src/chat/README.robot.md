@@ -198,7 +198,7 @@ cover different groupings on replay.
 The [status route](budgets/budget-stops.ts) checks the member again after
 reading the saved chat and spending records.
 
-Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
+Use the same [saved stops](../../../../libs/budgets/stops/src/pending-budget-stops.ts)
 for [new work](turns/bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
 [approval replies](approvals/bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
 tracks sends on this connection. Wait at least one second between attempts for a turn.

@@ -5299,7 +5299,7 @@ and work state, including after reconnect. The notice carries no spending
 amounts. If loading an update takes more than ten seconds, the connection
 closes so the client can reconnect and read the saved status.
 
-[Models](../../libs/models/main/src/budgets/pending-budget-stops.ts) selects
+[Budget stops](../../libs/budgets/stops/src/pending-budget-stops.ts) selects
 the first saved spending stop for each unfinished turn.
 The [bridge](src/chat/budgets/bridge-budget-stops.ts) sends it before files, new work or approval
 replies for that turn. It checks for new stops after waiting for a connection or

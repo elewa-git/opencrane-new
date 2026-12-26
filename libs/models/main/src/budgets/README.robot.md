@@ -559,21 +559,11 @@ removal, status APIs, screens and fresh-install qualification are NOT RUN here.
 
 ## Reading a saved turn stop
 
-[The Server bridge](../../../../../apps/server/src/chat/budgets/bridge-budget-stops.ts)
-sends the stops selected by [pendingBudgetStops](pending-budget-stops.ts).
-Keep only the first stop with a reason per turn. Exclude turns the caller
-already closed and all turns completed or failed anywhere in these rows.
-Do not change the caller’s set of closed turns. The bridge handles retries.
-
-`turnBudgetStopDetails` reads the existing `turn-budget-stops` summary. It selects
-at the human message position, like renewal, or uses the saved chat stop id.
-It copies only reasons matching the admitted payer and assistant. Unknown saved
-stop ids fail closed. `queuedPayer` is shared with the handler for unstarted work.
-The summary also retains call positions to order reservations and unreserved
-admissions together. `BudgetState` keeps the optional saved settlement `outcome`,
-so a confirmed non-dispatch differs from an ordinary zero-cent charge. Call statuses
-use the reservation and its dispatch record; expiry never proves non-dispatch after
-admission. Only calls with the requested conversation and turn are returned.
+[Budget stops](../../../../budgets/stops/README.robot.md) checks the admitted
+work and selects pending stops for the [Server bridge](../../../../../apps/server/src/chat/budgets/bridge-budget-stops.ts).
+`queuedPayer` is shared with the handler for unstarted work.
+[Budget replay](../../../../budgets/replay/README.md) keeps the optional
+settlement `outcome` to distinguish non-dispatch from a zero-cent charge.
 
 ## Root checks and trusted model retries (P4-8 PR 5 and PR 5b; Part of #90)
 

@@ -21,9 +21,9 @@ Before a start, [turn admission](src/turns/admission.ts) checks the request,
 the payer and whether an assistant may still use the selected thread.
 [Computers](../../computers/lifecycle/src/turns.ts) records the start or closure.
 [Reports](../reports/README.md) checks the Computer message and
-[selects](../reports/src/computer-report.ts) the
-fields for the saved event. [Server](../../../apps/server/src/chat/reports/reports.ts)
-checks the turn, publishes files and saves the event.
+[selects](../reports/src/computer-report.ts) the fields to save.
+[Server](../../../apps/server/src/chat/reports/reports.ts) checks the turn,
+publishes files and saves the event.
 [Text checks](../../events/fields/README.md) keep messages and reports readable on replay.
 
 [Event Store](../../event-store/README.md) saves chat events in NATS JetStream.
@@ -34,14 +34,14 @@ People identifies the participants listed when the chat began.
 [Memory](../../memory/recorded-facts/README.md) rebuilds the list of facts an assistant
 received during a turn. The chat summary keeps their revisions without the text.
 [Models](../../models/README.md) checks spending limits when an assistant asks to use a model.
+[Budget stops](../../budgets/stops/README.md) checks for a stop before the same turn starts again.
 
 When chat opens, [the context reader](src/sessions/context.ts) finds the member's
 assistant in PostgreSQL and checks access in OpenFGA before showing it.
 
-Before opening a [chat with an assistant](src/sessions/session-creation.ts),
-Conversations checks that the member can use it. A group assistant requires
-the saved paying group, even on a retry. When a member returns to a private
-chat with that group assistant, Conversations checks who started it.
+[Starting a chat](src/sessions/session-creation.ts) requires access to the assistant.
+A group assistant needs its saved payer even on a retry. For a private chat
+with a group assistant, Conversations checks who started it before reopening it.
 [People](../../people/README.md) checks membership.
 [Authz](../../authz/README.md) checks permission to use the assistant in OpenFGA.
 
@@ -51,7 +51,7 @@ flowchart LR
   chat -.-> store["libs/event-store<br/>saved chat history"]
   chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> memory["libs/memory/recorded-facts<br/>facts used during turns"]
-  chat -.-> models["libs/models<br/>spending limits"]
+  chat -.-> spending["libs/models and libs/budgets/stops<br/>call limits and turn stops"]
   chat -.-> auth["libs/authz<br/>assistant permissions"]
   chat -.-> people["libs/people<br/>group membership"]
 ```

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
-import { turnBudgetStop } from '@opencrane/models/budget-turn';
+import { turnBudgetStop } from '@opencrane/budgets-stops/turn';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

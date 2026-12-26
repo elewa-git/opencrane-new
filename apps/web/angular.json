@@ -121,6 +121,7 @@
                 "@opencrane/budgets-pages",
                 "@opencrane/budgets-replay",
                 "@opencrane/budgets-reservations",
+                "@opencrane/budgets-stops",
                 "@opencrane/budgets-writer",
                 "@opencrane/computer",
                 "@opencrane/computers-destinations",

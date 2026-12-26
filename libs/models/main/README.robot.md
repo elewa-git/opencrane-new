@@ -46,7 +46,7 @@ and [hosted tools](#hosted-image-admission-receipts).
   current administrator access. The reader does not grant permission to save a limit.
   [Ceiling commands](../../budgets/ceilings/README.robot.md) match receipts to the original change.
   [Budget state](../../budgets/replay/src/state.ts) applies saved events in order.
-  [pendingBudgetStops](src/budgets/pending-budget-stops.ts) selects stops from
+  [pendingBudgetStops](../../budgets/stops/src/pending-budget-stops.ts) selects stops from
   rows already loaded by Server. It neither opens a socket nor reads another stream.
 - [ChatGPT sign-in](src/chatgpt/README.robot.md) covers linking, renewal and personal plans.
 - [Tool account management](src/README.robot.md) covers OAuth, personal and company credentials and cleanup.

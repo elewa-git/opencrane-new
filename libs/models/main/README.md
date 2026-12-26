@@ -75,8 +75,8 @@ flowchart LR
 - Hold money before paid work, count reported usage once and show spending in euro cents.
 - Ask [Budgets](../../budgets/choices/README.md) whether a chosen group or assistant
   can still receive a limit before allowing the change.
-- Tell [Server](../../../apps/server/src/chat/budgets/bridge-budget-stops.ts) which turns
-  still need a [saved spending stop](src/budgets/pending-budget-stops.ts).
+- Ask [Budget stops](../../budgets/stops/README.md) whether delegated work
+  still belongs to the run that pays for it.
 - Check [who may review or resolve a charge](src/budgets/settlement/effect-access.ts).
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
   Check that each new page belongs to the same report and filters.

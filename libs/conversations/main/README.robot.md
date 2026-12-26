@@ -51,7 +51,9 @@ the conditional append to the computer stream.
    history. Check the group that pays and the group that owns the assistant.
    The access check watches the member, assistant and relevant team streams.
 3. Use the returned checks around the append. On a repeated start check
-   membership before disclosing a spending stop. On a new start confirm the
+   membership before disclosing a [spending stop](../../budgets/stops/README.robot.md).
+   Recheck access before and after checking the allowance again under the
+   original deadline. On a new start confirm the
    provider settings before writing and confirm access again before disclosing
    the result.
 

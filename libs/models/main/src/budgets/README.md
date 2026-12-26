@@ -22,7 +22,7 @@ paid call from starting.
 - [budget-choices.ts](../../../../budgets/choices/src/budget-choices.ts) lists available groups or assistants and their limits.
 - [budget-resource.ts](../../../../budgets/choices/src/budget-resource.ts) checks that the chosen group or assistant is available.
 - [ceiling-command.ts](../../../../budgets/ceilings/src/ceiling-command.ts) checks for a previous limit change on a retry.
-- [pending-budget-stops.ts](pending-budget-stops.ts) finds which unfinished turns need a stop.
+- [pending-budget-stops.ts](../../../../budgets/stops/src/pending-budget-stops.ts) finds which unfinished turns need a stop.
 - [root-budget.ts](root-budget.ts) checks which payer belongs to the work.
 - [Accounting](accounting/README.md) looks up the current charge for a saved decision.
 - [Settlement](settlement/README.md) explains how a hold becomes a final charge.

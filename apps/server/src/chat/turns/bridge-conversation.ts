@@ -32,7 +32,7 @@ import { sharedChildContext } from '@opencrane/events-conversations-membership/c
 import { TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
-import { pendingBudgetStops } from '@opencrane/models/pending-budget-stops';
+import { pendingBudgetStops } from '@opencrane/budgets-stops/pending';
 import { createLogger } from '@opencrane/observability';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { prepareOAuthToolServers } from '@opencrane/tools-accounts/prepare-oauth-tool-servers';

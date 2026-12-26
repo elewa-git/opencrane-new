@@ -23,6 +23,8 @@ flowchart LR
   server -.-> choices["Spending choices"]
   choices -.-> pages["Budget pages"]
   server -.-> pages
+  server -.-> stops["Turn spending stops"]
+  stops -.-> replay
   pages -.-> replay
   limits -.-> replay["Budget replay"]
   writer -.-> replay
@@ -44,6 +46,9 @@ assistants an administrator can select.
 The [page reader](pages/README.md) reads the saved snapshot and can apply newer
 events before returning the balance. It also selects one member's charges
 by model for the private chat view.
+[Turn spending stops](stops/README.md) checks that delegated work can still
+use the original allowance. It explains which calls a stop affected and
+which unfinished turns still need the message.
 [Write recovery](writer/README.md) checks whether a spending change was
 saved when the event log did not reply.
 [Reservations](reservations/README.md) matches a hold to the original payer and call.

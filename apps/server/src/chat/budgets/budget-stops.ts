@@ -14,7 +14,7 @@ import { conversationCreatedDataSchema } from '@opencrane/events-conversations-m
 import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { queuedPayer } from '@opencrane/models/budget-stop-handler';
-import { turnBudgetStopDetails } from '@opencrane/models/budget-turn';
+import { turnBudgetStopDetails } from '@opencrane/budgets-stops/turn';
 import { history } from '@opencrane/event-store/event-history';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
