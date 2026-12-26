@@ -2,7 +2,9 @@
 
 ## Delivery
 
-Register `complete-welcome` for `onboarding.welcome_answer_recorded`. Read the
+Use `welcomeCompletionQueue` from `@opencrane/events/handlers` to register
+`complete-welcome` for `onboarding.welcome_answer_recorded`. Use the registered name
+for both job and receipt queries so retries find the original queue. Read the
 personal history within ten seconds before starting the two-second access check.
 The command id depends on the silo, member and answer. A repeat delivery of
 the same answer can recover the original completion.

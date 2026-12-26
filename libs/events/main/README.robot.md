@@ -57,6 +57,7 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
   sessions with [Viewing](../computers/viewing/README.robot.md). The registry accepts
   both earlier and current takeover records.
 - Find triggers and handler names in [`@opencrane/events/handlers`](src/handlers.ts).
+  Import `welcomeCompletionQueue` there to select the registered welcome handler.
   Importing subscriptions does not start a worker.
 
 The `data(event)` reader checks that the payload is a record with string keys

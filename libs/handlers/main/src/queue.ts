@@ -2,6 +2,7 @@ import { handlerJobKey } from './job-key.ts';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import { PgBoss, type Queue, type JobWithMetadata } from "pg-boss";
+import { welcomeCompletionQueue } from '@opencrane/events/handlers';
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { runHandler } from '@opencrane/observability/handler-log';
@@ -298,7 +299,7 @@ export class HandlerRuntime {
       }
       return;
     }
-    if (handler.name === 'complete-welcome') {
+    if (handler.name === welcomeCompletionQueue) {
       // Keep the personal stream id and any private failure out of logs and failed jobs.
       try {
         await perform();

@@ -1,6 +1,7 @@
 /** @file Recover welcome answers whose completion jobs are missing or need another delivery. */
 import { isDeepStrictEqual } from 'node:util';
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
+import { welcomeCompletionQueue } from '@opencrane/events/handlers';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Handler } from '@opencrane/handlers/registration';
@@ -10,7 +11,7 @@ import type { Query } from '@opencrane/projections/db';
 
 /** Skip recovery when the dispatcher has no welcome handler. */
 function isWelcomeHandler(handler: HandlerRuntime['options']['handlers'][number]) {
-  return handler.name === 'complete-welcome';
+  return handler.name === welcomeCompletionQueue;
 }
 
 /** Keep only an answer that still needs a completion check. */
@@ -38,16 +39,16 @@ async function restorePending(runtime: HandlerRuntime, handler: Handler,
     async function restoreBatch(transaction: Query) {
       for (const answer of batch) {
         const jobs = await transaction.query<{ data: unknown }>(
-          "SELECT data FROM pgboss.job WHERE name='complete-welcome' AND data->>'id'=$1 LIMIT 1",
-          [answer.id],
+          "SELECT data FROM pgboss.job WHERE name=$2 AND data->>'id'=$1 LIMIT 1",
+          [answer.id, handler.name],
         );
         const savedJob = jobs.rows[0];
         if (savedJob && !isDeepStrictEqual(savedJob.data, answer)) {
           throw new Error('Welcome recovery job differs from saved answer');
         }
         const receipts = await transaction.query(
-          "SELECT 1 FROM handler_receipts WHERE handler='complete-welcome' AND event_id=$1",
-          [answer.id],
+          "SELECT 1 FROM handler_receipts WHERE handler=$2 AND event_id=$1",
+          [answer.id, handler.name],
         );
         if (savedJob || receipts.rows.length) continue;
         await runtime.enqueue(handler, answer, transaction);
@@ -77,7 +78,8 @@ export async function recoverWelcomeCompletion(runtime: HandlerRuntime,
   }
   let restored = await restorePending(runtime, handler, [...pending.values()]);
   const failed = await runtime.options.db.query<{ id: string }>(
-    "SELECT id FROM pgboss.job WHERE name='complete-welcome' AND state='failed'",
+    "SELECT id FROM pgboss.job WHERE name=$1 AND state='failed'",
+    [handler.name],
   );
   const retryOptions = { resetRetries: true };
   for (const job of failed.rows) {

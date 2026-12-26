@@ -7,6 +7,9 @@ import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/
 import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
 
+/** Keep the same queue name when Ops registers, verifies or restores a saved welcome answer. */
+export const welcomeCompletionQueue = 'complete-welcome';
+
 /** List the triggers for each handler. A worker must register the handler before it can run. */
 export const handlerSubscriptions = {
   /** Check a hosted tool image after registration or a request for another inspection. */
@@ -72,7 +75,7 @@ export const handlerSubscriptions = {
   /** Prepare the new member’s private key. */
   "prepare-personal-key": ["member.joined", "silo.owner_bootstrapped"],
   /** Check the saved welcome answer before recording completion. */
-  "complete-welcome": [OnboardingEventType.WelcomeAnswerRecorded],
+  [welcomeCompletionQueue]: [OnboardingEventType.WelcomeAnswerRecorded],
   /** Set up a personal assistant when the member’s admission calls for one. */
   "create-assistant": ["member.joined", "silo.owner_bootstrapped"],
   /** Claim a Computer for a new assistant or replace a lost Computer. */

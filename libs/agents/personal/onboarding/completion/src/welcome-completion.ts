@@ -17,6 +17,7 @@ import {
   welcomeAnswerRecordedDataSchema,
   welcomeStartedDataSchema,
 } from '@opencrane/events-agents-onboarding';
+import { welcomeCompletionQueue } from '@opencrane/events/handlers';
 import { parseEventByType } from '@opencrane/events/parse';
 import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -234,5 +235,5 @@ export function welcomeCompletionHandler(store: Store) {
   async function handle(event: EventEnvelope): Promise<void> {
     await completeWelcome(store, event);
   }
-  return registerHandler('complete-welcome', handle);
+  return registerHandler(welcomeCompletionQueue, handle);
 }
