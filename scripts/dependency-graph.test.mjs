@@ -1063,9 +1063,9 @@ function _pauseFixtures()
     './pause-time': './src/control/pause-observation.ts',
   };
   library('computers/viewing', '@opencrane/computers-viewing', entries);
-  write(base + 'bridge-pause-time.ts', 'export function pauseTimeRemaining() {}');
+  write(base + 'bridge-pause-time.ts', 'export const deadlines = new WeakMap();');
   write(base + 'bridge-pausing.ts', "import './bridge-pause-time.ts';");
-  write(base + 'pause-observation.ts', "export { pauseTimeRemaining } from './bridge-pause-time.ts';");
+  write(base + 'pause-observation.ts', "import { deadlines } from './bridge-pause-time.ts';");
 }
 
 /** Polling may clear an observation. Only the bridge and its watcher can write a pause. */
@@ -1104,8 +1104,9 @@ function _refusesPauseTests()
   write('apps/server/test/bridge-control-copy.test.ts',
     "await import('@opencrane/computers-viewing/pausing');");
   write('apps/server/test/conversations/bridge/bridge-pausing.test.ts', pauseTimeImport);
+  const target = '../../../../../../libs/computers/viewing/src/control/bridge-pause-time.ts';
   write('apps/server/test/conversations/bridge/access/bridge-deadline.test.ts',
-    "import '../../../../../../libs/computers/viewing/src/control/bridge-pause-time.ts';");
+    "import { deadlines } from '" + target + "';");
   const rules = ruleNames(['apps'], testConfig);
   expect(rules.sort()).toEqual([pauseClockGuard, pauseTimeGuard, pauseWriterGuard]);
 }

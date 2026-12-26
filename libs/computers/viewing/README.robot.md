@@ -69,7 +69,9 @@ The [bridge](../../../apps/server/src/chat/bridge/bridge-control.ts) and its
 [watcher](../../../apps/server/src/chat/bridge/bridge-deadline.ts) use
 [`@opencrane/computers-viewing/pause-time`](src/control/pause-observation.ts).
 Both consult the [same observation](src/control/bridge-pause-time.ts) as the
-writer. It belongs to one event store, silo, assistant and takeover ID.
+writer. Only the writer and the observation functions can import the internal deadline
+and its saved times. Each observation belongs to one event store, silo, assistant
+and takeover ID.
 The deadline is thirty seconds after the saved request, capped at thirty
 seconds from the first observation on this server. A later poll can shorten
 it. A new process must start from the saved time again.
