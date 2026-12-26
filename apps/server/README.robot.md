@@ -2950,7 +2950,7 @@ older computer receives Allow tools only. A new computer sends `approval_waiting
 only after this server advertises its own support in `resume`. An older server
 without that marker receives no approval signals.
 
-Tests: `test/bridge-approvals.test.ts` uses real NATS and a real socket for the
+Tests: `test/conversations/turns/tools/bridge-approvals.test.ts` uses real NATS and a real socket for the
 message route. It covers request bindings, saved states, reconnects, duplicate
 messages, changed conversations and policies, expiry, failed reads, back-off,
 empty requests, visible capacity refusal and quiet polling.

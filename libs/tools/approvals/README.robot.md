@@ -101,7 +101,7 @@ The following tests use local PostgreSQL, NATS and OpenFGA fixtures.
 a large history and a stopped audit projection.
 [Route tests](../../../apps/server/test/approvals.test.ts) check lost access,
 a different recorded call, a missing decision and a retry across two tabs.
-[Bridge tests](../../../apps/server/test/bridge-approvals.test.ts) cover
+[Bridge tests](../../../apps/server/test/conversations/turns/tools/bridge-approvals.test.ts) cover
 replacement computers and unproved dispatch outcomes.
 [Retained calls](../../../apps/server/test/conversations/bridge/bridge-retained-call.test.ts)
 check the computer generation.

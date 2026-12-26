@@ -92,12 +92,12 @@ flowchart LR
 
 ## How to run or test it
 
-Run from the repository root. The [chat tests](../../apps/server/test/bridge-turn-tools.test.ts)
+Run from the repository root. The [chat tests](../../apps/server/test/conversations/turns/tools/bridge-turn-tools.test.ts)
 cover a failed renewal and a repeated request for the same tool list.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-discovery -w @opencrane/tools-accounts
-nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/turns/tools/bridge-turn-tools.test.ts
 ```
 
 Ask a tool server about its capabilities. The caller supplies the stored

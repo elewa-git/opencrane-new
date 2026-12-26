@@ -19,14 +19,14 @@ import { messageObjectSchema } from '@opencrane/protocol-json';
 import type { AppendCommand, AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/process/events/duplicate-window.ts';
-import { bridgeApprovals } from '../src/chat/bridge-approvals.ts';
-import { firstConnection } from './support/sockets/first-connection.ts';
-import { readSocketMessage } from './support/sockets/socket-inbox.ts';
+  from '../../../support/process/events/duplicate-window.ts';
+import { bridgeApprovals } from '../../../../src/chat/bridge-approvals.ts';
+import { firstConnection } from '../../../support/sockets/first-connection.ts';
+import { readSocketMessage } from '../../../support/sockets/socket-inbox.ts';
 import {
   AccessRole, ActorId, MessageField, SessionFrame, SharedEvent, WorkStatus,
-} from './conversations/examples.ts';
-import { AuditEvent, AuditOutcome, Decision } from './audit/choices.ts';
+} from '../../examples.ts';
+import { AuditEvent, AuditOutcome, Decision } from '../../../audit/choices.ts';
 
 const waitingFrame = 'approval_waiting';
 const settlementFrame = 'approval_settled';
@@ -511,7 +511,7 @@ it('bounds waiting entries, refuses unknown fields and forgets a closed link',
 /** Check the actual resume and settlement messages over a loopback connection. */
 async function acceptsSocketSignals()
 {
-  const { connectBridge } = await import('../src/chat/bridge.ts');
+  const { connectBridge } = await import('../../../../src/chat/bridge.ts');
   const server = createServer();
   const wss = new WebSocketServer({ server });
   const resume = Promise.withResolvers<RawData>();

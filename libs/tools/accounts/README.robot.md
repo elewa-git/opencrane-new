@@ -163,7 +163,7 @@ the servers, requester id and an optional renewal operation supplied by the call
 It keeps the original order, logs failures and omits only the affected servers.
 The remaining entries still require the normal access checks. Renewal takes
 place outside the one-second tool read limit in the server.
-See the [bridge tests](../../../apps/server/test/bridge-turn-tools.test.ts).
+See the [bridge tests](../../../apps/server/test/conversations/turns/tools/bridge-turn-tools.test.ts).
 
 ## Company account choice
 

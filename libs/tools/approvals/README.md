@@ -66,7 +66,7 @@ Run from the repository root with the [test services](README.robot.md#tests).
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-approvals
 nice -n 10 npx vitest run libs/tools/approvals/test
-nice -n 10 npx vitest run apps/server/test/approvals.test.ts apps/server/test/bridge-approvals.test.ts
+nice -n 10 npx vitest run apps/server/test/approvals.test.ts apps/server/test/conversations/turns/tools/bridge-approvals.test.ts
 ```
 
 Read the saved attempts before checking the live computer. Passing

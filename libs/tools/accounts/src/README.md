@@ -42,5 +42,5 @@ The [Ops worker](../../../../apps/ops/src/worker.ts) starts
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/conversations/turns/tools/bridge-turn-tools.test.ts`
 from the repository root. See [renewal behaviour](../README.robot.md#personal-renewal).

@@ -26,5 +26,5 @@ the reply fields.
 With the [Server test services](../../../test/README.md) available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/bridge-approvals.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/turns/tools/bridge-approvals.test.ts
 ```
