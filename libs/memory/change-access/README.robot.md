@@ -5,7 +5,8 @@
 Import `checkSources` from `@opencrane/memory-change-access/sources`.
 The [save command](../changes/src/commands.ts) supplies the original
 requester, scope, sources and command id. For a member statement both
-`memberId` and `commandId` must match. A message requires a personal scope.
+`memberId` and `commandId` must match. A message requires the
+[personal scope](../../protocol/memory/reads/src/read-values.ts) defined by the Memory protocol.
 [History](../history/src/message-source.ts) checks the message and the
 requester’s current rights. Convert a denied chat read to `MemoryRefused`
 and propagate an unrelated read failure.

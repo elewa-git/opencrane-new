@@ -4,6 +4,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { isAuthorityChanged, AuthorityRefused } from '@opencrane/authz/checks/authority';
 import { MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
+
 import type { AgentChange, WriteAuthority } from './change-authority.types.ts';
 
 /** Keep a confirmed denial distinct from a failure to complete the check. */
@@ -14,7 +15,7 @@ export function changeRefused(error: Error): boolean
 }
 
 /** Confirm that the requester still belongs to the silo before changing a fact. */
-async function requireChangeMember(options: MemoryOptions, requester: string, deadline: number)
+async function requireChangeMember(options: MemoryOptions, requester: string, deadline: number): Promise<void>
 {
   const membership = await currentMembership(options.store, options.silo, requester,
     undefined, deadline);
@@ -24,7 +25,7 @@ async function requireChangeMember(options: MemoryOptions, requester: string, de
 
 /** Recheck access without hiding a removal behind a failed dependency. */
 export async function confirmChange(options: MemoryOptions, requester: string,
-  fresh: WriteAuthority, agent?: AgentChange)
+  fresh: WriteAuthority, agent?: AgentChange): Promise<void>
 {
   if (!agent)
   {

@@ -22,6 +22,7 @@ flowchart LR
   access -.-> history["libs/memory/history<br/>source messages"]
   access -.-> chats["libs/conversations/main<br/>chat refusals"]
   access -.-> main["libs/memory/main<br/>scope access"]
+  access -.-> kinds["Protocol<br/>Memory scope kinds"]
 ```
 
 [People](../../people/README.md) checks membership against the saved
