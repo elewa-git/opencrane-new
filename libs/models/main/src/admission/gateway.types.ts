@@ -4,6 +4,18 @@ import type {
 } from 'node:child_process';
 import type { Readable } from 'node:stream';
 
+import type { BudgetActor } from '../budgets/actor.ts';
+import type { ToolEventLog } from '../mcp-dispatch.types.ts';
+
+/** Record usage or uncertainty without exposing admission, spending limits or settlement. */
+export interface GatewayUsageWriter extends ToolEventLog
+{
+  /** Save a reported result against its original permit. */
+  effect: BudgetActor['effect'];
+  /** Keep a hold open when the provider may have run without reporting a charge. */
+  uncertain: BudgetActor['uncertain'];
+}
+
 /** Resume settlement after the last complete usage record. */
 export interface UsageCursor
 {

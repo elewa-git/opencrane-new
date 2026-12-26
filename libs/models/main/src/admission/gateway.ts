@@ -2,7 +2,6 @@
 import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
-import type { ToolEventLog } from '../mcp-dispatch.types.ts';
 import { recordToolObservation } from '../tool-dispatch.ts';
 import { providerGatewayRoutes } from './providers/provider-gateway.ts';
 import { personalResponsesPath, responsesPath } from '../selection/routing.ts';
@@ -19,7 +18,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type {
   GatewayChild, GatewayCommand, GatewayEndpoints, GatewayRoutes, GatewaySettings, McpRoute,
-  RunningGateway, UsageCursor,
+  GatewayUsageWriter, RunningGateway, UsageCursor,
 } from './gateway.types.ts';
 
 // These responses can arrive after an upstream request has already run.
@@ -209,9 +208,6 @@ const observation = z.union([
     cachedInputTokens: z.int().nonnegative().optional(), cacheWriteTokens: z.int().nonnegative().optional() }).strict(),
   z.object({ id: z.uuid(), outcome: z.literal('error') }).strict(),
 ]);
-
-/** Record usage or uncertainty without exposing admission, spending limits or settlement. */
-type GatewayUsageWriter = ToolEventLog & Pick<BudgetActor, 'effect' | 'uncertain'>;
 
 /** Give both the polling and shutdown readers only the two reporting operations and the log. */
 export function gatewayUsageWriter(actor: BudgetActor): GatewayUsageWriter
