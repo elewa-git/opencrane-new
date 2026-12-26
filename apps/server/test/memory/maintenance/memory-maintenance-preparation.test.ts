@@ -36,12 +36,12 @@ import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import {
   MessageField, SharedEvent, AccessRole, AssistantKind, WorkStatus, GrantResource,
-} from './conversations/examples.ts';
-import { DeliveryExample } from './memory/delivery/examples.ts';
+} from '../../conversations/examples.ts';
+import { DeliveryExample } from '../delivery/examples.ts';
 import {
   ProviderEvent, BindingExample,
-} from './models/providers/examples.ts';
-import { IntegrationExample } from './tools/integrations/support/examples.ts';
+} from '../../models/providers/examples.ts';
+import { IntegrationExample } from '../../tools/integrations/support/examples.ts';
 
 /** Keep the selected maintenance examples independent of production choices. */
 const NightExample = {

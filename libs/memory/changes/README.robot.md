@@ -168,7 +168,7 @@ The history reader checks the scope position and projection generation
 before and after reading. Its page reference is bound to the silo, scope
 and requester. Show a prepared allowance in cents and leave the actual
 charge unavailable until spending evidence exists. The
-[preparation tests](../../../apps/server/test/memory-maintenance-preparation.test.ts)
+[preparation tests](../../../apps/server/test/memory/maintenance/memory-maintenance-preparation.test.ts)
 cover a changed binding, a missing route and recovery of a saved night.
 
 ## Nightly preparation

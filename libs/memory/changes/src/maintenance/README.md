@@ -37,6 +37,6 @@ Use the [Server test services](../../../../../apps/server/README.md#how-to-run-o
 and run from the repository root.
 
 ```sh
-nice -n 10 npm test -- apps/server/test/memory-maintenance-preparation.test.ts
+nice -n 10 npm test -- apps/server/test/memory/maintenance/memory-maintenance-preparation.test.ts
 nice -n 10 npm test -- apps/server/test/memory/maintenance -t 'maintenance|binding'
 ```
