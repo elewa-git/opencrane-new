@@ -6,10 +6,11 @@ import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:f
 import { join } from 'node:path';
 
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
+import { ApprovalIdentity } from '@opencrane/tools-credentials-verification/approval';
 
 import { privateCertificateIssuer } from '../../apps/ops/src/provisioning/openssl.ts';
 
-const gateway = 'CN=opencrane-agent-gateway';
+const gateway = ApprovalIdentity.Gateway;
 const submission = {
   issuer: 'CN=opencrane-key-check',
   directory: 'gateway-key-check',
@@ -20,15 +21,15 @@ const submission = {
   host: 'agent-gateway',
 };
 const approval = {
-  issuer: 'CN=opencrane-personal-approval',
+  issuer: ApprovalIdentity.Authority,
   directory: 'personal-key-approval',
   client: gateway,
   clientName: 'gateway',
-  listener: 'CN=opencrane-approver',
+  listener: ApprovalIdentity.Approver,
   listenerName: 'approver',
   host: 'approver',
 };
-type Roles = typeof submission;
+type Roles = typeof submission | typeof approval;
 
 const clientAuth = '1.3.6.1.5.5.7.3.2';
 const serverAuth = '1.3.6.1.5.5.7.3.1';

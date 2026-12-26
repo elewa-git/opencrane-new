@@ -12,6 +12,8 @@ Check the private request and reply. Send one request to a fixed local address.
 - [Types](check.types.ts) describe the verifier and the mounted certificate files.
 - [Client](client.ts) checks the destination and filters the reply.
 - [TLS](tls.ts) reads only the current service's credentials.
+- [Approval](approval.ts) keeps the reviewed reference, fresh challenge and final
+  permission on the same authenticated connection.
 
 ## How it connects
 
