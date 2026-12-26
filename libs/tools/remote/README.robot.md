@@ -4,11 +4,18 @@
 
 Import the approved tool, destination and outcome types from `@opencrane/tools-remote/exchange.types`.
 Keep the account, permission and budget with the caller.
+Call `forwardRemote` from `@opencrane/tools-remote/exchange` only after the
+Gateway has consumed a matching permit and checked access. Supply the address
+checked by Isolation and the original approved request bytes. The adapter builds
+new headers and sends any released key only to that destination. It waits for
+the observation to be saved before returning a response. An uncertain exchange
+must not trigger a second call.
 
 Call `requireRemoteRevision` from `@opencrane/tools-remote/revision` before sending.
 Call `requireRemoteReply` from `@opencrane/tools-remote/reply` with the received
 buffer, content type, original JSON and optional credential. The caller owns
-the permit, destination, network timeout and dispatch evidence.
+the permit, destination and dispatch evidence. The adapter limits a call to 30 seconds
+and the response to 1 MiB.
 
 ## Revision
 

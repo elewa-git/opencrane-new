@@ -1,30 +1,32 @@
-# Remote tool replies
+# Remote MCP calls
 
 ## What this is
 
-Check the revision capability and response from a remote tool. A tool can
-return the wrong result or copy a login token into an error message.
+Send a permitted request to its approved MCP and check the response for private data.
+A tool can return the wrong result or copy a login token into an error message.
 Either could reach the member's chat if the gateway passed the reply on unchecked.
 
 ## Where it fits
 
 Within [Tools](../README.md), [Agent Gateway](../../../apps/agent-gateway/README.md) accepts a permitted
 tool call from the agent's computer. Its [dispatcher](../../models/main/src/mcp-dispatch.ts)
-uses this library to check the saved tool description and the reply.
+uses this library to check the saved tool description, send the allowed request and check the reply.
 [Isolation](../../isolation/main/README.md) handles the network exchange.
-The checks run in memory and need no database, port or secret store.
+The caller controls the permit and releases the key. This library never reads the secret store.
 
 ```mermaid
 flowchart LR
   gateway["Agent Gateway<br/>authorised call"] -->|permitted request| dispatch["Models<br/>tool dispatch"]
-  dispatch -->|remote request| network["Isolation<br/>HTTPS exchange"]
-  dispatch -.-> checks["Tools remote<br/>revision and response"]
+  dispatch -->|one approved call| checks["Remote MCP adapter"]
+  checks -->|attach the released key| network["Isolation<br/>HTTPS exchange"]
   checks -.-> events["Events<br/>JSON fields"]
   checks -.-> secrets["Secrets<br/>credential checks"]
 ```
 
 ## What it is responsible for
 
+- Send the approved bytes with the reviewed revision and any released account key.
+- Wait for the caller to record the outcome before replying to the agent.
 - Check the server declared support for the reviewed revision before a send.
 - Match the reply to the same request, including the type of its identifier.
 - Return the original bytes of a safe result. Replace a remote error or copied

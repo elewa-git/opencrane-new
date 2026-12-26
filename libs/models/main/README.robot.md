@@ -320,7 +320,9 @@ Tools & access screen, using the authenticated GET/POST
 `/api/org/integrations/:serverId/tools` interface with Origin checks on writes.
 
 `startGateway` adds fixed, operator-reviewed `/mcp/:serverId/:connectionId` routes.
-The gateway sends installed tool calls to the models process at `/dispatch/mcp/...`.
+The gateway sends installed tool calls to its private listener at `/dispatch/mcp/...`.
+Models checks the saved permit and access. The [remote tool adapter](../../tools/remote/src/exchange.ts)
+attaches any released credential and reports the outcome before sending the reply.
 Only explicitly credential-free, reviewed tools priced at zero can run. Discovery
 and descriptions cannot declare a transport safe. The original JSON bytes stay intact.
 

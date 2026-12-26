@@ -104,6 +104,13 @@ and a disposable database at `PG_TEST_URL`. The tests supply the remote network.
 
 ## Tool permits
 
+For remote calls, [the adapter](../../libs/tools/remote/src/exchange.ts)
+receives the approved bytes and destination. The credential broker supplies
+a personal key only after checking the saved release and current access.
+The adapter attaches it to the outgoing HTTPS request and filters the response.
+The [single-use test](../server/test/conversations/turns/tools/personal-key-dispatch.test.ts)
+checks that issuing a permit and replaying it cannot read another key.
+
 [startToolListener](src/tool-listener.ts) binds the loopback port assigned by
 [the launcher](../../infra/dev-stack/private-services.ts) through
 `TOOL_DISPATCH_PORT`. It fails if that port
