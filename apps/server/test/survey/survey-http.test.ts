@@ -34,7 +34,8 @@ import {
   AccessRole, ActorId, AssistantKind, SharedEvent, WorkStatus, MessageField, HttpMethod,
 } from '../conversations/examples.ts';
 import {
-  WelcomeVariant, welcomeScript, SurveyAction, SurveyStatus, SurveyEvent, SetupPage, ReceiptSource, Question,
+  WelcomeVariant, welcomeScript, SurveyAction, DraftMode, SurveyStatus, SurveyEvent,
+  SetupPage, ReceiptSource, Question,
   WelcomeRow, ListSection, personalStream, memberStream, firstReceiptId, secondReceiptId,
   foreignGroupRequestId, groupChat, maxAccentedLetters, overlongNameLength,
   overlongFieldLength, accessWindowMs, longHistoryMs, slowSurveyTimeoutMs,
@@ -113,6 +114,30 @@ async function invalidSteps()
 
 it('refuses skipped steps, forged identity, invalid bounded text, generations and foreign groups',
   invalidSteps);
+
+/** Refuse a well-formed change when the member sent it to the other setup form. */
+async function wrongForm()
+{
+  const common = { generation: 1, expectedPosition: 0 };
+  const restart = { ...common, operation: SurveyAction.Restart, commandId: 'misplaced-restart' };
+  const draft = {
+    ...common,
+    operation: SurveyAction.Revise,
+    commandId: 'misplaced-draft',
+    mode: DraftMode.Generate,
+  };
+  const request = { method: HttpMethod.Write, headers };
+  const persona = { ...request, url: '/api/onboarding/persona', payload: restart };
+  const survey = { ...request, url: '/api/onboarding/survey', payload: draft };
+  const before = await nats.store.head(personalStream);
+  const personaReply = await app.inject(persona);
+  const surveyReply = await app.inject(survey);
+  assert.equal(personaReply.statusCode, 422);
+  assert.equal(surveyReply.statusCode, 422);
+  assert.equal(await nats.store.head(personalStream), before);
+}
+
+it('refuses survey and persona commands on the wrong route without saving', wrongForm);
 
 /** Compare saved receipts after a lost reply and reject changed retries. */
 async function receipts()
