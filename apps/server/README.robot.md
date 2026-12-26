@@ -5492,11 +5492,14 @@ The data read shares a two-second deadline, selects at most
 `limit + 1` call rows, and reads no budget JSON or event history. The budget
 stream's latest position must be covered by the projection checkpoint.
 
-After loading, including a failed load, the route checks current Owner/Admin
-membership events and OpenFGA once. It uses no write authority fence. Responses
-always use `Cache-Control: no-store`. Missing sessions receive 401; invalid
-queries 400; denied access 403; missing, old, lagging or timed-out data and IAM
-failures 503. Errors contain only fixed status values.
+The [shared handler](src/models/spending/report.ts) serves calls, saved changes and
+current charges. It sets `Cache-Control: no-store` before checking the session (401),
+required services (503), organisation and silo (403), then the report query (400).
+After loading, including a failed load, it checks current Owner/Admin membership
+events and OpenFGA once. It uses no write authority fence. Lost access (403)
+takes precedence over the page, a request to restart (409) or a read failure (503).
+Each report recognises its own restart error. Replies expose only
+[fixed failure states](src/integrations/integration-failure.ts).
 
 The strict reply contains `rows`, `sequence`, `generation` and nullable `next`.
 Each row has reservation/permit references, original position, payer/assistant
