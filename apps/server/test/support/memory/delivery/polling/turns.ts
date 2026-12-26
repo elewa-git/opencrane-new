@@ -3,7 +3,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { expect, vi } from 'vitest';
-import type { Data } from 'ws';
 
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { history } from '@opencrane/event-store/event-history';
@@ -16,7 +15,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 
 import {
   ActorId, GrantResource, SharedEvent, MessageField, Execution, AccessRole,
-  AssistantKind, SessionFrame,
+  AssistantKind,
 } from '../../../../conversations/examples.ts';
 import { DeliveryExample } from '../../../../memory/delivery/examples.ts';
 import { ContextExample } from '../../../../memory/context/examples.ts';
@@ -26,8 +25,8 @@ import { PollExample, PollTiming } from './examples.ts';
 import {
   nats, computer, link, processor, sessions, frameSchema, readMessage, iam, scopeId,
   prepared, flush, append, startTurn, writeFact,
-  observeFrames,
 } from './installation.ts';
+import { retainPrivateReply } from './replay.ts';
 
 /** Replace or forget a fact using the original revision. */
 export async function changed(kind: typeof correction | typeof removal = removal,
@@ -155,28 +154,7 @@ export async function startReplacement()
 export async function completionBeforePoll(replace: boolean, detect = false, expiresAt?: number,
   access?: () => Promise<void>)
 {
-  const send = link.socket.send.bind(link.socket);
-  let stops = 0;
-
-  /** Suppress acknowledgements so the Computer retains unconfirmed output. */
-  function holdAcknowledgements(data: Data)
-  {
-    if (typeof data === 'string') {
-      const decoded = readMessage(data);
-      const frame = frameSchema.parse(decoded);
-      if (frame.type === ContextExample.Acknowledged && !('token' in frame))
-        return;
-      if (frame.type === PollExample.Stop)
-        stops++;
-    }
-    send(data);
-  }
-  const sendSpy = observeFrames(link.socket);
-  sendSpy.mockImplementation(holdAcknowledgements);
-  computer.channel.notification({ method: 'item/agentMessage/delta',
-    params: { threadId: PollExample.Thread, itemId: 'reply', delta: 'completed-private-canary' } });
-  await flush();
-  await link.settled();
+  const pending = await retainPrivateReply('completed-private-canary');
   if (!access && expiresAt === undefined) {
     if (detect)
       await changed();
@@ -206,18 +184,7 @@ export async function completionBeforePoll(replace: boolean, detect = false, exp
   }
   link.socket.on('message', inspectClearance);
   await poll();
-  let replayed = false;
-
-  /** Look for an unintended replay of private text. */
-  function inspect(raw: Buffer)
-  {
-    const message = raw.toString();
-    if (message.includes('completed-private-canary'))
-      replayed = true;
-  }
-  link.socket.on('message', inspect);
-  send(JSON.stringify({ type: SessionFrame.Resume, since: 0 }));
-  await flush();
+  await pending.resume();
   await link.settled();
   await poll();
   assert.equal(link.rejection, undefined);
@@ -226,9 +193,8 @@ export async function completionBeforePoll(replace: boolean, detect = false, exp
     const callsCheck = expect(computer.calls);
     callsCheck.not.toContain('turn/interrupt:thread-2');
   }
-  const responseCheck = expect({ stops, privateTextReplayedAfterInvalidation: replayed });
-  responseCheck
-    .toEqual({ stops: 1, privateTextReplayedAfterInvalidation: false });
+  assert.equal(pending.observed.stops, 1);
+  assert.equal(pending.observed.replayed, false);
   const clearancesCheck = expect(clearances);
   clearancesCheck.toEqual([{ type: PollExample.Cleared, conversationId: ContextExample.ChatId,
     turnId: ContextExample.TurnId, threadId: PollExample.Thread }]);

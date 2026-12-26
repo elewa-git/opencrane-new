@@ -4,24 +4,23 @@ import '../../../support/memory/delivery/observation/process.ts';
 import '../../../support/memory/delivery/observation/socket.ts';
 import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
-import type { Data } from 'ws';
 
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 import {
-  ActorId, GrantResource, AccessRole, SessionFrame,
+  ActorId, GrantResource, AccessRole,
 } from '../../../conversations/examples.ts';
 import { DeliveryExample } from '../examples.ts';
 import { ContextExample } from '../../context/examples.ts';
 import { NativeTool } from '../../tools/native-examples.ts';
 import { PollExample } from '../../../support/memory/delivery/polling/examples.ts';
 import {
-  nats, computer, link, frameSchema, readMessage, iam, scopeId, flush, append,
+  nats, computer, link, iam, scopeId, flush, append,
   useDelivery,
-  observeFrames,
 } from '../../../support/memory/delivery/polling/installation.ts';
+import { retainPrivateReply } from '../../../support/memory/delivery/polling/replay.ts';
 import {
   poll, targetInterrupt, otherTurn, completionBeforePoll, loseAccess, accessReceipt,
   accessEvidence,
@@ -34,44 +33,13 @@ type AccessLoss = Parameters<typeof loseAccess>[0];
 /** Keep an unacknowledged private message available for a replay check. */
 async function pendingPrivateReply()
 {
-  const send = link.socket.send.bind(link.socket);
-
-  /** Suppress acknowledgements so the Computer retains unconfirmed output. */
-  function holdAcknowledgements(data: Data)
-  {
-    if (typeof data === 'string') {
-      const decoded = readMessage(data);
-      const frame = frameSchema.parse(decoded);
-      if (frame.type === ContextExample.Acknowledged && !('token' in frame))
-        return;
-    }
-    send(data);
-  }
-  const sendSpy = observeFrames(link.socket);
-  sendSpy.mockImplementation(holdAcknowledgements);
-  computer.channel.notification({ method: 'item/agentMessage/delta',
-    params: { threadId: PollExample.Thread, itemId: 'reply', delta: 'access-private-canary' } });
-  await flush();
-  await link.settled();
+  const pending = await retainPrivateReply('access-private-canary');
 
   /** Confirm the Computer will no longer replay that private message. */
   async function cleared()
   {
-    let replayed = false;
-
-    /** Look for an unintended replay of private text. */
-    function inspect(raw: Buffer)
-    {
-      const message = raw.toString();
-      if (message.includes('access-private-canary'))
-        replayed = true;
-    }
-    link.socket.on('message', inspect);
-    computer.channel.notification({ method: 'item/agentMessage/delta',
-      params: { threadId: PollExample.Thread, itemId: 'late', delta: 'access-private-canary' } });
-    send(JSON.stringify({ type: SessionFrame.Resume, since: 0 }));
-    await flush();
-    assert.equal(replayed, false);
+    await pending.resume(true);
+    assert.equal(pending.observed.replayed, false);
   }
   return cleared;
 }
@@ -185,29 +153,7 @@ it.each([false, true])(
 /** Keep the output while access cannot be confirmed either way. */
 async function unavailableCompletedOutput()
 {
-  const send = link.socket.send.bind(link.socket);
-  let stops = 0;
-  let replayed = false;
-
-  /** Suppress acknowledgements so the Computer retains unconfirmed output. */
-  function holdAcknowledgements(data: Data)
-  {
-    if (typeof data === 'string') {
-      const decoded = readMessage(data);
-      const frame = frameSchema.parse(decoded);
-      if (frame.type === ContextExample.Acknowledged && !('token' in frame))
-        return;
-      if (frame.type === PollExample.Stop)
-        stops++;
-    }
-    send(data);
-  }
-  const sending = observeFrames(link.socket);
-  sending.mockImplementation(holdAcknowledgements);
-  computer.channel.notification({ method: 'item/agentMessage/delta',
-    params: { threadId: PollExample.Thread, itemId: 'reply', delta: 'completed-private-canary' } });
-  await flush();
-  await link.settled();
+  const pending = await retainPrivateReply('completed-private-canary');
   computer.finish(PollExample.Thread);
   await flush();
   await link.settled();
@@ -220,21 +166,12 @@ async function unavailableCompletedOutput()
   accessReceiptCheck.toEqual({ status: DeliveryExample.Unavailable });
   await poll();
 
-  /** Look for an unintended replay of private text. */
-  function inspect(raw: Buffer)
-  {
-    const message = raw.toString();
-    if (message.includes('completed-private-canary'))
-      replayed = true;
-  }
-  link.socket.on('message', inspect);
-  send(JSON.stringify({ type: SessionFrame.Resume, since: 0 }));
-  await flush();
+  await pending.resume();
   await link.settled();
   const cold = { readStream: nats.store.readStream.bind(nats.store), clock: nats.store.clock };
   const facts = await readChatFacts(cold, 'test', ContextExample.ChatId, ContextExample.TurnId);
-  assert.equal(stops, 0);
-  assert.equal(replayed, true);
+  assert.equal(pending.observed.stops, 0);
+  assert.equal(pending.observed.replayed, true);
   assert.equal(facts.memoryContext?.status, ContextExample.Ended);
   for (const encoded of facts.memoryContext.events.values()) {
     const event = memoryContextRecordedEventSchema.parse(JSON.parse(encoded));
