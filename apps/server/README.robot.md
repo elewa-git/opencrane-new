@@ -2489,7 +2489,7 @@ Ownership transfer remains #24. The production install uses the token method alo
 
 ```sh
 PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres \
-  npx vitest run apps/server/test/identity/bootstrap/bootstrap-token.test.ts apps/server/test/bootstrap-claim.test.ts apps/server/test/identity/bootstrap/bootstrap-browser.test.ts --maxWorkers=2
+  npx vitest run apps/server/test/identity/bootstrap/bootstrap-token.test.ts apps/server/test/identity/bootstrap/bootstrap-claim.test.ts apps/server/test/identity/bootstrap/bootstrap-browser.test.ts --maxWorkers=2
 ```
 
 Tests use disposable NATS, PostgreSQL and OpenFGA plus Chromium at 1280/390px.

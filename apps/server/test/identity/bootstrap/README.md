@@ -5,12 +5,14 @@ Follow the first owner through the claim screen.
 ## What it is responsible for
 
 Check how an installation prints its first claim token and how a person redeems it in a
-browser.
+browser. Confirm that replay keeps the first owner’s access and cannot grant it twice.
 
 ## Main files
 
-- [bootstrap-browser.test.ts](bootstrap-browser.test.ts)
-- [bootstrap-token.test.ts](bootstrap-token.test.ts)
+- [Claim screen](bootstrap-browser.test.ts) exercises setup in the browser.
+- [Claim token](bootstrap-token.test.ts) checks the installation command.
+- [First owner claim](bootstrap-claim.test.ts) checks token use, concurrent claims and
+  access to invitations, the personal assistant and permitted models.
 
 ## How it connects
 

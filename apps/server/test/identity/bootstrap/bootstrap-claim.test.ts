@@ -34,9 +34,9 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { siloClaimReplySchema } from '@opencrane/protocol-identity-sessions';
 
-import { buildServer } from '../src/server.ts';
-import { MemberRecord, MemberReply } from './people/wire/membership.ts';
-import { firstInvitation as invitation } from './support/people/first-owner.ts';
+import { buildServer } from '../../../src/server.ts';
+import { MemberRecord, MemberReply } from '../../people/wire/membership.ts';
+import { firstInvitation as invitation } from '../../support/people/first-owner.ts';
 
 vi.mock('node:crypto', { spy: true });
 
