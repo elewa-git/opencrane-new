@@ -99,7 +99,8 @@ async function readMaintenance(
     }
 
     const query = maintenancePageQuery.parse(request.query);
-    return maintenanceStatus(options, scope, requester, secret, deadline, query.cursor);
+    const page = { deadline, cursor: query.cursor };
+    return maintenanceStatus(options, scope, requester, secret, page);
   }
 
   try

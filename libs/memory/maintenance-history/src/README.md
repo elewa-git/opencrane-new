@@ -11,6 +11,8 @@ Do not schedule work or write events.
 
 [History](history.ts) reads the settings and returns a safe reference for
 each decision. It can use that reference to open a single receipt.
+[History types](history.types.ts) describe the page, the settings and
+the read position shared by the queries.
 
 ## How it connects
 

@@ -8,6 +8,10 @@ and authorises the requester before returning a response to either
 `GET /api/memory/:scopeId/maintenance` or
 `GET /api/memory/:scopeId/maintenance/:runId`.
 
+Pass `MaintenancePage` from `@opencrane/memory-maintenance-history/types`
+to reuse the route's deadline on each page. A reader can omit the cursor
+on the first page.
+
 ## Page and detail checks
 
 The history reader checks the scope position and projection generation

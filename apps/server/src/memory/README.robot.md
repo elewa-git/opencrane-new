@@ -22,7 +22,9 @@ to 404 on both reads and writes. Return 409 for a stale revision, 422 for
 invalid input and 503 for an unavailable dependency. A read waiting for
 permissions and a busy write keep their separate retry responses.
 
-The maintenance GET returns at most 20 safe receipts and 16 KiB per page.
+Use [nightly history](../../../../libs/memory/maintenance-history/README.robot.md)
+for both maintenance GET routes. Pass the cursor and original deadline
+together. A page contains at most 20 safe receipts and 16 KiB.
 It reads at most 21 saved runs for a page. Detail reads one run by its saved
 position and checks the keyed reference before returning it. Database reads
 share a two-second deadline. A bad query is reported only after the final
@@ -40,7 +42,7 @@ text, input references, model output or source text. The organisation audit
 link still opens the same authorised status GET.
 
 [The models process](../models-main.ts) calls
-[`prepareNightlyMaintenance`](../../../../libs/memory/changes/README.robot.md#nightly-preparation)
+[`prepareNightlyMaintenance`](../../../../libs/memory/maintenance/README.robot.md#nightly-preparation)
 with the budget actor, provider secrets and deployment check. Memory reads
 the scope history before starting the short access check.
 Only the original scope and date claim can receive a result. A changed binding or
