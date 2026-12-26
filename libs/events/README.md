@@ -23,6 +23,7 @@ Use [Connection events](connections/README.md) for saved tool accounts, profile 
 Use [Conversation membership](conversations/membership/README.md) for the initial audience and
 later changes. [Computer turns](computers/turns/README.md) checks the work admitted on a Computer.
 Use [Conversation events](conversations/README.md) to follow an assistant's reply.
+[Memory changes](memory/changes/README.md) names saved facts, replacements, removals and cleanup receipts.
 [Memory text](memory/text/README.md) checks personal answers, approved personas and saved facts.
 The [conversation checks](conversations/main/README.md) cover identifiers, subjects and
 each member’s read position and archive setting.

@@ -1,0 +1,59 @@
+# Memory change events
+
+## What this is
+
+Identify a saved fact, a correction, a request to forget or a cleanup receipt.
+A request to forget hides a fact. A separate receipt tells the reader
+whether the worker finished removing the old content.
+
+## Where it fits
+
+The [Memory event checks](../README.md) share these names with the worker.
+[Events](../../main/README.md) checks the saved record on replay.
+The [cleanup worker](../../../memory/cleanup/README.md) runs in Ops
+and checks the saved correction or removal before deleting old keys.
+Both use these names to recognise the record in the scope's event history.
+
+```mermaid
+flowchart LR
+  events["Event registry"] -.-> names["Memory change names"]
+  jobs["Handler subscriptions"] -.-> names
+  worker["Memory cleanup in Ops"] -.-> names
+```
+
+## What it is responsible for
+
+Keep each name stable across a write, a retry and a replay. The
+[Memory schemas](../../main/src/memory.ts) check the payload and author.
+The names alone grant no access to a fact.
+
+## Processes it handles
+
+The dispatcher sees the saved correction or removal and schedules cleanup.
+The worker checks the event history before saving a receipt. This package
+contains only constants. It opens no connections and starts no processes.
+
+## How to run or test it
+
+Run the checks from the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/events-memory-changes
+nice -n 10 npm run check:events
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/memory-cleanup.test.ts
+```
+
+Compare the saved name after reading an event.
+
+```ts
+import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
+
+const type = 'memory.cleanup_recorded';
+const isReceipt = type === MemoryChangeEventType.CleanupRecorded;
+```
+
+## Where to read more
+
+- [Source guide](src/README.md) lists the event names and who uses them.
+- [Wire values](README.robot.md) lists the four saved identifiers.
+- [Event catalogue](../../../../docs/architecture/events.md) describes the reactions.
