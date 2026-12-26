@@ -543,11 +543,6 @@
       "count": 1
     }
   },
-  "libs/isolation/main/src/network/remote-https.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/models/main/src/budgets/root-budget.ts": {
     "max-params": {
       "count": 3

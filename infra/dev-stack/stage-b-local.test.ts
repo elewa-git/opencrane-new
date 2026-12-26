@@ -102,7 +102,9 @@ async function callDemo(fixture: Awaited<ReturnType<typeof demoRemoteFixture>>,
   const raw = JSON.stringify({ jsonrpc: '2.0', id: 'local-check', method: 'tools/call', params });
   const headers = { 'content-type': 'application/json', 'mcp-protocol-version': '2026-07-28',
     'mcp-method': 'tools/call', 'mcp-name': name, 'x-opencrane-mcp-revision': revision };
-  const reply = await exchangeRemote(target, raw, headers, fixture.network, signal, 1048576);
+  const post = { raw, headers };
+  const checks = { maximumBytes: 1_048_576 };
+  const reply = await exchangeRemote(target, post, fixture.network, signal, checks);
   const data = JSON.parse(reply.data.toString()) as {
     result: { structuredContent: { effectCount: number } } };
   return data.result.structuredContent;
@@ -161,8 +163,11 @@ async function refuseTransportBypasses() {
       assert.throws(requestUnsafe, /Demo TLS settings refused/u);
     }
     const target = { endpoint: new URL(demoLocator), address: { address: '127.0.0.1', family: 4 } };
-    await assert.rejects(exchangeRemote(target, '{}', {}, fixture.network,
-      AbortSignal.timeout(5000), 1024), /network_refused/u);
+    const post = { raw: '{}', headers: {} };
+    const checks = { maximumBytes: 1024 };
+    const signal = AbortSignal.timeout(5000);
+    const response = exchangeRemote(target, post, fixture.network, signal, checks);
+    await assert.rejects(response, /network_refused/u);
     assert.equal(fixture.connections(), 0);
   } finally {
     await fixture.close();

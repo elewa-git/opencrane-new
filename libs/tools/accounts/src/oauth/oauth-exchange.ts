@@ -136,9 +136,9 @@ export function oauthProviderTransport(
         accept: 'application/json',
         'content-length': bytes,
       };
-      const reply = await exchangeRemote(
-        target, body, headers, configuredNetwork, boundedSignal, maximumReplyBytes, replyType,
-      );
+      const post = { raw: body, headers };
+      const checks = { maximumBytes: maximumReplyBytes, replyType };
+      const reply = await exchangeRemote(target, post, configuredNetwork, boundedSignal, checks);
       boundedSignal.throwIfAborted();
       if (replyType === RemoteReply.Revocation)
         return Buffer.alloc(0);

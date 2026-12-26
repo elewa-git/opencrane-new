@@ -67,9 +67,9 @@ export function gatewayIdentity(
       const request = identityRequest(call.name, permit.catalogueRevision, material);
       const sendDeadline = { deadline, expiresAt: permit.expiresAt };
       const approved = { ...network, sendDeadline };
-      const reply = await exchangeRemote(
-        target, request.raw, request.headers, approved, signal, maximumReplyBytes,
-      );
+      const post = { raw: request.raw, headers: request.headers };
+      const checks = { maximumBytes: maximumReplyBytes };
+      const reply = await exchangeRemote(target, post, approved, signal, checks);
       return checkedSubject(reply.data, request.id, material);
     }
 

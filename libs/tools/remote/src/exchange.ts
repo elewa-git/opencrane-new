@@ -47,8 +47,9 @@ async function checkedReply(call: RemoteExchange, signal: AbortSignal, material?
   const headers = toolHeaders(call, material);
   try
   {
-    const received = await exchangeRemote(call.target, call.raw, headers, call.network,
-      signal, maximumReplyBytes);
+    const post = { raw: call.raw, headers };
+    const checks = { maximumBytes: maximumReplyBytes };
+    const received = await exchangeRemote(call.target, post, call.network, signal, checks);
     return requireRemoteReply(received.data, received.contentType, call.raw, material);
   }
   catch (cause)

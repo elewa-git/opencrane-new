@@ -3,14 +3,15 @@
 // Adapted from OpenCrane 1 commit 10abd0ef6182f36bec13d8f1358e43b15ead7cd5.
 import type { LookupAddress, LookupOptions } from 'node:dns';
 import { lookup } from 'node:dns/promises';
-import type { ClientRequest, IncomingMessage, OutgoingHttpHeaders } from 'node:http';
+import type { ClientRequest, IncomingMessage } from 'node:http';
 import { request, type RequestOptions } from 'node:https';
 import type { Socket } from 'node:net';
 import { TLSSocket } from 'node:tls';
 
 import { isPublicAddress, remoteEndpoint } from './address-policy.ts';
 import {
-  RemoteRefusal, RemoteReply, type RemoteNetwork, type RemoteSendDeadline,
+  RemoteRefusal, RemoteReply,
+  type RemoteNetwork, type RemotePost, type RemoteResponseChecks, type RemoteSendDeadline,
 } from './remote-https.types.ts';
 
 const absentMime = '';
@@ -32,17 +33,9 @@ export async function prepareRemote(locator: string, network: RemoteNetwork, sig
   return { endpoint, address: addresses[0]! };
 }
 
-/**
- * Send the request to the previously checked address while verifying the certificate against the
- * original hostname.
- */
-export function exchangeRemote(
-  target: Awaited<ReturnType<typeof prepareRemote>>, raw: string,
-  headers: OutgoingHttpHeaders, network: RemoteNetwork, signal: AbortSignal, limit: number,
-  replyType: RemoteReply = RemoteReply.Json,
-)
+/** Carry the checked address into Node's HTTPS lookup callback. */
+function pinnedLookup(address: LookupAddress)
 {
-  const { endpoint, address } = target;
   /** Connect to the checked address without looking up the name a second time. */
   function pinned(
     _host: string, _options: LookupOptions,
@@ -51,10 +44,28 @@ export function exchangeRemote(
   {
     done(null, address.address, address.family);
   }
+  return pinned;
+}
+
+/**
+ * Send the request to the previously checked address while verifying the certificate against the
+ * original hostname.
+ */
+export function exchangeRemote(
+  target: Awaited<ReturnType<typeof prepareRemote>>,
+  post: RemotePost,
+  network: RemoteNetwork,
+  signal: AbortSignal,
+  checks: RemoteResponseChecks,
+)
+{
+  const { raw, headers } = post;
+  const { maximumBytes, replyType = RemoteReply.Json } = checks;
+  const { endpoint, address } = target;
   const options: RequestOptions = {
     method: 'POST', agent: false, signal,
     family: address.family, servername: endpoint.hostname, rejectUnauthorized: true,
-    lookup: pinned, headers,
+    lookup: pinnedLookup(address), headers,
   };
   /**
    * Finish the request and its response through one promise so callers can handle errors from
@@ -107,7 +118,7 @@ export function exchangeRemote(
       function collect(chunk: Buffer)
       {
         bytes += chunk.length;
-        if (bytes > limit)
+        if (bytes > maximumBytes)
           return refuse(RemoteRefusal.ResponseLimit);
         chunks.push(chunk);
       }

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { it, vi } from 'vitest';
 import { z } from 'zod';
 
+import type { RemotePost } from '@opencrane/isolation/network/remote-https.types';
+
 import { discoveryRequestSchema } from '../src/inventory.validator.ts';
 import { remoteRequest } from '../src/remote.ts';
 
@@ -23,9 +25,9 @@ function prepareRemote(address: string)
   return address;
 }
 
-function exchangeRemote(_address: string, body: string)
+function exchangeRemote(_address: string, post: RemotePost)
 {
-  const sent = request.parse(JSON.parse(body));
+  const sent = request.parse(JSON.parse(post.raw));
   if (typeof response !== 'string')
     return { data: response };
   const reply = response.replace('REQUEST_ID', sent.id);

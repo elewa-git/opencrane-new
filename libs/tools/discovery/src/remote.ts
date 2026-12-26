@@ -79,8 +79,8 @@ export async function remoteRequest(
     'mcp-protocol-version': toolProtocolVersion,
     'mcp-method': method,
   };
-  const reply = await exchangeRemote(
-    target, body, headers, network, signal, maximumReplyBytes, RemoteReply.Discovery,
-  );
+  const post = { raw: body, headers };
+  const checks = { maximumBytes: maximumReplyBytes, replyType: RemoteReply.Discovery } as const;
+  const reply = await exchangeRemote(target, post, network, signal, checks);
   return readResult(reply.data, id);
 }

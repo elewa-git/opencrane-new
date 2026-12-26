@@ -49,7 +49,9 @@ async function call(network: RemoteNetwork, name: string) {
   const raw = JSON.stringify({ jsonrpc: '2.0', id: 'transport-check', method: 'tools/call', params });
   const headers = { 'content-type': 'application/json', 'mcp-protocol-version': '2026-07-28',
     'mcp-method': 'tools/call', 'mcp-name': name, 'x-opencrane-mcp-revision': revision };
-  const reply = await exchangeRemote(target, raw, headers, network, signal, 1048576);
+  const post = { raw, headers };
+  const checks = { maximumBytes: 1_048_576 };
+  const reply = await exchangeRemote(target, post, network, signal, checks);
   const result = JSON.parse(reply.data.toString()) as {
     result: { structuredContent: { effectCount: number; slot: string; amountCents: number } } };
   return result.result.structuredContent;

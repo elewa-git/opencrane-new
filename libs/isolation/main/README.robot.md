@@ -107,9 +107,10 @@ Use the revocation mode for a token withdrawal and the discovery mode to tell
 a request that needs sign-in from one that was denied.
 Pass the approved URL, network settings and cancellation
 signal to `prepareRemote`. It checks every address and selects the first only
-when all are public. Pass that result to `exchangeRemote` together with the
-body, headers, network settings, signal, response byte limit and optional
-reply type. The [client](src/network/remote-https.ts) sends one POST to the
+when all are public. Pass that result to `exchangeRemote`, then the
+`RemotePost` with its encoded body and matching headers, network settings,
+cancellation signal and `RemoteResponseChecks`. Set `maximumBytes` on every
+request and choose `replyType` when the default JSON checks do not apply. The [client](src/network/remote-https.ts) sends one POST to the
 checked address. TLS still checks the original hostname.
 
 With `RemoteNetwork.sendDeadline`, withhold the body and headers until the
