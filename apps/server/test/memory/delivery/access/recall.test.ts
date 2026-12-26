@@ -1,6 +1,7 @@
 /** @file Check permission before a private Recall grant reaches a Computer. */
 
-import '../../../support/memory/delivery/polling/mocks.ts';
+import '../../../support/memory/delivery/observation/process.ts';
+import '../../../support/memory/delivery/observation/socket.ts';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, onTestFinished, vi } from 'vitest';

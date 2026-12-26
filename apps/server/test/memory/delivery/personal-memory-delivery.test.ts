@@ -1,5 +1,7 @@
 /** @file Exercise private Memory reads and writes through a personal assistant. */
 
+import '../../support/memory/delivery/observation/process.ts';
+import '../../support/memory/delivery/observation/socket.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
@@ -30,28 +32,6 @@ import { AccessRole, ActorId, SharedEvent } from '../../conversations/examples.t
 import { NativeTool } from '../tools/native-examples.ts';
 import { ContextExample } from '../context/examples.ts';
 import { DeliveryExample } from './examples.ts';
-
-/** Keep the original file API available to tests that inspect key changes. */
-async function filesystem()
-{
-  return { ...await vi.importActual<typeof import('node:fs')>('node:fs') };
-}
-
-/** Preserve process behaviour while checking that a tool did not launch a new process. */
-async function processes()
-{
-  return { ...await vi.importActual<typeof import('node:child_process')>('node:child_process') };
-}
-vi.mock('node:fs', filesystem);
-vi.mock('node:child_process', processes);
-
-/** Record calls without replacing the network implementation. */
-function createMockOptions()
-{
-  return { spy: true };
-}
-const mockOptions = vi.hoisted(createMockOptions);
-vi.mock('node:net', mockOptions);
 
 const fact = z.object({ memoryId: z.string(), revision: z.number(), text: z.string() });
 const content = z.object({ scopeId: z.string(), facts: z.array(fact), recallProof: z.string() });
@@ -228,6 +208,8 @@ async function confirmsSavedRememberBeforeExpiry()
   const args = personalRememberArguments(recalled.result.structuredContent.recallProof,
     'remember-final-confirmation');
   const readRights = memoryContext.memoryRights;
+
+  /** Charge admission and confirmation against the original signed deadline. */
   async function measuredRights(...parameters: Parameters<typeof readRights>)
   {
     const rights = await readRights(...parameters);
@@ -238,6 +220,8 @@ async function confirmsSavedRememberBeforeExpiry()
     const confirmationCost = Math.ceil(remaining * 0.085);
     // Model the measured work while keeping the original signed deadline.
     clock.advance(admissionCost);
+
+    /** Advance the clock for a single permission confirmation. */
     async function confirm()
     {
       clock.advance(confirmationCost);
@@ -269,6 +253,8 @@ async function confirmsRememberWithMeasuredWriteCosts()
     'remember-measured-write');
   const readRights = memoryContext.memoryRights;
   let confirmations = 0;
+
+  /** Model the measured cost of each check without replacing the permission decision. */
   async function measuredRights(...parameters: Parameters<typeof readRights>)
   {
     const rights = await readRights(...parameters);
@@ -276,6 +262,8 @@ async function confirmsRememberWithMeasuredWriteCosts()
       return rights;
     // Cover the 705 ms signed check and the repeated final checks seen on the dev stack.
     clock.advance(705);
+
+    /** Count and time every confirmation required before returning the saved receipt. */
     async function confirm()
     {
       confirmations += 1;
@@ -353,6 +341,8 @@ async function remembersAfterEarlierRecallTurn(activity: typeof DeliveryExample.
   const first = page.parse(await test.native.recall(threadId, query, {}, 'call_memory_recall'));
   assert.equal(first.result.structuredContent.facts[0]?.text, factText);
   test.finish();
+
+  /** Wait for the original turn to end before starting a new request. */
   async function completed()
   {
     const chat = await readChatFacts(test.setup.nats.store, 'test', ContextExample.ChatId, test.turnId);
@@ -455,6 +445,8 @@ async function refusesChangedRememberAccess(change: typeof DeliveryExample.Grant
     'restored-write-grant');
   const originalAppend = test.setup.nats.store.append.bind(test.setup.nats.store);
   let changed = false;
+
+  /** Change the grant or policy as soon as the assistant attempts a write. */
   async function changeBeforeAppend(...parameters: Parameters<typeof originalAppend>)
   {
     const written = memoryWrittenEventSchema.safeParse(parameters[0].event);
@@ -478,6 +470,7 @@ async function refusesChangedRememberAccess(change: typeof DeliveryExample.Grant
 it.each([DeliveryExample.Grant, DeliveryExample.Policy] as const)('refuses Remember when %s changes before the append',
   refusesChangedRememberAccess, 120_000);
 
+/** Protect another person’s facts even when the caller holds both grants. */
 async function refusesOtherPerson(operation: typeof NativeTool.Recall | typeof NativeTool.Remember)
 {
   const test = await recallBackend(true, true);
@@ -513,6 +506,7 @@ async function refusesOtherPerson(operation: typeof NativeTool.Recall | typeof N
 it.each([NativeTool.Recall, NativeTool.Remember] as const)('refuses another member’s personal scope for %s',
   refusesOtherPerson, 120_000);
 
+/** Refuse reads as soon as the member loses the personal grant. */
 async function refusesRemovedGrant()
 {
   const test = await recallBackend(true, true);
@@ -533,6 +527,7 @@ async function refusesRemovedGrant()
 it('refuses a removed personal read grant within the existing two-second limit',
   refusesRemovedGrant, 120_000);
 
+/** Read the signed-in member’s facts using the same route as the Memory screen. */
 async function memoryScreenFacts(test: Awaited<ReturnType<typeof recallBackend>>)
 {
   const app = Fastify();
@@ -551,6 +546,7 @@ async function memoryScreenFacts(test: Awaited<ReturnType<typeof recallBackend>>
   }
 }
 
+/** Confirm that changing a loaded fact also updates the member’s Memory screen. */
 async function changesLoadedPersonalFact(operation: typeof NativeTool.Correct | typeof NativeTool.Forget)
 {
   const test = await recallBackend(true, true);
@@ -583,6 +579,7 @@ async function changesLoadedPersonalFact(operation: typeof NativeTool.Correct | 
 it.each([NativeTool.Correct, NativeTool.Forget] as const)('delivers personal %s and updates the Memory screen API',
   changesLoadedPersonalFact, 120_000);
 
+/** Reject a signed Remember call that skipped the one-use history check. */
 async function refusesUnpreparedPersonalRemember()
 {
   const test = await recallBackend(true, true);
@@ -611,6 +608,8 @@ async function refusesUnpreparedPersonalRemember()
     bodyDigest: parsed.bodyDigest, callId: metadata.callId, requestId: randomUUID(),
     contextPosition: 0, dispatch };
   const token = await test.setup.tokens.memoryContext(claims, Date.now() + 2000);
+
+  /** Locate the test deployment that handles personal Memory requests. */
   function isMemory(candidate: typeof test.setup.options.mcpRoutes[number])
   {
     return candidate.serverId === DeliveryExample.Server;
@@ -628,6 +627,7 @@ async function refusesUnpreparedPersonalRemember()
 it('requires one-use history preparation for a personal Remember even with a valid signed pass',
   refusesUnpreparedPersonalRemember, 120_000);
 
+/** Keep the original Recall deadline after replaying a large installation history. */
 async function recallsWithLongInstallationHistory(eventCount: number)
 {
   const test = await recallBackend(true, true);
@@ -638,6 +638,8 @@ async function recallsWithLongInstallationHistory(eventCount: number)
   const timing = initialMemoryTiming(test.memory, false);
   await timing.measure('prepare', test.start);
   test.finish();
+
+  /** Wait for the first turn to finish so the next request cannot share its context. */
   async function completed()
   {
     const chat = await readChatFacts(test.setup.nats.store, 'test', ContextExample.ChatId, test.turnId);
@@ -646,6 +648,8 @@ async function recallsWithLongInstallationHistory(eventCount: number)
   await vi.waitFor(completed);
   const next = await test.admit();
   await timing.measure('prepare', next.start);
+
+  /** Ask for the person’s facts using the credentials of the second turn. */
   async function recall()
   {
     return test.native.recall(threadId, { scopeId });

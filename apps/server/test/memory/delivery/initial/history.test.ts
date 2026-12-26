@@ -1,5 +1,6 @@
 /** @file Verify that long event histories and slow reads do not consume the permission deadline. */
 
+import '../../../support/memory/delivery/observation/process.ts';
 import '../../../support/memory/delivery/initial/mocks.ts';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';

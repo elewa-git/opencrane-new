@@ -1,5 +1,6 @@
 /** @file Verify permission and spending when the first turn requests its credentials. */
 
+import '../../../../support/memory/delivery/observation/process.ts';
 import '../../../../support/memory/delivery/initial/mocks.ts';
 import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';

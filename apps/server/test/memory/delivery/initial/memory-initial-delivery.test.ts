@@ -1,5 +1,6 @@
 /** @file Check a turn’s identity, private keys and loading evidence before any release. */
 
+import '../../../support/memory/delivery/observation/process.ts';
 import '../../../support/memory/delivery/initial/mocks.ts';
 import assert from 'node:assert/strict';
 import { z } from 'zod';

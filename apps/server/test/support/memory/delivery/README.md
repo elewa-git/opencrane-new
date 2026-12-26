@@ -9,6 +9,8 @@ facts the Server returned. The fixture cannot grant access by decoding a token.
 
 ## Main files
 
+- [Local services](observation/README.md) keep file, process and network
+  calls visible to tests that check private Memory delivery.
 - [Initial delivery fixtures](initial/README.md) grant access to a private
   scope and observe the requests that prepare and release its contents.
 - [Polling fixtures](polling/README.md) connect a Computer to a private turn

@@ -1,6 +1,7 @@
 /** @file Keep stops for one private turn from interrupting other sessions or replacement Computers. */
 
-import '../../../support/memory/delivery/polling/mocks.ts';
+import '../../../support/memory/delivery/observation/process.ts';
+import '../../../support/memory/delivery/observation/socket.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { z } from 'zod';

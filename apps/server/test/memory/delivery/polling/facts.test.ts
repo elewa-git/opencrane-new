@@ -1,6 +1,7 @@
 /** @file Detect corrections and forgotten dependencies while ignoring unrelated facts. */
 
-import '../../../support/memory/delivery/polling/mocks.ts';
+import '../../../support/memory/delivery/observation/process.ts';
+import '../../../support/memory/delivery/observation/socket.ts';
 import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
 import { expect, it, vi } from 'vitest';

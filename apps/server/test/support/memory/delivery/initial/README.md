@@ -17,8 +17,8 @@ handlers. Close the installation after each test.
 - [Permissions](permissions.ts) asks Server to deliver a signed input and
   measures the cost of reading permission changes.
 - [Examples](examples.ts) name the expected outcomes and catalogue changes.
-- [Local services](mocks.ts) observe file and process use and keep Memory
-  warnings visible during testing.
+- [Logging](mocks.ts) keeps Memory warnings visible during testing.
+- [Local services](../observation/README.md) let the tests inspect file and process use.
 
 ## How it connects
 

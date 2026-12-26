@@ -1,5 +1,6 @@
 /** @file Check the size and contents of initial input and keep another member’s facts private. */
 
+import '../../../../support/memory/delivery/observation/process.ts';
 import '../../../../support/memory/delivery/initial/mocks.ts';
 import assert from 'node:assert/strict';
 import { z } from 'zod';

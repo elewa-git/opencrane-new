@@ -1,5 +1,6 @@
 /** @file Recheck membership and resource grants before the first turn receives private data. */
 
+import '../../../support/memory/delivery/observation/process.ts';
 import '../../../support/memory/delivery/initial/mocks.ts';
 import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';

@@ -1,6 +1,7 @@
 /** @file Recheck the lifetime of a loaded fact before allowing private output to remain available. */
 
-import '../../../support/memory/delivery/polling/mocks.ts';
+import '../../../support/memory/delivery/observation/process.ts';
+import '../../../support/memory/delivery/observation/socket.ts';
 import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 

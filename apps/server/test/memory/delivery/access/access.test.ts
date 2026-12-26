@@ -1,6 +1,7 @@
 /** @file Stop a private turn or erase completed text after a member or assistant loses a grant. */
 
-import '../../../support/memory/delivery/polling/mocks.ts';
+import '../../../support/memory/delivery/observation/process.ts';
+import '../../../support/memory/delivery/observation/socket.ts';
 import assert from 'node:assert/strict';
 import { expect, it, vi } from 'vitest';
 import type { Data } from 'ws';

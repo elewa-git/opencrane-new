@@ -15,7 +15,7 @@ Release the connection, keys and temporary stores after the test.
   projection and Computer connection.
 - [Turn operations](turns.ts) change a fact or grant, run the next poll and
   observe a completed reply.
-- [Local services](mocks.ts) let the test observe file, process and socket calls.
+- [Local services](../observation/README.md) let the test observe file, process and socket calls.
 - [Examples](examples.ts) name the expected messages and competing changes.
 
 ## How it connects

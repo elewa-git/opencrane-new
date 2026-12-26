@@ -1,4 +1,4 @@
-/** @file Observe qualification calls to local files, processes and sockets without launching a silo. */
+/** @file Observe local files and child processes when testing private Memory delivery. */
 
 import { vi } from 'vitest';
 
@@ -15,11 +15,3 @@ async function processes()
 }
 vi.mock('node:fs', filesystem);
 vi.mock('node:child_process', processes);
-
-/** Record calls without replacing the network implementation. */
-function createMockOptions()
-{
-  return { spy: true };
-}
-const mockOptions = vi.hoisted(createMockOptions);
-vi.mock('node:net', mockOptions);

@@ -1,6 +1,7 @@
 /** @file Require a Computer to confirm erasure of a completed private answer after withdrawal. */
 
-import '../../../support/memory/delivery/polling/mocks.ts';
+import '../../../support/memory/delivery/observation/process.ts';
+import '../../../support/memory/delivery/observation/socket.ts';
 import assert from 'node:assert/strict';
 import { WebSocket, type Data } from 'ws';
 import { expect, it } from 'vitest';
