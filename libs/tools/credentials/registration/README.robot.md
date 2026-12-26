@@ -38,7 +38,10 @@ reviewed tool. A bearer account receives no OAuth scopes. Use
 ## Checks
 
 [Identity tests](test/identity.test.ts) supply a saved policy to check the
-identity rules separately from projection behaviour. The
+identity rules separately from projection behaviour.
+[Server tests](test/server.test.ts) distinguish a replacement catalogue from
+an unchanged inspection. They check both account modes with a fixed address digest.
+The
 [personal save tests](../../../models/main/test/bearer-connections.test.ts)
 and [company account tests](../../../models/main/test/company-opt-in.test.ts)
 exercise the readers with the real policy.

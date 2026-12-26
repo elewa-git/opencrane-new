@@ -10,6 +10,8 @@ Keep unpublished, unreviewed, paid and writable tools out of the identity check.
 
 [Identity tests](identity.test.ts) cover the selected tool, its registered
 address and the account returned after verification.
+[Server tests](server.test.ts) check the saved address, installation and
+review revision for a personal or company account.
 
 ## How it connects
 
