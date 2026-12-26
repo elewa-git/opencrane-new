@@ -4,18 +4,7 @@ import { z } from 'zod';
 import { event } from '@opencrane/events-definitions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { FileDeliveryOutcome } from './file-delivery.ts';
-
-/** Distinguish the scan result from the Computer’s later acknowledgement. */
-export const FileEventType = {
-  /** Bind a turn to the list of files it is about to publish. */
-  PublicationStarted: 'agent.file_publication_started',
-  /** Record a scanned file and its storage location. */
-  Uploaded: 'file.uploaded',
-  /** Report a failed scan without making the file available. */
-  Rejected: 'file.rejected',
-  /** Confirm that the Computer handled the file without overwriting edits. */
-  Delivered: 'file.delivered',
-} as const;
+import { FileEventType } from './file-event-type.ts';
 
 const id = recordIdSchema;
 const screenshot = z.object({ computerId: id, generation: z.int().positive(), capturedAt: z.iso.datetime(),

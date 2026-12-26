@@ -2,7 +2,8 @@
 
 ## Saved upload and delivery
 
-Import `FileEventType`, `fileEvents` and the record schemas from `@opencrane/events-files`.
+Import `FileEventType` from `@opencrane/events-files/names` for comparisons.
+Import `fileEvents` and the record schemas from `@opencrane/events-files`.
 `agent.file_publication_started` binds one turn to a digest of the reported files.
 `file.uploaded` requires a positive size of at most 20 MiB, a name of at most 120
 characters, a SHA-256 digest, MIME type and storage key. A screenshot may include

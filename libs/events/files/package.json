@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/file-events.ts",
     "./delivery": "./src/file-delivery.ts",
-    "./changes": "./src/file-changes.ts"
+    "./changes": "./src/file-changes.ts",
+    "./names": "./src/file-event-type.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -49,7 +49,7 @@ function fileEntrypoints(rule)
 function checksFileOwner()
 {
   const rule = configuration.forbidden.find(fileEntrypoints);
-  const modules = ['file-delivery.ts', 'file-events.ts', 'file-changes.ts'];
+  const modules = ['file-delivery.ts', 'file-events.ts', 'file-changes.ts', 'file-event-type.ts'];
   checkFieldOwner(rule, 'libs/events/files/src/', modules);
 }
 it('publishes file events and transfer messages through their own package', checksFileOwner);
