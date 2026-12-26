@@ -1,6 +1,5 @@
 import { rememberPreparationMs, memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
-import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import type { Clock } from '@opencrane/event-store/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Binding } from '@opencrane/authz/client';
@@ -10,7 +9,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import { parseMemoryRequest } from './mcp.ts';
 import type { ThreadIdentity } from '@opencrane/memory/tool-context';
 import type { McpDispatchOptions } from './mcp-dispatch.types.ts';
-import type { MemoryPreparationClaims, MemoryPreparationSigner }
+import type { MemoryDecisionIdentity, MemoryPreparationClaims, MemoryPreparationSigner }
   from './memory-prepare-request.types.ts';
 
 const resultSchema = z.strictObject({ preparationId: z.uuid(), inputGeneration: z.string() });
@@ -61,8 +60,7 @@ async function requestMemoryPreparation(claims: ThreadIdentity, raw: string,
 export async function prepareMemoryDecision(memoryRoute: boolean, store: EventStore,
   binding: Binding, claims: ThreadIdentity, raw: string, headers: IncomingHttpHeaders,
   requestId: string, options: McpDispatchOptions | undefined,
-  identity: { conversationHistory?: DecisionConversationReader;
-    memory?: { memoryContext: MemoryPreparationSigner } })
+  identity: MemoryDecisionIdentity)
 {
   let preparation: Awaited<ReturnType<typeof requestMemoryPreparation>>;
   let reads: Awaited<ReturnType<typeof prepareMemoryReads>> | undefined;

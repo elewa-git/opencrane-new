@@ -1,4 +1,9 @@
+/** @file Describe one agent request and the claims Approver signs before loading Memory. */
+import type { IncomingHttpHeaders } from 'node:http';
+
 import type { MemoryContext } from '@opencrane/memory/tool-context';
+
+import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 import type { parseMemoryRequest } from './mcp.ts';
 
 /** Prepare only tool calls with an input. Discovery and execution use different credentials. */
@@ -11,3 +16,28 @@ export type MemoryPreparationClaims = Omit<MemoryContext,
 /** The issuer signs the original preparation and bounds its lifetime separately. */
 export type MemoryPreparationSigner =
   (claims: MemoryPreparationClaims, expiresAt: number) => Promise<string>;
+
+/** Keep the original transport fields together for protocol and digest checks. */
+export interface MemoryDecisionRequest
+{
+  /** Prepare only a request from the verified built-in Memory route. */
+  memoryRoute: boolean;
+  /** Sign the exact body the agent supplied. */
+  raw: string;
+  /** Require the operation and protocol to match the request body. */
+  headers: IncomingHttpHeaders;
+  /** Bind the preparation to the audit entry for this decision. */
+  requestId: string;
+}
+
+/** Supply only the approval services needed to check history and sign a preparation. */
+export interface MemoryDecisionIdentity
+{
+  /** Read the saved turn when a conversation reader is configured. */
+  conversationHistory?: DecisionConversationReader;
+  /** Refuse operations with input when no preparation signer is available. */
+  memory?: {
+    /** Sign a claim that cannot be used to execute the operation. */
+    memoryContext: MemoryPreparationSigner;
+  };
+}
