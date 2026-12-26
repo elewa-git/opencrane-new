@@ -39,5 +39,5 @@ expiry does not show a missing-key notice. Turn offers still require an unexpire
 uses `readPersonalKeyAssistant`, which retains the first creation and reads only new events.
 
 Run `nice -n 10 npx vitest run apps/server/test/conversations/turns/tools/turn-tool-readers.test.ts`
-against the local test services. The [consent tests](../../../apps/server/test/personal-key-consent.test.ts)
+against the local test services. The [consent tests](../../../apps/server/test/connections/credentials/personal-key-consent.test.ts)
 also check the effect of a change to the assistant list.

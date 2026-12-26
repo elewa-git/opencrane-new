@@ -143,7 +143,7 @@ const storageLease = _restrictedEntry('storage-lease-only-in-client-readiness-an
 const accountHint = _restrictedEntry('account-hint-only-in-needs-and-proof',
   'libs/tools/accounts/src/personal-connection-hint.ts', [
     'libs/tools/accounts/src/personal-connection-needs.ts',
-    'apps/server/test/personal-connection-setup.test.ts',
+    'apps/server/test/connections/profiles/personal-connection-setup.test.ts',
   ]);
 
 const companyPreparation = _restrictedEntry('company-oauth-only-in-custody-tests',

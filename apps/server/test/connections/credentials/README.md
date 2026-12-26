@@ -9,6 +9,10 @@ credential on a turn.
 
 ## Main files
 
+- [Identity review](personal-key-review.test.ts) checks that a review survives replay and that
+  the identity tool is read-only and free.
+- [Assistant consent](personal-key-consent.test.ts) checks the account selections on a turn
+  before and after a member changes who may use their key.
 - [personal-key-notice.test.ts](personal-key-notice.test.ts)
 - [personal-key-routes.test.ts](personal-key-routes.test.ts)
 - [personal-key-turn.test.ts](personal-key-turn.test.ts)

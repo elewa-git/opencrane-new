@@ -16,9 +16,9 @@ import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 
-import { AccountCommand, keySaveWindowMs, stagedKey } from './connections/account-examples.ts';
-import { ActorId, HttpMethod } from './conversations/examples.ts';
-import { personalKeyFixture } from './support/connections/personal-key.ts';
+import { AccountCommand, keySaveWindowMs, stagedKey } from '../../../connections/account-examples.ts';
+import { ActorId, HttpMethod } from '../../examples.ts';
+import { personalKeyFixture } from '../../../support/connections/personal-key.ts';
 
 const permitRequest = z.object({ requestId: requestReferenceSchema });
 const quote = z.object({ actedAs: z.string(), quoteId: z.string() });

@@ -96,7 +96,7 @@ const accountCases = [
     target: accountSource + 'personal-connection-hint.ts',
     allowed: [
       accountSource + 'personal-connection-needs.ts',
-      'apps/server/test/personal-connection-setup.test.ts',
+      'apps/server/test/connections/profiles/personal-connection-setup.test.ts',
     ],
   },
   {

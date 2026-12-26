@@ -8,9 +8,9 @@ import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { reviewedToolChoices } from '@opencrane/projections/tool-policy';
 
-import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
-import { AccountReview } from './connections/account-examples.ts';
-import { personalKeyFixture } from './support/connections/personal-key.ts';
+import { gatewayServices } from '../../../../../infra/dev-stack/private-gateway.ts';
+import { AccountReview } from '../account-examples.ts';
+import { personalKeyFixture } from '../../support/connections/personal-key.ts';
 
 const afterReviewMs = 140_000;
 const expectedReview = { accountMode: AccountReview.Personal, identityTool: AccountReview.Identity };

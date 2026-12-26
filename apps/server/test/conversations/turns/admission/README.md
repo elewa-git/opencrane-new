@@ -10,9 +10,11 @@ the number of reads needed to start a turn stays bounded as chat history grows.
 
 ## Main files
 
+- [Personal payer](personal-payer.test.ts) checks the latest default without reading
+  old budget events again.
 - [Admission cost](turn-admission-cost.test.ts) counts reads at several
   conversation lengths.
-- [Credentials](../../../turn-credentials.test.ts) checks when the selected account
+- [Credentials](turn-credentials.test.ts) check when the selected account
   is ready and when access must be checked.
 - [Failure reports](turn-failure-report.test.ts) check that saved reasons
   survive replay and raw model errors stay private.

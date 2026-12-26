@@ -18,11 +18,11 @@ import { personalConnectionNeeds } from '@opencrane/tools-accounts/personal/need
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 
-import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';
-import type { TurnCredentials } from '../src/chat/credentials/turn-credentials.types.ts';
-import { AccountCommand, AccountHint, keySaveWindowMs, stagedKey } from './connections/account-examples.ts';
-import { ActorId, AssistantKind, Execution } from './conversations/examples.ts';
-import { personalKeyFixture } from './support/connections/personal-key.ts';
+import { releaseTurnCredentials } from '../../../src/chat/credentials/turn-credentials.ts';
+import type { TurnCredentials } from '../../../src/chat/credentials/turn-credentials.types.ts';
+import { AccountCommand, AccountHint, keySaveWindowMs, stagedKey } from '../account-examples.ts';
+import { ActorId, AssistantKind, Execution } from '../../conversations/examples.ts';
+import { personalKeyFixture } from '../../support/connections/personal-key.ts';
 
 /** Revoke and restore assistant consent while preserving the old selection history. */
 async function consentControlsTools()

@@ -9,6 +9,8 @@ revocation requires a valid session.
 
 ## Main files
 
+- [Account setup](personal-connection-setup.test.ts) checks when to offer a key or OAuth and
+  which setup advice a member may see.
 - [connection-change-read.test.ts](connection-change-read.test.ts)
 - [connection-profile-list.test.ts](connection-profile-list.test.ts)
 - [connection-profile-revoke.test.ts](connection-profile-revoke.test.ts)

@@ -11,6 +11,8 @@ an operation.
 
 ## Main files
 
+- [Personal key release](personal-key-dispatch.test.ts) matches a tool request to the saved
+  credential release and checks that the permit cannot be used twice.
 - [Turn input](../../../../../computer/test/turns/input/turn-input.test.ts) checks attachment paths, limits on
   extracted text and how the request labels remembered content.
 - [Reading permission](turn-tool-readers.test.ts) checks account selection

@@ -2579,7 +2579,7 @@ ceilings and global ceilings without a default do not replace it. No default sti
 raises the existing `ReportRejected` message. Each admission catches up first,
 outside its access check. A warmed summary reads only new budget events.
 
-`test/personal-payer.test.ts` covers changed defaults, skipped scoped ceilings,
+`test/conversations/turns/admission/personal-payer.test.ts` covers changed defaults, skipped scoped ceilings,
 missing defaults and at most two new budget rows after warming a 500-event stream.
 `test/integrations.test.ts` covers resolution after a long history read and member
 removal during that read, through the real HTTP route and disposable services.

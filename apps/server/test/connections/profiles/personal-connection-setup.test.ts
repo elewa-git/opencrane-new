@@ -20,7 +20,7 @@ import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configurat
 import { personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
 import { personalConnectionHint } from '@opencrane/tools-accounts/testing/needs';
 
-import { AccountHint, AccountReview } from './connections/account-examples.ts';
+import { AccountHint, AccountReview } from '../account-examples.ts';
 
 const catalogueLifetimeMs = 60_000;
 

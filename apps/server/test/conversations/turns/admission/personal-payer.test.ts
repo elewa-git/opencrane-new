@@ -8,7 +8,7 @@ import { countReads, event as fixtureEvent, expectNoWholeReads, natsFixture } fr
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
-import { ActorId, AssistantKind, SharedEvent, WorkStatus } from './conversations/examples.ts';
+import { ActorId, AssistantKind, SharedEvent, WorkStatus } from '../../examples.ts';
 
 const wholeOrganisation = 'global';
 const payingGroup = 'paying_group';

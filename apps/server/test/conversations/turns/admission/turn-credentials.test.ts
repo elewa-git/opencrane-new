@@ -8,13 +8,13 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';
 
-import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
-import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';
+import { fixture } from '../../../../../computer/test/bridge/bridge-gate-fixture.ts';
+import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';
 import type { TurnCredentials, TurnCredentialDelivery }
-  from '../src/chat/credentials/turn-credentials.types.ts';
-import { recordReport } from '../src/chat/reports.ts';
+  from '../../../../src/chat/credentials/turn-credentials.types.ts';
+import { recordReport } from '../../../../src/chat/reports.ts';
 import { AccessRole, ActorId, AssistantKind, Execution, MessageField, SessionContext, SharedEvent }
-  from './conversations/examples.ts';
+  from '../../examples.ts';
 
 type Catalogue = NonNullable<Parameters<typeof releaseTurnCredentials>[0]['catalogue']>;
 const chatTask = 'chat_turn' as const;
