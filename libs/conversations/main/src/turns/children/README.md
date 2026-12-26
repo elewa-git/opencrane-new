@@ -44,7 +44,9 @@ The [checked attempt](publication.types.ts) keeps the log position and deadline
 with that command. A retry checks the saved answer before trying another write.
 
 [child-hold.ts](child-hold.ts) reads the saved request and activation through
-Event Store. [Child access](../child-access.ts) separately checks whether the
+Event Store. Delivery and the first turn both wait for activation and a configured
+[command listener](../../../../../../apps/agent-gateway/src/commands/README.md).
+[Child access](../child-access.ts) separately checks whether the
 reader still has access through the parent conversation.
 
 ## How it connects

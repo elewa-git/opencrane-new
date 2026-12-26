@@ -609,7 +609,7 @@ The [server bridge](../../../apps/server/src/chat/bridge.ts)
 uses `instanceof` to distinguish a permanent refusal from a temporary failure to save a report.
 The report reader and turn checks must share this constructor.
 
-`childRequestHeld` keeps a new child waiting for activation and a start URL.
+`childRequestHeld` keeps a new child waiting for activation and the private gateway command URL.
 Older records without a matching intent retain their legacy behaviour.
 [`chatWrite`](../turns/src/write-priority.ts) waits for active reports before Stop.
 Later reports wait for

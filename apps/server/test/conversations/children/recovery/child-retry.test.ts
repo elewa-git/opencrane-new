@@ -93,7 +93,14 @@ async function resumesMissingInput(created: boolean) {
       assistantId: request.intent.assistantId, requestedBy: request.intent.createdBy } });
   expect(rows[0]!.event.data).toMatchObject({ initialJoins: request.intent.initialJoins });
   expect(await context.intent(request.input.conversationId)).toEqual(request.intent);
-  expect(await childRequestHeld(context.options, rows[0]!.event.data)).toBe(true);
+  const creation = rows[0]!.event.data;
+  const withoutGateway = await childRequestHeld(context.options, creation);
+  const queued = expect(withoutGateway);
+  queued.toBe(true);
+  const connected = { ...context.options, gatewayCommandUrl: 'http://127.0.0.1:1' };
+  const withGateway = await childRequestHeld(connected, creation);
+  const released = expect(withGateway);
+  released.toBe(false);
   await context.runner.run(childRequests);
   const live = await context.db.query('SELECT * FROM child_requests_v4 ORDER BY intent_position');
   await context.runner.rebuild(childRequests);

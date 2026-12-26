@@ -3,7 +3,7 @@ import type { tokenIssuer } from '@opencrane/auth/tokens';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { routineStartRefusal } from '../../routines/delivery/routine-bridge.ts';
 import { recordBudgetRefusal } from '@opencrane/conversations/budget-refusal';
-import { childRequestStage } from '@opencrane/conversations/children/hold';
+import { ChildStage, childRequestStage, waitsForChildStart } from '@opencrane/conversations/children/hold';
 import { requestChildStart } from '../child-start-client.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
@@ -19,11 +19,11 @@ type Stage = Awaited<ReturnType<typeof childRequestStage>>;
 
 /** Hold the first turn of a side conversation until it is activated. */
 export async function checkedReportStage(options: Options, report: Report): Promise<Stage> {
-  if (report.type !== 'agent.turn_started') return 'legacy';
+  if (report.type !== 'agent.turn_started') return ChildStage.Legacy;
   const facts = await readChatFacts(options.store, options.silo,
     report.conversationId, report.turnId);
   const stage = await childRequestStage(options, facts.created);
-  if (stage === 'held' || (stage === 'activated' && !options.gatewayCommandUrl)) {
+  if (waitsForChildStart(stage, Boolean(options.gatewayCommandUrl))) {
     throw new ReportRejected('Child request queued');
   }
   return stage;
@@ -34,7 +34,7 @@ export async function admitBridgeTurn(options: Options, computer: Computer,
   context: Context, report: Report, status: Parameters<typeof turnCommand>[2]['status'],
   replay: boolean, stage: Stage, tokens: Tokens | undefined,
   acknowledgement: { refused?: string; retryable?: boolean }) {
-  if (status === 'started' && stage === 'activated') {
+  if (status === 'started' && stage === ChildStage.Activated) {
     if (!tokens) {
       acknowledgement.retryable = true;
       return undefined;
