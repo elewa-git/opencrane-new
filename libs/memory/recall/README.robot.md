@@ -139,5 +139,5 @@ The [reference tests](../../../apps/server/test/memory/recall/recall-references.
 compare the result with saved history. The
 [proof tests](../../../apps/server/test/memory/recall/memory-recall-proof.test.ts)
 check the binding, payload and references. The
-[private tool tests](../../../apps/server/test/memory-mcp.test.ts) exercise
+[private tool tests](../../../apps/server/test/memory/mcp/README.md) exercise
 the callers and their permission checks.

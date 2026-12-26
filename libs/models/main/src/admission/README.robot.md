@@ -902,7 +902,7 @@ any fact query. The successful fixture records `restricted` explicitly.
 
 `test/memory-context.test.ts` checks a well-formed wrong-key signature, issuer,
 audience, algorithm, required and bounded claims, lifetimes, independent request
-bindings, strict recall arguments and request limits. `apps/server/test/memory-mcp.test.ts`
+bindings, strict recall arguments and request limits. The [Memory tool suite](../../../../../apps/server/test/memory/mcp/README.md)
 checks backend identities and starts, current permissions and revocations, missing
 keys, concurrent access and activity changes, the original deadline, the complete
 thread proxy → real gateway → backend call and model header removal.
@@ -918,7 +918,10 @@ Final checks use `nice -n 10`. The targeted tests run twice with
 `PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres`:
 
 ```sh
-npx vitest run apps/server/test/memory-mcp.test.ts libs/models/main/test/memory-context.test.ts apps/server/test/memory.test.ts apps/server/test/conversations/turns/tools/turn-tools.test.ts libs/auth/main/test/tokens.test.ts --maxWorkers=1
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/mcp/ \
+  libs/models/main/test/memory-context.test.ts apps/server/test/memory/facts/ \
+  apps/server/test/memory/changes/ apps/server/test/memory/maintenance/ \
+  apps/server/test/conversations/turns/tools/turn-tools.test.ts libs/auth/main/test/tokens.test.ts
 npx vitest run libs/models/main/test/codex-mcp.test.ts -t 'forwards captured Codex bytes' --maxWorkers=1
 ```
 

@@ -3254,7 +3254,7 @@ Deployment keeps the backend behind the gateway; unsigned direct requests are re
 
 The [memory capability contract](../../libs/models/main/README.robot.md) explains signature,
 scope, policy and current grant checks. Replies fit within 16 KiB.
-`test/memory-mcp.test.ts` uses real agentgateway, NATS, PostgreSQL and OpenFGA.
+The [Memory tool suite](test/memory/mcp/README.md) runs a real gateway, NATS, PostgreSQL and OpenFGA.
 Its shared fixture renews gateway credentials before each test on the same live turn.
 The turn token still lasts two minutes. Long test runs must reach the intended memory
 check rather than fail earlier because a previous test's token has expired.
@@ -5651,7 +5651,7 @@ remains NOT RUN.
 
 ### Memory MCP test preparation and cleanup
 
-`test/memory-mcp.test.ts` checks active membership, tool server grants and personal
+The [test fixture](test/support/memory/mcp/README.md) checks membership, tool server grants and personal
 memory grants before signing recall or change controls. It checks the OpenFGA receipts
 that confirm the member joined, the assistant and conversation were created, and the
 grants were applied. It also checks both identities' resource permissions, permission
@@ -5906,7 +5906,7 @@ This follow-up supplies the failing proof; it does not implement that protocol.
 The focused reproduction uses a disposable database supplied through `PG_TEST_URL`:
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/memory-mcp.test.ts --maxWorkers=1 -t 'slow backend'
+nice -n 10 npx vitest run apps/server/test/memory/mcp/authority/preparation.test.ts --maxWorkers=1 -t 'slow backend'
 ```
 
 ### Consecutive repeat checks
@@ -7414,7 +7414,7 @@ conversation/turn/request with reason `contradiction`. Obsolete context refuses 
 `GET /api/memory/:scopeId/agent-changes/:commandId` reads only the owner's original agent
 correction or Forget receipt. It never searches human commands, resends work, creates keys or decrypts
 text. Uncertain agent commands refuse replacement bodies; recovery uses status reads.
-`test/memory-mcp.test.ts` covers real gateway/store execution, replay, races, recovery,
+The [Memory tool suite](test/memory/mcp/README.md) covers gateway calls, replay, races, recovery,
 prepared reads and refused evidence/access. Test-first commits: `9db1037f7`, `cb7e6b22d`,
 `62730876a`, `63fd022a4`. Native launch/admission stay disabled. Live qualification: NOT RUN.
 

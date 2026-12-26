@@ -1,13 +1,13 @@
 /** @file Check that incomplete backend requests and unresponsive gateways release their resources. */
 
 // Install the test gateway hooks before loading the Node modules observed by spies.
-import { app, close, restartMemoryGateway, route, setup } from './support/memory/mcp/fixture.ts';
+import { app, close, restartMemoryGateway, route, setup } from '../../support/memory/mcp/fixture.ts';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { request } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { it, vi } from 'vitest';
-import { MemoryTime } from './memory/mcp/examples.ts';
+import { MemoryTime } from './examples.ts';
 
 async function incomingRequest(server: typeof app.server): Promise<void>
 {

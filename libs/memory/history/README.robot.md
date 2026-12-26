@@ -57,5 +57,5 @@ Run `nice -n 10 npm test -- libs/memory/history/test` for the
 Use the [Server test setup](../../../apps/server/README.md#how-to-run-or-test-it)
 with PostgreSQL, NATS and OpenFGA available.
 [Memory tests](../../../apps/server/test/memory/README.md) cover permissions,
-paging, exact matches, expiry and source links. [Tool tests](../../../apps/server/test/memory-mcp.test.ts)
+paging, exact matches, expiry and source links. [Tool tests](../../../apps/server/test/memory/mcp/README.md)
 exercise the same reader with a smaller response allowance.

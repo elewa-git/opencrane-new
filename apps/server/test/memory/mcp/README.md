@@ -13,7 +13,7 @@ tool policy and scope separately. A refused write must leave the fact unchanged.
 
 - [Exact Recall](recall.test.ts) follows a request from the Computer proxy and
   checks the first lookup with a cold projection or permission reader.
-- [Service shutdown](../../memory-mcp.test.ts) checks incomplete requests and blocked
+- [Service shutdown](lifecycle.test.ts) checks incomplete requests and blocked
   gateway processes during cleanup and replacement.
 - [Permission checks](authority/README.md) cover identities and signed requests.
 - [Remember](remember/README.md) covers the facts used to justify a new write.
@@ -33,5 +33,5 @@ replaces caller credentials before the request reaches Agent Gateway.
 Use the [Server test services](../../README.md). From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/mcp/ apps/server/test/memory-mcp.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/mcp/
 ```

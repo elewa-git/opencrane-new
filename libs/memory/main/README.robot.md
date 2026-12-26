@@ -52,7 +52,7 @@ Keep the same `MemoryToolRefused` class in Server, Models and Changes so callers
 recognise a refusal without reading the underlying error text.
 
 The [contract tests](../../models/main/test/memory-context.test.ts) exercise
-the Models parser and this verifier together. The [gateway tests](../../../apps/server/test/memory-mcp.test.ts)
+the Models parser and this verifier together. The [gateway tests](../../../apps/server/test/memory/mcp/README.md)
 also check that a signed pass cannot be reused.
 
 ## Private tool replies
