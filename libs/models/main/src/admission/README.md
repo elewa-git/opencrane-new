@@ -16,7 +16,8 @@ Check permission again before making the connection and while it stays open.
 ## Main files
 
 - [Usage reports](gateway.ts) reach the active writer in file order. The reader
-  needs the silo's log and two callbacks to report a result or an uncertain charge.
+  saves denials and tool evidence in the silo's log. For provider results it
+  calls the local writer or waits for a private reporter to confirm delivery.
 - [The private listener](../../../../../apps/approver/src/main.ts) accepts requests on this machine
   and closes open connections on shutdown.
 - [Private routes](decision-internal.ts) publish keys and check provider permissions.

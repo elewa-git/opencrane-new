@@ -12,6 +12,8 @@ Each report needs a permit UUID in `id` and exactly one of these forms.
 - Use `outcome: "error"` for a provider error.
 - Use `uncertainReason: "transport_failure"` or `"missing_usage"` for an uncertain call.
 
+`deliverGatewayUsage` sends a validated `GatewayUsageReport` to the receiver's
+`effect` or `uncertain` callback. It passes the counts or failure unchanged.
 Reject extra fields, including model, price table and amount. Keep validation of
 the reservation, cache accounting and tariff with the
 [Budget writer](../../models/main/src/budgets/actor.ts).

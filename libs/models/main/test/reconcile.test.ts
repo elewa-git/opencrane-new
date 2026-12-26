@@ -6,6 +6,7 @@ import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readBudget } from '@opencrane/budgets-pages';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { GatewayUsageReporter } from '../src/admission/gateway.types.ts';
 import { gatewayUsage, gatewayUsageWriter, ingestUsage } from '../src/admission/gateway.ts';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { resolveEffect, readEffect } from '../src/budgets/settlement/reconciliation.ts';
@@ -54,6 +55,8 @@ const replayExample = {
   Uncertain: 'outcome_unknown',
   Pending: 'resolution_pending',
   Released: 'released',
+  Error: 'error',
+  Denied: 'dispatch_denied',
   MissingUsage: 'missing_usage',
   TransportFailure: 'transport_failure',
   Dispatch: 'dispatch_record',
@@ -595,3 +598,45 @@ async function keepsFinalResolutionChecks(change: typeof changes[number])
 it.each(changes)(
   'keeps the final resolution access check and conditional append strong (%s)',
   keepsFinalResolutionChecks);
+
+/** Keep denial evidence local and stop at the first report the remote writer did not acknowledge. */
+async function sendsOnlyProviderReports()
+{
+  const directory = await mkdtemp(tmpdir() + '/remote-usage-');
+  const reportUsage = vi.fn<GatewayUsageReporter['reportUsage']>();
+  const writer = { silo: actor.silo, store: actor.store, reportUsage };
+  try
+  {
+    const path = directory + '/usage.jsonl';
+    const denial = {
+      id: await beginCall(), outcome: replayExample.Error, reason: replayExample.Denied,
+    };
+    const measured = { id: await beginCall(), inputTokens: 4, outputTokens: 1, cachedInputTokens: 2 };
+    const failed = { id: await beginCall(), outcome: replayExample.Error };
+    const pending = { id: await beginCall(), uncertainReason: replayExample.MissingUsage };
+    const saved = JSON.stringify(denial) + '\n' + JSON.stringify(measured) + '\n';
+    const rest = JSON.stringify(failed) + '\n' + JSON.stringify(pending) + '\n';
+    await writeFile(path, saved + rest);
+    const cursor = { offset: 0 };
+    const error = new Error('Writer disconnected');
+    reportUsage.mockResolvedValueOnce();
+    reportUsage.mockRejectedValueOnce(error);
+    await rejects(ingestUsage(writer, path, cursor), error);
+    assert.equal(cursor.offset, Buffer.byteLength(saved));
+    assert.deepEqual(reportUsage.mock.calls, [[measured], [failed]]);
+    const subject = 'gateway-' + denial.id;
+    const position = await actor.store.head(subject);
+    const record = await actor.store.readEvent(position);
+    assert.equal(record.event.type, 'gateway.observation_recorded');
+    reportUsage.mockResolvedValue();
+    await ingestUsage(writer, path, cursor, true);
+    assert.equal(cursor.offset, Buffer.byteLength(saved + rest));
+    assert.deepEqual(reportUsage.mock.calls, [[measured], [failed], [failed], [pending]]);
+  }
+  finally
+  {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+it('reports provider usage and keeps ordinary denials local', sendsOnlyProviderReports);

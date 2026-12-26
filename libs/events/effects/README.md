@@ -28,7 +28,8 @@ flowchart LR
 
 ## What it is responsible for
 
-- Check [Gateway reports](src/gateway-usage.ts) before Budget calculates the charge.
+- Check [Gateway reports](src/gateway-usage.ts) and pass them to the writer.
+  Budget calculates the charge.
 - Check the permit, computer, destination and cost of a completed call.
 - Share the recorded outcomes with the [public review checks](../../protocol/models/effects/README.md).
 - Identify why a charge is still uncertain.

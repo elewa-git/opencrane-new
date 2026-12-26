@@ -24,3 +24,27 @@ export const GatewayUsage = {
 export const gatewayUsageReport = z.union([
   GatewayUsage.Uncertain, GatewayUsage.Measured, GatewayUsage.Failed,
 ]);
+
+/** Accept only the three calls a validated provider report can describe. */
+interface ProviderReceiver
+{
+  /** Supply counts for a measured call or the provider's explicit error. */
+  effect(
+    permit: string, usage?: z.infer<typeof counts>, outcome?: typeof ObservationOutcome.Error,
+  ): Promise<void>;
+  /** Keep uncertainty separate from a confirmed provider error. */
+  uncertain(permit: string, reason: z.infer<typeof reasons>): Promise<void>;
+}
+
+/** Pass a checked report to its matching callback without deciding its cost or validity. */
+export function deliverGatewayUsage(
+  receiver: ProviderReceiver, report: z.infer<typeof gatewayUsageReport>,
+)
+{
+  if ('uncertainReason' in report)
+    return receiver.uncertain(report.id, report.uncertainReason);
+  if ('outcome' in report)
+    return receiver.effect(report.id, undefined, report.outcome);
+  const { id, ...usage } = report;
+  return receiver.effect(id, usage);
+}

@@ -1,7 +1,7 @@
 /** @file Configure Agent Gateway and record accepted usage for the budget writer. */
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { sha256Hex } from '@opencrane/events-digest';
-import { GatewayUsage } from '@opencrane/events-effects/gateway-usage';
+import { deliverGatewayUsage, GatewayUsage } from '@opencrane/events-effects/gateway-usage';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 import { recordToolObservation } from '../tool-dispatch.ts';
@@ -20,7 +20,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type {
   GatewayChild, GatewayCommand, GatewayEndpoints, GatewayRoutes, GatewaySettings, McpRoute,
-  GatewayUsageWriter, RunningGateway, UsageCursor,
+  GatewayUsageDestination, GatewayUsageWriter, RunningGateway, UsageCursor,
 } from './gateway.types.ts';
 
 // These responses can arrive after an upstream request has already run.
@@ -229,7 +229,7 @@ export function gatewayUsageWriter(actor: BudgetActor): GatewayUsageWriter
 }
 
 /** Record the gateway observation or report usage to the budget writer. */
-async function recordUsageLine(actor: GatewayUsageWriter, line: string)
+async function recordUsageLine(actor: GatewayUsageDestination, line: string)
 {
   const value = observation.parse(JSON.parse(line));
   if ('toolOutcome' in value) {
@@ -252,13 +252,10 @@ async function recordUsageLine(actor: GatewayUsageWriter, line: string)
     const result = await actor.store.append(command);
     if (result.status !== AppendStatus.Appended)
       throw new Error('Gateway evidence unavailable');
-  } else if ('uncertainReason' in value) {
-    await actor.uncertain(value.id, value.uncertainReason);
-  } else if ('outcome' in value) {
-    await actor.effect(value.id, undefined, value.outcome);
+  } else if ('reportUsage' in actor) {
+    await actor.reportUsage(value);
   } else {
-    const { id, ...usage } = value;
-    await actor.effect(id, usage);
+    await deliverGatewayUsage(actor, value);
   }
 }
 
@@ -268,7 +265,7 @@ const missingUsageFile = z.object({ code: z.literal(missingFileCode) });
 
 /** Keep partial reports for the next poll. On shutdown account for every byte. */
 export async function ingestUsage(
-  actor: GatewayUsageWriter, file: string, cursor: UsageCursor = { offset: 0 }, final = false,
+  actor: GatewayUsageDestination, file: string, cursor: UsageCursor = { offset: 0 }, final = false,
 ): Promise<void>
 {
   let handle: FileHandle;

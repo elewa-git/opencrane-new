@@ -33,6 +33,11 @@ and [hosted tools](#hosted-image-admission-receipts).
 - [Provider admission](src/admission/providers/README.robot.md) covers activation and draining.
 - [Accounting](src/budgets/accounting/README.md) describes the current charge shown in change history.
 - [Usage records](../../events/models/usage/README.robot.md) define the token counts on a receipt.
+  `ingestUsage` sends [provider reports](../../events/effects/README.robot.md#gateway-reports)
+  to the local writer or a `GatewayUsageReporter`. Both keep denials and tool
+  observations on the Gateway. Advance the file offset only when the writer
+  confirms the record. A failed acknowledgement leaves that line available for
+  replay. The installed launcher still uses `gatewayUsageWriter` locally.
 - [Model pricing](../pricing/src/pricing.ts) supplies active models and the prices for saved receipts.
 - [Spending](src/budgets/README.robot.md) covers limits, reservations and recovery.
   [Access checks](src/budgets/settlement/effect-access.ts) for a saved resolution
