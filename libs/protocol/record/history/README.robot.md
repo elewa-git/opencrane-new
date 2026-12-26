@@ -80,6 +80,11 @@ evidence references, usage, private text or credentials.
 
 ## Current accounting beside saved resolution history
 
+Use `AccountingCheck` from `@opencrane/protocol-record-history` to report
+how far the projection has progressed. `CallEvidence` from
+[spending](../../models/spending/src/spending.types.ts) describes the
+charge itself. Both API replies keep those four states in the same order.
+
 Audit detail records also accept optional strict `currentAccounting`. A `current`
 result includes UTC `checkedAt`, non-negative safe integer `sequence` and `generation`,
 `state: held | settled | unknown | not_dispatched`, integer euro `heldCents` and

@@ -6,7 +6,7 @@ import { EffectEventType } from '@opencrane/events-effects';
 import { ObservationOutcome } from '@opencrane/events-effects/values';
 
 import { maximumReportRows } from './queries.ts';
-import { EffectState } from './spending.types.ts';
+import { CallEvidence, EffectState } from './spending.types.ts';
 
 const text = z.string();
 const reference = text.min(1);
@@ -35,14 +35,6 @@ function reportRows<Row extends z.ZodObject>(row: Row)
   const rows = z.array(row);
   return rows.max(maximumReportRows);
 }
-
-/** Explain how far a reserved call progressed, including an unconfirmed charge. */
-const CallEvidence = {
-  Held: 'held',
-  Settled: 'settled',
-  Unknown: 'unknown',
-  NotDispatched: 'not_dispatched',
-} as const;
 
 const call = z.strictObject({
   reservationId: reference,

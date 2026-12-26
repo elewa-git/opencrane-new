@@ -4,6 +4,11 @@
 
 Import the checked query and response types from
 `@opencrane/protocol-models-spending/types` in Models and the cursor library.
+Import `CallEvidence` from `/values` for the charge shown on a call and in
+[change history](../../record/history/README.robot.md). Its ordered values are
+`held`, `settled`, `unknown` and `not_dispatched`. A charge with unknown evidence
+still requires review even when an amount is recorded.
+
 Use `/queries` for the filters and `/responses` for the rows. Pass the
 checked query to the [page reader](../../../models/spending/pages/README.robot.md#spending-page-continuations).
 Server validates the full response before sending it.

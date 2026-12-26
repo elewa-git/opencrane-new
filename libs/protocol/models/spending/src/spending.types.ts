@@ -9,6 +9,18 @@ import {
   ObservationOutcome as RecordedOutcome,
 } from '@opencrane/events-effects/values';
 
+/** Explain how far a reserved call progressed, including an unconfirmed charge. */
+export const CallEvidence = {
+  /** The reservation has no final charge yet. */
+  Held: 'held',
+  /** A final charge is recorded, including a confirmed zero. */
+  Settled: 'settled',
+  /** The outcome is uncertain or reported amounts disagree. */
+  Unknown: 'unknown',
+  /** The provider never received the request. */
+  NotDispatched: 'not_dispatched',
+} as const;
+
 /** Name the two possible replies to a budget stop lookup. */
 export const BudgetStopState = {
   /** This turn has no saved stop details. */

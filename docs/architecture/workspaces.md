@@ -180,7 +180,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/people/ownership`](../../libs/protocol/people/ownership/README.md) | `protocol-people-ownership` | `events-fields`, `events-people-membership`, `events-people-ownership`, `protocol-record-receipts` |
 | [`libs/protocol/people/removal`](../../libs/protocol/people/removal/README.md) | `protocol-people-removal` | `events-fields` |
 | [`libs/protocol/people/updates`](../../libs/protocol/people/updates/README.md) | `protocol-people-updates` | `events-people-membership` |
-| [`libs/protocol/record/history`](../../libs/protocol/record/history/README.md) | `protocol-record-history` | `events-fields` |
+| [`libs/protocol/record/history`](../../libs/protocol/record/history/README.md) | `protocol-record-history` | `events-fields`, `protocol-models-spending` |
 | [`libs/protocol/record/ids`](../../libs/protocol/record/ids/README.md) | `protocol-record-ids` | `events-fields` |
 | [`libs/protocol/record/receipts`](../../libs/protocol/record/receipts/README.md) | `protocol-record-receipts` | `events-files` |
 | [`libs/protocol/status`](../../libs/protocol/status/README.md) | `protocol-status` | None |

@@ -13,7 +13,8 @@ This [Record](../README.md) package runs inside its callers. The
 access before [Projections](../../../projections/main/src/audit.ts) reads
 history from PostgreSQL. The [Web store](../../../../apps/web/state/record/README.md)
 checks the reply before showing it. The checks themselves need no database
-or network connection.
+or network connection. The [spending contract](../../models/spending/README.md)
+names the same charge states for call history and spending reports.
 
 ```mermaid
 flowchart LR
@@ -23,6 +24,7 @@ flowchart LR
   server -.-> checks
   views -.-> checks
   checks -.-> fields["Events<br/>request references"]
+  checks -.-> spending["Spending contract<br/>charge states"]
 ```
 
 ## What it is responsible for

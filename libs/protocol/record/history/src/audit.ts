@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { requestReferenceSchema } from '@opencrane/events-fields';
+import { CallEvidence } from '@opencrane/protocol-models-spending/values';
 
 /** Limit reasons in public history to these labels and the fixed fallback for withheld details. */
 export const auditReasons = {
@@ -96,7 +97,7 @@ export const AuditActorKind = {
 } as const;
 
 /** Tell an observed balance apart from one still being applied or too old to show. */
-const AccountingCheck = {
+export const AccountingCheck = {
   /** Report the amounts at the given position and time. */
   Current: 'current',
   /** Wait for the accounting view to catch up with the saved changes. */
@@ -106,7 +107,7 @@ const AccountingCheck = {
 } as const;
 
 /** Describe the charge or hold observed at the last successful accounting check. */
-const accountingStates = ['held', 'settled', 'unknown', 'not_dispatched'] as const;
+const accountingStates = Object.values(CallEvidence);
 /** Show whether a related observation can accompany the saved evidence. */
 const joinStates = [AccountingCheck.Current, AccountingCheck.Unavailable] as const;
 /** Show whether a particular reader has applied the saved membership change. */
