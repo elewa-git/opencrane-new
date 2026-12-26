@@ -36,8 +36,7 @@ flowchart LR
   files["libs/files/storage<br/>file transfers"] -.->|checks storage credentials| auth
   setup["infra/package<br/>readiness and recovery"] -.->|checks storage credentials| auth
   auth -->|verifies sign-in| zitadel["Zitadel<br/>sign-in service"]
-  auth -.-> store["libs/event-store<br/>saved computer history"]
-  auth -.-> events["libs/events<br/>chat session rules"]
+  auth -.-> records["Event Store and Events<br/>computer history and chat session rules"]
 ```
 
 ## What it is responsible for
