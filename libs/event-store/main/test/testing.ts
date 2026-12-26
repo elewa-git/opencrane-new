@@ -17,6 +17,7 @@ import { createEventStore, EventStore } from "../src/jetstream.ts";
 import { connectNats } from "../src/nats-connection.ts";
 import { systemClock, type Clock } from "../src/clock.ts";
 import { afterAll, expect, onTestFinished } from "vitest";
+import type { NatsFixtureOptions } from "./fixture/options.types.ts";
 
 function registerChildCleanup(child: ChildProcess) {
   const killChild = () => {
@@ -149,12 +150,6 @@ export async function appendEvent(store: EventStore, options: AppendEventOptions
     throw new Error('Fixture event was not appended');
   }
   return { event: record, sequence: result.sequence };
-}
-
-export interface NatsFixtureOptions {
-  provision?: boolean;
-  freshCertificates?: boolean;
-  clock?: Clock;
 }
 
 export async function natsFixture({ provision = true, freshCertificates = false,

@@ -11,6 +11,7 @@
     "./model-event": "./src/model-event.ts",
     "./nats-connection": "./src/nats-connection.ts",
     "./testing": "./test/testing.ts",
+    "./testing.types": "./test/fixture/options.types.ts",
     "./clock": "./src/clock.ts",
     "./server-event": "./src/server-event.ts",
     "./contract": "./src/contract.ts",

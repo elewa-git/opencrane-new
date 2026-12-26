@@ -380,6 +380,8 @@ for each service. Import it directly from `@opencrane/secrets-certificates/issue
 [Ops](../../../apps/ops/src/provisioning/openssl.ts) starts OpenSSL for setup. The
 [test helper](test/certificates.ts) runs it separately and caches credentials between fixtures.
 The issuer gives OpenSSL absolute paths inside the supplied private directory.
+Import [`NatsFixtureOptions`](test/fixture/options.types.ts) directly from
+`@opencrane/event-store/testing.types` when a helper needs the fixture settings.
 `natsFixture()` shares one pending certificate generation in its loaded test module.
 It keeps the generated files in memory and copies them into each fixture's private
 directory with mode `0600`. Changing or removing those copies cannot change later
