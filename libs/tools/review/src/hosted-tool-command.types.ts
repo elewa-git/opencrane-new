@@ -1,6 +1,7 @@
 /** @file Describe the tool change a caller checked before asking Tool review to save it. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 
 /** Identify an attempted change and the last event the caller observed. */
 interface ToolCommandReference
@@ -26,4 +27,15 @@ export interface CheckedToolChange
   valid: boolean;
   /** When supplied, require publication before this UTC time in milliseconds. */
   expiresAt?: number;
+}
+
+/** Match an append acknowledgement to the exact administrative choice that produced it. */
+export interface SavedToolChange
+{
+  /** Keep the original request and the history checked before the write. */
+  change: CheckedToolChange;
+  /** Match the saved event to the operation the administrator requested. */
+  type: typeof ToolReviewEventType[keyof typeof ToolReviewEventType];
+  /** Read this position to check the stored actor and payload before issuing a receipt. */
+  sequence: number;
 }

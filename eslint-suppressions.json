@@ -545,11 +545,6 @@
       "count": 1
     }
   },
-  "libs/tools/review/src/tool-policy.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/people/main/src/membership/refusals.ts": {
     "max-params": {
       "count": 1
