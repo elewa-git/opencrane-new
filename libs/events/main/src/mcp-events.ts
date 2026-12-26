@@ -1,26 +1,56 @@
 /** @file Register the tool catalogue, connection choices and grants on shared resources. */
 import {
+  AccountEventType,
+  connectionCreatedRecordSchema,
+  connectionRefreshedRecordSchema,
+} from '@opencrane/events-connections/accounts';
+import {
+  OAuthConfigurationStatus,
+  OAuthEventType,
+  OAuthExchangePurpose,
+  connectionOAuthExchangeClaimedDataSchema,
+  connectionOAuthStartedDataSchema,
+  connectionRefreshStartedDataSchema,
+  mcpOAuthConfigurationDataSchema,
+} from '@opencrane/events-connections/oauth';
+import {
+  ProfileAction,
+  ProfileEventType,
+  ProfileReason,
+  companyOptInSetDataSchema,
+  connectionDisabledDataSchema,
+  connectionOperationClosedDataSchema,
+  connectionRevokedDataSchema,
+  connectionSelectedDataSchema,
+} from '@opencrane/events-connections/profiles';
+import { event } from '@opencrane/events-definitions';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { GrantEventType } from '@opencrane/events-grants/changes';
+import {
   mcpHostedStartObservedSchema,
   mcpServerDiscoveredDataSchema,
   mcpCatalogueCheckedDataSchema,
   mcpToolsChangedDataSchema,
 } from '@opencrane/events-tools-catalogue';
+import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
+import {
+  mcpServerPublishedDataSchema,
+  mcpServerUnpublishedDataSchema,
+} from '@opencrane/events-tools-catalogue/publication';
 import {
   mcpServerRejectedDataSchema,
   mcpServerReviewedDataSchema,
   mcpToolModeSetDataSchema,
 } from '@opencrane/events-tools-catalogue/review';
 import {
-  mcpServerPublishedDataSchema,
-  mcpServerUnpublishedDataSchema,
-} from '@opencrane/events-tools-catalogue/publication';
-import {
   personalToolChoiceDataSchema, ToolPermissionEventType,
 } from '@opencrane/events-tools-permissions';
-import { z } from 'zod';
-import * as accounts from '@opencrane/events-connections/accounts';
-import * as oauth from '@opencrane/events-connections/oauth';
-import * as profiles from '@opencrane/events-connections/profiles';
+import {
+  mcpServerRegisteredDataSchema,
+  ToolRegistrationEventType,
+} from '@opencrane/events-tools-registration/server';
+
+import { mcpDispatchAdmittedDataSchema } from './data.ts';
 import {
   HostedImageEventType,
   HostedImageVerdict,
@@ -28,15 +58,9 @@ import {
   hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema,
 } from './hosted-image.ts';
-import { event } from '@opencrane/events-definitions';
-import { GrantEventType } from '@opencrane/events-grants/changes';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import {
-  mcpServerRegisteredDataSchema,
-  ToolRegistrationEventType,
-} from '@opencrane/events-tools-registration/server';
-import { mcpDispatchAdmittedDataSchema } from './data.ts';
+
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
+const CHANGED_DIGEST_EXAMPLE = 'fedcba9876543210'.repeat(4);
 
 const receipt = { verdict: HostedImageVerdict.Pass, checkedAt: '2026-10-15T00:00:00.000Z',
   expiresAt: '2026-10-16T00:00:00.000Z', engineVersion: '1', reportDigest: DIGEST_EXAMPLE };
@@ -48,12 +72,12 @@ export const mcpEvents = [
   event(ToolPermissionEventType.ModeSet, 'permission',
     'A person chose Ask or Block for one tool in all their chats.',
     personalToolChoiceDataSchema, { memberId: 'alice', serverId: 'mcp_1',
-      toolName: 'search', mode: 'ask', expectedSequence: 0 }),
-  event('mcp.oauth_configuration_recorded', 'mcp',
+      toolName: 'search', mode: ToolMode.Ask, expectedSequence: 0 }),
+  event(OAuthEventType.ConfigurationRecorded, 'mcp',
     'A trusted settings editor started or finished one OAuth configuration change.',
-    oauth.mcpOAuthConfigurationDataSchema,
+    mcpOAuthConfigurationDataSchema,
     { serverId: 'mcp_1', changeId: '9e734f62-1f2f-442a-b014-ff2373fae62d',
-      status: 'ready', configurationDigest: DIGEST_EXAMPLE }),
+      status: OAuthConfigurationStatus.Ready, configurationDigest: DIGEST_EXAMPLE }),
   event(HostedImageEventType.ScanClaimed, 'mcp', 'Models claimed one hosted image scan attempt.',
     hostedImageScanClaimedSchema, { serverId: 'mcp_1', attemptId: 1,
       imageDigest: DIGEST_EXAMPLE, platform: 'linux/amd64',
@@ -100,7 +124,7 @@ export const mcpEvents = [
     'An owner or admin reviewed exact saved tools and chose their modes.',
     mcpServerReviewedDataSchema,
     { serverId: 'mcp_1', catalogueDigest: DIGEST_EXAMPLE, connectionId: 'installed',
-      accountMode: 'none', policyRevision: 1, reviewedBy: 'mem_1', tools: [] },
+      accountMode: ToolAccountMode.None, policyRevision: 1, reviewedBy: 'mem_1', tools: [] },
   ),
   event(
     ToolRegistrationEventType.Rejected,
@@ -114,7 +138,7 @@ export const mcpEvents = [
     'mcp',
     'An admin set a tool to Allow automatically, Ask, or Block.',
     mcpToolModeSetDataSchema,
-    { serverId: 'mcp_1', toolName: 'odoo.write', mode: 'ask', setBy: 'mem_1' },
+    { serverId: 'mcp_1', toolName: 'odoo.write', mode: ToolMode.Ask, setBy: 'mem_1' },
   ),
   event(
     'mcp.dispatch_admitted', 'mcp',
@@ -143,14 +167,16 @@ export const mcpEvents = [
     'mcp',
     "A drift check found a registered MCP server's tool list or schemas changed.",
     mcpToolsChangedDataSchema,
-    { serverId: 'mcp_1', previousSchemaDigest: DIGEST_EXAMPLE, newSchemaDigest: DIGEST_EXAMPLE.split('').reverse().join('') },
+    { serverId: 'mcp_1', previousSchemaDigest: DIGEST_EXAMPLE,
+      newSchemaDigest: CHANGED_DIGEST_EXAMPLE },
   ),
   event(
     GrantEventType.Given,
     'grant',
     'A shared resource was granted to a person, team or assistant.',
     grantGivenDataSchema,
-    { resourceType: 'mcp_server', resourceId: 'mcp_1', granteeId: 'team_1', granteeKind: 'team', grantedBy: 'mem_1' },
+    { resourceType: 'mcp_server', resourceId: 'mcp_1', granteeId: 'team_1',
+      granteeKind: 'team', grantedBy: 'mem_1' },
   ),
   event(
     GrantEventType.Revoked,
@@ -160,82 +186,82 @@ export const mcpEvents = [
     { resourceType: 'mcp_server', resourceId: 'mcp_1', granteeId: 'team_1', revokedBy: 'mem_1' },
   ),
   event(
-    'connection.company_opt_in_set', 'connection',
+    ProfileEventType.CompanyOptInSet, 'connection',
     'An admin recorded or removed company account opt-in for one exact installation.',
-    profiles.companyOptInSetDataSchema,
+    companyOptInSetDataSchema,
     { serverId: 'mcp_1', connectionId: 'installed_1', registrationRevision: 1,
       enabled: true, changedBy: 'mem_1', expectedSequence: 0 },
   ),
   event(
-    'connection.selected', 'connection',
+    ProfileEventType.Selected, 'connection',
     'A person explicitly selected a personal or company account revision or cleared their choice.',
-    profiles.connectionSelectedDataSchema,
+    connectionSelectedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', connectionId: 'installed_1',
-      action: 'select', profileId: 'personal_1', profileRevision: 1, expectedSequence: 0 },
+      action: ProfileAction.Select,
+      profileId: 'personal_1', profileRevision: 1, expectedSequence: 0 },
   ),
   event(
-    'connection.refresh_started', 'connection',
+    OAuthEventType.RefreshStarted, 'connection',
     'A member started one refresh attempt for the current OAuth generation.',
-    oauth.connectionRefreshStartedDataSchema,
+    connectionRefreshStartedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', connectionId: 'installed_1', profile: 'personal_1',
       attemptId: DIGEST_EXAMPLE, configurationDigest: DIGEST_EXAMPLE,
       generation: 1, expectedSequence: 3, scopes: ['read'] },
   ),
   event(
-    'connection.oauth_started', 'connection',
+    OAuthEventType.Started, 'connection',
     'A member recorded a private consent attempt without activating a profile.',
-    oauth.connectionOAuthStartedDataSchema,
+    connectionOAuthStartedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', connectionId: 'installed_1', profile: 'personal_1',
       attemptId: DIGEST_EXAMPLE, attemptDigest: DIGEST_EXAMPLE, stateDigest: DIGEST_EXAMPLE,
       secretRef: 'secret:attempt_1', uid: 'uid_1', resourceVersion: '1',
       expectedSequence: 0, appendUntil: 1 },
   ),
   event(
-    'connection.oauth_exchange_claimed', 'connection',
+    OAuthEventType.ExchangeClaimed, 'connection',
     'One live worker claimed a private consent attempt; no provider send is confirmed.',
-    oauth.connectionOAuthExchangeClaimedDataSchema,
+    connectionOAuthExchangeClaimedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', connectionId: 'installed_1', profile: 'personal_1',
-      attemptId: DIGEST_EXAMPLE, workerId: 'worker_1', purpose: 'consent',
+      attemptId: DIGEST_EXAMPLE, workerId: 'worker_1', purpose: OAuthExchangePurpose.Consent,
       secretRef: 'secret:exchange_1', uid: 'uid_1', resourceVersion: '1',
       expectedSequence: 1, appendUntil: 1 },
   ),
   event(
-    'connection.created',
+    AccountEventType.Created,
     'connection',
     'A person or company saved a staged connection reference; identity may remain unverified.',
-    z.union([accounts.connectionCreatedDataSchema,
-      accounts.companyConnectionCreatedDataSchema,
-      accounts.companyConnectionVerifiedDataSchema]),
+    connectionCreatedRecordSchema,
     { userId: 'mem_1', serverId: 'mcp_1', profile: 'default', secretRef: 'secret:1' },
   ),
   event(
-    'connection.refreshed',
+    AccountEventType.Refreshed,
     'connection',
     "A command rotated a bearer reference, or a reaction refreshed an OAuth connection.",
-    accounts.connectionRefreshedRecordSchema,
+    connectionRefreshedRecordSchema,
     { userId: 'mem_1', serverId: 'mcp_1', profile: 'default', secretRef: 'secret:2' },
   ),
   event(
-    'connection.revoked',
+    ProfileEventType.Revoked,
     'connection',
     'An owner revoked a connection. Secret cleanup is separate.',
-    profiles.connectionRevokedDataSchema,
+    connectionRevokedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', profile: 'default', revokedBy: 'mem_1' },
   ),
   event(
-    'connection.operation_closed', 'connection',
+    ProfileEventType.OperationClosed, 'connection',
     'An expired unsaved bearer operation was closed before exact secret cleanup.',
-    profiles.connectionOperationClosedDataSchema,
+    connectionOperationClosedDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', profile: 'default', operationId: 'operation_1',
-      generation: 1, expectedSequence: 0, appendUntil: 1, reason: 'append_deadline_passed' },
+      generation: 1, expectedSequence: 0, appendUntil: 1,
+      reason: ProfileReason.AppendDeadlinePassed },
   ),
   event(
-    'connection.disabled',
+    ProfileEventType.Disabled,
     'connection',
     'An admin blocked personal connections for one member and server.',
-    profiles.connectionDisabledDataSchema,
+    connectionDisabledDataSchema,
     { userId: 'mem_1', serverId: 'mcp_1', profile: 'default', disabledBy: 'admin_1',
-      expectedSequence: 0, reason: 'admin_disabled' },
+      expectedSequence: 0, reason: ProfileReason.AdminDisabled },
   ),
 
 ];

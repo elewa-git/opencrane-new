@@ -1,15 +1,31 @@
-/** @file Keep historical account keys distinct from the stricter IDs on new activations. */
+/** @file Check the fields shared by account activations, consent attempts and profile choices. */
 import { z } from 'zod';
 
-import { recordIdSchema } from '@opencrane/events-fields/ids';
+/** Distinguish an account controlled by a member from one shared by the company. */
+export const ConnectionOwner = {
+  /** The member supplies their own credential. */
+  Personal: 'personal',
+  /** A company custodian supplies the credential for the organisation. */
+  Company: 'company',
+} as const;
 
-/** Accept non-empty identifiers saved before profiles had activation details. */
-const id = z.string().min(1);
+const text = z.string();
+const integer = z.int();
+const maximumScopeCount = 64;
+const scope = text.regex(/^[\x21\x23-\x5b\x5d-\x7e]{1,200}$/u);
+const scopes = z.array(scope);
 
 /** Check the lower-case digest used for endpoint, account and consent records. */
-const digestSchema = z.string().regex(/^[0-9a-f]{64}$/u);
+export const digestSchema = text.regex(/^[0-9a-f]{64}$/u);
 
-/** Require a record ID for profiles and revisions created with activation details. */
-const connectionId = recordIdSchema;
+/** Reject invalid scope tokens and bound the number saved for a provider account. */
+export const scopesSchema = scopes.max(maximumScopeCount);
 
-export { connectionId, digestSchema, id };
+/** Allow zero only when a command expects the first entry in the stream. */
+export const expectedSequenceSchema = integer.nonnegative();
+
+/** Require an existing generation, revision or stream position. */
+export const revisionSchema = integer.positive();
+
+/** Require an expiry or append deadline after the Unix epoch. */
+export const timestampSchema = integer.positive();

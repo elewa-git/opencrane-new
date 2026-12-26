@@ -3,17 +3,22 @@
 ## Account activation
 
 Use [account records](src/accounts.ts) from `@opencrane/events-connections/accounts`.
+Use `AccountEventType` to identify a creation or refresh. The `ActivationReason`
+distinguishes the first bearer token, a rotation and confirmed sign-in.
 A personal profile can predate the activation fields. When present, the
 fields must describe a complete bearer or OAuth activation.
 `personalConnectionCreation` checks the original user, server and profile
 against the stream before a projection uses the activation.
 A company credential also needs its registration and opt-in revisions.
-`connectionRefreshedRecordSchema` checks the whole record against the rules
-for the recorded owner.
+Use `connectionCreatedRecordSchema` for all three creation records. Use
+`connectionRefreshedRecordSchema` to check a refresh against the rules for
+its recorded owner.
 
 ## Profile choices
 
 Use [profile records](src/profiles.ts) from `@opencrane/events-connections/profiles`.
+Use `ProfileEventType` for the change, `ProfileAction` for a selection or clear
+and `ProfileReason` for the reason a profile was blocked or a change closed.
 `connectionSelectedDataSchema` checks which revision a member selected.
 A company selection also records the silo, generation and account digest.
 Clearing a choice carries no profile. An administrator can disable a profile
@@ -24,6 +29,8 @@ disabling one.
 ## Sign-in settings and consent attempts
 
 Import [the OAuth checks](src/oauth.ts) from `@opencrane/events-connections/oauth`.
+Use `OAuthEventType` for the change, `OAuthConfigurationStatus` for the saved
+settings and `OAuthExchangePurpose` to distinguish consent from renewal.
 `mcpOAuthConfigurationDataSchema` checks the server and change identifier.
 A `changing` record has no digest. A `ready` record needs the digest of the saved settings.
 
