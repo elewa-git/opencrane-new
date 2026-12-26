@@ -13,7 +13,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import type {
   ApprovalCredentials, ReviewIdentity,
-} from '@opencrane/tools-credentials-verification/check.types';
+} from '@opencrane/tools-credentials-approval/approval.types';
 
 import { gatewayIdentity } from '../../../apps/agent-gateway/src/credentials/identity.ts';
 import { remoteApproval } from '../../../apps/agent-gateway/src/credentials/approval.ts';

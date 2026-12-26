@@ -12,8 +12,9 @@ import {
 } from '@opencrane/tools-credentials-approval/channel';
 import { checkTimeoutMs, keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 import type {
-  ApprovalCredentials, ApproveIdentity, IdentityPermit, KeyCheckReference,
-} from '@opencrane/tools-credentials-verification/check.types';
+  ApprovalCredentials, ApproveIdentity, IdentityPermit,
+} from '@opencrane/tools-credentials-approval/approval.types';
+import type { KeyCheckReference } from '@opencrane/tools-credentials-verification/check.types';
 
 const loopback = '127.0.0.1';
 

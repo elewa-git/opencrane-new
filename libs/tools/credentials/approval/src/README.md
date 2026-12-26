@@ -10,7 +10,8 @@ Leave permission checks to Approver and tool calls to Gateway.
 ## Main files
 
 [Approval](approval.ts) checks the four message formats. It closes a failed
-connection without sending private diagnostics.
+connection without sending private diagnostics. [Permission types](approval.types.ts)
+describe the saved destination, final check and the credentials each peer must present.
 
 ## How it connects
 

@@ -6,10 +6,9 @@ import { identityTarget } from '@opencrane/models/bearer-connections';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 import type {
-  KeyCheckReference,
-  ReviewIdentity,
-  ReviewedIdentityPermit,
-} from '@opencrane/tools-credentials-verification/check.types';
+  ReviewIdentity, ReviewedIdentityPermit,
+} from '@opencrane/tools-credentials-approval/approval.types';
+import type { KeyCheckReference } from '@opencrane/tools-credentials-verification/check.types';
 
 const initialReadTimeoutMs = 10_000;
 const unavailable = 'Identity check unavailable';

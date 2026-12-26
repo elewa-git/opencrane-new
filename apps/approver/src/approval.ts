@@ -12,7 +12,7 @@ import {
 import { checkTimeoutMs } from '@opencrane/tools-credentials-verification/check';
 import type {
   ApprovalCredentials, ReviewIdentity,
-} from '@opencrane/tools-credentials-verification/check.types';
+} from '@opencrane/tools-credentials-approval/approval.types';
 
 const loopback = '127.0.0.1';
 

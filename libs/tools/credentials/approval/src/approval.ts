@@ -7,7 +7,8 @@ import { z } from 'zod';
 
 import { digestSchema } from '@opencrane/events-fields';
 import { checkTimeoutMs, keyCheckReference } from '@opencrane/tools-credentials-verification/check';
-import type { ApprovalCredentials } from '@opencrane/tools-credentials-verification/check.types';
+
+import type { ApprovalCredentials } from './approval.types.ts';
 
 /** Keep the approval roles distinct from Server's submission credentials. */
 export const ApprovalIdentity = {

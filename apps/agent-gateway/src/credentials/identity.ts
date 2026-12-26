@@ -15,11 +15,8 @@ import { jsonRpcVersion, toolProtocolVersion } from '@opencrane/protocol-tools-r
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
 import { confirmationWindowMs } from '@opencrane/tools-credentials-approval/channel';
 import { keyCheckReference } from '@opencrane/tools-credentials-verification/check';
-import type {
-  ApproveIdentity,
-  CheckPersonalKey,
-  KeyCheck,
-} from '@opencrane/tools-credentials-verification/check.types';
+import type { ApproveIdentity } from '@opencrane/tools-credentials-approval/approval.types';
+import type { CheckPersonalKey, KeyCheck } from '@opencrane/tools-credentials-verification/check.types';
 import { toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 
 const identityTimeoutMs = 10_000;
