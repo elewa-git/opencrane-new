@@ -10,25 +10,29 @@ or a browser loses the reply. Reject changed targets and requests from another s
 
 ## Main files
 
-- [Grant changes](integration-access.test.ts) checks who can change access and
+- [Grant changes](integration-access.test.ts) check who can change access and
   recover the original command receipt.
-- [Grant reads](integration-access-reads.test.ts) checks who appears in a grant
+- [Grant reads](integration-access-reads.test.ts) check who appears in a grant
   list and which candidates an administrator can select.
-- [Installation details](integration-facts.test.ts) checks that a reader sees
+- [Installation details](integration-facts.test.ts) check that a reader sees
   only the current catalogue and bounded grant information.
 - [Change receipts](integration-changes.test.ts) check that a later review or
   publication cannot replace the earlier record.
+- [Gateway access](../../integration-access-gateway.test.ts) checks both the caller
+  and assistant at dispatch. It also checks when a stopped call can safely be retried.
 - [Fixture records](support/README.md) describe events used to make those changes.
 
 ## How it connects
 
 The HTTP tests use the real event log, PostgreSQL projections and an isolated OpenFGA
-permission store. No connection to an external tool is required for these grant tests.
+permission store. A local MCP server records each connection so the test can detect
+an attempt to send a request after access ended.
 
 ## How to run or test it
 
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integration-access-gateway.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/integrations
 ```
