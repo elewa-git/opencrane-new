@@ -32,6 +32,7 @@ for package, module in [
     ('protocol-tools-call-status', 'frames.ts'),
     ('events-digest', 'digest.ts'),
     ('events-fields', 'fields.ts'),
+    ('events-files', 'file-delivery.ts'),
 ]:
     installed = Path('/app/node_modules/@opencrane', package, 'src', module)
     expected = Path('/expected', package, module)
@@ -40,8 +41,8 @@ report_names = Path('/app/node_modules/@opencrane/events-conversations-reports/s
 json_reader = Path('/app/node_modules/@opencrane/protocol-json/src/message-json.ts')
 assert report_names.read_bytes() == Path('/expected/computer-report-type.ts').read_bytes()
 assert json_reader.read_bytes() == Path('/expected/message-json.ts').read_bytes()
-file_delivery = Path('/app/libs/events/src/file-delivery.ts')
-assert file_delivery.read_bytes() == Path('/expected/file-delivery.ts').read_bytes()
+assert not Path('/app/libs/events/src/file-delivery.ts').exists()
+assert not Path('/app/libs/events-files/src/file-events.ts').exists()
 recall_receipt = Path('/app/libs/events/src/recall-receipt.ts')
 assert recall_receipt.read_bytes() == Path('/expected/recall-receipt.ts').read_bytes()
 memory_server_id = Path('/app/libs/events/src/memory-server-id.ts')

@@ -88,6 +88,7 @@
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",

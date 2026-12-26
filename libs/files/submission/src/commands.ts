@@ -4,7 +4,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
-import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';

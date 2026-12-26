@@ -1,6 +1,6 @@
 /** @file Assemble Codex input from an admitted message, allowed context and workspace files. */
 
-import { AttachmentMime } from '@opencrane/events/file-delivery';
+import { AttachmentMime } from '@opencrane/events-files/delivery';
 import { memoryContextUnavailable } from '@opencrane/events/memory-server-id';
 import {
   SessionContext, SessionMemory, SessionProcess,

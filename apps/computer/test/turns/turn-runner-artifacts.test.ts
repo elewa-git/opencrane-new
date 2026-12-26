@@ -6,7 +6,7 @@ import { promisify } from 'node:util';
 import { assert, expect, it } from 'vitest';
 import { z } from 'zod';
 import { until } from '@opencrane/authz/testing';
-import { artifactListSchema } from '@opencrane/events/file-events';
+import { artifactListSchema } from '@opencrane/events-files';
 import { fixture } from '../bridge/bridge-gate-fixture.ts';
 
 const execute = promisify(execFile);

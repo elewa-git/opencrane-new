@@ -11,7 +11,7 @@ import { agentNativeRequestRefusedDataSchema }
   from '@opencrane/events-conversations-activity/native-request';
 import { commandActivityLabelSchema }
   from '@opencrane/events-conversations-activity/command-activity';
-import { artifactListSchema } from '@opencrane/events/file-events';
+import { artifactListSchema } from '@opencrane/events-files';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import {

@@ -1276,6 +1276,11 @@ of the event library. `@opencrane/events-digest` hashes strings or bytes with No
 crypto. The image copies the [digest module](../../libs/events/digest/src/digest.ts),
 its licence and its package manifest to `/app/libs/events-digest`. The lossless
 JSON reader is a test dependency here and stays outside the image.
+
+The [delivery module](../../libs/events/files/src/file-delivery.ts) is the only
+source file copied from `@opencrane/events-files`. Server and Computer import it
+through `@opencrane/events-files/delivery`. The image checks compare the installed
+module with its source and keep upload validation outside the image.
 The list allows 20 servers and 48 KiB of JSON encoded as UTF-8. Each server
 allows 1,000 definitions of at most 32,768 characters each. Server name and
 version allow 200 characters each. No entry carries `discoverResult`. The server fills

@@ -150,6 +150,7 @@
                 "@opencrane/events-egress",
                 "@opencrane/events-envelope",
                 "@opencrane/events-fields",
+                "@opencrane/events-files",
                 "@opencrane/events-grants",
                 "@opencrane/events-json",
                 "@opencrane/events-models-providers",

@@ -56,6 +56,7 @@ Use [Tool registration](tools/registration/README.md) for remote addresses and h
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.
 Use [Definitions](definitions/README.md) to pair an event with its data check and example.
 Use [Fields](fields/README.md) for money, identifiers, digests, reason codes and text checks.
+Use [File events](files/README.md) for uploads, file reports and Computer receipts.
 Use [Digests](digest/README.md) to identify file bytes or a signed command in Node.
 Use [Lossless JSON](json/README.md) to compare tool arguments without rounding their numbers.
 Use [Envelope](envelope/README.md) to check the fields shared by every record.

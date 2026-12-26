@@ -1,5 +1,5 @@
 /** @file Describe file list access and the rows needed to verify uploaded files. */
-import type { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import type { fileUploadedDataSchema } from '@opencrane/events-files';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 
 /** Read saved uploads and projection progress for the silo after Server checks membership. */

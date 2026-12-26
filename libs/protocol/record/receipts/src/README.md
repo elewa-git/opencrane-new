@@ -15,7 +15,7 @@ the directory and permissions independently, without loading file checks.
 ## How it connects
 
 The [upload store](../../../../../apps/web/state/files/uploads/upload.ts)
-checks the reply using the same file id as the [event](../../../../events/main/src/file-events.ts).
+checks the reply using the same file id as the [event](../../../../events/files/src/file-events.ts).
 The checks never write an event.
 
 ## How to run or test it

@@ -1,5 +1,5 @@
 import { sha256Hex as sha256Digest } from '@opencrane/events-digest';
-import type { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import type { fileUploadedDataSchema } from '@opencrane/events-files';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatHistory } from '@opencrane/conversations/commands';
 import type { z } from 'zod';

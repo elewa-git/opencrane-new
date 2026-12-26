@@ -36,6 +36,21 @@ function checksRevisionOwner()
 }
 it('publishes the tool revision checks under their own package', checksRevisionOwner);
 
+/** Find the package that owns file delivery frames and conversation file events. */
+function fileEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-files';
+}
+
+/** Keep the Computer’s transfer messages separate from the checks used to replay events. */
+function checksFileOwner()
+{
+  const rule = configuration.forbidden.find(fileEntrypoints);
+  const modules = ['file-delivery.ts', 'file-events.ts'];
+  checkFieldOwner(rule, 'libs/events/files/src/', modules);
+}
+it('publishes file events and transfer messages through their own package', checksFileOwner);
+
 /** Find the Node-only digest package shared by the Computer and Server. */
 function digestEntrypoints(rule)
 {

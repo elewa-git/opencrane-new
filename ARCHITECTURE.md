@@ -218,6 +218,8 @@ Signed commands keep their original JSON field order. Tool calls use the
 before hashing. None of these calculations needs the registry or a live service.
 [Tool revisions](libs/events/tools/revisions/README.md) uses the same reader to compare
 the definitions saved at discovery with each review.
+[File events](libs/events/files/README.md) distinguish a stored upload from its
+later delivery. Server and Computer import the transfer messages directly.
 
 ### Who answers a question
 

@@ -124,15 +124,9 @@ checks the row when the browser reads it.
 
 ## File uploads
 
-Import `FileEventType` and the upload, rejection and delivery checks from
-[`@opencrane/events/file-events`](src/file-events.ts). Import the [transfer messages](src/file-delivery.ts)
-from `@opencrane/events/file-delivery`. They describe the exchange between Server
-and Computer. The saved event comes after the final receipt. A stored upload can be
-read before a Computer has acknowledged delivery.
-
-A member's `file.uploaded` event may have `scanWarning: "outdated"`. It means
-the scan found no malware using a list last updated at least 24 hours earlier.
-Omit the warning on other uploads. A later refresh cannot change a saved scan.
+Use [File events](../files/README.robot.md) for the records and scan warnings.
+Import `@opencrane/events-files/delivery` directly in Server and Computer.
+A stored upload can be read before the Computer acknowledges delivery.
 
 ## Saved Memory turns
 

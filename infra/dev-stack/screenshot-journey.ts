@@ -14,7 +14,7 @@ import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { history } from '@opencrane/event-store/event-history';
 import { browserSessions } from './browser-signin.ts';
 import { assertNoDesktopGrant } from './browser-live-view.ts';

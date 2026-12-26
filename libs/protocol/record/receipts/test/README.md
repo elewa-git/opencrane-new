@@ -14,7 +14,7 @@ The [upload suite](file-upload-receipt.test.ts) covers fresh saves and older vir
 ## How it connects
 
 Compare the [receipt fields](../src/append-receipt.ts) with the
-[file event](../../../../events/main/src/file-events.ts).
+[file event](../../../../events/files/src/file-events.ts).
 
 ## How to run or test it
 

@@ -17,8 +17,8 @@ producers and readers.
   [Conversation checks](../../conversations/main/README.md) validate the fields.
 - [Child work](../../conversations/children/README.md) checks requests, activation and publication.
 - [Recall receipts](recall-receipt.ts) identify the private thread waiting for its tools.
-- [File delivery](file-delivery.ts) names each message used to transfer a scanned upload.
-- [File events](file-events.ts) check scanned files and the delivery receipts from a Computer.
+- [File delivery](../../files/src/file-delivery.ts) names each message used to transfer a scanned upload.
+- [File events](../../files/src/file-events.ts) check scanned files and the delivery receipts from a Computer.
 - [Registry](registry.ts) collects entries built with [Definitions](../../definitions/README.md).
 - [Tool records](mcp-events.ts) register [shared resource grants](../../grants/src/grants.ts)
   for models, integrations and other resources.

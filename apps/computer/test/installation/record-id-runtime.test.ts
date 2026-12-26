@@ -49,6 +49,9 @@ async function checksPackagedRecordIds()
   const code = `
     import assert from 'node:assert/strict';
     import { sha256Hex } from '@opencrane/events-digest';
+    import { FileFrame, FileDeliveryOutcome } from '@opencrane/events-files/delivery';
+    assert.equal(FileFrame.Begin, 'file_begin');
+    assert.equal(FileDeliveryOutcome.KeptExisting, 'kept_existing');
     assert.equal(sha256Hex('abc'),
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
     import { isSafeId } from './src/files/file-rules.ts';

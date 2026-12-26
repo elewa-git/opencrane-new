@@ -1,10 +1,10 @@
 /** @file Describe the file frames Server sends and the outcome Computer acknowledges. */
 
-import type { FileFrame } from '@opencrane/events/file-delivery';
+import type { FileFrame } from '@opencrane/events-files/delivery';
 import type {
   fileDeliveredDataSchema,
   fileUploadedDataSchema,
-} from '@opencrane/events/file-events';
+} from '@opencrane/events-files';
 import type { z } from 'zod';
 
 /** Send exactly the file whose size, ownership and digest the chat bridge checked. */

@@ -73,6 +73,7 @@
     "@opencrane/events-effects": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-grants": "0.1.0",

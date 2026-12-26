@@ -1,6 +1,6 @@
 /** @file Check event data for the registry before an append or during replay. */
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
-import { artifactRefusalSchema } from './file-events.ts';
+import { artifactRefusalSchema } from '@opencrane/events-files';
 // Check the fields that projections and reactions read from these events.
 // See docs/architecture/events.md for the identifiers and actors each one needs.
 //

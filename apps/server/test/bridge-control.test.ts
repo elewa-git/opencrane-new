@@ -15,7 +15,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { WebSocket, WebSocketServer } from 'ws';
 import { afterEach, assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
 import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';

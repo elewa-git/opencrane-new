@@ -22,7 +22,7 @@ instead of the positive stream position required by a file upload.
 
 Use `fileUploadReceiptSchema` after a successful upload. It extends the receipt
 with the `fileId` and optional `scanWarning` from the
-[file event](../../../events/main/src/file-events.ts).
+[file event](../../../events/files/src/file-events.ts).
 Only `outdated` is accepted as a warning. A retry can return the original
 file id. A refusal cannot replace the receipt.
 

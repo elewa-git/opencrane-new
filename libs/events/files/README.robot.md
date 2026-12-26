@@ -1,0 +1,36 @@
+# File event contracts
+
+## Saved upload and delivery
+
+Import `FileEventType`, `fileEvents` and the record schemas from `@opencrane/events-files`.
+`agent.file_publication_started` binds one turn to a digest of the reported files.
+`file.uploaded` requires a positive size of at most 20 MiB, a name of at most 120
+characters, a SHA-256 digest, MIME type and storage key. A screenshot may include
+the Computer, generation, capture time and dimensions up to 4,096 pixels per side.
+`file.rejected` records an infected file without a storage key.
+
+A saved upload may have `scanWarning: "outdated"` when a scan found no malware
+using a list last updated at least 24 hours earlier. A later refresh cannot
+change a saved scan. A member may read a stored upload before the Computer
+acknowledges delivery.
+
+## Computer messages
+
+Import `FileFrame`, `FileDeliveryOutcome` and `AttachmentMime` from
+`@opencrane/events-files/delivery`. Server sends `file_begin`, `file_chunk` and
+`file_end` over the existing socket. The Computer responds with `file_received`.
+The saved `file.delivered` event includes the Computer and digest. It accepts
+`saved`, `kept_existing` or no outcome on earlier records.
+
+## Assistant files
+
+`artifactListSchema` accepts at most sixteen reported entries. Only a refusal
+can occupy a seventeenth slot. A successful report identifies the file and
+its name, size and digest. A refused entry keeps its identifier and reason.
+
+## Verification
+
+[File examples](test/file-events.test.ts) pin the scan warning, refusal,
+delivery outcomes and final refusal limit. The
+[Computer fixture](../../../apps/computer/test/installation/record-id-runtime.test.ts)
+loads the actual transfer messages copied by the image recipe.

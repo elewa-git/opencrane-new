@@ -118,7 +118,7 @@ sequence. Chat and personal tool choices use `appendReceiptSchema` from
 that a publication has taken effect.
 
 For uploads and screenshots, `fileUploadReceiptSchema` also checks `fileId` and
-the optional `scanWarning` against the [file event](../../events/main/src/file-events.ts).
+the optional `scanWarning` against the [file event](../../events/files/src/file-events.ts).
 Both a new save and a retry return the original file id and stream position.
 [Receipt tests](../record/receipts/test/file-upload-receipt.test.ts) cover incomplete replies,
 invalid positions and damaged warnings.

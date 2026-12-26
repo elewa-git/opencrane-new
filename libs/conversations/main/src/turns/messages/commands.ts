@@ -21,7 +21,7 @@ import { data as eventFields } from '@opencrane/events-envelope/fields';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { FileEventType, fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { FileEventType, fileUploadedDataSchema } from '@opencrane/events-files';
 import { participationClosed } from '../../participation/participation.ts';
 import { readChatCommandFacts } from '../history/chat-summary.ts';
 

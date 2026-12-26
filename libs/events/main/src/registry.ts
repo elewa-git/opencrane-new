@@ -50,7 +50,7 @@ import { auditEvents } from './audit-events.ts';
 import { mcpEvents } from './mcp-events.ts';
 import { mcpInstanceEvents } from '@opencrane/events-tools-instances';
 import { decisionEvents } from '@opencrane/events-decisions/definitions';
-import { fileEvents } from './file-events.ts';
+import { fileEvents } from '@opencrane/events-files';
 import { budgetEvents } from '@opencrane/events-budgets-records/definitions';
 // The event-type registry: every event type named in
 // docs/architecture/events.md, in code. This is the contract CI checks:

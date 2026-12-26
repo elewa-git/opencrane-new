@@ -10,7 +10,7 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import { event } from '@opencrane/event-store/testing';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { agentFileChangedDataSchema } from '@opencrane/events/data';
-import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
 
 import { recordReport, recordReports } from '../../../src/chat/reports.ts';
 import { ActorId, Execution, SharedEvent } from '../../conversations/examples.ts';

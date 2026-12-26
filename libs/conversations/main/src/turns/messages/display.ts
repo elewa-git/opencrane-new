@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { childResultPublishedDataSchema }
   from '@opencrane/events-conversations-children/publication';
-import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { chatRowSchema } from '@opencrane/protocol/chat';
 import { ChatRefused } from '../../participation/access.ts';

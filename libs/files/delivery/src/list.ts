@@ -1,6 +1,6 @@
 /** @file Match the file list and requested paths to uploads in the member’s current chat. */
 import { WrongSiloError } from '@opencrane/event-store/stream-summary';
-import { FileEventType, fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { FileEventType, fileUploadedDataSchema } from '@opencrane/events-files';
 import { conversationRefused, FileRefusal } from '@opencrane/files-submission/refusals';
 import { listFiles } from '@opencrane/projections/files';
 

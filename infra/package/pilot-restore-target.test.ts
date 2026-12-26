@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { envelope } from '@opencrane/event-store/model-event';
 import { restoreTargetFixture } from './pilot-restore-target-fixture.ts';
 import { packageRestoreTarget } from './pilot-restore-target.ts';

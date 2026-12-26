@@ -1,6 +1,6 @@
 /** @file Check file contents inside the bounded worker that Server supplies. */
 
-import { AttachmentMime } from '@opencrane/events/file-delivery';
+import { AttachmentMime } from '@opencrane/events-files/delivery';
 import { InspectionRefusal, inspectionReason } from './inspection-refusal.ts';
 import { z } from 'zod';
 import * as cfb from 'cfb';

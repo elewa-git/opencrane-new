@@ -10,7 +10,7 @@ import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth/session';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { agentFileChangedDataSchema } from '@opencrane/events/data';
-import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { conversations } from '@opencrane/projections/conversations';
 import { files } from '@opencrane/projections/files';
 

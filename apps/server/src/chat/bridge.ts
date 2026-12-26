@@ -13,8 +13,8 @@ import { releaseTurnCredentials, sendAcknowledgement } from './credentials/turn-
 import { prepareRoutineThread } from './routines/routine-thread.ts';
 import { admitBridgeTurn, checkedReportStage } from './turns/bridge-turn-admission.ts';
 import { sha256Hex } from '@opencrane/events-digest';
-import { FileFrame } from '@opencrane/events/file-delivery';
-import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { FileFrame } from '@opencrane/events-files/delivery';
+import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
 import { sendFile } from '../files/delivery.ts';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { setTimeout as delay } from 'node:timers/promises';

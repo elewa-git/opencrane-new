@@ -146,7 +146,9 @@ COPY --from=project LICENSE /app/libs/events-fields/LICENSE
 COPY --from=project libs/events/fields/src/ids.ts /app/libs/events-fields/src/ids.ts
 COPY --from=project libs/events/main/src/memory-text.ts /app/libs/events/src/memory-text.ts
 COPY --from=project libs/events/main/src/session-configuration.ts /app/libs/events/src/session-configuration.ts
-COPY --from=project libs/events/main/src/file-delivery.ts /app/libs/events/src/file-delivery.ts
+COPY --from=project libs/events/files/package.json /app/libs/events-files/package.json
+COPY --from=project LICENSE /app/libs/events-files/LICENSE
+COPY --from=project libs/events/files/src/file-delivery.ts /app/libs/events-files/src/file-delivery.ts
 COPY --from=project libs/events/main/src/recall-receipt.ts /app/libs/events/src/recall-receipt.ts
 COPY --from=project libs/events/main/src/memory-server-id.ts /app/libs/events/src/memory-server-id.ts
 COPY --from=project libs/events/main/src/session-configuration.types.ts /app/libs/events/src/session-configuration.types.ts
@@ -163,6 +165,7 @@ RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_m
     ln -s ../../libs/protocol-json /app/node_modules/@opencrane/protocol-json && \
     ln -s ../../libs/events-digest /app/node_modules/@opencrane/events-digest && \
     ln -s ../../libs/events-fields /app/node_modules/@opencrane/events-fields && \
+    ln -s ../../libs/events-files /app/node_modules/@opencrane/events-files && \
     ln -s ../../libs/events /app/node_modules/@opencrane/events
 # Codex starts a pipe connector; only the root supervisor starts the native host.
 RUN mkdir -p /usr/local/libexec && \

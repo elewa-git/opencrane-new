@@ -1,4 +1,4 @@
-import { fileUploadedDataSchema, fileDeliveredDataSchema } from '@opencrane/events/file-events';
+import { fileUploadedDataSchema, fileDeliveredDataSchema } from '@opencrane/events-files';
 import type { z } from 'zod';
 import type { Projection } from './runner.ts';
 import type { Query } from './db.ts';

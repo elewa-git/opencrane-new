@@ -10,7 +10,7 @@ import { tokenIssuer } from '@opencrane/auth/tokens';
 import { until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
-import { artifactListSchema } from '@opencrane/events/file-events';
+import { artifactListSchema } from '@opencrane/events-files';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { BridgeExample } from '../../../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
 import { SessionExample } from '../../../../../../tests/fixtures/computer/src/examples/session-examples.ts';

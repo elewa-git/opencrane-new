@@ -1,7 +1,7 @@
 /** @file Describe the operations the Computer bridge supplies to the active turn. */
 
 import type { BridgeFailure } from '@opencrane/events-conversations-reports/failure-reasons';
-import type { FileDeliveryOutcome } from '@opencrane/events/file-delivery';
+import type { FileDeliveryOutcome } from '@opencrane/events-files/delivery';
 import type { JsonObject } from '../../json/message.types.ts';
 import type { RetainedCallSignal } from '../../gateway/tools/proxy.types.ts';
 import type { ThreadLoadDriver } from '../threads/thread-loads.types.ts';

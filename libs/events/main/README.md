@@ -21,6 +21,7 @@ The event store uses the registry because it must recognise every event type.
 
 Use [Definitions](../definitions/README.md) to describe the records that this package collects.
 Use [Digests](../digest/README.md) for signed commands and file bytes.
+Use [File events](../files/README.md) for upload checks and transfer messages.
 Use [Lossless JSON](../json/README.md) to compare a tool request with its approval.
 Use [Assistant records](../agents/README.md) to check creation, grants and settings.
 Use [Membership](../conversations/membership/README.md) for a conversation’s audience.

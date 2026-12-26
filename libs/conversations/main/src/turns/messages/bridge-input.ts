@@ -2,7 +2,7 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
-import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
 import { z } from 'zod';
