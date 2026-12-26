@@ -65,6 +65,7 @@ flowchart LR
 - Report [provider readiness and saved changes](src/selection/providers/provider-change.ts)
   when an administrator opens settings or checks a lost reply.
 - Check current membership, model grants, permissions and the payer for the turn.
+- Rebuild [profile history](../../tools/credentials/history/README.md) before replacing a key.
 - Use [profile checks](../../tools/credentials/profiles/README.md) before saving a personal account.
 - Check [assistant consent](../../tools/credentials/consent/README.md) before releasing a personal key.
 - Ask [Authz](../../authz/main/src/checks/mcp-position.ts) to check for changes before

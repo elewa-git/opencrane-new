@@ -22,7 +22,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { pgDb } from '@opencrane/projections/postgres';
 import { envelope } from '@opencrane/event-store/model-event';
-import { saveBearerConnection, changePersonalConnection, foldConnection } from '../src/bearer-connections.ts';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
+import { saveBearerConnection, changePersonalConnection } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
 import { toolPolicyFromRows } from '@opencrane/tools-review/policy';

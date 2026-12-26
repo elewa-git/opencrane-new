@@ -7,7 +7,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
-import { foldConnection } from './bearer-connections.ts';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { readConnectionSelection } from './connection-selection.ts';
 import { selectedPersonalAccount, type PersonalToolContext } from './personal-account.ts';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/tools-credentials-consent';

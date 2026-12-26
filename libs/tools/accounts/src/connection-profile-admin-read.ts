@@ -8,7 +8,7 @@ import {
   personalCreationSchema as savedSchema, personalConnectionCreation,
 } from '@opencrane/events-connections/accounts';
 import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
-import { foldConnection } from '@opencrane/models/bearer-connections';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
   personalProfileMetadataSchema as metadataSchema,
 } from '@opencrane/protocol/personal-connections';

@@ -15,7 +15,7 @@ import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { readToolPolicy } from '@opencrane/tools-review/policy';
-import { foldConnection } from '@opencrane/models/bearer-connections';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { foldConnectionSelection } from '@opencrane/models/connection-selection';
 import { history } from '@opencrane/event-store/event-history';
 import { requireStageBStack } from '../stage-b-guard.ts';

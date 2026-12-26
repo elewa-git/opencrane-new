@@ -48,7 +48,7 @@ import capture from './fixtures/codex-0.159.2-tools-call.json' with { type: 'jso
 import { type oauthSelectionFixture, refreshPersonalFixture }
   from './support/oauth-selection.ts';
 import { projectionReplay } from './support/projection-replay.ts';
-import { foldConnection } from '../src/bearer-connections.ts';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 

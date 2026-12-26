@@ -150,9 +150,10 @@ The operation id hashes silo, subject and changeRef. History retains retry ident
 NATS deduplication. A retry must recover the same private material and exact identity and
 match the saved payload. Confirmed appends are read back and compared before returning.
 Unknown appends retain custody; these commands never delete it. Explicit candidate cleanup
-and bounded live scanning are described below. `foldConnection` keeps old or incomplete
-records unavailable and new profiles `saved_unverified`. It reads no secret store and starts
-no work.
+and bounded live scanning are described below.
+[Personal profile history](../../../tools/credentials/history/README.robot.md)
+provides `foldConnection`. It keeps old or incomplete records unavailable
+and new bearer profiles `saved_unverified`. It reads no secret store and starts no work.
 
 The existing `profile` event field holds the opaque profileId, never an editable label.
 The stream is `connection-<member>-<server>-<profile>`. Identity verification,

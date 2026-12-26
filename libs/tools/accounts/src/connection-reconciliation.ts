@@ -5,7 +5,7 @@ import { connectionCreatedDataSchema } from '@opencrane/events-connections/accou
 import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { foldConnection } from '@opencrane/models/bearer-connections';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { ConnectionStage, CustodyStage } from '@opencrane/secrets/connection-custody-stage';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';

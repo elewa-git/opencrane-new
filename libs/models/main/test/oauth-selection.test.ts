@@ -8,7 +8,7 @@ import { connectionCreatedDataSchema } from '@opencrane/events-connections/accou
 import { pgDb } from '@opencrane/projections/postgres';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { foldConnection } from '../src/bearer-connections.ts';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';

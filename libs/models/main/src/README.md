@@ -27,6 +27,7 @@ Choose a model, check access before sending and account for usage afterwards.
   supply checks for [account changes](../../../tools/accounts/README.md).
   Bind the [verified account](../../../events/connections/main/src/accounts.ts)
   returned by Gateway to the administrator's reviewed tool and registered address.
+- [Personal history](../../../tools/credentials/history/README.md) checks saved generations and closed operations.
 - [Profile checks](../../../tools/credentials/profiles/README.md), [server status](connection-server.ts)
   and [selection history](connection-selection.ts) support saved account checks in Tools.
   The [selection options](connection-selection.types.ts) describe when to check a tool grant,

@@ -14,8 +14,8 @@ import type { Db } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections/postgres';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { saveBearerConnection, foldConnection, changePersonalConnection }
-  from '../src/bearer-connections.ts';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
+import { saveBearerConnection, changePersonalConnection } from '../src/bearer-connections.ts';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { reconcileConnectionStage } from '@opencrane/tools-accounts/testing/maintenance';
 import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';

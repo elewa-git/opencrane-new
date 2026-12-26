@@ -29,7 +29,8 @@ result of the check go into the saved profile.
 The [profile list](../../../apps/server/src/integrations/profiles/profile-list-route.ts)
 uses PostgreSQL for references and the event log for status. Tools checks membership
 before returning the list or the [original result](../../../apps/server/src/integrations/profiles/profile-routes.ts)
-of a change. [Profiles](../credentials/profiles/README.md) checks account identity.
+of a change. [Profile history](../credentials/history/README.md) rebuilds the saved generation.
+[Profiles](../credentials/profiles/README.md) checks account identity.
 [Models](../../models/main/src/README.robot.md#shared-account-checks) checks the server and selection.
 The [routine check](../../../apps/server/src/routines/restrictions/routine-company-preflight.ts)
 confirms the saved company credential.
@@ -39,7 +40,7 @@ every 15 minutes. [Handlers](../../handlers/README.md) respond to saved changes.
 ```mermaid
 flowchart LR
   server["apps/server<br/>profiles and chat"] -.-> accounts["libs/tools/accounts<br/>personal and company connections"]
-  accounts -.-> profiles["Personal profiles<br/>account identity"]
+  accounts -.-> profiles["Personal profiles<br/>history and account identity"]
   accounts -.-> models["libs/models<br/>server and policy checks"]
   accounts -.-> isolation["libs/isolation<br/>checked HTTPS requests"]
   accounts -.-> secrets["libs/secrets<br/>credential storage"]

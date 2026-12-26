@@ -264,6 +264,7 @@
                 "@opencrane/tools-catalogue",
                 "@opencrane/tools-credentials-approval",
                 "@opencrane/tools-credentials-consent",
+                "@opencrane/tools-credentials-history",
                 "@opencrane/tools-credentials-oauth",
                 "@opencrane/tools-credentials-personal",
                 "@opencrane/tools-credentials-profiles",

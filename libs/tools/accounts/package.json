@@ -57,6 +57,7 @@
     "@opencrane/protocol": "0.1.0",
     "@opencrane/secrets": "0.1.0",
     "@opencrane/tools-credentials-personal": "0.1.0",
+    "@opencrane/tools-credentials-history": "0.1.0",
     "@opencrane/tools-credentials-oauth": "0.1.0",
     "@opencrane/tools-credentials-profiles": "0.1.0",
     "@opencrane/tools-offers": "0.1.0",

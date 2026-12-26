@@ -8,7 +8,7 @@ import { connectionRevokedDataSchema } from '@opencrane/events-connections/profi
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
-import { foldConnection } from '@opencrane/models/bearer-connections';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import type { refreshInput } from './oauth-refresh.ts';
 
 type Input = z.infer<typeof refreshInput>;

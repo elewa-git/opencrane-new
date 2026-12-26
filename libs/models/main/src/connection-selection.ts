@@ -19,7 +19,7 @@ import { connectionSelectedDataSchema } from '@opencrane/events-connections/prof
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { foldConnection } from './bearer-connections.ts';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { connectionPositions } from './connection-positions.ts';
 import { connectionServer } from './connection-server.ts';

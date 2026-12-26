@@ -11,7 +11,7 @@ import { myToolsSchema } from '@opencrane/protocol/personal-connections';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
-import { foldConnection } from '@opencrane/models/bearer-connections';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
   readConnectionSelection,
   changeConnectionSelection,

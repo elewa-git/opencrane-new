@@ -6,6 +6,10 @@ the workers that discover remote tools and apply the approved catalogue.
 
 ## Personal profile checks
 
+Rebuild the [recorded generations](credentials/history/README.robot.md) with
+`foldConnection` from `@opencrane/tools-credentials-history/personal`.
+It accepts events from one profile. The caller must still check current access.
+
 Import account comparisons from `@opencrane/tools-credentials-profiles/account`.
 Use [the conditional writer](credentials/profiles/README.robot.md#conditional-write)
 only after credential verification and staging have finished.

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import type { Db } from '@opencrane/projections/db';
-import { foldConnection } from '@opencrane/models/bearer-connections';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { readConnectionSelection } from '@opencrane/models/connection-selection';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import { history } from '@opencrane/event-store/event-history';

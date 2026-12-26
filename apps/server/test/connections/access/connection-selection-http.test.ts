@@ -19,9 +19,8 @@ import * as custody from '@opencrane/secrets/connection-custody';
 import { pgDb } from '@opencrane/projections/postgres';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import {
-  changePersonalConnection, foldConnection,
-} from '../../../../../libs/models/main/src/bearer-connections.ts';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
+import { changePersonalConnection } from '@opencrane/models/bearer-connections';
 import { buildServer } from '../../../src/server.ts';
 import {
   shortDuplicateWindowFixture, waitForDuplicateWindow,

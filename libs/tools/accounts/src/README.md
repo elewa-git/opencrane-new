@@ -15,6 +15,7 @@ For company accounts, check that the verified profile still has its saved creden
 - [Profile checks](connection-reconciliation.ts) protect credentials that might still be in use.
 - [Personal key entry](../../credentials/personal/README.md) checks access and identity before saving a member’s key.
 - [OAuth](oauth/README.md) checks sign-in replies and records sign-in settings changes.
+- [Personal history](../../credentials/history/README.md) rebuilds one saved generation for readers and renewals.
 - [Member profiles](connection-profile-read.ts) show the owner’s current profile status.
 - [Admin reads](admin-profile.ts) check the current administrator after the
   [internal lookup](connection-profile-admin-read.ts), even if the profile is missing.

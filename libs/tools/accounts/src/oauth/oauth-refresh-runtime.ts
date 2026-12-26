@@ -7,7 +7,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz/client';
 import type { Db } from '@opencrane/projections/db';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
-import { foldConnection } from '@opencrane/models/bearer-connections';
+import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { foldConnectionSelection, requirePersonalConnectionAccess }
   from '@opencrane/models/connection-selection';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
