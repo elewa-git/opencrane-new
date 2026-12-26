@@ -1,4 +1,9 @@
+/** @file Check what provider administrators learn about existing Routines and projection failures. */
+
+import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -9,13 +14,61 @@ import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildRoutineProjection } from '@opencrane/projections/routine-rebuild';
 import { routines } from '@opencrane/projections/routines';
-import type { Db } from '@opencrane/projections/db';
-import { openfga } from '../../../libs/authz/main/test/services.ts';
+import type { Db, Query } from '@opencrane/projections/db';
+import { openfga } from '@opencrane/authz/testing';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import {
+  AccessRole, ActorId, MessageField, SharedEvent,
+} from './conversations/examples.ts';
 
+const bindingRefused = 'refused';
+const privateFields = /orders|ciphertext|private-canary/u;
+const largeHistoryCount = 2001;
+const primaryProvider = 'primary';
+const noRoutines = 'absent';
+const unsupportedRoutines = 'unsupported';
+const legacyRoutine = 'legacy';
+const activeRoutine = 'active';
+const retiredRoutine = 'retired';
+const missingRecord = 'missing';
+const readUnavailable = 'unavailable';
+const providerInventory = 'provider-*';
+const expiredRead = 'expired';
+const removedAdmin = 'removed admin';
+const missingProvider = 'missing provider';
+const permittedAdmin = 'allowed admin';
+const rebuildCase = 'rebuild';
+const removedCase = 'removal';
+const unrelatedChat = 'chat';
+const appliedEvent = 'projected insertion';
+const routineInventory = 'routine-*';
+const installation = 'test';
+const createdRoutine = 'routine.created';
+const pausedRoutine = 'routine.paused';
+const removedRoutine = 'routine.retired';
+const serverPrincipal = 'opencrane-server';
+const pendingEvent = 'insertion';
+const privateFailure = 'private-canary orders ciphertext';
+const currentRoutine = 'modern';
+const malformedEvent = 'malformed';
+const failedRead = 'failed';
+const providerCreated = 'provider.created';
+const providerStream = 'provider-primary';
+const memberRemoved = 'member.removed';
+
+const routineSummary = z.object({
+  status: z.enum([noRoutines, unsupportedRoutines]),
+  position: z.int(),
+});
+const visibleBindings = z.object({
+  ordinaryCallsAvailable: z.literal(false),
+  routines: routineSummary.catchall(z.json()),
+});
+const bindingResponse = visibleBindings.catchall(z.json());
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('provider-presence-test', { level: 'silent' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;
@@ -25,30 +78,46 @@ let db: Db;
 let runner: ProjectionRunner;
 let app: ReturnType<typeof buildServer>;
 let logs: string[];
-function write(line: string) { logs.push(line); }
-function memberId(_silo: string, _issuer: string, sub: string) { return Promise.resolve(sub); }
-async function setup() {
+
+/** Capture log output to check that the service protects private fields. */
+function write(line: string)
+{
+  logs.push(line);
+}
+
+/** Use the test session subject as its member identifier. */
+function memberId(_silo: string, _issuer: string, sub: string)
+{
+  return Promise.resolve(sub);
+}
+
+/** Create an administrator, a member and an installed provider. */
+async function setup()
+{
   logs = [];
   storage = await database('pg');
   db = storage.db;
   nats = await natsFixture();
   fga = await openfga();
-  const binding = await createStore(fga.apiUrl, 'test');
+  const binding = await createStore(fga.apiUrl, installation);
   const auth = memberAuthorisation(binding, nats.store);
-  const provider = { ...event('provider-created', 'provider-primary', 'provider.created'),
-    data: { providerId: 'primary', provider: 'openai', name: 'Primary',
-      revision: 1, changedBy: 'admin' } };
-  for (const saved of [joinedMember('admin'), joinedMember('alice'), provider]) {
+  const provider = { ...event('provider-created', providerStream, providerCreated),
+    data: { providerId: primaryProvider, provider: 'openai', name: 'Primary',
+      revision: 1, changedBy: AccessRole.Admin } };
+  for (const saved of [joinedMember(AccessRole.Admin), joinedMember(ActorId.Alice), provider]) {
     await nats.seed([saved]);
     await auth.handler.handle(saved, db);
   }
   runner = new ProjectionRunner(db, nats.reader, logger);
   await runner.initialise(routines);
   await runner.run(routines);
-  const providers = { silo: 'test', store: nats.store, binding, db, feed: { memberId } };
+  const providers = { silo: installation, store: nats.store, binding, db, feed: { memberId } };
   app = buildServer(config, { providers, logDestination: { write } });
 }
-async function cleanup() {
+
+/** Restore the real readers and close all disposable services. */
+async function cleanup()
+{
   vi.restoreAllMocks();
   await app?.close();
   await fga?.close();
@@ -57,270 +126,368 @@ async function cleanup() {
 }
 beforeEach(setup, 30_000);
 afterEach(cleanup);
-function request(actor = 'admin', providerId = 'primary') {
+
+/** Ask for provider bindings as the selected member. */
+function request(actor: string = AccessRole.Admin, providerId: string = primaryProvider)
+{
   const session = { sub: actor, orgId: 'org-test', roles: [], authTime: 1, exp: 2000000000 };
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
   return app.inject({ method: 'GET', url: `/api/org/providers/${providerId}/bindings`, headers });
 }
-async function result(status: 'absent' | 'unsupported', position: number) {
+
+/** Read the binding summary and keep all fields for comparison after replay. */
+async function result(status: typeof noRoutines | typeof unsupportedRoutines, position: number)
+{
   const response = await request();
-  expect(response.statusCode).toBe(200);
-  expect(response.headers['cache-control']).toBe('no-store');
-  expect(response.json()).toMatchObject({ ordinaryCallsAvailable: false,
-    routines: { status, position } });
-  expect(response.body + logs.join('')).not.toMatch(/orders|ciphertext|private-canary/u);
-  return response.json<unknown>();
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  const reply = bindingResponse.parse(response.json());
+  assert.equal(reply.routines.status, status);
+  assert.equal(reply.routines.position, position);
+  assert.doesNotMatch(response.body + logs.join(''), privateFields);
+  return reply;
 }
-function legacy(index = 0): EventEnvelope {
+
+/** Represent an older Routine using its original pause event. */
+function legacy(index = 0): EventEnvelope
+{
   const routineId = `legacy-${index}`;
-  return { ...event(`paused-${index}`, `routine-${routineId}`, 'routine.paused'),
-    data: { routineId, pausedBy: 'admin' } };
+  return { ...event(`paused-${index}`, `routine-${routineId}`, pausedRoutine),
+    data: { routineId, pausedBy: AccessRole.Admin } };
 }
-async function empty() {
-  await result('absent', 0);
+
+/** Check that an empty projection reports no Routines before and after a rebuild. */
+async function empty()
+{
+  await result(noRoutines, 0);
   await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
-  await result('absent', 0);
+  await result(noRoutines, 0);
 }
 it('reports absence only from an empty caught-up projection, including after replay', empty);
-async function recorded(kind: string) {
-  let saved = routine('routine.created');
-  if (kind === 'legacy') saved = legacy();
-  if (kind === 'active') {
+
+/** Preserve the unsupported status for both old and current Routines after replay. */
+async function recorded(kind: string)
+{
+  let saved = routine(createdRoutine);
+  if (kind === legacyRoutine)
+    saved = legacy();
+  if (kind === activeRoutine) {
     const data = saved.data;
-    if (!data || typeof data !== 'object') throw new Error('Missing routine fixture');
-    saved = { ...saved, data: { ...data, status: 'active' } };
+    if (!data || typeof data !== 'object')
+      throw new Error('Missing routine fixture');
+    saved = { ...saved, data: { ...data, status: activeRoutine } };
   }
   await nats.seed([saved]);
-  if (kind === 'retired') await nats.seed([routine('routine.retired')]);
+  if (kind === retiredRoutine)
+    await nats.seed([routine(removedRoutine)]);
   await runner.run(routines);
-  const position = await nats.store.head('routine-*');
+  const position = await nats.store.head(routineInventory);
   const before = await nats.store.head();
   const append = vi.spyOn(nats.store, 'append');
-  const initial = await result('unsupported', position);
+  const initial = await result(unsupportedRoutines, position);
   await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
-  expect(await result('unsupported', position)).toEqual(initial);
-  expect(append).not.toHaveBeenCalled();
-  expect(await nats.store.head()).toBe(before);
+  const resultCheck = expect(await result(unsupportedRoutines, position));
+  resultCheck.toEqual(initial);
+  const appendCheck = expect(append);
+  appendCheck.not.toHaveBeenCalled();
+  assert.equal(await nats.store.head(), before);
 }
-it.each(['modern', 'legacy', 'active', 'retired'])(
+it.each([currentRoutine, legacyRoutine, activeRoutine, retiredRoutine])(
   'keeps %s records unsupported before and after effect-free replay', recorded);
-function catalogueRoutine(type: string, id: string): EventEnvelope {
+
+/** Attach the catalogue data to a Routine with the expected principal. */
+function catalogueRoutine(type: string, id: string): EventEnvelope
+{
   const data = getEventDefinition(type)?.example;
-  if (!data || typeof data !== 'object') throw new Error('Missing routine example');
-  const actor: unknown = Reflect.get(data, 'actorId');
-  const principal = { kind: 'system' as 'system' | 'human', id: 'opencrane-server' };
-  if (typeof actor === 'string') {
-    principal.kind = 'human';
-    principal.id = actor;
-  }
-  return { ...event(id, 'routine-orders', type), source: 'opencrane-server', data, principal };
+  if (!data || typeof data !== 'object')
+    throw new Error('Missing routine example');
+  const actor = data['actorId'];
+  const principal = typeof actor === 'string'
+    ? { kind: MessageField.Human, id: actor } as const
+    : { kind: MessageField.System, id: serverPrincipal } as const;
+  return { ...event(id, 'routine-orders', type), source: serverPrincipal, data, principal };
 }
-async function duplicatePosition() {
-  const records = [catalogueRoutine('routine.created', 'created'),
+
+/** Check the last saved position even if a duplicate changed no state. */
+async function duplicatePosition()
+{
+  const records = [catalogueRoutine(createdRoutine, 'created'),
     catalogueRoutine('routine.resumed', 'resumed'), catalogueRoutine('routine.due', 'due'),
     catalogueRoutine('routine.due', 'duplicate-due')];
   await nats.seed(records);
   await runner.run(routines);
-  const position = await nats.store.head('routine-*');
-  const projected = await db.query('SELECT position FROM routines WHERE silo = $1', ['test']);
-  expect(Number(projected.rows[0]?.['position'])).toBeLessThan(position);
-  await result('unsupported', position);
+  const position = await nats.store.head(routineInventory);
+  const projected = await db.query('SELECT position FROM routines WHERE silo = $1', [installation]);
+  assert.ok(Number(projected.rows[0]?.['position']) < position);
+  await result(unsupportedRoutines, position);
 }
 it('returns the category position when a repeated outcome does not move the routine row',
   duplicatePosition);
-async function volume() {
+
+/** Require a single bounded lookup even after thousands of events. */
+async function volume()
+{
   const events: EventEnvelope[] = [];
-  for (let index = 0; index < 2001; index++) events.push(legacy(index));
+  for (let index = 0; index < largeHistoryCount; index++)
+    events.push(legacy(index));
   await nats.seed(events);
   await runner.run(routines);
   const originalRead = nats.store.readStream.bind(nats.store);
-  async function* boundedRead(subject: string, from?: number, deadline?: number) {
-    expect(subject).not.toBe('routine-*');
+
+  /** Reject a whole Routine history read during a provider request. */
+  async function* boundedRead(subject: string, from?: number, deadline?: number)
+  {
+    assert.notEqual(subject, routineInventory);
     yield* originalRead(subject, from, deadline);
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(boundedRead);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(boundedRead);
   const originalQuery = db.query.bind(db);
   let lookups = 0;
-  async function boundedQuery<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
-    const read = await originalQuery<Row>(sql, values, options);
+
+  /** Inspect the position lookup and its deadline without changing its result. */
+  async function boundedQuery<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  )
+  {
+    const read = await originalQuery(sql, values, options);
     if (/FROM routines\b/u.test(sql)) {
       lookups++;
-      expect(sql).toMatch(/SELECT position\s+FROM routines/iu);
-      expect(sql).toMatch(/WHERE silo = \$1\s+ORDER BY position DESC LIMIT 1/iu);
-      expect(values).toEqual(['test']);
-      expect(read.rows).toHaveLength(1);
-      expect(Object.keys(read.rows[0]!)).toEqual(['position']);
-      expect(options?.deadline).toBeGreaterThan(performance.now());
+      assert.match(sql, /SELECT position\s+FROM routines/iu);
+      assert.match(sql, /WHERE silo = \$1\s+ORDER BY position DESC LIMIT 1/iu);
+      const valuesCheck = expect(values);
+      valuesCheck.toEqual([installation]);
+      assert.equal(read.rows.length, 1);
+      const keysCheck = expect(Object.keys(read.rows[0]!));
+      keysCheck.toEqual(['position']);
+      assert.ok(options);
+      assert.ok(options.deadline > performance.now());
     }
     return read;
   }
-  vi.spyOn(db, 'query').mockImplementation(boundedQuery);
-  await result('unsupported', await nats.store.head('routine-*'));
-  expect(lookups).toBeGreaterThan(0);
+  const querySpy = vi.spyOn(db, 'query');
+  querySpy.mockImplementation(boundedQuery);
+  await result(unsupportedRoutines, await nats.store.head(routineInventory));
+  assert.ok(lookups > 0);
 }
 it('uses a bounded position lookup for thousands of events without reading routine history',
   volume, 120_000);
-async function lag() {
+
+/** Refuse to report absence until every saved event has been projected. */
+async function lag()
+{
   await nats.seed([legacy()]);
-  expect((await request()).statusCode).toBe(503);
+  assert.equal((await request()).statusCode, 503);
   await runner.run(routines);
-  await result('unsupported', await nats.store.head('routine-*'));
+  await result(unsupportedRoutines, await nats.store.head(routineInventory));
 }
 it('does not report absence while projection work is behind', lag);
-function failLookup(expire = false) {
+
+/** Make the position lookup fail during request preparation. */
+function failLookup(expire = false)
+{
   const originalQuery = db.query.bind(db);
-  async function unavailableQuery<Row extends Record<string, unknown>>(sql: string,
-    values?: unknown[], options?: { deadline: number }) {
+
+  /** Fail the Routine query and optionally advance time past its deadline. */
+  async function unavailableQuery<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  )
+  {
     if (/FROM routines\b/u.test(sql)) {
       if (expire) {
-        vi.spyOn(performance, 'now').mockReturnValue(options!.deadline + 1);
+        assert.ok(options);
+        const nowSpy = vi.spyOn(performance, 'now');
+        nowSpy.mockReturnValue(options.deadline + 1);
       }
-      throw new Error('private-canary orders ciphertext');
+      throw new Error(privateFailure);
     }
-    return originalQuery<Row>(sql, values, options);
+    return originalQuery(sql, values, options);
   }
-  vi.spyOn(db, 'query').mockImplementation(unavailableQuery);
+  const querySpy = vi.spyOn(db, 'query');
+  querySpy.mockImplementation(unavailableQuery);
 }
-async function unavailable(kind: string) {
-  if (kind === 'missing') {
+
+/** Reject missing or failed projection reads without exposing private details. */
+async function unavailable(kind: string)
+{
+  if (kind === missingRecord) {
     await db.query("DELETE FROM projection_checkpoints WHERE name = 'routines'");
   } else {
     failLookup();
   }
   const response = await request();
-  expect(response.statusCode).toBe(503);
-  expect(response.json()).toEqual({ status: 'unavailable' });
-  expect(response.body + logs.join('')).not.toMatch(/orders|ciphertext|private-canary/u);
+  assert.equal(response.statusCode, 503);
+  const jsonCheck = expect(response.json());
+  jsonCheck.toEqual({ status: readUnavailable });
+  assert.doesNotMatch(response.body + logs.join(''), privateFields);
 }
-it.each(['missing', 'failed'])('refuses %s projection knowledge without private details', unavailable);
-async function refusal(actor: string, fail: boolean) {
-  if (actor === 'admin') {
-    const removed = { ...event('removed', 'member-admin', 'member.removed'),
-      data: { memberId: 'admin', removedBy: 'admin' } };
+it.each([missingRecord, failedRead])('refuses %s projection knowledge without private details', unavailable);
+
+/** Keep the same refusal when the caller lacks permission and a lookup fails. */
+async function refusal(actor: string, fail: boolean)
+{
+  if (actor === AccessRole.Admin) {
+    const removed = { ...event('removed', 'member-admin', memberRemoved),
+      data: { memberId: AccessRole.Admin, removedBy: AccessRole.Admin } };
     await nats.seed([removed]);
   }
-  if (fail) failLookup();
+  if (fail)
+    failLookup();
   const response = await request(actor);
-  expect(response.statusCode).toBe(403);
-  expect(response.json()).toEqual({ status: 'refused' });
-  expect(response.body + logs.join('')).not.toMatch(/orders|ciphertext|private-canary/u);
+  assert.equal(response.statusCode, 403);
+  const jsonCheck = expect(response.json());
+  jsonCheck.toEqual({ status: bindingRefused });
+  assert.doesNotMatch(response.body + logs.join(''), privateFields);
 }
-it.each([['admin', false], ['admin', true], ['alice', false], ['alice', true]] as const)(
+it.each([[AccessRole.Admin, false], [AccessRole.Admin, true], [ActorId.Alice, false], [ActorId.Alice, true]] as const)(
   'returns the same refusal to %s when lookup fails: %s', refusal);
-async function expiredPreparation(actor: string) {
+
+/** Recheck permission even if request preparation used all the available time. */
+async function expiredPreparation(actor: string)
+{
   failLookup(true);
   await refusal(actor, false);
 }
-it.each(['admin', 'alice'])('still checks %s after routine preparation expires', expiredPreparation);
-async function providerRefusal() {
+it.each([AccessRole.Admin, ActorId.Alice])('still checks %s after routine preparation expires', expiredPreparation);
+
+/** Protect information about a provider the caller cannot access. */
+async function providerRefusal()
+{
   failLookup();
-  const response = await request('admin', 'missing');
-  expect(response.statusCode).toBe(403);
-  expect(response.json()).toEqual({ status: 'refused' });
+  const response = await request(AccessRole.Admin, missingRecord);
+  assert.equal(response.statusCode, 403);
+  const jsonCheck = expect(response.json());
+  jsonCheck.toEqual({ status: bindingRefused });
 }
 it('checks provider permission before disclosing a failed lookup', providerRefusal);
-function failInventory(fault: string) {
+
+/** Simulate a failed, expired or malformed provider catalogue read. */
+function failInventory(fault: string)
+{
   const originalRead = nats.store.readStream.bind(nats.store);
-  async function* unavailableInventory(subject: string, from?: number, deadline?: number) {
-    if (subject !== 'provider-*') {
+
+  /** Pass through every stream except the provider catalogue. */
+  async function* unavailableInventory(subject: string, from?: number, deadline?: number)
+  {
+    if (subject !== providerInventory) {
       yield* originalRead(subject, from, deadline);
       return;
     }
-    if (fault === 'failed') {
-      throw new Error('private-canary orders ciphertext');
+    if (fault === failedRead) {
+      throw new Error(privateFailure);
     }
-    if (fault === 'expired') {
-      expect(deadline).toBeGreaterThan(performance.now());
-      vi.spyOn(performance, 'now').mockReturnValue(deadline! + 1);
+    if (fault === expiredRead) {
+      assert.ok(deadline);
+      assert.ok(deadline > performance.now());
+      const nowSpy = vi.spyOn(performance, 'now');
+      nowSpy.mockReturnValue(deadline + 1);
       yield* originalRead(subject, from, deadline);
       return;
     }
     for await (const row of originalRead(subject, from, deadline)) {
-      const malformed = { ...row.event, data: { name: 'private-canary orders ciphertext' } };
+      const malformed = { ...row.event, data: { name: privateFailure } };
       yield { ...row, event: malformed };
     }
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(unavailableInventory);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(unavailableInventory);
 }
-async function inventoryAccess(fault: string, caller: string) {
-  await result('absent', 0);
-  let actor = 'admin';
-  let providerId = 'primary';
-  if (caller === 'removed admin') {
-    const removed = { ...event('removed', 'member-admin', 'member.removed'),
-      data: { memberId: 'admin', removedBy: 'admin' } };
+
+/** Compare the caller’s visible result before and after catalogue failure. */
+async function inventoryAccess(fault: string, caller: string)
+{
+  await result(noRoutines, 0);
+  let actor: string = AccessRole.Admin;
+  let providerId: string = primaryProvider;
+  if (caller === removedAdmin) {
+    const removed = { ...event('removed', 'member-admin', memberRemoved),
+      data: { memberId: AccessRole.Admin, removedBy: AccessRole.Admin } };
     await nats.seed([removed]);
-  } else if (caller === 'member') {
-    actor = 'alice';
-  } else if (caller === 'missing provider') {
-    providerId = 'missing';
+  } else if (caller === AccessRole.Member) {
+    actor = ActorId.Alice;
+  } else if (caller === missingProvider) {
+    providerId = missingRecord;
   }
   const before = await nats.store.head();
   const healthy = await request(actor, providerId);
-  const expectedCode = caller === 'allowed admin' ? 200 : 403;
-  expect(healthy.statusCode).toBe(expectedCode);
+  const expectedCode = caller === permittedAdmin ? 200 : 403;
+  assert.equal(healthy.statusCode, expectedCode);
   failInventory(fault);
   const append = vi.spyOn(nats.store, 'append');
   const response = await request(actor, providerId);
-  if (caller === 'allowed admin') {
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'unavailable' });
+  if (caller === permittedAdmin) {
+    assert.equal(response.statusCode, 503);
+    const jsonCheck = expect(response.json());
+    jsonCheck.toEqual({ status: readUnavailable });
   } else {
-    expect(response.statusCode).toBe(403);
-    expect(response.json()).toEqual(healthy.json());
+    assert.equal(response.statusCode, 403);
+    const jsonCheck = expect(response.json());
+    jsonCheck.toEqual(healthy.json());
   }
-  expect(response.body + logs.join('')).not.toMatch(/orders|ciphertext|private-canary/u);
-  expect(append).not.toHaveBeenCalled();
-  expect(await nats.store.head()).toBe(before);
+  assert.doesNotMatch(response.body + logs.join(''), privateFields);
+  const appendCheck = expect(append);
+  appendCheck.not.toHaveBeenCalled();
+  assert.equal(await nats.store.head(), before);
 }
 it.each([
-  ['failed', 'removed admin'], ['expired', 'removed admin'], ['malformed', 'removed admin'],
-  ['failed', 'member'], ['expired', 'member'], ['malformed', 'member'],
-  ['failed', 'missing provider'], ['expired', 'missing provider'], ['malformed', 'missing provider'],
-  ['failed', 'allowed admin'], ['expired', 'allowed admin'], ['malformed', 'allowed admin'],
+  [failedRead, removedAdmin], [expiredRead, removedAdmin], [malformedEvent, removedAdmin],
+  [failedRead, AccessRole.Member], [expiredRead, AccessRole.Member], [malformedEvent, AccessRole.Member],
+  [failedRead, missingProvider], [expiredRead, missingProvider], [malformedEvent, missingProvider],
+  [failedRead, permittedAdmin], [expiredRead, permittedAdmin], [malformedEvent, permittedAdmin],
 ])('checks access after %s provider inventory for %s', inventoryAccess);
-async function changed(kind: string) {
+
+/** Check for changes during the lookup without blocking unrelated work. */
+async function changed(kind: string)
+{
   const originalQuery = db.query.bind(db);
   let changed = false;
-  async function race<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
-    const read = await originalQuery<Row>(sql, values, options);
+
+  /** Insert the requested event immediately after reading the Routine position. */
+  async function race<Parameter>(
+    sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2],
+  )
+  {
+    const read = await originalQuery(sql, values, options);
     if (!changed && /FROM routines\b/u.test(sql)) {
       changed = true;
-      if (kind === 'rebuild') {
+      if (kind === rebuildCase) {
         await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
-      } else if (kind === 'removal') {
-        const removed = { ...event('removed', 'member-admin', 'member.removed'),
-          data: { memberId: 'admin', removedBy: 'admin' } };
+      } else if (kind === removedCase) {
+        const removed = { ...event('removed', 'member-admin', memberRemoved),
+          data: { memberId: AccessRole.Admin, removedBy: AccessRole.Admin } };
         await nats.seed([removed]);
-      } else if (kind === 'chat') {
-        const data = getEventDefinition('message.posted')?.example;
+      } else if (kind === unrelatedChat) {
+        const data = getEventDefinition(SharedEvent.MessagePosted)?.example;
         if (!data)
           throw new Error('Missing message example');
-        const message = { ...event('chat', 'conversation-unrelated', 'message.posted'), data };
+        const message = { ...event(unrelatedChat, 'conversation-unrelated', SharedEvent.MessagePosted), data };
         await nats.seed([message]);
         await runner.run(routines);
       } else {
         await nats.seed([legacy()]);
-        if (kind === 'projected insertion') await runner.run(routines);
+        if (kind === appliedEvent)
+          await runner.run(routines);
       }
     }
     return read;
   }
-  vi.spyOn(db, 'query').mockImplementation(race);
+  const querySpy = vi.spyOn(db, 'query');
+  querySpy.mockImplementation(race);
   const response = await request();
-  expect(changed).toBe(true);
-  if (kind === 'chat') {
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ routines: { status: 'absent', position: 0 } });
-  } else if (kind === 'removal') {
-    expect(response.statusCode).toBe(403);
-    expect(response.json()).toEqual({ status: 'refused' });
+  assert.equal(changed, true);
+  if (kind === unrelatedChat) {
+    assert.equal(response.statusCode, 200);
+    const jsonCheck = expect(response.json());
+    jsonCheck.toMatchObject({ routines: { status: noRoutines, position: 0 } });
+  } else if (kind === removedCase) {
+    assert.equal(response.statusCode, 403);
+    const jsonCheck = expect(response.json());
+    jsonCheck.toEqual({ status: bindingRefused });
   } else {
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'unavailable' });
+    assert.equal(response.statusCode, 503);
+    const jsonCheck = expect(response.json());
+    jsonCheck.toEqual({ status: readUnavailable });
   }
 }
-it.each(['rebuild', 'insertion', 'projected insertion', 'chat', 'removal'])(
+it.each([rebuildCase, pendingEvent, appliedEvent, unrelatedChat, removedCase])(
   'checks routine movement while preserving unrelated reads: %s', changed);
