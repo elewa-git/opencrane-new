@@ -20,6 +20,14 @@ import type { Binding } from '@opencrane/authz/client';
 import { history } from '@opencrane/event-store/event-history';
 import { saveToolCommand } from './hosted-tool-command.ts';
 
+/** Convert a saved review deadline to milliseconds. Missing dates stay invalid like malformed ones. */
+export function toolPolicyExpiryMs(expiresAt: string | null): number
+{
+  if (expiresAt === null)
+    return Number.NaN;
+  return Date.parse(expiresAt);
+}
+
 /** Include current publication availability with the saved tool choices. */
 export function toolPolicyFromRows(rows: StoredEvent[]) {
   const policy = foldPolicy(rows);
@@ -65,7 +73,7 @@ export async function reviewToolPolicy(store: EventStore, binding: Binding, memb
   const tools = reviewedToolChoices(state, payload, Date.now());
   const valid = state.sequence === expectedSequence && tools !== null;
   const reference = { commandId, expectedSequence };
-  const expiresAt = Date.parse(state.expiresAt ?? '');
+  const expiresAt = toolPolicyExpiryMs(state.expiresAt);
   const change = { serverId, payload, command: reference, rows, valid, expiresAt };
   const result = await saveToolCommand(store, binding, memberId, change, 'mcp.server_reviewed');
   if (result.status !== 'appended' || !('sequence' in result)) {
@@ -99,7 +107,7 @@ export async function publishToolPolicy(store: EventStore, binding: Binding, mem
   const payload = { ...command, serverId, publishedBy: memberId, fragmentDigest };
   const valid = entry !== null && command.reviewRevision === state.reviewRevision &&
     command.expectedSequence === state.sequence;
-  const expiresAt = Date.parse(state.expiresAt ?? '');
+  const expiresAt = toolPolicyExpiryMs(state.expiresAt);
   const change = { serverId, payload, command, rows, valid, expiresAt };
   const result = await saveToolCommand(store, binding, memberId, change, 'mcp.server_published');
   if (result.status !== 'appended' || !('sequence' in result)) {

@@ -15,7 +15,7 @@ import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import { connectionEndpointDigest } from '@opencrane/models/connection-server';
 import { connectionServer } from '@opencrane/models/connection-server';
 import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
-import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/models/tool-policy';
 import { oauthPolicyCurrent } from '@opencrane/models/oauth-policy';
 
 type Configuration = z.infer<typeof oauthConfigurationSchema>;
@@ -123,7 +123,7 @@ export function personalOAuthConfigured(configuration: z.infer<typeof oauthConfi
   const { policy, registration } = state;
   const endpointDigest = connectionEndpointDigest(registration);
   return policy.accountMode === 'personal' && policy.published && Boolean(policy.identityTool)
-    && Date.now() < Date.parse(policy.expiresAt ?? '')
+    && Date.now() < toolPolicyExpiryMs(policy.expiresAt)
     && reviewedOAuthScopes(configuration, policy, endpointDigest, 'personal') !== undefined;
 }
 
