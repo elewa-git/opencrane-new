@@ -5,8 +5,9 @@ a conversation.
 
 ## What it is responsible for
 
-Issue credentials locally. The calling fixture creates a temporary directory
-and removes the key after the test. It also owns the socket and report journal.
+Issue credentials locally. A test can provide a directory and remove it during
+cleanup, or request an issuer that removes its key as soon as it has loaded it.
+The calling fixture owns the socket and report journal.
 
 ## Main files
 

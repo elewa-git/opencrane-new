@@ -4,8 +4,6 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -29,7 +27,7 @@ import { personalMemoryKeysFixture } from '../../../support/memory/delivery/pers
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { processConversation, assistantSnapshot,
   type WatchOptions } from '../../../../src/chat/turns/bridge-conversation.ts';
-import { issueTokens } from '../../../support/bridge/connection/issuer.ts';
+import { temporaryIssuer } from '../../../support/bridge/connection/issuer.ts';
 import {
   AccessRole, AssistantKind, Execution, GrantResource, MessageField, SessionContext, SessionFrame,
   SharedEvent,
@@ -83,20 +81,12 @@ type BridgeOptions = {
   approvalWaiting?: boolean;
 };
 
-let tokens: Awaited<ReturnType<typeof issueTokens>>;
+let tokens: Awaited<ReturnType<typeof temporaryIssuer>>;
 
 /** Use the real issuer contract without keeping the signing key on disk during the tests. */
 async function prepareIssuer()
 {
-  const directory = await mkdtemp(`${tmpdir()}/bridge-tools-`);
-  try
-  {
-    tokens = await issueTokens(directory);
-  }
-  finally
-  {
-    await rm(directory, { recursive: true, force: true });
-  }
+  tokens = await temporaryIssuer();
 }
 beforeAll(prepareIssuer);
 
