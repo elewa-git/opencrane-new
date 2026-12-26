@@ -18,6 +18,10 @@ its recorded owner.
 
 ## Profile choices
 
+Read `ConnectionOwner` from [identifiers](src/identifiers.ts) through
+`@opencrane/events-connections/identifiers`. A company choice never marks a
+member's personal account as selected, even if both have the same profile ID.
+
 Use [profile records](src/profiles.ts) from `@opencrane/events-connections/profiles`.
 Use `ProfileEventType` for the change, `ProfileAction` for a selection or clear
 and `ProfileReason` for the reason a profile was blocked or a change closed.

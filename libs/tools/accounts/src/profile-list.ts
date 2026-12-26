@@ -1,51 +1,100 @@
 /** @file Read the selected account and assemble a member’s page of saved profiles. */
-import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { personalConnectionCreation } from '@opencrane/events-connections/accounts';
 import { z } from 'zod';
-import { foldConnectionSelection } from '@opencrane/models/connection-selection';
-import { loadPersonalProfileMetadata } from './connection-profile-admin-read.ts';
-import { readActiveMember } from '@opencrane/people/member-authority';
-import { history } from '@opencrane/event-store/event-history';
-import type { Query as ProjectionQuery } from '@opencrane/projections/db';
-import type { GroupOptions } from './options.types.ts';
-import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
 
-const id = recordIdSchema;
+import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
+import { history } from '@opencrane/event-store/event-history';
+import { personalConnectionCreation } from '@opencrane/events-connections/accounts';
+import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
+import { ProfileAction } from '@opencrane/events-connections/profiles';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { ConnectionSelectionStatus, foldConnectionSelection }
+  from '@opencrane/models/connection-selection';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import type { Query as ProjectionQuery } from '@opencrane/projections/db';
+
+import { loadPersonalProfileMetadata } from './connection-profile-admin-read.ts';
+import type { GroupOptions } from './options.types.ts';
+
+const pageTimeoutMs = 10_000;
+const maximumPageSize = 50;
+const defaultPageSize = 20;
+const maximumCursorLength = 2_000;
+const profileStreams = 'connection-*';
+const listPurpose = 'connection-profile-list';
+
+/** Choose which saved accounts to show after reading their current status. */
+const ProfileFilter = {
+  /** Include every profile belonging to the member. */
+  All: 'all',
+  /** Show accounts with saved credentials, including those awaiting verification. */
+  Saved: 'saved',
+  /** Show profiles the member can no longer use. */
+  Unavailable: ConnectionSelectionStatus.Unavailable,
+} as const;
+
+const requestNumber = z.coerce.number();
+const pageSize = requestNumber.int();
+const positivePageSize = pageSize.min(1);
+const boundedPageSize = positivePageSize.max(maximumPageSize);
+const profileFilter = z.enum(ProfileFilter);
+const cursorText = z.string();
+const cursorToken = cursorText.max(maximumCursorLength);
+
 /** Accept one page of saved profiles with an optional availability filter. */
 export const profileListQuery = z.strictObject({
-  limit: z.coerce.number().int().min(1).max(50).default(20),
-  status: z.enum(['all', 'saved', 'unavailable']).default('all'),
-  cursor: z.string().max(2000).optional(),
+  limit: boundedPageSize.default(defaultPageSize),
+  status: profileFilter.default(ProfileFilter.All),
+  cursor: cursorToken.optional(),
 });
-type Query = z.infer<typeof profileListQuery>;
-const progressSchema = z.object({ sequence: z.coerce.number().int().nonnegative(),
-  generation: z.coerce.number().int().nonnegative() });
-const candidateSchema = z.object({ profile_id: id, position: z.coerce.number().int().positive() });
-/** Validate the profile reference and saved position returned by the index. */
-function candidate(record: Record<string, unknown>) {
-  return candidateSchema.parse(record);
-}
+
+// PostgreSQL can return large integer columns as decimal strings.
+const indexNumber = z.coerce.number<number | string>();
+const indexPosition = indexNumber.int();
+const nonNegativePosition = indexPosition.nonnegative();
+const progressSchema = z.object({
+  sequence: nonNegativePosition,
+  generation: nonNegativePosition,
+});
+const candidateSchema = z.object({
+  profile_id: recordIdSchema,
+  position: indexPosition.positive(),
+});
+const candidateRows = z.array(candidateSchema);
+const serverSchema = z.object({ server_id: recordIdSchema });
+
+type Query = z.output<typeof profileListQuery>;
+type ProfilePage = { query: Query; candidates: z.output<typeof candidateRows> };
+type Metadata = NonNullable<Awaited<ReturnType<typeof loadPersonalProfileMetadata>>>;
+type ProfileRow = Metadata & { ownerKind: typeof ConnectionOwner.Personal; selected: boolean };
 
 /** Find servers where this member has a saved profile in the current silo. */
 export async function readOwnConnectionServers(db: ProjectionQuery, silo: string,
-  memberId: string) {
-  const result = await db.query(`SELECT DISTINCT server_id FROM connection_profiles
-    WHERE silo = $1 AND member_id = $2`, [silo, memberId],
-  { deadline: performance.now() + 10_000 });
+  memberId: string)
+{
+  const deadline = performance.now() + pageTimeoutMs;
+  const result = await db.query<z.input<typeof serverSchema>>(`SELECT DISTINCT server_id FROM connection_profiles
+    WHERE silo = $1 AND member_id = $2`, [silo, memberId], { deadline });
   const servers = new Set<string>();
-  const serverRow = z.object({ server_id: id });
   for (const raw of result.rows) {
-    const row = serverRow.parse(raw);
+    const row = serverSchema.parse(raw);
     servers.add(row.server_id);
   }
   return servers;
 }
 
 /** Include verified and unverified profiles when the member asks for saved accounts. */
-function matchesStatus(status: string, filter: Query['status']) {
-  if (filter === 'all') return true;
-  if (filter === 'saved') return status === 'saved_unverified' || status === 'verified';
-  return status === 'unavailable';
+function matchesStatus(status: Metadata['status'], filter: Query['status'])
+{
+  if (filter === ProfileFilter.All)
+  {
+    return true;
+  }
+  if (filter === ProfileFilter.Saved)
+  {
+    return status === ConnectionSelectionStatus.SavedUnverified ||
+      status === ConnectionSelectionStatus.Verified;
+  }
+  return status === ConnectionSelectionStatus.Unavailable;
 }
 
 /** Read one account choice stream within the caller’s deadline. Check access before returning it. */
@@ -59,28 +108,42 @@ export function readSelectionHistory(
 
 /** Read the current status and personal selection for each indexed profile. */
 async function profileRows(options: GroupOptions, memberId: string, serverId: string,
-  query: Query, candidates: z.infer<typeof candidateSchema>[], deadline: number) {
+  page: ProfilePage, deadline: number)
+{
+  const { query, candidates } = page;
   const selectedRows = await readSelectionHistory(options, memberId, serverId, deadline);
   const selection = foldConnectionSelection(selectedRows).selected;
-  const rows = [];
+  const rows: ProfileRow[] = [];
   for (const entry of candidates.slice(0, query.limit)) {
     const reference = { userId: memberId, serverId, profileId: entry.profile_id };
     const metadata = await loadPersonalProfileMetadata(options.store, options.silo, reference);
-    if (!metadata || !matchesStatus(metadata.status, query.status)) continue;
-    const selected = selection?.action === 'select' && selection.ownerKind !== 'company' &&
+    if (!metadata || !matchesStatus(metadata.status, query.status))
+    {
+      continue;
+    }
+    const selected = selection?.action === ProfileAction.Select &&
+      selection.ownerKind !== ConnectionOwner.Company &&
       selection.profileId === entry.profile_id;
-    rows.push({ ...metadata, ownerKind: 'personal' as const, selected });
+    const row: ProfileRow = { ...metadata, ownerKind: ConnectionOwner.Personal, selected };
+    rows.push(row);
   }
   return rows;
 }
 
 /** Reject a page if a new profile is still missing from its index. */
 async function requireIndexedCreations(options: GroupOptions, checkpoint: number,
-  position: number, deadline: number) {
-  if (checkpoint >= position) return;
+  position: number, deadline: number)
+{
+  if (checkpoint >= position)
+  {
+    return;
+  }
   // Only creations add inventory rows. Read current consent and status from exact histories.
   for await (const row of options.store.readStream('connection-*', checkpoint + 1, deadline)) {
-    if (row.sequence > position) break;
+    if (row.sequence > position)
+    {
+      break;
+    }
     if (row.event.silo === options.silo && personalConnectionCreation(row.event)) {
       throw new Error('Profile list unavailable');
     }
@@ -89,33 +152,47 @@ async function requireIndexedCreations(options: GroupOptions, checkpoint: number
 
 /** Bind the page to the current profile history and projection generation. */
 async function loadPage(options: GroupOptions, memberId: string, serverId: string,
-  query: Query, secret: string) {
-  const deadline = performance.now() + 10_000;
-  const position = await options.store.head('connection-*', deadline);
-  const progress = await options.db.query(`SELECT sequence, generation
+  query: Query, secret: string)
+{
+  const deadline = performance.now() + pageTimeoutMs;
+  const position = await options.store.head(profileStreams, deadline);
+  const progress = await options.db.query<z.input<typeof progressSchema>>(`SELECT sequence, generation
     FROM projection_checkpoints JOIN projection_generations USING (name)
     WHERE name = 'connection-profiles'`, [], { deadline });
   const checkpoint = progressSchema.parse(progress.rows[0]);
   await requireIndexedCreations(options, checkpoint.sequence, position, deadline);
-  const identity = ['connection-profile-list', options.silo, memberId, serverId,
+  const identity = [listPurpose, options.silo, memberId, serverId,
     query.limit, query.status, position];
   const cursor = conversationListCursor(secret, identity, query.cursor);
   let after = 0;
   if (query.cursor !== undefined) {
-    if (cursor.before[0] !== checkpoint.generation) throw new ConversationListChanged();
+    if (cursor.before[0] !== checkpoint.generation)
+    {
+      throw new ConversationListChanged();
+    }
     after = cursor.before[1];
   }
-  const result = await options.db.query(`SELECT profile_id, position FROM connection_profiles
+  const result = await options.db.query<z.input<typeof candidateSchema>>(`SELECT profile_id, position
+    FROM connection_profiles
     WHERE silo = $1 AND member_id = $2 AND server_id = $3 AND position > $4
     ORDER BY position LIMIT $5`,
   [options.silo, memberId, serverId, after, query.limit + 1], { deadline });
-  const candidates = result.rows.map(candidate);
-  const rows = await profileRows(options, memberId, serverId, query, candidates, deadline);
-  const current = await options.store.head('connection-*', deadline);
-  if (current !== position) throw new ConversationListChanged();
+  const candidates = candidateRows.parse(result.rows);
+  const page = { query, candidates };
+  const rows = await profileRows(options, memberId, serverId, page, deadline);
+  const current = await options.store.head(profileStreams, deadline);
+  if (current !== position)
+  {
+    throw new ConversationListChanged();
+  }
   let next: string | null = null;
   if (candidates.length > query.limit) {
-    next = cursor.next([checkpoint.generation, candidates[query.limit - 1]!.position]);
+    const last = candidates[query.limit - 1];
+    if (!last)
+    {
+      throw new ConversationListChanged();
+    }
+    next = cursor.next([checkpoint.generation, last.position]);
   }
   return { rows, next, generation: checkpoint.generation, sequence: position,
     complete: next === null && rows.length === candidates.length };
@@ -123,11 +200,15 @@ async function loadPage(options: GroupOptions, memberId: string, serverId: strin
 
 /** List only event-backed personal profiles for the signed-in member. */
 export async function readOwnConnectionList(options: GroupOptions, memberId: string,
-  serverId: string, query: Query, secret: string) {
-  const loading = loadPage(options, memberId, serverId, query, secret);
-  const [loaded] = await Promise.allSettled([loading]);
-  // Decide access once after data loading, including failed and empty pages.
-  await readActiveMember(options.store, options.binding, memberId);
-  if (loaded.status === 'rejected') throw loaded.reason;
-  return loaded.value;
+  serverId: string, query: Query, secret: string)
+{
+  try
+  {
+    return await loadPage(options, memberId, serverId, query, secret);
+  }
+  finally
+  {
+    // A refusal takes precedence over an empty page or a failed history read.
+    await readActiveMember(options.store, options.binding, memberId);
+  }
 }
