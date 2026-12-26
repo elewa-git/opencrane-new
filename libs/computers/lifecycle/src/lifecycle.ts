@@ -17,7 +17,8 @@ import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-inpu
 import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
 import type { JetStreamRecoveryReporter } from '@opencrane/handlers-recovery/types';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { createLogger, type Logger } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { SandboxClient, SandboxState } from '@opencrane/isolation/workloads/kubernetes';
 
 type Store = Pick<EventStore, 'readStream' | 'append'>;

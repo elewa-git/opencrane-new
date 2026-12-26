@@ -1,4 +1,4 @@
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db, Query } from './db.ts';
 import { modelAccess, replayModelAccess } from './model-access.ts';
 import { ProjectionRunner, type EventSource } from './runner.ts';

@@ -1,5 +1,5 @@
 /** @file Describe a recoverable event request and report its progress to the worker. */
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 
 /** Identify the request that can restart at the last confirmed event position. */
 export const RecoveryOperation = {

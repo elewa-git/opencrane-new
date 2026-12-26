@@ -2,7 +2,8 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { QueryDeadlineExceeded, type Db } from '@opencrane/projections/db';
-import { createLogger, type Logger } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 
 interface Options {
   databaseUrl: string;

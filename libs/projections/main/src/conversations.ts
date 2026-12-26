@@ -11,7 +11,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ProjectionRunner, type EventSource, type Projection } from './runner.ts';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db, Query } from './db.ts';
 import { createConversationListState, applyConversationPreference }
   from './conversation-list-state.ts';

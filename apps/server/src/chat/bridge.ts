@@ -27,7 +27,8 @@ import type { AgentSession, ChatRows } from '@opencrane/conversations/bridge-inp
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { assistantProcessor, groupSessions } from './turns/bridge-poll.ts';
 import { listOpenConversations } from '@opencrane/projections/conversations';
-import { createLogger, type Logger } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { z } from 'zod';
 import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';

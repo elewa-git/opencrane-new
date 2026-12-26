@@ -1,6 +1,7 @@
 /** @file Exercise worker handover with a real database lock and interrupted scans. */
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { createLogger, type Logger } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import { memorySink } from '@opencrane/observability/testing';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';

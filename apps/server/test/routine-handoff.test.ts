@@ -20,7 +20,8 @@ import { history } from '@opencrane/event-store/event-history';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { routines } from '@opencrane/projections/routines';
 import { database } from '@opencrane/projections/testing';
-import { createLogger, type Logger } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import { memorySink } from '@opencrane/observability/testing';
 import { dispatchRoutineCandidates, withRoutineLeadership, runRoutineScheduler, captureSession,
   holdFixtureClock, withRoutineFixtureClock }

@@ -1,4 +1,4 @@
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import { ProjectionRunner, type EventSource } from '@opencrane/projections/runner';
 import type { Db, Query } from '@opencrane/projections/db';
 import { rows, sameRows, versions } from '@opencrane/projections/budgets/compare';

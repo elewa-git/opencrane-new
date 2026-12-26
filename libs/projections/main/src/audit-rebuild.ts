@@ -1,4 +1,4 @@
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db } from './db.ts';
 import { ProjectionRunner, readEvents, type EventSource } from './runner.ts';
 import { auditTrail } from './audit.ts';

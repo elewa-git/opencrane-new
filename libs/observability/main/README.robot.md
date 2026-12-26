@@ -21,6 +21,8 @@ The package root loads only the logger and its dependencies. Import the
 [request context](src/context.ts) from `@opencrane/observability/context` and
 the [handler wrapper](src/handler-log.ts) from `@opencrane/observability/handler-log`.
 [Server](../../../apps/server/src/telemetry/README.md) owns the trace exporter and its shutdown.
+Use `@opencrane/observability/service-logger.types` for the `Logger` returned by
+`createLogger`. Modules that only accept a logger need no runtime import.
 Use `@opencrane/observability/logger.types` for log destinations,
 `@opencrane/observability/sanitize` for causes and
 `@opencrane/observability/redact` for web addresses.

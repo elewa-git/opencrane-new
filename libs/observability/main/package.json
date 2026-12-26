@@ -11,6 +11,7 @@
     "./context": "./src/context.ts",
     "./handler-log": "./src/handler-log.ts",
     "./logger.types": "./src/logger.types.ts",
+    "./service-logger.types": "./src/service-logger.types.ts",
     "./redact": "./src/redact.ts",
     "./sanitize": "./src/sanitize.ts",
     "./testing": "./test/memory-sink.ts"
