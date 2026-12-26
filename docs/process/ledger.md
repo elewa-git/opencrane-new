@@ -136,7 +136,7 @@ the claim was released. That attempt did not qualify a capability.
 ### Approval listing reads
 
 Measured on 17 November 2026 with real disposable NATS, PostgreSQL and OpenFGA.
-The [read-count tests](../../apps/server/test/approval-listing-reads.test.ts) use the
+The [read-count tests](../../apps/server/test/tools/approvals/approval-listing-reads.test.ts) use the
 HTTP listing route and observe `subscribe`, `readStream`, `readEvent` and `head`.
 [Recorded counters](work-clean-255-s1/measurements.json) retain the observed values.
 Times are observations on the shared host, without timing assertions or a changed deadline.

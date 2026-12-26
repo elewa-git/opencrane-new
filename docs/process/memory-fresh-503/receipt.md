@@ -13,7 +13,7 @@ Before this fix, scope discovery required the OpenFGA receipt for
 If the permissions worker had not applied that event, the whole request returned
 HTTP 503, including the otherwise available personal scope.
 
-The [regression test](../../../apps/server/test/memory-main.test.ts) starts
+The [regression test](../../../apps/server/test/memory/startup/memory-main.test.ts) starts
 `apps/server/src/main.ts` on an empty event store with real NATS, PostgreSQL,
 OpenFGA and the live memory worker. It supplies account events and a test session,
 then leaves a new assistant's permission work pending. The scopes request includes
