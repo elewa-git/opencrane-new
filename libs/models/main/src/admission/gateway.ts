@@ -213,6 +213,24 @@ const observation = z.union([
 /** Record usage or uncertainty without exposing admission, spending limits or settlement. */
 type GatewayUsageWriter = ToolEventLog & Pick<BudgetActor, 'effect' | 'uncertain'>;
 
+/** Give both the polling and shutdown readers only the two reporting operations and the log. */
+export function gatewayUsageWriter(actor: BudgetActor): GatewayUsageWriter
+{
+  /** Forward each observation through the current writer's queue without changing its arguments. */
+  function effect(...report: Parameters<GatewayUsageWriter['effect']>)
+  {
+    return actor.effect(...report);
+  }
+
+  /** Leave the offset unchanged if the writer cannot record uncertainty. */
+  function uncertain(...report: Parameters<GatewayUsageWriter['uncertain']>)
+  {
+    return actor.uncertain(...report);
+  }
+
+  return { silo: actor.silo, store: actor.store, effect, uncertain };
+}
+
 /** Record the gateway observation or report usage to the budget writer. */
 async function recordUsageLine(actor: GatewayUsageWriter, line: string) {
   const value = observation.parse(JSON.parse(line));

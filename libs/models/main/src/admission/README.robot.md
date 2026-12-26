@@ -244,6 +244,13 @@ the bounded history read to finish before access reads.
 
 ## Gateway configuration checks and call usage
 
+Call `gatewayUsageWriter(actor)` once inside the active writer lease. Pass
+the result to both the poll and the final `ingestUsage` call. The reader
+uses the silo and event store for tool and Gateway evidence. It calls only
+`effect` and `uncertain` on the writer. A rejected report stops the current
+pass before advancing the offset. The [reconciliation tests](../../test/reconcile.test.ts)
+check the failed line runs again before any later report.
+
 Use the same byte offset when reading usage during shutdown. The ordinary poll
 keeps an unfinished line until the gateway writes its newline. Once both pipes and
 pending writes have closed, call `ingestUsage` with `final` set to true. Reject an

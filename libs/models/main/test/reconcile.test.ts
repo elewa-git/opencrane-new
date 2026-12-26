@@ -6,7 +6,7 @@ import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readBudget } from '@opencrane/budgets-pages';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { gatewayUsage, ingestUsage } from '../src/admission/gateway.ts';
+import { gatewayUsage, gatewayUsageWriter, ingestUsage } from '../src/admission/gateway.ts';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { resolveEffect, readEffect } from '../src/budgets/settlement/reconciliation.ts';
 import { totals } from '@opencrane/budgets-replay/totals';
@@ -291,11 +291,14 @@ async function resumesFailedUsage()
 {
   const directory = await mkdtemp(`${tmpdir()}/failed-usage-`);
   const path = `${directory}/usage.jsonl`;
-  const writer = actor;
+  const writer = gatewayUsageWriter(actor);
   const effects = vi.spyOn(actor, 'effect');
   const uncertain = vi.spyOn(actor, 'uncertain');
   try
   {
+    assert.hasAllKeys(writer, ['silo', 'store', 'effect', 'uncertain']);
+    assert.strictEqual(writer.silo, actor.silo);
+    assert.strictEqual(writer.store, actor.store);
     const first = { id: await beginCall(), inputTokens: 5, outputTokens: 2 };
     const interrupted = { id: await beginCall(), uncertainReason: replayExample.TransportFailure };
     const last = { id: await beginCall(), inputTokens: 7, outputTokens: 3 };

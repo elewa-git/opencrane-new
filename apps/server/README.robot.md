@@ -2566,8 +2566,10 @@ The first pass after restart always runs. Failed event-position or table reads a
 and retried after 250 ms. An unexpected watcher failure logs a fatal error and exits
 the server with status 1 so its supervisor can restart chat delivery.
 
-The models process keeps one usage-file byte
-offset for its 100 ms ticks. Each tick also checks NATS metadata so an idle
+For polling and shutdown, `gatewayUsageWriter` supplies the silo, its event
+store, and the active writer's `effect` and `uncertain` callbacks. The reader
+does not receive the actor's spending settings or admission operations.
+The models process keeps one usage-file byte offset for its 100 ms ticks. Each tick also checks NATS metadata so an idle
 process still detects an outage and restarts after the existing 15-second limit.
 On SIGTERM or SIGINT, stop Agent Gateway and wait for both pipes and all file writes.
 Check the original PostgreSQL session again before reading from the same offset.

@@ -18,7 +18,7 @@ import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
 import { decisionConversationReader } from '@opencrane/models/decision-conversation';
-import { ingestUsage } from '@opencrane/models/gateway';
+import { gatewayUsageWriter, ingestUsage } from '@opencrane/models/gateway';
 import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';
 import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
@@ -288,6 +288,7 @@ async function runAsLeader(
   let gateway: RunningGateway | undefined;
   const usageFile = `${directory}/usage.jsonl`;
   const usageCursor = { offset: 0 };
+  const usageWriter = gatewayUsageWriter(actor);
   let finalPollCompleted = false;
 
   /** Stop the catalogue check before closing the sockets it uses. */
@@ -318,7 +319,7 @@ async function runAsLeader(
     if (!finalPollCompleted)
       return;
     await locked.query('SELECT 1');
-    await ingestUsage(actor, usageFile, usageCursor, true);
+    await ingestUsage(usageWriter, usageFile, usageCursor, true);
   }
 
   /** Close Approver and drain the installer while its event store is still available. */
@@ -376,7 +377,7 @@ async function runAsLeader(
         // Check NATS availability even when no new usage needs recording.
         await events.store.head();
         await requireCurrentMode();
-        await ingestUsage(actor, usageFile, usageCursor);
+        await ingestUsage(usageWriter, usageFile, usageCursor);
         await actor.period();
         await actor.expire();
         if (!stop.signal.aborted)
