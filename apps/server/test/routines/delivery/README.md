@@ -18,7 +18,8 @@ expiry stops.
 ## How it connects
 
 [Routine fixtures](../../support/routines/README.md) provide a recorded run and the Computer
-that can receive it.
+that can receive it. [Company examples](../../support/routines/company/README.md) provide
+the owner, account selection and approval for a tool call.
 
 ## How to run or test it
 

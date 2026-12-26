@@ -11,6 +11,7 @@ an approval that was used twice.
 ## Main files
 
 [Examples](examples.ts) name the fields, actors and choices that the test changes.
+[Company history](history.ts) records the selected profile and approved occurrence.
 [Fixture options](broker.types.ts) identify the occurrence and the changes to make.
 
 ## How it connects

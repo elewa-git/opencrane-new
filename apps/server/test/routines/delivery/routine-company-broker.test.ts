@@ -1,162 +1,185 @@
-import { createHash } from 'node:crypto';
+/** @file Require an owner's saved approval before the agent can use a company credential. */
+
+import assert from 'node:assert/strict';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
+import { event, natsFixture } from '@opencrane/event-store/testing';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { pgDb } from '@opencrane/projections/postgres';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
-import { routineActivationSchema, routineDefinitionSchema } from '@opencrane/events/routines';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { z } from 'zod';
-import { confirmCredentialRelease } from '../../../../../libs/models/main/src/credential-release.ts';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
-import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
-import { toolPolicyFromRows } from '../../../../../libs/models/main/src/tool-policy.ts';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { oauthSelectionFixture } from '../../../../../libs/models/main/test/support/oauth-selection.ts';
-import { event } from '@opencrane/event-store/testing';
+
+import { confirmCredentialRelease } from '../../../../../libs/models/main/src/credential-release.ts';
+import { ApprovalEvent } from '../../tools/approvals/decisions/examples.ts';
+import { ProfileEvent } from '../../support/connections/profiles/receipt-examples.ts';
+import { SharedEvent } from '../../conversations/examples.ts';
 import { routineCompanyAskFacts } from '../../../../../libs/models/main/src/routine-company-release.ts';
 import { proveRoutineSuccess } from '../../../src/routines/recovery/routine-success.ts';
-import type { FixtureOptions } from '../../support/routines/company/broker.types.ts';
+import { readyHistory } from '../../support/routines/company/history.ts';
+import { RoutineExample, RoutineRecord } from '../examples.ts';
+import {
+  ApprovalActor,
+  ApprovalField,
+  ApprovalState,
+  BrokerExample,
+  BrokerResult,
+  BrokerTime,
+  CompanyTool,
+  CompanyToolMode,
+} from '../../support/routines/company/examples.ts';
+import type { BrokerOccurrence, FixtureOptions } from '../../support/routines/company/broker.types.ts';
+
+type PreparedHistory = Awaited<ReturnType<typeof readyHistory>>;
+type Release = ReturnType<typeof approvedRelease>;
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof databases>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
 let binding: Awaited<ReturnType<typeof createStore>>;
 let serial = 0;
-beforeAll(async function start() {
+beforeAll(async function start()
+{
   nats = await natsFixture();
   storage = await databases();
   fga = await openfga();
-  binding = await createStore(fga.apiUrl, 'test');
-}, 120_000);
-afterAll(async function stop() {
+  binding = await createStore(fga.apiUrl, RoutineExample.Silo);
+}, BrokerTime.SetupMs);
+afterAll(async function stop()
+{
   await fga?.close();
   await storage?.close();
   await nats?.close();
 });
 
-function digest(value: string | string[]) {
-  const hash = createHash('sha256');
-  hash.update(JSON.stringify(value));
-  return hash.digest('hex');
+/** Project the member and grant before the broker checks the owner's current access. */
+async function grantAccess(userId: string, serverId: string)
+{
+  const member = {
+    memberId: userId, role: BrokerExample.Member, email: `${userId}@example.test`, displayName: userId,
+  };
+  const joined = envelope(RoutineExample.Silo, `member-${userId}`, SharedEvent.MemberJoined, member);
+  const granted = {
+    resourceType: BrokerExample.ToolServer, resourceId: serverId, granteeKind: BrokerExample.Member,
+    granteeId: userId, grantedBy: ApprovalActor.Admin,
+  };
+  const subject = grantStream(BrokerExample.ToolServer, serverId);
+  const grant = envelope(RoutineExample.Silo, subject, SharedEvent.GrantGiven, granted);
+  await nats.seed([joined, grant]);
+  const auth = memberAuthorisation(binding);
+  const db = pgDb(storage.queue);
+  await auth.handler.handle(joined, db);
+  await auth.handler.handle(grant, db);
+  return auth;
 }
 
-async function readyHistory(userId: string, serverId: string, profileId: string,
-  routineId: string, occurrenceId: string, options: FixtureOptions) {
-  const personal = await oauthSelectionFixture(nats, userId, serverId, 'personal');
-  if (options.missingToolMapping) {
-    Reflect.deleteProperty(personal.configuration.toolScopes, 'write');
-  }
-  const serverSubject = `mcp-${serverId}`;
-  const serverRows = await history(nats.store, serverSubject, 'test');
-  const registrationRevision = serverRows[0]!.sequence;
-  let policy = toolPolicyFromRows(serverRows);
-  if (options.toolMode) {
-    const requestedTool = policy.tools.find(function matchesRequestedTool(tool) {
-      return tool.name === (options.toolName ?? 'read');
-    });
-    const mode = envelope('test', serverSubject, 'mcp.tool_mode_set', {
-      serverId, connectionId: 'installed', toolName: requestedTool!.name,
-      toolRevision: requestedTool!.revision, mode: options.toolMode, setBy: 'admin',
-    });
-    await nats.seed([mode]);
-    const modeRows = await history(nats.store, serverSubject, 'test');
-    policy = toolPolicyFromRows(modeRows);
-    personal.configuration.policyRevision = policy.policyRevision;
-  }
-  if (options.unchangedCatalogue) {
-    const now = Date.now();
-    const checked = envelope('test', serverSubject, 'mcp.catalogue_checked', {
-      serverId, outcome: 'unchanged', schemaDigest: policy.catalogue!.schemaDigest,
-      checkedAt: new Date(now).toISOString(),
-      expiresAt: new Date(now + 300_000).toISOString(),
-    });
-    await nats.seed([checked]);
-    const checkedRows = await history(nats.store, serverSubject, 'test');
-    policy = toolPolicyFromRows(checkedRows);
-  }
-  const optInSubject = `connection-company-${serverId}`;
-  const optIn = envelope('test', optInSubject, 'connection.company_opt_in_set', {
-    serverId, connectionId: 'installed', registrationRevision, enabled: true,
-    changedBy: 'admin', expectedSequence: 0,
-  }, connectionOperationId('test', optInSubject, 'enable'));
-  optIn.source = 'opencrane-server';
-  optIn.commandId = 'enable';
-  optIn.principal = { kind: 'human', id: 'admin' };
-  await nats.seed([optIn]);
-  const profileSubject = `connection-company:${serverId}:${profileId}`;
-  const operationId = connectionOperationId('test', profileSubject, 'save');
-  const activation = { connectionId: 'installed', ownerKind: 'company', purpose: 'company',
-    generation: 1, uid: 'uid', resourceVersion: '1',
-    endpointDigest: personal.configuration.endpointDigest, operationId,
-    changedBy: 'admin', expectedSequence: 0, appendUntil: Date.now() + 60_000,
-    reason: 'bearer_create', registrationRevision,
-    optInRevision: await nats.store.head(optInSubject) };
-  const saved = envelope('test', profileSubject, 'connection.created', {
-    siloId: 'test', custodianId: 'admin', serverId, profile: profileId,
-    secretRef: 'secret:synthetic', activation,
-  }, operationId);
-  saved.source = 'opencrane-server';
-  saved.commandId = 'save';
-  saved.principal = { kind: 'human', id: 'admin' };
-  await nats.seed([saved]);
-  const profileRevision = await nats.store.head(profileSubject);
-  const evidence = { status: 'verified', siloId: 'test', serverId, profileId,
-    ownerKind: 'company', connectionId: 'installed', profileRevision,
-    generation: 1, accountId: 'company-bot', accountDigest: digest('company-bot'),
-    configurationDigest: oauthConfigurationDigest(personal.configuration),
-    scopes: options.accountScopes ?? ['openid', 'read'], expiresAt: Date.now() + 120_000 };
-  const selectionSubject = `connection-selection-${userId}-${serverId}`;
-  const selection = envelope('test', selectionSubject, 'connection.selected', {
-    action: 'select', userId, serverId, connectionId: 'installed', profileId,
-    profileRevision, expectedSequence: 0, ownerKind: 'company', siloId: 'test',
-    generation: 1, accountDigest: evidence.accountDigest,
-  }, digest(['test', selectionSubject, 'choice']));
-  selection.source = 'opencrane-server';
-  selection.commandId = 'choice';
-  selection.principal = { kind: 'human', id: userId };
-  await nats.seed([selection]);
-  const routineSubject = `routine-${routineId}`;
-  const fields = z.record(z.string(), z.unknown());
-  const original = fields.parse(getEventDefinition('routine.created')!.example);
-  const originalDefinition = routineDefinitionSchema.parse(original['definition']);
-  const definition = { ...originalDefinition, ownerId: userId, assistantId: 'assistant',
-    payingGroupId: 'payer', assistantPayingGroupId: 'payer', connectionId: 'installed',
-    profileId, profileRevision, connectionRevision: profileRevision,
-    companyAccountId: evidence.accountId, scopes: options.frozenScopes ?? evidence.scopes };
-  const created = { ...event(`created-${routineId}`, routineSubject, 'routine.created'),
-    source: 'opencrane-server', commandId: `created-${routineId}`,
-    principal: { kind: 'human' as const, id: userId },
-    data: { ...original, routineId, actorId: userId, status: 'active', definition } };
-  const originalDue = fields.parse(getEventDefinition('routine.due')!.example);
-  const due = { ...event(`due-${routineId}`, routineSubject, 'routine.due'),
-    source: 'opencrane-server', commandId: `due-${routineId}`,
-    principal: { kind: 'system' as const, id: 'opencrane-server' },
-    data: { ...originalDue, routineId, occurrenceId, definition,
-      conversationId: 'conversation', turnId: 'turn' } };
-  const originalActivation = routineActivationSchema.parse(
-    getEventDefinition('routine.run_activation_admitted')!.example);
-  const activationEvent = { ...event(`activation-${routineId}`, routineSubject,
-    'routine.run_activation_admitted'), source: 'opencrane-server',
-    principal: { kind: 'system' as const, id: 'opencrane-server' },
-    commandId: `activation-${routineId}`,
-    data: { ...originalActivation, routineId, occurrenceId,
-      conversationId: 'conversation', turnId: 'turn' } };
-  await nats.seed([created, due, activationEvent]);
-  const requestedTool = policy.tools.find(function matchesRequestedTool(tool) {
-    return tool.name === (options.toolName ?? 'read');
+/** Bind the account, catalogue and access revisions to a single tool call. */
+function approvedRelease(owner: BrokerOccurrence, requestId: string,
+  prepared: PreparedHistory | undefined, options: FixtureOptions)
+{
+  const { userId, serverId, profileId, routineId, occurrenceId } = owner;
+  const issuedAt = Date.now();
+  const approvalId = digest(['approval', requestId]);
+  const release = {
+    requestId, permitId: requestId, leaseId: requestId, purpose: BrokerExample.ToolCall,
+    userId, ownerId: userId, ownerKind: BrokerExample.Company,
+    assistantId: BrokerExample.Assistant, computerId: BrokerExample.Computer, computerGeneration: 1,
+    conversationId: BrokerExample.Conversation, turnId: BrokerExample.Turn, threadId: BrokerExample.Thread,
+    serverId, toolName: options.toolName ?? CompanyTool.Read,
+    argumentsDigest: 'a'.repeat(BrokerExample.DigestLength),
+    connectionId: BrokerExample.Connection, profileId, generation: 1,
+    profileRevision: prepared?.profileRevision ?? 1,
+    connectionRevision: prepared?.profileRevision ?? 1,
+    selectionRevision: prepared?.selectionRevision ?? 1,
+    policyRevision: prepared?.policyRevision ?? 1,
+    accountDigest: prepared?.evidence.accountDigest ?? 'b'.repeat(BrokerExample.DigestLength),
+    scopeDigest: digest(prepared?.evidence.scopes ?? []),
+    routineId, occurrenceId, companyAccountId: BrokerExample.Account,
+    schemaDigest: prepared?.catalogueDigest ?? 'd'.repeat(BrokerExample.DigestLength),
+    toolRevision: prepared?.schemaDigest ?? 'd'.repeat(BrokerExample.DigestLength),
+    payingGroupId: BrokerExample.Payer, issuedAt, expiresAt: issuedAt + BrokerTime.ReleaseMs,
+    approvalId, rootId: BrokerExample.Root, destinationDigest: digest('https://example.test'),
+  };
+  return release;
+}
+
+/** Save approval evidence independently so a test can change just one reviewed field. */
+async function recordApproval(release: Release, options: FixtureOptions)
+{
+  const { routineId, occurrenceId, requestId, approvalId, userId, serverId, issuedAt } = release;
+  const expiry = new Date(issuedAt + BrokerTime.ApprovalMs);
+  const changed = options.changedApproval;
+  const routine = { routineId,
+    occurrenceId: changed === ApprovalField.Occurrence ? BrokerExample.Replacement : occurrenceId,
+    rootId: changed === ApprovalField.Root ? BrokerExample.Replacement : release.rootId,
+    threadId: changed === ApprovalField.Thread ? BrokerExample.Replacement : release.threadId,
+    payingGroupId: changed === ApprovalField.Payer ? BrokerExample.Replacement : release.payingGroupId,
+    profileId: release.profileId,
+    profileRevision: changed === ApprovalField.Profile ? release.profileRevision + 1 :
+      release.profileRevision,
+    connectionRevision: changed === ApprovalField.Connection ? release.connectionRevision + 1 :
+      release.connectionRevision,
+    selectionRevision: release.selectionRevision,
+    companyAccountId: changed === ApprovalField.Account ?
+      BrokerExample.Replacement : release.companyAccountId,
+    accountDigest: release.accountDigest, scopeDigest: release.scopeDigest,
+    destinationDigest: changed === ApprovalField.Destination ? digest('https://other.example') :
+      release.destinationDigest };
+  const request = envelope(RoutineExample.Silo, `approval-${approvalId}`, ApprovalEvent.Requested, {
+    approvalId, conversationId: release.conversationId, turnId: release.turnId,
+    assistantId: release.assistantId,
+    requesterId: changed === ApprovalField.Owner ? ApprovalActor.Successor : userId,
+    tool: release.toolName, serverId, toolRevision: release.toolRevision,
+    schemaDigest: changed === ApprovalField.Schema ?
+      digest(BrokerExample.Replacement) : release.schemaDigest,
+    connectionId: release.connectionId, profile: release.profileId,
+    policySequence: release.policyRevision, digestVersion: 'lossless-json-v1',
+    argumentsDigest: changed === ApprovalField.Arguments ? digest(BrokerExample.Replacement) :
+      release.argumentsDigest,
+    expiresAt: expiry.toISOString(), stepUp: false,
+    ...(options.missingFields ? { missingFields: ['target'] } : {}),
+    review: 'Saved conversation prose', reviewDigest: digest('review'),
+    routine,
   });
-  return { personal, evidence, profileRevision, selectionRevision: await nats.store.head(selectionSubject),
-    policyRevision: policy.policyRevision, schemaDigest: requestedTool!.revision,
-    catalogueDigest: policy.catalogue!.schemaDigest,
-    profileSubject, selectionSubject, routineSubject };
+  const decidedBy = options.decisionActor ?? userId;
+  const approved = envelope(RoutineExample.Silo, `approval-${approvalId}`, ApprovalEvent.Decided, {
+    approvalId, decidedBy,
+    decision: options.approvalState === ApprovalState.Denied ?
+      BrokerResult.Rejected : ApprovalState.Approved,
+  });
+  approved.source = RoutineExample.Server;
+  approved.principal = { kind: RoutineExample.Human, id: decidedBy };
+  const used = envelope(RoutineExample.Silo, `approval-${approvalId}`, ApprovalEvent.Used, {
+    approvalId, permitId: requestId,
+  });
+  const approvalRows = [request];
+  if (options.approvalState !== ApprovalState.Requested)
+    approvalRows.push(approved);
+  if (!options.approvalState || options.approvalState === ApprovalState.Denied ||
+      options.approvalState === ApprovalState.UsedTwice) {
+    approvalRows.push(used);
+  }
+  if (options.approvalState === ApprovalState.UsedTwice) {
+    approvalRows.push(envelope(RoutineExample.Silo, `approval-${approvalId}`, ApprovalEvent.Used, {
+      approvalId, permitId: 'another-request',
+    }));
+  }
+  await nats.seed(approvalRows);
 }
 
-async function fixture(options: FixtureOptions = {}) {
+/** Count only callers that resolved their release during a concurrent attempt. */
+function succeeded(item: Pick<PromiseSettledResult<void>, 'status'>)
+{
+  return item.status === BrokerResult.Fulfilled;
+}
+
+/** Prepare a valid company decision and return the broker's original release and access checks. */
+async function fixture(options: FixtureOptions = {})
+{
   serial += 1;
   const userId = `owner${serial}`;
   const serverId = `server${serial}`;
@@ -165,287 +188,258 @@ async function fixture(options: FixtureOptions = {}) {
   const decisionId = `decision${serial}`;
   const routineId = `routine${serial}`;
   const occurrenceId = `occurrence${serial}`;
-  const joined = envelope('test', `member-${userId}`, 'member.joined', {
-    memberId: userId, role: 'member', email: `${userId}@example.test`, displayName: userId });
-  const grant = envelope('test', grantStream('mcp_server', serverId), 'grant.given', {
-    resourceType: 'mcp_server', resourceId: serverId, granteeKind: 'member',
-    granteeId: userId, grantedBy: 'admin' });
-  await nats.seed([joined, grant]);
-  const auth = memberAuthorisation(binding);
-  const db = pgDb(storage.queue);
-  await auth.handler.handle(joined, db);
-  await auth.handler.handle(grant, db);
-  const prepared = options.ready === false ? undefined : await readyHistory(userId, serverId,
-    profileId, routineId, occurrenceId, options);
-  const issuedAt = Date.now();
-  const approvalId = digest(['approval', requestId]);
-  const release = {
-    requestId, permitId: requestId, leaseId: requestId, purpose: 'tool_call' as const,
-    userId, ownerId: userId, ownerKind: 'company' as const,
-    assistantId: 'assistant', computerId: 'computer', computerGeneration: 1,
-    conversationId: 'conversation', turnId: 'turn', threadId: 'thread',
-    serverId, toolName: options.toolName ?? 'read', argumentsDigest: 'a'.repeat(64),
-    connectionId: 'installed', profileId, generation: 1,
-    profileRevision: prepared?.profileRevision ?? 1,
-    connectionRevision: prepared?.profileRevision ?? 1,
-    selectionRevision: prepared?.selectionRevision ?? 1,
-    policyRevision: prepared?.policyRevision ?? 1,
-    accountDigest: prepared?.evidence.accountDigest ?? 'b'.repeat(64),
-    scopeDigest: digest(prepared?.evidence.scopes ?? []),
-    routineId, occurrenceId, companyAccountId: 'company-bot',
-    schemaDigest: prepared?.catalogueDigest ?? 'd'.repeat(64),
-    toolRevision: prepared?.schemaDigest ?? 'd'.repeat(64),
-    payingGroupId: 'payer', issuedAt, expiresAt: issuedAt + 30_000,
-    approvalId, rootId: 'root', destinationDigest: digest('https://example.test'),
-  };
+  const auth = await grantAccess(userId, serverId);
+  const owner = { userId, serverId, profileId, routineId, occurrenceId };
+  const prepared = options.ready === false ? undefined : await readyHistory(nats, owner, options);
+  const release = approvedRelease(owner, requestId, prepared, options);
+  const { approvalId } = release;
   if (!options.missingApproval) {
-    const changed = options.changedApproval;
-    const routine = { routineId,
-      occurrenceId: changed === 'occurrence' ? 'replacement' : occurrenceId,
-      rootId: changed === 'root' ? 'replacement' : release.rootId,
-      threadId: changed === 'thread' ? 'replacement' : release.threadId,
-      payingGroupId: changed === 'payer' ? 'replacement' : release.payingGroupId,
-      profileId: release.profileId,
-      profileRevision: changed === 'profile' ? release.profileRevision + 1 :
-        release.profileRevision,
-      connectionRevision: changed === 'connection' ? release.connectionRevision + 1 :
-        release.connectionRevision,
-      selectionRevision: release.selectionRevision,
-      companyAccountId: changed === 'account' ? 'replacement' : release.companyAccountId,
-      accountDigest: release.accountDigest, scopeDigest: release.scopeDigest,
-      destinationDigest: changed === 'destination' ? digest('https://other.example') :
-        release.destinationDigest };
-    const request = envelope('test', `approval-${approvalId}`, 'tool.approval_requested', {
-      approvalId, conversationId: release.conversationId, turnId: release.turnId,
-      assistantId: release.assistantId,
-      requesterId: changed === 'owner' ? 'successor' : userId,
-      tool: release.toolName, serverId, toolRevision: release.toolRevision,
-      schemaDigest: changed === 'schema' ? digest('replacement') : release.schemaDigest,
-      connectionId: release.connectionId, profile: release.profileId,
-      policySequence: release.policyRevision, digestVersion: 'lossless-json-v1',
-      argumentsDigest: changed === 'arguments' ? digest('replacement') :
-        release.argumentsDigest,
-      expiresAt: new Date(issuedAt + 900_000).toISOString(), stepUp: false,
-      ...(options.missingFields ? { missingFields: ['target'] } : {}),
-      review: 'Saved conversation prose', reviewDigest: digest('review'),
-      routine,
-    });
-    const decidedBy = options.decisionActor ?? userId;
-    const approved = envelope('test', `approval-${approvalId}`, 'approval.decided', {
-      approvalId, decidedBy,
-      decision: options.approvalState === 'denied' ? 'rejected' : 'approved',
-    });
-    approved.source = 'opencrane-server';
-    approved.principal = { kind: 'human', id: decidedBy };
-    const used = envelope('test', `approval-${approvalId}`, 'approval.used', {
-      approvalId, permitId: requestId,
-    });
-    const approvalRows = [request];
-    if (options.approvalState !== 'requested') approvalRows.push(approved);
-    if (!options.approvalState || options.approvalState === 'denied' ||
-        options.approvalState === 'used_twice') {
-      approvalRows.push(used);
-    }
-    if (options.approvalState === 'used_twice') {
-      approvalRows.push(envelope('test', `approval-${approvalId}`, 'approval.used', {
-        approvalId, permitId: 'another-request',
-      }));
-    }
-    await nats.seed(approvalRows);
+    await recordApproval(release, options);
   }
-  const decision = envelope('test', `decision-${requestId}`, 'decision.recorded', {
-    requestId, requesterId: userId, assistantId: 'assistant', conversationId: 'conversation',
-    turnId: 'turn', permitId: requestId, serverId, toolName: options.toolName ?? 'read', route: 'mcp',
-    outcome: 'allow', reason: options.wrongDecision ? 'policy_allow' : 'approval_used',
-    ...(options.successRequestId ? { callId: 'company-call' } : {}),
-    contextDigest: 'e'.repeat(64), release,
+  const decision = envelope(RoutineExample.Silo, `decision-${requestId}`, ApprovalEvent.Recorded, {
+    requestId, requesterId: userId, assistantId: BrokerExample.Assistant,
+    conversationId: BrokerExample.Conversation,
+    turnId: BrokerExample.Turn, permitId: requestId, serverId,
+    toolName: options.toolName ?? CompanyTool.Read, route: BrokerExample.Route,
+    outcome: BrokerResult.Allow, reason: options.wrongDecision ? BrokerResult.Policy : BrokerResult.Approval,
+    ...(options.successRequestId ? { callId: BrokerExample.Call } : {}),
+    contextDigest: 'e'.repeat(BrokerExample.DigestLength), release,
   }, decisionId);
   decision.correlation.approval = approvalId;
   await nats.seed([decision]);
-  const loadConfiguration = prepared?.personal.loadConfiguration ?? function emptyConfiguration() {
+  const loadConfiguration = prepared?.personal.loadConfiguration ?? function emptyConfiguration()
+  {
     return Promise.resolve({});
   };
-  function readProfile() {
+  function readProfile()
+  {
     return prepared?.evidence;
   }
   const rights = { owner: true, assistant: true, payer: true, computer: true,
     root: true, thread: true };
-  async function prepareAccess() {
+  async function prepareAccess()
+  {
     const fresh = await authorityFence(nats.store, performance.now(), [
-      `member-${userId}`, grantStream('mcp_server', serverId),
+      `member-${userId}`, grantStream(BrokerExample.ToolServer, serverId),
       'assistant-assistant', 'team-payer']);
-    async function checkAccess() {
-      if (Object.values(rights).some(function missing(allowed) { return !allowed; })) {
-        throw new Error('Access changed');
+    async function checkAccess()
+    {
+      const currentRights = Object.values(rights);
+      if (currentRights.includes(false)) {
+        throw new Error(BrokerExample.Revoked);
       }
-      const member = await auth.check(userId, 'member');
-      const use = await auth.use('person', userId, 'mcp_server', serverId);
+      const member = await auth.check(userId, BrokerExample.Member);
+      const use = await auth.use(BrokerExample.Person, userId, BrokerExample.ToolServer, serverId);
       if (!member.allowed || !use.allowed) {
-        throw new Error('Access changed');
+        throw new Error(BrokerExample.Revoked);
       }
       await fresh();
     }
     return { deadline: fresh.deadline, checkAccess };
   }
-  function confirm(action: 'claim' | 'recover' = 'claim') {
-    return confirmCredentialRelease(nats.store, 'test', userId, decisionId,
+  function confirm(action: typeof BrokerExample.Claim | typeof BrokerExample.Recover = BrokerExample.Claim)
+  {
+    return confirmCredentialRelease(nats.store, RoutineExample.Silo, userId, decisionId,
       release, prepareAccess, action, loadConfiguration, readProfile);
   }
   return { userId, serverId, requestId, approvalId, release, prepared, rights, auth, confirm };
 }
 
-it('refuses a company release without a used owner Ask', async function missingAsk() {
+it('refuses a company release without a used owner Ask', async function missingAsk()
+{
   const test = await fixture({ missingApproval: true });
-  await expect(test.confirm()).rejects.toThrow('Release unavailable');
-  expect(await nats.store.head(`credential-${test.requestId}`)).toBe(0);
+  const confirmation = expect(test.confirm());
+  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
 });
 
-it.each(['owner', 'thread', 'schema', 'account', 'destination', 'arguments',
-  'profile', 'connection', 'payer', 'root', 'occurrence'] as const)(
-  'refuses a changed %s in the saved owner Ask', async function changedAsk(field) {
+it.each(Object.values(ApprovalField))(
+  'refuses a changed %s in the saved owner Ask', async function changedAsk(field)
+  {
     const test = await fixture({ changedApproval: field });
-    await expect(test.confirm()).rejects.toThrow('Release unavailable');
-    expect(await nats.store.head(`credential-${test.requestId}`)).toBe(0);
+    const confirmation = expect(test.confirm());
+    await confirmation.rejects.toThrow(BrokerResult.Refused);
+    assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
   });
 
 it('lets the matching owner request reach a recording upstream once',
-  async function oneCompanyCall() {
+  async function oneCompanyCall()
+  {
     const test = await fixture();
     const calls: string[] = [];
-    async function dispatch() {
+    async function dispatch()
+    {
       await test.confirm();
       calls.push(test.requestId);
     }
     const outcomes = await Promise.allSettled([dispatch(), dispatch()]);
-    const successful = outcomes.filter(function succeeded(item) {
-      return item.status === 'fulfilled';
-    });
-    expect(successful).toHaveLength(1);
-    expect(calls).toEqual([test.requestId]);
+    const successful = outcomes.filter(succeeded);
+    const successfulCheck = expect(successful);
+    successfulCheck.toHaveLength(1);
+    const callsCheck = expect(calls);
+    callsCheck.toEqual([test.requestId]);
   });
 
-it('audits one approved owner Ask for an Ask-mode tool', async function approvedAskTool() {
-  const test = await fixture({ toolMode: 'ask' });
-  const rows = await history(nats.store, `mcp-${test.serverId}`, 'test');
+it('audits one approved owner Ask for an Ask-mode tool', async function approvedAskTool()
+{
+  const test = await fixture({ toolMode: CompanyToolMode.Ask });
+  const rows = await history(nats.store, `mcp-${test.serverId}`, RoutineExample.Silo);
   const policy = toolPolicyFromRows(rows);
-  const requestedTool = policy.tools.find(function matchesRequestedTool(tool) {
+  function matchesRequestedTool(tool: typeof policy.tools[number])
+  {
     return tool.name === test.release.toolName;
-  });
-  expect(requestedTool?.mode).toBe('ask');
-  await expect(test.confirm()).resolves.toMatchObject({ status: 'confirmed' });
-  expect(await nats.store.head(`credential-${test.requestId}`)).toBeGreaterThan(0);
+  }
+  const requestedTool = policy.tools.find(matchesRequestedTool);
+  assert.equal(requestedTool?.mode, CompanyToolMode.Ask);
+  const confirmation = expect(test.confirm());
+  await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
+  const headCheck = expect(await nats.store.head(`credential-${test.requestId}`));
+  headCheck.toBeGreaterThan(0);
 });
 
 it('accepts an owner Ask after an unchanged catalogue refresh',
-  async function refreshedAskTool() {
-    const test = await fixture({ toolMode: 'ask', unchangedCatalogue: true });
-    const rows = await history(nats.store, `mcp-${test.serverId}`, 'test');
+  async function refreshedAskTool()
+  {
+    const test = await fixture({ toolMode: CompanyToolMode.Ask, unchangedCatalogue: true });
+    const rows = await history(nats.store, `mcp-${test.serverId}`, RoutineExample.Silo);
     const policy = toolPolicyFromRows(rows);
-    const requestedTool = policy.tools.find(function matchesRequestedTool(tool) {
+    function matchesRequestedTool(tool: typeof policy.tools[number])
+    {
       return tool.name === test.release.toolName;
-    });
-    expect(requestedTool?.mode).toBe('ask');
-    expect(policy.sequence).toBeGreaterThan(test.release.policyRevision);
-    expect(policy.policyRevision).toBe(test.release.policyRevision);
-    await expect(test.confirm()).resolves.toMatchObject({ status: 'confirmed' });
-    expect(await nats.store.head(`credential-${test.requestId}`)).toBeGreaterThan(0);
+    }
+    const requestedTool = policy.tools.find(matchesRequestedTool);
+    assert.equal(requestedTool?.mode, CompanyToolMode.Ask);
+    const sequenceCheck = expect(policy.sequence);
+    sequenceCheck.toBeGreaterThan(test.release.policyRevision);
+    assert.equal(policy.policyRevision, test.release.policyRevision);
+    const confirmation = expect(test.confirm());
+    await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
+    const headCheck = expect(await nats.store.head(`credential-${test.requestId}`));
+    headCheck.toBeGreaterThan(0);
   });
 
-it.each(['requested', 'denied', 'approved', 'used_twice'] as const)(
-  'refuses a %s Ask without one valid use', async function unusableAsk(state) {
+it.each(Object.values(ApprovalState))(
+  'refuses a %s Ask without one valid use', async function unusableAsk(state)
+  {
     const test = await fixture({ approvalState: state });
-    await expect(test.confirm()).rejects.toThrow('Release unavailable');
+    const confirmation = expect(test.confirm());
+    await confirmation.rejects.toThrow(BrokerResult.Refused);
   });
 
-it('refuses approval when consequence fields are missing', async function incompleteAsk() {
+it('refuses approval when consequence fields are missing', async function incompleteAsk()
+{
   const test = await fixture({ missingFields: true });
-  await expect(test.confirm()).rejects.toThrow('Release unavailable');
+  const confirmation = expect(test.confirm());
+  await confirmation.rejects.toThrow(BrokerResult.Refused);
 });
 
-it.each(['other-member', 'admin', 'successor'] as const)(
-  'refuses a decision by %s in place of the original owner', async function foreignActor(actor) {
+it.each(Object.values(ApprovalActor))(
+  'refuses a decision by %s in place of the original owner', async function foreignActor(actor)
+  {
     const test = await fixture({ decisionActor: actor });
-    await expect(test.confirm()).rejects.toThrow('Release unavailable');
+    const confirmation = expect(test.confirm());
+    await confirmation.rejects.toThrow(BrokerResult.Refused);
   });
 
 it('refuses an allowed decision that did not consume the saved Ask',
-  async function unlinkedDecision() {
+  async function unlinkedDecision()
+  {
     const test = await fixture({ wrongDecision: true });
-    await expect(test.confirm()).rejects.toThrow('Release unavailable');
+    const confirmation = expect(test.confirm());
+    await confirmation.rejects.toThrow(BrokerResult.Refused);
   });
 
-it('refuses a Block saved after the owner approved', async function blockedTool() {
-  const test = await fixture({ toolMode: 'block',
-    accountScopes: ['openid', 'read', 'write'] });
-  const rows = await history(nats.store, `mcp-${test.serverId}`, 'test');
+it('refuses a Block saved after the owner approved', async function blockedTool()
+{
+  const test = await fixture({ toolMode: CompanyToolMode.Block,
+    accountScopes: [BrokerExample.Identity, CompanyTool.Read, CompanyTool.Write] });
+  const rows = await history(nats.store, `mcp-${test.serverId}`, RoutineExample.Silo);
   const policy = toolPolicyFromRows(rows);
-  expect(policy.policyRevision).toBe(test.release.policyRevision);
-  expect(policy.tools[0]?.mode).toBe('block');
-  await expect(test.confirm()).rejects.toThrow('Release unavailable');
-  expect(await nats.store.head(`credential-${test.requestId}`)).toBe(0);
+  assert.equal(policy.policyRevision, test.release.policyRevision);
+  assert.equal(policy.tools[0]?.mode, CompanyToolMode.Block);
+  const confirmation = expect(test.confirm());
+  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
 });
 
 it('refuses an expired owner Ask without calling the recorded upstream',
-  async function expiredAsk() {
+  async function expiredAsk()
+  {
     const test = await fixture();
     const calls: string[] = [];
-    async function dispatch() {
-      await routineCompanyAskFacts(nats.store, 'test', test.release,
-        performance.now() + 10_000);
+    async function dispatch()
+    {
+      await routineCompanyAskFacts(nats.store, RoutineExample.Silo, test.release,
+        performance.now() + BrokerTime.HistoryMs);
       calls.push(test.requestId);
     }
     const clock = vi.spyOn(Date, 'now');
-    clock.mockReturnValue(test.release.issuedAt + 900_001);
+    clock.mockReturnValue(test.release.issuedAt + BrokerTime.ApprovalMs + 1);
     try {
-      await expect(dispatch()).rejects.toThrow('Release unavailable');
-      expect(calls).toHaveLength(0);
+      const confirmation = expect(dispatch());
+      await confirmation.rejects.toThrow(BrokerResult.Refused);
+      const callsCheck = expect(calls);
+      callsCheck.toHaveLength(0);
     } finally {
       clock.mockRestore();
     }
   });
 
 it('reads a waiting Ask without saving a decision or calling upstream',
-  async function waitingRead() {
-    const test = await fixture({ approvalState: 'requested' });
+  async function waitingRead()
+  {
+    const test = await fixture({ approvalState: ApprovalState.Requested });
     const before = await nats.store.head(`approval-${test.approvalId}`);
-    await expect(routineCompanyAskFacts(nats.store, 'test', test.release,
-      performance.now() + 10_000)).rejects.toThrow('Release unavailable');
-    expect(await nats.store.head(`approval-${test.approvalId}`)).toBe(before);
-    expect(await nats.store.head(`credential-${test.requestId}`)).toBe(0);
+    const waiting = expect(routineCompanyAskFacts(nats.store, RoutineExample.Silo, test.release,
+      performance.now() + BrokerTime.HistoryMs));
+    await waiting.rejects.toThrow(BrokerResult.Refused);
+    assert.equal(await nats.store.head(`approval-${test.approvalId}`), before);
+    assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
   });
 
-it('audits one bound company request without releasing material', async function boundAccount() {
+it('audits one bound company request without releasing material', async function boundAccount()
+{
   const test = await fixture();
-  expect(decisionRecordedDataSchema.shape.release?.safeParse(test.release).success).toBe(true);
+  const validated = decisionRecordedDataSchema.shape.release?.safeParse(test.release);
+  assert.equal(validated?.success, true);
   const first = await test.confirm();
-  expect(first).toMatchObject({ status: 'confirmed' });
-  await expect(test.confirm()).rejects.toThrow('Release unavailable');
-  expect(await test.confirm('recover')).toEqual(first);
-  const rows = await history(nats.store, `credential-${test.requestId}`, 'test');
-  expect(rows).toHaveLength(1);
-  expect(rows[0]!.event.data).toMatchObject({ userId: test.userId,
-    companyAccountId: 'company-bot', ownerKind: 'company' });
+  const firstCheck = expect(first);
+  firstCheck.toMatchObject({ status: RoutineExample.Confirmed });
+  const confirmation = expect(test.confirm());
+  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  const confirmCheck = expect(await test.confirm(BrokerExample.Recover));
+  confirmCheck.toEqual(first);
+  const rows = await history(nats.store, `credential-${test.requestId}`, RoutineExample.Silo);
+  const rowsCheck = expect(rows);
+  rowsCheck.toHaveLength(1);
+  const dataCheck = expect(rows[0]!.event.data);
+  dataCheck.toMatchObject({ userId: test.userId,
+    companyAccountId: BrokerExample.Account, ownerKind: BrokerExample.Company });
 });
 
 it('accepts a successful call after the existing company release audit',
-  async function auditedSuccess() {
+  async function auditedSuccess()
+  {
+    const nextSerial = String(serial + 1);
     const test = await fixture({
-      successRequestId: `00000000-0000-4000-8000-${String(serial + 1).padStart(12, '0')}`,
+      successRequestId: `00000000-0000-4000-8000-${nextSerial.padStart(12, '0')}`,
     });
-    await expect(test.confirm()).resolves.toMatchObject({ status: 'confirmed' });
+    const confirmation = expect(test.confirm());
+    await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
     const release = test.release;
     const call = { conversationId: release.conversationId, turnId: release.turnId,
-      callId: 'company-call', serverId: release.serverId, toolName: release.toolName };
-    const upstream = envelope('test', `decision-${release.requestId}`, 'tool.dispatch_recorded', {
-      ...call, requestId: release.requestId, logicalRequestId: '2'.repeat(64),
-      startedAt: new Date().toISOString(), durationMs: 3, outcome: 'responded',
-      evidence: 'response_received',
+      callId: BrokerExample.Call, serverId: release.serverId, toolName: release.toolName };
+    const started = new Date();
+    const upstream = envelope(RoutineExample.Silo, `decision-${release.requestId}`, RoutineRecord.Dispatch, {
+      ...call, requestId: release.requestId, logicalRequestId: '2'.repeat(BrokerExample.DigestLength),
+      startedAt: started.toISOString(), durationMs: 3, outcome: BrokerResult.Responded,
+      evidence: BrokerResult.Response,
     });
     await nats.seed([upstream]);
-    const privateResult = envelope('test', `conversation-${release.conversationId}`,
-      'agent.tool_call_finished', { ...call, status: 'completed' });
-    privateResult.source = 'computer-bridge';
-    privateResult.principal = { kind: 'agent', id: release.assistantId };
+    const privateResult = envelope(RoutineExample.Silo, `conversation-${release.conversationId}`,
+      'agent.tool_call_finished', { ...call, status: BrokerResult.Completed });
+    privateResult.source = BrokerExample.Bridge;
+    privateResult.principal = { kind: BrokerExample.Agent, id: release.assistantId };
     await nats.seed([privateResult]);
     const resultReference = { eventId: privateResult.id,
       position: await nats.store.head(privateResult.subject) };
@@ -455,13 +449,13 @@ it('accepts a successful call after the existing company release audit',
       requesterId: release.userId, assistantId: release.assistantId,
       conversationId: release.conversationId, turnId: release.turnId,
       threadId: release.threadId, payingGroupId: release.payingGroupId,
-      contextDigest: '1'.repeat(64) };
-    const hold = envelope('test', 'budget-test', 'budget.reserved', {
+      contextDigest: '1'.repeat(BrokerExample.DigestLength) };
+    const hold = envelope(RoutineExample.Silo, BrokerExample.Budget, 'budget.reserved', {
       reservationId, permitId: reservationId, amountCents: 500,
       rootId: release.rootId, payingGroupId: release.payingGroupId,
       assistantId: release.assistantId, modelCall,
     });
-    const settlement = envelope('test', 'budget-test', 'budget.settled', {
+    const settlement = envelope(RoutineExample.Silo, BrokerExample.Budget, 'budget.settled', {
       reservationId, permitId: reservationId, settledCents: 260,
     });
     await nats.seed([hold, settlement]);
@@ -473,117 +467,157 @@ it('accepts a successful call after the existing company release audit',
     const definition = { connectionId: release.connectionId, profileId: release.profileId,
       profileRevision: release.profileRevision, connectionRevision: release.connectionRevision,
       companyAccountId: release.companyAccountId, ownerId: release.ownerId };
-    const budgetRows = await history(nats.store, 'budget-test', 'test');
+    const budgetRows = await history(nats.store, BrokerExample.Budget, RoutineExample.Silo);
     const evidence = { requestId: release.requestId, resultReference, reservationId };
-    const outcome = await proveRoutineSuccess(nats.store, 'test', evidence, root, definition,
-      release.routineId, release.occurrenceId, budgetRows, performance.now() + 10_000);
-    expect(outcome).toEqual({ resultReference, heldCents: 0, settledCents: 260 });
+    const outcome = await proveRoutineSuccess(nats.store, RoutineExample.Silo, evidence, root, definition,
+      release.routineId, release.occurrenceId, budgetRows, performance.now() + BrokerTime.HistoryMs);
+    const outcomeCheck = expect(outcome);
+    outcomeCheck.toEqual({ resultReference, heldCents: 0, settledCents: 260 });
   });
 
 it('audits a requested tool covered by verified and frozen scopes',
-  async function coveredWriteTool() {
-    const test = await fixture({ toolName: 'write',
-      accountScopes: ['openid', 'read', 'write'] });
-    await expect(test.confirm()).resolves.toMatchObject({ status: 'confirmed' });
-    const rows = await history(nats.store, `credential-${test.requestId}`, 'test');
-    expect(rows).toHaveLength(1);
+  async function coveredWriteTool()
+  {
+    const test = await fixture({ toolName: CompanyTool.Write,
+      accountScopes: [BrokerExample.Identity, CompanyTool.Read, CompanyTool.Write] });
+    const confirmation = expect(test.confirm());
+    await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
+    const rows = await history(nats.store, `credential-${test.requestId}`, RoutineExample.Silo);
+    const rowsCheck = expect(rows);
+    rowsCheck.toHaveLength(1);
   });
 
-it('refuses when no company profile was selected', async function absentProfile() {
+it('refuses when no company profile was selected', async function absentProfile()
+{
   const test = await fixture({ ready: false });
-  await expect(test.confirm()).rejects.toThrow('Release unavailable');
-  expect(await nats.store.head(`credential-${test.requestId}`)).toBe(0);
+  const confirmation = expect(test.confirm());
+  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
 });
 
-it('refuses a personal-only choice for the same owner', async function personalChoice() {
+it('refuses a personal-only choice for the same owner', async function personalChoice()
+{
   const test = await fixture();
   const subject = test.prepared!.selectionSubject;
   const commandId = `personal-${test.requestId}`;
-  const selected = envelope('test', subject, 'connection.selected', {
-    action: 'select', userId: test.userId, serverId: test.serverId,
-    connectionId: 'installed', profileId: 'personal',
+  const selected = envelope(RoutineExample.Silo, subject, ProfileEvent.Selected, {
+    action: BrokerExample.Select, userId: test.userId, serverId: test.serverId,
+    connectionId: BrokerExample.Connection, profileId: BrokerExample.Personal,
     profileRevision: test.prepared!.personal.revision,
     expectedSequence: test.prepared!.selectionRevision,
-  }, digest(['test', subject, commandId]));
-  selected.source = 'opencrane-server';
-  selected.principal = { kind: 'human', id: test.userId };
+  }, digest([RoutineExample.Silo, subject, commandId]));
+  selected.source = RoutineExample.Server;
+  selected.principal = { kind: RoutineExample.Human, id: test.userId };
   selected.commandId = commandId;
   await nats.seed([selected]);
-  await expect(test.confirm()).rejects.toThrow('Release unavailable');
+  const confirmation = expect(test.confirm());
+  await confirmation.rejects.toThrow(BrokerResult.Refused);
 });
 
 it.each(['status', 'accountId', 'generation', 'profileRevision', 'expiresAt'] as const)(
-  'refuses changed verified company evidence: %s', async function changedEvidence(field) {
+  'refuses changed verified company evidence: %s', async function changedEvidence(field)
+  {
     const test = await fixture();
     const evidence = test.prepared!.evidence;
-    const changes = { status: 'disabled', accountId: 'other-account',
+    const changes = { status: RoutineExample.Disabled, accountId: 'other-account',
       generation: 2, profileRevision: evidence.profileRevision + 1, expiresAt: 1 };
     Object.assign(evidence, { [field]: changes[field] });
-    await expect(test.confirm()).rejects.toThrow('Release unavailable');
+    const confirmation = expect(test.confirm());
+    await confirmation.rejects.toThrow(BrokerResult.Refused);
   });
 
-it('refuses a changed published tool before audit', async function changedTool() {
+it('refuses a changed published tool before audit', async function changedTool()
+{
   const test = await fixture();
-  const changed = envelope('test', `mcp-${test.serverId}`, 'mcp.server_unpublished', {
-    serverId: test.serverId, unpublishedBy: 'admin' });
+  const changed = envelope(RoutineExample.Silo, `mcp-${test.serverId}`, 'mcp.server_unpublished', {
+    serverId: test.serverId, unpublishedBy: ApprovalActor.Admin });
   await nats.seed([changed]);
-  await expect(test.confirm()).rejects.toThrow('Release unavailable');
+  const confirmation = expect(test.confirm());
+  await confirmation.rejects.toThrow(BrokerResult.Refused);
 });
 
 it.each([
-  { name: 'missing tool mapping', options: { toolName: 'write', missingToolMapping: true,
-    accountScopes: ['openid', 'read', 'write'] } },
-  { name: 'missing verified scope', options: { toolName: 'write',
-    frozenScopes: ['openid', 'read', 'write'] } },
-  { name: 'missing frozen scope', options: { toolName: 'write',
-    accountScopes: ['openid', 'read', 'write'], frozenScopes: ['openid', 'read'] } },
+  { name: 'missing tool mapping', options: { toolName: CompanyTool.Write, missingToolMapping: true,
+    accountScopes: [BrokerExample.Identity, CompanyTool.Read, CompanyTool.Write] } },
+  { name: 'missing verified scope', options: { toolName: CompanyTool.Write,
+    frozenScopes: [BrokerExample.Identity, CompanyTool.Read, CompanyTool.Write] } },
+  { name: 'missing frozen scope', options: { toolName: CompanyTool.Write,
+    accountScopes: [BrokerExample.Identity, CompanyTool.Read, CompanyTool.Write],
+    frozenScopes: [BrokerExample.Identity, CompanyTool.Read] } },
 ] satisfies { name: string; options: FixtureOptions }[])(
-  'refuses a requested tool with a $name', async function missingScope(testCase) {
+  'refuses a requested tool with a $name', async function missingScope(testCase)
+  {
     const test = await fixture(testCase.options);
-    await expect(test.confirm()).rejects.toThrow('Release unavailable');
-    expect(await nats.store.head(`credential-${test.requestId}`)).toBe(0);
+    const confirmation = expect(test.confirm());
+    await confirmation.rejects.toThrow(BrokerResult.Refused);
+    assert.equal(await nats.store.head(`credential-${test.requestId}`), 0);
   });
 
-it('refuses when the owner loses their saved tool grant', async function lostGrant() {
+it('refuses when the owner loses their saved tool grant', async function lostGrant()
+{
   const test = await fixture();
-  const revoked = envelope('test', grantStream('mcp_server', test.serverId), 'grant.revoked', {
-    resourceType: 'mcp_server', resourceId: test.serverId, granteeKind: 'member',
-    granteeId: test.userId, revokedBy: 'admin' });
+  const revoked = envelope(RoutineExample.Silo, grantStream(BrokerExample.ToolServer, test.serverId),
+    BrokerExample.GrantRevoked, {
+    resourceType: BrokerExample.ToolServer, resourceId: test.serverId, granteeKind: BrokerExample.Member,
+    granteeId: test.userId, revokedBy: ApprovalActor.Admin });
   await nats.seed([revoked]);
   await test.auth.handler.handle(revoked, pgDb(storage.queue));
-  await expect(test.confirm()).rejects.toThrow('Release unavailable');
+  const confirmation = expect(test.confirm());
+  await confirmation.rejects.toThrow(BrokerResult.Refused);
 });
 
-it.each(['owner', 'assistant', 'payer', 'computer', 'root'])(
-  'refuses a stale %s before audit', async function changedAccess(field) {
+const accessFields = [
+  ApprovalField.Owner,
+  BrokerExample.Assistant,
+  BrokerExample.Payer,
+  BrokerExample.Computer,
+  BrokerExample.Root,
+];
+it.each(accessFields)(
+  'refuses a stale %s before audit', async function changedAccess(field)
+  {
     const test = await fixture();
     Object.assign(test.rights, { [field]: false });
-    await expect(test.confirm()).rejects.toThrow('Release unavailable');
+    const confirmation = expect(test.confirm());
+    await confirmation.rejects.toThrow(BrokerResult.Refused);
   });
 
-it('does not claim one request twice during concurrent audits', async function concurrent() {
+it('does not claim one request twice during concurrent audits', async function concurrent()
+{
   const test = await fixture();
   const outcomes = await Promise.allSettled([test.confirm(), test.confirm()]);
-  expect(outcomes.filter(function succeeded(item) { return item.status === 'fulfilled'; }))
-    .toHaveLength(1);
-  expect(await history(nats.store, `credential-${test.requestId}`, 'test')).toHaveLength(1);
+  const successful = outcomes.filter(succeeded);
+  const successfulCheck = expect(successful);
+  successfulCheck.toHaveLength(1);
+  const historyCheck = expect(await history(nats.store, `credential-${test.requestId}`,
+    RoutineExample.Silo));
+  historyCheck.toHaveLength(1);
 });
 
-it('does not claim again after a lost audit reply', async function lostReply() {
+it('does not claim again after a lost audit reply', async function lostReply()
+{
   const test = await fixture();
   const append = nats.store.append.bind(nats.store);
-  async function uncertain(command: Parameters<typeof append>[0]) {
+  async function uncertain(command: Parameters<typeof append>[0])
+  {
     await append(command);
-    return { status: 'unavailable' as const, cause: new Error('reply lost') };
+    return { status: BrokerResult.Unavailable, cause: new Error('reply lost') };
   }
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(uncertain);
-  await expect(test.confirm()).rejects.toThrow('Release unavailable');
-  await expect(test.confirm()).rejects.toThrow('Release unavailable');
-  expect(await history(nats.store, `credential-${test.requestId}`, 'test')).toHaveLength(1);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementationOnce(uncertain);
+  const confirmation = expect(test.confirm());
+  await confirmation.rejects.toThrow(BrokerResult.Refused);
+  const secondAttempt = expect(test.confirm());
+  await secondAttempt.rejects.toThrow(BrokerResult.Refused);
+  const historyCheck = expect(await history(nats.store, `credential-${test.requestId}`,
+    RoutineExample.Silo));
+  historyCheck.toHaveLength(1);
 });
 
-it('allows unrelated chat activity before a company audit', async function chatActivity() {
+it('allows unrelated chat activity before a company audit', async function chatActivity()
+{
   const test = await fixture();
-  await nats.seed([event(`chat-${test.requestId}`, 'conversation-other', 'message.posted')]);
-  await expect(test.confirm()).resolves.toMatchObject({ status: 'confirmed' });
+  await nats.seed([event(`chat-${test.requestId}`, 'conversation-other', SharedEvent.MessagePosted)]);
+  const confirmation = expect(test.confirm());
+  await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
 });
