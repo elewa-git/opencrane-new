@@ -1,7 +1,9 @@
+/** @file Handle shutdown signals and stop Server after closing its connections. */
 import type { FastifyInstance } from 'fastify';
 import type { WebSocketServer } from 'ws';
-import { shutdownTelemetry } from './telemetry/telemetry.ts';
+import { shutdownTelemetry } from '../telemetry/telemetry.ts';
 
+/** Close active connections and run cleanup once within the configured grace period. */
 export function installShutdown(app: FastifyInstance, sockets: WebSocketServer, graceMs: number, closeResources: () => Promise<void>) {
   let closing = false;
   let timedOut = false;

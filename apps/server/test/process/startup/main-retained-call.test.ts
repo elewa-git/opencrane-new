@@ -170,7 +170,7 @@ vi.mock('../../../src/chat/children/child-recovery.ts', childRecoveryModule);
 vi.mock('../../../src/chat/bridge/start.ts', mockBridgeStart);
 vi.mock('../../../src/server.ts', serverModule);
 vi.mock('../../../src/websocket.ts', socketModule);
-vi.mock('../../../src/shutdown.ts', shutdownModule);
+vi.mock('../../../src/runtime/shutdown.ts', shutdownModule);
 
 /** Restore the environment and allow a later test to import the entry point again. */
 function resetServer()

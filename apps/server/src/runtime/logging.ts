@@ -1,3 +1,4 @@
+/** @file Remove private request details before writing Server logs. */
 // Builds the server's logger: @opencrane/observability's pino factory (JSON to
 // stdout, secrets redacted and URL queries removed on every line) plus a request
 // serializer that keeps a request line to the method, the path, the host

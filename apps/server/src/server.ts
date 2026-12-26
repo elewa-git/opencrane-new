@@ -43,7 +43,7 @@ import type { AuthConfig } from '@opencrane/auth/config';
 import { shutdownTelemetry } from './telemetry/telemetry.ts';
 import type { LogDestination } from '@opencrane/observability/logger.types';
 import { registerAuthRoutes } from './auth/routes.ts';
-import { createServerLogger } from './logging.ts';
+import { createServerLogger } from './runtime/logging.ts';
 import { registerMemberRoutes, type MembershipOptions } from './members/routes.ts';
 import { registerIntegrationRoutes, type IntegrationOptions } from './integrations/routes.ts';
 import { registerMcpInstanceRoutes } from './integrations/instances/instance-routes.ts';

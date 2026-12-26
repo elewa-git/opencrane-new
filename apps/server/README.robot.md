@@ -1832,6 +1832,10 @@ whose organisation no longer matches the configured pin or an exact configured i
 
 ## Tracing and shutdown
 
+[Server logging](src/runtime/logging.ts) retains the request method, redacted
+path, host and remote port. [Shutdown](src/runtime/shutdown.ts) closes the
+listeners before waiting for outstanding resources and traces.
+
 [Server tracing](src/telemetry/README.md) owns the OpenTelemetry SDK.
 `startTelemetry` defaults to disabled unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
 It exports manual spans over OTLP/HTTP. Automatic request tracing stays off.

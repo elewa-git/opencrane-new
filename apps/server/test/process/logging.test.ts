@@ -2,7 +2,7 @@ import { request } from 'node:http';
 import { record } from '../support/requests/record.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LogDestination } from '@opencrane/observability/logger.types';
-import { createServerLogger, redactedRequestSerializer } from '../../src/logging.ts';
+import { createServerLogger, redactedRequestSerializer } from '../../src/runtime/logging.ts';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

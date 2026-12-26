@@ -15,7 +15,7 @@ second startup cannot install another one. Report failures from the final upload
 ## How it connects
 
 [Server startup](../main.ts) starts tracing when `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
-[Shutdown](../shutdown.ts) waits for the final upload. The
+[Shutdown](../runtime/shutdown.ts) waits for the final upload. The
 [logging library](../../../../libs/observability/README.md) checks errors before they reach the log.
 
 ## How to run or test it

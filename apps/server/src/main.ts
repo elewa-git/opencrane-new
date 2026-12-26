@@ -30,7 +30,7 @@ import {
   connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,
 } from '@opencrane/projections/postgres';
 import { memoryProjectionDatabaseUrl } from '@opencrane/projections/memory-database';
-import { installShutdown } from './shutdown.ts';
+import { installShutdown } from './runtime/shutdown.ts';
 import type { RealtimeOptions } from './realtime.ts';
 import { createLogger } from '@opencrane/observability';
 import { startTelemetry } from './telemetry/telemetry.ts';
