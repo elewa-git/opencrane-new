@@ -1,4 +1,7 @@
-import { expect, it } from 'vitest';
+/** @file Check provider choices when a turn starts, closes or reserves a paid call. */
+
+import { assert, it } from 'vitest';
+
 import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '../src/data.ts';
 import { getEventDefinition } from '../src/event-lookup.ts';
 
@@ -15,36 +18,41 @@ const malformedChoices = [
   { ...choice, bindingSequence: Number.MAX_SAFE_INTEGER + 1 },
 ];
 
-function checksTurnModels(schema: typeof schemas[number]) {
+function checksTurnModels(schema: typeof schemas[number])
+{
   const legacy = { ...turn, status: 'completed' };
   const fields = schema === computerTurnStartedDataSchema ? turn : legacy;
-  expect(schema.safeParse(fields).success).toBe(true);
+  assert.isTrue(schema.safeParse(fields).success);
   const bound = { ...fields, ...choice, model: 'gpt-6-luna' };
-  expect(schema.safeParse(bound).success).toBe(true);
+  assert.isTrue(schema.safeParse(bound).success);
   const missingModel = { ...fields, ...choice };
-  expect(schema.safeParse(missingModel).success).toBe(false);
+  assert.isFalse(schema.safeParse(missingModel).success);
   const modelWithoutProvider = { ...fields, model: 'gpt-6-luna' };
-  expect(schema.safeParse(modelWithoutProvider).success).toBe(false);
+  assert.isFalse(schema.safeParse(modelWithoutProvider).success);
 }
-it.each(schemas)('requires a model exactly when a turn record names a provider (%#)',
+const checkSchemas = it.each(schemas);
+checkSchemas('requires a model exactly when a turn record names a provider (%#)',
   checksTurnModels);
 
 const incompleteChoices = [
   { providerId: 'primary', model: 'gpt-6-luna' },
   { bindingSequence: 42 },
 ];
-function refusesIncompleteClosure(patch: Record<string, unknown>) {
+function refusesIncompleteClosure(patch: (typeof incompleteChoices)[number])
+{
   const closed = { ...turn, status: 'completed', ...patch };
-  expect(computerTurnClosedDataSchema.safeParse(closed).success).toBe(false);
+  assert.isFalse(computerTurnClosedDataSchema.safeParse(closed).success);
 }
-it.each(incompleteChoices)('refuses an incomplete provider choice on closure %j',
+const checkIncompleteChoices = it.each(incompleteChoices);
+checkIncompleteChoices('refuses an incomplete provider choice on closure %j',
   refusesIncompleteClosure);
 
-function refusesMalformedStoredChoice(patch: Record<string, unknown>) {
+function refusesMalformedStoredChoice(patch: (typeof malformedChoices)[number])
+{
   const started = { ...turn, ...patch, model: 'gpt-6-luna' };
   const closed = { ...started, status: 'completed' };
-  expect(computerTurnStartedDataSchema.safeParse(started).success).toBe(false);
-  expect(computerTurnClosedDataSchema.safeParse(closed).success).toBe(false);
+  assert.isFalse(computerTurnStartedDataSchema.safeParse(started).success);
+  assert.isFalse(computerTurnClosedDataSchema.safeParse(closed).success);
   const modelCall = {
     ...patch, model: 'gpt-6-luna', priceTableId: 'tariff', computerId: 'computer',
     assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
@@ -54,8 +62,10 @@ function refusesMalformedStoredChoice(patch: Record<string, unknown>) {
     reservationId: 'reservation', permitId: 'permit', amountCents: 12, modelCall,
     payingGroupId: 'group', assistantId: 'assistant',
   };
-  const schema = getEventDefinition('budget.reserved')!.dataSchema;
-  expect(schema.safeParse(reservation).success).toBe(false);
+  const definition = getEventDefinition('budget.reserved');
+  assert.isDefined(definition);
+  assert.isFalse(definition.dataSchema.safeParse(reservation).success);
 }
-it.each(malformedChoices)('refuses malformed provider identity in stored records %j',
+const checkMalformedChoices = it.each(malformedChoices);
+checkMalformedChoices('refuses malformed provider identity in stored records %j',
   refusesMalformedStoredChoice);

@@ -1,4 +1,9 @@
-import { expect, it } from 'vitest';
+/** @file Keep the reservation and settlement checks identical across the registry and writer. */
+
+import { deepStrictEqual } from 'node:assert/strict';
+
+import { assert, it } from 'vitest';
+
 import { budgetReservedDataSchema } from '@opencrane/events-budgets-records/reservations';
 import { budgetSettledDataSchema } from '@opencrane/events-budgets/settlements';
 import { getEventDefinition } from '../src/event-lookup.ts';
@@ -8,16 +13,16 @@ function usesRecordedSchemas()
 {
   const reserved = getEventDefinition('budget.reserved');
   const settled = getEventDefinition('budget.settled');
-  expect(reserved?.dataSchema).toBe(budgetReservedDataSchema);
-  expect(settled?.dataSchema).toBe(budgetSettledDataSchema);
+  assert.strictEqual(reserved?.dataSchema, budgetReservedDataSchema);
+  assert.strictEqual(settled?.dataSchema, budgetSettledDataSchema);
   const hold = budgetReservedDataSchema.parse(reserved?.example);
   const receipt = { reservationId: hold.reservationId, permitId: hold.permitId, settledCents: 0 };
   const open = { ...receipt, outcome: 'unknown' };
-  expect(budgetSettledDataSchema.parse(open)).toStrictEqual(open);
+  deepStrictEqual(budgetSettledDataSchema.parse(open), open);
   const release = { ...receipt, outcome: 'not_dispatched' };
-  expect(budgetSettledDataSchema.parse(release)).toStrictEqual(release);
+  deepStrictEqual(budgetSettledDataSchema.parse(release), release);
   const invalid = { ...release, settledCents: 1 };
-  expect(budgetSettledDataSchema.safeParse(invalid).success).toBe(false);
+  assert.isFalse(budgetSettledDataSchema.safeParse(invalid).success);
 }
 
 it('shares reservation and settlement checks with the event catalogue', usesRecordedSchemas);
