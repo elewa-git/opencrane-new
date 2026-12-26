@@ -11,7 +11,8 @@ reach the verifier. A rejected check must never cause a second send.
 
 [Verification tests](verification.test.ts) start the TLS listener on a private test port.
 [Identity tests](bearer-identity.test.ts) refuse a revoked grant before sending
-a key. They check the exact MCP request, the reply size and the returned subject.
+a key. They hold a connection open and check both expiry limits during the
+TLS handshake. They also check the exact MCP request, reply size and returned subject.
 
 ## How it connects
 

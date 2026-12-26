@@ -35,6 +35,8 @@ export interface IdentityPermit
   readonly toolName: string;
   /** Send the digest of the catalogue on which the administrator based the review. */
   readonly catalogueRevision: string;
+  /** Never send the key at or after the reviewed publication expires, even after a slow handshake. */
+  readonly expiresAt: number;
   /** Recheck access and the registration after resolving the address, before sending the key. */
   readonly confirm: () => Promise<void>;
   /** Close the pending approval if lookup fails before confirmation can run. */

@@ -1,6 +1,8 @@
 /** @file Check the verification agent's single permitted MCP request and its account reply. */
 import assert from 'node:assert/strict';
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:http';
+import type { RequestOptions } from 'node:https';
+import { checkServerIdentity, type PeerCertificate } from 'node:tls';
 
 import { it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
@@ -14,6 +16,7 @@ const material = 'synthetic-key';
 const locator = 'https://mcp.example.test/mcp';
 const revision = 'a'.repeat(64);
 const identity = 'identity';
+const reviewedLifetimeMs = 60_000;
 const account = 'account-a';
 const unrelatedRequest = 'another-request';
 const requestId = z.object({ id: z.string() });
@@ -58,7 +61,9 @@ async function revokedBeforeRelease()
   const denied = new Error('Review changed during DNS');
   confirm.mockRejectedValue(denied);
   const approve = vi.fn<ApproveIdentity>();
-  approve.mockResolvedValue({ toolName: identity, locator, catalogueRevision: revision, confirm });
+  const expiresAt = Date.now() + reviewedLifetimeMs;
+  const approval = { toolName: identity, locator, catalogueRevision: revision, confirm, expiresAt };
+  approve.mockResolvedValue(approval);
   const verify = gatewayIdentity(approve, remote.network);
   await assert.rejects(verify(candidate), denied);
   assert.equal(confirm.mock.calls.length, 1);
@@ -172,7 +177,9 @@ async function checksReply(example: Example)
   const confirm = vi.fn<() => Promise<void>>();
   confirm.mockResolvedValue();
   const approve = vi.fn<ApproveIdentity>();
-  approve.mockResolvedValue({ toolName: identity, locator, catalogueRevision: revision, confirm });
+  const expiresAt = Date.now() + reviewedLifetimeMs;
+  const approval = { toolName: identity, locator, catalogueRevision: revision, confirm, expiresAt };
+  approve.mockResolvedValue(approval);
   const verify = gatewayIdentity(approve, remote.network);
   const verification = verify(candidate);
   if (example === Reply.Accepted)
@@ -188,3 +195,110 @@ async function checksReply(example: Example)
 const replies = Object.values(Reply);
 const checkResponse = it.each(replies);
 checkResponse('checks a single identity reply without retrying: %s', checksReply);
+
+const Late = {
+  Confirmation: 'confirmation window',
+  Registration: 'catalogue expiry',
+} as const;
+
+/** Move the clock as Node checks the real MCP certificate, before TLS can release an HTTP header. */
+async function lateHandshake(late: typeof Late[keyof typeof Late])
+{
+  let requests = 0;
+  function receive(_request: IncomingMessage, reply: ServerResponse)
+  {
+    requests++;
+    reply.writeHead(403);
+    reply.end();
+  }
+
+  const remote = await remoteFixture(false, receive);
+  onTestFinished(remote.close);
+  const expiresAt = Date.now() + reviewedLifetimeMs;
+  const confirm = vi.fn<() => Promise<void>>();
+  confirm.mockResolvedValue();
+  const approve = vi.fn<ApproveIdentity>();
+  const approval = { toolName: identity, locator, catalogueRevision: revision, confirm, expiresAt };
+  approve.mockResolvedValue(approval);
+
+  function delayed(hostname: string, certificate: PeerCertificate)
+  {
+    const failure = checkServerIdentity(hostname, certificate);
+    if (late === Late.Registration)
+    {
+      const now = vi.spyOn(Date, 'now');
+      now.mockReturnValue(expiresAt);
+    }
+    else
+    {
+      const deadline = performance.now() + 2_001;
+      const now = vi.spyOn(performance, 'now');
+      now.mockReturnValue(deadline);
+    }
+    return failure;
+  }
+
+  function request(url: URL, options: RequestOptions, receiveReply: (res: IncomingMessage) => void)
+  {
+    const start = remote.network.request;
+    assert.ok(start);
+    const verified = { ...options, checkServerIdentity: delayed };
+    return start(url, verified, receiveReply);
+  }
+
+  const network = { ...remote.network, request };
+  const verify = gatewayIdentity(approve, network);
+  try
+  {
+    await assert.rejects(verify(candidate));
+  }
+  finally
+  {
+    vi.restoreAllMocks();
+  }
+  assert.equal(remote.connections(), 1);
+  assert.equal(requests, 0);
+}
+
+const windows = Object.values(Late);
+const checkWindow = it.each(windows);
+checkWindow('withholds the key when the TLS handshake runs past %s', lateHandshake);
+
+
+/** A stalled connection cannot keep a key queued until the longer reply timeout. */
+async function stalledConnection()
+{
+  const remote = await remoteFixture();
+  onTestFinished(remote.close);
+  const expiresAt = Date.now() + reviewedLifetimeMs;
+  const confirm = vi.fn<() => Promise<void>>();
+  confirm.mockResolvedValue();
+  const approve = vi.fn<ApproveIdentity>();
+  const approval = { toolName: identity, locator, catalogueRevision: revision, confirm, expiresAt };
+  approve.mockResolvedValue(approval);
+  const pendingConnection = vi.fn<() => void>();
+  const replyLimitMs = 4_000;
+  let deadline: AbortSignal | undefined;
+  let attempts = 0;
+
+  /** Hold the pinned connection before the socket has received a certificate. */
+  function request(url: URL, options: RequestOptions, receiveReply: (res: IncomingMessage) => void)
+  {
+    attempts++;
+    deadline = options.signal;
+    const start = remote.network.request;
+    assert.ok(start);
+    const stalled = { ...options, lookup: pendingConnection };
+    return start(url, stalled, receiveReply);
+  }
+
+  const network = { ...remote.network, request, deadlineMs: replyLimitMs };
+  const verify = gatewayIdentity(approve, network);
+  await assert.rejects(verify(candidate), /network_refused/);
+  assert.equal(attempts, 1);
+  assert.equal(pendingConnection.mock.calls.length, 1);
+  assert.equal(deadline?.aborted, false);
+  assert.equal(remote.connections(), 0);
+}
+
+it('cancels a stalled handshake before the reply timeout without retrying', stalledConnection);

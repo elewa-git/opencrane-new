@@ -44,7 +44,9 @@ the newline. Each nonce is a fresh UUIDv4. The four arrays, in order, carry
 Do not send the key, address, headers, grant history or a transferable permit.
 Drop malformed, repeated and out-of-order input without a diagnostic reply.
 Allow at most 15 seconds for the exchange and two seconds for the final
-confirmation including transit. No service may resume, reconnect or retry
+confirmation including transit and the outgoing HTTPS handshake. Gateway
+loads `expiresAt` from the saved review and stops an unsent request if the
+review expires first. No service may resume, reconnect or retry
 an interrupted exchange. A fresh request must obtain a new review.
 
 ## Checks

@@ -16,7 +16,9 @@ It also checks that an assistant asks for the same site that was approved.
 and [Tool catalogue](../../tools/catalogue/README.md) decide when to contact a site.
 The [HTTPS client](src/network/remote-https.ts) checks the addresses returned
 by DNS, the service that looks up a site by name. It connects to a checked
-address and verifies the site name.
+address and verifies the site name. For a personal key check it also waits
+until TLS verifies the site before sending the key. If the permission or the
+review expires while it connects, the site receives no HTTP request.
 
 [Ops](../../../apps/ops/src/worker.ts) uses the [Kubernetes clients](src/workloads/kubernetes/README.md)
 to manage assistant computers and stop personal tool servers.
@@ -36,6 +38,7 @@ a check in a container. Isolation compares the reply with the saved installation
 ```mermaid
 flowchart LR
   models["libs/models<br/>AI access rules"] -.-> isolation["libs/isolation/main<br/>network and computer checks"]
+  gateway["Agent Gateway"] -.->|limits the time to send a personal key| isolation
   tools["libs/tools<br/>accounts and catalogue"] -.-> isolation
   ops["apps/ops<br/>background workers"] -.->|manages computers and tools| isolation
   server["apps/server<br/>chat and personal Memory"] -.->|checks Pods, keys and installation| isolation

@@ -1,10 +1,15 @@
+/** @file Pin a verified public address and limit the HTTPS request and its response. */
+
 // Adapted from OpenCrane 1 commit 10abd0ef6182f36bec13d8f1358e43b15ead7cd5.
 import type { LookupOptions } from 'node:dns';
 import { lookup } from 'node:dns/promises';
+import type { ClientRequest, IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import { request, type RequestOptions } from 'node:https';
-import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
+import type { Socket } from 'node:net';
+import { TLSSocket } from 'node:tls';
+
 import { isPublicAddress, remoteEndpoint } from './address-policy.ts';
-import type { RemoteNetwork } from './remote-https.types.ts';
+import type { RemoteNetwork, RemoteSendDeadline } from './remote-https.types.ts';
 
 /** Check every address returned for the site before selecting one for the connection. */
 export async function prepareRemote(locator: string, network: RemoteNetwork, signal: AbortSignal) {
@@ -86,6 +91,8 @@ export function exchangeRemote(target: Awaited<ReturnType<typeof prepareRemote>>
     const req = (network.request ?? request)(endpoint, options, receive);
     req.removeHeader('connection');
     req.once('error', failed);
+    if (network.sendDeadline)
+      return sendBeforeExpiry(req, raw, network.sendDeadline);
     req.end(raw);
   }
   return new Promise<{ data: Buffer; contentType: string }>(exchange);
@@ -108,4 +115,53 @@ async function resolveAddresses(hostname: string, network: RemoteNetwork, signal
     const resolution = (network.resolve ?? resolvePublic)(hostname);
     return await Promise.race([resolution, new Promise<never>(cancelled)]);
   } finally { signal.removeEventListener('abort', abort); }
+}
+
+/** Keep a protected POST out of the TLS buffer until the peer is authenticated in time. */
+function sendBeforeExpiry(outgoing: ClientRequest, raw: string, limit: RemoteSendDeadline)
+{
+  /** Refuse an expired review even if the local monotonic clock shows time left. */
+  function remaining()
+  {
+    return Math.min(limit.deadline - performance.now(), limit.expiresAt - Date.now());
+  }
+
+  /** Leave error handling and cancellation to the original request. */
+  function refuse()
+  {
+    outgoing.destroy(new Error('Permission expired before the HTTPS send'));
+  }
+
+  const duration = remaining();
+  if (!(duration > 0))
+    return refuse();
+  const timer = setTimeout(refuse, Math.ceil(duration));
+
+  /** Once the POST is sent, the normal response timeout still applies. */
+  function cancelTimer()
+  {
+    clearTimeout(timer);
+  }
+
+  /** Check the deadline again on the TLS event even if a busy event loop delayed the timer. */
+  function connected(socket: Socket)
+  {
+    if (!(socket instanceof TLSSocket))
+      return refuse();
+    const secure = socket;
+
+    /** Release the body and headers together after TLS verifies the original hostname. */
+    function send()
+    {
+      if (!secure.authorized || outgoing.destroyed || !(remaining() > 0))
+        return refuse();
+      outgoing.end(raw);
+    }
+
+    socket.once('secureConnect', send);
+  }
+
+  outgoing.once('finish', cancelTimer);
+  outgoing.once('close', cancelTimer);
+  outgoing.once('socket', connected);
 }

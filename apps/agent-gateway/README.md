@@ -37,7 +37,8 @@ The listener accepts only this installation’s Server certificate and refuses
 a caller-supplied tool name or destination. Approver checks the saved grant.
 The [verification agent](../../libs/agents/personal/verification/README.md)
 requests the approved tool once. Only Gateway adds the key to the outgoing request.
-Server receives just the account identifier.
+If the site takes too long to verify its identity over TLS, Gateway cancels
+the request before sending the key. Server receives just the account identifier.
 The launcher still supplies the permission check directly. Tests also use
 [a private approval client](src/credentials/approval.ts) that reads the address
 from the registered tool and checks the review with Approver over mutual TLS.

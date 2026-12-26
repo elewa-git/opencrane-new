@@ -13,6 +13,7 @@ import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.ty
 import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { jsonRpcVersion, toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
+import { confirmationWindowMs } from '@opencrane/tools-credentials-verification/approval';
 import { keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 import type {
   ApproveIdentity,
@@ -63,11 +64,14 @@ export function gatewayIdentity(
       const timeout = AbortSignal.timeout(network.deadlineMs ?? identityTimeoutMs);
       const signal = permit.signal ? AbortSignal.any([permit.signal, timeout]) : timeout;
       const target = await prepareRemote(permit.locator, network, signal);
+      const deadline = performance.now() + confirmationWindowMs;
       await permit.confirm();
       signal.throwIfAborted();
       const request = identityRequest(call.name, permit.catalogueRevision, material);
+      const sendDeadline = { deadline, expiresAt: permit.expiresAt };
+      const approved = { ...network, sendDeadline };
       const reply = await exchangeRemote(
-        target, request.raw, request.headers, network, signal, maximumReplyBytes,
+        target, request.raw, request.headers, approved, signal, maximumReplyBytes,
       );
       return checkedSubject(reply.data, request.id, material);
     }

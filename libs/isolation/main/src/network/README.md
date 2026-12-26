@@ -11,7 +11,8 @@ Leave permission decisions and the lifetime of the connection to the caller.
 
 - [address-policy.ts](address-policy.ts) checks HTTPS addresses and public network ranges.
 - [remote-https.ts](remote-https.ts) keeps the checked address and verifies the original site name.
-  [Network settings](remote-https.types.ts) describe the resolver, HTTPS request and time limit.
+  [Network settings](remote-https.types.ts) describe the resolver and separate limits
+  for starting a protected request and receiving its reply.
 - [egress-client-hello.ts](egress-client-hello.ts) checks the name in the first TLS message.
 - [egress-domains.ts](egress-domains.ts) reads the saved list of web domains for one silo.
 - [egress-guard.ts](egress-guard.ts) checks each address and connects to the first one.

@@ -109,6 +109,14 @@ body, headers, network settings, signal, response byte limit and optional
 reply type. The [client](src/network/remote-https.ts) sends one POST to the
 checked address. TLS still checks the original hostname.
 
+With `RemoteNetwork.sendDeadline`, withhold the body and headers until the
+socket reports `secureConnect` and authorisation succeeds. Stop a stalled
+connection at the earlier of the local performance clock limit and the
+absolute UTC expiry in milliseconds. Check both clocks again before sending.
+After the request finishes writing, leave the reply to its original timeout.
+[Gateway tests](../../../apps/agent-gateway/test/credentials/bearer-identity.test.ts)
+cover a stalled socket and both deadlines during certificate verification.
+
 The caller chooses the endpoint, checks permission and sets the deadline.
 Keep network overrides out of request data. Reject redirects, session headers,
 non-200 responses and replies beyond the caller's limit. Require JSON except

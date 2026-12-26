@@ -23,7 +23,11 @@ remaining identifiers and sequence and rejects extra fields before asking
 [Approver](../approver/src/personal-key.ts) for the saved destination and tool.
 The [agent](../../libs/agents/personal/verification/README.robot.md) receives
 only the tool name. It requests that tool with empty arguments. Resolve the pinned
-address and confirm permission before building the bearer header. Send once.
+address and confirm permission before building the bearer header. Start
+the two-second limit before confirmation. Pass it and the saved catalogue
+expiry to the [HTTPS client](../../libs/isolation/main/src/network/remote-https.ts).
+A late handshake cancels the send. After a timely send, the response still
+uses the original request timeout. Never retry.
 Reject more than 16,384 bytes, invalid UTF-8, ambiguous JSON, a different request
 id, a failed result, a malformed subject or an echo of the key. Record only
 [known failure labels](../../libs/tools/credentials/personal/src/diagnostic.ts)

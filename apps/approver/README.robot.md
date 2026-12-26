@@ -26,7 +26,9 @@ Before the first access check, record the latest event position. Use the [saved 
 bind the member and the complete published registration to a digest. Gateway calls
 `confirm` after DNS. Within the final two-second authority check, reject any
 change since that position on the member, ownership, grant and relevant team
-streams. Check the original publication sequence and expiry as well. An
+streams. Check the original publication sequence and expiry as well. The
+in-process permission gives Gateway the original expiry in milliseconds so a
+late TLS handshake cannot carry the key. An
 unrelated event cannot invalidate a check. A new grant or later publication
 only allows a new request. Never accept a key or start a network call to the MCP here.
 

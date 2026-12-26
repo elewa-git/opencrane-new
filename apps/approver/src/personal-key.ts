@@ -49,8 +49,8 @@ export function personalKeyApproval(store: EventStore, binding: Binding): Review
         throw new Error(unavailable);
     }
 
-    const { toolName, catalogueRevision, locator, reviewDigest } = review;
-    return { toolName, catalogueRevision, locator, reviewDigest, confirm };
+    const { toolName, catalogueRevision, locator, reviewDigest, expiresAt } = review;
+    return { toolName, catalogueRevision, locator, reviewDigest, expiresAt, confirm };
   }
   return approve;
 }

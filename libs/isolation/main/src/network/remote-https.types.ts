@@ -17,7 +17,12 @@ export interface RemoteSendDeadline
 export interface RemoteNetwork
 {
   /** Return every address so a rejected answer cannot be hidden behind a safe one. */
-  resolve?: (hostname: string) => Promise<{ address: string; family: number }[]>;
+  resolve?: (hostname: string) => Promise<{
+    /** Validate every public IP address before choosing one to connect to. */
+    address: string;
+    /** Preserve the IPv4 or IPv6 family when connecting to the chosen address. */
+    family: number;
+  }[]>;
   /** Start one HTTPS request to the pinned address using the original hostname. */
   request?: (
     url: URL, options: RequestOptions, callback: (response: IncomingMessage) => void,

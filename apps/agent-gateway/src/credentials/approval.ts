@@ -54,9 +54,9 @@ function pendingIdentity(
     }
   }
 
-  const { locator, toolName, catalogueRevision } = saved;
+  const { locator, toolName, catalogueRevision, expiresAt } = saved;
   return {
-    locator, toolName, catalogueRevision, confirm, close: channel.close, signal: channel.signal,
+    locator, toolName, catalogueRevision, expiresAt, confirm, close: channel.close, signal: channel.signal,
   };
 }
 

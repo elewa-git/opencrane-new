@@ -32,6 +32,7 @@ flowchart LR
 - Reject malformed replies and any account identifier that exposes the key.
 
 The client has no authority to choose a tool or save a credential.
+The saved review tells Gateway when permission to contact the tool expires.
 [Secrets](../../../secrets/README.md) handles storage after verification.
 
 ## Processes it handles
