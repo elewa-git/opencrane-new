@@ -189,7 +189,7 @@ it('keeps reads open during long-chat and memory activity without a write fence'
     if (subject?.startsWith('scope-') && !delayed) {
       delayed = true;
       readStarted();
-      await new Promise(function wait(resolve) {
+      await new Promise<void>(function wait(resolve) {
         setTimeout(resolve, 2100);
       });
     }

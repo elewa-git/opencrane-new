@@ -13,6 +13,7 @@ import {
   app, append, auth, cleanup, config, get, memory, nats, path, projection, remember, runner,
   setup, storage, useApp, writeGrant,
 } from '../../support/memory/http/server.ts';
+import type { FactReference } from '../../support/memory/http/server.types.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -210,7 +211,7 @@ async function fairWrites(stage: 'scope history' | 'append') {
     await stalled.promise;
     for (let index = 0; index < floodCount; index++) {
       const commandId = `fair-flood-${commandStage}-${index}`;
-      let request;
+      let request: ReturnType<typeof remember>;
       if (stage === 'append' && index === 0) {
         request = remember(assistantId, 'assistant_notes', commandId);
       } else {
@@ -257,7 +258,7 @@ async function fairWrites(stage: 'scope history' | 'append') {
   await runner.run(projection);
   const facts = await get(`${path('owner')}/facts`, 'owner');
   const result = facts.json<{ facts: { memoryId: string; text: string }[] }>();
-  function savedForOtherMember(fact: { memoryId: string }) {
+  function savedForOtherMember(fact: FactReference) {
     return fact.memoryId === otherMemoryId;
   }
   const saved = result.facts.find(savedForOtherMember);

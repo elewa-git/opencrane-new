@@ -1,9 +1,10 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, expect, it, type MockInstance, vi } from 'vitest';
 
 import { grantStream } from '@opencrane/authz/members';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import { memoryForgottenEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
@@ -16,12 +17,14 @@ import { memoryProjection } from '@opencrane/projections/memory';
 import { pgDb } from '@opencrane/projections/postgres';
 
 import { buildServer } from '../../../src/server.ts';
-import type { SharedForgetKind, SharedForgetTarget } from '../../support/memory/http/server.ts';
 import {
   app, append, auth, cleanup, config, decrypt, directory, get, keys, memory, nats,
   nextNumber, projection, revokeShared, runner, setup, sharedForget, sharedForgetTarget,
   storage, useApp, write,
 } from '../../support/memory/http/server.ts';
+import type {
+  EncryptedFact, LockOptions, SharedForgetKind, SharedForgetTarget,
+} from '../../support/memory/http/server.types.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -38,7 +41,7 @@ async function acceptedSharedCleanup(kind: SharedForgetKind, mode: string) {
   expect(response.statusCode).toBe(200);
   const receipt = response.json<{ changeId: string }>();
   expect(receipt).toMatchObject({ outcome: 'accepted', hidden: true, cleanupStatus: 'pending' });
-  let tombstone;
+  let tombstone: StoredEvent['event'] | undefined;
   for await (const row of nats.store.readStream(`scope-${target.scopeId}`)) {
     if (row.event.id === receipt.changeId) tombstone = row.event;
   }
@@ -61,7 +64,7 @@ it.each(['command', 'fact'] as const)(
     const attempted = Promise.withResolvers<void>();
     const lock = memory.db.lock!.bind(memory.db);
     async function trackedLock<Result>(name: string, work: (db: Db) => Promise<Result>,
-      options?: { timeoutMs: number; signal?: AbortSignal }) {
+      options?: LockOptions) {
       if (name === lockName) {
         attempted.resolve();
       }
@@ -96,7 +99,7 @@ it('refuses Forget when access expires during the database lock work',
     const target = await sharedForgetTarget('group', 'expired-lock');
     const lock = memory.db.lock!.bind(memory.db);
     async function slowLock<Result>(name: string, work: (db: Db) => Promise<Result>,
-      options?: { timeoutMs: number; signal?: AbortSignal }) {
+      options?: LockOptions) {
       async function delayedWork(db: Db) {
         if (name.startsWith('memory-fact:')) {
           await delay(2100);
@@ -170,7 +173,7 @@ for (const kind of ['group', 'personal', 'team'] as const) {
           await runner.rebuild(projection);
           await expectSharedCleanupStatus(target, 'unavailable');
           const failures = await runtime.deadLetters('cleanup-memory');
-          function matchesTarget(job: { data: unknown }) {
+          function matchesTarget(job: typeof failures[number]) {
             const saved = memoryForgottenEventSchema.parse(job.data);
             return saved.id === tombstone.id;
           }
@@ -199,12 +202,12 @@ it('loads shared forget history before the write deadline and keeps replay hidde
     async function* slow(subject: string, from?: number, deadline?: number) {
       if (subject === `scope-${target.scopeId}` && !delayed) {
         delayed = true;
-        await new Promise(function pause(resolve) { setTimeout(resolve, 2100); });
+        await new Promise<void>(function pause(resolve) { setTimeout(resolve, 2100); });
       }
       yield* original(subject, from, deadline);
     }
     const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(slow);
-    let response;
+    let response: Awaited<ReturnType<typeof sharedForget>>;
     try {
       response = await sharedForget(target);
       expect(response.statusCode).toBe(200);
@@ -219,7 +222,7 @@ it('loads shared forget history before the write deadline and keeps replay hidde
       principal: { kind: 'system' as const, id: 'opencrane-worker' }, data };
     await nats.store.append({ event: record, expectedSequence: await nats.store.head(record.subject) });
     const position = await nats.store.head();
-    function checkedDecrypt(identity: MemoryIdentity, encrypted: { ciphertext: string; keyId: string }) {
+    function checkedDecrypt(identity: MemoryIdentity, encrypted: EncryptedFact) {
       expect(identity.scopeId).not.toBe(target.scopeId);
       return decrypt(identity, encrypted);
     }
@@ -250,7 +253,7 @@ for (const kind of ['group', 'personal', 'team'] as const) {
         ? condition : 'both';
       const target = await sharedForgetTarget(kind, condition, rights);
       let expected = ['both', 'team-grants'].includes(condition) ? 200 : 404;
-      let permissionSpy;
+      let permissionSpy: MockInstance<typeof auth.use> | undefined;
       if (condition.startsWith('revoked-') || condition.startsWith('unapplied-')) {
         const operation = condition.endsWith('read') ? 'read' : 'write';
         await revokeShared(target, operation, !condition.startsWith('unapplied-'));

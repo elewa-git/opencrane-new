@@ -20,6 +20,7 @@ import {
   app, append, cleanup, config, directory, forget, get, keys, memory, nats, path, projection,
   remember, runner, setup, useApp, write,
 } from '../../support/memory/http/server.ts';
+import type { EncryptedFact, FactInput } from '../../support/memory/http/server.types.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -29,7 +30,7 @@ afterAll(cleanup);
 describe('personal HTTP correction', function correctionCases() {
 
   function correct(memoryId: string, commandId: string, expectedRevision = 3,
-    extra: Record<string, unknown> = {}, prefix = path('bob'), member = 'bob') {
+    extra: FactInput = {}, prefix = path('bob'), member = 'bob') {
     const session = { sub: `idp-${member}`, orgId: 'org-acme', roles: ['owner'],
       authTime: 1790856000, exp: 2000000000 };
     const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}`,
@@ -91,7 +92,7 @@ describe('personal HTTP correction', function correctionCases() {
       expect(keys.status(identity)).toBe('destroyed');
       expect(keys.status({ ...identity, revision: 4 })).toBe('available');
       const position = await nats.store.head();
-      function currentOnly(target: MemoryIdentity, value: { ciphertext: string; keyId: string }) {
+      function currentOnly(target: MemoryIdentity, value: EncryptedFact) {
         if (target.memoryId === memoryId) expect(target.revision).toBe(4);
         expect(target.memoryId).not.toBe(childId);
         expect(target.memoryId).not.toBe(derivedId);
@@ -253,7 +254,7 @@ describe('personal HTTP correction', function correctionCases() {
       await entered.promise;
       const readSpy = vi.spyOn(nats.store, 'readStream').mockImplementation(secondHistory);
       try {
-        let second;
+        let second: ReturnType<typeof correct>;
         if (operation === 'forget') second = forget(identity.memoryId, 'race-forget-second', 3);
         else second = correct(identity.memoryId, 'race-correct-second');
         const replies = await Promise.all([firstResult, second]);
@@ -336,7 +337,7 @@ describe('personal HTTP correction', function correctionCases() {
       for (const scope of scopes.json<{ scopes: { scopeKind: string; canCorrect: boolean }[] }>().scopes) {
         expect(scope.canCorrect).toBe(scope.scopeKind === 'person');
       }
-      const cases: [string, string, string, Record<string, unknown>, number][] = [
+      const cases: [string, string, string, FactInput, number][] = [
         ['unknown', path('bob'), 'bob', {}, 404],
         ['foreign', path('bob'), 'bob', {}, 404],
         ['private', path('owner'), 'bob', {}, 404],
@@ -387,7 +388,7 @@ describe('personal HTTP correction', function correctionCases() {
     await runner.run(projection);
     expect((await get(`${path('bob')}/facts/${childId}`)).json()).toHaveProperty('canCorrect', true);
     const identity = { silo: 'acme', scopeKind: 'person' as const, ownerId: 'bob', ...dependency };
-    let clock;
+    let clock: MockInstance<typeof Date.now> | undefined;
     if (mode === 'expired') {
       clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse(expiresAt) + 1);
     } else {

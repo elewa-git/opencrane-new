@@ -23,6 +23,9 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { buildServer } from '../../../../src/server.ts';
 import { directChatExample } from '../../../memory/examples.ts';
+import type {
+  EncryptedFact, FactInput, SharedForgetKind, SharedForgetTarget,
+} from './server.types.ts';
 
 export const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 
@@ -48,7 +51,7 @@ let count = 0;
 
 export const projection = memoryProjection({ decrypt });
 
-export function decrypt(identity: MemoryIdentity, encrypted: { ciphertext: string; keyId: string }) {
+export function decrypt(identity: MemoryIdentity, encrypted: EncryptedFact) {
   return keys.decrypt(identity, encrypted);
 }
 
@@ -166,7 +169,7 @@ export function createSourceConversation(conversationId: string)
 }
 
 export function remember(owner: string, kind: MemoryIdentity['scopeKind'], commandId: string,
-  member = 'bob', extra: Record<string, unknown> = {}, sessionExpiry = 2000000000) {
+  member = 'bob', extra: FactInput = {}, sessionExpiry = 2000000000) {
   const session = { sub: `idp-${member}`, orgId: 'org-acme', roles: ['owner'],
     authTime: 1790856000, exp: sessionExpiry };
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}`,
@@ -185,7 +188,7 @@ export async function writeGrant(assistantId: string) {
 }
 
 export function forget(memoryId: string, commandId: string, expectedRevision = 1,
-  owner = 'bob', member = 'bob', extra: Record<string, unknown> = {}) {
+  owner = 'bob', member = 'bob', extra: FactInput = {}) {
   const session = { sub: `idp-${member}`, orgId: 'org-acme', roles: ['owner', 'admin'],
     authTime: 1790856000, exp: 2000000000 };
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}`,
@@ -201,8 +204,6 @@ export async function forgetTarget(label: string) {
   await runner.run(projection);
   return response.json<{ memoryId: string }>().memoryId;
 }
-
-export type SharedForgetKind = 'group' | 'personal' | 'team';
 
 export async function sharedForgetTarget(kind: SharedForgetKind, label: string, rights = 'both') {
   const ownerId = `forget-${kind}-${label}`;
@@ -237,8 +238,6 @@ export async function sharedForgetTarget(kind: SharedForgetKind, label: string, 
     : { kind: 'group', ownerId: groupId };
   return { ownerId, scopeKind, scopeId, groupId, url, audience };
 }
-
-export type SharedForgetTarget = Awaited<ReturnType<typeof sharedForgetTarget>>;
 
 export function sharedForget(target: SharedForgetTarget, commandId = 'forget', member = 'bob',
   memoryId = 'target') {

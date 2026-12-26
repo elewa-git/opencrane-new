@@ -17,6 +17,7 @@ import {
 } from '../../support/memory/http/server.ts';
 import { bindingInput, directChatExample, ordinaryMemberExample } from '../examples.ts';
 import { holdMaintenanceRead, trackMaintenanceQueries } from '../maintenance-queries.ts';
+import type { MaintenanceReference, QueryLimit } from '../../support/memory/http/server.types.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -252,7 +253,7 @@ async function pagedMaintenanceHistory() {
   const missingDeadlines: string[] = [];
   const originalQuery = memory.db.query.bind(memory.db);
   async function recordMaintenanceSql<Parameter>(
-    sql: string, values?: Parameter[], options?: { deadline: number }) {
+    sql: string, values?: Parameter[], options?: QueryLimit) {
     maintenanceQueries.push(sql);
     if (options?.deadline === undefined) {
       missingDeadlines.push(sql);
@@ -293,7 +294,7 @@ async function pagedMaintenanceHistory() {
   expect(second.statusCode).toBe(200);
   const later = second.json<typeof page>();
   expect(later.history.length).toBeGreaterThan(0);
-  function runReference(run: { runId: string }) {
+  function runReference(run: MaintenanceReference) {
     return run.runId;
   }
   const references = [...page.history, ...later.history].map(runReference);
@@ -324,7 +325,7 @@ async function pagedMaintenanceHistory() {
   expect(detail.body).not.toContain('private-source');
   const query = memory.db.query.bind(memory.db);
   async function blockedDetail<Parameter>(
-    sql: string, values?: Parameter[], options?: { deadline: number }) {
+    sql: string, values?: Parameter[], options?: QueryLimit) {
     if (sql.includes('AND position=$5')) {
       return query('SELECT pg_sleep(5)', [], options);
     }
@@ -466,7 +467,7 @@ async function maintenanceReadAccess()
     outage.mockRestore();
   }
   async function blockedRead<Parameter>(
-    sql: string, values?: Parameter[], options?: { deadline: number }) {
+    sql: string, values?: Parameter[], options?: QueryLimit) {
     if (sql.includes('memory_maintenance_runs')) {
       return query('SELECT pg_sleep(5)', [], options);
     }

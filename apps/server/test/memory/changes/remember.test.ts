@@ -20,6 +20,7 @@ import {
   projection, remember, runner, setup, storage, useApp, write, writeGrant,
 } from '../../support/memory/http/server.ts';
 import { directChatExample } from '../examples.ts';
+import type { FactDependency, FactSource } from '../../support/memory/http/server.types.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -122,7 +123,7 @@ it.each(['unavailable', 'conflict'] as const)(
     return { status: 'unavailable' as const, cause: new Error('Reply lost') };
   }
   const spy = vi.spyOn(nats.store, 'append').mockImplementation(lose);
-  let response;
+  let response: Awaited<ReturnType<typeof remember>>;
   try {
     response = await remember('bob', 'person', `lost-reply-${status}`);
     const outcome = status === 'conflict' ? 'saved' : 'unknown';
@@ -154,7 +155,7 @@ it('keeps keys while unavailable and reconciles unused keys after definite failu
   } finally { spy.mockRestore(); }
   const rejected = { status: 'conflict' as const };
   const failed = vi.spyOn(nats.store, 'append').mockResolvedValue(rejected);
-  let response;
+  let response: Awaited<ReturnType<typeof remember>>;
   try { response = await remember('bob', 'person', 'failed-write'); }
   finally { failed.mockRestore(); }
   const memoryId = response.json<{ memoryId: string }>().memoryId;
@@ -191,7 +192,7 @@ it('loads long history before the write time limit and ignores chat activity', a
   async function* delayed(subject: string, from?: number, deadline?: number) {
     if (subject.startsWith('scope-') && !once) {
       once = true;
-      await new Promise(function pause(resolve) { setTimeout(resolve, 2100); });
+      await new Promise<void>(function pause(resolve) { setTimeout(resolve, 2100); });
     }
     expect(subject).not.toMatch(/^conversation-/u);
     yield* original(subject, from, deadline);
@@ -205,7 +206,7 @@ it('loads long history before the write time limit and ignores chat activity', a
 it('reconciles a prepared key and its temporary copy after restart', async function restartCleanup() {
   const unavailable = { status: 'unavailable' as const, cause: new Error('Unavailable') };
   const spy = vi.spyOn(nats.store, 'append').mockResolvedValue(unavailable);
-  let response;
+  let response: Awaited<ReturnType<typeof remember>>;
   try { response = await remember('bob', 'person', 'restart-prepared'); }
   finally { spy.mockRestore(); }
   const memoryId = response.json<{ memoryId: string }>().memoryId;
@@ -329,13 +330,13 @@ it('refuses past expiry and oversized commands', async function limitsBeforeKeys
 
 it('checks the complete event size before creating a revision key', async function eventSize() {
   const scopeId = memoryScopeId('acme', 'person', 'bob');
-  const dependsOn = [];
+  const dependsOn: FactDependency[] = [];
   for (let index = 0; index < 32; index++) {
     const memoryId = `${String(index).padStart(2, '0')}_${'x'.repeat(197)}`;
     await write('bob', 'person', memoryId);
     dependsOn.push({ scopeId, memoryId, revision: 1 });
   }
-  const sources = [];
+  const sources: FactSource[] = [];
   const commandId = 'event-size_' + 'c'.repeat(180);
   for (let index = 0; index < 8; index++) sources.push({ memberId: 'bob', commandId });
   const tooLarge = { text: 'x'.repeat(4096), sources, dependsOn };
@@ -413,7 +414,7 @@ it('lets a notes writer check their command without a read grant', async functio
 it('keeps no text or text hash in a journal and removes resolved records', async function journalPrivacy() {
   const unavailable = { status: 'unavailable' as const, cause: new Error('Reply lost') };
   const spy = vi.spyOn(nats.store, 'append').mockResolvedValue(unavailable);
-  let response;
+  let response: Awaited<ReturnType<typeof remember>>;
   try { response = await remember('bob', 'person', 'journal-private'); }
   finally { spy.mockRestore(); }
   const memoryId = response.json<{ memoryId: string }>().memoryId;
@@ -429,7 +430,7 @@ it('keeps no text or text hash in a journal and removes resolved records', async
   fingerprint.update(JSON.stringify(input));
   const digest = fingerprint.digest('hex');
   expect(entry.inputDigest).not.toBe(digest);
-  await new Promise(function appendWindow(resolve) { setTimeout(resolve, 2100); });
+  await new Promise<void>(function appendWindow(resolve) { setTimeout(resolve, 2100); });
   await write('bob', 'person', 'journal-competing-write');
   await runner.run(projection);
   await reconcileCommands(memory);
@@ -519,11 +520,11 @@ it('refuses a busy command lock promptly and keeps the database usable', async f
   const client = await storage.queue.connect();
   const name = `opencrane:projection:memory-command:${reference}`;
   await client.query('SELECT pg_advisory_lock(hashtextextended($1, 0))', [name]);
-  let pending;
+  let pending: ReturnType<typeof remember> | undefined;
   try {
     pending = remember('bob', 'person', 'busy-command');
     function timeout(): Promise<never> {
-      return new Promise(function wait(_resolve, reject) {
+      return new Promise<never>(function wait(_resolve, reject) {
         setTimeout(function fail() { reject(new Error('Command waited for its lock')); }, 1500);
       });
     }
@@ -544,13 +545,13 @@ it('resolves an unknown saved command across restart without resending', async f
     return { status: 'unavailable' as const, cause: new Error('Reply lost') };
   }
   const spy = vi.spyOn(nats.store, 'append').mockImplementation(lostReply);
-  let response;
+  let response: Awaited<ReturnType<typeof remember>>;
   try { response = await remember('bob', 'person', 'unknown-restart'); }
   finally { spy.mockRestore(); }
   expect(response.json()).toMatchObject({ outcome: 'unknown' });
   const memoryId = response.json<{ memoryId: string }>().memoryId;
   await app.close();
-  await new Promise(function appendWindow(resolve) { setTimeout(resolve, 2100); });
+  await new Promise<void>(function appendWindow(resolve) { setTimeout(resolve, 2100); });
   useApp(buildServer(config, { memory }));
   await app.ready();
   await runner.run(projection);
@@ -575,7 +576,7 @@ it.each(['status', 'retry', 'recovery'] as const)(
     }
     const commandId = `delayed-${action}`;
     const spy = vi.spyOn(nats.store, 'append').mockImplementation(delay);
-    let response;
+    let response: Awaited<ReturnType<typeof remember>>;
     try {
       const extra = { text: `Delayed statement ${action}` };
       response = await remember('bob', 'person', commandId, 'bob', extra);
@@ -695,7 +696,7 @@ it.each(['status', 'retry', 'recovery'] as const)(
     const commandId = `proven-failure-${action}`;
     const unavailable = { status: 'unavailable' as const, cause: new Error('Reply lost') };
     const spy = vi.spyOn(nats.store, 'append').mockResolvedValue(unavailable);
-    let response;
+    let response: Awaited<ReturnType<typeof remember>>;
     try {
       response = await remember('bob', 'person', commandId);
     } finally {
@@ -740,7 +741,7 @@ it('keeps older unknown keys when their expected scope position was not recorded
     const commandId = 'older-unknown';
     const unavailable = { status: 'unavailable' as const, cause: new Error('Reply lost') };
     const spy = vi.spyOn(nats.store, 'append').mockResolvedValue(unavailable);
-    let response;
+    let response: Awaited<ReturnType<typeof remember>>;
     try {
       response = await remember('bob', 'person', commandId);
     } finally {

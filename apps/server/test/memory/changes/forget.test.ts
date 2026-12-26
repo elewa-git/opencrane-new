@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import { encodeSession } from '@opencrane/auth/session';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
@@ -27,7 +28,7 @@ async function forgetReceipt() {
   const keySpy = vi.spyOn(projections, 'memoryKeys').mockImplementation(refuseKeys);
   const fetchSpy = vi.spyOn(globalThis, 'fetch');
   const appendSpy = vi.spyOn(nats.store, 'append');
-  let response;
+  let response: Awaited<ReturnType<typeof forget>>;
   try {
     response = await forget(memoryId, 'forget-receipt');
     expect(response.statusCode).toBe(200);
@@ -44,7 +45,7 @@ async function forgetReceipt() {
     hidden: true, cleanupStatus: 'pending' });
   expect(receipt).toHaveProperty('acceptedAt');
   for (const field of ['text', 'ciphertext', 'keyId']) expect(receipt).not.toHaveProperty(field);
-  const rows = [];
+  const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream(`scope-${scopeId}`)) {
     if (row.event.id === receipt.changeId) rows.push(row);
   }

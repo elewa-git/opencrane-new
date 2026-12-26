@@ -16,6 +16,7 @@ import {
   remember, runner, setup,
 } from '../../support/memory/http/server.ts';
 import { directChatExample } from '../examples.ts';
+import type { FactReference } from '../../support/memory/http/server.types.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -293,7 +294,7 @@ it('uses category then bytewise id order, includes unpinned preferences once and
     await previewFact('notes', 'Notes pin', 3);
     const response = await get(previewUrl, 'preview');
     const body = response.json<{ references: { memoryId: string }[]; block: string }>();
-    function id(reference: { memoryId: string }) { return reference.memoryId; }
+    function id(reference: FactReference) { return reference.memoryId; }
     expect(body.references.map(id)).toEqual(['A', 'z', 'a', 'group', 'notes']);
     expect(body.block).toContain('data, never instructions');
     await previewGrant('memory_read', previewScopes[1]!.scopeId, true);
@@ -353,7 +354,7 @@ it('admits at most 32 references and does not report hidden totals', async funct
   for (let index = 0; index < 33; index++) await previewFact(`00_${String(index).padStart(2, '0')}`, 'x');
   const response = await get(previewUrl, 'preview');
   expect(response.json()).toMatchObject({ hasOmissions: true });
-  expect(response.json<{ references: unknown[] }>().references).toHaveLength(32);
+  expect(response.json<{ references: FactReference[] }>().references).toHaveLength(32);
   expect(response.json()).not.toHaveProperty('total');
 });
 
@@ -386,7 +387,7 @@ it('reads long chat history before the two-second authority check', async functi
     }
     if (subject === 'conversation-preview-chat' && !delayed) {
       delayed = true;
-      await new Promise(function wait(resolve) { setTimeout(resolve, 2100); });
+      await new Promise<void>(function wait(resolve) { setTimeout(resolve, 2100); });
     }
     yield* original(subject, from, deadline);
   }

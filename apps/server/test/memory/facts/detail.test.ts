@@ -47,7 +47,7 @@ it('resolves source status separately and hides denied source references', async
     reference: references[0] }] });
   const denied = { allowed: false, status: 'ok' as const };
   const permission = vi.spyOn(auth, 'conversation').mockResolvedValue(denied);
-  let refused;
+  let refused: Awaited<ReturnType<typeof get>>;
   try { refused = await get(url); }
   finally { permission.mockRestore(); }
   expect(refused.statusCode).toBe(200);
@@ -176,7 +176,7 @@ it('checks chat access first and looks up only the selected source message', asy
     const denied = { allowed: false, status: 'ok' as const };
     const permission = vi.spyOn(auth, 'conversation').mockResolvedValue(denied);
     querySpy.mockClear();
-    let refused;
+    let refused: Awaited<ReturnType<typeof get>>;
     try { refused = await get(url); }
     finally { permission.mockRestore(); }
     expect(refused.statusCode).toBe(200);
