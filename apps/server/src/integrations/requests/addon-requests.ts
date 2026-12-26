@@ -1,5 +1,10 @@
 /** @file Check member access to add-on requests and restrict decisions to administrators. */
 
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+
+import { sessionFor } from '@opencrane/auth/request-session';
+import { MemberRole } from '@opencrane/events-people-membership';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { requestAddon, decideAddon } from '@opencrane/tools-addons';
@@ -19,24 +24,29 @@ import type {
   AddonRequestResult,
   AddonRequests,
 } from '@opencrane/protocol/addon-requests/types';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
-import { sessionFor } from '@opencrane/auth/request-session';
+
 import type { AddonSubmission, Catalogue } from './addon-requests.types.ts';
 
+const requestBodyLimitBytes = 32 * 1024;
 const emptyQuery = z.strictObject({});
 const parameters = z.strictObject({ requestId: z.uuid() });
+
+/** Require administrator access to review other members’ requests. */
+function requiredRole(admin: boolean)
+{
+  return admin ? MemberRole.Admin : MemberRole.Member;
+}
 
 /** Keep member requests separate from the admin review queue. */
 export function registerAddonRequests(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions, catalogue?: Catalogue)
 {
-  const personalMethods: ('GET' | 'POST')[] = ['GET', 'POST'];
-  const personalRoute = { method: personalMethods, url: addonSubmission.path,
-    bodyLimit: 32768, handler: own } as const;
+  const personalMethods = ['GET', 'POST'] as const;
+  const personalRoute = { method: [...personalMethods], url: addonSubmission.path,
+    bodyLimit: requestBodyLimitBytes, handler: own };
   app.route(personalRoute);
   app.get(addonReview.queue, admin);
-  const decisionOptions = { bodyLimit: 32768 };
+  const decisionOptions = { bodyLimit: requestBodyLimitBytes };
   app.post(addonReview.route, decisionOptions, admin);
 
   /** Limit each member to their own requests. */
@@ -87,7 +97,7 @@ export function registerAddonRequests(app: FastifyInstance, config: AuthConfig,
       {
         return await listRequests(reply, options, memberId, admin, catalogue);
       }
-      const role = admin ? 'admin' : 'member';
+      const role = requiredRole(admin);
       await readActiveMember(options.store, options.binding, memberId, role);
       const result = await submit(request, options, memberId, admin);
       return sendResult(request, reply, result, admin);
@@ -167,7 +177,8 @@ async function listRequests(reply: FastifyReply, options: GroupOptions,
     }
   }
   // Check membership after loading so a removed member cannot receive the list.
-  await readActiveMember(options.store, options.binding, memberId, admin ? 'admin' : 'member');
+  const role = requiredRole(admin);
+  await readActiveMember(options.store, options.binding, memberId, role);
   const page = { rows, tools };
   const response = addonRequestsSchema.parse(page);
   return reply.send(response);
