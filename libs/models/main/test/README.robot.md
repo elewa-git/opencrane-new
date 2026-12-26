@@ -348,7 +348,14 @@ Separate test runs can share worker ids, so listeners are checked before use.
 
 `observeGateway` keeps the last ten stderr lines after removing private details.
 Only recognised startup and bind failures reach errors; other lines are withheld.
-The port-conflict tests occupy a real readiness port and check the reported cause.
+[The test launcher](support/test-gateway.ts) also checks the reviewed binary’s
+`proxy::gateway` output for `started bind` with `bind="bind/<port>"` on the
+new child’s stdout. Its five-second window starts at launch, alongside the
+normal probes. It stops an unconfirmed child and reports a bind conflict
+without forwarding raw output. Recheck this message after a binary upgrade.
+[Port tests](ports.test.ts) occupy the readiness port with a refusing listener.
+They also leave both listeners of a healthy Gateway in place and require a second
+launch to fail while the first stays healthy.
 The admission benchmarks pause the first grant read until the cold request is refused.
 That request must return 403, record Deny and hold no money. Background event delivery
 stops before loading grant history. Catch-up is joined directly, with a separate

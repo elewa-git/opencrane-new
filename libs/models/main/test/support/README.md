@@ -17,7 +17,9 @@ describes the behaviour.
 - [Consent checks](consent-waits.ts) pair a paused request with the access change it must detect.
 
 - [Gateway process](test-gateway.ts) starts a disposable gateway for the tests.
-  Models checks the binary and routes. The fixture owner must stop the child.
+  Models checks the binary and routes. The helper waits for the child to confirm
+  it opened its own port, even when another process answers the readiness checks.
+  The fixture owner must stop the child.
 - [Decision requests](test-decision.ts) open separate decision, command, settlement and tool
   listeners. Use `restartPorts` to keep the decision and settlement addresses on restart.
   The test supplies the budget actor and must close the listeners afterwards. Closing waits for

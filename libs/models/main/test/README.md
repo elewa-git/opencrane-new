@@ -44,6 +44,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
   cannot turn the refusal into an organisation charge.
 - [`model-request.test.ts`](model-request.test.ts) checks which local tool calls are allowed
   and how a personal request carries a tool result without changing the organisation's output limit.
+- [Gateway ports](ports.test.ts) confirm that a new process cannot use another test’s
+  readiness reply to claim a listener it failed to open.
 - [Gateway delivery](gateway-delivery.test.ts) uses the local child process to
   check replacement, observation and replay across Tools and Models.
 - [The Tools renderer](../../../tools/catalogue/test/gateway-renderer.test.ts) checks the personal route, headers
