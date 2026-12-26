@@ -311,6 +311,11 @@ function helm(args) {
     return JSON.stringify(history);
   }
   if (args[0] === 'get') {
+    if (condition === 'malformed-release')
+    {
+      const invalid = { ...values, exposure: { public: { enabled: 'private-value-canary' } } };
+      return JSON.stringify(invalid);
+    }
     return JSON.stringify(args.includes('--revision') ? previousValues : values);
   }
   if (args[0] === 'upgrade' || args[0] === 'rollback') {
@@ -415,6 +420,8 @@ function clusterResource(args) {
     return JSON.stringify(result);
   }
   if (args.includes('namespace')) {
+    if (condition === 'truncated-namespace')
+      return 'private-value-canary';
     const recordedSlot = condition === 'expired-wrong-slot' ? 'other' : slot;
     const annotations = { 'opencrane.dev/worktree': owner.worktree, 'opencrane.dev/slot': recordedSlot };
     const result = { metadata: { uid: owner.namespaceUid, annotations } };
@@ -756,7 +763,8 @@ function load(url, context, nextLoad) {
     return replacementModule(`
       export async function checkPackageHosts() {
         globalThis.packageUpdateEffects.push('host preflight');
-        return {};
+        const host = { name: 'fixture-node', uid: 'node-id', failures: [] };
+        return { checkedAt: new Date().toISOString(), nodes: [host] };
       }
       export function publicHostRefusal() {
         return undefined;

@@ -1,8 +1,45 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { modelRuntimeSettings, type PackageModels } from '../package/model-settings.ts';
+import { packageRecord } from './package-record.validator.ts';
+import { installedSettings } from './package-settings.validator.ts';
 import { updateFixture, type PodVolumes } from './test/package-update-fixture.ts';
 
+const stub = 'stub';
+
+function retainsHelmSettingsForScannerChecks()
+{
+  const values = {
+    adminApi: { replicas: 2 },
+    exposure: { public: { enabled: true, host: 'fixture.invalid', tlsSecret: 'public-tls' } },
+    secrets: { scanner: 'scanner-previous', nats: 'event-log', runtime: 'runtime' },
+    models: { mode: stub, fleetTask: true },
+    runtimeSettings: { MODEL_GATEWAY_PORT: '43000' },
+    pilotRestore: { enabled: false, backupId: '' },
+    personalApprovalRevision: 'saved-revision',
+  };
+  const saved = packageRecord(JSON.stringify(values), installedSettings);
+  assert.deepEqual(saved, values);
+}
+
+test('keep the full Helm values for the scanner preflight', retainsHelmSettingsForScannerChecks);
+
+async function rejectsMalformedInstallationRecords()
+{
+  const options = { entry: true };
+  for (const condition of ['malformed-release', 'truncated-namespace'])
+  {
+    const result = await updateFixture(false, condition, options);
+    assert.match(result.output, /Malformed package record/u);
+    assert.doesNotMatch(result.output, /private-value-canary/u);
+    assert.doesNotMatch(result.diagnostics, /private-value-canary/u);
+    assert.equal(result.calls.some(isBackupVerification), false);
+    assert.equal(result.calls.some(isUpgrade), false);
+    assert.equal(result.revision, '2');
+  }
+}
+
+test('malformed package records stop an update before backup', rejectsMalformedInstallationRecords);
 
 async function restoresGatewayAfterUpgrade() {
   const result = await updateFixture(false);
@@ -473,7 +510,7 @@ test('a computer created during the image build receives the new volumes too',
 
 
 const modelModes: PackageModels[] = [
-  { mode: 'stub' },
+  { mode: stub },
   { mode: 'provider' },
   { mode: 'provider', qualification: true },
 ];

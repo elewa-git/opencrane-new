@@ -559,6 +559,14 @@ for (const [name, path, value] of cases) {
   }
   test(`CNPG installer refuses ${name} before Helm`, refusesInput);
 }
+async function refusesMalformedSecretData()
+{
+  const fixture = validFixture();
+  fixture.secrets.scanner.data.other = [canary];
+  await runFixture(fixture, 'Malformed package record');
+}
+test('malformed Secret data never reaches Helm or diagnostics', refusesMalformedSecretData);
+
 async function completeInputs() {
   await runFixture(validFixture(), nextStep, true);
 }

@@ -2580,6 +2580,21 @@ recheck the original package owner and namespace UID before each request.
 `infra/package/cnpg-install.test.mjs` checks R1, R3 and refusals with real Helm
 rendering and synthetic Kubernetes replies. Live R3 remains NOT RUN.
 
+## Installation records
+
+[Package record checks](package-record.validator.ts) validate the saved slot,
+target, Kubernetes replies and Helm history before use. The parser keeps invalid
+fields and syntax errors out of diagnostics. An older owner receipt may omit the
+heartbeat. A missing or malformed identity never authorises a namespace operation.
+
+[Settings checks](package-settings.validator.ts) read the reviewed image pins
+and the prepared values after preflight. On upgrade and rollback the parser also
+keeps Helm fields used only by the chart. This lets the scanner preflight render
+the installation with its original settings.
+[Installer tests](../package/cnpg-install.test.mjs) and
+[update tests](package-update.test.ts) check incomplete records, hidden inputs
+and retention of the saved settings.
+
 ## Recorded package connections
 
 `packaged.ts` carries the context checked at the start into every later
