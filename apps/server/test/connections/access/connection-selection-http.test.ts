@@ -21,21 +21,21 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import {
   changePersonalConnection, foldConnection,
-} from '../../../libs/models/main/src/bearer-connections.ts';
-import { buildServer } from '../src/server.ts';
+} from '../../../../../libs/models/main/src/bearer-connections.ts';
+import { buildServer } from '../../../src/server.ts';
 import {
   shortDuplicateWindowFixture, waitForDuplicateWindow,
-} from './support/process/events/duplicate-window.ts';
+} from '../../support/process/events/duplicate-window.ts';
 import {
   oauthSelectionFixture,
-} from '../../../libs/models/main/test/support/oauth-selection.ts';
+} from '../../../../../libs/models/main/test/support/oauth-selection.ts';
 import {
   AccessRole, ActorId, SharedEvent, MessageField, GrantResource, HttpMethod,
-} from './conversations/examples.ts';
-import { AccountReview, AccountCommand } from './connections/account-examples.ts';
+} from '../../conversations/examples.ts';
+import { AccountReview, AccountCommand } from '../account-examples.ts';
 import {
   ConnectionExample, checkPrivacy, refusalReply, commandReply, changeReply,
-} from './connections/access/profile-responses.ts';
+} from './profile-responses.ts';
 
 const profileField = 'profile';
 const installation = 'test';

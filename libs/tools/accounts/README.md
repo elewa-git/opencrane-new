@@ -122,7 +122,7 @@ Run from the repository root with the [Server test services](../../../apps/serve
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-accounts
-nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts apps/server/test/connection-profile-read.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 bridge-turn-tools.test.ts connection-profile-read.test.ts
 nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts
 ```
 

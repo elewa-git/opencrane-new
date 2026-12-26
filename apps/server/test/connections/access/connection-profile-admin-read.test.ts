@@ -18,12 +18,12 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { pgDb } from '@opencrane/projections/postgres';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { buildServer } from '../src/server.ts';
-import { AccessRole, ActorId, SharedEvent, MessageField } from './conversations/examples.ts';
-import { AccountReview } from './connections/account-examples.ts';
+import { buildServer } from '../../../src/server.ts';
+import { AccessRole, ActorId, SharedEvent, MessageField } from '../../conversations/examples.ts';
+import { AccountReview } from '../account-examples.ts';
 import {
   ConnectionExample, checkPrivacy, refusalReply, adminReply,
-} from './connections/access/profile-responses.ts';
+} from './profile-responses.ts';
 
 const demotedMember = 'demoted';
 const accessDenied = 'denied';

@@ -77,7 +77,7 @@ exercise the shared reader.
 
 The [Server routes](../../../apps/server/src/integrations/profile-routes.ts) supply
 the signed-in member and the requested profile.
-The [profile tests](../../../apps/server/test/connection-profile-read.test.ts) use
+The [profile tests](../../../apps/server/test/connections/access/connection-profile-read.test.ts) use
 local NATS and OpenFGA. The [shared checks in Models](../../models/main/src/README.robot.md#shared-account-checks)
 interpret saved events for both reads and writes.
 

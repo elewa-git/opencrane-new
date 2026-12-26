@@ -6475,7 +6475,7 @@ The route returns 401 without a session, 403 for foreign sessions or refused mem
 400 for extra or invalid input, 404 unknown for absent profiles and 503 for failed history.
 Errors have fixed status values and no saved or upstream details.
 
-`test/connection-profile-read.test.ts` exercises the real route with NATS and OpenFGA.
+`test/connections/access/connection-profile-read.test.ts` exercises the real route with NATS and OpenFGA.
 It checks owner isolation, disabled reads without grants, removal during loading,
 slow history, unrelated chats, strict output, private canaries and no appended effects.
 Repeated reads rebuild the same exact history. Instance routes and their change-status
@@ -6870,7 +6870,7 @@ The field names pass the unchanged `RISKY_FIELD_NAME` matcher. Errors remain fix
 No custody details or dependency errors enter replies or logs.
 
 The [Tools account guide](../../libs/tools/accounts/README.robot.md#admin-personal-profile-metadata) lists the fields available to administrators.
-`test/connection-profile-admin-read.test.ts` checks access races, exact output, failed
+`test/connections/access/connection-profile-admin-read.test.ts` checks access races, exact output, failed
 loads, slow history, unrelated activity, lifecycle sequences and replay after server restart.
 Own reads keep their existing behaviour. Live credential use remains NOT RUN.
 

@@ -22,15 +22,15 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import {
   shortDuplicateWindowFixture, waitForDuplicateWindow,
-} from './support/process/events/duplicate-window.ts';
-import { buildServer } from '../src/server.ts';
+} from '../../support/process/events/duplicate-window.ts';
+import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, SharedEvent, MessageField, HttpMethod,
-} from './conversations/examples.ts';
-import { AccountReview, AccountCommand } from './connections/account-examples.ts';
+} from '../../conversations/examples.ts';
+import { AccountReview, AccountCommand } from '../account-examples.ts';
 import {
   ConnectionExample, checkPrivacy, refusalReply, adminReply, commandReply, changeReply,
-} from './connections/access/profile-responses.ts';
+} from './profile-responses.ts';
 
 const actorField = 'actor';
 const payloadField = 'payload';

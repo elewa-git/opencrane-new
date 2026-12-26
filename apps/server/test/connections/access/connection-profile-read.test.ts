@@ -15,14 +15,14 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { pgDb } from '@opencrane/projections/postgres';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, SharedEvent, MessageField, HttpMethod,
-} from './conversations/examples.ts';
-import { AccountReview } from './connections/account-examples.ts';
+} from '../../conversations/examples.ts';
+import { AccountReview } from '../account-examples.ts';
 import {
   ConnectionExample, refusalReply, profileReply,
-} from './connections/access/profile-responses.ts';
+} from './profile-responses.ts';
 
 const userField = 'userId';
 const legacyProfile = 'legacy';
