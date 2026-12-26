@@ -8,6 +8,7 @@ import { respondBudgetRefusal } from '@opencrane/budgets-choices/refusal';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { readBody } from '@opencrane/models-decision-request';
 import { signedValue } from '@opencrane/models-decision-request/signed-value';
+import { budgetCommandPath } from '@opencrane/protocol-models-budgets';
 import { providerVerificationPath } from '@opencrane/protocol-models-verification/request';
 
 import type { BudgetActor } from '../budgets/actor.ts';
@@ -19,8 +20,6 @@ import type { DecisionServiceIdentity } from './decision-listener.types.ts';
 import type { ChildStartHandler } from './decision-operations.types.ts';
 import { providerRoutes } from './providers/provider-routes.ts';
 import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
-
-const budgetPath = '/budgets';
 
 /** Check the original signed fields before the budget writer decides whether to append a change. */
 async function changeBudget(
@@ -67,7 +66,7 @@ export function gatewayCommands(
     }
     if (request.method === 'POST')
     {
-      if (request.url === budgetPath)
+      if (request.url === budgetCommandPath)
         return changeBudget(request, response, actor, identity, binding);
       if (request.url === personalPlanPath)
         return personalPlanRoute(request, response, actor, identity, binding);

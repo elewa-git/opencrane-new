@@ -5,6 +5,7 @@
 Import `BudgetSummary`, `BudgetStopStatus` and `MemberBudget` from
 `@opencrane/protocol-models-budgets/types` for type-only use.
 Import the validators from `@opencrane/protocol-models-budgets`.
+Server and Agent Gateway use `budgetCommandPath` for private `POST /budgets` commands.
 `budgetCommandSchema` requires `commandId`, `expectedSequence` and a non-negative
 safe integer `ceilingCents`. A global change may set `dailyCeilingCents` and
 `defaultPayingGroupId`. Group and assistant changes require a `scopeId`.
