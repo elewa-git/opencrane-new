@@ -49,7 +49,7 @@ flowchart LR
    checks access and asks Secrets to store the key. Models records the reference
    in `provider.key_saved`. If the response is lost, the server checks saved
    history before removing any file.
-2. **A member connects a tool.** [Tools](../../tools/accounts/src/personal/personal-key-save.ts)
+2. **A member connects a tool.** [Tools](../../tools/credentials/personal/src/personal-key-save.ts)
    checks the member's access and asks Secrets to store a private copy.
    [The connection command](../../models/main/src/bearer-connections.ts) records which
    version is active. A stored copy alone grants no access.

@@ -10,7 +10,7 @@ import {
   changeConnectionSelection,
   readConnectionSelection,
 } from '@opencrane/models/connection-selection';
-import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
+import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
 
 import { AccountCommand, AccountHint, keySaveWindowMs, stagedKey } from '../account-examples.ts';
 import { AccessRole, ActorId } from '../../conversations/examples.ts';

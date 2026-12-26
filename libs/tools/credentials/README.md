@@ -5,17 +5,19 @@ needs to know whether the requested method is supported before approving it.
 
 ## What it is responsible for
 
-Check what the tool declares. Leave connections for individual members to
-[Accounts](../accounts/README.md) and credential storage to
-[Secrets](../../secrets/README.md).
+Check what the tool declares. Check a member’s key before saving a private
+reference. Leave account selection to [Accounts](../accounts/README.md)
+and credential storage to [Secrets](../../secrets/README.md).
 
 ## Main files
 
 Use [Startup credentials](startup/README.md) to check the declaration and
 record a refusal when a tool asks for a lasting secret.
+Use [Personal keys](personal/README.md) when a member connects or rotates a key.
 
 ## How it connects
 
+[Server](../../../apps/server/README.md) accepts keys from signed-in members.
 [Catalogue](../catalogue/README.md) shows the status of a registered tool.
 [Agent Gateway](../../../apps/agent-gateway/README.md) checks the same
 declaration before installation. Both read the same

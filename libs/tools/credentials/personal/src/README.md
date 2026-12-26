@@ -9,6 +9,7 @@ the reference, in case an admin withdrew the grant during verification or storag
 
 ## Main files
 
+- [Save contract](personal-key-save.types.ts) keeps key material out of the command.
 - [personal-key-save.ts](personal-key-save.ts) supplies the checks for the save.
 
 ## How it connects

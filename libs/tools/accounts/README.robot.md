@@ -14,7 +14,7 @@ administrator check and `/oauth/revoke` for the signed-in member's request.
 
 | Caller | Paths |
 | --- | --- |
-| Server routes | `/options`, `/profile-list`, `/own-profile`, `/own-change`, `/selection-change`, `/admin-disable`, `/personal/key` |
+| Server routes | `/options`, `/profile-list`, `/own-profile`, `/own-change`, `/selection-change`, `/admin-disable` |
 | Company account checks | `/company/profile`, `/company/opt-in` |
 | Server startup and sign-in | `/configuration`, `/oauth/actions`, `/oauth/callback`, `/oauth/configuration`, `/oauth/context`, `/oauth/handoff`, `/oauth/refresh` |
 | Account setup and chat notices | `/personal/setup`, `/personal/needs` |
@@ -23,17 +23,9 @@ administrator check and `/oauth/revoke` for the signed-in member's request.
 
 ## Saving a personal key
 
-[savePersonalKey](src/personal/personal-key-save.ts) takes the authenticated member
-separately from `PersonalKeySaveInput`. Its `PersonalKeyDependencies` supply the
-storage operation, database lock and optional network transport. The
-[Server route](../../../apps/server/src/integrations/personal-key-routes.ts)
-supplies those services. Models holds the profile lock for the save.
-Verify current member and server access before calling `verifyBearerIdentity`.
-The only permitted identity tool is the read-only tool selected by the admin.
-After Secrets stores the key, check access again. A lost grant prevents the
-[connection command](../../models/main/src/bearer-connections.ts) from recording an active key.
-The [personal key tests](../../../apps/server/test/connections/credentials/personal-key-turn.test.ts)
-cover revocation during storage and at the append.
+Server calls [Personal keys](../credentials/personal/README.robot.md) directly.
+The optional `personalKeys` field in [GroupOptions](src/options.types.ts)
+carries the services needed to save the member's credential.
 
 ## Personal profiles
 

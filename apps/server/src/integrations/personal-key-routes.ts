@@ -17,7 +17,7 @@ import { savedAssistantConsent } from '@opencrane/models/personal-key-consent';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
+import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
 import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
 
 import { sameOrigin } from '../members/guard.ts';

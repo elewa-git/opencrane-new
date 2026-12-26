@@ -355,7 +355,7 @@ HTTPS request and checks the reply for leaked credentials. Keep the key out of
 agent inputs, decisions, events and logs. This responsibility can sit beside an
 MCP as a sidecar. It does not require another independently deployed service.
 
-Today [personal key setup](libs/tools/accounts/src/personal/personal-key-save.ts)
+Today [personal key setup](libs/tools/credentials/personal/src/personal-key-save.ts)
 still calls the [identity tool](libs/models/main/src/bearer-identity.ts) before
 staging a candidate. For ordinary agent requests the
 [credential broker](libs/models/main/src/credential-broker.ts) already checks

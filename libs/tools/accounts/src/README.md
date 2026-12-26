@@ -13,7 +13,7 @@ For company accounts, check that the verified profile still has its saved creden
 - [Cleanup](connection-cleanup.ts) checks saved changes before removing an old key.
 - [Scheduled scans](connection-scan.ts) check one page of private copies at a time.
 - [Profile checks](connection-reconciliation.ts) protect credentials that might still be in use.
-- [Personal key entry](personal/README.md) checks access and identity before saving a member’s key.
+- [Personal key entry](../../credentials/personal/README.md) checks access and identity before saving a member’s key.
 - [OAuth](oauth/README.md) checks sign-in replies and records sign-in settings changes.
 - [Member profiles](connection-profile-read.ts) show the owner’s current profile status.
 - [Admin reads](admin-profile.ts) check the current administrator after the

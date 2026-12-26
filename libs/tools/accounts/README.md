@@ -23,7 +23,7 @@ and [token renewal](../../models/main/src/oauth-refresh-fold.ts).
 the checked address. Tools checks the return address
 and asks only for the permissions needed by the reviewed tools and the sign-in service.
 The [personal key route](../../../apps/server/src/integrations/personal-key-routes.ts)
-asks Tools to check the member’s access and verify the key with the service.
+uses [Personal keys](../credentials/personal/README.md) to check access and verify the account.
 [Secrets](../../secrets/README.md) holds the key. Only its reference and the
 result of the check go into the saved profile.
 The [profile list route](../../../apps/server/src/integrations/profile-list-route.ts)
@@ -53,7 +53,6 @@ flowchart LR
 
 - Record the sign-in request before returning a link to the member.
 - Confirm the identity returned by the service before saving a connected account.
-- Verify a personal key before saving it. Keep the choice of account separate.
 - Record when a tool’s sign-in settings are changing and when the new settings are ready.
 - Show members their own profiles, including the selected account.
 - Tell a member when an eligible tool needs sign-in, setup or consent.
