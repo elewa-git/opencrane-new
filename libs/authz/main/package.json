@@ -10,6 +10,7 @@
     "./checks/mcp-position": "./src/checks/mcp-position.ts",
     "./checks/member-state-types": "./src/checks/member-state-types.ts",
     "./checks/turn-binding-check": "./src/checks/turn-binding-check.ts",
+    "./checks/turn-origin": "./src/checks/turn-origin.ts",
     "./client": "./src/client.ts",
     "./members": "./src/members.ts",
     "./rebuild": "./src/rebuild.ts",

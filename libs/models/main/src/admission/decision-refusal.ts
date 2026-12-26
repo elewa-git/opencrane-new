@@ -14,7 +14,7 @@ import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory/tool-context';
 import { PayingGroupRefused, AuthorityApplying } from '@opencrane/people/paying-group';
 import { NativeDelegationDisabled } from '../native-call-check.ts';
-import { RoutineDispatchRefused } from '../routine-dispatch.ts';
+import { RoutineDispatchRefused } from '@opencrane/authz/checks/turn-origin';
 
 /**
  * Keep the original failure and cause for private logs, including a ZodError

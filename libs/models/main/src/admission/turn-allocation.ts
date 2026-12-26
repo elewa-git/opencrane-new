@@ -1,10 +1,12 @@
+/** @file Check the saved budget allocation before permitting access to a prepared turn. */
+
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { preparation, requireRun, RoutineDispatchRefused } from '@opencrane/authz/checks/turn-origin';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -18,16 +20,10 @@ type EvidenceSource = {
   readonly state: Pick<BudgetState, 'roots'>;
 };
 
-type Identity = { requester: string; assistant: string; computer: string; generation: number;
-  conversation: string; turn: string; thread: string };
+type Identity = Parameters<typeof preparation>[1];
 type Run = NonNullable<RoutineState['activeRun']>;
 
-export class RoutineDispatchRefused extends Error {
-  constructor() {
-    super('Routine dispatch refused');
-  }
-}
-
+/** Preserve storage failures separately from a refusal to run. */
 function refuseRoutineDispatch(error: unknown): never {
   // Preserve failed reads and the timer's error without claiming a saved refusal.
   if (isEventStoreUnavailable(error) ||
@@ -35,60 +31,6 @@ function refuseRoutineDispatch(error: unknown): never {
     throw error;
   }
   throw new RoutineDispatchRefused();
-}
-
-function preparation(conversation: StoredEvent[], claims: Identity, silo: string) {
-  function isCreation(row: StoredEvent) {
-    return row.event.type === 'conversation.created';
-  }
-  const creations = conversation.filter(isCreation);
-  const created = creations[0];
-  if (!created) {
-    throw new Error('Routine dispatch refused');
-  }
-  const fields = data(created.event);
-  if (!Object.hasOwn(fields, 'routinePreparation')) {
-    if (claims.conversation.startsWith('routine-session-')) {
-      throw new Error('Routine dispatch refused');
-    }
-    return undefined;
-  }
-  const saved = conversationCreatedDataSchema.parse(fields);
-  if (!('routinePreparation' in saved) || !saved.routinePreparation ||
-      creations.length !== 1 || saved.mode !== 'agent_session') {
-    throw new Error('Routine dispatch refused');
-  }
-  const marker = saved.routinePreparation;
-  requireCreation(created, claims, silo, marker.occurrenceId);
-  if (created.sequence <= marker.claimPosition || saved.createdBy !== claims.requester ||
-      saved.assistantId !== claims.assistant || saved.conversationId !== claims.conversation) {
-    throw new Error('Routine dispatch refused');
-  }
-  return { marker, payer: saved.payingGroupId };
-}
-
-function requireCreation(created: StoredEvent, claims: Identity, silo: string,
-  occurrenceId: string) {
-  const expectedId = `routine-session-create-${occurrenceId}`;
-  const expectedPrincipal = { kind: 'human', id: claims.requester };
-  if (created.event.silo !== silo ||
-      created.event.subject !== `conversation-${claims.conversation}` ||
-      created.event.source !== 'opencrane-server' ||
-      !isDeepStrictEqual(created.event.principal, expectedPrincipal) ||
-      created.event.id !== expectedId || created.event.commandId !== expectedId ||
-      claims.conversation !== `routine-session-${occurrenceId}`) {
-    throw new Error('Routine dispatch refused');
-  }
-}
-
-function requireRun(state: RoutineState | undefined, occurrenceId: string) {
-  const run = state?.activeRun;
-  if (!run || !state.definition || !state.activation || state.status !== 'active' ||
-      state.stopRequested || run.occurrenceId !== occurrenceId ||
-      state.definition.controlRevision !== run.controlRevision) {
-    throw new Error('Routine dispatch refused');
-  }
-  return run;
 }
 
 /** Load routine evidence before access; later checks read only changes to this routine. */
@@ -106,6 +48,7 @@ export async function prepareRoutineDispatch(actor: EvidenceSource, claims: Iden
   }
 }
 
+/** Check the recorded run and keep its position for later access checks. */
 async function load(actor: EvidenceSource, claims: Identity,
   saved: NonNullable<ReturnType<typeof preparation>>, turn: StoredEvent, deadline: number) {
   const { store, silo } = actor;
@@ -115,6 +58,7 @@ async function load(actor: EvidenceSource, claims: Identity,
   let position = 0;
   let claim: StoredEvent | undefined;
   const completed = new Map<string, Run>();
+  /** Read only new records after the previous access check. */
   async function readChanges(deadline: number) {
     const latest = await store.head(subject, deadline);
     if (latest < position) {
@@ -159,6 +103,7 @@ async function load(actor: EvidenceSource, claims: Identity,
   }
   const admission = state!.activation!.admission;
   await requireAllocation(actor, claims, payer, admission, turn, run, deadline);
+  /** Refuse a changed admission even if the request is already waiting to send. */
   async function check(deadline: number) {
     while (true) {
       await readChanges(deadline);
@@ -174,6 +119,7 @@ async function load(actor: EvidenceSource, claims: Identity,
       }
     }
   }
+  /** Recheck the saved position within the original deadline. */
   async function confirm(deadline: number) {
     try {
       await withinBudgetDeadline(check(deadline), deadline);
@@ -184,9 +130,11 @@ async function load(actor: EvidenceSource, claims: Identity,
   return { confirm };
 }
 
+/** Match the paid turn and the recorded allowance before granting access. */
 async function requireAllocation(actor: EvidenceSource, claims: Identity, payer: string | undefined,
   admission: NonNullable<RoutineState['activation']>['admission'], turn: StoredEvent,
   run: Run, deadline: number) {
+  /** Locate the single root that pays for this turn. */
   function matchesRoot(root: EvidenceSource['state']['roots'][number]) {
     return root.conversationId === claims.conversation && root.turnId === claims.turn;
   }

@@ -6,7 +6,7 @@ import { data } from '@opencrane/events-envelope/fields';
 import type { BudgetActor } from './budgets/actor.ts';
 import { CallRetryRefused, RootBudgetRefused, turnRootId } from './budgets/root-budget.ts';
 import { BudgetRefused, requireBudget } from './budgets/budget-refusal.ts';
-import { RoutineDispatchRefused } from './routine-dispatch.ts';
+import { RoutineDispatchRefused } from '@opencrane/authz/checks/turn-origin';
 
 type NativeCall = {
   callId: string;
