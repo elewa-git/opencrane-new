@@ -1,3 +1,4 @@
+/** @file Compare saved tool releases with personal, company and older audit checks. */
 import { assert, it } from 'vitest';
 
 import {
@@ -23,12 +24,14 @@ const toolCredentialReleaseExample: PersonalCredentialRelease = {
   issuedAt: 1_800_000_000_000, expiresAt: 1_800_000_030_000,
 };
 
-const definition = getEventDefinition('credential.released')!;
+const definition = getEventDefinition('credential.released');
+assert.isDefined(definition);
 const schema = definition.dataSchema;
 
 function normalRelease()
 {
-  const checked = toolCredentialReleaseSchema.parse(schema.parse(toolCredentialReleaseExample));
+  const registered = schema.parse(toolCredentialReleaseExample);
+  const checked = toolCredentialReleaseSchema.parse(registered);
   assert.deepEqual(checked, toolCredentialReleaseExample);
   for (const field of Object.keys(toolCredentialReleaseExample)) {
     const missing = { ...toolCredentialReleaseExample };
@@ -43,7 +46,8 @@ function legacyRelease()
 {
   const legacy = { requestId: 'request', permitId: 'permit', connectionId: 'connection',
     profileId: 'profile', leaseId: 'lease', generation: 1 };
-  const checked = legacyCredentialReleaseSchema.parse(schema.parse(legacy));
+  const registered = schema.parse(legacy);
+  const checked = legacyCredentialReleaseSchema.parse(registered);
   assert.deepEqual(checked, legacy);
   const release = toolCredentialReleaseSchema.safeParse(legacy);
   assert.isFalse(release.success);
@@ -67,7 +71,8 @@ function companyRelease()
     rootId: 'root',
     destinationDigest: digest,
   } as const;
-  const checked = companyCredentialReleaseSchema.parse(schema.parse(record));
+  const registered = schema.parse(record);
+  const checked = companyCredentialReleaseSchema.parse(registered);
   assert.deepEqual(checked, record);
   const missing = { ...record, approvalId: undefined };
   const refusal = schema.safeParse(missing);
@@ -75,13 +80,14 @@ function companyRelease()
 }
 it('requires approval for the recorded company call', companyRelease);
 
-function strictRelease(patch: Record<string, string | number>)
+function strictRelease(patch: (typeof invalidReleases)[number])
 {
   const input = { ...toolCredentialReleaseExample, ...patch };
   const result = schema.safeParse(input);
   assert.isFalse(result.success);
 }
-it.each([{ purpose: 'discovery' }, { purpose: 'identity_check' }, { ownerKind: companyAccount },
+const invalidReleases = [{ purpose: 'discovery' }, { purpose: 'identity_check' }, { ownerKind: companyAccount },
   { generation: 0 }, { expiresAt: 1.5 }, { credential: 'private-secret-canary' },
-  { arguments: 'private-secret-canary' }, { workerId: 'worker' }])(
-  'refuses incomplete or out-of-scope release data %j', strictRelease);
+  { arguments: 'private-secret-canary' }, { workerId: 'worker' }];
+const checkRelease = it.each(invalidReleases);
+checkRelease('refuses incomplete or out-of-scope release data %j', strictRelease);

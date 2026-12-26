@@ -1,4 +1,7 @@
-import { expect, it } from 'vitest';
+/** @file Verify the writer and saved text of a tool request and its answer. */
+
+import { assert, it } from 'vitest';
+
 import { parseEventByType } from '../src/parse.ts';
 import { addonRequestInputSchema, addonDecisionInputSchema } from '../src/addon-requests.ts';
 
@@ -9,45 +12,55 @@ const requested = { id: requestId, source: 'opencrane-server',
   principal: { kind: 'human', id: 'alice' },
   data: { requestId, name: 'Calendar', purpose: 'Plan my week', requestedBy: 'alice' } };
 
-function requestIdentity() {
-  expect(parseEventByType(requested).success).toBe(true);
-  expect(parseEventByType({ ...requested, subject: 'addon-other' }).success).toBe(false);
+function requestIdentity()
+{
+  assert.isTrue(parseEventByType(requested).success);
+  const wrongStream = { ...requested, subject: 'addon-other' };
+  assert.isFalse(parseEventByType(wrongStream).success);
   const otherActor = { ...requested, principal: { kind: 'human', id: 'bob' } };
-  expect(parseEventByType(otherActor).success).toBe(false);
-  expect(parseEventByType({ ...requested, source: 'opencrane-computer' }).success).toBe(false);
+  assert.isFalse(parseEventByType(otherActor).success);
+  const wrongSource = { ...requested, source: 'opencrane-computer' };
+  assert.isFalse(parseEventByType(wrongSource).success);
   const decided = { ...requested, type: 'addon.decided',
     principal: { kind: 'human', id: 'admin' }, data: { requestId, decidedBy: 'admin',
       outcome: 'added', serverId: 'calendar' } };
-  expect(parseEventByType(decided).success).toBe(true);
+  assert.isTrue(parseEventByType(decided).success);
   const wrongAdmin = { ...decided, principal: { kind: 'human', id: 'alice' } };
-  expect(parseEventByType(wrongAdmin).success).toBe(false);
+  assert.isFalse(parseEventByType(wrongAdmin).success);
 }
 
 it('binds each request and decision to its human actor and request stream', requestIdentity);
 
-function storageSafeRequests() {
+function storageSafeRequests()
+{
   const input = { requestId, name: 'Calendar', purpose: 'Plan my week' };
-  for (const invalid of ['\u0000', '\ud800']) {
-    expect(addonRequestInputSchema.safeParse({ ...input, name: invalid }).success).toBe(false);
-    expect(addonRequestInputSchema.safeParse({ ...input, purpose: invalid }).success).toBe(false);
+  for (const invalid of ['\u0000', '\ud800'])
+  {
+    const invalidName = { ...input, name: invalid };
+    assert.isFalse(addonRequestInputSchema.safeParse(invalidName).success);
+    const invalidPurpose = { ...input, purpose: invalid };
+    assert.isFalse(addonRequestInputSchema.safeParse(invalidPurpose).success);
     const link = `https://example.test/${invalid}`;
-    expect(addonRequestInputSchema.safeParse({ ...input, link }).success).toBe(false);
+    const invalidLink = { ...input, link };
+    assert.isFalse(addonRequestInputSchema.safeParse(invalidLink).success);
     const decision = { outcome: 'declined', reason: invalid };
-    expect(addonDecisionInputSchema.safeParse(decision).success).toBe(false);
+    assert.isFalse(addonDecisionInputSchema.safeParse(decision).success);
   }
   const valid = { ...input, name: 'Calendar 📅', purpose: 'Plan the week\nwith my team' };
-  expect(addonRequestInputSchema.safeParse(valid).success).toBe(true);
+  assert.isTrue(addonRequestInputSchema.safeParse(valid).success);
 }
 
 it('rejects text that cannot be saved in the request read table', storageSafeRequests);
 
-function refusesInvalidEventData() {
+function refusesInvalidEventData()
+{
   const invalid = { ...requested, data: { ...requested.data, name: '\u0000' } };
-  function parseInvalid() {
+  function parseInvalid()
+  {
     return parseEventByType(invalid);
   }
-  expect(parseInvalid).not.toThrow();
-  expect(parseInvalid().success).toBe(false);
+  assert.doesNotThrow(parseInvalid);
+  assert.isFalse(parseInvalid().success);
 }
 
 it('returns an invalid-event result for bad request fields', refusesInvalidEventData);

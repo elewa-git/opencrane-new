@@ -1,4 +1,7 @@
-import { expect, it } from 'vitest';
+/** @file Check the access generation and writer of each saved tool service observation. */
+
+import { assert, it } from 'vitest';
+
 import { parseEventByType } from '../src/parse.ts';
 
 const instanceId = 'f881c4329e9b65a9d225a3598a1f5a0f572307d8c8e1e3884528802df17f3523';
@@ -15,37 +18,41 @@ const event = {
   data: start,
 };
 
-function checksStartupAccessGeneration() {
+function checksStartupAccessGeneration()
+{
   const result = parseEventByType(event);
-  expect(result.success).toBe(true);
-  if (!result.success) throw new Error('Valid instance start was refused');
-  expect(result.event.data).toEqual(start);
+  assert.isTrue(result.success);
+  if (!result.success)
+    throw new Error('Valid instance start was refused');
+  assert.deepEqual(result.event.data, start);
 
   const invalidGenerations = [undefined, 0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, '1'];
-  for (const startupAccessGeneration of invalidGenerations) {
+  for (const startupAccessGeneration of invalidGenerations)
+  {
     const data = { ...start, startupAccessGeneration };
     const invalid = { ...event, data };
-    expect(parseEventByType(invalid).success).toBe(false);
+    assert.isFalse(parseEventByType(invalid).success);
   }
   const extraField = { ...start, credentialGeneration: 1 };
   const extra = { ...event, data: extraField };
-  expect(parseEventByType(extra).success).toBe(false);
+  assert.isFalse(parseEventByType(extra).success);
 }
 
 it('accepts only a positive integer startup access generation and no extra fields',
   checksStartupAccessGeneration);
 
-function checksObservationWriter() {
+function checksObservationWriter()
+{
   const data = { instanceId, runGeneration: 1, startChangeRef: start.changeRef,
     podUid: 'pod_1', workloadSpecDigest: start.workloadSpecDigest,
     state: 'starting', expectedSequence: 1 };
   const observed = { ...event, type: 'mcp.instance_observed', data,
     commandId: 'observe_1', principal: { kind: 'system', id: 'worker_1' } };
-  expect(parseEventByType(observed).success).toBe(true);
+  assert.isTrue(parseEventByType(observed).success);
   const human = { ...observed, principal: { kind: 'human', id: 'member_1' } };
-  expect(parseEventByType(human).success).toBe(false);
+  assert.isFalse(parseEventByType(human).success);
   const missingId = { ...observed, commandId: undefined };
-  expect(parseEventByType(missingId).success).toBe(false);
+  assert.isFalse(parseEventByType(missingId).success);
 }
 it('requires a system writer and change id for observations with a checked revision',
   checksObservationWriter);
