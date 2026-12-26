@@ -22,7 +22,7 @@ The correlation object defaults to an empty object. It can identify
 the request, conversation, turn, permit, reservation or approval.
 The [request reference](../fields/README.robot.md#request-references) allows dots and
 colons. Each other identifier need only be a non-empty string.
-`EventSource` names Server and Models. Records from other writers still parse.
+`EventSource` names Server, Ops and Models. Records from other writers still parse.
 
 ## Computer reports
 

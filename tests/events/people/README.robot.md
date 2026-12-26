@@ -7,6 +7,9 @@ Keep examples with an omitted assistant choice as well as explicit choices.
 The first owner cannot supply that invitation field. The survey example uses a
 synthetic ciphertext and matching digest. Check its member, actor, subject,
 generation and step before accepting the saved answers.
+Only the system worker can save a welcome completion. Reject another worker,
+the member's identity or a mismatched personal subject. Reject a survey step
+if it claims to come from the completion worker.
 
 ## Group membership and identifiers
 

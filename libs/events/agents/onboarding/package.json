@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/survey.ts",
-    "./choices": "./src/survey-choices.ts"
+    "./choices": "./src/survey-choices.ts",
+    "./names": "./src/onboarding.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

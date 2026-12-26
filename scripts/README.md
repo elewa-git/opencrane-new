@@ -63,6 +63,7 @@ checks when moving a responsibility between packages.
   `DecisionEventType` from `@opencrane/events-decisions`,
   `EffectEventType` from `@opencrane/events-effects`,
   `FileEventType` from `@opencrane/events-files/names`,
+  `OnboardingEventType` from `@opencrane/events-agents-onboarding/names`,
   `HostedImageEventType` from `@opencrane/events-tools-images`,
   `McpInstanceEventType` from `@opencrane/events-tools-instances`,
   `ApprovalEventType` from `@opencrane/events-tools-approvals/decision`,

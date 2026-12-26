@@ -1,4 +1,5 @@
 /** @file Map each background handler to the event names that can schedule its work. */
+import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { ProviderEventType } from '@opencrane/events-models-providers/choices';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
@@ -67,11 +68,11 @@ export const handlerSubscriptions = {
   ],
   /** Set up initial access for a member or assistant without overriding later revocations. */
   "seed-model-grants": ["member.joined", "silo.owner_bootstrapped", "assistant.created",
-    "onboarding.completed"],
+    OnboardingEventType.Completed],
   /** Prepare the new member’s private key. */
   "prepare-personal-key": ["member.joined", "silo.owner_bootstrapped"],
   /** Check the saved welcome answer before recording completion. */
-  "complete-welcome": ["onboarding.welcome_answer_recorded"],
+  "complete-welcome": [OnboardingEventType.WelcomeAnswerRecorded],
   /** Set up a personal assistant when the member’s admission calls for one. */
   "create-assistant": ["member.joined", "silo.owner_bootstrapped"],
   /** Claim a Computer for a new assistant or replace a lost Computer. */

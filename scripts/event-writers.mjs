@@ -2,6 +2,7 @@
 import ts from 'typescript';
 
 import { AddonEventType } from '../libs/events/tools/requests/src/addon-requests.ts';
+import { OnboardingEventType } from '../libs/events/agents/onboarding/src/onboarding.ts';
 import { ConversationEventType } from '../libs/events/conversations/main/src/chat-event-type.ts';
 import { HostedImageEventType } from '../libs/events/tools/images/src/hosted-image.ts';
 import { MaintenanceEventType } from '../libs/events/main/src/memory.ts';
@@ -20,6 +21,10 @@ import { declaration, sourceProgram } from './ci/bindings.mjs';
 
 const eventOwners = new Map([
   ['@opencrane/events-tools-requests', { symbol: 'AddonEventType', names: AddonEventType }],
+  ['@opencrane/events-agents-onboarding/names', {
+    symbol: 'OnboardingEventType',
+    names: OnboardingEventType,
+  }],
   ['@opencrane/events-conversations/names', {
     symbol: 'ConversationEventType',
     names: ConversationEventType,

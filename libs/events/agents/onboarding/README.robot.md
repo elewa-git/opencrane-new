@@ -1,5 +1,12 @@
 # Private onboarding records
 
+## Event names and writers
+
+Import `OnboardingEventType` and the [welcome names](src/onboarding.ts) from
+`@opencrane/events-agents-onboarding/names`. Only `EventSource.Ops` with
+`PrincipalKind.System` and `welcomeCompletionPrincipal` can confirm completion.
+Member changes require `EventSource.Server` and the matching human principal.
+
 ## Survey checks
 
 Import [answer choices](src/survey-choices.ts) from `@opencrane/events-agents-onboarding/choices`.

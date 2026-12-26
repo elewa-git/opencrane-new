@@ -3,10 +3,12 @@ import { z } from 'zod';
 
 import { id, requestReferenceSchema } from '@opencrane/events-fields';
 
-/** Identify the writers whose records an approval reader needs to distinguish. */
+/** Distinguish commands, background confirmations and permission decisions during replay. */
 export const EventSource = {
   /** Record a member's command after Server has checked the session and access. */
   Server: 'opencrane-server',
+  /** Confirm a saved answer from the welcome worker. */
+  Ops: 'opencrane-ops',
   /** Record a permission decision or the outcome of a tool dispatch. */
   Models: 'models',
 } as const;

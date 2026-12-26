@@ -13,6 +13,16 @@ import { memoryTextSchema } from '@opencrane/events-memory-text';
 
 import { ciphertextSchema } from './ciphertext.ts';
 import {
+  OnboardingEventType,
+  personaRendererVersion,
+  WelcomeAssignment,
+  welcomeCompletionPrincipal,
+  welcomeConfirmation,
+  welcomeScriptVersion,
+  WelcomeStep,
+  WelcomeVariant,
+} from './onboarding.ts';
+import {
   answerStep,
   replyLengthSchema,
   revisionModeSchema,
@@ -69,6 +79,13 @@ const surveyCiphertext = ciphertextSchema.max(maximumCiphertextCharacters);
 const ciphertextDigest = text.regex(/^[a-f0-9]{64}$/u);
 const keyReference = text.regex(/^key:[a-f0-9]{64}$/u);
 const revision = integer.positive();
+const scriptVersion = z.literal(welcomeScriptVersion);
+const variants = Object.values(WelcomeVariant);
+const variant = z.enum(variants);
+const assignments = Object.values(WelcomeAssignment);
+const assignmentStatus = z.enum(assignments);
+const steps = Object.values(WelcomeStep);
+const welcomeStep = z.enum(steps);
 
 /** Check the digest against the encrypted bytes so replay needs no private key. */
 function hasMatchingCiphertextDigest(data: EncryptedSurveyStep): boolean
@@ -117,7 +134,7 @@ function hasMatchingPersonaDigest(data: EncryptedPersonalAnswer): boolean
 }
 
 const personaRevision = z.strictObject({
-  ...identity, revision, rendererVersion: z.literal('persona-v1'),
+  ...identity, revision, rendererVersion: z.literal(personaRendererVersion),
   mode: revisionModeSchema, encrypted: surveyCiphertext,
   encryptedDigest: ciphertextDigest, keyRef: keyReference,
 });
@@ -138,16 +155,16 @@ export const personaApprovedDataSchema = z.strictObject({
 
 /** Keep the script, assignment and approved revision fixed while the member answers. */
 export const welcomeStartedDataSchema = z.strictObject({
-  ...identity, welcomeId: chatIdSchema, scriptVersion: z.literal('welcome-v1'),
-  variant: z.enum(['assistant', 'no_assistant']),
-  assignmentStatus: z.enum(['assigned', 'not_requested', 'provisioning']),
+  ...identity, welcomeId: chatIdSchema, scriptVersion,
+  variant,
+  assignmentStatus,
   revision: revision.nullable(), revisionId: chatIdSchema.nullable(),
   assistantId: chatIdSchema.nullable(),
 });
 
 const welcomeAnswer = z.strictObject({
-  ...identity, welcomeId: chatIdSchema, scriptVersion: z.literal('welcome-v1'),
-  stepId: z.enum(['weekly_help', 'continue_to_workspace']), stepNumber: z.literal(1),
+  ...identity, welcomeId: chatIdSchema, scriptVersion,
+  stepId: welcomeStep, stepNumber: z.literal(1),
   encrypted: surveyCiphertext, encryptedDigest: ciphertextDigest,
   keyRef: keyReference,
 });
@@ -160,9 +177,9 @@ export const welcomeAnswerRecordedDataSchema = welcomeAnswer.refine(
 
 /** Link completion to the saved final answer that allowed the worker to confirm it. */
 export const onboardingCompletedDataSchema = z.strictObject({
-  ...identity, welcomeId: chatIdSchema, scriptVersion: z.literal('welcome-v1'),
-  variant: z.enum(['assistant', 'no_assistant']), finalAnswerId: chatIdSchema,
-  confirmationRef: z.literal('welcome-v1-complete'),
+  ...identity, welcomeId: chatIdSchema, scriptVersion,
+  variant, finalAnswerId: chatIdSchema,
+  confirmationRef: z.literal(welcomeConfirmation),
 });
 
 /** Record whether the member wants this welcome conversation in their archive. */
@@ -170,17 +187,18 @@ export const welcomeArchiveSetDataSchema = z.strictObject({
   ...identity, welcomeId: chatIdSchema, archived: z.boolean(),
 });
 const personalIdentitySchema = z.object({ memberId: chatIdSchema });
-const personalEventTypes = new Set([
-  'onboarding.persona_revised', 'onboarding.persona_approved',
-  'onboarding.welcome_started', 'onboarding.welcome_answer_recorded',
-  'onboarding.completed',
-  'onboarding.welcome_archive_set',
+const surveyPrefix = 'onboarding.survey_';
+const personalEventTypes = new Set<string>([
+  OnboardingEventType.PersonaRevised, OnboardingEventType.PersonaApproved,
+  OnboardingEventType.WelcomeStarted, OnboardingEventType.WelcomeAnswerRecorded,
+  OnboardingEventType.Completed,
+  OnboardingEventType.WelcomeArchiveSet,
 ]);
 
 /** Check the personal stream, writer and size of a record when it belongs to onboarding. */
 export function validSurveyEvent(record: EventEnvelope): boolean
 {
-  if (!record.type.startsWith('onboarding.survey_') &&
+  if (!record.type.startsWith(surveyPrefix) &&
       !personalEventTypes.has(record.type)) {
     return true;
   }
@@ -190,10 +208,10 @@ export function validSurveyEvent(record: EventEnvelope): boolean
   }
   const fields = parsed.data;
   const bytes = encoder.encode(JSON.stringify(record));
-  const isCompletion = record.type === 'onboarding.completed';
-  const source = isCompletion ? 'opencrane-ops' : EventSource.Server;
+  const isCompletion = record.type === OnboardingEventType.Completed;
+  const source = isCompletion ? EventSource.Ops : EventSource.Server;
   const kind = isCompletion ? PrincipalKind.System : PrincipalKind.Human;
-  const principalId = isCompletion ? 'onboarding-completion' : fields.memberId;
+  const principalId = isCompletion ? welcomeCompletionPrincipal : fields.memberId;
   return record.subject === `personal-${fields.memberId}` &&
     record.source === source && record.principal?.kind === kind &&
     record.principal.id === principalId && Boolean(record.commandId) &&
@@ -207,37 +225,38 @@ const savedExample = { ...exampleIdentity, step: 1,
 
 /** Register the validators and examples for replay of the member’s onboarding history. */
 export const surveyEvents: readonly EventDefinition[] = [
-  event('onboarding.survey_step_saved', 'personal',
+  event(OnboardingEventType.SurveyStepSaved, 'personal',
     'A member saved one encrypted survey step.', surveyStepSavedDataSchema, savedExample),
-  event('onboarding.survey_restarted', 'personal',
+  event(OnboardingEventType.SurveyRestarted, 'personal',
     'A member started a new survey generation.', surveyGenerationDataSchema, exampleIdentity),
-  event('onboarding.survey_skipped', 'personal',
+  event(OnboardingEventType.SurveySkipped, 'personal',
     'A member chose to go straight to the workspace.', surveyGenerationDataSchema, exampleIdentity),
-  event('onboarding.persona_revised', 'personal',
+  event(OnboardingEventType.PersonaRevised, 'personal',
     'A member saved one encrypted, immutable persona revision.', personaRevisedDataSchema,
-    { ...exampleIdentity, revision: 1, rendererVersion: 'persona-v1', mode: 'generate',
+    { ...exampleIdentity, revision: 1, rendererVersion: personaRendererVersion,
+      mode: revisionModeSchema.enum.generate,
       encrypted: savedExample.ciphertext, encryptedDigest: savedExample.ciphertextDigest,
       keyRef: savedExample.keyId }),
-  event('onboarding.persona_approved', 'personal',
+  event(OnboardingEventType.PersonaApproved, 'personal',
     'A member approved one exact saved persona revision.', personaApprovedDataSchema,
     { ...exampleIdentity, revision: 1, revisionId: 'persona-revision-1' }),
-  event('onboarding.welcome_started', 'personal',
+  event(OnboardingEventType.WelcomeStarted, 'personal',
     'A member saved one frozen scripted welcome reference.', welcomeStartedDataSchema,
-    { ...exampleIdentity, welcomeId: 'welcome-1', scriptVersion: 'welcome-v1',
-      variant: 'no_assistant', assignmentStatus: 'not_requested',
+    { ...exampleIdentity, welcomeId: 'welcome-1', scriptVersion: welcomeScriptVersion,
+      variant: WelcomeVariant.WithoutAssistant, assignmentStatus: WelcomeAssignment.NotRequested,
       revision: null, revisionId: null, assistantId: null }),
-  event('onboarding.welcome_answer_recorded', 'personal',
+  event(OnboardingEventType.WelcomeAnswerRecorded, 'personal',
     'A member saved one encrypted welcome answer in order.', welcomeAnswerRecordedDataSchema,
-    { ...exampleIdentity, welcomeId: 'welcome-1', scriptVersion: 'welcome-v1',
-      stepId: 'continue_to_workspace', stepNumber: 1, encrypted: savedExample.ciphertext,
+    { ...exampleIdentity, welcomeId: 'welcome-1', scriptVersion: welcomeScriptVersion,
+      stepId: WelcomeStep.Continue, stepNumber: 1, encrypted: savedExample.ciphertext,
       encryptedDigest: savedExample.ciphertextDigest, keyRef: savedExample.keyId }),
-  event('onboarding.completed', 'personal',
+  event(OnboardingEventType.Completed, 'personal',
     'The system confirmed the saved final answer without starting work.',
     onboardingCompletedDataSchema,
-    { ...exampleIdentity, welcomeId: 'welcome-1', scriptVersion: 'welcome-v1',
-      variant: 'no_assistant', finalAnswerId: 'answer-1',
-      confirmationRef: 'welcome-v1-complete' }),
-  event('onboarding.welcome_archive_set', 'personal',
+    { ...exampleIdentity, welcomeId: 'welcome-1', scriptVersion: welcomeScriptVersion,
+      variant: WelcomeVariant.WithoutAssistant, finalAnswerId: 'answer-1',
+      confirmationRef: welcomeConfirmation }),
+  event(OnboardingEventType.WelcomeArchiveSet, 'personal',
     'A member changed the archive choice for their completed welcome.',
     welcomeArchiveSetDataSchema,
     { ...exampleIdentity, welcomeId: 'welcome-1', archived: true }),

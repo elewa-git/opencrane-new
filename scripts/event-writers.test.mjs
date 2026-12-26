@@ -109,6 +109,22 @@ function fileWriter()
 
 test('requires the file event catalogue to identify the workspace writer', fileWriter);
 
+/** Identify a survey event only through its owning package. */
+function onboardingWriter()
+{
+  const names =
+    "import { OnboardingEventType as Saved } from '@opencrane/events-agents-onboarding/names';";
+  const wrong =
+    "import { OnboardingEventType as Saved } from '@opencrane/events-agents-onboarding';";
+  const save = 'serverEvent({ type: Saved.SurveyStepSaved, data });';
+  const shadow = 'function record(Saved) {' + save + '}';
+  expect(recordedType(names + save)).toBe('onboarding.survey_step_saved');
+  expect(recordedType(wrong + save)).toBe('unresolved Saved.SurveyStepSaved');
+  expect(recordedType(names + shadow)).toBe('unresolved Saved.SurveyStepSaved');
+}
+
+test('requires the saved onboarding event names when checking a writer', onboardingWriter);
+
 /** Require the routine catalogue even when the caller gives the import another name. */
 function routineWriter()
 {

@@ -52,6 +52,40 @@ function validatesPrivateIdentity()
 it('accepts encrypted survey events only for their named member and bounded envelope',
   validatesPrivateIdentity);
 
+const completedEvent = 'onboarding.completed';
+const system = 'system';
+
+/** Only the assigned Ops worker can confirm an answer, and it cannot write a survey step. */
+function checksWelcomeWriter()
+{
+  const memberStep = savedStep();
+  const completion = {
+    ...memberStep,
+    type: completedEvent,
+    source: 'opencrane-ops',
+    principal: { kind: system, id: 'onboarding-completion' },
+    data: {
+      schemaVersion: 1, memberId: 'alice', generation: 1, welcomeId: 'welcome-1',
+      scriptVersion: 'welcome-v1', variant: 'no_assistant', finalAnswerId: 'answer-1',
+      confirmationRef: 'welcome-v1-complete',
+    },
+  };
+  const accepted = parseEventByType(completion);
+  assert.isTrue(accepted.success);
+  const refused = [
+    { ...completion, source: memberStep.source },
+    { ...completion, principal: memberStep.principal },
+    { ...completion, principal: { kind: system, id: 'different-worker' } },
+    { ...completion, subject: 'personal-bob' },
+    { ...memberStep, principal: completion.principal, source: completion.source },
+  ];
+  for (const record of refused) {
+    const result = parseEventByType(record);
+    assert.isFalse(result.success);
+  }
+}
+it('requires the welcome worker to confirm the saved final answer', checksWelcomeWriter);
+
 function refusesChangedCiphertext()
 {
   const saved = savedStep();
