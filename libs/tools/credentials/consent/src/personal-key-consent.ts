@@ -5,14 +5,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
-
-/** Read the saved choice without handling the key or the account token. */
-export interface PersonalKeyConsent {
-  /** Identify the member who owns the personal account. */
-  userId: string;
-  /** Allow only listed assistants. Older choices omit this list and require proof of ownership. */
-  allowedAssistantIds?: string[] | undefined;
-}
+import type { PersonalKeyConsent } from './personal-key-consent.types.ts';
 
 /** Start with no evidence of who owns this assistant. */
 function emptyAssistantCreation(): StoredEvent[] {

@@ -12,6 +12,9 @@ Only the older selection needs the assistant's creation as proof of ownership.
 [personal-key-consent.ts](personal-key-consent.ts) reads the saved choice,
 checks an assistant and keeps the first creation record for older selections.
 
+[PersonalKeyConsent](personal-key-consent.types.ts) keeps an omitted assistant list
+distinct from an explicit decision to allow nobody.
+
 ## How it connects
 
 [Assistant events](../../../../events/agents/main/README.md) describe the original owner.
