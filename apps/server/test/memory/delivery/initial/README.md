@@ -12,7 +12,7 @@ permission check so a long conversation can still use Memory.
 
 ## Main files
 
-- [Preparation](../../../memory-initial-delivery.test.ts) checks identity,
+- [Preparation](memory-initial-delivery.test.ts) checks identity,
   private keys, record limits and uncertain writes.
 - [Membership](membership.test.ts) withdraws rights during database reads
   and tests what happens when the catalogue also becomes unavailable.
@@ -37,6 +37,5 @@ Run large histories when the host is quiet so competing tests do not consume
 the time available for the access check.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-initial-delivery.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/delivery/initial
 ```

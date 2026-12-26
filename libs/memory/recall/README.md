@@ -77,7 +77,7 @@ The reference and delivery tests use the [Server test services](../../../apps/se
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-recall
 nice -n 10 npx vitest run libs/events/main/test/recorded-context.test.ts apps/server/test/memory/recall/memory-recall-proof.test.ts
-nice -n 10 npm test -- apps/server/test/memory/recall/recall-references.test.ts apps/server/test/memory-initial-delivery.test.ts
+nice -n 10 npm test -- apps/server/test/memory/recall/recall-references.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/delivery/initial
 ```
 

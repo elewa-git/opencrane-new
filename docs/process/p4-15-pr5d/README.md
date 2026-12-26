@@ -38,7 +38,7 @@ status only. Replaying the events restores accounting but cannot start a turn.
 Run the focused tests with the disposable PostgreSQL test connection configured:
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/memory-initial-delivery.test.ts --maxWorkers=1
+nice -n 10 npx vitest run apps/server/test/memory/delivery/initial --maxWorkers=1
 ```
 
 ## Where to read more

@@ -1,6 +1,6 @@
 /** @file Check a turn’s identity, private keys and loading evidence before any release. */
 
-import './support/memory/delivery/initial/mocks.ts';
+import '../../../support/memory/delivery/initial/mocks.ts';
 import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { expect, it, vi } from 'vitest';
@@ -13,16 +13,16 @@ import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery'
 
 import {
   canary, claims, evidence, scopeId,
-} from './support/memory/delivery/initial-delivery-example.ts';
-import { ActorId, AccessRole } from './conversations/examples.ts';
-import { DeliveryExample } from './memory/delivery/examples.ts';
-import { ContextExample } from './memory/context/examples.ts';
-import { NativeTool } from './memory/tools/native-examples.ts';
-import { correction, removal } from './memory/withdrawal/examples.ts';
-import { InitialExample } from './support/memory/delivery/initial/examples.ts';
+} from '../../../support/memory/delivery/initial-delivery-example.ts';
+import { ActorId, AccessRole } from '../../../conversations/examples.ts';
+import { DeliveryExample } from '../examples.ts';
+import { ContextExample } from '../../context/examples.ts';
+import { NativeTool } from '../../tools/native-examples.ts';
+import { correction, removal } from '../../withdrawal/examples.ts';
+import { InitialExample } from '../../../support/memory/delivery/initial/examples.ts';
 import {
   setup, options, keys, useInitialMemory, fact, prepare, state, change,
-} from './support/memory/delivery/initial/installation.ts';
+} from '../../../support/memory/delivery/initial/installation.ts';
 
 useInitialMemory();
 
