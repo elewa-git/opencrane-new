@@ -5,10 +5,12 @@ import { AddonEventType } from '../libs/events/main/src/addon-requests.ts';
 import { ConversationEventType } from '../libs/events/main/src/chat-event-type.ts';
 import { HostedImageEventType } from '../libs/events/main/src/hosted-image.ts';
 import { McpInstanceEventType } from '../libs/events/main/src/mcp-instance.ts';
+import { MaintenanceEventType } from '../libs/events/main/src/memory.ts';
 import { RoutineEventType } from '../libs/events/main/src/routines.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
+import { ProviderEventType } from '../libs/events/models/providers/src/choices.ts';
 import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
 import { GatewayEventType } from '../libs/events/tools/gateway/src/gateway-configuration.ts';
 import { ToolPermissionEventType } from '../libs/events/tools/permissions/src/tool-permissions.ts';
@@ -29,6 +31,7 @@ const eventOwners = new Map([
     symbol: 'McpInstanceEventType',
     names: McpInstanceEventType,
   }],
+  ['@opencrane/events/memory', { symbol: 'MaintenanceEventType', names: MaintenanceEventType }],
   ['@opencrane/events/routines', { symbol: 'RoutineEventType', names: RoutineEventType }],
   ['@opencrane/events-conversations-reports', {
     symbol: 'ComputerReportType',
@@ -36,6 +39,10 @@ const eventOwners = new Map([
   }],
   ['@opencrane/events-decisions', { symbol: 'DecisionEventType', names: DecisionEventType }],
   ['@opencrane/events-effects', { symbol: 'EffectEventType', names: EffectEventType }],
+  ['@opencrane/events-models-providers/choices', {
+    symbol: 'ProviderEventType',
+    names: ProviderEventType,
+  }],
   ['@opencrane/events-tools-approvals/decision', {
     symbol: 'ApprovalEventType',
     names: ApprovalEventType,

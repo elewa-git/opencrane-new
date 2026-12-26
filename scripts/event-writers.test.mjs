@@ -91,6 +91,34 @@ function routineWriter()
 
 test('recognises routine events only from the named runtime export', routineWriter);
 
+/** Accept a provider event only if its value comes from the provider catalogue. */
+function providerWriter()
+{
+  const source = "import { ProviderEventType as Check } from '@opencrane/events-models-providers/choices';";
+  const other = "import { ProviderEventType as Check } from '@opencrane/events-models-providers';";
+  const body = 'appendProvider(store, silo, provider, member, id, Check.VerificationRecorded, data);';
+  const saved = recordedType(source + body);
+  const unresolved = recordedType(other + body);
+  expect(saved).toBe('provider.verification_recorded');
+  expect(unresolved).toBe('unresolved Check.VerificationRecorded');
+}
+
+test('requires the provider event choices when checking a provider append', providerWriter);
+
+/** Refuse similar exports that do not own the nightly event names. */
+function nightlyWriter()
+{
+  const source = "import { MaintenanceEventType as Night } from '@opencrane/events/memory';";
+  const other = "import { MaintenanceEventType as Night } from '@opencrane/memory';";
+  const body = 'serverEvent({ type: Night.Recorded, data });';
+  const saved = recordedType(source + body);
+  const unresolved = recordedType(other + body);
+  expect(saved).toBe('memory.maintenance_recorded');
+  expect(unresolved).toBe('unresolved Night.Recorded');
+}
+
+test('requires the Memory event contract for nightly writes', nightlyWriter);
+
 /** Follow named imports and local aliases through both event builders. */
 function namedChoices()
 {
