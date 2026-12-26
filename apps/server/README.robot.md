@@ -929,6 +929,10 @@ run with `PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres` under
 
 ## Personal tool-instance HTTP routes
 
+Import `McpInstanceOptions` from [instance.types.ts](src/integrations/instance.types.ts).
+Use the membership checks from chat without passing the chat keys.
+[Instance routes](src/integrations/instance-routes.ts) register the HTTP handlers.
+
 `GET /api/my/tools/:serverId/profiles/:profileId/instance?instanceId=…` returns
 the current owner's safe status. Its `/stop` and `/wake` POST routes take only
 `changeRef` and `expectedSequence`. The server derives the run; extra identity,

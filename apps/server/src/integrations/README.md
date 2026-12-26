@@ -85,7 +85,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [profile-routes.ts](profile-routes.ts) | Asks [Tools](../../../../libs/tools/accounts/README.md) for profile status and the result of an earlier change. |
 | [Failure checks](integration-failure.ts) | Distinguish recognised errors from a failed lookup with no reliable reason. |
-| [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Worker passes](instance.types.ts), [Startup requirements](../../../../libs/tools/credentials/startup/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
+| [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Route options and worker passes](instance.types.ts), [Startup requirements](../../../../libs/tools/credentials/startup/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
 ## How it connects
 

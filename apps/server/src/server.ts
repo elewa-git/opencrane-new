@@ -46,8 +46,8 @@ import { registerAuthRoutes } from './auth/routes.ts';
 import { createServerLogger } from './logging.ts';
 import { registerMemberRoutes, type MembershipOptions } from './members/routes.ts';
 import { registerIntegrationRoutes, type IntegrationOptions } from './integrations/routes.ts';
-import { registerMcpInstanceRoutes, type McpInstanceOptions }
-  from './integrations/instance-routes.ts';
+import { registerMcpInstanceRoutes } from './integrations/instance-routes.ts';
+import type { McpInstanceOptions } from './integrations/instance.types.ts';
 import { registerConnectionProfileDisable } from './integrations/profile-disable-route.ts';
 import { registerConnectionProfileRead } from './integrations/profile-routes.ts';
 import { registerMcpInstanceWorkerRoutes } from './integrations/instance-worker.ts';
