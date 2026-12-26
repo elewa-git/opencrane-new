@@ -116,5 +116,5 @@ routines have no model binding; safe names, ids and positions appear as
 unresolved records. Failed or lagging reads report `unavailable`. Private
 instructions, arguments and results never appear.
 
-Focused fixtures: `apps/server/test/provider-bindings.test.ts` and
+Focused fixtures: `apps/server/test/models/providers/provider-bindings.test.ts` and
 `apps/server/test/models/admission/provider-routine-presence.test.ts`.

@@ -29,19 +29,19 @@ import {
   providerChangeReceiptSchema, providerDetailsSchema,
 } from '@opencrane/protocol-models-providers/registry';
 
-import { buildServer } from '../src/server.ts';
-import { chatModel, chatVerification } from './support/conversations/chat-default.ts';
+import { buildServer } from '../../../src/server.ts';
+import { chatModel, chatVerification } from '../../support/conversations/chat-default.ts';
 import type {
   BindingSubmission, ProviderCaller, ProviderFixtureEvent,
-} from './models/providers/provider.types.ts';
-import { RoutineRecord } from './routines/examples.ts';
-import { readBindings, readProviderReceipt } from './support/models/provider-choices.ts';
+} from './provider.types.ts';
+import { RoutineRecord } from '../../routines/examples.ts';
+import { readBindings, readProviderReceipt } from '../../support/models/provider-choices.ts';
 import {
   AccessCase, AccessRole, ActorId, AssistantKind, GrantResource, HttpMethod, SharedEvent,
-} from './conversations/examples.ts';
-import { AuditEvent, Principal } from './audit/choices.ts';
-import { BindingExample, ProviderEvent, ProviderExample } from './models/providers/examples.ts';
-import { IntegrationExample } from './tools/integrations/support/examples.ts';
+} from '../../conversations/examples.ts';
+import { AuditEvent, Principal } from '../../audit/choices.ts';
+import { BindingExample, ProviderEvent, ProviderExample } from './examples.ts';
+import { IntegrationExample } from '../../tools/integrations/support/examples.ts';
 
 const dependenciesPath = 'dependencies';
 const previewPath = 'dependencies/preview';

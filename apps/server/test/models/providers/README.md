@@ -14,7 +14,7 @@ lost replies and the period before a permission change reaches the reader.
 - [Event inputs](provider.types.ts) describe saved changes and the caller’s session.
 - [Wire examples](examples.ts) keep expected event names independent of the implementation.
 - [Pausing calls](provider-drain.test.ts) checks when calls can pause and resume.
-- [Model choices](../../provider-bindings.test.ts) follows an administrator’s choice of model.
+- [Model choices](provider-bindings.test.ts) follows an administrator’s choice of model.
 - [Access checks](../../provider-binding-guards.test.ts) exercise competing changes and replay.
 
 ## How it connects
@@ -29,6 +29,5 @@ Use the [Server test services](../../README.md) and run from the repository root
 
 ```sh
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/providers
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/provider-bindings.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/provider-binding-guards.test.ts
 ```
