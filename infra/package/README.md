@@ -2,8 +2,7 @@
 
 ## What this is
 
-This package installs OpenCrane on a developer's local Kubernetes system.
-It uses [Helm](../../GLOSSARY.md#helm) to install the apps and services together.
+Install OpenCrane on local Kubernetes with [Helm](../../GLOSSARY.md#helm).
 
 ## Where it fits
 
@@ -29,11 +28,10 @@ flowchart LR
 
 - Install approved apps, computers, core services, file storage and upload scanning.
 - Check image licences, host protection, production sign-in and cluster ownership.
-- Run [Admin API](../../apps/admin-api/README.md) privately and stop every replica for backup.
-- Keep commands and approvals inside the Server Pod. Check the pilot route before switching HTTPS.
+- Run [Admin API](../../apps/admin-api/README.md) privately. Pause every replica for backup.
+- Keep approvals in the Server Pod and check the pilot route before switching HTTPS.
 - Prepare databases, events, personal Memory calls and first-owner claims.
-- Wait for events, run a backup and check sign-in before reporting ready.
-- Keep services within the shared database limit during startup and updates.
+- Check event delivery, backup, sign-in and the shared database connection limit.
 - Keep provider and [optional personal ChatGPT credentials](README.robot.md#optional-hosted-chatgpt-link) private.
 - Give computers short-lived access, writable storage and read-only system files.
 - Refresh the scanner and update an owned pilot without losing data or sign-in.
@@ -41,12 +39,12 @@ flowchart LR
 - Restore into empty storage, applying later Memory deletions before opening reading.
 - Remove only the install owned by the claimed stack, including after interruption.
 
-Not built yet:
+The following work remains outside the local trial.
 
-- Install on a customer's system.
-- Enable the optional PostgreSQL standby, database backup and recovery previews.
-- Admit the three-peer event-log option with the shipped image review.
-- Restore retained computer homes onto live mounted volumes or prove full recovery.
+- Installation on a customer’s system.
+- A live PostgreSQL standby, database backup and recovery.
+- Approval of the images for a three-peer event log.
+- Full recovery of computer homes onto live mounted volumes.
 
 ## Processes it handles
 
