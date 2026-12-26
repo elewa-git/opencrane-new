@@ -7,9 +7,9 @@ import { afterAll, it } from 'vitest';
 
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { registerCurrentEffects } from '../../../../src/models/current-effects.ts';
-import { registerSpending } from '../../../../src/models/spending.ts';
-import { registerSpendingEffects } from '../../../../src/models/spending-effects.ts';
+import { registerCurrentEffects } from '../../../../src/models/spending/current-effects.ts';
+import { registerSpending } from '../../../../src/models/spending/spending.ts';
+import { registerSpendingEffects } from '../../../../src/models/spending/spending-effects.ts';
 import { SpendingExample } from '../examples.ts';
 import { refusedReport } from '../refusal.ts';
 

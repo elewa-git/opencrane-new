@@ -7,7 +7,7 @@ import { SpendingRestart } from '@opencrane/models-spending-cursors/current';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import { currentEffectsQuerySchema } from '@opencrane/protocol-models-spending/queries';
 import { currentEffectsResponseSchema } from '@opencrane/protocol-models-spending/responses';
-import type { IntegrationOptions } from '../integrations/routes.ts';
+import type { IntegrationOptions } from '../../integrations/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 
 /** Register the organisation route for the latest charges. */

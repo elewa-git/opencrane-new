@@ -20,9 +20,9 @@ import { chatGptCallbackPath, registerPersonalPlan } from './providers/personal-
 import { registerProviderRoutes, type ProviderOptions } from './providers/routes.ts';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { registerModelAccessRoutes } from '@opencrane/admin-permissions/settings';
-import { registerCurrentEffects } from './models/current-effects.ts';
-import { registerSpendingEffects } from './models/spending-effects.ts';
-import { registerSpending } from './models/spending.ts';
+import { registerCurrentEffects } from './models/spending/current-effects.ts';
+import { registerSpendingEffects } from './models/spending/spending-effects.ts';
+import { registerSpending } from './models/spending/spending.ts';
 import { registerBudgetChoices } from './models/budget-choices.ts';
 import { registerAssistantRoutes } from './assistants/routes.ts';
 import { registerScreenshots } from './computers/screenshots.ts';

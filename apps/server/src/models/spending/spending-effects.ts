@@ -1,19 +1,19 @@
-/** @file Check current access after reading call costs, even when the page fails. */
+/** @file Show administrators each saved report, including earlier reports for one permit. */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { loadPage } from '@opencrane/models-spending-pages/calls';
-import { SpendingRestart } from '@opencrane/models-spending-cursors/calls';
+import { loadPage } from '@opencrane/models-spending-pages/effects';
+import { SpendingRestart } from '@opencrane/models-spending-cursors/effects';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
-import { spendingCallsQuerySchema } from '@opencrane/protocol-models-spending/queries';
-import { spendingCallsResponseSchema } from '@opencrane/protocol-models-spending/responses';
-import type { IntegrationOptions } from '../integrations/routes.ts';
+import { spendingEffectsQuerySchema } from '@opencrane/protocol-models-spending/queries';
+import { spendingEffectsResponseSchema } from '@opencrane/protocol-models-spending/responses';
+import type { IntegrationOptions } from '../../integrations/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 
-/** Register the organisation route for call costs. */
-export function registerSpending(app: FastifyInstance, config: AuthConfig,
+/** Register the organisation route for the history of saved effects. */
+export function registerSpendingEffects(app: FastifyInstance, config: AuthConfig,
   options?: IntegrationOptions) {
-  app.get('/api/org/spending', handle);
+  app.get('/api/org/spending/effects', handle);
   /** Check current access before disclosing a page, an error or a reason to restart. */
   async function handle(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
@@ -25,7 +25,7 @@ export function registerSpending(app: FastifyInstance, config: AuthConfig,
     if (!isOrganisationSession(config, session) || options.silo !== options.binding.silo) {
       return reply.code(403).send({ status: 'refused' });
     }
-    const query = spendingCallsQuerySchema.safeParse(request.query);
+    const query = spendingEffectsQuerySchema.safeParse(request.query);
     if (!query.success) return reply.code(400).send({ status: 'refused' });
     try {
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
@@ -36,7 +36,7 @@ export function registerSpending(app: FastifyInstance, config: AuthConfig,
       // Check current access after loading, including failed reads and invalid continuations.
       await readActiveMember(options.store, options.binding, memberId, 'admin');
       if (loaded.status === 'rejected') throw loaded.reason;
-      return reply.send(spendingCallsResponseSchema.parse(loaded.value));
+      return reply.send(spendingEffectsResponseSchema.parse(loaded.value));
     } catch (error) {
       if (error instanceof MemberAccessRefused) {
         return reply.code(403).send({ status: 'refused' });

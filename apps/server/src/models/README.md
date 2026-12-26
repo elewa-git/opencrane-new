@@ -4,9 +4,9 @@ Owners and admins use these routes to review spending, budget choices and call r
 
 ## What it is responsible for
 
-- Returns bounded current effect states with original payers and reported charges.
-- Returns bounded saved effect records separately from current effect state.
-- Returns bounded call spending pages to current owners and admins, optionally by original UTC month.
+- Show the original payer and reported charge for each permit.
+- List the recorded changes to a charge separately from its current value.
+- Show calls by the UTC month when the organisation reserved their cost.
 - List which groups and assistants can receive a spending limit.
 
 ## Main files
@@ -17,9 +17,7 @@ The routes below answer requests from the browser.
 | File | What it does |
 | --- | --- |
 | [budget-choices.ts](budget-choices.ts) | Ask [Budgets](../../../../libs/budgets/choices/src/budget-choices.ts) which groups and assistants an administrator can give a spending limit. Check access before returning a page. |
-| [current-effects.ts](current-effects.ts) | Reads current effect pages and checks finance access. |
-| [spending-effects.ts](spending-effects.ts) | Reads saved effect records and checks current finance access. |
-| [spending.ts](spending.ts) | Reads call spending and checks current finance access. |
+| [Spending reports](spending/README.md) | Show call costs, saved changes and current charges to authorised readers. |
 
 ## How it connects
 
@@ -41,9 +39,8 @@ Browse [all server entry points and request handlers](../README.md).
 
 ## How to run or test it
 
-From the repository root, run
+With the [Server test services](../../test/README.md) available, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/budgets/spending/spending.test.ts \
-  apps/server/test/budgets/spending/spending-effects.test.ts apps/server/test/budgets/spending/current-effects.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budgets/spending
 ```
