@@ -12,7 +12,7 @@ second call. Models still owns approval decisions and saved retry requests.
 
 ## Hosted tool instances
 
-Use [the instance result contract](instances/results/README.robot.md)
+Use [the checked commands](instances/main/README.robot.md) and [the instance result contract](instances/results/README.robot.md)
 in Server and the checked commands. No route should import the history reader.
 
 ## Catalogue
@@ -40,7 +40,7 @@ Use the [worker](catalogue/src/gateway/configuration-worker.ts),
 `@opencrane/tools-catalogue/gateway/worker`, `/delivery` and `/renderer`.
 The [catalogue guide](catalogue/README.robot.md) also covers `mcpCatalogueWatch`,
 `gatewayConfigurationWorker`, `gatewayDelivery`, `renderGatewayConfiguration`,
-`GatewayRenderSettings`, instance commands and observations
+`GatewayRenderSettings`
 and installation of the Memory tool policy.
 [Add-on requests](addons/README.robot.md) belong to `@opencrane/tools-addons`.
 

@@ -12,7 +12,7 @@ reference and a reference to another member’s run must look the same.
 ## Main files
 
 [Results](results/README.md) defines the reasons a checked operation can give
-Server when it refuses a request. The [instance operations](../catalogue/src/instances/README.md)
+Server when it refuses a request. The [instance operations](main/README.md)
 check membership, the saved run and the worker before they act.
 
 ## How it connects

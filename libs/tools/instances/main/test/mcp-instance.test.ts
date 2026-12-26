@@ -21,7 +21,7 @@ import {
   mcpInstanceChange,
   mcpAdminInstanceStop,
   mcpAdminInstanceChange,
-} from '@opencrane/tools-catalogue/instances/commands';
+} from '../src/commands.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 

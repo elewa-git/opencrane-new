@@ -15,8 +15,8 @@ import { mcpInstanceObservedSchema, mcpInstanceStopSchema }
   from '@opencrane/events-tools-instances';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop }
-  from '@opencrane/tools-catalogue/instances/commands';
-import { stopMcpInstanceHandler } from '@opencrane/tools-catalogue/instances/stop';
+  from '@opencrane/tools-instances/commands';
+import { stopMcpInstanceHandler } from '@opencrane/tools-instances/stop';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { mcpInstanceId, mcpInstances } from '@opencrane/projections/mcp-instances';

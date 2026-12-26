@@ -51,7 +51,8 @@
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/protocol": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
-    "@opencrane/tools-images-malware": "0.1.0"
+    "@opencrane/tools-images-malware": "0.1.0",
+    "@opencrane/tools-instances": "0.1.0"
   },
   "devDependencies": {
     "@opencrane/tools-images-licences": "0.1.0",

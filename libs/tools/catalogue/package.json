@@ -21,14 +21,11 @@
     "./monitor": "./src/mcp-catalogue-watch.ts",
     "./tool-permissions": "./src/policy/tool-permissions.ts",
     "./gateway/prepare": "./src/gateway-configuration.ts",
-    "./instances/stop": "./src/instances/mcp-stop.ts",
     "./registration": "./src/registration.ts",
     "./hosted-capture": "./src/hosted/hosted-capture.ts",
-    "./instances/observation": "./src/instances/mcp-instance-observation.ts",
     "./memory-policy": "./src/memory-policy.ts",
     "./hosted-registration": "./src/hosted/hosted-registration.ts",
     "./member-availability": "./src/policy/member-availability.ts",
-    "./instances/commands": "./src/instances/commands.ts",
     "./image-scan": "./src/hosted/image-scan.ts",
     "./hosted-admission/types": "./src/hosted/hosted-admission.types.ts"
   },
@@ -53,7 +50,6 @@
     "@opencrane/events-tools-credentials": "0.1.0",
     "@opencrane/events-tools-gateway": "0.1.0",
     "@opencrane/events-tools-images": "0.1.0",
-    "@opencrane/events-tools-instances": "0.1.0",
     "@opencrane/events-tools-permissions": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",
     "@opencrane/events-tools-revisions": "0.1.0",
@@ -69,7 +65,6 @@
     "@opencrane/tools-credentials-startup": "0.1.0",
     "@opencrane/tools-discovery": "0.1.0",
     "@opencrane/tools-images-contracts": "0.1.0",
-    "@opencrane/tools-instances-results": "0.1.0",
     "zod": "4.6.6"
   }
 }

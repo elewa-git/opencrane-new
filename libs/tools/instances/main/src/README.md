@@ -9,7 +9,7 @@ Match the worker and run before accepting a report about a workload.
 
 ## Main files
 
-- [Instance results](../../../instances/results/README.md) identifies the refusal without exposing private details.
+- [Instance results](../../results/README.md) identify the refusal without exposing private details.
 - [commands.ts](commands.ts) checks requests from members and administrators.
 - [mcp-instance.ts](mcp-instance.ts) privately rebuilds one run and verifies the supplied reference.
 - [mcp-instance-observation.ts](mcp-instance-observation.ts) checks a worker against the saved run.
@@ -26,4 +26,4 @@ A delayed stop never records an absence for a replacement run.
 ## How to run or test it
 
 Run `nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/tools/cluster/mcp-personal-k3d.test.ts`
-from the repository root. See the [live test requirements](../../README.robot.md#stopping-an-instance).
+from the repository root. See the [live test requirements](../README.robot.md#stopping-an-instance).

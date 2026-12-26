@@ -12,7 +12,7 @@ Separate the public reason from the diagnostic message on the error.
 
 ## How it connects
 
-The [instance commands](../../../catalogue/src/instances/commands.ts) raise
+The [instance commands](../../main/src/commands.ts) raise
 the error. [Server](../../../../../apps/server/src/integrations/instance-routes.ts)
 chooses which details the caller can see.
 

@@ -14,7 +14,7 @@ import { connectionCreatedDataSchema } from '@opencrane/events-connections/accou
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import * as models from '@opencrane/tools-catalogue/instances/commands';
+import * as models from '@opencrane/tools-instances/commands';
 import * as custody from '@opencrane/secrets/connection-custody';
 import { pgDb } from '@opencrane/projections/postgres';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

@@ -956,7 +956,7 @@ Bridge delivery ordering is separate follow-up work.
 ## Personal MCP stop
 
 `MCP_KUBE_NAMESPACE` enables `stop-mcp-instance` in both the dispatcher manifest and
-the worker. The worker gives [the Tools stop handler](../../libs/tools/catalogue/src/instances/mcp-stop.ts)
+the worker. The worker gives [the Tools stop handler](../../libs/tools/instances/main/src/mcp-stop.ts)
 a workload client. The handler passes the saved run and stop ID to `McpKubernetes` from
 `@opencrane/isolation/workloads/mcp-kubernetes`. The worker supplies the
 [command](src/worker/mcp-kubectl.ts), which runs `kubectl` with `KUBECONFIG`.

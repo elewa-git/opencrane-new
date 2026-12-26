@@ -325,9 +325,9 @@ const toolExplanation = _restrictedEntry('tool-explanation-only-in-checked-route
 
 // A saved tool run becomes visible only through member checks or the registered worker.
 const instanceHistory = _restrictedEntry('instance-history-only-in-checked-operations',
-  'libs/tools/catalogue/src/instances/mcp-instance.ts', [
-    'libs/tools/catalogue/src/instances/commands.ts',
-    'libs/tools/catalogue/src/instances/mcp-instance-observation.ts',
+  'libs/tools/instances/main/src/mcp-instance.ts', [
+    'libs/tools/instances/main/src/commands.ts',
+    'libs/tools/instances/main/src/mcp-instance-observation.ts',
   ]);
 
 // Only the checked member inventory and the single-tool viewer can read grants and policy.

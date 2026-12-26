@@ -8,8 +8,8 @@ same answer as someone who supplies a missing ID.
 
 ## Where it fits
 
-The [instance commands](../../catalogue/src/instances/commands.ts) check the
-caller and the saved run. The [worker checks](../../catalogue/src/instances/mcp-instance-observation.ts)
+The [instance commands](../main/src/commands.ts) check the
+caller and the saved run. The [worker checks](../main/src/mcp-instance-observation.ts)
 compare a report with the registered worker. Both use the same refusal class
 as [Server](../../../../apps/server/src/integrations/instance-routes.ts).
 This package has no runtime dependencies, credentials or network connections.

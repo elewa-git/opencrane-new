@@ -706,13 +706,14 @@ function _refusesRegistrationReview()
 test('refuses hosted registration review in every other caller', _refusesRegistrationReview);
 
 const policySource = 'libs/tools/catalogue/src/policy/';
-const instanceSource = 'libs/tools/catalogue/src/instances/';
+const instanceSource = 'libs/tools/instances/main/src/';
 const directPolicy = "import './access-explanation.ts';";
 const directInstance = "import './mcp-instance.ts';";
 
 /** Supply private readers and the checked operations that rely on them. */
 function catalogueChecks()
 {
+  library('tools/instances/main', '@opencrane/tools-instances');
   library('tools/catalogue', '@opencrane/tools-catalogue');
   write(policySource + 'access-explanation.ts', 'export const policy = 1;');
   write(instanceSource + 'mcp-instance.ts', 'export const instance = 1;');
@@ -739,8 +740,9 @@ function refusesUncheckedCatalogueReads()
   write(policySource + 'member-availability-copy.ts', directPolicy);
   write(instanceSource + 'commands-copy.ts', directInstance);
   const policy = "export * from './policy/access-explanation.ts';";
-  const instance = "export * from './instances/mcp-instance.ts';";
-  write('libs/tools/catalogue/src/index.ts', policy + '\n' + instance);
+  const instance = "export * from './mcp-instance.ts';";
+  write('libs/tools/catalogue/src/index.ts', policy);
+  write(instanceSource + 'index.ts', instance);
   const privateInstance = 'instance-history-only-in-checked-operations';
   const privatePolicy = 'tool-history-only-in-checked-explanations';
   const violations = ruleNames(['libs']);

@@ -13,7 +13,7 @@ indicates a changed worker, command or revision. A
 `profile_or_admission_unavailable` refusal may disclose only that public
 reason. Never return the diagnostic message to a client.
 
-[Command and report checks](../../catalogue/src/instances/README.md)
+[Command and report checks](../main/src/README.md)
 own the authorisation and concurrency checks. No entry point here can read
 the event log, register a worker or start a workload.
 

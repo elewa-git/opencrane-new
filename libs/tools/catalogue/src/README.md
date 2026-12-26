@@ -16,7 +16,7 @@ before asking Models to prepare gateway settings.
 - [Chat offers](../../offers/README.md) select the reviewed definitions a computer may receive.
 - [Tool access](policy/README.md) covers grants, who can see an explanation and the saved policy.
 - [The facts reader](facts.ts) combines registration and grant records with the publication result.
-- [Tool instances](instances/README.md) covers status, worker reports and stop requests.
+- [Tool instances](../../instances/main/README.md) cover status, worker reports and stop requests.
 - [gateway-configuration.ts](gateway-configuration.ts) handles the saved publication.
 - [The gateway worker](gateway/configuration-worker.ts) delivers current settings.
 - [mcp-catalogue-watch.ts](mcp-catalogue-watch.ts) checks for changed or expired definitions.

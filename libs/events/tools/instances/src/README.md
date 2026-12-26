@@ -14,7 +14,7 @@ event definitions and the permitted states.
 ## How it connects
 
 The [registry](../../../main/src/registry.ts) reads the examples.
-[Tool commands](../../../../tools/catalogue/src/instances/README.md) use the same
+[Tool commands](../../../../tools/instances/main/src/README.md) use the same
 event names when recording what happened.
 
 ## How to run or test it

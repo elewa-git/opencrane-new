@@ -12,7 +12,7 @@ import {
   mcpInstanceCommand,
   mcpAdminInstanceStop,
   mcpAdminInstanceChange,
-} from '@opencrane/tools-catalogue/instances/commands';
+} from '@opencrane/tools-instances/commands';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';

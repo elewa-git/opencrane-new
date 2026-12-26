@@ -11,12 +11,12 @@ Import the operations from their own modules. Each row is a subpath of
 | `/hosted-registration` | Request a hosted installation and check the saved change. |
 | `/hosted-capture` | Check the tool list reported by a reviewed image. |
 | `/gateway/prepare` | Prepare gateway settings for a saved publication. |
-| `/instances/commands` | Check the member or administrator before reading or stopping a run. |
-| `/instances/stop` | Stop the requested instance after checking its current run. |
-| `/instances/observation` | Check a worker registration or record an observation. |
 | `/memory-policy` | Install the initial Memory tool policy in a silo. |
 | `/member-availability` | Explain saved tool choices for the checked member inventory. |
 | `/monitor` | Check whether a published catalogue is still current. |
+
+[Hosted instance commands](../instances/main/README.robot.md) own the status,
+stop and worker operations for a running tool.
 
 ## Registration
 
@@ -316,15 +316,6 @@ as the validation checks in `@opencrane/protocol-people-inventory`.
 The [member inventory tests](../../../apps/server/test/people/inventory/member-inventory.test.ts)
 cover removals, missing grants and service failures.
 
-## Stopping an instance
-
-[stopMcpInstanceHandler](src/instances/mcp-stop.ts) checks that the stored request
-matches the event and current run, including its Pod identity. A missing or stale
-request performs no work. After Isolation stops the workload the handler checks
-again before saving its absence. It rechecks after a conflicting append, up to
-three attempts. [The Kubernetes tests](../../../apps/ops/test/tools/cluster/mcp-personal-k3d.test.ts)
-require a claimed secondary slot and `MCP_PERSONAL_K3D=1` for live workloads.
-
 ## Keeping the catalogue current
 
 [Server](../../../apps/server/src/models-main.ts) supplies `remoteCatalogueWatch`
@@ -351,13 +342,6 @@ the latest saved request before [delivering the file](src/gateway/gateway-delive
 current review before saving the administrator's decision.
 The [Memory installer](src/memory-policy.ts) resumes an interrupted setup and
 leaves later administrator decisions in place.
-
-## Instance access
-
-[Members and administrators](src/instances/commands.ts) can recover an earlier
-change by its original reference. A reference to another member's instance
-does not grant access. [Worker reports](src/instances/mcp-instance-observation.ts)
-must match the saved run and the permission supplied by Server.
 
 ## Grant changes
 

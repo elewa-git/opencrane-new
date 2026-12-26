@@ -5,7 +5,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { z } from 'zod';
 import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
 import { mcpInstanceWorkerRegistration, mcpInstanceObservation }
-  from '@opencrane/tools-catalogue/instances/observation';
+  from '@opencrane/tools-instances/observation';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { instanceError } from './instance-routes.ts';
 import type { InstanceLease, InstanceWorker } from './instance.types.ts';

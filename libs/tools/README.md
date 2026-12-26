@@ -23,8 +23,8 @@ access before showing an account notice or offering a tool.
 | [Registry](registry/README.md) | Check public listings and suggest tool addresses for review. |
 | [Discovery](discovery/README.md) | Request descriptions and lists, then check the complete catalogue. |
 | [Add-on requests](addons/README.md) | Let members request a tool and administrators decide which reviewed tool to offer. |
-| [Hosted instances](instances/README.md) and [results](instances/results/README.md) | Report an instance refusal without revealing another member’s account. |
-| [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
+| [Hosted instances](instances/README.md), [commands](instances/main/README.md) and [results](instances/results/README.md) | Check a run, stop it or report its outcome. |
+| [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and check publication. |
 | [Tool credentials](credentials/README.md) | Check [startup requirements](credentials/startup/README.md) and verify [personal keys](credentials/personal/README.md) before storage. |
 | [Personal verification](credentials/verification/README.md) | Protect the key and check the account reply before storage. |
 | [Hosted images](images/README.md) | Connect the dispatcher to an image worker using the [scan contract](images/contracts/README.md). |
