@@ -18,7 +18,9 @@ principal kind and requester.
 
 Use `@opencrane/memory-command-recovery/journal` with the private directory and that reference. Each entry holds
 the revision identity, requester, command id, input digest and recovery stage.
-It contains no fact text. `JournalStage.Prepared` stores `prepared` before
+It contains no fact text. [Events](../../events/envelope/README.md) defines
+the human and agent values. Read the correction and deletion names from
+[Memory receipts](../../protocol/memory/receipts/README.md). `JournalStage.Prepared` stores `prepared` before
 the attempt. Save `JournalStage.AwaitingConfirmation` as `unknown` just before
 the append. A restart must check the original outcome before retrying.
 `JournalStage.Failed` stores `failed` after a confirmed failure.

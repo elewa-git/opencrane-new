@@ -1,11 +1,14 @@
 /** @file Find the original Memory command when a caller retries a write. */
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { PrincipalKind as EventPrincipal } from '@opencrane/events-envelope';
+import { rememberPreparationMs } from '@opencrane/events/memory-recall';
+
 import type { CommandLookup, CommandSource, PrincipalKind } from './command-history.types.ts';
 
 /** Keep human and agent commands separate even when their identifiers match. */
 export function commandReference(silo: string, scopeId: string, requester: string, commandId: string,
-  principalKind: PrincipalKind = 'human')
+  principalKind: PrincipalKind = EventPrincipal.Human)
 {
   return sha256HexOfJson([silo, principalKind, requester, scopeId, commandId]);
 }
@@ -14,11 +17,11 @@ export function commandReference(silo: string, scopeId: string, requester: strin
 export async function commandHistory(
   options: CommandSource,
   lookup: CommandLookup,
-  deadline = performance.now() + 10_000,
+  deadline = performance.now() + rememberPreparationMs,
   knownRows: StoredEvent[] = [],
 )
 {
-  const { scopeId, requester, commandId, principalKind = 'human' } = lookup;
+  const { scopeId, requester, commandId, principalKind = EventPrincipal.Human } = lookup;
   const rows = [...knownRows];
   const fromSequence = (rows.at(-1)?.sequence ?? 0) + 1;
   for await (const row of options.store.readStream(`scope-${scopeId}`, fromSequence, deadline)) {

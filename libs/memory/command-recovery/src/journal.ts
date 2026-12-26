@@ -2,18 +2,33 @@
 import { closeSync, existsSync, fsyncSync, openSync, readFileSync,
   renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
+
 import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { MemoryChangeOperation } from '@opencrane/protocol-memory-receipts/values';
+
 import { JournalStage } from './command-history.types.ts';
 
+// A file that predates appendUntil used the original two-second write window.
+const legacyAppendWindowMs = 2_000;
+
+const writers = z.enum([PrincipalKind.Human, PrincipalKind.Agent]);
+const operations = z.enum([MemoryChangeOperation.Forget, MemoryChangeOperation.Correct]);
+const appendDeadline = z.number();
+const position = z.number();
+const integerPosition = position.int();
+const streamPosition = integerPosition.nonnegative();
+
+/** Keep early attempts readable when the caller did not yet save its kind or deadline. */
 const entrySchema = z.strictObject({
   identity: memoryRevisionIdentitySchema,
-  principalKind: z.enum(['human', 'agent']).default('human'),
-  operation: z.enum(['forget', 'correct']).optional(),
+  principalKind: writers.default(PrincipalKind.Human),
+  operation: operations.optional(),
   requester: z.string(),
   commandId: z.string(),
   inputDigest: z.string(),
-  appendUntil: z.number().optional(),
-  expectedSequence: z.number().int().nonnegative().optional(),
+  appendUntil: appendDeadline.optional(),
+  expectedSequence: streamPosition.optional(),
   stage: z.enum(JournalStage),
 });
 
@@ -42,7 +57,7 @@ export function commandJournal(directory: string, reference: string)
       return null;
     const text = readFileSync(path, 'utf8');
     const entry = entrySchema.parse(JSON.parse(text));
-    const appendUntil = entry.appendUntil ?? statSync(path).mtimeMs + 2000;
+    const appendUntil = entry.appendUntil ?? statSync(path).mtimeMs + legacyAppendWindowMs;
     return { ...entry, appendUntil };
   }
 

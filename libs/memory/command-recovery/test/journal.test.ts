@@ -1,16 +1,23 @@
 /** @file Check that a restart can read earlier journal entries and reject damaged ones. */
+import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it } from 'vitest';
+import { it } from 'vitest';
 import { ZodError } from 'zod';
+
 import { commandJournal } from '../src/journal.ts';
 
-// Keep persisted values independent of the constants that the writer uses.
+/** Keep persisted values independent of the constants that the writer uses. */
+const savedStages = ['prepared', 'unknown', 'failed'] as const;
+const savedValues = {
+  personal: 'person',
+  member: 'human',
+} as const;
 const identity = {
   silo: 'test',
   scopeId: 'a'.repeat(64),
-  scopeKind: 'person',
+  scopeKind: savedValues.personal,
   ownerId: 'alex',
   memoryId: 'fact',
   revision: 1,
@@ -20,7 +27,7 @@ const entry = {
 };
 
 /** Old files can omit the kind of principal. An interrupted save must still be recoverable. */
-function readsSavedStage(stage: string)
+function readsSavedStage(stage: typeof savedStages[number])
 {
   const directory = mkdtempSync(join(tmpdir(), 'memory-recovery-'));
   try
@@ -29,9 +36,10 @@ function readsSavedStage(stage: string)
     const file = join(directory, 'command-example.json');
     writeFileSync(file, JSON.stringify(saved));
     const journal = commandJournal(directory, 'example');
-    expect(journal.read()).toEqual({ ...saved, principalKind: 'human' });
+    const expected = { ...saved, principalKind: savedValues.member };
+    assert.deepEqual(journal.read(), expected);
     journal.remove();
-    expect(journal.read()).toBeNull();
+    assert.equal(journal.read(), null);
   }
   finally
   {
@@ -48,9 +56,9 @@ function refusesDamagedFile()
     const file = join(directory, 'command-example.json');
     const journal = commandJournal(directory, 'example');
     writeFileSync(file, JSON.stringify({ ...entry, stage: 'sent' }));
-    expect(journal.read).toThrow(ZodError);
+    assert.throws(journal.read, ZodError);
     writeFileSync(file, '{');
-    expect(journal.read).toThrow(SyntaxError);
+    assert.throws(journal.read, SyntaxError);
   }
   finally
   {
@@ -58,5 +66,5 @@ function refusesDamagedFile()
   }
 }
 
-it.each(['prepared', 'unknown', 'failed'])('reads a saved %s attempt', readsSavedStage);
+it.each(savedStages)('reads a saved %s attempt', readsSavedStage);
 it('refuses an invalid recovery stage or incomplete JSON', refusesDamagedFile);

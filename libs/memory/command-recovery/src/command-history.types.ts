@@ -1,5 +1,6 @@
-/** @file Identify a retried Memory command and the silo that owns it. */
+/** @file Identify a retry and describe its last known stage in the recovery file. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { PrincipalKind as EventPrincipal } from '@opencrane/events-envelope';
 
 /** A retry can only look up a command within the same silo. */
 export type CommandSource = {
@@ -10,7 +11,7 @@ export type CommandSource = {
 };
 
 /** An assistant cannot claim the receipt of a human with the same identifier. */
-export type PrincipalKind = 'human' | 'agent';
+export type PrincipalKind = typeof EventPrincipal.Human | typeof EventPrincipal.Agent;
 
 /** Match the caller as well as the command id when recovering a lost reply. */
 export type CommandLookup = {

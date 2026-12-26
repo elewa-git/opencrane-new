@@ -20,6 +20,7 @@ flowchart LR
   changes -.-> recovery["libs/memory/command-recovery<br/>find the original attempt"]
   recovery -.-> events["libs/events<br/>revision checks"]
   recovery -.-> digest["libs/events/digest<br/>command references"]
+  recovery -.-> operations["Protocol<br/>correction and deletion names"]
   recovery -.-> history["libs/event-store<br/>saved events"]
   recovery -->|writes and clears| file["Private directory<br/>interrupted attempts"]
 ```
