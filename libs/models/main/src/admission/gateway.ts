@@ -2,6 +2,7 @@
 import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
+import type { ToolEventLog } from '../mcp-dispatch.types.ts';
 import { recordToolObservation } from '../tool-dispatch.ts';
 import { providerGatewayRoutes } from './providers/provider-gateway.ts';
 import { personalResponsesPath, responsesPath } from '../selection/routing.ts';
@@ -209,8 +210,11 @@ const observation = z.union([
   z.object({ id: z.uuid(), outcome: z.literal('error') }).strict(),
 ]);
 
+/** Record usage or uncertainty without exposing admission, spending limits or settlement. */
+type GatewayUsageWriter = ToolEventLog & Pick<BudgetActor, 'effect' | 'uncertain'>;
+
 /** Record the gateway observation or report usage to the budget writer. */
-async function recordUsageLine(actor: BudgetActor, line: string) {
+async function recordUsageLine(actor: GatewayUsageWriter, line: string) {
   const value = observation.parse(JSON.parse(line));
   if ('toolOutcome' in value) {
     // Keep remote adapter evidence private to the consumed permit's callback.
@@ -245,7 +249,7 @@ const missingUsageFile = z.object({ code: z.literal(missingFileCode) });
 
 /** Keep partial reports for the next poll. On shutdown account for every byte. */
 export async function ingestUsage(
-  actor: BudgetActor, file: string, cursor: UsageCursor = { offset: 0 }, final = false,
+  actor: GatewayUsageWriter, file: string, cursor: UsageCursor = { offset: 0 }, final = false,
 ): Promise<void>
 {
   let handle: FileHandle;
