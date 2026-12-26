@@ -15,6 +15,7 @@ when the computer cannot confirm that all pending input has finished.
 - [Server timing](pause-observation.ts) lets the bridge check the remaining time or clear a finished request.
 - [stop-executor.ts](stop-executor.ts) asks the supervisor to stop the selected turns.
 - [takeover.ts](takeover.ts) checks who can request control, save an intent or return a lease.
+- [takeover-errors.ts](takeover-errors.ts) identifies control conflicts and requests by another member.
 - [takeover-refusals.ts](takeover-refusals.ts) records refusals and recognises a retry.
 - [Stop inputs](options.types.ts) identify the exact computer, takeover and turns to stop.
 - [writer-lease.ts](writer-lease.ts) saves lease changes and checks each writer session.

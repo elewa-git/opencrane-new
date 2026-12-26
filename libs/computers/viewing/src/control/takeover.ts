@@ -1,3 +1,4 @@
+/** @file Check who requested the work before allowing temporary control of the desktop. */
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
@@ -17,11 +18,11 @@ import type { ParticipationOptions as ChatOptions } from '@opencrane/people/grou
 import { privateSessionCreation, writePrivateSession } from '@opencrane/conversations/private-session';
 import { controlDesktopAccess } from '../takeover-desktop-access.ts';
 import { viewAccess } from '../view-access.ts';
-import { RequesterOnly, ControlConflict, savedControlRefusal, recordControlRefusal,
+import { RequesterOnly, ControlConflict } from './takeover-errors.ts';
+import { savedControlRefusal, recordControlRefusal,
   throwControlRefusal, type ControlWriteCheck } from './takeover-refusals.ts';
 import { grantWriter, renewWriter, returnWriter, WriterSlot } from './writer-lease.ts';
 
-export { RequesterOnly, ControlConflict } from './takeover-refusals.ts';
 class ControlUnavailable extends Error {}
 class ControlBindingConflict extends ControlConflict {}
 

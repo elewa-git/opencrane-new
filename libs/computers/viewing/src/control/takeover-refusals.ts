@@ -1,13 +1,13 @@
+/** @file Record control refusals and recognise retries without changing the saved outcome. */
 import type { z } from 'zod';
 import { takeoverRefusedDataSchema } from '@opencrane/events-computers-control/control';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
-import { ChatRefused } from '@opencrane/conversations/access';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { refusalDigest } from '@opencrane/people';
 
-export class RequesterOnly extends ChatRefused {}
-export class ControlConflict extends Error {}
+import { RequesterOnly, ControlConflict } from './takeover-errors.ts';
+
 export type ControlWriteCheck = (() => Promise<void>) & { deadline: number };
 type Refusal = z.infer<typeof takeoverRefusedDataSchema>;
 type Attempt = { commandId: string; conversationId: string;

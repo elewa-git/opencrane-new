@@ -147,6 +147,8 @@ scan, second access check and append. See [screenshots](../../../apps/server/REA
 and computer generation. Requests use the reviewed computer position. Refusals
 use a separate stream for the attempt. A retry must match the original actor,
 command and request. Status reads show affected turns only to the requester.
+Server reads the refusal classes from `@opencrane/computers-viewing/control-errors`.
+The code that records and verifies a refusal stays private to Viewing.
 Server owns the HTTP switch and keeps it disabled.
 
 ## Internal control operations
