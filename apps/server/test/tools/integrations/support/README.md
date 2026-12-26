@@ -9,6 +9,11 @@ store catches up. Only read tests can choose to delay a permission change.
 
 ## Main files
 
+- [Access replies](access-replies.ts) check the received page, receipt or refusal
+  against the contracts used by the Web client.
+- [Catalogue replies](change-replies.ts) preserve every reply field for comparisons
+  with the original policy, review and publication records.
+- [Examples](examples.ts) name the saved events and the expected browser replies.
 - [Grant fixture types](grants.types.ts) keep the stream, event type, payload and
   optional silo together.
 

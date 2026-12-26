@@ -1,4 +1,9 @@
+/** @file Check who can save and recover an integration grant as membership changes. */
+
+import assert from 'node:assert/strict';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import type { LightMyRequestResponse } from 'fastify';
+
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
@@ -11,12 +16,21 @@ import { members } from '@opencrane/projections/members';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
-import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import type { GrantFixtureEvent } from './tools/integrations/support/grants.types.ts';
 
-const config = testAuthConfig({ expectedOrgId: 'org-acme' });
-const subject = grantStream('mcp_server', 'fixture');
+import type { GrantFixtureEvent } from './tools/integrations/support/grants.types.ts';
+import { buildServer } from '../src/server.ts';
+import {
+  AccessRole, ActorId, SharedEvent, WorkStatus, MessageField, GrantResource,
+  AssistantKind, SessionFrame, HttpMethod,
+} from './conversations/examples.ts';
+import { IntegrationExample } from './tools/integrations/support/examples.ts';
+import {
+  readReceipt, readChange, readMissing, readFailure,
+} from './tools/integrations/support/access-replies.ts';
+
+const config = testAuthConfig({ expectedOrgId: IntegrationExample.Organisation });
+const subject = grantStream(GrantResource.ToolServer, IntegrationExample.Server);
 const path = '/api/org/integrations/fixture/access/changes';
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -27,34 +41,41 @@ let database: ReturnType<typeof pgDb>;
 let runner: ProjectionRunner;
 let counter = 0;
 
+/** Record a fixture event and apply it to the local permissions when requested. */
 async function appendAndAuthorise(
-  { stream, type, data, silo = 'acme' }: GrantFixtureEvent,
-) {
+  { stream, type, data, silo = IntegrationExample.Silo }: GrantFixtureEvent,
+)
+{
   const { event: record } = await appendEvent(nats.store, {
     id: `access-fixture-${++counter}`, subject: stream, type, silo, data,
   });
-  if (silo === 'acme' && auth.handler.eventTypes.includes(type)) {
+  if (silo === IntegrationExample.Silo && auth.handler.eventTypes.includes(type)) {
     await auth.handler.handle(record, database);
   }
 }
 
-function memberId(_silo: string, _issuer: string, sub: string) {
+/** Use the test session subject as the member identifier. */
+function memberId(_silo: string, _issuer: string, sub: string)
+{
   return Promise.resolve(sub);
 }
 
-async function initialise() {
+/** Start a local event store, permission service and database for the HTTP routes. */
+async function initialise()
+{
   nats = await natsFixture();
   fga = await openfga();
   dbs = await databases();
   database = pgDb(dbs.queue);
-  const binding = await createStore(fga.apiUrl, 'acme');
+  const binding = await createStore(fga.apiUrl, IntegrationExample.Silo);
   auth = memberAuthorisation(binding);
   runner = new ProjectionRunner(database, nats.reader,
     createLogger('integration-access-test', { level: 'silent' }));
   await runner.initialise(members);
-  for (const [id, role] of [['owner', 'owner'], ['bob', 'member'], ['admin', 'admin']]) {
+  for (const [id, role] of [[ActorId.Owner, ActorId.Owner], [ActorId.Bob, AccessRole.Member],
+    [AccessRole.Admin, AccessRole.Admin]]) {
     await appendAndAuthorise({
-      stream: `member-${id}`, type: 'member.joined',
+      stream: `member-${id}`, type: SharedEvent.MemberJoined,
       data: {
         memberId: id, role, email: `${id}@example.test`,
         displayName: id, invitationId: `invite-${id}`,
@@ -62,30 +83,33 @@ async function initialise() {
     });
   }
   await appendAndAuthorise({
-    stream: 'team-sales', type: 'team.created',
+    stream: 'team-sales', type: IntegrationExample.TeamCreated,
     data: {
-      teamId: 'sales', name: 'Sales', createdBy: 'owner',
+      teamId: 'sales', name: 'Sales', createdBy: ActorId.Owner,
     },
   });
   await appendAndAuthorise({
-    stream: 'assistant-helper', type: 'assistant.created',
+    stream: IntegrationExample.AssistantStream, type: SharedEvent.AssistantCreated,
     data: {
-      assistantId: 'helper', kind: 'personal', ownerId: 'bob',
+      assistantId: 'helper', kind: AssistantKind.Personal, ownerId: ActorId.Bob,
     },
   });
   await appendAndAuthorise({
-    stream: 'mcp-fixture', type: 'mcp.server_registered',
+    stream: IntegrationExample.ServerStream, type: IntegrationExample.Registered,
     data: {
-      serverId: 'fixture', kind: 'remote', locator: 'https://fixture.example.test/mcp',
-      registeredBy: 'owner',
+      serverId: IntegrationExample.Server, kind: IntegrationExample.Remote,
+        locator: 'https://fixture.example.test/mcp',
+      registeredBy: ActorId.Owner,
     },
   });
-  const modelAccess = { silo: 'acme', store: nats.store, db: database, binding,
+  const modelAccess = { silo: IntegrationExample.Silo, store: nats.store, db: database, binding,
     feed: { memberId } };
   app = buildServer(config, { modelAccess });
 }
 
-async function close() {
+/** Release the Server and all disposable services after the final case. */
+async function close()
+{
   await app?.close();
   await dbs?.close();
   await fga?.close();
@@ -94,375 +118,460 @@ async function close() {
 beforeAll(initialise, 120_000);
 afterAll(close);
 
-function headers(actor = 'owner', origin = 'https://app.example.test') {
-  const session = { sub: actor, orgId: 'org-acme', roles: [],
+/** Sign a fresh session for the chosen acting member and browser origin. */
+function headers(actor: string = ActorId.Owner, origin: string = IntegrationExample.Origin)
+{
+  const session = { sub: actor, orgId: IntegrationExample.Organisation, roles: [],
     authTime: 1790856000, exp: 2000000000 };
   return { origin, cookie: `${config.cookieName}=${encodeSession(config, session)}` };
 }
 
-async function command(granteeKind = 'member', granteeId = 'bob', action = 'grant') {
+/** Build a grant request using the current position of the tool server’s grant stream. */
+async function command(granteeKind: string = AccessRole.Member, granteeId: string = ActorId.Bob,
+  action: string = IntegrationExample.Grant)
+{
   return { commandId: `change-${++counter}`, expectedSequence: await nats.store.head(subject),
     granteeKind, granteeId, action };
 }
 
-function post(payload: Record<string, unknown>, actor = 'owner', origin = 'https://app.example.test',
-  url = path) {
+/** Send a signed command through the same route as the access editor. */
+function post(payload: Awaited<ReturnType<typeof command>>, actor: string = ActorId.Owner,
+  origin: string = IntegrationExample.Origin,
+  url = path)
+{
   const requestHeaders = headers(actor, origin);
-  const request = { method: 'POST' as const, url, headers: requestHeaders, payload };
+  const request = { method: HttpMethod.Write, url, headers: requestHeaders, payload };
   return app.inject(request);
 }
 
-function get(commandId: string, actor = 'owner') {
+/** Read the selected integration as the signed-in member. */
+function get(commandId: string, actor: string = ActorId.Owner)
+{
   const requestHeaders = headers(actor);
-  const request = { method: 'GET' as const, url: `${path}/${commandId}`, headers: requestHeaders };
+  const request = { method: HttpMethod.Read, url: `${path}/${commandId}`, headers: requestHeaders };
   return app.inject(request);
 }
 
-async function savesOneGrantAndOriginalReceipt() {
-  for (const [kind, id] of [['member', 'bob'], ['team', 'sales'], ['assistant', 'helper']]) {
+/** Bind each successful write to its first receipt through retries and replay. */
+async function savesOneGrantAndOriginalReceipt()
+{
+  for (const [kind, id] of [[AccessRole.Member, ActorId.Bob], [AssistantKind.Team, 'sales'],
+    [IntegrationExample.Assistant, 'helper']]) {
     const input = await command(kind, id);
     const saved = await post(input);
-    expect(saved.statusCode, saved.body).toBe(200);
-    const rows = await history(nats.store, subject, 'acme');
+    assert.equal(saved.statusCode, 200, saved.body);
+    const rows = await history(nats.store, subject, IntegrationExample.Silo);
     const original = rows.at(-1)!;
-    const receipt = { status: 'appended', serverId: 'fixture', commandId: input.commandId,
-      operation: 'grant.given', sequence: original.sequence, changeId: original.event.id };
-    expect(saved.json()).toEqual(receipt);
-    expect(original.event.data).toEqual({ resourceType: 'mcp_server', resourceId: 'fixture',
-      granteeKind: kind, granteeId: id, grantedBy: 'owner' });
+    const receipt = { status: WorkStatus.Appended, serverId: IntegrationExample.Server,
+      commandId: input.commandId,
+      operation: SharedEvent.GrantGiven, sequence: original.sequence, changeId: original.event.id };
+    const jsonCheck = expect(readReceipt(saved));
+    jsonCheck.toEqual(receipt);
+    const dataCheck = expect(original.event.data);
+    dataCheck.toEqual({ resourceType: GrantResource.ToolServer, resourceId: IntegrationExample.Server,
+      granteeKind: kind, granteeId: id, grantedBy: ActorId.Owner });
     const repeated = await post(input);
-    const repeatedReceipt = repeated.json<unknown>();
-    expect(repeatedReceipt).toEqual(receipt);
+    const repeatedReceipt = readReceipt(repeated);
+    const repeatedReceiptCheck = expect(repeatedReceipt);
+    repeatedReceiptCheck.toEqual(receipt);
     const pending = await get(input.commandId);
-    const pendingChange = pending.json<unknown>();
+    const pendingChange = readChange(pending);
     const expectedPendingChange = {
-      ...receipt, projection: { content: 'applying', iam: 'applying' },
+      ...receipt, projection: { content: IntegrationExample.Applying, iam: IntegrationExample.Applying },
     };
-    expect(pendingChange).toMatchObject(expectedPendingChange);
+    const pendingChangeCheck = expect(pendingChange);
+    pendingChangeCheck.toMatchObject(expectedPendingChange);
     await runner.run(members);
     await auth.handler.handle(original.event, database);
     const current = await get(input.commandId);
-    const currentChange = current.json<unknown>();
+    const currentChange = readChange(current);
     const expectedCurrentChange = {
       ...receipt, currentSequence: original.sequence,
       projection: { content: 'current', iam: 'current' },
     };
-    expect(currentChange).toEqual(expectedCurrentChange);
-    expect(await nats.store.head(subject)).toBe(original.sequence);
+    const currentChangeCheck = expect(currentChange);
+    currentChangeCheck.toEqual(expectedCurrentChange);
+    assert.equal(await nats.store.head(subject), original.sequence);
   }
 }
 it('saves one typed grant and returns its original receipt and separate progress',
   savesOneGrantAndOriginalReceipt);
 
-async function refusesUntrustedChanges() {
+/** Reject invalid origin, target, role or request shape without recording a grant. */
+async function refusesUntrustedChanges()
+{
   const input = await command();
   const staleInput = { ...input, expectedSequence: 0 };
   const extraFieldInput = { ...input, secret: 'synthetic-canary' };
-  const wrongKindInput = { ...input, granteeKind: 'team', granteeId: 'bob' };
-  const missingAssistantInput = { ...input, granteeKind: 'assistant', granteeId: 'missing' };
-  const missingServerPath = path.replace('fixture', 'missing');
+  const wrongKindInput = { ...input, granteeKind: AssistantKind.Team, granteeId: ActorId.Bob };
+  const missingAssistantInput = { ...input, granteeKind: IntegrationExample.Assistant,
+    granteeId: 'missing' };
+  const missingServerPath = path.replace(IntegrationExample.Server, 'missing');
   const attempts = [
-    post(input, 'bob'), post(input, 'owner', 'https://other.example.test'),
+    post(input, ActorId.Bob), post(input, ActorId.Owner, 'https://other.example.test'),
     post(staleInput), post(extraFieldInput), post(wrongKindInput), post(missingAssistantInput),
-    post(input, 'owner', 'https://app.example.test', missingServerPath),
+    post(input, ActorId.Owner, IntegrationExample.Origin, missingServerPath),
   ];
   const responses = await Promise.all(attempts);
   const statusCodes = responses.map(statusCode);
-  expect(statusCodes).toEqual([403, 403, 409, 400, 409, 409, 409]);
-  const refused = await get(input.commandId, 'bob');
-  expect(refused.statusCode).toBe(403);
+  const statusCodesCheck = expect(statusCodes);
+  statusCodesCheck.toEqual([403, 403, 409, 400, 409, 409, 409]);
+  const refused = await get(input.commandId, ActorId.Bob);
+  assert.equal(refused.statusCode, 403);
   const missing = await get(input.commandId);
-  const missingChange = missing.json<unknown>();
-  const expectedMissingChange = { status: 'unknown' };
-  expect(missingChange).toEqual(expectedMissingChange);
-  expect(await nats.store.head(subject)).toBe(input.expectedSequence);
+  const missingChange = readMissing(missing);
+  const expectedMissingChange = { status: IntegrationExample.Unconfirmed };
+  const missingChangeCheck = expect(missingChange);
+  missingChangeCheck.toEqual(expectedMissingChange);
+  assert.equal(await nats.store.head(subject), input.expectedSequence);
 }
-function statusCode(response: { statusCode: number }) {
+
+/** Compare the HTTP outcomes in the same order as the attempted commands. */
+function statusCode(response: LightMyRequestResponse)
+{
   return response.statusCode;
 }
 it('refuses non-admin, wrong Origin, stale, unknown targets and extra fields without a grant',
   refusesUntrustedChanges);
 
-async function refusesInactiveAndForeignTargets() {
+/** Refuse a deleted or foreign recipient before changing any grant. */
+async function refusesInactiveAndForeignTargets()
+{
   await appendAndAuthorise({
-    stream: 'member-left', type: 'member.joined',
-    data: { memberId: 'left', role: 'member',
+    stream: 'member-left', type: SharedEvent.MemberJoined,
+    data: { memberId: 'left', role: AccessRole.Member,
       email: 'left@example.test', displayName: 'Left', invitationId: 'invite-left' },
   });
   await appendAndAuthorise({
-    stream: 'member-left', type: 'member.removed', data: { memberId: 'left', removedBy: 'owner' },
+    stream: 'member-left', type: IntegrationExample.MemberRemoved, data: { memberId: 'left',
+      removedBy: ActorId.Owner },
   });
   await appendAndAuthorise({
-    stream: 'assistant-inactive', type: 'assistant.created',
+    stream: 'assistant-inactive', type: SharedEvent.AssistantCreated,
     data: {
-      assistantId: 'inactive', kind: 'personal', ownerId: 'bob',
+      assistantId: IntegrationExample.Inactive, kind: AssistantKind.Personal, ownerId: ActorId.Bob,
     },
   });
   await appendAndAuthorise({
-    stream: 'assistant-inactive', type: 'assistant.settings_changed',
+    stream: 'assistant-inactive', type: IntegrationExample.AssistantChanged,
     data: {
-      assistantId: 'inactive', active: false, changedFields: ['active'], changedBy: 'owner',
+      assistantId: IntegrationExample.Inactive, active: false, changedFields: ['active'],
+        changedBy: ActorId.Owner,
     },
   });
-  for (const [kind, id] of [['member', 'left'], ['assistant', 'inactive']]) {
+  for (const [kind, id] of [[AccessRole.Member, 'left'], [IntegrationExample.Assistant,
+    IntegrationExample.Inactive]]) {
     const input = await command(kind, id);
     const response = await post(input);
-    expect(response.statusCode).toBe(409);
+    assert.equal(response.statusCode, 409);
   }
   for (const [kind, data] of [
-    ['member', { memberId: 'foreign', role: 'member', email: 'foreign@example.test',
+    [AccessRole.Member, { memberId: IntegrationExample.Foreign, role: AccessRole.Member,
+      email: 'foreign@example.test',
       displayName: 'Foreign', invitationId: 'invite-foreign' }],
-    ['assistant', { assistantId: 'foreign', ownerId: 'foreign', kind: 'personal' }],
-    ['team', { teamId: 'foreign', name: 'Foreign', createdBy: 'foreign' }],
+    [IntegrationExample.Assistant, { assistantId: IntegrationExample.Foreign,
+      ownerId: IntegrationExample.Foreign, kind: AssistantKind.Personal }],
+    [AssistantKind.Team, { teamId: IntegrationExample.Foreign, name: 'Foreign',
+      createdBy: IntegrationExample.Foreign }],
   ] as const) {
-    const type = kind === 'member' ? 'member.joined' : `${kind}.created`;
+    const type = kind === AccessRole.Member ? SharedEvent.MemberJoined : `${kind}.created`;
     await appendAndAuthorise({
-      stream: `${kind}-foreign`, type, data, silo: 'other',
+      stream: `${kind}-foreign`, type, data, silo: IntegrationExample.Other,
     });
-    const input = await command(kind, 'foreign');
+    const input = await command(kind, IntegrationExample.Foreign);
     const response = await post(input);
-    expect(response.statusCode).toBe(409);
+    assert.equal(response.statusCode, 409);
   }
-  for (const serverId of ['foreign', 'inactive']) {
-    const silo = serverId === 'foreign' ? 'other' : 'acme';
+  for (const serverId of [IntegrationExample.Foreign, IntegrationExample.Inactive]) {
+    const silo = serverId === IntegrationExample.Foreign ? IntegrationExample.Other : IntegrationExample.Silo;
     await appendAndAuthorise({
-      stream: `mcp-${serverId}`, type: 'mcp.server_registered',
+      stream: `mcp-${serverId}`, type: IntegrationExample.Registered,
       data: {
-        serverId, kind: 'remote', locator: 'https://fixture.example.test/mcp', registeredBy: 'owner',
+        serverId, kind: IntegrationExample.Remote, locator: 'https://fixture.example.test/mcp',
+          registeredBy: ActorId.Owner,
       },
       silo,
     });
-    if (serverId === 'inactive') {
+    if (serverId === IntegrationExample.Inactive) {
       await appendAndAuthorise({
-        stream: `mcp-${serverId}`, type: 'mcp.server_unpublished',
-        data: { serverId, unpublishedBy: 'owner' },
+        stream: `mcp-${serverId}`, type: IntegrationExample.Unpublished,
+        data: { serverId, unpublishedBy: ActorId.Owner },
       });
     }
     const prepared = await command();
     const input = { ...prepared, expectedSequence: 0 };
-    const serverPath = path.replace('fixture', serverId);
-    const response = await post(input, 'owner', 'https://app.example.test', serverPath);
-    expect([403, 409]).toContain(response.statusCode);
-    expect(await nats.store.head(grantStream('mcp_server', serverId))).toBe(0);
+    const serverPath = path.replace(IntegrationExample.Server, serverId);
+    const response = await post(input, ActorId.Owner, IntegrationExample.Origin, serverPath);
+    const responseCheck = expect([403, 409]);
+    responseCheck.toContain(response.statusCode);
+    assert.equal(await nats.store.head(grantStream(GrantResource.ToolServer, serverId)), 0);
   }
 }
 it('refuses inactive people and assistants, foreign targets and unavailable servers',
   refusesInactiveAndForeignTargets);
 
-async function originalCannotBeChanged() {
+/** Prevent a replay from changing the recorded actor or command. */
+async function originalCannotBeChanged()
+{
   const input = await command();
   const saved = await post(input);
-  expect(saved.statusCode).toBe(200);
+  assert.equal(saved.statusCode, 200);
   const before = await nats.store.head(subject);
-  const changes = [{ ...input, action: 'revoke' }, { ...input, granteeId: 'owner' },
-    { ...input, granteeKind: 'team' }, { ...input, expectedSequence: before }];
+  const changes = [{ ...input, action: IntegrationExample.Revoke }, { ...input, granteeId: ActorId.Owner },
+    { ...input, granteeKind: AssistantKind.Team }, { ...input, expectedSequence: before }];
   for (const changed of changes) {
     const response = await post(changed);
-    expect(response.statusCode).toBe(409);
+    assert.equal(response.statusCode, 409);
   }
-  const changedActor = await post(input, 'admin');
-  expect(changedActor.statusCode).toBe(409);
+  const changedActor = await post(input, AccessRole.Admin);
+  assert.equal(changedActor.statusCode, 409);
   const repeated = await post(input);
-  const repeatedReceipt = repeated.json<unknown>();
-  const originalReceipt = saved.json<unknown>();
-  expect(repeatedReceipt).toEqual(originalReceipt);
-  expect(await nats.store.head(subject)).toBe(before);
+  const repeatedReceipt = readReceipt(repeated);
+  const originalReceipt = readReceipt(saved);
+  const repeatedReceiptCheck = expect(repeatedReceipt);
+  repeatedReceiptCheck.toEqual(originalReceipt);
+  assert.equal(await nats.store.head(subject), before);
 }
 it('binds the original receipt to its actor, payload and expected position', originalCannotBeChanged);
 
-async function recoverLostReplyAndConflict() {
+/** Distinguish a lost acknowledgement from a conflicting write. */
+async function recoverLostReplyAndConflict()
+{
   const appendCommand = nats.store.append.bind(nats.store);
-  for (const outcome of ['lost', 'conflict'] as const) {
+  for (const outcome of [IntegrationExample.Lost, IntegrationExample.Conflict] as const) {
     const input = await command();
-    nats.store.append = async function uncertainAppend(command) {
-      const record = { ...event(`interleaved-${outcome}`, 'team-sales', 'team.member_added'),
-        silo: 'acme', data: { teamId: 'sales', memberId: 'bob', addedBy: 'owner' } };
+    nats.store.append = async function uncertainAppend(command)
+    {
+      const record = { ...event(`interleaved-${outcome}`, 'team-sales', IntegrationExample.TeamMemberAdded),
+        silo: IntegrationExample.Silo, data: { teamId: 'sales', memberId: ActorId.Bob,
+          addedBy: ActorId.Owner } };
       const teamPosition = await nats.store.head('team-sales');
       const teamChange = { event: record, expectedSequence: teamPosition };
       await appendCommand(teamChange);
       await appendCommand(command);
-      if (outcome === 'lost') throw new Error('synthetic-canary');
-      return { status: 'conflict' };
+      if (outcome === IntegrationExample.Lost)
+        throw new Error('synthetic-canary');
+      return { status: IntegrationExample.Conflict };
     };
     const saved = await post(input);
     nats.store.append = appendCommand;
-    expect(saved.statusCode).toBe(outcome === 'lost' ? 503 : 200);
-    expect(saved.body).not.toContain('synthetic-canary');
+    assert.equal(saved.statusCode, outcome === IntegrationExample.Lost ? 503 : 200);
+    const bodyCheck = expect(saved.body);
+    bodyCheck.not.toContain('synthetic-canary');
     const before = await nats.store.head(subject);
     const recovered = await get(input.commandId);
     const repeated = await post(input);
-    expect(repeated.json()).toMatchObject({ commandId: input.commandId, sequence: before });
-    expect(recovered.json()).toMatchObject(repeated.json());
-    expect(await nats.store.head(subject)).toBe(before);
+    const jsonCheck = expect(readReceipt(repeated));
+    jsonCheck.toMatchObject({ commandId: input.commandId, sequence: before });
+    const jsonCheckAgain = expect(readChange(recovered));
+    jsonCheckAgain.toMatchObject(readReceipt(repeated));
+    assert.equal(await nats.store.head(subject), before);
   }
   const input = await command();
-  nats.store.append = async function competingAppend(command) {
-    const record = { ...event('competing-grant', subject, 'grant.given'), silo: 'acme',
-      data: { resourceType: 'mcp_server', resourceId: 'fixture', granteeId: 'sales',
-        granteeKind: 'team', grantedBy: 'owner' } };
+  nats.store.append = async function competingAppend(command)
+  {
+    const record = { ...event('competing-grant', subject, SharedEvent.GrantGiven),
+      silo: IntegrationExample.Silo,
+      data: { resourceType: GrantResource.ToolServer, resourceId: IntegrationExample.Server,
+        granteeId: 'sales',
+        granteeKind: AssistantKind.Team, grantedBy: ActorId.Owner } };
     const competingCommand = { event: record, expectedSequence: input.expectedSequence };
     await appendCommand(competingCommand);
     return appendCommand(command);
   };
   try {
     const response = await post(input);
-    expect(response.statusCode).toBe(409);
+    assert.equal(response.statusCode, 409);
   } finally {
     nats.store.append = appendCommand;
   }
   const missing = await get(input.commandId);
-  const missingChange = missing.json<unknown>();
-  const expectedMissingChange = { status: 'unknown' };
-  expect(missingChange).toEqual(expectedMissingChange);
-  const rows = await history(nats.store, subject, 'acme');
-  expect(rows.at(-1)!.event.id).toBe('competing-grant');
+  const missingChange = readMissing(missing);
+  const expectedMissingChange = { status: IntegrationExample.Unconfirmed };
+  const missingChangeCheck = expect(missingChange);
+  missingChangeCheck.toEqual(expectedMissingChange);
+  const rows = await history(nats.store, subject, IntegrationExample.Silo);
+  assert.equal(rows.at(-1)!.event.id, 'competing-grant');
 }
 it('recovers the original after a lost append reply or identical append conflict',
   recoverLostReplyAndConflict);
 
-async function missingEvidenceStaysUnknownOrApplying() {
+/** Show incomplete grant evidence honestly while rebuilding projections. */
+async function missingEvidenceStaysUnknownOrApplying()
+{
   const input = await command();
   const read = nats.store.readStream.bind(nats.store);
-  nats.store.readStream = async function* missingReceipt(stream, from, deadline) {
-    if (stream === subject && from !== 1) return;
+  nats.store.readStream = async function* missingReceipt(stream, from, deadline)
+  {
+    if (stream === subject && from !== 1)
+      return;
     yield* read(stream, from, deadline);
   };
   try {
     const response = await post(input);
-    const change = response.json<unknown>();
-    const expectedChange = { status: 'unknown' };
-    expect(change).toEqual(expectedChange);
+    const change = readMissing(response);
+    const expectedChange = { status: IntegrationExample.Unconfirmed };
+    const changeCheck = expect(change);
+    changeCheck.toEqual(expectedChange);
   } finally {
     nats.store.readStream = read;
   }
   const before = await nats.store.head(subject);
   await runner.run(members);
   const response = await get(input.commandId);
-  expect(response.json()).toMatchObject({ projection: { content: 'current', iam: 'applying' } });
+  const jsonCheck = expect(readChange(response));
+  jsonCheck.toMatchObject({ projection: { content: 'current', iam: IntegrationExample.Applying } });
   await database.query('DELETE FROM projection_events WHERE projection = $1', ['members']);
   await database.query(`INSERT INTO projection_checkpoints VALUES ('model-access', $1)
     ON CONFLICT (name) DO UPDATE SET sequence = $1`, [before]);
   const pending = await get(input.commandId);
-  const pendingChange = pending.json<unknown>();
-  const expectedPendingChange = { projection: { content: 'applying', iam: 'applying' } };
-  expect(pendingChange).toMatchObject(expectedPendingChange);
+  const pendingChange = readChange(pending);
+  const expectedPendingChange = { projection: { content: IntegrationExample.Applying,
+    iam: IntegrationExample.Applying } };
+  const pendingChangeCheck = expect(pendingChange);
+  pendingChangeCheck.toMatchObject(expectedPendingChange);
   const logger = createLogger('access-replay-test', { level: 'silent' });
   await rebuildMemberProjection(database, nats.reader, logger);
   const rebuilt = await get(input.commandId);
-  const rebuiltChange = rebuilt.json<unknown>();
-  const expectedRebuiltChange = { projection: { content: 'current', iam: 'applying' } };
-  expect(rebuiltChange).toMatchObject(expectedRebuiltChange);
-  expect(await nats.store.head(subject)).toBe(before);
+  const rebuiltChange = readChange(rebuilt);
+  const expectedRebuiltChange = { projection: { content: 'current', iam: IntegrationExample.Applying } };
+  const rebuiltChangeCheck = expect(rebuiltChange);
+  rebuiltChangeCheck.toMatchObject(expectedRebuiltChange);
+  assert.equal(await nats.store.head(subject), before);
   const missing = await get('never-saved');
-  const missingChange = missing.json<unknown>();
-  const expectedMissingChange = { status: 'unknown' };
-  expect(missingChange).toEqual(expectedMissingChange);
+  const missingChange = readMissing(missing);
+  const expectedMissingChange = { status: IntegrationExample.Unconfirmed };
+  const missingChangeCheck = expect(missingChange);
+  missingChangeCheck.toEqual(expectedMissingChange);
 }
 it('keeps missing evidence unknown or applying and rebuilds inventory without new events',
   missingEvidenceStaysUnknownOrApplying);
 
-async function revokeDepartedTargetsAndLegacyGrant() {
-  for (const [kind, id] of [['member', 'left'], ['assistant', 'inactive'], ['team', 'sales']]) {
-    const input = await command(kind, id, 'revoke');
+/** Allow a stale grant to be removed even after its recipient leaves. */
+async function revokeDepartedTargetsAndLegacyGrant()
+{
+  for (const [kind, id] of [[AccessRole.Member, 'left'], [IntegrationExample.Assistant,
+    IntegrationExample.Inactive], [AssistantKind.Team, 'sales']]) {
+    const input = await command(kind, id, IntegrationExample.Revoke);
     const saved = await post(input);
-    expect(saved.statusCode).toBe(200);
-    expect(saved.json()).toMatchObject({ operation: 'grant.revoked' });
+    assert.equal(saved.statusCode, 200);
+    const jsonCheck = expect(readReceipt(saved));
+    jsonCheck.toMatchObject({ operation: IntegrationExample.GrantRevoked });
   }
   await appendAndAuthorise({
-    stream: subject, type: 'grant.revoked',
+    stream: subject, type: IntegrationExample.GrantRevoked,
     data: {
-      resourceType: 'mcp_server', resourceId: 'fixture', granteeId: 'bob', revokedBy: 'owner',
+      resourceType: GrantResource.ToolServer, resourceId: IntegrationExample.Server,
+        granteeId: ActorId.Bob, revokedBy: ActorId.Owner,
     },
   });
   const input = await command();
   const saved = await post(input);
-  expect(saved.statusCode).toBe(200);
+  assert.equal(saved.statusCode, 200);
 }
 it('allows departed targets to be revoked and reads kindless historical revokes',
   revokeDepartedTargetsAndLegacyGrant);
 
-async function refusesMalformedJsonWithoutEcho() {
+/** Keep a rejected request body out of responses and logs. */
+async function refusesMalformedJsonWithoutEcho()
+{
   const requestHeaders = { ...headers(), 'content-type': 'application/json' };
-  const request = { method: 'POST' as const, url: path, headers: requestHeaders,
+  const request = { method: HttpMethod.Write, url: path, headers: requestHeaders,
     payload: '{"synthetic-canary":invalid}' };
   const response = await app.inject(request);
-  expect(response.statusCode).toBe(400);
-  expect(response.body).not.toContain('synthetic-canary');
+  assert.equal(response.statusCode, 400);
+  const bodyCheck = expect(response.body);
+  bodyCheck.not.toContain('synthetic-canary');
 }
 it('does not echo malformed input in errors', refusesMalformedJsonWithoutEcho);
 
-async function refusesNonAdminBeforeGrantHistory() {
-  const input = await command('team', 'sales');
+/** Check permission before reading privileged grant history. */
+async function refusesNonAdminBeforeGrantHistory()
+{
+  const input = await command(AssistantKind.Team, 'sales');
   const read = nats.store.readStream.bind(nats.store);
   const grantReads: string[] = [];
-  nats.store.readStream = async function* observeGrantHistory(stream, from, deadline) {
+  nats.store.readStream = async function* observeGrantHistory(stream, from, deadline)
+  {
     if (stream === subject) {
       grantReads.push(stream);
     }
     yield* read(stream, from, deadline);
   };
   try {
-    const response = await post(input, 'bob');
-    expect(response.statusCode).toBe(403);
-    expect(grantReads).toEqual([]);
+    const response = await post(input, ActorId.Bob);
+    assert.equal(response.statusCode, 403);
+    const grantReadsCheck = expect(grantReads);
+    grantReadsCheck.toEqual([]);
     const position = await nats.store.head(subject);
-    expect(position).toBe(input.expectedSequence);
+    assert.equal(position, input.expectedSequence);
   } finally {
     nats.store.readStream = read;
   }
 }
 it('refuses a non-admin before reading grant history', refusesNonAdminBeforeGrantHistory);
 
-async function createAdmin(actor: string) {
-  const data = { memberId: actor, role: 'admin', email: `${actor}@example.test`,
+/** Give the selected member permission to manage tool grants. */
+async function createAdmin(actor: string)
+{
+  const data = { memberId: actor, role: AccessRole.Admin, email: `${actor}@example.test`,
     displayName: actor, invitationId: `invite-${actor}` };
   await appendAndAuthorise({
-    stream: `member-${actor}`, type: 'member.joined', data,
+    stream: `member-${actor}`, type: SharedEvent.MemberJoined, data,
   });
 }
 
-async function demoteAdmin(actor: string) {
-  const data = { memberId: actor, previousRole: 'admin', newRole: 'member', changedBy: 'owner' };
+/** Withdraw administrator access before completing the request. */
+async function demoteAdmin(actor: string)
+{
+  const data = { memberId: actor, previousRole: AccessRole.Admin, newRole: AccessRole.Member,
+    changedBy: ActorId.Owner };
   await appendAndAuthorise({
-    stream: `member-${actor}`, type: 'member.role_changed', data,
+    stream: `member-${actor}`, type: SharedEvent.MemberRoleChanged, data,
   });
 }
 
-async function refusesDemotionAfterPreparation() {
+/** Check authority again if the administrator loses their role during preparation. */
+async function refusesDemotionAfterPreparation()
+{
   const actor = 'preparation-admin';
   await createAdmin(actor);
-  const input = await command('assistant', 'helper');
+  const input = await command(IntegrationExample.Assistant, 'helper');
   const read = nats.store.readStream.bind(nats.store);
   let demoted = false;
-  nats.store.readStream = async function* demoteAfterTargetHistory(stream, from, deadline) {
+  nats.store.readStream = async function* demoteAfterTargetHistory(stream, from, deadline)
+  {
     yield* read(stream, from, deadline);
-    if (stream === 'assistant-helper' && !demoted) {
+    if (stream === IntegrationExample.AssistantStream && !demoted) {
       demoted = true;
       await demoteAdmin(actor);
     }
   };
   try {
     const response = await post(input, actor);
-    expect(demoted).toBe(true);
-    expect(response.statusCode).toBe(403);
+    assert.equal(demoted, true);
+    assert.equal(response.statusCode, 403);
     const position = await nats.store.head(subject);
-    expect(position).toBe(input.expectedSequence);
+    assert.equal(position, input.expectedSequence);
   } finally {
     nats.store.readStream = read;
   }
 }
 it('renews admin authority after target preparation', refusesDemotionAfterPreparation);
 
-async function refusesDemotionDuringRepeatHistory() {
+/** Protect an earlier receipt if authority changes while replaying it. */
+async function refusesDemotionDuringRepeatHistory()
+{
   const actor = 'repeat-admin';
   await createAdmin(actor);
-  const input = await command('team', 'sales');
+  const input = await command(AssistantKind.Team, 'sales');
   const saved = await post(input, actor);
-  expect(saved.statusCode).toBe(200);
+  assert.equal(saved.statusCode, 200);
   const originalPosition = await nats.store.head(subject);
   const read = nats.store.readStream.bind(nats.store);
   let demoted = false;
-  nats.store.readStream = async function* demoteAfterGrantHistory(stream, from, deadline) {
+  nats.store.readStream = async function* demoteAfterGrantHistory(stream, from, deadline)
+  {
     yield* read(stream, from, deadline);
     if (stream === subject && !demoted) {
       demoted = true;
@@ -471,10 +580,10 @@ async function refusesDemotionDuringRepeatHistory() {
   };
   try {
     const response = await post(input, actor);
-    expect(demoted).toBe(true);
-    expect(response.statusCode).toBe(403);
+    assert.equal(demoted, true);
+    assert.equal(response.statusCode, 403);
     const position = await nats.store.head(subject);
-    expect(position).toBe(originalPosition);
+    assert.equal(position, originalPosition);
   } finally {
     nats.store.readStream = read;
   }
@@ -482,15 +591,18 @@ async function refusesDemotionDuringRepeatHistory() {
 it('renews admin authority before returning a repeated command receipt',
   refusesDemotionDuringRepeatHistory);
 
-async function refusesDemotionDuringPositionChecks() {
+/** Withhold the receipt when membership changes during the last position check. */
+async function refusesDemotionDuringPositionChecks()
+{
   const actor = 'position-admin';
   await createAdmin(actor);
-  const input = await command('assistant', 'helper');
+  const input = await command(IntegrationExample.Assistant, 'helper');
   const head = nats.store.head.bind(nats.store);
   let demoted = false;
-  nats.store.head = async function demoteDuringPositionCheck(stream, deadline) {
+  nats.store.head = async function demoteDuringPositionCheck(stream, deadline)
+  {
     const position = await head(stream, deadline);
-    if (stream === 'mcp-fixture' && deadline !== undefined && !demoted) {
+    if (stream === IntegrationExample.ServerStream && deadline !== undefined && !demoted) {
       demoted = true;
       await demoteAdmin(actor);
     }
@@ -498,10 +610,10 @@ async function refusesDemotionDuringPositionChecks() {
   };
   try {
     const response = await post(input, actor);
-    expect(demoted).toBe(true);
-    expect(response.statusCode).toBe(403);
+    assert.equal(demoted, true);
+    assert.equal(response.statusCode, 403);
     const position = await head(subject);
-    expect(position).toBe(input.expectedSequence);
+    assert.equal(position, input.expectedSequence);
   } finally {
     nats.store.head = head;
   }
@@ -509,26 +621,30 @@ async function refusesDemotionDuringPositionChecks() {
 it('refuses caller demotion between target position checks and append',
   refusesDemotionDuringPositionChecks);
 
-type ReceiptIdentity = Partial<Pick<EventEnvelope, 'silo' | 'principal'>>;
+type ReceiptIdentity = Partial<Pick<EventEnvelope,
+  typeof IntegrationExample.SiloField | typeof IntegrationExample.PrincipalField>>;
 const receiptIdentities: [string, ReceiptIdentity][] = [
-  ['silo', { silo: 'other' }],
-  ['principal kind', { principal: { kind: 'agent', id: 'owner' } }],
-  ['principal id', { principal: { kind: 'human', id: 'admin' } }],
+  [IntegrationExample.SiloField, { silo: IntegrationExample.Other }],
+  ['principal kind', { principal: { kind: MessageField.Agent, id: ActorId.Owner } }],
+  ['principal id', { principal: { kind: MessageField.Human, id: AccessRole.Admin } }],
 ];
 
-async function refusesChangedReceiptIdentity(_name: string, identity: ReceiptIdentity) {
+/** Reject a receipt with a substituted requester or installation. */
+async function refusesChangedReceiptIdentity(_name: string, identity: ReceiptIdentity)
+{
   const serverId = `receipt-${++counter}`;
-  const serverData = { serverId, kind: 'remote',
-    locator: 'https://fixture.example.test/mcp', registeredBy: 'owner' };
+  const serverData = { serverId, kind: IntegrationExample.Remote,
+    locator: 'https://fixture.example.test/mcp', registeredBy: ActorId.Owner };
   await appendAndAuthorise({
-    stream: `mcp-${serverId}`, type: 'mcp.server_registered', data: serverData,
+    stream: `mcp-${serverId}`, type: IntegrationExample.Registered, data: serverData,
   });
-  const prepared = await command('team', 'sales');
+  const prepared = await command(AssistantKind.Team, 'sales');
   const input = { ...prepared, expectedSequence: 0 };
-  const url = path.replace('fixture', serverId);
-  const receiptSubject = grantStream('mcp_server', serverId);
+  const url = path.replace(IntegrationExample.Server, serverId);
+  const receiptSubject = grantStream(GrantResource.ToolServer, serverId);
   const appendCommand = nats.store.append.bind(nats.store);
-  nats.store.append = async function appendWithChangedIdentity(command) {
+  nats.store.append = async function appendWithChangedIdentity(command)
+  {
     if (typeof command.event !== 'object' || command.event === null) {
       throw new Error('Expected a grant event object');
     }
@@ -537,21 +653,24 @@ async function refusesChangedReceiptIdentity(_name: string, identity: ReceiptIde
     return appendCommand(changedCommand);
   };
   try {
-    const response = await post(input, 'owner', 'https://app.example.test', url);
-    expect(response.statusCode).toBe(409);
-    const rows = await history(nats.store, receiptSubject, identity.silo ?? 'acme');
-    expect(rows).toHaveLength(1);
+    const response = await post(input, ActorId.Owner, IntegrationExample.Origin, url);
+    assert.equal(response.statusCode, 409);
+    const rows = await history(nats.store, receiptSubject, identity.silo ?? IntegrationExample.Silo);
+    assert.equal(rows.length, 1);
     const original = rows[0]!.event;
-    expect(original).toMatchObject(identity);
-    expect(original.commandId).toBe(input.commandId);
-    expect(original.subject).toBe(receiptSubject);
-    expect(original.type).toBe('grant.given');
-    const expectedData = { resourceType: 'mcp_server', resourceId: serverId,
-      granteeId: 'sales', granteeKind: 'team', grantedBy: 'owner' };
-    expect(original.data).toEqual(expectedData);
-    const expectedPrincipal = identity.principal ?? { kind: 'human', id: 'owner' };
-    expect(original.principal).toEqual(expectedPrincipal);
-    expect(original.silo).toBe(identity.silo ?? 'acme');
+    const originalCheck = expect(original);
+    originalCheck.toMatchObject(identity);
+    assert.equal(original.commandId, input.commandId);
+    assert.equal(original.subject, receiptSubject);
+    assert.equal(original.type, SharedEvent.GrantGiven);
+    const expectedData = { resourceType: GrantResource.ToolServer, resourceId: serverId,
+      granteeId: 'sales', granteeKind: AssistantKind.Team, grantedBy: ActorId.Owner };
+    const dataCheck = expect(original.data);
+    dataCheck.toEqual(expectedData);
+    const expectedPrincipal = identity.principal ?? { kind: MessageField.Human, id: ActorId.Owner };
+    const principalCheck = expect(original.principal);
+    principalCheck.toEqual(expectedPrincipal);
+    assert.equal(original.silo, identity.silo ?? IntegrationExample.Silo);
   } finally {
     nats.store.append = appendCommand;
   }
@@ -559,27 +678,33 @@ async function refusesChangedReceiptIdentity(_name: string, identity: ReceiptIde
 it.each(receiptIdentities)('refuses an original receipt with a different %s only',
   refusesChangedReceiptIdentity);
 
-async function historyPrecedesCheckAndTargetChangeRefuses() {
+/** Read long histories before the write deadline and then recheck the recipient. */
+async function historyPrecedesCheckAndTargetChangeRefuses()
+{
   const read = nats.store.readStream.bind(nats.store);
   const head = nats.store.head.bind(nats.store);
   let checking = false;
   let changed = false;
-  nats.store.readStream = async function* observeHistory(stream, from, deadline) {
-    if ([subject, 'mcp-fixture', 'member-bob'].includes(stream) && from === 1) {
-      expect(checking).toBe(false);
-      expect((deadline ?? 0) - performance.now()).toBeGreaterThan(2000);
+  nats.store.readStream = async function* observeHistory(stream, from, deadline)
+  {
+    if ([subject, IntegrationExample.ServerStream,
+      IntegrationExample.MemberStream].includes(stream) && from === 1) {
+      assert.equal(checking, false);
+      assert.ok((deadline ?? 0) - performance.now() > 2000);
     }
     yield* read(stream, from, deadline);
   };
-  nats.store.head = async function changeDuringCheck(stream, deadline) {
+  nats.store.head = async function changeDuringCheck(stream, deadline)
+  {
     if (stream === undefined && deadline !== undefined) {
       checking = true;
-      expect(deadline - performance.now()).toBeLessThanOrEqual(2000);
+      assert.ok(deadline - performance.now() <= 2000);
       if (!changed) {
         changed = true;
-        const record = { ...event('target-changed', 'member-bob', 'member.removed'),
-          silo: 'acme', data: { memberId: 'bob', removedBy: 'owner' } };
-        const memberPosition = await head('member-bob');
+        const record = { ...event('target-changed', IntegrationExample.MemberStream,
+          IntegrationExample.MemberRemoved),
+          silo: IntegrationExample.Silo, data: { memberId: ActorId.Bob, removedBy: ActorId.Owner } };
+        const memberPosition = await head(IntegrationExample.MemberStream);
         const memberChange = { event: record, expectedSequence: memberPosition,
           historyChecked: true as const };
         await nats.store.append(memberChange);
@@ -590,9 +715,10 @@ async function historyPrecedesCheckAndTargetChangeRefuses() {
   try {
     const input = await command();
     const response = await post(input);
-    expect(response.statusCode).toBe(409);
-    expect(response.json()).toEqual({ status: 'refused', reason: 'target_changed' });
-    expect(await head(subject)).toBe(input.expectedSequence);
+    assert.equal(response.statusCode, 409);
+    const jsonCheck = expect(readFailure(response));
+    jsonCheck.toEqual({ status: SessionFrame.Refused, reason: IntegrationExample.Changed });
+    assert.equal(await head(subject), input.expectedSequence);
   } finally {
     nats.store.readStream = read;
     nats.store.head = head;
