@@ -716,10 +716,10 @@ Human row positions and current history bounds stay unchanged. The list reads th
 Shared-child read acknowledgements use participant access, including inherited parent
 access streams for the write check, rather than private-session ownership.
 
-`test/chat-access-regression.test.ts` covers both members, current and legacy closes,
+`test/conversations/access/permissions/children.test.ts` covers both members, current and legacy closes,
 more than 100 hidden reports, human posts, read acknowledgements, saved first-close
 position, list status, socket delivery, restart/rebuild and independent parent/child close.
-It also checks removal during HTTP loading and unrelated turn/file activity.
+`test/chat-access-regression.test.ts` checks removal during HTTP loading and unrelated turn or file activity.
 `test/people/members/member-guard-http.test.ts` keeps missing organisation setup at HTTP 503 and
 checks that unexpected read failure details stay out of replies and logs.
 Raw late rows remain in the event log and read table. There is no unread-count API
@@ -3321,7 +3321,7 @@ load access, close and command histories before their two-second write check, th
 conditionally append once to `participation-<id>`. Saved command positions use
 `readStreamSummary`; retry payloads are checked with `readEvent`. Group creation,
 participant controls and group sends use separate routes.
-`test/chat-access-regression.test.ts` covers the commands with real NATS, PostgreSQL
+`test/conversations/access/permissions/participants.test.ts` covers the commands with real NATS, PostgreSQL
 and OpenFGA, alongside socket, history, file, desktop and approval refusals.
 The test for the last participant slot holds two additions after their final access
 checks, immediately before the real append. It checks one saved event, one HTTP 409,
@@ -4116,10 +4116,11 @@ return 503 without rows until they have a safe display contract. Lists retain th
 visible activity, title search and join-time rules from #352. Child invitations use
 the participant routes described below. Child creation, origin and summary APIs remain planned.
 
-`test/chat-access-regression.test.ts` covers stale IAM parent removal, creator parent
+`test/conversations/access/permissions/children.test.ts` covers stale IAM parent removal, creator parent
 and silo departure, removal/rejoin, explicit child history, blocked socket delivery,
-HTTP/approval/file/status refusal, list filtering and 100,000-message activity. The
-large-child case also reads approvals and change status and keeps a child socket open.
+HTTP/approval/file/status refusal and list filtering.
+`test/conversations/access/permissions/long-chats.test.ts` checks 100,000-message
+activity, reads approvals and change status and keeps a child socket open.
 Checks and fresh-install qualification are recorded in the draft PR. Fresh-install
 qualification: NOT RUN. This is backend access support, not a complete child journey.
 

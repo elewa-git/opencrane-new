@@ -11,6 +11,8 @@ reading a conversation.
 
 ## Main files
 
+- [Changing permissions](permissions/README.md) covers removals and slow reads.
+
 - [Membership](chat-membership.test.ts) checks the current state of a
   member before allowing access.
 - [Direct chat](direct-chat.test.ts) checks the two participants and

@@ -423,7 +423,7 @@ It compares the current join with the one used to select the page before
 calling `displayHistory`. A socket subscription supplies its last checked
 join position. Both paths use [`chatDisplayData`](src/turns/messages/display.ts).
 Only assistant sessions ask Server about the dispatcher. See
-[the access checks](../../../apps/server/test/chat-access-regression.test.ts)
+[the access checks](../../../apps/server/test/conversations/access/permissions/README.md)
 and [the HTTP and socket tests](../../../apps/server/test/conversations/messages/chat-http.test.ts).
 
 The browser contract stays in

@@ -1,10 +1,5 @@
 [
   {
-    "file": "apps/server/test/chat-access-regression.test.ts",
-    "rule": "max-lines",
-    "max": 2706
-  },
-  {
     "file": "apps/server/test/integrations.test.ts",
     "rule": "max-lines",
     "max": 2189

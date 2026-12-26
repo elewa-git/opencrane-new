@@ -9,6 +9,8 @@ chat.
 
 ## Main files
 
+- [Changing permissions](access/README.md) holds a read open during a membership change.
+
 - [Test sessions](sessions/README.md) prepare direct and side conversations.
 - [Chat context](chat-context-fixture.ts) supplies the member and their current assistant.
 - [Model choice](chat-default.ts) sets up a default model and provider verification.
