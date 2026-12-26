@@ -13,6 +13,7 @@ active.
 - [takeover-http.test.ts](takeover-http.test.ts)
 - [takeover.test.ts](takeover.test.ts)
 - [writer-lease.test.ts](writer-lease.test.ts)
+- [Handover examples](examples.ts) pin the expected stop messages and saved control records.
 
 ## How it connects
 
