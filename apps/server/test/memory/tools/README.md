@@ -9,6 +9,8 @@ gateway.
 
 ## Main files
 
+- [Offer examples](native-examples.ts) describe expected permissions and installation checks.
+- [Offering a built-in tool to a private turn](native/README.md)
 - [personal-correct-forget-native.test.ts](personal-correct-forget-native.test.ts)
 - [private-memory-catalogue.test.ts](private-memory-catalogue.test.ts)
 - [private-tools-approval.test.ts](private-tools-approval.test.ts)
