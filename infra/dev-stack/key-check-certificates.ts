@@ -1,4 +1,4 @@
-/** @file Issue separate TLS identities for personal keys, spending changes and settlement. */
+/** @file Issue separate TLS identities for personal keys, spending changes, usage and settlement. */
 import assert from 'node:assert/strict';
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { constants } from 'node:fs';
@@ -6,7 +6,7 @@ import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:f
 import { join } from 'node:path';
 
 import {
-  BudgetCommandIdentity, budgetServiceName, SettlementIdentity,
+  BudgetCommandIdentity, budgetServiceName, SettlementIdentity, UsageIdentity,
 } from '@opencrane/budgets-commands/transport';
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 import { ApprovalIdentity, approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
@@ -54,7 +54,18 @@ const settlement = {
   host: 'budget',
   local: true,
 };
-type Roles = typeof submission | typeof approval | typeof budgetCommand | typeof settlement;
+const usage = {
+  issuer: UsageIdentity.Authority,
+  directory: 'budget-usage',
+  client: UsageIdentity.Gateway,
+  clientName: 'gateway',
+  listener: UsageIdentity.Writer,
+  listenerName: 'writer',
+  host: 'budget',
+  local: true,
+};
+type BudgetRoles = typeof budgetCommand | typeof settlement | typeof usage;
+type Roles = typeof submission | typeof approval | BudgetRoles;
 
 const clientAuth = '1.3.6.1.5.5.7.3.2';
 const serverAuth = '1.3.6.1.5.5.7.3.1';
@@ -287,9 +298,8 @@ export async function ensureApprovalCredentials(directory: string, namespace?: s
   return { gateway: pair.client, approver: pair.listener };
 }
 
-/** Keep the two Budget ports on the same Service while binding each to a distinct issuer. */
-function budgetPair(directory: string, roles: typeof budgetCommand | typeof settlement,
-  namespace?: string)
+/** Keep the Budget ports on the same Service while binding each to a distinct issuer. */
+function budgetPair(directory: string, roles: BudgetRoles, namespace?: string)
 {
   if (namespace === undefined)
     return provision(directory, roles);
@@ -309,4 +319,11 @@ export async function ensureSettlementCredentials(directory: string, namespace?:
 {
   const pair = await budgetPair(directory, settlement, namespace);
   return { dispatcher: pair.client, writer: pair.listener };
+}
+
+/** Give the isolated usage reporter its own short-lived pair of private identities. */
+export async function ensureUsageCredentials(directory: string, namespace?: string)
+{
+  const pair = await budgetPair(directory, usage, namespace);
+  return { gateway: pair.client, writer: pair.listener };
 }

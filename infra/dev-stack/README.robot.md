@@ -941,8 +941,10 @@ for that Service or switching the namespace fails.
 For settlement tests, `ensureSettlementCredentials` creates an independent
 issuer under `budget-settlement`. The dispatcher and writer use separate
 [settlement roles](../../libs/budgets/commands/README.robot.md#settlement-identities).
-Keep both pairs private. Neither pair can access the other listener. The
-launcher does not issue these test credentials.
+For usage tests, `ensureUsageCredentials` creates the
+[usage pair](../../libs/budgets/commands/README.robot.md#usage-identities)
+under `budget-usage`. Keep each pair private to its own connection.
+The launcher does not issue these test credentials.
 
 [Select the check](private-approval.ts) by launch mode before opening the key
 listener. Both the packaged model stub and provider use `--report-gateway-exit`.

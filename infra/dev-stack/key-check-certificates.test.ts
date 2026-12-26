@@ -9,11 +9,11 @@ import { test } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import { connect, createServer, type TLSSocket } from 'node:tls';
 
-import { budgetCommandTls, settlementTls } from '@opencrane/budgets-commands/transport';
+import { budgetCommandTls, settlementTls, usageTls } from '@opencrane/budgets-commands/transport';
 
 import {
   ensureApprovalCredentials, ensureBudgetCommandCredentials, ensureKeyCheckCredentials,
-  ensureSettlementCredentials, verifyApprovalCredentials,
+  ensureSettlementCredentials, ensureUsageCredentials, verifyApprovalCredentials,
 } from './key-check-certificates.ts';
 
 type Credentials = Awaited<ReturnType<typeof ensureKeyCheckCredentials>>;
@@ -370,3 +370,49 @@ async function namedSettlement()
 }
 
 test('checks the settlement writer name against just one service', namedSettlement);
+
+/** Require an independent issuer and role on both ends of each Budget exchange. */
+async function usageRoles()
+{
+  const directory = await mkdtemp(join(tmpdir(), 'budget-usage-'));
+  try
+  {
+    const pair = await ensureUsageCredentials(directory);
+    const command = await ensureBudgetCommandCredentials(directory);
+    const settlement = await ensureSettlementCredentials(directory);
+    const issuer = new X509Certificate(pair.gateway.ca);
+    assert.equal(issuer.subject, 'CN=opencrane-budget-usage');
+    const client = 'CN=opencrane-budget-usage-gateway';
+    const writer = 'CN=opencrane-budget-usage-writer';
+    const subject = 'opencrane-budget-usage-gateway';
+    usageTls(pair.gateway, client);
+    usageTls(pair.writer, writer);
+    await handshake(pair.writer, pair.gateway, subject);
+    await assert.rejects(handshake(pair.writer, command.gateway, subject));
+    await assert.rejects(handshake(pair.writer, settlement.dispatcher, subject));
+    await assert.rejects(handshake(command.writer, pair.gateway, 'opencrane-budget-gateway'));
+    await assert.rejects(handshake(settlement.writer, pair.gateway, 'opencrane-budget-dispatcher'));
+    for (const role of [command.gateway, command.writer, settlement.dispatcher, settlement.writer])
+    {
+      assert.throws(usageTls.bind(null, role, writer));
+      assert.throws(usageTls.bind(null, role, client));
+    }
+    for (const role of [pair.gateway, pair.writer])
+    {
+      assert.throws(budgetCommandTls.bind(null, role, 'CN=opencrane-budget-gateway'));
+      assert.throws(budgetCommandTls.bind(null, role, 'CN=opencrane-budget-writer'));
+      assert.throws(settlementTls.bind(null, role, 'CN=opencrane-budget-dispatcher'));
+      assert.throws(settlementTls.bind(null, role, 'CN=opencrane-budget-settlement-writer'));
+    }
+    assert.throws(usageTls.bind(null, pair.gateway, writer));
+    assert.throws(usageTls.bind(null, pair.writer, client));
+    assert.deepEqual(await ensureUsageCredentials(directory), pair);
+    await assert.rejects(ensureUsageCredentials(directory, 'test-install'));
+  }
+  finally
+  {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+test('refuses every cross-use of usage, spending and settlement identities', usageRoles);

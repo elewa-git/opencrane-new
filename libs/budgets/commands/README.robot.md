@@ -43,6 +43,20 @@ issuer for spending changes. Use TLS 1.3 and one role per certificate.
 The writer checks the saved evidence before settling a charge. The
 dispatcher cannot use this certificate to change a spending limit.
 
+## Usage identities
+
+`ensureUsageCredentials(directory, namespace?)` gives usage tests their
+own issuer, `CN=opencrane-budget-usage`. Use `usageTls` to verify the
+matching private key and issuer for each role.
+
+- `CN=opencrane-budget-usage-gateway` reports provider usage.
+  `usageGateway` requires a fresh connection from that client.
+- `CN=opencrane-budget-usage-writer` receives a report.
+  `checkUsageWriter` checks both the role and the selected host.
+
+The two roles cannot submit a signed spending change or settle a saved event.
+A command or settlement certificate cannot stand in for either usage role.
+
 ## Private budget replies
 
 Server uses [budgetReply](src/command-reply.ts) from `@opencrane/budgets-commands`

@@ -31,6 +31,7 @@ flowchart LR
 
 - Require separate certificates for the Gateway client and the Budget listener.
 - Keep the dispatcher’s right to report an event separate from spending changes.
+- Keep usage reports on their own connection to the writer.
 - Match the saved limit, payer, member and command ID to the signed request.
 - Require a stop to identify the change that caused it.
 - Keep a stale revision separate from a refusal or an unavailable payer.
@@ -38,7 +39,7 @@ flowchart LR
 ## Processes it handles
 
 The [connection checks](src/command-transport.ts) require both peers to prove
-their identity. Spending changes and settlement each have a dedicated issuer.
+their identity. Spending changes, usage and settlement each have a dedicated issuer.
 Server still signs the spending change. A certificate on its own cannot authorise a change.
 For a private Service, [Certificates](../../secrets/certificates/README.md)
 builds the exact name from the installation namespace. Only disposable

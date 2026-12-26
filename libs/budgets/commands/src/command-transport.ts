@@ -1,4 +1,4 @@
-/** @file Check the separate identities for spending changes and settlement references. */
+/** @file Check distinct roles for spending, usage and settlement. */
 
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { checkServerIdentity, type PeerCertificate, type TLSSocket } from 'node:tls';
@@ -27,6 +27,16 @@ export const SettlementIdentity = {
   Writer: 'CN=opencrane-budget-settlement-writer',
 } as const;
 
+/** Reserve a single channel for measurements, separate from limit changes and settlement. */
+export const UsageIdentity = {
+  /** Issue the two usage roles independently of other Budget roles. */
+  Authority: 'CN=opencrane-budget-usage',
+  /** Allow Agent Gateway to report the provider's observation of a permit. */
+  Gateway: 'CN=opencrane-budget-usage-gateway',
+  /** Bind the dedicated usage port to the leased writer. */
+  Writer: 'CN=opencrane-budget-usage-writer',
+} as const;
+
 /** Keep local tests on a private loopback address. */
 export const budgetCommandHost = '127.0.0.1';
 
@@ -44,11 +54,14 @@ const purpose = {
   [BudgetCommandIdentity.Writer]: serverAuthentication,
   [SettlementIdentity.Dispatcher]: clientAuthentication,
   [SettlementIdentity.Writer]: serverAuthentication,
+  [UsageIdentity.Gateway]: clientAuthentication,
+  [UsageIdentity.Writer]: serverAuthentication,
 } as const;
 
 type CommandPeer = typeof BudgetCommandIdentity.Gateway | typeof BudgetCommandIdentity.Writer;
 type SettlementPeer = typeof SettlementIdentity.Dispatcher | typeof SettlementIdentity.Writer;
-type Peer = CommandPeer | SettlementPeer;
+type UsagePeer = typeof UsageIdentity.Gateway | typeof UsageIdentity.Writer;
+type Peer = CommandPeer | SettlementPeer | UsagePeer;
 
 /** Use one Service name for certificate setup, the writer identity and the Gateway connection. */
 export function budgetServiceName(namespace: string)
@@ -120,6 +133,16 @@ export function settlementTls(
   return peerTls(credentials, role, SettlementIdentity.Authority, namespace);
 }
 
+/** Trust only the Gateway and Budget issuer for provider measurements. */
+export function usageTls(
+  credentials: BudgetCommandCredentials, role: UsagePeer, namespace?: string,
+)
+{
+  if (role !== UsageIdentity.Gateway && role !== UsageIdentity.Writer)
+    throw new Error(invalidIdentity);
+  return peerTls(credentials, role, UsageIdentity.Authority, namespace);
+}
+
 /** Retain TLS hostname verification and also require the writer role before sending the body. */
 function checkWriter(hostname: string, peer: PeerCertificate, role: Peer)
 {
@@ -144,6 +167,12 @@ export function checkSettlementWriter(hostname: string, peer: PeerCertificate)
   return checkWriter(hostname, peer, SettlementIdentity.Writer);
 }
 
+/** Send token counts only to the selected Budget usage listener. */
+export function checkUsageWriter(hostname: string, peer: PeerCertificate)
+{
+  return checkWriter(hostname, peer, UsageIdentity.Writer);
+}
+
 /** Reject unverified, resumed or unrelated connections before reading the request. */
 function authenticated(socket: TLSSocket, role: Peer)
 {
@@ -163,4 +192,10 @@ export function budgetGateway(socket: TLSSocket)
 export function settlementDispatcher(socket: TLSSocket)
 {
   return authenticated(socket, SettlementIdentity.Dispatcher);
+}
+
+/** Reject other Gateway credentials before reading a provider usage report. */
+export function usageGateway(socket: TLSSocket)
+{
+  return authenticated(socket, UsageIdentity.Gateway);
 }

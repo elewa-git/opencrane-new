@@ -13,7 +13,7 @@ current spending summary still describes the original amount.
 [Command replies](command-reply.ts) check the HTTP status and the fields
 returned to an administrator. [Transport](command-transport.ts) checks
 each [private identity](command-transport.types.ts) against its role and issuer.
-Spending changes and settlement require separate issuers.
+Spending changes, usage and settlement require separate issuers.
 For a private Service it uses [Certificates](../../../secrets/certificates/src/service-name.ts)
 to bind the writer to a single name in the installation namespace.
 
