@@ -917,7 +917,9 @@ For separate permission checks, `ensureApprovalCredentials` creates an independe
 authority under `personal-key-approval`. Its public certificate identifies
 `CN=opencrane-personal-approval`. Only Gateway receives a client certificate,
 with `CN=opencrane-agent-gateway`. Approver receives the listener certificate for
-`127.0.0.1` and `approver`, with `CN=opencrane-approver`. The [role tests](key-check-certificates.test.ts)
+`127.0.0.1` and `approver` in local tests, with `CN=opencrane-approver`. When
+the installer supplies an owned namespace, allow exactly `approver.<namespace>.svc`
+and no loopback address. The [role tests](key-check-certificates.test.ts)
 exercise TLS 1.3 and reject the other direction, a foreign installation and both
 candidate submission identities. The shared launcher does not issue or mount this pair.
 

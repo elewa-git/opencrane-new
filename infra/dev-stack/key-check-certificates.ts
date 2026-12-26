@@ -19,6 +19,7 @@ const submission = {
   listener: gateway,
   listenerName: 'gateway',
   host: 'agent-gateway',
+  local: true,
 };
 const approval = {
   issuer: ApprovalIdentity.Authority,
@@ -28,6 +29,7 @@ const approval = {
   listener: ApprovalIdentity.Approver,
   listenerName: 'approver',
   host: 'approver',
+  local: true,
 };
 type Roles = typeof submission | typeof approval;
 
@@ -42,6 +44,9 @@ const directoryMode = 0o700;
 const permissions = 0o777;
 const maxPemBytes = 16 * 1024;
 const missing = 'ENOENT';
+const localNames = 'IP:127.0.0.1,DNS:';
+const serviceName = 'DNS:';
+const namespacePattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u;
 const refused = 'Invalid private key check credentials';
 
 type Material = { ca: Buffer; cert: Buffer; key: Buffer };
@@ -96,7 +101,11 @@ function verifyPair(roles: Roles, client: Material, listener: Material)
   const peer = checkLeaf(authority, client, roles.client, clientAuth);
   const endpoint = checkLeaf(authority, listener, roles.listener, serverAuth);
   assert(!peer.publicKey.equals(endpoint.publicKey), refused);
-  assert(endpoint.checkIP('127.0.0.1') && endpoint.checkHost(roles.host), refused);
+  assert(endpoint.checkHost(roles.host), refused);
+  if (roles.local)
+    assert(endpoint.checkIP('127.0.0.1'), refused);
+  else
+    assert(endpoint.subjectAltName === serviceName + roles.host, refused);
   return Math.min(authority.validToDate.getTime(), peer.validToDate.getTime(),
     endpoint.validToDate.getTime());
 }
@@ -112,8 +121,9 @@ async function issuePair(scratch: string, roles: Roles)
     '-addext', 'keyUsage=critical,keyCertSign,cRLSign');
   const shared = 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n';
   const clientExtensions = shared + 'extendedKeyUsage=clientAuth\n';
+  const addresses = roles.local ? localNames : serviceName;
   const serverExtensions = shared + 'extendedKeyUsage=serverAuth\n' +
-    'subjectAltName=IP:127.0.0.1,DNS:' + roles.host + '\n';
+    'subjectAltName=' + addresses + roles.host + '\n';
   const request = { days: leafDays, extensions: clientExtensions };
   const response = { days: leafDays, extensions: serverExtensions };
   await issueCertificate(runOpenSsl, scratch, roles.clientName, '/' + roles.client, request);
@@ -232,9 +242,26 @@ export async function ensureKeyCheckCredentials(directory: string)
   return { server: pair.client, gateway: pair.listener };
 }
 
-/** Give only Agent Gateway the client identity accepted for a reference check by Approver. */
-export async function ensureApprovalCredentials(directory: string)
+/** Use only the verified installation namespace in a packaged service certificate. */
+function approvalRoles(namespace?: string): Roles
 {
-  const pair = await provision(directory, approval);
+  if (namespace === undefined)
+    return approval;
+  assert(namespacePattern.test(namespace), refused);
+  const host = approval.host + '.' + namespace + '.svc';
+  return { ...approval, host, local: false };
+}
+
+/** Verify the two private role Secrets before selecting a packaged release. */
+export function verifyApprovalCredentials(namespace: string, gateway: Material, approver: Material)
+{
+  return verifyPair(approvalRoles(namespace), gateway, approver);
+}
+
+/** Give only Agent Gateway the client identity accepted for a reference check by Approver. */
+export async function ensureApprovalCredentials(directory: string, namespace?: string)
+{
+  const roles = approvalRoles(namespace);
+  const pair = await provision(directory, roles);
   return { gateway: pair.client, approver: pair.listener };
 }

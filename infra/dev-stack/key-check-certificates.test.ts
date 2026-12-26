@@ -9,7 +9,9 @@ import { test } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import { connect, createServer, type TLSSocket } from 'node:tls';
 
-import { ensureApprovalCredentials, ensureKeyCheckCredentials } from './key-check-certificates.ts';
+import {
+  ensureApprovalCredentials, ensureKeyCheckCredentials, verifyApprovalCredentials,
+} from './key-check-certificates.ts';
 
 type Credentials = Awaited<ReturnType<typeof ensureKeyCheckCredentials>>;
 const directoryName = 'gateway-key-check';
@@ -17,6 +19,7 @@ const directoryName = 'gateway-key-check';
 /** Make the peers exchange a real authenticated reply using the provisioned files. */
 async function handshake(
   identity: Credentials['gateway'], peer: Credentials['server'], subject: string,
+  servername?: string,
 )
 {
   function welcome(socket: TLSSocket)
@@ -34,7 +37,7 @@ async function handshake(
   await once(listener, 'listening');
   const address = listener.address();
   assert(address && typeof address !== 'string');
-  const clientOptions = { ...peer, ca: identity.ca, host: '127.0.0.1', port: address.port };
+  const clientOptions = { ...peer, ca: identity.ca, host: '127.0.0.1', port: address.port, servername };
   const client = connect(clientOptions);
   try
   {
@@ -185,3 +188,38 @@ async function checkApprovalRoles()
 }
 
 test('isolates Gateway approval from candidate submission and other silos', checkApprovalRoles);
+
+/** The packaged listener must have the one DNS name derived from its namespace. */
+async function packagedRole()
+{
+  const directory = await mkdtemp(join(tmpdir(), 'packaged-approval-'));
+  try
+  {
+    const current = 'opencrane-package-2';
+    const other = 'opencrane-package-3';
+    const service = 'approver.opencrane-package-2.svc';
+    const wrongService = 'approver.opencrane-package-3.svc';
+    const roles = await ensureApprovalCredentials(directory, current);
+    const subject = 'opencrane-agent-gateway';
+    const listener = new X509Certificate(roles.approver.cert);
+    assert.equal(listener.subjectAltName, 'DNS:approver.opencrane-package-2.svc');
+    const expiresAt = verifyApprovalCredentials(current, roles.gateway, roles.approver);
+    assert(expiresAt > Date.now());
+    assert.throws(verifyApprovalCredentials.bind(null, other, roles.gateway, roles.approver));
+    assert.throws(verifyApprovalCredentials.bind(null, current, roles.approver, roles.gateway));
+    await handshake(roles.approver, roles.gateway, subject, service);
+    await assert.rejects(handshake(roles.approver, roles.gateway, subject, wrongService));
+    await assert.rejects(handshake(roles.approver, roles.gateway, subject));
+    await assert.rejects(ensureApprovalCredentials(directory, other));
+    const invalid = ['', 'two.svc', 'other,DNS:spoofed', 'three\nsubjectAltName=DNS:spoofed'];
+    for (const namespace of invalid)
+      await assert.rejects(ensureApprovalCredentials(directory, namespace));
+  }
+  finally
+  {
+    const cleanup = { recursive: true, force: true };
+    await rm(directory, cleanup);
+  }
+}
+
+test('binds a packaged approval pair to its exact service and namespace', packagedRole);
