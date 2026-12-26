@@ -202,7 +202,8 @@ async function appendCompletion(store: Store, trigger: EventEnvelope,
 /** Recheck membership and the saved assignment before confirming a pending answer. */
 async function completeWelcome(store: Store, trigger: EventEnvelope) {
   if (trigger.type !== OnboardingEventType.WelcomeAnswerRecorded ||
-      !parseEventByType(trigger).success) throw new Error('Invalid welcome intent');
+      !parseEventByType(trigger).success)
+    throw new Error('Invalid welcome intent');
   const answer = welcomeAnswerRecordedDataSchema.parse(trigger.data);
   const rows = await personalHistory(store, `personal-${answer.memberId}`);
   const intent = checkedIntent(trigger, rows);

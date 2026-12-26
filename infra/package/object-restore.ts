@@ -82,7 +82,8 @@ async function prepareObjects(bounds: Bounds, options: Options) {
     { address: string; mime: string }>();
   /** Match each upload to the requested silo and reject inconsistent file references. */
   function visit(event: EventEnvelope) {
-    if (event.type !== FileEventType.Uploaded) return;
+    if (event.type !== FileEventType.Uploaded)
+      return;
     const file = fileUploadedDataSchema.parse(event.data);
     const address = `${options.silo}/${file.conversationId}/${file.fileId}/${file.sha256}`;
     if (event.silo !== options.silo || event.subject !== `conversation-${file.conversationId}` ||

@@ -56,7 +56,8 @@ function objectReferences(silo: string, maxObjects: number, maxBytes: number) {
   let byteCount = 0;
   /** Reject an upload whose silo, address or contents conflict with the saved file. */
   function visit(event: EventEnvelope) {
-    if (event.type !== FileEventType.Uploaded) return;
+    if (event.type !== FileEventType.Uploaded)
+      return;
     const file = fileUploadedDataSchema.parse(event.data);
     const address = `${silo}/${file.conversationId}/${file.fileId}/${file.sha256}`;
     if (event.silo !== silo || event.subject !== `conversation-${file.conversationId}` ||

@@ -216,7 +216,8 @@ function add(survey: Survey, row: StoredEvent) {
     previousPosition: survey.position, generation: survey.generation,
     previousArchivePosition: survey.welcome?.archive.position };
   applyChange(survey, row);
-  if (event.type !== OnboardingEventType.Completed) survey.commands.set(event.commandId, reference);
+  if (event.type !== OnboardingEventType.Completed)
+    survey.commands.set(event.commandId, reference);
   survey.position = row.sequence;
 }
 /** Estimate how much of the summary cache this member’s history uses. */

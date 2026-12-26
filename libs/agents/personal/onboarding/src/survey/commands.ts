@@ -188,7 +188,8 @@ function matchesSavedCommand(options: OnboardingOptions, memberId: string,
   if (input.operation === 'revise') {
     const data = personaRevisedDataSchema.safeParse(row.event.data);
     if (row.event.type !== OnboardingEventType.PersonaRevised || !data.success ||
-        data.data.mode !== input.mode) return false;
+        data.data.mode !== input.mode)
+      return false;
     if (input.mode === 'replace') {
       return decryptPersona(options, memberId, row.event) === input.replacement;
     }
@@ -213,6 +214,7 @@ async function checkedReceipt(options: OnboardingOptions, memberId: string,
   if (!matches || reference.previousPosition !== input.expectedPosition ||
     reference.generation !== input.generation) throw new SurveyConflict();
   if (row.event.type === OnboardingEventType.PersonaRevised ||
-      row.event.type === OnboardingEventType.PersonaApproved) return personaReceipt(row);
+      row.event.type === OnboardingEventType.PersonaApproved)
+    return personaReceipt(row);
   return surveyReceipt(row);
 }
