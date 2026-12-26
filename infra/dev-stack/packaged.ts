@@ -30,9 +30,9 @@ import { requireFleetStandInProvider, requirePilotOperator } from './journey-gua
 
 import { immutableSecret } from '../package/immutable-secret.ts';
 import type { KeyCheckRelease } from '../package/key-check-secrets.types.ts';
-import { checkChatGptSecret, checkModelSecrets, PackageMode, rejectSharedKeyChecks }
+import { checkChatGptSecret, checkModelSecrets, rejectSharedKeyChecks }
   from '../package/model-settings.ts';
-import type { PackageModels } from '../package/model-settings.types.ts';
+import { PackageMode, type PackageModels } from '../package/model-settings.types.ts';
 
 const execute = promisify(execFile);
 const absentFile = 'ENOENT';

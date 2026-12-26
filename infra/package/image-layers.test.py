@@ -114,7 +114,8 @@ class SourceReviewTests(unittest.TestCase):
         checker = ImageLayerTests("test_development_files_stay_within_the_narrow_allowlist")
         checker.paths = {
             "app/infra/package/web-page.mjs", "app/infra/package/provider-secrets.mjs",
-            "app/infra/package/model-settings.ts", "app/infra/dev-stack/journey-guard.ts",
+            "app/infra/package/model-settings.ts", "app/infra/package/model-settings.types.ts",
+            "app/infra/dev-stack/journey-guard.ts",
             "app/infra/package/pilot-memory-history.ts",
             "app/infra/package/pilot-memory-evidence.ts",
             "app/infra/package/memory-restore-check.ts",
@@ -302,7 +303,7 @@ class ImageLayerTests(unittest.TestCase):
                    "journey-guard.ts", "zitadel.json"}
         package_files = {"bootstrap.ts", "web.mjs", "web-page.mjs", "worker.mjs", "kubeconfig.mjs",
                          "scanner.mjs", "object-credentials.mjs", "object-lease-ready.mjs",
-                         "model-settings.ts", "provider-secrets.mjs",
+                         "model-settings.ts", "model-settings.types.ts", "provider-secrets.mjs",
                          "scheduled-backup-run.ts", "scheduled-backup.ts",
                          "scheduled-backup-source.ts", "scheduled-backup-checkpoints.ts",
                          "pilot-writers.ts", "writer-shutdown.ts",
@@ -324,7 +325,7 @@ class ImageLayerTests(unittest.TestCase):
 
     def test_provider_startup_is_present_with_exact_source_bytes(self):
         required = ("infra/package/provider-secrets.mjs", "infra/package/model-settings.ts",
-                    "infra/dev-stack/journey-guard.ts")
+                    "infra/package/model-settings.types.ts", "infra/dev-stack/journey-guard.ts")
         for path in required:
             with self.subTest(module=path):
                 self.assertIn("app/" + path, self.paths)

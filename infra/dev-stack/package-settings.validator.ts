@@ -1,7 +1,7 @@
 /** @file Check installer inputs and retain the full Helm values needed to render upgrades. */
 import { z } from 'zod';
 
-import { PackageMode } from '../package/model-settings.ts';
+import { PackageMode } from '../package/model-settings.types.ts';
 
 const text = z.string();
 const names = z.record(text, text);

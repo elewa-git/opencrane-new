@@ -1,6 +1,12 @@
 /** @file Identify how the installed package will reach its model service. */
 
-import type { PackageMode } from './model-settings.ts';
+/** Choose which upstream receives model traffic for this installation. */
+export const PackageMode = {
+  /** Keep development calls local to the bundled stand-in. */
+  Stub: 'stub',
+  /** Use the configured provider, or the separate stand-in during qualification. */
+  Provider: 'provider',
+} as const;
 
 /** Keep the selected service and its optional sign-in reference together. */
 export type PackageModels = {

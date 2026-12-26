@@ -1,6 +1,6 @@
 /** @file Check the restarted package before the operator receives a readiness report. */
 import { randomUUID } from 'node:crypto';
-import { PackageMode } from '../package/model-settings.ts';
+import { PackageMode } from '../package/model-settings.types.ts';
 import { createLogger } from '@opencrane/observability';
 import { checkComputerPullCoverage, computerPullNodes,
   type NodeIdentity } from './computer-image-pull.ts';

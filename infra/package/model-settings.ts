@@ -1,14 +1,6 @@
 /** @file Prepare shared model settings and reject private service credentials or destinations. */
 
-import type { PackageModels } from './model-settings.types.ts';
-
-/** Choose which upstream receives model traffic for this installation. */
-export const PackageMode = {
-  /** Keep development calls local to the bundled stand-in. */
-  Stub: 'stub',
-  /** Use the configured provider, or the separate stand-in during qualification. */
-  Provider: 'provider',
-} as const;
+import { PackageMode, type PackageModels } from './model-settings.types.ts';
 
 const enabled = '1';
 const affirmative = 'true';

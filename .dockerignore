@@ -56,6 +56,7 @@ infra/package/*
 !infra/package/bootstrap.ts
 !infra/package/worker.mjs
 !infra/package/model-settings.ts
+!infra/package/model-settings.types.ts
 !infra/package/provider-secrets.mjs
 !infra/package/kubeconfig.mjs
 !infra/package/scanner.mjs

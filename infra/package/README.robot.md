@@ -402,8 +402,8 @@ Members must reconnect after a restore or loss of the grant files. See
 
 ## Connected model provider
 
-[`PackageMode`](model-settings.ts) supplies the installer and
-[provider settings](model-settings.types.ts) with the same choices for `models.mode`.
+[PackageMode and PackageModels](model-settings.types.ts) supply the live installer and
+[provider checks](model-settings.ts) with the same choices for `models.mode`.
 Use `stub` (default) or `provider`. Preflight and Helm refuse other
 values. Stub mode does not install the provider key volume. Provider preparation
 writes no fallback key or local stub settings. The launcher starts managed routing

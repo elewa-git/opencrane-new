@@ -318,7 +318,7 @@ async function copiesProductionImports() {
     assert.match(copied, /export type PackageReview/u);
     const modelSettings = await readFile(join(directory, 'infra/package/model-settings.ts'), 'utf8');
     assert.equal(modelSettings, await readFile('infra/package/model-settings.ts', 'utf8'));
-    const packageModules = ['scanner-refresh.mjs', 'scanner-rollout.mjs',
+    const packageModules = ['model-settings.types.ts', 'scanner-refresh.mjs', 'scanner-rollout.mjs',
       'pilot-member-keys.ts', 'pilot-memory-history.ts', 'memory-restore-check.ts'];
     for (const file of packageModules) {
       const sourcePath = join('infra/package', file);
