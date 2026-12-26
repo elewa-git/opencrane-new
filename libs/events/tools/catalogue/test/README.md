@@ -1,12 +1,13 @@
 # Tool catalogue examples
 
-Check the records that replay reads when a server reports its tools and an administrator reviews them.
+Check saved records from the first list of tools through review and publication.
 
 ## What it is responsible for
 
 Keep examples of the account choices, tool modes and publication formats that
-installations have saved. Include invalid choices so a wider schema cannot
-silently accept them.
+installations have saved. Reject an inspection that lasts more than five
+minutes or uses a failure to extend a review. Check the field names, text
+limits and defaults in the saved tool review.
 
 ## Main files
 
