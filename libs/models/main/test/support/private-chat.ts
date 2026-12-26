@@ -19,6 +19,7 @@ import { personalPlanPath } from '../../src/admission/chatgpt/personal-plan-path
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionServiceIdentity } from '../../src/admission/decision-listener.types.ts';
 import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';
+import { legacyTurnSchema } from '../../src/admission/decision-turn-token.ts';
 import { decisionChatSummary } from '../../src/admission/decision-summary.ts';
 import { gatewayConfig } from '../../src/admission/gateway.ts';
 import { modelForTask, modelGatewayRequest } from '../../src/selection/routing.ts';
@@ -153,7 +154,8 @@ export async function privateChatFixture(configure: ConfigurePlan, linkOnly = fa
     const authorise = send.bind(undefined, handle, paidRoute, headers, raw);
     const respond = send.bind(undefined, handle, '/v1/responses', headers, raw);
     const claims = await tokens.verify(token, turnTokenAudience);
-    const route = { personal: claims['useChatGptPlan'], hasReference: 'chatGptPlanRef' in claims };
+    const personal = legacyTurnSchema.shape.useChatGptPlan.parse(claims['useChatGptPlan']);
+    const route = { personal, hasReference: 'chatGptPlanRef' in claims };
     const destination = decisionPath(path, issuer, Boolean(managed));
     const viaGateway = send.bind(undefined, handle, destination, headers, raw);
     return { authorise, respond, route, viaGateway, path, headers, raw };
