@@ -1,5 +1,6 @@
+/** @file Describe the reviewed catalogue and the result of a member or admin request. */
 import type { decideAddon, requestAddon } from '@opencrane/tools-addons';
-import type { IntegrationOptions } from './routes.ts';
+import type { IntegrationOptions } from '../routes.ts';
 
 /** Load the available tools and check which of them still have a current review. */
 export type Catalogue = IntegrationOptions['catalogue'];

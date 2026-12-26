@@ -1,3 +1,4 @@
+/** @file Validate the admin request before Tools saves a company account choice. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth/config';
@@ -7,7 +8,7 @@ import { companyOptInSetDataSchema } from '@opencrane/events-connections/profile
 import { changeCompanyOptIn, CompanyOptInConflict, CompanyOptInInputInvalid }
   from '@opencrane/tools-accounts/company/opt-in';
 import { z } from 'zod';
-import { sameOrigin } from '../members/guard.ts';
+import { sameOrigin } from '../../members/guard.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });
@@ -15,6 +16,7 @@ const emptyQuery = z.strictObject({});
 const fields = companyOptInSetDataSchema.omit({ serverId: true, changedBy: true });
 const bodySchema = fields.extend({ changeRef: id });
 
+/** Check the origin and request fields before submitting an organisation’s choice. */
 export async function writeCompanyOptIn(request: FastifyRequest, reply: FastifyReply,
   config: AuthConfig, options: { store?: EventStore; binding: Binding }, memberId: string) {
   if (!sameOrigin(request, config)) {

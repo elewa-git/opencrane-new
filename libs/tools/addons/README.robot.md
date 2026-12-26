@@ -3,7 +3,7 @@
 ## Inputs
 
 Import `requestAddon` and `decideAddon` from `@opencrane/tools-addons`.
-The [Server routes](../../../apps/server/src/integrations/addon-requests.ts)
+The [Server routes](../../../apps/server/src/integrations/requests/addon-requests.ts)
 supply the active member ID. [Input types](../../protocol/main/src/addon-requests.types.ts)
 describe checked text. The [commands](src/addon-requests.ts) check submitted fields
 again against the [event contracts](../../events/tools/requests/src/addon-requests.ts).

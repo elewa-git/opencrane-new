@@ -1,7 +1,7 @@
 import { hasGetBody } from './profile-request.ts';
 import { registerPersonalOAuthRoutes } from './personal-oauth-routes.ts';
 import { registerToolPermissions } from './tool-permissions.ts';
-import { registerAddonRequests } from './addon-requests.ts';
+import { registerAddonRequests } from './requests/addon-requests.ts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { registerPersonalConnectionNeeds } from './personal-needs-route.ts';
 import { registerPersonalKeyRoutes } from './personal-key-routes.ts';

@@ -16,7 +16,7 @@ Check the current saved profile against its credential before the routine starts
 
 ## How it connects
 
-The [write route](../../../../../apps/server/src/integrations/company-opt-in-write.ts) supplies
+The [write route](../../../../../apps/server/src/integrations/company/company-opt-in-write.ts) supplies
 the signed-in member. [Models](../../../../models/main/src/company-opt-in-fold.ts) checks
 which choice applies after a service is reinstalled.
 [Server](../../../../../apps/server/src/routine-company-preflight.ts) supplies the

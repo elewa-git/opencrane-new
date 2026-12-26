@@ -26,7 +26,7 @@
     "libs/tools/catalogue/src/policy/access-changes.ts": 2,
     "libs/tools/catalogue/src/policy/access-explanation.ts": 1,
     "libs/tools/catalogue/src/policy/access-reads.ts": 1,
-    "apps/server/src/integrations/company-opt-in-read.ts": 2,
+    "apps/server/src/integrations/company/company-opt-in-read.ts": 2,
     "libs/tools/catalogue/src/facts.ts": 1,
     "libs/tools/catalogue/src/hosted/hosted-capture.ts": 1,
     "apps/agent-gateway/src/discovery/install-worker.ts": 2,

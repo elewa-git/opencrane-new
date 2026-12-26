@@ -6773,7 +6773,7 @@ qualification remain NOT RUN.
 
 The [API contract](../../docs/api/company-opt-in.md) describes the company
 opt-in GET and POST route. Existing integration session checks supply the member and silo.
-`integrations/company-opt-in-read.ts` loads exact event history with a shared
+`integrations/company/company-opt-in-read.ts` loads exact event history with a shared
 10,000 ms deadline before one `readActiveMember` admin check. Failed preparation
 still checks membership. It reuses `foldCompanyOptIn` from PR #695 and returns only
 `enabled`, `sequence`, `connectionId` and `registrationRevision`. These names do
@@ -6807,7 +6807,7 @@ load failures separately from these checks. Fresh-install qualification is NOT R
 
 ## Company opt-in write (Part of #49; P3-8 PR 4c)
 
-`integrations/company-opt-in-write.ts` validates the exact Origin, path, empty query
+`integrations/company/company-opt-in-write.ts` validates the exact Origin, path, empty query
 and strict body, then calls [changeCompanyOptIn](../../libs/tools/accounts/src/company/company-opt-in.ts).
 The shared route
 supplies the signed session member and configured silo. Its 4096-byte body limit,
@@ -8101,7 +8101,7 @@ read admission, held writes and owner-claim refusal.
 
 ## Add-on requests
 
-`integrations/addon-requests.ts` registers the member list and request POST,
+`integrations/requests/addon-requests.ts` registers the member list and request POST,
 admin queue and decision POST. It binds the caller to the session. For a write,
 Server checks the member's current role before checking the decision path or
 command. The [Tools commands](../../libs/tools/addons/src/addon-requests.ts)

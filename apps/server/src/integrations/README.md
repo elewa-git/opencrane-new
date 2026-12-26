@@ -33,7 +33,9 @@ access and reports current availability separately, without repeating the change
 
 **Saved facts.** Owners and admins can read registration, account requirements,
 saved grants and publication separately. No account required does not mean a
-connection was tested. Personal and company account verification remains unavailable.
+connection was tested. For a personal key, [Agent Gateway](../../../agent-gateway/README.md)
+runs a read-only identity check before Server saves the key. An organisation’s
+company account choice does not verify a credential.
 The reply does not claim permission for an assistant without a selected person and assistant.
 
 **Access.** Owners and admins can read saved grant sources and browse suitable people, groups and assistants in small pages. A grant is a saved permission; its result reports database and permission progress separately. A lost reply can be checked by the original reference without repeating the change. Membership status is shown separately from saved grants. Departed people retain grant history but cannot use tools. Grant lists do not promise that a tool is ready.
@@ -70,7 +72,8 @@ only their own requests and outcomes. Requests and decisions grant no access.
 
 | File | What it does |
 | --- | --- |
-| [Add-on requests](addon-requests.ts) and [types](addon-requests.types.ts) | Check membership, list requests and send checked changes to Tools. |
+| [Company accounts](company/README.md) | Check or save the organisation’s choice for the current registration. |
+| [Add-on requests](requests/README.md) | Check membership, list requests and send checked changes to Tools. |
 | [routes.ts](routes.ts), [facts.ts](facts.ts), [Saved facts](../../../../libs/tools/catalogue/src/facts.ts), [Registration](../../../../libs/tools/catalogue/src/registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
 | [Hosted registration review](../../../../libs/tools/credentials/startup/src/hosted-registration-review.ts) | Record a refusal when a hosted tool needs a lasting secret at startup. |
 | [Remote discovery](../../../../libs/tools/discovery/src/remote.ts), [inventory.ts](../../../../libs/tools/discovery/src/inventory.ts), [Gateway installer](../../../agent-gateway/src/discovery/install-worker.ts) | Check remote addresses and collect exact tool definitions. |
@@ -94,9 +97,12 @@ The [server](../../README.md) registers these requests. [Models](../models/READM
 ```mermaid
 flowchart LR
   server[Server] --> integrations["integrations<br/>tool settings and account choices"]
-  integrations -.->|discovers remote tools| tools["libs/tools<br/>tool catalogue"]
-  integrations -->|checks tool access and saves requests| models[Tool rules and spending]
-  integrations -->|reads signed-in identity| members[Current membership]
+  integrations -->|Save settings and requests| tools["Tools"]
+  tools -->|Append changes| events["Silo event log"]
+  events -->|Read registrations| gateway["Agent Gateway"]
+  gateway -->|Discover tools| remote["Remote tool server"]
+  integrations -->|Read saved access and spending| models[Models]
+  integrations -->|Check membership| members[People]
 ```
 
 Browse [all server entry points and request handlers](../README.md).

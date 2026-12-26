@@ -167,7 +167,7 @@ See the [bridge tests](../../../apps/server/test/bridge-turn-tools.test.ts).
 
 ## Company account choice
 
-The [Server route](../../../apps/server/src/integrations/company-opt-in-write.ts)
+The [Server route](../../../apps/server/src/integrations/company/company-opt-in-write.ts)
 checks the origin, path, query and body before calling the
 [command](src/company/company-opt-in.ts). [Models](../../models/main/src/company-opt-in-fold.ts)
 supplies the same identity and subject checks used when replaying saved choices.

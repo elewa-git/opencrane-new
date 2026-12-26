@@ -1,3 +1,4 @@
+/** @file Read the current registration and company account choice for a verified admin. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -12,10 +13,12 @@ import { z } from 'zod';
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });
 const emptyQuery = z.strictObject({});
+/** Identify the latest registration so old account settings cannot apply to a replacement. */
 function registered(row: StoredEvent) {
   return row.event.type === 'mcp.server_registered';
 }
 
+/** Read history first and check current admin access before reporting the saved choice. */
 export async function readCompanyOptIn(request: FastifyRequest, reply: FastifyReply,
   options: { silo: string; store?: EventStore; binding: Binding }, memberId: string) {
   const { serverId } = parameters.parse(request.params);
@@ -29,6 +32,7 @@ export async function readCompanyOptIn(request: FastifyRequest, reply: FastifyRe
     return reply.code(503).send({ status: 'unavailable' });
   }
   const store = options.store;
+  /** Share one deadline across both histories and keep failures private until access is checked. */
   async function prepare() {
     try {
       const deadline = performance.now() + 10_000;

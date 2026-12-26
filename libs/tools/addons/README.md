@@ -9,7 +9,7 @@ why the organisation has declined the request.
 
 ## Where it fits
 
-The [Server routes](../../../apps/server/src/integrations/addon-requests.ts)
+The [Server routes](../../../apps/server/src/integrations/requests/addon-requests.ts)
 identify the caller from the session. This package runs in Server. It checks
 the caller’s current role and records a change in the silo’s event log.
 The [request list](../../projections/main/src/addon-requests.ts) can be

@@ -14,7 +14,7 @@ Leave installation and permission grants to their own commands.
 
 ## How it connects
 
-The [routes](../../../../apps/server/src/integrations/addon-requests.ts)
+The [routes](../../../../apps/server/src/integrations/requests/addon-requests.ts)
 supply session details. The [event store](../../../event-store/main/README.md)
 records the result, from which [Projections](../../../projections/main/README.md)
 can rebuild the member and administrator lists.

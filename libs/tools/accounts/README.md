@@ -104,7 +104,7 @@ replace the original reply or give the caller permission to repeat the request.
 If one renewal fails, the bridge omits that service and keeps the others in order.
 It cannot use the old token from the failed connection.
 
-**An admin allows company accounts.** The [Server route](../../../apps/server/src/integrations/company-opt-in-write.ts)
+**An admin allows company accounts.** The [Server route](../../../apps/server/src/integrations/company/company-opt-in-write.ts)
 sends the choice for one installation. Tools checks that the member is still an
 admin before saving it. Reinstalling the service requires a fresh choice.
 

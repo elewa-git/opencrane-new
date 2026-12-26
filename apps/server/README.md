@@ -135,12 +135,10 @@ nice -n 10 npm run typecheck -w apps/server
 [README.robot.md](README.robot.md#contract-and-verification) lists focused tests.
 The server and models process need the services and settings described there.
 
-## Folders
+## Where to read more
 
 - [Entry points and request handlers](src/README.md)
 - [Request and recovery tests](test/README.md)
-
-## Where to read more
 
 - [Application index](../README.md)
 - [Chat](src/chat/README.md): conversations and assistant work.
