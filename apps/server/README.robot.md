@@ -3579,7 +3579,7 @@ The drain GET and POST routes reuse provider session, Origin and error handling.
 Their contract is in [the models details](../../libs/models/main/README.robot.md#recorded-draining-before-managed-calls).
 Turn admission refuses an active drain before selecting a new turn's path and
 checks it again before saving the start. Replayed starts and final reports keep the
-saved turn. `test/provider-drain.test.ts` checks receipts, retry, cancellation,
+saved turn. `test/models/providers/provider-drain.test.ts` checks receipts, retry, cancellation,
 replay, stale inputs and refused callers using real NATS, PostgreSQL and OpenFGA.
 `test/models/admission/provider-turn-admission.test.ts` checks admission and a drain saved during
 the final budget check. This check shares the personal payer's incremental summary.

@@ -23,16 +23,16 @@ import {
   providerChangeReceiptSchema, providerDetailsSchema,
 } from '@opencrane/protocol-models-providers/registry';
 
-import { buildServer } from '../src/server.ts';
-import { chatModel, chatVerification } from './support/conversations/chat-default.ts';
-import type { ProviderCaller, ProviderFixtureEvent } from './models/providers/provider.types.ts';
+import { buildServer } from '../../../src/server.ts';
+import { chatModel, chatVerification } from '../../support/conversations/chat-default.ts';
+import type { ProviderCaller, ProviderFixtureEvent } from './provider.types.ts';
 import {
   AccessRole, ActorId, AssistantKind, HttpMethod, SharedEvent,
-} from './conversations/examples.ts';
-import { AuditEvent, Principal } from './audit/choices.ts';
-import { ProviderEvent, ProviderExample } from './models/providers/examples.ts';
-import { IntegrationExample } from './tools/integrations/support/examples.ts';
-import { readFailure } from './tools/integrations/support/access-replies.ts';
+} from '../../conversations/examples.ts';
+import { AuditEvent, Principal } from '../../audit/choices.ts';
+import { ProviderEvent, ProviderExample } from './examples.ts';
+import { IntegrationExample } from '../../tools/integrations/support/examples.ts';
+import { readFailure } from '../../tools/integrations/support/access-replies.ts';
 
 const fixtureTimeoutMs = 120_000;
 const switchOnTimeoutMs = 60_000;
