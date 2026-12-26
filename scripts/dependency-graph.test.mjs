@@ -1085,7 +1085,7 @@ function _refusesPauseTests()
     "await import('@opencrane/computers-viewing/pausing');");
   write('apps/server/test/conversations/bridge/bridge-pausing.test.ts', pauseTimeImport);
   write('apps/server/test/conversations/bridge/access/bridge-deadline.test.ts',
-    "import '../../../libs/computers/viewing/src/control/bridge-pause-time.ts';");
+    "import '../../../../../../libs/computers/viewing/src/control/bridge-pause-time.ts';");
   const rules = ruleNames(['apps'], testConfig);
   expect(rules.sort()).toEqual([pauseClockGuard, pauseTimeGuard, pauseWriterGuard]);
 }
