@@ -143,9 +143,10 @@ The [domain map](docs/architecture/areas.md) names all domains and subdomains.
 Use the [same package structure](docs/process/standards.md#library-packages)
 for business and platform libraries.
 
-[Memory](libs/memory/README.md) shares [access and revision checks](libs/memory/main/README.md)
+[Memory](libs/memory/README.md) shares [access checks](libs/memory/main/README.md)
 between readers and writers. The Server routes supply the requester and connections.
-Conversations uses the shared readers to rebuild the list of facts supplied to a turn.
+Conversations uses [recorded facts](libs/memory/recorded-facts/README.md)
+to rebuild the list of facts supplied to a turn.
 Before the next call, Models checks the recorded revisions and the member's current rights.
 For an agent's Memory call, [Gateway](apps/agent-gateway/src/tool-listener.ts)
 binds the configured destination to its generation. Approver signs the original
@@ -174,16 +175,19 @@ the change the member requested before confirming it.
 [Recall](libs/memory/recall/README.md) checks supporting facts and signs the
 revisions sent to an assistant. It [withdraws those facts](libs/memory/recall/src/withdrawal/README.md)
 when they change, expire or the person loses access. Server sends Stop to
-the computer running that turn. All four packages run inside Server.
+the computer running that turn. Server runs the Memory code that handles these requests.
 
 ```mermaid
 flowchart LR
   web["Web Memory store"] -->|request| server["Server"]
   web -.->|validate each reply| readContract["Protocol · Memory reads"]
-  server -->|scope and requester| memory["Shared Memory readers"]
-  ops["Ops nightly worker"] -->|checks supporting revisions| memory
-  models["Models"] -->|checks access history and revisions| memory
-  conversations["Conversations"] -->|rebuilds turn history| memory
+  server -->|scope and requester| memory["Memory access"]
+  server -->|saved revisions| facts["Recorded facts"]
+  facts -->|which revision applies| projections
+  ops["Ops nightly worker"] -->|checks supporting revisions| facts
+  models["Models"] -->|checks access history| memory
+  models -->|checks revisions| facts
+  conversations["Conversations"] -->|rebuilds turn history| facts
   server -->|page or fact| history["Memory history"]
   server -->|private turn or Recall page| recall["Memory Recall"]
   recall -->|checks private keys| isolation["Isolation"]
@@ -193,14 +197,14 @@ flowchart LR
   recall -->|records delivery and withdrawal| store
   recall -->|checks the page position| history
   recall -->|reads facts and links| database
-  recall -->|checks the supporting facts| memory
+  recall -->|checks the supporting facts| facts
   recall -->|checks whether this turn can use the facts| models
   server -->|write, retry or check revisions| changes["Memory changes"]
   changes -->|nightly settings and saved choices| database
   server -->|checks assistant corrections and deletions| agentEvidence["Memory agent evidence"]
   changes -->|checks evidence for an assistant save| agentEvidence
   agentEvidence -->|confirms proof of returned facts| recall
-  agentEvidence -->|checks earlier revisions| memory
+  agentEvidence -->|checks earlier revisions| facts
   agentEvidence -->|looks for later changes| store
   changes -->|checks a page or reports a change| recall
   changes -->|checks sources and permission to change a fact| changeAccess["Memory change access"]
@@ -211,7 +215,7 @@ flowchart LR
   changeAccess -->|recognises lost access to a chat| conversations
   changes -->|reads the current fact and revision| history
   changes -->|current membership| people
-  changes -->|checks fact references| memory
+  changes -->|checks fact references| facts
   changes -->|checks provider and budget for maintenance| models
   server -->|handles a full queue| writeAdmission["Memory write admission"]
   changes -->|reserves a place and reads the request| writeAdmission

@@ -31,7 +31,7 @@ checks the turn, publishes files and saves the event.
 Conversations uses the database connection supplied by Server to find older joins,
 removals and closures. It checks the original events before using those results.
 People identifies the participants listed when the chat began.
-[Memory](../../memory/main/README.md) rebuilds the list of facts an assistant
+[Memory](../../memory/recorded-facts/README.md) rebuilds the list of facts an assistant
 received during a turn. The chat summary keeps their revisions without the text.
 [Models](../../models/README.md) checks spending limits when an assistant asks to use a model.
 
@@ -50,7 +50,7 @@ flowchart LR
   server["apps/server<br/>chat requests"] -.-> chat["libs/conversations/main<br/>participants and messages"]
   chat -.-> store["libs/event-store<br/>saved chat history"]
   chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
-  chat -.-> memory["libs/memory<br/>facts used during turns"]
+  chat -.-> memory["libs/memory/recorded-facts<br/>facts used during turns"]
   chat -.-> models["libs/models<br/>spending limits"]
   chat -.-> auth["libs/authz<br/>assistant permissions"]
   chat -.-> people["libs/people<br/>group membership"]

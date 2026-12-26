@@ -1,6 +1,6 @@
 import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
-import { memoryReferences } from '@opencrane/memory/references';
+import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
 import { selectMaintenanceInputs } from '@opencrane/projections/memory-maintenance';

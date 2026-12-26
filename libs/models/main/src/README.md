@@ -40,7 +40,7 @@ Choose a model, check access before sending and account for usage afterwards.
   A local Memory read can check a thread and scope without making a tool call.
 - [Tool review](../../../tools/review/README.md) supplies the reviewed choices
   for [Gateway configuration](admission/gateway-generation.ts).
-- [Memory](../../../memory/main/src/memory-lineage.ts) checks whether a saved fact
+- [Memory](../../../memory/recorded-facts/src/memory-lineage.ts) checks whether a saved fact
   and its sources are still usable.
 - [ChatGPT sign-in](chatgpt/README.md) explains account linking and simulated personal replies.
 

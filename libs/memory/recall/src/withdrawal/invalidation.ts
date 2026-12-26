@@ -11,8 +11,8 @@ import {
   type MemoryContextRecord,
 } from '@opencrane/events/memory-context';
 import { memoryCorrectedEventSchema, memoryForgottenEventSchema } from '@opencrane/events/memory';
-import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
-import { memoryReferences } from '@opencrane/memory/references';
+import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold';
+import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

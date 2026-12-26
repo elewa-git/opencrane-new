@@ -514,10 +514,11 @@ either package would close that cycle.
 1. Share the four fields of `ParticipationOptions` through People. Keep the two
    type names exported by Conversations. Memory can then use the same fields
    without importing the code that starts turns.
-2. Keep the [shared readers](../../libs/memory/main/README.robot.md#shared-readers)
-   in `libs/memory/main`. Use `access-history` for stored events up to a
-   checked position, `references` for supporting revisions and `turn-context`
-   for facts recorded during a turn. The [history tests](../../libs/memory/main/test/README.md)
+2. Use [access history](../../libs/memory/main/README.robot.md#shared-readers)
+   for stored events up to a checked position. Use
+   [recorded facts](../../libs/memory/recorded-facts/README.md) for the
+   supporting revisions and facts supplied to a turn. This package cannot
+   import Models or Conversations. The [history tests](../../libs/memory/main/test/README.md)
    cover reuse, deadlines and silo boundaries. Keep checks for reading a message
    with Conversations.
 3. Verify that a newer event invalidates an earlier result, that a withdrawn

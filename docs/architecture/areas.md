@@ -17,6 +17,8 @@ several responsibilities. Its current location does not determine its owner.
 See the [current workspace graph](workspaces.md) for packages that exist today.
 [Memory](../../libs/memory/README.md) separates the facts read by Server from
 the checks and commands that change them.
+[Recorded facts](../../libs/memory/recorded-facts/README.md) checks the
+revisions used by a turn without depending on its caller.
 The Routines paths reserve no workspace or running service.
 
 ## Event ownership

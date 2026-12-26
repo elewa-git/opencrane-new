@@ -11,7 +11,8 @@ the same chat can have different rights to the same fact.
 [Web](../../apps/web/src/app/features/memory/README.md) shows the current
 person's scopes. [Server](../../apps/server/src/memory/README.md) checks
 the session and asks [Memory access](main/README.md) who can use each scope.
-Models checks whether the facts supplied to a turn are still current.
+Models uses [recorded facts](recorded-facts/README.md) to check whether
+the facts supplied to a turn are still current.
 Conversations uses the same package to rebuild what that turn received.
 [Memory history](history/README.md) reads the permitted page and checks
 the links back to chat. [Memory changes](changes/README.md) saves, corrects
@@ -30,14 +31,14 @@ are gone before recording completion.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>requests and replies"] -.-> access["libs/memory/main<br/>scope and revisions"]
+  server["apps/server<br/>requests and replies"] -.-> access["libs/memory/main<br/>scope access"]
   server -.-> history["libs/memory/history<br/>facts and sources"]
   server -.-> changes["libs/memory/changes<br/>writes and cleanup"]
   server -.-> recall["libs/memory/recall<br/>private fact delivery"]
   ops["apps/ops<br/>background jobs"] -.-> changes
-  ops -.-> access
-  changes -.-> checks["libs/memory/change-access<br/>source and membership checks"]
-  checks -.-> history
+  ops -.-> facts["libs/memory/recorded-facts<br/>revision checks"]
+  changes -.-> facts
+  recall -.-> facts
   changes -.-> recall
   changes -.-> history
   recall -.-> history
@@ -72,6 +73,7 @@ The [test guide](main/README.robot.md) lists the services they use.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory
+nice -n 10 npm run typecheck -w @opencrane/memory-recorded-facts
 nice -n 10 npm run typecheck -w @opencrane/memory-history
 nice -n 10 npm run typecheck -w @opencrane/memory-change-access
 nice -n 10 npm run typecheck -w @opencrane/memory-command-recovery

@@ -6,7 +6,7 @@ import type {
 } from '@opencrane/events/memory';
 import { databases } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { memoryReferences } from '@opencrane/memory/references';
+import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';

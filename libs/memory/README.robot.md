@@ -4,10 +4,11 @@
 
 `@opencrane/memory` is the [shared scope and access package](main/README.robot.md).
 Its operations module reports timings and fixed reasons for refusals.
-Its [shared readers](main/README.robot.md#shared-readers) check saved revisions,
-access history and the facts recorded for a turn. Models, Conversations and
-the other Memory packages can use these readers without importing one another.
+Its [shared readers](main/README.robot.md#shared-readers) check access history.
 It owns the access decision used by [Server](../../apps/server/src/memory/README.robot.md).
+[Recorded facts](recorded-facts/README.robot.md) checks supporting revisions
+and rebuilds the list of facts supplied to a turn. Models and Conversations
+can both use it without importing each other.
 [`@opencrane/memory-history`](history/README.robot.md) reads a page or detail
 after that check. It also checks the messages referenced by a fact.
 [Agent evidence](agent-evidence/README.robot.md) checks the original turn
@@ -24,7 +25,7 @@ The domain folder has no entry point of its own.
 [Ops](../../apps/ops/README.robot.md#verified-memory-key-cleanup) imports
 the [cleanup entry point](changes/README.robot.md#cleanup-after-a-change)
 for the correction and deletion jobs. Nightly checks use
-`@opencrane/memory/references` to check supporting revisions.
+`@opencrane/memory-recorded-facts/memory-lineage` to check supporting revisions.
 Rebuilding a read table runs no jobs.
 
 ## Data ownership

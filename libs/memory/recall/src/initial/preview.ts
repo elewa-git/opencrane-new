@@ -5,7 +5,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { memoryHistory } from '@opencrane/memory/access-history';
-import { memoryReferences } from '@opencrane/memory/references';
+import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { memoryRights } from '@opencrane/models/memory-context';
 import { memoryReadPermission } from '@opencrane/models/mcp';
 import { memoryKeys } from '@opencrane/projections/memory-keys';

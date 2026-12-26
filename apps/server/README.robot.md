@@ -4789,7 +4789,7 @@ Fresh-install qualification: NOT RUN.
 
 ## Shared memory reference fold
 
-Chat summaries and recall delivery import `foldMemoryContext` from `@opencrane/memory/turn-context`.
+Chat summaries and recall delivery import `foldMemoryContext` from `@opencrane/memory-recorded-facts/memory-context-fold`.
 The models decision service uses that same fold before model, tool and recall dispatch.
 The [dispatch contract](../../libs/models/main/README.robot.md#loaded-memory-before-dispatch-p4-15-pr-2d-part-of-97)
 describes incremental scope checks and event-only revision validation.

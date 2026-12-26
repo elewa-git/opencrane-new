@@ -48,7 +48,7 @@
     "@opencrane/tools-images-contracts": "0.1.0",
     "@opencrane/tools-images-inputs": "0.1.0",
     "zod": "4.6.6",
-    "@opencrane/memory": "0.1.0",
+    "@opencrane/memory-recorded-facts": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/protocol": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",

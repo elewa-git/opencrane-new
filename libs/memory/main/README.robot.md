@@ -1,4 +1,4 @@
-# Memory scope and revision checks
+# Memory scope and access checks
 
 ## API
 
@@ -19,17 +19,12 @@ check on assistant notes does not grant permission to read text.
   64 streams with a total budget of 72 MiB. Check the silo and deadline,
   copy the returned rows and include only events up to the requested
   position. Conversation streams are refused. Callers recheck permissions.
-- [Revision checks](src/memory-lineage.ts) expose `memoryReferences` for
-  events and `checkMemoryReferences` for projected rows through
-  `@opencrane/memory/references`. Both follow supporting revisions and
-  reject cycles. A failed check cannot expose the fact text.
-- [Turn history](src/memory-context-fold.ts) exposes `foldMemoryContext` and
-  `MemoryContextState` through `@opencrane/memory/turn-context`. Rebuild the
-  facts recorded for one turn and its computer. A replay grants no new call.
 - [Timings](src/memory-timing.ts) expose `measureMemoryStep` through
   `@opencrane/memory/timing`. Keep the logger name `models-memory` and event
   `memory.preparation_step`. Report the step, outcome and duration in milliseconds.
 
+Use [recorded facts](../recorded-facts/README.robot.md) to check a revision
+or replay facts already supplied to a turn.
 Use [Memory History](../history/README.robot.md) to read a page of facts
 or check a source message. It depends on Conversations for message access.
 

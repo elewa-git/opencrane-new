@@ -35,6 +35,7 @@
     "@opencrane/memory-command-recovery": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
     "@opencrane/memory-recall": "0.1.0",
+    "@opencrane/memory-recorded-facts": "0.1.0",
     "@opencrane/memory-write-admission": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/models-pricing": "0.1.0",

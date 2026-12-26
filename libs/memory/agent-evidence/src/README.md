@@ -18,7 +18,8 @@ check later events again before it commits or returns a receipt.
 
 [Server](../../../../apps/server/src/memory/README.md) supplies current
 permission checks. [Recall](../../recall/README.md) verifies the signed
-revisions. [Memory](../../README.md) can read revisions from stored events.
+revisions. [Recorded facts](../../recorded-facts/README.md)
+checks revisions from stored events.
 
 ## How to run or test it
 

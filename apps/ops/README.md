@@ -50,7 +50,7 @@ flowchart LR
 - Prepare private answer keys. Use [Agents](../../libs/agents/README.md)
   to confirm welcome answers and recover unfinished work.
 - Remove forgotten memory keys and old personal connection copies when configured.
-- Check saved [Memory revisions](../../libs/memory/main/README.md) and record
+- Check saved [Memory revisions](../../libs/memory/recorded-facts/README.md) and record
   nightly preparation without sending a task to a computer.
 - Provide replay, failed-job inspection and handler upgrade commands.
 

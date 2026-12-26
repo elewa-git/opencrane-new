@@ -1,4 +1,4 @@
-import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
+import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import {
   readStreamSummary,
   WrongSiloError,

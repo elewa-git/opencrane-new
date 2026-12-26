@@ -11,7 +11,7 @@ import { readChangeTarget, readCommandBody } from '@opencrane/memory-write-admis
 import type { MemoryInput } from '@opencrane/memory-write-admission/command-input.types';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { memoryReferences } from '@opencrane/memory/references';
+import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections/memory-keys';

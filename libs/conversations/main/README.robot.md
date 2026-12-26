@@ -209,8 +209,8 @@ unfinished turns carry the outcome `not_completed`.
 Use `@opencrane/conversations/chat-summary/types` for `ChatFacts`.
 `@opencrane/conversations/chat-summary` exposes the summary readers. They retain
 event positions for retries and account for Memory evidence within a 32 MiB
-allowance. [Memory](../../memory/main/README.robot.md#shared-readers) checks each
-recorded step through `@opencrane/memory/turn-context`. If a check fails, keep
+allowance. [Memory](../../memory/recorded-facts/README.robot.md) checks each
+recorded step through `@opencrane/memory-recorded-facts/memory-context-fold`. If a check fails, keep
 chat commands available and refuse further Memory reads from that summary.
 Keep the original creation event's session default. Read the author,
 execution mode and personal plan reference with the message schema from Events.

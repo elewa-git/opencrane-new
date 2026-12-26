@@ -16,9 +16,9 @@ import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused'
 import { memoryRights } from '@opencrane/models/memory-context';
 import { memoryReadPermission } from '@opencrane/models/mcp';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
-import { foldMemoryContext } from '@opencrane/memory/turn-context';
+import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import { memoryHistory } from '@opencrane/memory/access-history';
-import { memoryReferences } from '@opencrane/memory/references';
+import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';

@@ -2,7 +2,7 @@
 
 ## What this is
 
-Check who may read or change saved facts in a silo and which revisions are still usable.
+Check who may read or change saved facts in a silo.
 A scope identifies a person, group or set of assistant notes.
 The same person can have permission to read a fact and still be unable to forget it.
 
@@ -13,17 +13,15 @@ This is the shared package for [Memory](../README.md).
 [access functions](src/access.ts) after identifying the requester.
 For an agent's tool request, Server first asks this package to check
 the gateway's signature and match the request to the signed turn.
-Before a model call, [Models](../../models/main/README.md) checks the facts
-supplied to the assistant. [Conversations](../../conversations/main/README.md)
-rebuilds the list from the events saved for that turn. The nightly worker
-checks the same revisions when it follows one fact back to another.
+[Models](../../models/main/README.md) checks access history before a call.
+[Recorded facts](../recorded-facts/README.md) checks the revisions that
+an assistant received for that turn.
 Each caller supplies its own connections. The package runs no service or job.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>member and tool requests"] -.-> memory["libs/memory/main<br/>access and revisions"]
-  models["libs/models<br/>loaded fact checks"] -.-> memory
-  conversations["libs/conversations<br/>saved turn history"] -.-> memory
+  server["apps/server<br/>member and tool requests"] -.-> memory["libs/memory/main<br/>scope checks"]
+  models["libs/models<br/>access history"] -.-> memory
   memory -.-> people["libs/people<br/>group membership"]
   memory -.-> authz["libs/authz<br/>applied grants"]
   memory -.-> log["libs/event-store<br/>saved events"]
@@ -39,8 +37,6 @@ flowchart LR
 - Check personal ownership, group membership and the active assistant's settings.
 - Check [saved grants](../../events/grants/README.md) and whether OpenFGA has applied them.
 - Tell a caller which changes to watch while it prepares a write.
-- Follow the sources of a fact. A missing or withdrawn source can make a later
-  fact unusable even when the later fact itself has not changed.
 
 ## Processes it handles
 
@@ -53,9 +49,6 @@ flowchart LR
 3. **A member asks to forget a fact.** Server requests the rights for that
    scope. A group member needs both read and write grants to forget a fact.
    The command handler still checks the fact and saves the change.
-4. **An assistant continues a turn.** Conversations rebuilds the facts recorded
-   for the turn. Models checks those revisions again before using them.
-   A saved list alone cannot authorise the next call.
 
 ## How to run or test it
 

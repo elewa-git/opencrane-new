@@ -175,9 +175,9 @@ The existing key directory needs mode 0700 and its permanent deletion markers.
 As with rebuild, only `decrypt` is passed to the projection. It never creates or deletes keys.
 The runner creates the `memory` checkpoint and tables before consuming saved events.
 An empty installation can therefore serve `/api/memory/scopes` without any facts.
-The [nightly scan](src/nightly-memory.ts) uses `@opencrane/memory/references`
+The [nightly scan](src/nightly-memory.ts) uses `@opencrane/memory-recorded-facts/memory-lineage`
 to follow the revisions behind each fact. It reads metadata without opening
-a key or starting a computer. See the [shared readers](../../libs/memory/main/README.robot.md#shared-readers).
+a key or starting a computer. See the [revision checks](../../libs/memory/recorded-facts/README.robot.md).
 The scan checks the same `MEMORY_KEY_DIRECTORY` setting as this worker.
 Without it, the scan logs `Nightly memory is off` once and finishes without reading
 the memory checkpoint or writing events. With it, a missing or stale checkpoint

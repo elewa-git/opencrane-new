@@ -19,7 +19,7 @@ flowchart LR
   server["apps/server<br/>private Memory request"] -.-> evidence["libs/memory/agent-evidence<br/>turn and fact checks"]
   changes["libs/memory/changes<br/>assistant save"] -.-> evidence
   evidence -.-> recall["libs/memory/recall<br/>proof of returned facts"]
-  evidence -.-> revisions["libs/memory/main<br/>current revisions"]
+  evidence -.-> revisions["libs/memory/recorded-facts<br/>current revisions"]
   evidence -.-> events["libs/events<br/>conversation events"]
   evidence -.-> store["libs/event-store<br/>later events"]
   evidence -.-> rights["libs/models<br/>types for access checks"]

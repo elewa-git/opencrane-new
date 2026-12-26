@@ -1,3 +1,4 @@
+/** @file Check saved revisions and the facts they rely on before an assistant uses them. */
 import {
   memoryWrittenDataSchema,
   memoryValueEventSchema,

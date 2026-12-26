@@ -44,9 +44,10 @@ checks membership and access to shared side chats.
 [Tool approval records](../../events/tools/approvals/README.md) tell the card reader
 what a member decided or why the approval was cancelled.
 [Tool credential records](../../events/tools/credentials/README.md) identify the request and account.
-[Memory](../../memory/main/README.md) checks whether facts already supplied
-to the assistant can still be used for this call. It also checks the signed
-request when Server receives a Memory tool call. Models checks current access.
+[Recorded facts](../../memory/recorded-facts/README.md) checks whether a
+revision supplied to the assistant can still be used for this call.
+[Memory access](../../memory/main/README.md) checks the signed request
+when Server receives a Memory tool call. Models checks current access.
 
 ```mermaid
 flowchart LR

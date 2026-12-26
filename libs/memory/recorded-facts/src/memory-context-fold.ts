@@ -1,7 +1,9 @@
+/** @file Rebuild the facts supplied to a turn without authorising another call. */
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events/memory-context';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 type Reference = MemoryContextRecord['additions'][number];
+/** Keep the facts and delivery limits recorded for a turn, without a live permission. */
 export type MemoryContextState = {
   binding: string;
   status: MemoryContextRecord['action'];

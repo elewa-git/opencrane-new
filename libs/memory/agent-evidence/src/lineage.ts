@@ -5,7 +5,7 @@ import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { memoryContextEvent } from '@opencrane/events/memory-context';
 import { correctTool, forgetTool } from '@opencrane/events/memory-recall';
-import { memoryReferences } from '@opencrane/memory/references';
+import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import type { MemoryContext } from '@opencrane/memory/tool-context';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { MemoryRefused } from '@opencrane/memory';
