@@ -1,13 +1,21 @@
 /** @file Send one saved night through the dispatcher to the private Memory preparation route. */
-import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { createServer } from 'node:http';
+
 import { assert, it, vi } from 'vitest';
+
 import { event } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
 import { memoryPrepareHandler } from '@opencrane/handlers';
 import type { PrepareNight } from '@opencrane/memory-preparation/types';
 import { preparationReceiver } from '@opencrane/memory-preparation/receiver';
+
+import { MemoryRecord } from '../records.ts';
+import { firstDate, Review } from './inputs.ts';
+
+/** Pin the wire reply for a dispatch that has no confirmed receipt. */
+const unconfirmed = 'unknown';
 
 async function wiredPreparation()
 {
@@ -17,7 +25,7 @@ async function wiredPreparation()
   {
     assert.equal(receivedScope, scopeId);
     assert.equal(receivedNight, nightId);
-    return Promise.resolve({ outcome: 'refused' });
+    return Promise.resolve({ outcome: Review.Refused });
   }
   const preparation = vi.fn(checkNight);
   const transaction: Query = {
@@ -41,12 +49,12 @@ async function wiredPreparation()
     if (!address || typeof address === 'string')
       throw new Error('Test server unavailable');
     const handler = memoryPrepareHandler(`http://127.0.0.1:${address.port}`);
-    const saved = { ...event('prepare-http', `scope-${scopeId}`),
-      type: 'memory.maintenance_recorded', source: 'opencrane-nightly',
+    const saved: EventEnvelope = { ...event('prepare-http', `scope-${scopeId}`),
+      type: MemoryRecord.Reviewed, source: 'opencrane-nightly',
       data: { scopeId, nightId, batchKey: 'b'.repeat(64), inputRevision: 'c'.repeat(64),
-        date: '2026-10-12', bindingRevision: 1, memberId: 'dreamer', acceptedCapCents: 100,
+        date: firstDate, bindingRevision: 1, memberId: 'dreamer', acceptedCapCents: 100,
         intendedAt: '2026-10-12T02:00:00.000Z', selectedAt: '2026-10-12T02:00:01.000Z',
-        inputRefs: [], action: 'due', reason: null } } as EventEnvelope;
+        inputRefs: [], action: Review.Due, reason: null } };
     await handler.handle(saved, transaction);
     assert.deepEqual(preparation.mock.calls, [[scopeId, nightId]]);
 
@@ -64,7 +72,7 @@ async function wiredPreparation()
       assert.equal(await refusal.text(), '{}');
     }
     assert.lengthOf(preparation.mock.calls, 1);
-    preparation.mockResolvedValueOnce({ outcome: 'unknown' });
+    preparation.mockResolvedValueOnce({ outcome: unconfirmed });
     const body = JSON.stringify({ scopeId, nightId });
     const uncertain = await fetch(url, { method: 'POST', body });
     assert.equal(uncertain.status, 503);

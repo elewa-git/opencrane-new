@@ -24,6 +24,8 @@ export const oneSecond = 1_000;
 
 /** Keep the expected nightly actions independent of the worker that selects them. */
 export const Review = {
+  /** A saved night is waiting for the dispatcher to request its allowance. */
+  Due: 'due',
   /** The worker could not run a review for the selected records. */
   Refused: 'refused',
   /** The member has no changes to apply for these records. */

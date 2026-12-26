@@ -11,6 +11,8 @@ const logger = createLogger('memory-preparation');
 const acknowledged = 200;
 const unavailable = 503;
 const missingRoute = 404;
+/** Describe a thrown value without exposing request data in the log. */
+const preparationFailure = 'PreparationFailure';
 
 /** Keep this listener separate from model calls, tool calls and permission checks. */
 export function preparationReceiver(prepare: PrepareNight)
@@ -36,7 +38,7 @@ export function preparationReceiver(prepare: PrepareNight)
     }
     catch (cause)
     {
-      const errorName = cause instanceof Error ? cause.name : 'PreparationFailure';
+      const errorName = cause instanceof Error ? cause.name : preparationFailure;
       logger.warn({ errorName }, 'Could not confirm nightly Memory preparation');
     }
     response.writeHead(status);
