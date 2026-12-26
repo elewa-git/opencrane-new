@@ -20,7 +20,9 @@ runs inside Server. No Computer or model call is needed.
 
 [Server](../../../../../../apps/server/src/onboarding/README.md) checks the session and sends
 commands here. [Protocol](../../../../../protocol/agents/welcome/README.md) checks their
-shape. The [completion worker](../../completion/README.md) confirms the saved answer
+shape. [Onboarding](../../../../../protocol/agents/onboarding/README.md) supplies the page
+names and [Survey](../../../../../protocol/agents/survey/README.md) sets the number of steps.
+The [completion worker](../../completion/README.md) confirms the saved answer
 separately.
 
 ## How to run or test it

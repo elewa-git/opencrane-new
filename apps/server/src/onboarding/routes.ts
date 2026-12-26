@@ -11,7 +11,7 @@ import { ParticipationApplying as ChatAccessApplying }
   from '@opencrane/conversations/participation';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { OnboardingRoute } from '@opencrane/protocol-agents-onboarding/routes';
-import { MemberRefusal } from '@opencrane/people/member-refusal';
+import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { onboardingDestination } from '@opencrane/agents-personal-onboarding-welcome/entry';
 import { surveyCommand } from '@opencrane/agents-personal-onboarding-survey/commands';
 import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding/refusals';
@@ -41,7 +41,13 @@ import {
   welcomeAnswerRecordedDataSchema,
 } from '@opencrane/events-agents-onboarding';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
-import { SurveyOperation } from '@opencrane/protocol-agents-survey/choices';
+import { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
+import { OnboardingState } from '@opencrane/protocol-agents-onboarding/progress';
+import {
+  SurveyOperation,
+  SurveySaveStatus,
+  surveyStepCount,
+} from '@opencrane/protocol-agents-survey/choices';
 import { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
 import { welcomeArchiveCommandSchema } from '@opencrane/protocol-agents-welcome';
 import { welcomeCommandSchema } from '@opencrane/protocol-agents-welcome/commands';
@@ -54,8 +60,50 @@ const commandLimitBytes = 16_384;
 
 const parameters = z.strictObject({ commandId: idSchema });
 const revisionParameters = z.strictObject({ revisionId: idSchema });
-const pageParameters = z.strictObject({ limit: z.coerce.number().int().min(1).max(50).optional(),
-  before: z.coerce.number().int().positive().optional() });
+/** Keep recent receipts small when a survey has been edited many times. */
+const recentReceiptLimit = 20;
+
+/** Return this many revisions when the member opens the list without a page size. */
+const defaultPageSize = 20;
+
+/** Limit the number of revision summaries a member can request in one page. */
+const maximumPageSize = 50;
+
+const pageNumber = z.coerce.number();
+const integer = pageNumber.int();
+const minimumSize = integer.min(1);
+const pageSize = minimumSize.max(maximumPageSize);
+const positiveRevision = integer.positive();
+const pageParameters = z.strictObject({
+  limit: pageSize.optional(),
+  before: positiveRevision.optional(),
+});
+
+/** Explain why this form could not be read or saved without returning any private details. */
+const FormProblem = {
+  /** The body or selected route does not describe an allowed command. */
+  Invalid: 'invalid',
+  /** The saved record has changed since the member last saw it. */
+  Conflict: 'conflict',
+  /** The requested revision or completed welcome is missing. */
+  NotFound: 'not_found',
+} as const;
+
+type ProgressState = typeof OnboardingState[keyof typeof OnboardingState];
+type WelcomeState = typeof WelcomeStatus[keyof typeof WelcomeStatus];
+type AllowedAction = typeof SurveyOperation[keyof typeof SurveyOperation];
+type AccessStatus = typeof MemberAccessStatus[keyof typeof MemberAccessStatus];
+type FormStatus = typeof FormProblem[keyof typeof FormProblem] | AccessStatus |
+  typeof SurveySaveStatus.Unconfirmed;
+
+/** Keep all command refusals to the same status-only reply. */
+function sendStatus(reply: FastifyReply, code: number, status: FormStatus)
+{
+  reply.code(code);
+  const result = { status };
+  return reply.send(result);
+}
+
 /** Expose the member’s saved progress, revisions, receipts and welcome commands. */
 export function registerSurveyRoutes(app: FastifyInstance, config: AuthConfig, options?: OnboardingOptions)
 {
@@ -68,9 +116,12 @@ export function registerSurveyRoutes(app: FastifyInstance, config: AuthConfig, o
   const writeRoute = { method: 'POST' as const, url: OnboardingRoute.Survey,
     bodyLimit: commandLimitBytes, errorHandler: bodyRefusal, handler };
   app.route(writeRoute);
-  app.route({ ...writeRoute, url: OnboardingRoute.Persona });
-  app.route({ ...writeRoute, url: OnboardingRoute.Welcome });
-  app.route({ ...writeRoute, url: OnboardingRoute.Archive });
+  const persona = { ...writeRoute, url: OnboardingRoute.Persona };
+  const welcome = { ...writeRoute, url: OnboardingRoute.Welcome };
+  const archive = { ...writeRoute, url: OnboardingRoute.Archive };
+  app.route(persona);
+  app.route(welcome);
+  app.route(archive);
   /** Check access before routing a write and again before returning private content. */
   async function handler(request: FastifyRequest, reply: FastifyReply)
   {
@@ -114,10 +165,12 @@ function registerEntryRoute(app: FastifyInstance, config: AuthConfig, options?: 
   {
     reply.header('cache-control', 'no-store');
     if (!options) {
-      return reply.code(204).send();
+      reply.code(204);
+      return reply.send();
     }
     try {
-      const context = await requireMember(request, reply, config, options, { write: false });
+      const access = { write: false };
+      const context = await requireMember(request, reply, config, options, access);
       const next = await onboardingDestination(context.options, context.memberId);
       return { next };
     } catch (error) {
@@ -171,19 +224,19 @@ function readProgress(options: OnboardingOptions, memberId: string, history: His
     return { ...surveyReceipt(row), answers };
   }
   const steps = history.steps.map(readStep);
-  let state = 'survey';
+  let state: ProgressState = OnboardingState.Survey;
   if (history.position === 0)
-    state = 'not_started';
-  if (steps.length === 4)
-    state = 'review';
+    state = OnboardingState.NotStarted;
+  if (steps.length === surveyStepCount)
+    state = OnboardingState.Review;
   if (history.welcome) {
     if (history.welcome.completion)
-      state = 'completed';
+      state = OnboardingState.Completed;
     else
-      state = history.welcome.answers.length ? 'completion_pending' : 'welcome_active';
+      state = history.welcome.answers.length ? OnboardingState.Pending : OnboardingState.Active;
   }
   let nextStep: number | null = steps.length + 1;
-  if (steps.length === 4)
+  if (steps.length === surveyStepCount)
     nextStep = null;
   const references = [...history.commands.values()];
   /** Leave the internal stream positions and generation out of the recent receipt list. */
@@ -193,15 +246,15 @@ function readProgress(options: OnboardingOptions, memberId: string, history: His
       ...receipt } = reference;
     return receipt;
   }
-  const recentReferences = references.slice(-20);
+  const recentReferences = references.slice(-recentReceiptLimit);
   const recentReceipts = recentReferences.map(receiptFor);
   const survey = { generation: history.generation, position: history.position, nextStep, steps };
-  const allowedActions = ['save_step', 'restart'];
+  const allowedActions: AllowedAction[] = [SurveyOperation.SaveAnswer, SurveyOperation.Restart];
   if (canSkipSurvey(history)) {
-    allowedActions.push('skip');
+    allowedActions.push(SurveyOperation.Skip);
   }
   if (history.currentRevision !== null) {
-    allowedActions.push('approve');
+    allowedActions.push(SurveyOperation.Approve);
   }
   return { state, allowedActions, recentReceipts, survey,
     currentRevision: history.currentRevision, approval: history.approval };
@@ -224,7 +277,7 @@ async function readSpecial(request: FastifyRequest, options: OnboardingOptions,
     const { commandId } = parameters.parse(request.params);
     const saved = await savedCommand(options, memberId, commandId, history);
     if (!saved)
-      return { status: 'unknown' };
+      return { status: SurveySaveStatus.Unconfirmed };
     if (saved.row.event.type === OnboardingEventType.PersonaRevised ||
         saved.row.event.type === OnboardingEventType.PersonaApproved) {
       return personaReceipt(saved.row);
@@ -232,9 +285,6 @@ async function readSpecial(request: FastifyRequest, options: OnboardingOptions,
     if (saved.row.event.type === OnboardingEventType.WelcomeStarted ||
         saved.row.event.type === OnboardingEventType.WelcomeAnswerRecorded) {
       return welcomeReceipt(saved.row);
-    }
-    if (saved.row.event.type === OnboardingEventType.WelcomeArchiveSet) {
-      return surveyReceipt(saved.row);
     }
     return surveyReceipt(saved.row);
   }
@@ -252,7 +302,7 @@ function readWelcome(options: OnboardingOptions, memberId: string, history: Hist
     if (assistantAssigned === null)
       throw new Error('Missing assistant assignment');
     const requiredStep = welcomeRequiredStep(history, assistantAssigned);
-    return { status: 'not_started', nextStep: null, answered: 0,
+    return { status: WelcomeStatus.NotStarted, nextStep: null, answered: 0,
       assistantAssigned, requiredStep };
   }
   const start = welcomeStartedDataSchema.parse(welcome.start.event.data);
@@ -264,9 +314,9 @@ function readWelcome(options: OnboardingOptions, memberId: string, history: Hist
     savedAnswer = options.keys.decrypt(options.silo, onboardingKeyIdentity(memberId),
       { ciphertext: data.encrypted, keyId: data.keyRef });
   }
-  let status = answer ? 'completion_pending' : 'welcome_active';
+  let status: WelcomeState = answer ? WelcomeStatus.Pending : WelcomeStatus.Active;
   if (welcome.completion)
-    status = 'completed';
+    status = WelcomeStatus.Completed;
   const nextStep = answer ? null : question.stepId;
   return { status, welcomeId: welcome.start.event.id, scriptVersion: start.scriptVersion,
     variant: start.variant, revision: start.revision, revisionId: start.revisionId,
@@ -279,14 +329,15 @@ function readWelcome(options: OnboardingOptions, memberId: string, history: Hist
 /** Page through the member’s drafts without opening any private text. */
 function listRevisions(request: FastifyRequest, history: History)
 {
-  const { limit = 20, before } = pageParameters.parse(request.query);
+  const { limit = defaultPageSize, before } = pageParameters.parse(request.query);
   /** Omit revisions already returned on a newer page. */
   function isBefore(reference: typeof history.revisions[number])
   {
     return before === undefined || reference.revision < before;
   }
   const selected = history.revisions.filter(isBefore);
-  const page = selected.slice(-limit).reverse();
+  const page = selected.slice(-limit);
+  page.reverse();
   /** Show which revision is current and when it was approved. */
   function metadata(reference: typeof page[number])
   {
@@ -321,7 +372,7 @@ async function readRevision(request: FastifyRequest, reply: FastifyReply,
   const accessRequest = { memberId };
   await chatAccess(options, accessRequest);
   if (!reference || !row)
-    return reply.code(404).send({ status: 'not_found' });
+    return sendStatus(reply, 404, FormProblem.NotFound);
   const replacement = decryptPersona(options, memberId, row.event);
   return { ...personaReceipt(row), generation: reference.generation,
     current: reference.revision === history.currentRevision,
@@ -338,25 +389,25 @@ function surveyRefusal(request: FastifyRequest, reply: FastifyReply,
     if (error.statusCode === 503) {
       request.log.error({ err: error }, 'Could not check onboarding access');
     }
-    return reply.code(error.statusCode).send({ status: error.status });
+    return sendStatus(reply, error.statusCode, error.status);
   }
   if (error instanceof z.ZodError)
-    return reply.code(422).send({ status: 'invalid' });
+    return sendStatus(reply, 422, FormProblem.Invalid);
   if (error instanceof SurveyConflict || isAuthorityChanged(error)) {
-    return reply.code(409).send({ status: 'conflict' });
+    return sendStatus(reply, 409, FormProblem.Conflict);
   }
   if (error instanceof WelcomeNotFound) {
-    return reply.code(404).send({ status: 'not_found' });
+    return sendStatus(reply, 404, FormProblem.NotFound);
   }
   if (isChatRefused(error))
-    return reply.code(403).send({ status: 'refused' });
+    return sendStatus(reply, 403, MemberAccessStatus.Refused);
   if (error instanceof ChatAccessApplying || error instanceof AuthorityApplying) {
-    return reply.code(425).send({ status: 'access_applying' });
+    return sendStatus(reply, 425, MemberAccessStatus.Applying);
   }
   request.log.error({ err: error }, 'Could not read or save onboarding');
   if (error instanceof SurveyUnknown)
-    return reply.code(503).send({ status: 'unknown' });
-  return reply.code(503).send({ status: 'unavailable' });
+    return sendStatus(reply, 503, SurveySaveStatus.Unconfirmed);
+  return sendStatus(reply, 503, MemberAccessStatus.Unavailable);
 }
 
 /** Reject invalid or oversized input without echoing the submitted text. */
@@ -364,7 +415,7 @@ function bodyRefusal(error: FastifyError, _request: FastifyRequest, reply: Fasti
 {
   reply.header('cache-control', 'no-store');
   if (error.statusCode === 400 || error.statusCode === 413) {
-    return reply.code(422).send({ status: 'invalid' });
+    return sendStatus(reply, 422, FormProblem.Invalid);
   }
-  return reply.code(503).send({ status: 'unavailable' });
+  return sendStatus(reply, 503, MemberAccessStatus.Unavailable);
 }

@@ -1,9 +1,11 @@
 /** @file Record a member’s archive choice against the version of the welcome they completed. */
+import { z } from 'zod';
+
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
 import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencrane/events-agents-onboarding';
+import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { chatAccess, writeChatAccess } from '@opencrane/conversations/access';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
@@ -18,19 +20,22 @@ type History = Awaited<ReturnType<typeof surveyHistory>>;
 type Saved = NonNullable<Awaited<ReturnType<typeof savedCommand>>>;
 
 /** Hide the existence of another member’s welcome when checking an archive request. */
-export class WelcomeNotFound extends Error {}
+export class WelcomeNotFound extends Error
+{}
 
 /**
  * Require the member's own completed welcome. Refuse a stale archive position
  * when the requested choice would undo the current one.
  */
-function checkWelcome(history: History, input: Input) {
+function checkWelcome(history: History, input: Input)
+{
   const welcome = history.welcome;
   if (!welcome?.completion || welcome.start.event.id !== input.welcomeId) {
     throw new WelcomeNotFound();
   }
   if (input.expectedArchivePosition !== welcome.archive.position &&
-      input.archived !== welcome.archive.archived) throw new SurveyConflict();
+      input.archived !== welcome.archive.archived)
+    throw new SurveyConflict();
 }
 
 /**
@@ -38,15 +43,17 @@ function checkWelcome(history: History, input: Input) {
  * Pass history that has already been checked for the member's completed welcome.
  */
 function archiveEvent(options: ParticipationOptions, memberId: string, input: Input,
-  history: History): EventEnvelope {
+  history: History): EventEnvelope
+{
   const started = welcomeStartedDataSchema.parse(history.welcome?.start.event.data);
   const data = { schemaVersion: 1 as const, memberId, generation: started.generation,
     welcomeId: input.welcomeId, archived: input.archived };
   const event: EventEnvelope = serverEvent({ commandId: input.commandId,
     type: OnboardingEventType.WelcomeArchiveSet,
     silo: options.silo, subject: `personal-${memberId}`,
-    principal: { kind: 'human', id: memberId }, data });
-  if (!parseEventByType(event).success) throw new z.ZodError([]);
+    principal: { kind: PrincipalKind.Human, id: memberId }, data });
+  if (!parseEventByType(event).success)
+    throw new z.ZodError([]);
   return event;
 }
 
@@ -55,7 +62,8 @@ function archiveEvent(options: ParticipationOptions, memberId: string, input: In
  * archive position before returning the saved receipt.
  */
 async function checkedReceipt(options: ParticipationOptions, memberId: string, input: Input,
-  saved: Saved) {
+  saved: Saved)
+{
   // Check membership after reading the original event, before returning its result.
   await chatAccess(options, { memberId });
   const data = welcomeArchiveSetDataSchema.safeParse(saved.row.event.data);
