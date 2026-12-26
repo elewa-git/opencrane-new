@@ -12,6 +12,7 @@ import { afterEach, it, onTestFinished, vi } from 'vitest';
 
 import { databases } from '@opencrane/authz/testing';
 import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
+import { history } from '@opencrane/event-store/event-history';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { sha256Hex } from '@opencrane/events-digest';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
@@ -38,6 +39,7 @@ const fixture = {
   Usage: '/usage', Settle: '/settle', LimitPath: '/budgets',
   Observed: 'effect.observed', Uncertain: 'effect.uncertain',
   Error: 'error', Missing: 'missing_usage',
+  Alert: 'security.alert_raised', Unmatched: 'effect_without_permit', High: 'high',
   Model: 'gpt-6-luna', Prices: 'openai-2026-10-02-all-eur95',
   Computer: 'computer', Assistant: 'assistant', Requester: 'alice',
   Conversation: 'conversation', Turn: 'turn', Thread: 'thread', Payer: 'installation-default',
@@ -321,4 +323,46 @@ async function checksReplies()
 }
 
 it('advances only for one complete acknowledgement of the expected permit', checksReplies,
+  testTimeoutMs);
+
+/** Acknowledging an alert must neither authorise a call nor create a charge. */
+async function reportsUnmatchedPermit()
+{
+  const { roles, log, database } = await installation();
+
+  /** Replay the same unknown permit to the active writer and inspect the broker independently. */
+  async function serve(locked: Db, actor: BudgetActor)
+  {
+    const listener = await startPrivateUsage(actor, locked, 0, roles.writer);
+    try
+    {
+      const gateway = usageReporter(log, listener.port, roles.gateway);
+      const revision = actor.state.sequence;
+      const id = 'e5785018-5b04-4c30-92a7-d3999b009b42';
+      const report = { id, inputTokens: 1200, outputTokens: 3000 };
+      await gateway.reportUsage(report);
+      await gateway.reportUsage(report);
+      const alerts = await history(log.store, 'security-' + id, silo);
+      assert.equal(alerts.length, 1);
+      const alert = alerts[0]?.event;
+      assert.equal(alert?.type, fixture.Alert);
+      const expected = {
+        alertId: id + ':unmatched', severity: fixture.High, reason: fixture.Unmatched,
+      };
+      assert.deepEqual(alert?.data, expected);
+      const effects = await history(log.store, 'effect-' + id, silo);
+      assert.equal(effects.length, 0);
+      assert.equal(actor.state.sequence, revision);
+      assert.equal(actor.state.reservations.length, 0);
+    }
+    finally
+    {
+      await listener.close();
+    }
+  }
+
+  await runBudget(database, log.store, silo, serve);
+}
+
+it('acknowledges one alert and never charges a repeated unknown permit', reportsUnmatchedPermit,
   testTimeoutMs);

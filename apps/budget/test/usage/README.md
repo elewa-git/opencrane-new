@@ -10,7 +10,8 @@ choose the price. Keep the same file offset if the receipt is lost.
 ## Main files
 
 [Transport tests](transport.test.ts) interrupt a reply after saving a report.
-They replay that line and check the recorded amount at settlement. A temporary
+They replay that line and check the recorded amount at settlement. Repeating
+an unmatched permit raises one alert without charging anyone. A temporary
 listener also returns malformed receipts, a redirect and another permit.
 
 ## How it connects
