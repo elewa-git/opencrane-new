@@ -20,7 +20,7 @@ export const removalTransfer = {
 /** Pin the single read used to start or answer a welcome. */
 export const welcomeTransfer = {
   previous: 'apps/server/src/onboarding/welcome.ts',
-  reader: 'libs/agents/personal/onboarding/src/welcome/welcome.ts',
+  reader: 'libs/agents/personal/onboarding/welcome/src/welcome.ts',
   count: 1,
   previousImport: "import { idSchema, MemberRefusal } from '../members/guard.ts';",
   commandImport: `import { MemberRefusal } from '@opencrane/people/member-refusal';

@@ -2,7 +2,7 @@
 import type { OnboardingOptions } from './onboarding/options.ts';
 import {
   approvedPersonaReader,
-} from '@opencrane/agents-personal-onboarding/persona/approved-persona';
+} from '@opencrane/agents-personal-onboarding-persona/approved-persona';
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
 import { installedKeyCheck } from '@opencrane/tools-credentials-verification/client';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';

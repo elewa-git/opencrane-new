@@ -7,7 +7,7 @@ import { sameDeclarations } from './whole-stream-moves.mjs';
 // Retire these two comparisons when both handlers are in the base revision.
 const welcome = {
   previous: 'apps/server/src/onboarding/welcome.ts',
-  reader: 'libs/agents/personal/onboarding/src/welcome/welcome.ts',
+  reader: 'libs/agents/personal/onboarding/welcome/src/welcome.ts',
   count: 1,
   names: ['common', 'start', 'answer', 'inputSchema'],
   original: "import { idSchema, MemberRefusal } from '../members/guard.ts';",

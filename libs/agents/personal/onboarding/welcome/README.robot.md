@@ -1,0 +1,14 @@
+# Welcome questions and personal chat
+
+## Questions and receipts
+
+Choose the question by saved script version and variant. For `welcome-v1` an assigned
+assistant uses `weekly_help`. Without one, use `continue_to_workspace`.
+`welcomeCommand` writes an answer only after checking the assignment and original
+receipt. `welcomeArchiveCommand` checks the completed welcome and previous archive position.
+
+## Chat access
+
+`requirePersonalWelcome` runs before a personal message or turn start. A missing
+completion raises `WelcomeRequired`. The [ordering cases](../../../../../apps/server/test/identity/welcome/welcome-ordering.test.ts)
+check that a refusal happens before any use of a Computer or Memory.

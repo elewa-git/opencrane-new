@@ -1,8 +1,8 @@
 # Personal onboarding
 
-Import the [welcome script](src/welcome/script.ts) from
-`@opencrane/agents-personal-onboarding/welcome/script`. The [package exports](package.json)
-give each operation its own path. The worker can load recovery without survey commands.
+Import the [welcome script](welcome/src/script.ts) from
+`@opencrane/agents-personal-onboarding-welcome/script`. The [welcome exports](welcome/package.json)
+give each operation its own path. Ops imports [recovery](completion/README.robot.md) separately.
 Use `@opencrane/events-agents-onboarding/names` for [saved changes](../../../events/agents/onboarding/src/onboarding.ts),
 the script version, the expected step and the system worker that confirms completion.
 See [the package guide](README.md) for the journey through Server and Ops.
@@ -19,7 +19,7 @@ approved persona without a dependency on the Server routes.
 `onboardingDestination` reads the current generation and any welcome already
 started. [Protocol](../../../protocol/agents/survey/src/survey-commands.ts)
 checks the command fields. `surveyCommand` checks step order, selected groups, expected revision
-and repeated command IDs. The [history reader](src/survey/history.ts) keeps
+and repeated command IDs. The [history reader](main/src/history.ts) keeps
 the saved positions needed to recover an original reply. Loading private answers
 requires the member’s keys. `checkSavedAnswer` checks the decrypted fields
 before a caller uses them. A retry compares the fields and list order with

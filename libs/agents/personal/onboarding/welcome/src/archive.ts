@@ -1,3 +1,4 @@
+/** @file Record a member’s archive choice against the version of the welcome they completed. */
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { z } from 'zod';
@@ -9,13 +10,14 @@ import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversat
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { welcomeArchiveCommandSchema as archiveInput }
   from '@opencrane/protocol-agents-welcome';
-import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';
-import { savedCommand, surveyHistory, surveyReceipt } from '../survey/history.ts';
+import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding-survey/commands';
+import { savedCommand, surveyHistory, surveyReceipt } from '@opencrane/agents-personal-onboarding/history';
 
 type Input = z.infer<typeof archiveInput>;
 type History = Awaited<ReturnType<typeof surveyHistory>>;
 type Saved = NonNullable<Awaited<ReturnType<typeof savedCommand>>>;
 
+/** Hide the existence of another member’s welcome when checking an archive request. */
 export class WelcomeNotFound extends Error {}
 
 /**

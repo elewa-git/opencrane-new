@@ -1,3 +1,4 @@
+/** @file Rebuild survey progress, approved revisions and welcome receipts for the current member. */
 import {
   OnboardingEventType,
   welcomeScriptVersion,
@@ -7,7 +8,7 @@ import {
 } from '@opencrane/events-agents-onboarding/names';
 import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { surveyCanBeSkipped } from '@opencrane/projections/personal-settings';
-import type { OnboardingOptions } from '../options.ts';
+import type { OnboardingOptions } from './options.ts';
 import { parseEventByType } from '@opencrane/events/parse';
 import {
   surveyGenerationDataSchema,
@@ -30,6 +31,7 @@ type Reference = ReturnType<typeof surveyReceipt> & {
   sequence: number; previousPosition: number; generation: number;
   previousArchivePosition: number | undefined;
 };
+/** Locate an encrypted persona revision without copying the member’s private text. */
 export type PersonaReference = { revision: number; sequence: number; eventId: string;
   time: string; generation: number };
 type Survey = { generation: number; position: number; steps: StoredEvent[];

@@ -1,0 +1,27 @@
+{
+  "name": "@opencrane/agents-personal-onboarding-completion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Confirm welcome answers and recover pending jobs after a worker restarts.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./welcome-completion": "./src/welcome-completion.ts",
+    "./welcome-recovery": "./src/welcome-recovery.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents": "0.1.0",
+    "@opencrane/events-agents-onboarding": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/handlers": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  }
+}

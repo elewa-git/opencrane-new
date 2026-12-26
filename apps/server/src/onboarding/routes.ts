@@ -12,12 +12,12 @@ import { ParticipationApplying as ChatAccessApplying }
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
-import { onboardingDestination } from '@opencrane/agents-personal-onboarding/entry';
+import { onboardingDestination } from '@opencrane/agents-personal-onboarding-welcome/entry';
 import {
   surveyCommand,
   SurveyConflict,
   SurveyUnknown,
-} from '@opencrane/agents-personal-onboarding/survey/commands';
+} from '@opencrane/agents-personal-onboarding-survey/commands';
 import {
   surveyHistory,
   savedCommand,
@@ -27,18 +27,18 @@ import {
   personaReceipt,
   surveyReceipt,
   canSkipSurvey,
-} from '@opencrane/agents-personal-onboarding/survey/history';
+} from '@opencrane/agents-personal-onboarding/history';
 import {
   welcomeAssistantAssigned,
   welcomeCommand,
   welcomeReceipt,
   welcomeRequiredStep,
-} from '@opencrane/agents-personal-onboarding/welcome/welcome';
-import { welcomeScripts } from '@opencrane/agents-personal-onboarding/welcome/script';
+} from '@opencrane/agents-personal-onboarding-welcome/welcome';
+import { welcomeScripts } from '@opencrane/agents-personal-onboarding-welcome/script';
 import {
   welcomeArchiveCommand,
   WelcomeNotFound,
-} from '@opencrane/agents-personal-onboarding/welcome/archive';
+} from '@opencrane/agents-personal-onboarding-welcome/archive';
 import {
   welcomeStartedDataSchema,
   welcomeAnswerRecordedDataSchema,

@@ -1,6 +1,7 @@
-import type { OnboardingOptions } from '../options.ts';
+/** @file Render a private draft from the saved survey answers and validate its length and text. */
+import type { OnboardingOptions } from '@opencrane/agents-personal-onboarding/options';
 import { memoryTextSchema } from '@opencrane/events-memory-text';
-import { decryptAnswers, type surveyHistory } from '../survey/history.ts';
+import { decryptAnswers, type surveyHistory } from '@opencrane/agents-personal-onboarding/history';
 
 /** Label and escape each answer so it stays distinct from the assistant’s instructions. */
 function labelled(label: string, value: ReturnType<typeof decryptAnswers>)

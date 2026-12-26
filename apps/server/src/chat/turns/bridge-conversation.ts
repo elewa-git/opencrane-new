@@ -3,7 +3,7 @@ import type { Client } from 'minio/dist/esm/minio.mjs';
 import type { WebSocket } from 'ws';
 import { z } from 'zod';
 
-import { assistantTurnIdentity } from '@opencrane/agents-personal-onboarding/persona/approved-persona';
+import { assistantTurnIdentity } from '@opencrane/agents-personal-onboarding-persona/approved-persona';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { resumeComputer } from '@opencrane/computers-lifecycle';
 import { requiredExecutionMode } from '@opencrane/conversations/admission';

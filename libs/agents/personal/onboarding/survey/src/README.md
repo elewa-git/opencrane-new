@@ -1,0 +1,24 @@
+# Survey changes and approvals
+
+Let a member answer a question, revise assistant instructions, approve a version or start
+again without repeating an earlier change.
+
+## What it is responsible for
+
+Check the operation against the route and the current step. Protect answers and revisions with
+personal keys. Recheck access before appending to the personal stream in NATS JetStream.
+
+## Main files
+
+- [commands.ts](commands.ts) checks the request, protects the text and saves one change.
+
+## How it connects
+
+[Server](../../../../../../apps/server/src/onboarding/README.md) supplies the authenticated
+member. [Protocol](../../../../../protocol/agents/survey/README.md) checks the request fields.
+The handler compares [saved progress](../../main/README.md) and asks
+[Persona](../../persona/README.md) to prepare the draft.
+
+## How to run or test it
+
+Use the [package commands](../README.md#how-to-run-or-test-it) from the repository root.

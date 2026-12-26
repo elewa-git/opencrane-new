@@ -23,7 +23,11 @@ individual calls and spending. Creating an assistant does not call a model.
 
 | Package | When to use it |
 | --- | --- |
-| [Personal onboarding](personal/onboarding/README.md) | Resume a survey, approve a persona or finish a welcome. |
+| [Onboarding history](personal/onboarding/main/README.md) | Resume from a member’s saved progress. |
+| [Survey](personal/onboarding/survey/README.md) | Save an answer, revision or approval. |
+| [Persona](personal/onboarding/persona/README.md) | Build drafts or read approved instructions. |
+| [Welcome](personal/onboarding/welcome/README.md) | Choose a question and check personal chat access. |
+| [Completion](personal/onboarding/completion/README.md) | Confirm saved answers and recover jobs. |
 | [Personal verification](personal/verification/README.md) | Ask the reviewed tool which account a member has connected. |
 | [Shared assistants](shared/README.md) | Check a group’s choices and create its assistant. |
 | [Provider verification agent](verification/README.md) | Send the fixed model test after an administrator consents and Budget reserves the cost. |
@@ -63,14 +67,14 @@ flowchart LR
 Run from the repository root. The tests need local NATS, Docker and PostgreSQL.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/agents-personal-onboarding -w @opencrane/agents-shared
+nice -n 10 npm run typecheck -w @opencrane/agents-personal-onboarding-welcome -w @opencrane/agents-shared
 nice -n 10 npx vitest run apps/server/test/survey/survey-http.test.ts apps/ops/test/onboarding/welcome-recovery.test.ts
 ```
 
 Read the question for a welcome that began with a personal assistant.
 
 ```ts
-import { welcomeScripts } from '@opencrane/agents-personal-onboarding/welcome/script';
+import { welcomeScripts } from '@opencrane/agents-personal-onboarding-welcome/script';
 
 const question = welcomeScripts['welcome-v1'].assistant.question;
 ```

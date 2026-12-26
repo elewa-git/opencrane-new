@@ -1,7 +1,8 @@
+/** @file Check the saved assignment and question before starting a welcome or recording its answer. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
-import type { OnboardingOptions } from '../options.ts';
+import type { OnboardingOptions } from '@opencrane/agents-personal-onboarding/options';
 import { z } from 'zod';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
@@ -26,8 +27,8 @@ import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
   type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';
 import { sameAccount, type MemberAccount } from '@opencrane/people/admission';
-import { surveyHistory, savedCommand, surveyReceipt } from '../survey/history.ts';
-import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';
+import { surveyHistory, savedCommand, surveyReceipt } from '@opencrane/agents-personal-onboarding/history';
+import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding-survey/commands';
 import { welcomeScripts } from './script.ts';
 
 type Input = z.infer<typeof inputSchema>;

@@ -11,7 +11,7 @@ the member saw.
 
 These [assistant messages](../README.md) run in memory. The
 [Web chat store](../../../../apps/web/state/onboarding/chat/README.md)
-reads the saved question. [Personal onboarding](../../../agents/personal/onboarding/src/welcome/README.md)
+reads the saved question. [Personal onboarding](../../../agents/personal/onboarding/welcome/README.md)
 checks requests against the member’s history in the event log and records
 accepted changes. A worker can finish the welcome after Web has closed.
 

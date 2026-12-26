@@ -21,6 +21,9 @@
     "@opencrane/admin-permissions": "0.1.0",
     "@opencrane/admin-requests": "0.1.0",
     "@opencrane/agents-personal-onboarding": "0.1.0",
+    "@opencrane/agents-personal-onboarding-persona": "0.1.0",
+    "@opencrane/agents-personal-onboarding-survey": "0.1.0",
+    "@opencrane/agents-personal-onboarding-welcome": "0.1.0",
     "@opencrane/agents-shared": "0.1.0",
     "@opencrane/agents-verification": "0.1.0",
     "@opencrane/auth": "0.1.0",
@@ -129,6 +132,7 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@opencrane/agents-personal-onboarding-completion": "0.1.0",
     "@opencrane/budgets-writer": "0.1.0",
     "@opencrane/computers-destinations": "0.1.0",
     "@opencrane/conversations-context": "0.1.0",

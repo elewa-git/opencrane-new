@@ -1,6 +1,6 @@
 /** @file Save a completed personal welcome before exercising chat and Memory routes. */
 
-import { surveyHistory } from '@opencrane/agents-personal-onboarding/survey/history';
+import { surveyHistory } from '@opencrane/agents-personal-onboarding/history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { appendEvent } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';

@@ -4,7 +4,7 @@ import { canAdminCloseGroup } from '@opencrane/conversations/group-close-access'
 import {
   requirePersonalWelcome,
   WelcomeRequired,
-} from '@opencrane/agents-personal-onboarding/welcome/welcome-required';
+} from '@opencrane/agents-personal-onboarding-welcome/welcome-required';
 import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models/chatgpt-plan-client';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
 import { chatHistoryReply } from './live/history.ts';

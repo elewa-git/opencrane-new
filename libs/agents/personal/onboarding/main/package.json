@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/agents-personal-onboarding",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read saved onboarding progress, private answers and receipts for a member.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./options": "./src/options.ts",
+    "./history": "./src/history.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents-onboarding": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0"
+  }
+}

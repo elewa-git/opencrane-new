@@ -1,3 +1,4 @@
+/** @file Save one survey answer, revision, approval or restart after checking the member’s progress. */
 import { isDeepStrictEqual } from 'node:util';
 import {
   OnboardingEventType,
@@ -5,7 +6,7 @@ import {
 } from '@opencrane/events-agents-onboarding/names';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
-import type { OnboardingOptions } from '../options.ts';
+import type { OnboardingOptions } from '@opencrane/agents-personal-onboarding/options';
 import { z } from 'zod';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -19,10 +20,12 @@ import { chatAccess, isChatRefused, writeChatAccess }
 import { surveyCommandSchema as commandSchema, type personaReviseCommandSchema as revise }
   from '@opencrane/protocol-agents-survey/commands';
 import { surveyHistory, savedCommand, checkSavedAnswer, decryptPersona,
-  surveyReceipt, personaReceipt, canSkipSurvey } from './history.ts';
-import { checkedPersona, renderPersona } from '../persona/persona.ts';
+  surveyReceipt, personaReceipt, canSkipSurvey } from '@opencrane/agents-personal-onboarding/history';
+import { checkedPersona, renderPersona } from '@opencrane/agents-personal-onboarding-persona/persona';
 
+/** Ask the caller to reload progress when a command conflicts with a saved change. */
 export class SurveyConflict extends Error {}
+/** Tell the caller to check the original command when its outcome cannot be confirmed. */
 export class SurveyUnknown extends Error {}
 
 /** Encrypt private text with the member’s key and hash the encrypted bytes. */

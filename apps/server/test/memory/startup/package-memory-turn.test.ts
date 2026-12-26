@@ -6,7 +6,7 @@ import { requiredExecutionMode } from '@opencrane/conversations/admission';
 import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
 import {
   assistantTurnIdentity,
-} from '@opencrane/agents-personal-onboarding/persona/approved-persona';
+} from '@opencrane/agents-personal-onboarding-persona/approved-persona';
 
 let directory: string;
 

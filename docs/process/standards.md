@@ -202,7 +202,7 @@ Give each library domain a directory in `libs/`. Put domain-wide code in the
 beside it. Use further grouping folders where they help a reader find the package.
 
 For example, `libs/agents/shared/src` and
-`libs/agents/personal/onboarding/src` belong to two packages. Never mix a
+`libs/agents/personal/onboarding/welcome/src` belong to two packages. Never mix a
 domain-level `src` with a subdomain package. A directory that groups packages has
 a README and no package manifest or source root. Each package has a manifest,
 source, tests where needed and its own guides. List individual implementation and type files in the

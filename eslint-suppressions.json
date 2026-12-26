@@ -226,7 +226,7 @@
       "count": 2
     }
   },
-  "libs/agents/personal/onboarding/src/welcome/welcome.ts": {
+  "libs/agents/personal/onboarding/welcome/src/welcome.ts": {
     "max-params": {
       "count": 1
     }
@@ -565,7 +565,7 @@
       "count": 1
     }
   },
-  "libs/agents/personal/onboarding/src/welcome/welcome-completion.ts": {
+  "libs/agents/personal/onboarding/completion/src/welcome-completion.ts": {
     "max-params": {
       "count": 1
     }

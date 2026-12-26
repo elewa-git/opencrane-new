@@ -1,8 +1,8 @@
 /** @file Check personal chat readiness before returning the member’s chat context. */
 import type { FastifyBaseLogger } from 'fastify';
 
-import { surveyHistory } from '@opencrane/agents-personal-onboarding/survey/history';
-import { admissionChoice } from '@opencrane/agents-personal-onboarding/welcome/welcome';
+import { surveyHistory } from '@opencrane/agents-personal-onboarding/history';
+import { admissionChoice } from '@opencrane/agents-personal-onboarding-welcome/welcome';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { chatModel, modelAccess, payerChoices } from '@opencrane/conversations/personal-chat';
 import type { Setup, ModelUse } from '@opencrane/conversations/personal-chat/types';

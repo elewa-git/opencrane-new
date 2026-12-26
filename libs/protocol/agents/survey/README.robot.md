@@ -55,6 +55,6 @@ original command ID when the outcome is uncertain.
 
 Every listed key is required. Parsing strips additional keys. The
 [Web form](../../../../apps/web/src/app/features/agents/welcome/README.robot.md)
-owns draft limits and messages. [Personal onboarding](../../../agents/personal/onboarding/src/survey/history.ts)
+owns draft limits and messages. [Personal onboarding](../../../agents/personal/onboarding/main/src/history.ts)
 uses `surveyAnswersSchema` from Events when reading the saved answer.
 These checks never authorise a write or confirm a save.

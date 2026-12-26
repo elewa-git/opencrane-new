@@ -1,6 +1,7 @@
-import { surveyHistory } from './survey/history.ts';
-import type { OnboardingOptions } from './options.ts';
-import { welcomeRequiredStep } from './welcome/welcome.ts';
+/** @file Choose the page to open after sign-in from the member’s saved onboarding progress. */
+import { surveyHistory } from '@opencrane/agents-personal-onboarding/history';
+import type { OnboardingOptions } from '@opencrane/agents-personal-onboarding/options';
+import { welcomeRequiredStep } from './welcome.ts';
 
 /** Use saved progress to resume setup or open the workspace after a skip or completion. */
 export async function onboardingDestination(options: OnboardingOptions, memberId: string) {

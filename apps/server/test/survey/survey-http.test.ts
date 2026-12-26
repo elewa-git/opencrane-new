@@ -15,7 +15,7 @@ import { personalSettings, readSurvey } from '@opencrane/projections/personal-se
 import { conversations } from '@opencrane/projections/conversations';
 import {
   welcomeCompletionHandler,
-} from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
+} from '@opencrane/agents-personal-onboarding-completion/welcome-completion';
 import { history } from '@opencrane/event-store/event-history';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 

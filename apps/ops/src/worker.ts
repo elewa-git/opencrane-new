@@ -10,7 +10,7 @@ import { ownershipSeedHandler } from '@opencrane/people/ownership/state';
 import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confirmation';
 import {
   welcomeCompletionHandler,
-} from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
+} from '@opencrane/agents-personal-onboarding-completion/welcome-completion';
 import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
@@ -34,7 +34,7 @@ import { departureCleanupHandler } from './departure-cleanup.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
 import {
   recoverWelcomeCompletion,
-} from '@opencrane/agents-personal-onboarding/welcome/welcome-recovery';
+} from '@opencrane/agents-personal-onboarding-completion/welcome-recovery';
 import { McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
 import { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue/gateway/prepare';
 import { stopMcpInstanceHandler } from '@opencrane/tools-instances/stop';

@@ -1,0 +1,29 @@
+{
+  "name": "@opencrane/agents-personal-onboarding-survey",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check and record survey answers, restarts, revisions and approvals.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./commands": "./src/commands.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/agents-personal-onboarding": "0.1.0",
+    "@opencrane/agents-personal-onboarding-persona": "0.1.0",
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/conversations": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-agents-onboarding": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "@opencrane/protocol-agents-survey": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

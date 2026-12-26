@@ -28,7 +28,7 @@ apps/ops/src/routine-production.ts,Move,apps/dispatcher/src/routines/,App wiring
 apps/ops/src/routine-scan.ts,Move,libs/routines/schedule/src/,Routines / Schedule,1,"Keep the due, missed and skipped outcomes separate. Share occurrence timing and slot calculation."
 apps/ops/src/routine-skip.ts,Move,libs/routines/schedule/src/,Routines / Schedule,1,"Keep the due, missed and skipped outcomes separate. Share occurrence timing and slot calculation."
 apps/ops/src/upgrade-handlers.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
-apps/ops/src/welcome-recovery.ts,Split,libs/agents/personal/onboarding/src/welcome/ + libs/handlers/main/src/recovery/,Agents / Personal Agent + Record / Projection and replay,0,Recognise unfinished welcomes in Agents. Restore missing jobs through Handlers.
+apps/ops/src/welcome-recovery.ts,Split,libs/agents/personal/onboarding/completion/src/ + libs/handlers/main/src/recovery/,Agents / Personal Agent + Record / Projection and replay,0,Recognise unfinished welcomes in Agents. Restore missing jobs through Handlers.
 apps/ops/src/worker.ts,Split,apps/projector/src/ + apps/dispatcher/src/,App wiring,0,Separate live table updates from dispatch and recovery. Each process owns its own readiness and shutdown.
 apps/server/src/assistants/commands.ts,Move,libs/agents/shared/src/,Agents / Shared Agent,4,Create and configure shared agents. Replace dependencies on server types with checked group facts before moving the command.
 apps/server/src/assistants/routes.ts,Split,apps/server/src/assistants/ + libs/agents/shared/src/ + libs/projections/main/src/checkpoints/,Agents / Shared Agent + Record / Projection and replay,2,Keep HTTP handling in Server. Agents supplies shared agent facts. Projections checks whether a content change is applied.
@@ -80,7 +80,7 @@ apps/server/src/chat/groups.ts,Move,libs/conversations/main/src/participation/,C
 apps/server/src/chat/history.ts,Split,apps/server/src/chat/ + libs/conversations/main/src/turns/history/,Conversations / Turns,0,Keep HTTP response construction and socket subscriptions in Server. Use shared conversation history operations.
 apps/server/src/chat/list-cursor.ts,Move,libs/conversations/main/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."
 apps/server/src/chat/list-summary.ts,Move,libs/conversations/main/src/turns/history/,Conversations / Turns,0,"Read bounded summaries, message facts and saved preferences."
-apps/server/src/chat/list-welcome.ts,Split,libs/conversations/main/src/turns/history/ + libs/agents/personal/onboarding/src/welcome/,Conversations / Turns + Agents / Personal Agent,0,Use the welcome archive choice when composing conversation history.
+apps/server/src/chat/list-welcome.ts,Split,libs/conversations/main/src/turns/history/ + libs/agents/personal/onboarding/welcome/src/,Conversations / Turns + Agents / Personal Agent,0,Use the welcome archive choice when composing conversation history.
 apps/server/src/chat/memory-admission.ts,Move,libs/memory/recall/src/,Memory / Recall,0,Keep decisions about loading and reporting recalled facts together.
 apps/server/src/chat/origin.ts,Move,libs/conversations/main/src/turns/children/,Conversations / Turns,1,"Keep child request, activation, recovery and origin decisions together."
 apps/server/src/chat/participants.ts,Move,libs/conversations/main/src/participation/,Conversations / Participation,0,"Manage participation, participant lists and closing a conversation."
@@ -115,7 +115,7 @@ apps/server/src/chat/turn-threads.ts,Move,libs/conversations/main/src/turns/,Con
 apps/server/src/chat/turn-tool-readers.ts,Split,libs/conversations/main/src/turns/ + libs/tools/offers/src/,Conversations / Turns + Tools and accounts / Tool offers,0,Supply the turn with checked tool and account facts.
 apps/server/src/chat/turn-tools.ts,Split,libs/conversations/main/src/turns/ + libs/tools/offers/src/,Conversations / Turns + Tools and accounts / Tool offers,0,Build the turn offer from reviewed tool facts. Keep account and tool selection with Tools.
 apps/server/src/chat/turns.ts,Split,libs/conversations/main/src/turns/ + libs/computers/lifecycle/src/,Conversations / Turns + Computers / Lifecycle,0,Conversations decides turn eligibility. Computers owns the matching computer start and close facts.
-apps/server/src/chat/welcome-required.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,Determine whether the saved welcome allows the personal chat journey.
+apps/server/src/chat/welcome-required.ts,Move,libs/agents/personal/onboarding/welcome/src/,Agents / Personal Agent,0,Determine whether the saved welcome allows the personal chat journey.
 apps/server/src/chat/write-priority.ts,Move,libs/conversations/main/src/turns/messages/,Conversations / Turns,0,Order competing writes for a conversation.
 apps/server/src/computers/capture.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
 apps/server/src/computers/desktop.ts,Move,libs/computers/viewing/src/,Computers / Viewing and control,0,"Own the desktop connection, frame capture and viewing protocol."
@@ -252,16 +252,16 @@ apps/server/src/models/current-effects.ts,Split,apps/server/src/models/ + libs/m
 apps/server/src/models/spending-effects.ts,Split,apps/server/src/models/ + libs/models/main/src/budgets/accounting/,Models and spending / Budget and settlement,0,Keep response mapping. Share page positions and filters where equivalent. Preserve distinct results during a rebuild.
 apps/server/src/models/spending.ts,Split,apps/server/src/models/ + libs/models/main/src/budgets/accounting/,Models and spending / Budget and settlement,0,Keep response mapping. Share page positions and filters where equivalent. Preserve distinct results during a rebuild.
 apps/server/src/onboarding/account.ts,Keep,apps/server/src/onboarding/,App wiring,0,"Compose the account response from People, Agents, Tools and Models. Keep request wiring here."
-apps/server/src/onboarding/approved-persona.ts,Move,libs/agents/personal/onboarding/src/persona/,Agents / Personal Agent,0,Read the approved persona for a personal agent turn.
-apps/server/src/onboarding/archive.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
-apps/server/src/onboarding/commands.ts,Split,libs/agents/personal/onboarding/src/survey/ + libs/agents/personal/onboarding/src/persona/,Agents / Personal Agent,0,Separate survey changes from persona revision and approval commands.
-apps/server/src/onboarding/entry.ts,Move,libs/agents/personal/onboarding/src/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
-apps/server/src/onboarding/history.ts,Move,libs/agents/personal/onboarding/src/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
+apps/server/src/onboarding/approved-persona.ts,Move,libs/agents/personal/onboarding/persona/src/,Agents / Personal Agent,0,Read the approved persona for a personal agent turn.
+apps/server/src/onboarding/archive.ts,Move,libs/agents/personal/onboarding/welcome/src/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
+apps/server/src/onboarding/commands.ts,Split,libs/agents/personal/onboarding/survey/src/ + libs/agents/personal/onboarding/persona/src/,Agents / Personal Agent,0,Separate survey changes from persona revision and approval commands.
+apps/server/src/onboarding/entry.ts,Move,libs/agents/personal/onboarding/welcome/src/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
+apps/server/src/onboarding/history.ts,Move,libs/agents/personal/onboarding/main/src/,Agents / Personal Agent,0,Interpret saved progress and decide the next destination.
 apps/server/src/onboarding/options.ts,Move,libs/agents/personal/,Agents / Personal Agent,0,Extract OnboardingOptions. Leave HTTP handling in the app.
-apps/server/src/onboarding/persona.ts,Move,libs/agents/personal/onboarding/src/persona/,Agents / Personal Agent,0,Prepare the reviewed persona and read the approved revision for a turn.
-apps/server/src/onboarding/routes.ts,Split,apps/server/src/onboarding/ + libs/agents/personal/onboarding/src/ + libs/protocol/agents/onboarding/src/,Agents / Personal Agent + Protocol,0,Keep HTTP routes. Share the response contract and move progress and required step decisions to Agents.
-apps/server/src/onboarding/script.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
-apps/server/src/onboarding/welcome.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,1,"Own the script, saved answers, confirmation and archive choice."
+apps/server/src/onboarding/persona.ts,Move,libs/agents/personal/onboarding/persona/src/,Agents / Personal Agent,0,Prepare the reviewed persona and read the approved revision for a turn.
+apps/server/src/onboarding/routes.ts,Split,apps/server/src/onboarding/ + libs/agents/personal/onboarding/ + libs/protocol/agents/onboarding/src/,Agents / Personal Agent + Protocol,0,Keep HTTP routes. Share the response contract and move progress and required step decisions to Agents.
+apps/server/src/onboarding/script.ts,Move,libs/agents/personal/onboarding/welcome/src/,Agents / Personal Agent,0,"Own the script, saved answers, confirmation and archive choice."
+apps/server/src/onboarding/welcome.ts,Move,libs/agents/personal/onboarding/welcome/src/,Agents / Personal Agent,1,"Own the script, saved answers, confirmation and archive choice."
 apps/server/src/overview/routes.ts,Keep,apps/server/src/overview/,App wiring,0,Compose an organisation overview from the answers of its contributors.
 apps/server/src/overview/rows.ts,Keep,apps/server/src/overview/,App wiring,0,Compose an organisation overview from the answers of its contributors.
 apps/server/src/providers/personal-plan.ts,Split,apps/server/src/providers/ + libs/models/main/src/admission/chatgpt/,Models and spending / Call admission,0,Keep the browser callback and HTTP endpoints. Let Models handle the personal plan offer and confirmation.
@@ -493,4 +493,4 @@ libs/models/src/tool-dispatch.ts,Move,libs/tools/catalogue/src/dispatch/,Tools a
 libs/models/src/tool-permissions.ts,Move,libs/tools/catalogue/src/policy/,Tools and accounts / Tool catalogue,0,Own published tool choices and the per-tool rules.
 libs/models/src/tool-policy.ts,Move,libs/tools/catalogue/src/policy/,Tools and accounts / Tool catalogue,4,Own published tool choices and the per-tool rules.
 libs/models/src/turn-binding-check.ts,Move,libs/conversations/main/src/turns/,Conversations / Turns,0,Preserve behaviour. Review the access checks separately.
-libs/models/src/welcome-completion.ts,Move,libs/agents/personal/onboarding/src/welcome/,Agents / Personal Agent,2,Complete the saved answer using the same script and step identity as the server.
+libs/models/src/welcome-completion.ts,Move,libs/agents/personal/onboarding/completion/src/,Agents / Personal Agent,2,Complete the saved answer using the same script and step identity as the server.

@@ -24,8 +24,8 @@ current access after reading the profile, even if the profile read failed.
 It uses the [directory diagnostics](../members/directory/read-failure.ts) and
 [member replies](../members/shared/README.md) to keep private errors out of the browser.
 
-The [personal onboarding package](../../../../libs/agents/personal/onboarding/README.md)
-checks the saved order, encrypts private answers and records each change.
+The [personal onboarding packages](../../../../libs/agents/personal/onboarding/README.md)
+check the saved order, encrypt private answers and record each change.
 The member can reload while the final answer awaits confirmation from Ops.
 The [chat bridge](../chat/turns/bridge-conversation.ts) uses the approved persona
 for eligible personal turns.

@@ -1,3 +1,4 @@
+/** @file Recover welcome answers whose completion jobs are missing or need another delivery. */
 import { isDeepStrictEqual } from 'node:util';
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { parseEventByType } from '@opencrane/events/parse';

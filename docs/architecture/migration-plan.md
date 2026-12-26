@@ -13,7 +13,7 @@ Neither is a new feature. The steps describe dependencies, not a stack of eight 
 Use the [library standard](../process/standards.md#library-packages) across
 `libs/`. Keep a README at the domain root, an optional main package and peer subdomain
 packages. Group further by responsibility, as in
-`libs/agents/personal/onboarding/src`. Never have both `libs/agents/src` and
+`libs/agents/personal/onboarding/welcome/src`. Never have both `libs/agents/src` and
 `libs/agents/shared/src`.
 
 1. Teach npm, TypeScript, test discovery, dependency checks, read and event
@@ -599,7 +599,7 @@ reshape it at any time, while onboarding happens once.
 | `libs/agents/personal/onboarding` | The choice to skip setup, the next step after sign-in and the welcome with its recovery. It imports Identity, never the reverse. |
 | `apps/computer` | The [base soul](../../apps/computer/src/prompts/soul.md) and the [session file](../../apps/computer/src/codex/assistant-brief.ts) that combines it with the approved persona. |
 
-The [saved history](../../libs/agents/personal/onboarding/src/survey/history.ts)
+The [saved history](../../libs/agents/personal/onboarding/main/src/history.ts)
 combines survey, persona, skip and welcome events. A survey change also clears an
 unfinished welcome. Moving the folders alone would make the two packages import
 each other.

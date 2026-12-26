@@ -111,7 +111,7 @@ references in those guides. The README check uses Node and Git without extra ins
 
 The [size report](size-report.mjs) shows source and test lines for each app and
 library package. A library can have several packages. For example,
-`libs/agents/shared` and `libs/agents/personal/onboarding` each have a row.
+`libs/agents/shared` and `libs/agents/personal/onboarding/welcome` each have a row.
 The report also compares the last two weeks on main and shows what a pull
 request adds and removes. It sets no pass or fail threshold.
 

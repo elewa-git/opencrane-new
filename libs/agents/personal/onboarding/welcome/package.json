@@ -1,27 +1,23 @@
 {
-  "name": "@opencrane/agents-personal-onboarding",
+  "name": "@opencrane/agents-personal-onboarding-welcome",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Guide a member through the survey, persona review and welcome conversation.",
+  "description": "Select the next page, record a welcome answer and check access to personal chat.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    "./welcome/script": "./src/welcome/script.ts",
-    "./welcome/welcome-completion": "./src/welcome/welcome-completion.ts",
-    "./welcome/welcome-required": "./src/welcome/welcome-required.ts",
-    "./welcome/welcome-recovery": "./src/welcome/welcome-recovery.ts",
-    "./options": "./src/options.ts",
-    "./survey/history": "./src/survey/history.ts",
-    "./survey/commands": "./src/survey/commands.ts",
-    "./persona/approved-persona": "./src/persona/approved-persona.ts",
     "./entry": "./src/entry.ts",
-    "./welcome/welcome": "./src/welcome/welcome.ts",
-    "./welcome/archive": "./src/welcome/archive.ts"
+    "./archive": "./src/archive.ts",
+    "./script": "./src/script.ts",
+    "./welcome": "./src/welcome.ts",
+    "./welcome-required": "./src/welcome-required.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/agents-personal-onboarding": "0.1.0",
+    "@opencrane/agents-personal-onboarding-survey": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
@@ -32,12 +28,9 @@
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
-    "@opencrane/events-memory-text": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
-    "@opencrane/handlers": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
-    "@opencrane/protocol-agents-survey": "0.1.0",
     "@opencrane/protocol-agents-welcome": "0.1.0",
     "zod": "4.6.6"
   }

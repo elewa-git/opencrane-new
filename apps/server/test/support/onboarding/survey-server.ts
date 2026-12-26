@@ -21,7 +21,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import {
   welcomeCompletionHandler,
-} from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
+} from '@opencrane/agents-personal-onboarding-completion/welcome-completion';
 import { history } from '@opencrane/event-store/event-history';
 import type { WelcomeArchiveCommand } from '@opencrane/protocol-agents-welcome/types';
 

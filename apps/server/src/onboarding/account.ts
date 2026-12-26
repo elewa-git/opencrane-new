@@ -4,11 +4,11 @@ import { z } from 'zod';
 
 import {
   SurveyConflict, SurveyUnknown,
-} from '@opencrane/agents-personal-onboarding/survey/commands';
-import { surveyHistory } from '@opencrane/agents-personal-onboarding/survey/history';
+} from '@opencrane/agents-personal-onboarding-survey/commands';
+import { surveyHistory } from '@opencrane/agents-personal-onboarding/history';
 import {
   assistantAssignment, welcomeRequiredStep,
-} from '@opencrane/agents-personal-onboarding/welcome/welcome';
+} from '@opencrane/agents-personal-onboarding-welcome/welcome';
 import type { AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth/session';
 import { sessionFor } from '@opencrane/auth/request-session';

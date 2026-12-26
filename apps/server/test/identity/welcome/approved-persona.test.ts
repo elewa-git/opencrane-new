@@ -7,7 +7,7 @@ import { afterEach, beforeEach, it, vi } from 'vitest';
 
 import {
   approvedPersonaReader,
-} from '@opencrane/agents-personal-onboarding/persona/approved-persona';
+} from '@opencrane/agents-personal-onboarding-persona/approved-persona';
 import { envelope } from '@opencrane/event-store/model-event';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { natsFixture } from '@opencrane/event-store/testing';

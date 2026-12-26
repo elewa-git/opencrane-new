@@ -696,7 +696,7 @@ libs/models/main/src/
 | `ownership*.ts` | People owns ownership and changes to grants. |
 | `decision-grants.ts` | Authz reads the saved grants and keeps the position used to check a model decision. |
 | `personal-assistant-id.ts` | People derives the ID from membership. |
-| `welcome-completion.ts` | [Personal onboarding](libs/agents/personal/onboarding/src/welcome/welcome-completion.ts) checks the saved answer against the same welcome script used by Server. |
+| `welcome-completion.ts` | [Personal onboarding](libs/agents/personal/onboarding/completion/src/welcome-completion.ts) checks the saved answer against the same welcome script used by Server. |
 | `conversation.ts`, `decision-conversation*.ts`, `decision-summary.ts` | Conversations supplies participation. Models keeps the summaries needed for decisions. |
 | `approv*.ts`, `tool-*.ts`, `mcp*.ts`, `hosted-*.ts`, account and OAuth files | Tools owns catalogue, account selection and approval. Separate memory requests from general tool dispatch. Keep credential material with Secrets. |
 | `loaded-memory.ts`, `memory-*.ts` | Memory owns recall, history and preparation. Conversations keeps ownership of turn events, including `agent.memory_context_recorded`. |
@@ -730,25 +730,30 @@ Checking the receipt never sends the answer a second time.
 flowchart TB
   web["Web · WelcomeChatStore"] -->|send answer or check receipt| server
   web -->|validate reply| protocol["Protocol · welcome"]
-  server["Server · welcome route"] -->|check and save answer| agents["Agents · welcome"]
-  dispatcher["Ops · dispatcher"] -->|confirm or recover| agents
+  server["Server · onboarding routes"] -->|check and save answer| agents["Agents · welcome"]
+  dispatcher["Ops · dispatcher"] -->|confirm or recover| completion["Agents · completion"]
+  completion -->|record completion| log
+  agents -.->|read saved steps| progress["Agents · history"]
+  survey["Agents · survey"] -.->|check generation| progress
+  survey -.->|render a draft| persona["Agents · persona"]
+  server -->|save survey or approval| survey
+  survey -->|append one change| log
+  progress -->|read saved progress| log
   agents -.-> records["Events · onboarding"]
   records -.-> personalText["Events · Memory text"]
   agents -->|append one event per command| log["Record · event store"]
   projector["Ops · projector"] -->|read saved events| log
   projector -->|update read tables| tables["Record · projections"]
-  dispatcher -->|restore missing jobs| jobs["Record · handlers"]
+  completion -->|restore missing jobs| jobs["Record · handlers"]
 ```
 
 ```text
-libs/agents/personal/onboarding/src/
-  survey/                     Progress and saved answers
-  persona/                    Revision and approval rules
-  welcome/
-    script.ts                 One script and step selection
-    welcome.ts                Start, answer and original receipt
-    welcome-completion.ts     Confirm a saved answer
-    welcome-recovery.ts       Find answers still waiting for a worker
+libs/agents/personal/onboarding/
+  main/src/                   Personal history, receipts and read options
+  survey/src/                 Answers, revision commands and approvals
+  persona/src/                Drafts and approved assistant instructions
+  welcome/src/                Next page, questions, answers and personal chat access
+  completion/src/             Ops handler and recovery for pending answers
 libs/events/agents/onboarding/src/
   survey.ts                   Saved personal events and the writer for each
   ciphertext.ts               Encrypted answer format
