@@ -14,7 +14,7 @@ import type {
   ApprovalCredentials, ReviewIdentity,
 } from '@opencrane/tools-credentials-approval/approval.types';
 
-const loopback = '127.0.0.1';
+import { approvalAddress } from './personal/settings.ts';
 
 /** Consume a single challenge on the same socket that supplied the original reference. */
 async function check(socket: TLSSocket, review: ReviewIdentity)
@@ -49,9 +49,10 @@ async function check(socket: TLSSocket, review: ReviewIdentity)
 
 /** Bind only the authenticated private port and stop unfinished handshakes on shutdown. */
 export async function startPersonalApproval(
-  port: number, credentials: ApprovalCredentials, review: ReviewIdentity,
+  port: number, credentials: ApprovalCredentials, review: ReviewIdentity, podAddress?: string,
 )
 {
+  const host = approvalAddress(podAddress);
   const tls = approvalTls(credentials, ApprovalIdentity.Approver);
   const options = { ...tls, requestCert: true, handshakeTimeout: checkTimeoutMs };
   const sockets = new Set<Socket>();
@@ -76,7 +77,7 @@ export async function startPersonalApproval(
 
   const server = createServer(options, receive);
   server.on('connection', track);
-  server.listen(port, loopback);
+  server.listen(port, host);
   await once(server, 'listening');
   const address = server.address();
   if (!address || typeof address === 'string')

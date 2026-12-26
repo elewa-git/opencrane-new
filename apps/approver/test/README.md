@@ -4,7 +4,8 @@ Exercise the real listener without a running gateway or a paid provider.
 
 ## What it is responsible for
 
-Check that the private service listens on loopback and releases unfinished requests.
+Check that the shared service listens on loopback and releases unfinished requests.
+Start a separate personal approval process with only its own credentials.
 Keep candidate keys and caller instructions out of permission checks.
 
 ## Main files
@@ -24,11 +25,17 @@ timeouts, challenges replayed on another replica and a replaced grant during DNS
 Two Service names resolve to the same local listener. Only the installation named
 in the certificate can complete a check.
 
+[Process tests](personal-main.test.ts) start the real listener in a child process,
+check a reference and replace the process with a fresh one on the same port.
+They verify that pending checks do not survive replacement, the event log stays
+unchanged and a lost permission service cannot grant access.
+
 ## How it connects
 
 The test runs the [application entry point](../src/main.ts) with an in-memory
 [model history](../../../libs/models/main/test/support/model-admission.ts).
-It needs no provider or separate database.
+The independent process tests use temporary [NATS credentials](../../../libs/event-store/main/README.md)
+and an isolated OpenFGA container. Neither test path needs PostgreSQL or a provider.
 
 ## How to run or test it
 

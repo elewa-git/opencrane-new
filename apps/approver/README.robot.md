@@ -34,11 +34,11 @@ only allows a new request. Never accept a key or start a network call to the MCP
 
 ## Dedicated approval listener
 
-[The listener](src/approval.ts) is available to the isolated
-[exchange fixture](../../infra/dev-stack/test/approval-exchange.ts).
-The shared launcher does not bind this port. Bind a fresh port on loopback,
-request the Gateway client certificate and verify the installation authority
-and role before invoking any permission check. Close failed requests without
+[The listener](src/approval.ts) serves the [independent process](src/personal-main.ts)
+and the isolated [exchange fixture](../../infra/dev-stack/test/approval-exchange.ts).
+The shared launcher does not bind this port. The fixture uses a fresh loopback
+port. Request the Gateway client certificate and verify the installation
+authority and role before invoking any permission check. Close failed requests without
 an error body. Keep the original permission check alive only until that same
 TLS client returns the challenge and `confirm` rechecks its access.
 
@@ -47,6 +47,36 @@ Any replica may accept a fresh exchange. A dropped connection loses the review.
 It cannot move to a new process. This operation never authorises ordinary tool
 dispatch and makes no changes to the event log. Close active connections and
 pending TLS handshakes on shutdown.
+
+## Standalone process
+
+Run `node --experimental-strip-types apps/approver/src/personal-main.ts` from the
+repository root. Only the two steps of personal reference approval are available.
+Leave ordinary model, budget and dispatch traffic with the shared launcher.
+
+Supply these [settings](src/personal/settings.ts). File paths must be absolute
+and already normalised. Keep Gateway's client private key out of this process.
+
+| Setting | Required value |
+| --- | --- |
+| `PERSONAL_APPROVAL_PORT` | Decimal TCP port from 1 to 65535. |
+| `PERSONAL_APPROVAL_POD_IP`, `PERSONAL_APPROVAL_NAMESPACE` | Supply `status.podIP` and `metadata.namespace` together. Omit both for `127.0.0.1` on a local installation. Wildcards and host names are refused. |
+| `PERSONAL_APPROVAL_CA_FILE`, `PERSONAL_APPROVAL_CERT_FILE`, `PERSONAL_APPROVAL_KEY_FILE` | The dedicated approval authority, Approver server certificate and matching key. The server certificate must cover `approver.<namespace>.svc` in the Pod or `127.0.0.1` locally. |
+| `SILO_ID` | Silo that owns the saved references and permissions. |
+| `OPENFGA_API_URL`, `OPENFGA_STORE_ID`, `OPENFGA_MODEL_ID` | HTTP or HTTPS origin without credentials and the existing store and authorisation model identifiers. |
+| `NATS_URL`, `NATS_INBOX_PREFIX` | Event store address and `_INBOX.projection`. |
+| `NATS_CA_FILE`, `NATS_CERT_FILE`, `NATS_KEY_FILE`, `NATS_NKEY_SEED_FILE` | Mount only `ca.crt`, `projection.crt`, `projection.key` and `projection.seed` for the read-only event store role. |
+
+Use a TCP probe on `PERSONAL_APPROVAL_PORT`. There is no HTTP health endpoint.
+The service reads the latest event position and checks an OpenFGA receipt before
+listening. The receipt need not exist. An unavailable store, invalid credential or
+bind failure stops startup with exit code 1. The TCP probe checks the listener.
+Each approval still checks live access and fails closed if a dependency is lost.
+
+Each TLS exchange has 15 seconds. The final confirmation must finish within
+two seconds. On `SIGTERM` or `SIGINT`, stop accepting connections, discard
+unfinished handshakes and approvals, then close the NATS connection. Check
+replacement, refusal and shutdown with the [process tests](test/personal-main.test.ts).
 
 ## Request handling and shutdown
 

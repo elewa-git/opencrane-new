@@ -2,9 +2,9 @@
 
 ## What this is
 
-Private permission checks for Agent Gateway. A request
-identifies the computer, the member and the work the agent wants to do.
-The response tells the gateway whether it may proceed.
+Private permission checks for Agent Gateway. Approver checks whether an agent
+may do the requested work for a member. Before Gateway sends a personal key,
+Approver checks that the member still has access to the saved connection.
 
 ## Where it fits
 
@@ -13,12 +13,20 @@ in the same process as the budget writer. [Models](../../libs/models/main/README
 checks permissions and spending. The [budget leader](../server/src/models-main.ts)
 supplies the writer and starts the gateway after the listener is ready.
 
+The [personal approval process](src/personal-main.ts) can also run on its own.
+It needs read access to the event log and the permission store. It holds no budget
+lease and accepts only personal connection references. The current stack still
+checks these references in the shared process.
+
 ```mermaid
 flowchart LR
-  gateway["Agent Gateway"] -->|Check a request or account reference| listener["Approver"]
+  gateway["Agent Gateway"] -->|Request permission| listener["Shared Approver"]
   listener -->|Issue a tool permit| gateway
   listener -->|Check the turn and policy| handler["Models"]
   handler -->|Check available funds| writer["Budget writer"]
+  gateway -.->|Personal reference in isolated tests| personal["Standalone Approver"]
+  personal -->|Read registration| events["NATS JetStream"]
+  personal -->|Check access| rights["OpenFGA"]
 ```
 
 Server sends [signed commands](../agent-gateway/src/commands/README.md)
@@ -34,11 +42,11 @@ and the member's grant. A change to the registration or an access grant during
 address lookup cancels the check, even if someone restores the previous setting.
 Return only the approved destination, tool, catalogue
 digest and a way to confirm access. The key stays with Gateway.
-The [separate listener](src/approval.ts) lets tests exercise this check
+The [separate listener](src/approval.ts) accepts a Gateway certificate
 over a private TLS connection. It returns a digest of the saved destination
 and review so Gateway must read the address from the same registration.
 
-Open the loopback port, install the [request handler](../../libs/models/main/src/decision.ts)
+In the shared process, open the loopback port, install the [request handler](../../libs/models/main/src/decision.ts)
 and close connections during shutdown. The caller supplies the existing
 writer. Starting another writer could allow two charges for the same request.
 An approved tool request goes back to [Agent Gateway](../agent-gateway/README.md).
@@ -46,18 +54,21 @@ Approver has no route for using the permit.
 
 ## Processes it handles
 
-1. Wait for the operating system to bind the requested port.
-2. Give the private address to the gateway. Check each request against the current policy.
-3. Disconnect outstanding requests when the owner closes the listener.
+1. In the independent process, verify the installation settings and read both stores.
+2. Accept the Gateway certificate and check the saved reference and the member's access.
+3. Confirm the same request after Gateway looks up the address. Close unfinished
+   checks on shutdown. Gateway must start again if it loses the connection.
 
 ## How to run or test it
 
 Start the [development stack](../../infra/dev-stack/README.md) for the whole
-service. The socket test uses a temporary local port and an in-memory event store.
+service. With the [standalone settings](README.robot.md#standalone-process)
+and a test installation, run `node --experimental-strip-types apps/approver/src/personal-main.ts`.
+The process tests need Docker for OpenFGA and a disposable event log.
 
 ```sh
 nice -n 10 npm run typecheck -w apps/approver
-nice -n 10 npx vitest run apps/approver/test/decision-listener.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/approver/test
 ```
 
 ## Folders

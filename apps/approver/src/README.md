@@ -5,7 +5,8 @@ Follow a request from the gateway to the permission checks in Models.
 ## What it is responsible for
 
 Open the HTTP listener used by Agent Gateway. Close active requests when the
-budget leader stops the current process.
+budget leader stops the current process. The personal approval listener can
+also start independently without a budget lease.
 
 ## Main files
 
@@ -15,7 +16,9 @@ budget leader stops the current process.
 [Personal key approval](personal-key.ts) checks the member and the saved catalogue.
 Gateway must confirm access again just before sending the credential.
 The [approval listener](approval.ts) checks both steps over the same TLS
-connection in tests. Its replies never include an address or key.
+connection. Its replies never include an address or key.
+[personal-main.ts](personal-main.ts) reads the [process settings](personal/README.md),
+checks the event log and OpenFGA and closes active checks on shutdown.
 
 ## How it connects
 
