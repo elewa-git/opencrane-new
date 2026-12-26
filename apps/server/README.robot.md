@@ -860,7 +860,7 @@ keys. These routes work without chat or computer configuration. Keys use existin
 `personal:<memberId>` custody; routes never prepare keys.
 No model call, computer wake or spending path is used.
 
-`test/survey-http.test.ts` covers real NATS/PostgreSQL/OpenFGA requests, reload,
+`test/survey/survey-http.test.ts` covers real NATS/PostgreSQL/OpenFGA requests, reload,
 replay, edited progress, strict fields, lost replies, same-id races, two-device
 restart, slow history, unrelated activity, missing keys and removal during reads.
 The survey reply readers validate the Onboarding, Persona, Survey and Welcome contracts

@@ -10,7 +10,7 @@ replaying events preserves the original choice and the time the member approved 
 
 ## Main files
 
-- [HTTP tests](../survey-http.test.ts) exercise the public routes and sign-in redirect.
+- [HTTP tests](survey-http.test.ts) exercise the public routes and sign-in redirect.
 - [Survey answers](answers.ts) provide a signed-in member and one answer for each step.
 - [Examples](examples.ts) keep the expected commands, events and states independent of Server.
 - [Reply readers](replies.ts) check the same response contracts as Web and retain extra fields
@@ -30,5 +30,5 @@ checks the saved answer before a welcome appears in the conversation list.
 Use the [Server test services](../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/survey-http.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/survey
 ```

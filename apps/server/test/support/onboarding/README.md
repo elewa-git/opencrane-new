@@ -17,7 +17,7 @@ scenario choose whether to update the personal settings projection.
 
 ## How it connects
 
-The [survey routes](../../survey-http.test.ts) use the test identity provider.
+The [survey routes](../../survey/survey-http.test.ts) use the test identity provider.
 [Chat setup](../../models/plans/personal-chat-setup.test.ts) and
 [welcome ordering](../../identity/welcome/welcome-ordering.test.ts) use the event catalogue
 and the same survey history reader as Server.
@@ -27,6 +27,6 @@ and the same survey history reader as Server.
 Run the survey and ordering checks with the test services available.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/survey-http.test.ts \
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/survey/survey-http.test.ts \
   apps/server/test/identity/welcome/welcome-ordering.test.ts
 ```

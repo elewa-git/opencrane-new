@@ -253,7 +253,7 @@ Some callers import it as `ChatAccessApplying`. Server rechecks the welcome revi
 and chat access before returning the list.
 
 Run [direct chat](../../../apps/server/test/direct-chat-http.test.ts) and the
-[welcome list cases](../../../apps/server/test/survey-http.test.ts) with the
+[welcome list cases](../../../apps/server/test/survey/survey-http.test.ts) with the
 Server test services.
 
 ## Opening a chat with an assistant

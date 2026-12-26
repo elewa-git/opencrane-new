@@ -21,32 +21,32 @@ import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 
 import {
   DEFAULT_MOCK_USER, startMockOidcProvider,
-} from '../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
-import { loginWithReturnPath } from './support/onboarding/onboarding-login.ts';
-import { answers, session } from './survey/answers.ts';
+} from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
+import { loginWithReturnPath } from '../support/onboarding/onboarding-login.ts';
+import { answers, session } from './answers.ts';
 import {
   commandReply, changeReceipt, responseFields, revisionReceipt, revisionDetail,
   revisionList, personaProgress, approvalTime, welcomeProgress, welcomeStartReceipt,
   welcomeReceipt, completedWelcome, archiveReceipt, conversationList, listCursor,
   entryReply,
-} from './survey/replies.ts';
+} from './replies.ts';
 import {
   AccessRole, ActorId, AssistantKind, SharedEvent, WorkStatus, MessageField, HttpMethod,
-} from './conversations/examples.ts';
+} from '../conversations/examples.ts';
 import {
   WelcomeVariant, welcomeScript, SurveyAction, SurveyStatus, SurveyEvent, SetupPage, ReceiptSource, Question,
   WelcomeRow, ListSection, personalStream, memberStream, firstReceiptId, secondReceiptId,
   foreignGroupRequestId, groupChat, maxAccentedLetters, overlongNameLength,
   overlongFieldLength, accessWindowMs, longHistoryMs, slowSurveyTimeoutMs,
   setupTimeoutMs, savedReadDelayMs,
-} from './survey/examples.ts';
+} from './examples.ts';
 import {
   nats, dbs, app, runner, directory, keys, binding, restartServer, config, headers,
   identityLookups, start, close, post, save, progress, completeSurvey, revise,
   approve, welcome, completedWelcomeForArchive, archiveWelcome, listed,
   pendingNoAssistant, readsEntry, checksWorkspaceReturnPaths, memberHeaders, statusCode,
   holdBothWrites,
-} from './support/onboarding/survey-server.ts';
+} from '../support/onboarding/survey-server.ts';
 
 beforeEach(start, setupTimeoutMs);
 afterEach(close);

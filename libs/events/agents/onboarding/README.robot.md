@@ -63,5 +63,5 @@ no answer text or key. `complete-welcome` subscribes to the answer event.
 
 The [survey examples](../../../../tests/events/people/test/survey.test.ts)
 check the member, identity, command and answer limits. The [parser checks](../../../../tests/events/registry/test/security-rules.test.ts)
-exercise the saved shape. The [HTTP tests](../../../../apps/server/test/survey-http.test.ts)
+exercise the saved shape. The [HTTP tests](../../../../apps/server/test/survey/survey-http.test.ts)
 cover the member's route and the saved welcome answer.
