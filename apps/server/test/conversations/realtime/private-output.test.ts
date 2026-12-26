@@ -25,7 +25,7 @@ import { privateReplySchema } from '@opencrane/protocol/chat';
 import { serverMessageSchema, type ServerMessage } from '@opencrane/protocol/messages';
 
 import { buildServer } from '../../../src/server.ts';
-import { attachWebSocketServer } from '../../../src/websocket.ts';
+import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import { socketClose } from '../../support/sockets/socket-close.ts';
 import { socketInbox, readSocketMessage } from '../../support/sockets/socket-inbox.ts';

@@ -9,7 +9,7 @@ import { files } from '@opencrane/projections/files';
 import { conversations } from '@opencrane/projections/conversations';
 import { until } from '@opencrane/authz/testing';
 import { buildServer } from '../../../src/server.ts';
-import { attachWebSocketServer } from '../../../src/websocket.ts';
+import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
 import { uploadServices } from '../../support/uploads/upload-services.ts';
 import { screenshotDesktop } from '../../support/desktop/screenshot-desktop.ts';

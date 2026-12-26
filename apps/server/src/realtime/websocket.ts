@@ -20,10 +20,10 @@ import type { HelloEcho } from '@opencrane/protocol-connection-checks/types';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { subscribeSchema } from '@opencrane/protocol-people-updates';
 
-import { liveViewPath } from './computers/view.ts';
-import { contextSubscription } from './chat/live/context-live.ts';
-import { conversationSubscription } from './chat/live/realtime.ts';
-import { trackSessionSocket } from './auth/session-sockets.ts';
+import { liveViewPath } from '../computers/view.ts';
+import { contextSubscription } from '../chat/live/context-live.ts';
+import { conversationSubscription } from '../chat/live/realtime.ts';
+import { trackSessionSocket } from '../auth/session-sockets.ts';
 import { memberSubscription, type RealtimeOptions } from './realtime.ts';
 
 /** Accept socket requests at this path and leave desktop viewing on its own route. */

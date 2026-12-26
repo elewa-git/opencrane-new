@@ -21,7 +21,7 @@ import { conversations, readConversation } from '@opencrane/projections/conversa
 import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../../src/server.ts';
-import { attachWebSocketServer } from '../../../../src/websocket.ts';
+import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/process/events/duplicate-window.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

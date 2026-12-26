@@ -6,7 +6,7 @@ import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth/session';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { buildServer } from '../../src/server.ts';
-import { attachWebSocketServer, WEBSOCKET_PATH } from '../../src/websocket.ts';
+import { attachWebSocketServer, WEBSOCKET_PATH } from '../../src/realtime/websocket.ts';
 import { replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag } from '@opencrane/auth/testing/fixtures';
 
 const authConfig = testAuthConfig({ expectedOrgId: 'org-1' });

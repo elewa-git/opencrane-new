@@ -31,11 +31,11 @@ import {
 } from '@opencrane/projections/postgres';
 import { memoryProjectionDatabaseUrl } from '@opencrane/projections/memory-database';
 import { installShutdown } from './runtime/shutdown.ts';
-import type { RealtimeOptions } from './realtime.ts';
+import type { RealtimeOptions } from './realtime/realtime.ts';
 import { createLogger } from '@opencrane/observability';
 import { startTelemetry } from './telemetry/telemetry.ts';
 import { buildProductionServer } from './server.ts';
-import { attachWebSocketServer, WEBSOCKET_PATH } from './websocket.ts';
+import { attachWebSocketServer, WEBSOCKET_PATH } from './realtime/websocket.ts';
 import { startServerProtection } from './service-protection.ts';
 
 await startServerProtection();

@@ -13,7 +13,7 @@ Reject unexpected fields and keep the proposed event intact for Server.
 
 ## How it connects
 
-[Server](../../../../../apps/server/src/websocket.ts) chooses when to echo
+[Server](../../../../../apps/server/src/realtime/websocket.ts) chooses when to echo
 a greeting or validate an event. The [JSON check](../../../json/README.md)
 preserves the event for the catalogue.
 

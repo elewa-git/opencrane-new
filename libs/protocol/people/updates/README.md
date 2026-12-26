@@ -8,8 +8,8 @@ changes since the last one they saw.
 
 ## Where it fits
 
-The [Server socket](../../../../apps/server/src/websocket.ts) accepts a
-subscription. [Server](../../../../apps/server/src/realtime.ts) checks
+The [Server socket](../../../../apps/server/src/realtime/websocket.ts) accepts a
+subscription. [Server](../../../../apps/server/src/realtime/realtime.ts) checks
 membership and permission before reading changes from
 [Projections](../../../projections/main/src/pg.ts). This [People](../README.md)
 package checks the messages in memory. Server owns the live connection.

@@ -8,7 +8,7 @@ same text and a timestamp through a development proxy.
 
 ## Where it fits
 
-[Server](../../../../apps/server/src/websocket.ts) checks the session and
+[Server](../../../../apps/server/src/realtime/websocket.ts) checks the session and
 handles the connection. The [message list](../../main/src/messages.ts)
 uses these checks alongside [member updates](../../people/updates/README.md)
 and chat messages. This [connection](../README.md) package can check a

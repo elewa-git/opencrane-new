@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth/session';
 import { buildServer } from '../../../src/server.ts';
-import { attachWebSocketServer, WEBSOCKET_PATH } from '../../../src/websocket.ts';
+import { attachWebSocketServer, WEBSOCKET_PATH } from '../../../src/realtime/websocket.ts';
 import {
   helloEchoSchema,
   errorMessageSchema,

@@ -9,7 +9,7 @@ import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { until } from '@opencrane/authz/testing';
 import { chatMessageSchema } from '@opencrane/protocol/chat';
-import { attachWebSocketServer } from '../src/websocket.ts';
+import { attachWebSocketServer } from '../src/realtime/websocket.ts';
 import { writeFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
 import { rebuildMembers } from '@opencrane/authz/rebuild';

@@ -32,7 +32,7 @@ import {
   expectRoutineInputAuthorityCycles,
 } from '../../support/routines/delivery/routine-input-authority.ts';
 import { buildServer } from '../../../src/server.ts';
-import { attachWebSocketServer } from '../../../src/websocket.ts';
+import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
 import { chatRows } from '../../../src/chat/live/history.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../../../libs/projections/main/test/database.ts';

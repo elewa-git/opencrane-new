@@ -18,7 +18,7 @@ and reported usage. The request handlers stay grouped by the work people do.
   the selected container before Isolation accepts the saved installation result.
 - [service-protection.ts](service-protection.ts) opens a local socket so the collector
   can check the process that delivers private data.
-- [websocket.ts](websocket.ts) and [realtime.ts](realtime.ts) handle live connections.
+- [Browser WebSockets](realtime/README.md) check sessions and send live updates.
 - [models-main.ts](models-main.ts) runs the private services while
   [Budget](../../budget/src/main.ts) holds the writer lease. The
   [private launcher](../../../infra/dev-stack/private-services.ts) supplies

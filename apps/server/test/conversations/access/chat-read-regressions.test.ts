@@ -28,7 +28,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 
 import { completeWelcome } from '../../support/onboarding/completed-welcome.ts';
-import { attachWebSocketServer } from '../../../src/websocket.ts';
+import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
 import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, AssistantKind, HttpMethod, MessageField, SessionContext, SessionFrame,

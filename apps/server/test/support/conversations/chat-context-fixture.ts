@@ -19,7 +19,7 @@ import { budgets } from '@opencrane/models/accounting';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
 import { buildServer } from '../../../src/server.ts';
-import { attachWebSocketServer } from '../../../src/websocket.ts';
+import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
 
 export async function chatContextFixture() {
   const configOverrides = { expectedOrgId: 'org-test' };

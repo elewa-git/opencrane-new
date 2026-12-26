@@ -1407,6 +1407,8 @@ The callback is `/auth/callback`.
 See [auth configuration and defaults](../../libs/auth/main/src/config.ts), including
 client-secret indirection, scopes, cookie settings and provider claim names.
 `HOST` defaults to `0.0.0.0`, `PORT` to `8080`, `LOG_LEVEL` to `info`.
+[WebSocket setup](src/realtime/websocket.ts) checks the origin and session on each upgrade.
+[Member updates](src/realtime/realtime.ts) recheck directory access during delivery.
 `WS_HEARTBEAT_INTERVAL_MS` sets the `/ws` heartbeat interval. The unchanged default
 is 15000 ms. It must be a positive integer no larger than 2147483647. Embedded
 servers can pass the same interval as the sixth `attachWebSocketServer` argument.

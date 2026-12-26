@@ -17,7 +17,7 @@ import { freePort } from '@opencrane/event-store/testing';
 import { helloEchoSchema, helloMessageSchema } from '@opencrane/protocol-connection-checks';
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 
-import { attachWebSocketServer } from '../../../../src/websocket.ts';
+import { attachWebSocketServer } from '../../../../src/realtime/websocket.ts';
 import { nextBinaryMessage } from '../../../support/viewing/viewer-messages.ts';
 import { viewFixture } from '../../../support/viewing/view-fixture.ts';
 

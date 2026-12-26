@@ -18,7 +18,7 @@ import { history } from '@opencrane/computers-lifecycle';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 import { reportPosition } from '../../../src/chat/reports/reports.ts';
-import { attachWebSocketServer } from '../../../src/websocket.ts';
+import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
 import {
   WorkStatus, ActorId, AssistantKind, BridgeCommand, Execution, MessageField, SessionContext,

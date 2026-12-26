@@ -236,7 +236,7 @@
       "count": 2
     }
   },
-  "apps/server/src/realtime.ts": {
+  "apps/server/src/realtime/realtime.ts": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -276,7 +276,7 @@
       "count": 2
     }
   },
-  "apps/server/src/websocket.ts": {
+  "apps/server/src/realtime/websocket.ts": {
     "max-lines-per-function": {
       "count": 1
     },

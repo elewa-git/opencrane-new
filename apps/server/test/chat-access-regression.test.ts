@@ -39,7 +39,7 @@ import {
 } from '@opencrane/protocol/chat';
 import type { ChatOptions } from '../src/chat/options.ts';
 import { buildServer } from '../src/server.ts';
-import { attachWebSocketServer } from '../src/websocket.ts';
+import { attachWebSocketServer } from '../src/realtime/websocket.ts';
 
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';

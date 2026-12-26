@@ -18,7 +18,7 @@ stack's process marker before the first page and later subscription updates.
 ## How it connects
 
 [Chat routes](../routes.ts) answer history requests.
-[WebSocket handlers](../../websocket.ts) open subscriptions.
+[WebSocket handlers](../../realtime/websocket.ts) open subscriptions.
 [Conversations](../../../../../libs/conversations/README.md) owns the
 visibility rules. See the [private reply contract](../README.robot.md#live-private-reply-clearance)
 for the conditions that end a subscription.

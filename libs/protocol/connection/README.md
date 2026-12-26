@@ -16,7 +16,7 @@ and live replies.
 
 ## How it connects
 
-[Server](../../../apps/server/src/websocket.ts) owns the socket. It checks the
+[Server](../../../apps/server/src/realtime/websocket.ts) owns the socket. It checks the
 session and chooses a handler. These [message checks](../README.md) run inside
 the caller and do not open connections or write events.
 
