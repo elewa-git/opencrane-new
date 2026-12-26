@@ -162,6 +162,10 @@ function toolPackages()
   library('tools/credentials/registration', '@opencrane/tools-credentials-registration', registration);
   write('libs/tools/credentials/registration/src/identity.ts', 'export type Value = string;');
   write('libs/tools/credentials/registration/src/server.ts', 'export type Value = string;');
+  const selection = { './personal': './src/personal.ts', './oauth': './src/oauth.ts' };
+  library('tools/credentials/selection', '@opencrane/tools-credentials-selection', selection);
+  write('libs/tools/credentials/selection/src/personal.ts', 'export type Value = string;');
+  write('libs/tools/credentials/selection/src/oauth.ts', 'export type Value = string;');
   library('tools/dispatch', '@opencrane/tools-dispatch');
   library('tools/remote', '@opencrane/tools-remote');
   library('tools/catalogue', '@opencrane/tools-catalogue');
@@ -186,6 +190,11 @@ function allowsToolChecks()
   const reviewChoices = "import '@opencrane/tools-review/choices';";
   write('libs/tools/credentials/registration/src/server.ts', reviewChoices);
   write('libs/tools/credentials/registration/src/identity.ts', reviewChoices);
+  write('libs/tools/credentials/selection/src/personal.ts', readHistory + reviewChoices);
+  write('libs/tools/credentials/selection/src/oauth.ts', historyChecks + reviewChoices);
+  const personal = "import '@opencrane/tools-credentials-selection/personal';";
+  write('libs/models/main/src/select.ts', personal);
+  write('libs/tools/accounts/src/select.ts', personal);
   const profileServer = "import '@opencrane/tools-credentials-registration/server';";
   const identity = "import '@opencrane/tools-credentials-registration/identity';";
   write('libs/models/main/src/server.ts', profileServer);
@@ -227,6 +236,12 @@ test.each([
   ['tools/credentials/registration', 'models', 'library-order-tools-credentials-registration'],
   ['tools/credentials/registration', 'tools-accounts', 'library-order-tools-credentials-registration'],
   ['tools/credentials/registration', 'tools-dispatch', 'library-order-tools-credentials-registration'],
+  ['tools/credentials/selection', 'models', 'library-order-tools-credentials-selection'],
+  ['tools/credentials/selection', 'tools-accounts', 'library-order-tools-credentials-selection'],
+  ['tools/credentials/selection', 'tools-dispatch', 'library-order-tools-credentials-selection'],
+  ['tools/review', 'tools-credentials-selection/personal', 'library-order-tools-review'],
+  ['tools/credentials/history', 'tools-credentials-selection/oauth',
+    'library-order-tools-credentials-history'],
   ['tools/review', 'models', 'library-order-tools-review'],
   ['tools/review', 'tools-accounts', 'library-order-tools-review'],
   ['tools/review', 'tools-catalogue', 'library-order-tools-review'],

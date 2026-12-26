@@ -10,7 +10,7 @@ const libraries = [
   'isolation', 'people', 'secrets', 'memory/recorded-facts', 'memory/main',
   'tools/credentials/profiles', 'tools/credentials/consent', 'tools/credentials/oauth',
   'tools/credentials/history', 'tools/review', 'tools/credentials/registration',
-  'tools/dispatch', 'tools/remote',
+  'tools/credentials/selection', 'tools/dispatch', 'tools/remote',
   'models/pricing', 'models/decision-request', 'models/decision-audit', 'budgets', 'models',
   'conversations', 'agents', 'computers', 'files', 'tools', 'admin',
   'memory', 'routines',
