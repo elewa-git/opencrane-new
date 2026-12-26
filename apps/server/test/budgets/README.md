@@ -11,6 +11,7 @@ participants.
 
 - [Budget admission and renewal](admission/README.md)
 - [Stopping paid work](stops/README.md)
+- [Spending reports and settled charges](spending/README.md)
 
 ## How it connects
 
