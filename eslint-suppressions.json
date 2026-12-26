@@ -80,14 +80,6 @@
       "count": 2
     }
   },
-  "apps/server/src/chat/live/private-output.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 2
-    }
-  },
   "apps/server/src/chat/recall-bridge.ts": {
     "max-lines-per-function": {
       "count": 1
