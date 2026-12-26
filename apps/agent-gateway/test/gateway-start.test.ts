@@ -1,16 +1,24 @@
+/** @file Test listener readiness, startup diagnostics and the last gateway usage report. */
+import assert from 'node:assert/strict';
+import type { ChildProcess } from 'node:child_process';
 import { EventEmitter, once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { PassThrough } from 'node:stream';
+import { PassThrough, type Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
 import { gatewayUsage } from '@opencrane/models/gateway';
 import { startGateway } from '../src/main.ts';
 
+const linuxPlatform = 'linux';
+const platform = process.platform === linuxPlatform ? 'linux-amd64' : 'darwin-arm64';
+const reviewedBinary = resolve(`spikes/s0-1c-real-model-smoke/.tools/agentgateway-${platform}`);
+const refusedProvider = 'route=default/provider-openai-test http.status=401';
+
 function keepsProviderJwtFailure() {
-  const line = 'route=default/provider-openai-test http.status=401';
+  const line = refusedProvider;
   expect(gatewayUsage(line)).toMatchObject({ outcome: 'error', reason: 'jwt_failed' });
 }
 it('keeps provider-route JWT refusals in the gateway audit', keepsProviderJwtFailure);
@@ -80,11 +88,8 @@ async function keepsSafeBindDetailsAfterStderrDrain(withContext: boolean) {
   mockState.exitBeforeStderrDrain = true;
   mockState.withContext = withContext;
   const directory = await mkdtemp(`${tmpdir()}/gateway-start-stderr-`);
-  const binary = resolve(`spikes/s0-1c-real-model-smoke/.tools/agentgateway-${
-    process.platform === 'linux' ? 'linux-amd64' : 'darwin-arm64'
-  }`);
   const options = {
-    binary,
+    binary: reviewedBinary,
     configFile: `${directory}/config.json`,
     usageFile: `${directory}/usage.jsonl`,
     keyFile: `${directory}/key`,
@@ -135,3 +140,57 @@ it('waits for the request listener even when the readiness listener is already r
     await rm(directory, { recursive: true, force: true });
   }
 }, 10_000);
+
+/** Simulate a disk error after the last health check while both output pipes are draining. */
+async function rejectsFailedUsageWrite()
+{
+  const directory = await mkdtemp(`${tmpdir()}/gateway-final-write-`);
+
+  /** Keep both local probes healthy until shutdown. */
+  function ready(_request: IncomingMessage, response: ServerResponse)
+  {
+    response.end();
+  }
+
+  const reports = Promise.withResolvers<Readable>();
+
+  /** Supply the final observation through the same pipe as a real gateway. */
+  function capture(child: ChildProcess)
+  {
+    assert.ok(child.stdout);
+    reports.resolve(child.stdout);
+  }
+
+  const listener = createServer(ready);
+  listener.listen(0, '127.0.0.1');
+  await once(listener, 'listening');
+  try
+  {
+    const address = listener.address();
+    assert.ok(address && typeof address !== 'string');
+    const settings = {
+      binary: reviewedBinary,
+      configFile: `${directory}/config.json`,
+      // The child starts normally, but no report can be appended to a directory.
+      usageFile: directory,
+      keyFile: `${directory}/key`,
+      port: address.port,
+      readinessPort: address.port,
+      decisionUrl: 'http://127.0.0.1:1',
+      issuer: 'https://test.invalid',
+      onChildSpawn: capture,
+    };
+    const gateway = await startGateway(settings);
+    const output = await reports.promise;
+    output.push(`${refusedProvider}\n`);
+    await assert.rejects(gateway.stop(), /Gateway usage could not be recorded/u);
+  }
+  finally
+  {
+    const closed = once(listener, 'close');
+    listener.close();
+    await closed;
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+it('fails shutdown when the final usage report cannot be written', rejectsFailedUsageWrite);

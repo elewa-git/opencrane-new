@@ -17,7 +17,7 @@ A failed handler must send an empty error reply or interrupt a partial response.
 [Installation](discovery/README.md) checks that the listener also owns discovery and stops polling.
 [Launch checks](launch.test.ts) prevent an unreviewed binary from receiving
 a configuration file. [Startup checks](gateway-start.test.ts) exercise both
-ports and ensure that provider details stay out of error messages.
+ports, keep provider details out of errors and simulate a failed final usage write.
 [The listener test](relay-listener.test.ts) opens a local connection,
 checks where the listener accepted it and tries again after shutdown.
 [The tool test](tool-listener.test.ts) checks that the gateway refuses a call

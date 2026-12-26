@@ -83,7 +83,8 @@ The app starts that file directly with `-f` and the configuration path.
 Only `PATH`, `NO_COLOR` and `RUST_LOG` enter the child environment.
 The child has no standard input. Models reads stdout for usage, filters stderr
 and waits for both the readiness endpoint and the request port.
-Shutdown drains the output before the budget leader releases its lease.
+Shutdown drains the output before the budget leader releases its lease. A rejected
+usage record or a failed append makes `stop()` fail even after the last health check.
 
 ## Catalogue installation
 

@@ -245,6 +245,8 @@ keeps an unfinished line until the gateway writes its newline. Once both pipes a
 pending writes have closed, call `ingestUsage` with `final` set to true. Reject an
 unfinished line, a shorter file, or a missing file if previous bytes were read.
 A gateway with no reports need never create the file.
+Gateway waits for pending file writes and reports an invalid record or a failed write
+even if no health check runs between that failure and shutdown.
 
 `gatewayUsage` ignores the exact `default/configuration` route for every HTTP status.
 The route only confirms which configuration the running gateway serves. It sends no

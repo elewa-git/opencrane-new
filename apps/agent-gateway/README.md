@@ -76,6 +76,7 @@ Server reads the result from the log. Discovery cannot run a tool.
 1. Start the gateway and check both the readiness port and the port that accepts requests.
 2. Give the relay a private address for a permitted connection. Reserve the port until expiry.
 3. Stop the process and finish saving usage reports before releasing the budget lease.
+   Report a failed shutdown if the last usage report could not be saved.
 
 ## How to run or test it
 

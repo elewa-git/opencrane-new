@@ -425,7 +425,7 @@ async function checkGatewayPorts(options: GatewaySettings): Promise<boolean>
 function observeOutput(child: GatewayChild, usageFile: string)
 {
   let writes = Promise.resolve();
-  let failed = false;
+  let usageFailure: Error | undefined;
   const stderrTail: string[] = [];
   const stderr = createInterface({ input: child.stderr });
   const lines = createInterface({ input: child.stdout });
@@ -439,9 +439,9 @@ function observeOutput(child: GatewayChild, usageFile: string)
   }
 
   /** Stop accepting traffic when the budget writer can no longer recover usage. */
-  function writeFailed()
+  function writeFailed(cause: Error)
   {
-    failed = true;
+    usageFailure ??= new Error('Gateway usage could not be recorded', { cause });
     child.kill(stopSignal);
   }
 
@@ -454,7 +454,7 @@ function observeOutput(child: GatewayChild, usageFile: string)
     const parsed = observation.safeParse(value);
     if (!parsed.success)
     {
-      failed = true;
+      usageFailure ??= new Error('Gateway usage was invalid');
       return;
     }
     const record = `${JSON.stringify(parsed.data)}\n`;
@@ -484,12 +484,15 @@ function observeOutput(child: GatewayChild, usageFile: string)
     await writes;
     lines.close();
     stderr.close();
+    // A write can fail after the last health check, even while shutdown drains the pipes.
+    if (usageFailure)
+      throw usageFailure;
   }
 
   /** Require a running gateway and valid usage reports. */
   function healthy()
   {
-    return child.exitCode === null && child.signalCode === null && !failed;
+    return child.exitCode === null && child.signalCode === null && !usageFailure;
   }
 
   /** Pass the listener error to the caller without disclosing private configuration. */
