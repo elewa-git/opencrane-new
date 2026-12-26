@@ -1,5 +1,11 @@
 # Paid model test contract
 
+## Private command
+
+Server and Agent Gateway use `providerVerificationPath` from
+[the request contract](src/request.ts) for `POST /providers/verify`.
+The gateway checks the signed body before requesting a provider check.
+
 ## Administrator request
 
 Import `CheckAction`, `ReviewedCommand` and `VerificationCommand` from

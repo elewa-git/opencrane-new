@@ -27,8 +27,11 @@ A turn is one message and the assistant's reply. New managed turns use the assis
 
 Provider requests report when saved membership or ownership is still being applied. The caller can wait briefly and repeat the same command id after that reply.
 
-[Protocol](../../../../libs/protocol/models/providers/README.md) checks the
-administrator's command against the expected format before Models reads the saved settings.
+[Verification](../../../../libs/protocol/models/verification/README.md) checks the
+administrator's command before Models reads the saved settings. Server signs
+the request for Agent Gateway. [Provider replies](../../../../libs/protocol/models/providers/README.md)
+check the saved request against the chosen connection and revision. A saved
+request alone does not show whether the model answered.
 Switch-on requires a default provider and waits for earlier calls to reach a final outcome. A lost reply can be checked by its original request id. Repeating switch-on refuses if later evidence has reopened a call for review, even though the original switch-on stays saved. Changes during the retry's reads also refuse it. [Effects](../effects/README.md) explains how uncertain calls are resolved. Conflicting requests cannot return an unsaved provider choice as saved.
 
 The separate models process reads the saved switch-on choice at startup and on later checks. After switch-on, it takes the provider key selected for each checked call. A leftover fallback-key setting stops startup; an older running process exits and needs restarting. Gateway configuration reloads keep the same provider mode. Both server processes use the same conversation-key protection in a packaged installation.

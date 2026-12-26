@@ -6,6 +6,9 @@ import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 
 import { CheckAction } from './command.types.ts';
 
+/** Receive an administrator's signed request to check a connection. */
+export const providerVerificationPath = '/providers/verify';
+
 const revision = z.int();
 const reviewedConnection = {
   providerId: recordIdSchema,

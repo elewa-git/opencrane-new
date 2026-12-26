@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { readBody } from '@opencrane/models-decision-request';
 import { signedValue } from '@opencrane/models-decision-request/signed-value';
 import { providerForbiddenReason } from '@opencrane/protocol-models-providers/refusals';
+import { providerVerificationPath } from '@opencrane/protocol-models-verification/request';
 import { VerificationStatus } from '@opencrane/protocol-models-verification/reply';
 
 import type { BudgetActor } from '../../budgets/actor.ts';
@@ -16,9 +17,6 @@ import {
 import { verifyProviderCapability } from './provider-permission.ts';
 import type { ProviderRouteOptions } from './provider-routes.types.ts';
 import { admitProviderVerification, runProviderVerification } from './provider-verification.ts';
-
-/** Receive an administrator's signed request to check a connection. */
-export const providerVerificationPath = '/providers/verify';
 
 const commandHeaderLimit = 8192;
 const textField = z.string();

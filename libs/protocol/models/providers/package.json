@@ -9,7 +9,8 @@
     "./model-usage": "./src/model-usage.ts",
     "./refusals": "./src/refusals.ts",
     "./refusals.types": "./src/refusals.types.ts",
-    "./registry": "./src/registry.ts"
+    "./registry": "./src/registry.ts",
+    "./verification": "./src/verification.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -18,6 +19,7 @@
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
     "@opencrane/protocol-record-receipts": "0.1.0",
+    "@opencrane/protocol-models-verification": "0.1.0",
     "zod": "4.6.6"
   }
 }

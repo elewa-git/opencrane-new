@@ -24,7 +24,11 @@ import { providerSwitchOn } from '@opencrane/models/provider-switch-on';
 import { providerBindingCommand, providerDependencies } from '@opencrane/models/provider-bindings';
 import { providerRetirementPreview } from '@opencrane/models/provider-retirement-preview';
 import { requestProviderVerification } from '@opencrane/models/provider-verification';
-import { providerVerificationSchema } from '@opencrane/protocol-models-verification/request';
+import { verificationReply } from '@opencrane/protocol-models-providers/verification';
+import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
+import {
+  providerVerificationPath, providerVerificationSchema,
+} from '@opencrane/protocol-models-verification/request';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { type ProviderSecrets } from '@opencrane/secrets/provider-secrets';
@@ -141,9 +145,12 @@ async function write(request: FastifyRequest, reply: FastifyReply,
   const receipt = await providerCommand(options.store, options.binding, memberId, body);
   return reply.send(receipt);
 }
+const verificationTimeoutMs = 20_000;
+
 /** Sign the reviewed provider command and keep paid tests on the private gateway. */
 async function verify(request: FastifyRequest, reply: FastifyReply,
-  options: ProviderOptions, memberId: string) {
+  options: ProviderOptions, memberId: string)
+{
   const { providerId } = providerParameters.parse(request.params);
   const body = commandBody.parse(request.body);
   if ('providerId' in body) {
@@ -151,7 +158,7 @@ async function verify(request: FastifyRequest, reply: FastifyReply,
   }
   const commandInput = { ...body, providerId };
   const raw = providerVerificationSchema.parse(commandInput);
-  if (raw.action === 'skip') {
+  if (raw.action === CheckAction.Skip) {
     const result = await requestProviderVerification(options.store, options.binding, memberId, raw);
     return reply.send(result.receipt);
   }
@@ -164,11 +171,15 @@ async function verify(request: FastifyRequest, reply: FastifyReply,
   const token = await options.verification.tokens.providerVerification(capability);
   const headers = { authorization: `Bearer ${token.value}`, 'content-type': 'application/json' };
   // Never follow a redirect: it would send the check token and the command to another server.
-  const command: RequestInit = { method: 'POST', headers, body: JSON.stringify(raw),
-    redirect: 'manual', signal: AbortSignal.timeout(20_000) };
-  const response = await fetch(`${options.verification.gatewayCommandUrl}/providers/verify`, command);
-  const result: unknown = await response.json();
-  return reply.code(response.status).send(result);
+  const command: RequestInit = {
+    method: 'POST', headers, body: JSON.stringify(raw),
+    redirect: 'manual', signal: AbortSignal.timeout(verificationTimeoutMs),
+  };
+  const target = options.verification.gatewayCommandUrl + providerVerificationPath;
+  const response = await fetch(target, command);
+  const result = await verificationReply(response, providerId, raw.expectedRevision);
+  reply.code(response.status);
+  return reply.send(result);
 }
 async function read(request: FastifyRequest, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {

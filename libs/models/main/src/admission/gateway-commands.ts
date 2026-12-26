@@ -8,6 +8,7 @@ import { respondBudgetRefusal } from '@opencrane/budgets-choices/refusal';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { readBody } from '@opencrane/models-decision-request';
 import { signedValue } from '@opencrane/models-decision-request/signed-value';
+import { providerVerificationPath } from '@opencrane/protocol-models-verification/request';
 
 import type { BudgetActor } from '../budgets/actor.ts';
 import { configureBudget } from '../budgets/budget-config.ts';
@@ -16,7 +17,7 @@ import { personalPlanPath } from './chatgpt/personal-plan-path.ts';
 import { childStartRoute } from './decision-child-start.ts';
 import type { DecisionServiceIdentity } from './decision-listener.types.ts';
 import type { ChildStartHandler } from './decision-operations.types.ts';
-import { providerRoutes, providerVerificationPath } from './providers/provider-routes.ts';
+import { providerRoutes } from './providers/provider-routes.ts';
 import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
 
 const budgetPath = '/budgets';

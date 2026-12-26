@@ -47,6 +47,11 @@ from `GET /api/org/models`. A stale tariff returns 409. The call is recorded
 before dispatch and priced once usage is known. When recorded charges reach a
 limit, the next attempt records `budget_refused` without contacting the provider.
 
+Server signs the command for Agent Gateway at `/providers/verify`. The
+[reply contract](../../../../libs/protocol/models/providers/README.robot.md#gateway-verification)
+requires the original provider and revision. Invalid replies return 503. Use
+the existing command ID to check for a saved change before sending again.
+
 ## Chat default
 
 `GET /api/org/providers/:providerId/bindings` returns `chatDefault` for the silo.
