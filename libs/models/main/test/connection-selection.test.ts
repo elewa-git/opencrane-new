@@ -1086,7 +1086,7 @@ async function releaseFixture() {
     }
     return { deadline: fresh.deadline, checkAccess };
   }
-  async function confirm(raw: unknown = release, action: 'append' | 'recover' = 'append') {
+  async function confirm(raw: typeof release = release, action: 'append' | 'recover' = 'append') {
     return confirmCredentialRelease(nats.store, 'test', test.userId, decision.id, raw,
       prepareAccess, action);
   }

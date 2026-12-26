@@ -24,7 +24,7 @@ const contextSchema = toolCredentialReleaseSchema.pick({ requestId: true, permit
   argumentsDigest: true, purpose: true });
 const savedContextSchema = contextSchema.strip();
 /** Keep only the fields the broker will compare with the authorised request. */
-export function credentialBrokerContext(release: unknown) {
+export function credentialBrokerContext(release: PersonalCredentialRelease) {
   return savedContextSchema.parse(release);
 }
 
@@ -66,7 +66,7 @@ async function binding(store: EventStore, silo: string,
 
 /** Keep one request private. The caller supplies authenticated context and live dispatch checks. */
 export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custody: Custody,
-  silo: string, decisionId: string, raw: unknown, loadConfiguration: OAuthConfigurationLoader,
+  silo: string, decisionId: string, raw: ReturnType<typeof credentialBrokerContext>, loadConfiguration: OAuthConfigurationLoader,
   prepareAccess: () => Promise<Access>, sendAccess: (material: string) => Promise<void>) {
   let used = false;
   let prepared: PersonalPreparedRelease | undefined;

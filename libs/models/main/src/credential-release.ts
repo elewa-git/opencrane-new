@@ -104,7 +104,7 @@ function confirmed(rows: StoredEvent[], expected: EventEnvelope) {
 
 /** Audit an already authorised call. The trusted caller supplies live dispatch checks. */
 export async function confirmCredentialRelease(store: EventStore, silo: string,
-  requesterId: string, decisionId: string, raw: unknown,
+  requesterId: string, decisionId: string, raw: Release,
   prepareAccess: () => Promise<Access>, action: 'append' | 'recover' | 'claim' = 'append',
   loadConfiguration?: OAuthConfigurationLoader, readCompanyProfile?: CompanyProfileReader) {
   let refusal: MemberAccessRefused | undefined;
@@ -142,7 +142,7 @@ export async function confirmCredentialRelease(store: EventStore, silo: string,
   }
 }
 async function prepareEvidence(store: EventStore, silo: string, requesterId: string,
-  decisionId: string, raw: unknown, loadConfiguration?: OAuthConfigurationLoader,
+  decisionId: string, raw: Release, loadConfiguration?: OAuthConfigurationLoader,
   readCompanyProfile?: CompanyProfileReader) {
   try {
     const release = credentialReleaseSchema.parse(raw);
@@ -165,7 +165,7 @@ export interface PreparedCredentialRelease {
 }
 
 async function confirm(store: EventStore, silo: string, requesterId: string,
-  decisionId: string, raw: unknown, prepareAccess: () => Promise<Access>,
+  decisionId: string, raw: Release, prepareAccess: () => Promise<Access>,
   action: 'append' | 'recover' | 'claim', loadConfiguration?: OAuthConfigurationLoader,
   readCompanyProfile?: CompanyProfileReader) {
   // Finish validation and history before the caller starts its two-second access check.

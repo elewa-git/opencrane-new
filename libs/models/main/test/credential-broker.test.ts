@@ -125,7 +125,7 @@ async function fixture(settings: { serverId?: string; secrets?: Map<string, stri
     sends.push(value);
   }
   const db = pgDb(storage.queue);
-  function broker(raw: unknown = context, callback = send,
+  function broker(raw: typeof context = context, callback = send,
     permission: Parameters<typeof credentialBroker>[7] = prepareAccess) {
     return credentialBroker(nats.store, db, custody, 'test', decision.id, raw,
       saved.loadConfiguration, permission, callback);
