@@ -19,7 +19,7 @@ import { privateSessionReader, sharedAssistantAuthority,
   writePrivateSession } from '@opencrane/conversations/private-session';
 import { summary } from '@opencrane/conversations/list-summary';
 import { childOrigin } from '@opencrane/conversations/children/origin';
-import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
+import { conversationListQuery, matchesSection } from '@opencrane/protocol-conversations-list/query';
 import { conversationListCursor, newestListMatch,
   ConversationListChanged,
   ConversationListIncomplete }
@@ -270,8 +270,8 @@ async function visibleListMatches(options: ChatOptions, memberId: string,
       }
       visibleCandidates.push(candidate);
       const preference = listPreference(access.joinEventId, candidate.state);
-      const archived = preference.archived;
-      if (archived !== (query.section === 'archived')) return undefined;
+      if (!matchesSection(query.section, preference.archived))
+        return undefined;
       const display = await summary(options, row.conversationId, row.mode, access.historyPosition);
       const canClose = await listCanClose(options, memberId, candidate, access, display.status);
       const details = { ...display, ...preference, canClose,
@@ -350,7 +350,7 @@ async function conversationList(options: ChatOptions, memberId: string,
   }
   await chatAccess(options, { memberId });
   const allMatches: { row: unknown; position: [number, number] }[] = [...matches];
-  if (welcome && welcome.archived === (query.section === 'archived')) {
+  if (welcome && matchesSection(query.section, welcome.archived)) {
     const title = welcome.row.title.toLowerCase();
     const search = query.q.normalize('NFC').toLowerCase();
     if (title.includes(search)) allMatches.push({ row: welcome.row,

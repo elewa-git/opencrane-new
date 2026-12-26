@@ -1,7 +1,7 @@
 /** @file Protect saved search links and the limits Server applies before loading a page. */
 import { assert, it } from 'vitest';
 
-import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
+import { conversationListQuery, matchesSection } from '@opencrane/protocol-conversations-list/query';
 
 /** Keep the section, page size and search defaults for links without query fields. */
 function defaultPage()
@@ -44,3 +44,14 @@ function invalidPages()
 it('starts on the first page of recent conversations', defaultPage);
 it('checks a saved search for archived conversations', archivedPage);
 it('refuses unsupported list filters and limits', invalidPages);
+
+/** Use the member's archive choice for both a chat and the welcome conversation. */
+function matchingSection()
+{
+  assert.isTrue(matchesSection('recent', false));
+  assert.isTrue(matchesSection('archived', true));
+  assert.isFalse(matchesSection('recent', true));
+  assert.isFalse(matchesSection('archived', false));
+}
+
+it('keeps archived and recent conversations in separate lists', matchingSection);

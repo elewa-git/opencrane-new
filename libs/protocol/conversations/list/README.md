@@ -22,12 +22,13 @@ flowchart LR
   welcome["Welcome archive"] -.-> sections
   server["Server chat routes"] -.-> query["List query validator"]
   server -.-> cursor["Page token checks"]
+  query -.-> sections
 ```
 
 ## What it is responsible for
 
 - Name the sections used in saved links and conversation requests.
-- Keep the same names when the welcome conversation is archived.
+- Apply the same section filter to a visible chat and the welcome conversation.
 - Check search text, page size and the length of the token for the next page.
 
 ## Processes it handles

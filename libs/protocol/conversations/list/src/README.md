@@ -10,7 +10,8 @@ Check the rest of the request before any conversations are read.
 ## Main files
 
 [Section names](conversation-section.types.ts) define `ConversationSection` and its type.
-[Query checks](conversation-list-query.ts) accept the section, search text, page size and token.
+[Query checks](conversation-list-query.ts) accept the section, search text, page size
+and token. They also match the requested section to the member's archive choice.
 
 ## How it connects
 

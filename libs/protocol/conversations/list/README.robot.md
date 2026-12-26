@@ -17,6 +17,14 @@ The optional `cursor` is at most 2,000 characters. The
 [page reader](../../../conversations/main/src/turns/history/list-cursor.ts)
 checks that the token belongs to the viewer and the current search.
 
+## Selecting visible entries
+
+Import `matchesSection` from `@opencrane/protocol-conversations-list/query`.
+[Server](../../../../apps/server/src/chat/routes.ts) applies the same filter to an
+authorised conversation and to the welcome entry. An archived entry matches
+only `archived`. An entry that has not been archived matches only `recent`.
+This check never establishes that someone has access.
+
 ## Browser checks
 
 The [workspace addresses](../../../../apps/web/state/navigation/workspace/workspace-addresses.ts)
