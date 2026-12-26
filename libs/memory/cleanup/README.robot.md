@@ -17,6 +17,10 @@ use separate jobs and content databases. Offline replay never runs cleanup.
 
 ## Infrastructure
 
+Select jobs and receipts with `memoryCleanupQueue` from
+`@opencrane/events/handlers`. The cleanup record must identify
+`EventSource.Worker` as the source and system principal.
+
 The dispatcher supplies its queue and job database, the Event Store, a
 separate connection to the content database and the original key directory.
 Use the worker checkpoint to check that the projection reflects the change.

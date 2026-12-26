@@ -9,11 +9,6 @@
       "count": 1
     }
   },
-  "libs/memory/cleanup/src/memory-cleanup.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/ops/src/nightly-memory.ts": {
     "max-params": {
       "count": 1
