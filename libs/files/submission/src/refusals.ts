@@ -5,12 +5,15 @@ import type { InspectionRefusal } from './inspection-refusal.ts';
 /** Refuse access without revealing whether a requested file exists. */
 export const conversationRefused = 'conversation_refused';
 
+/** Reject a retry when the same file id already names a different submission. */
+export const fileIdReused = 'id_reused';
+
 const fileRefusals = {
   unauthenticated: { statusCode: 401, message: 'Unauthenticated' },
   [conversationRefused]: { statusCode: 403, message: 'Conversation refused' },
   team_files_refused: { statusCode: 403,
     message: 'Uploads and attachments are unavailable while members share one workspace' },
-  id_reused: { statusCode: 409, message: 'Id reused' },
+  [fileIdReused]: { statusCode: 409, message: 'Id reused' },
   file_too_large: {
     statusCode: 413,
     message: 'File too large. Maximum size is 20 MiB.',

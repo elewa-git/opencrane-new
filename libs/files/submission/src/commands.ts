@@ -1,3 +1,4 @@
+/** @file Check upload permissions and match repeated submissions to their saved files. */
 import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -16,7 +17,7 @@ import {
   chatMembership,
 } from '@opencrane/conversations/participation';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { FileRefusal, parseFileInput } from './refusals.ts';
+import { fileIdReused, FileRefusal, parseFileInput } from './refusals.ts';
 
 const assistantFields = sessionAssistantSchema.pick({ kind: true, ownerId: true });
 const fileAssistantSchema = assistantFields.extend({ kind: z.string() });
@@ -164,7 +165,7 @@ export async function fileCommand(
   // Two scans can finish on opposite sides of an update. Use the committed receipt.
   const savedRows = await chatHistory(store, silo, conversationId);
   const saved = findEventById(savedRows, eventId);
-  if (!saved) throw new FileRefusal('id_reused');
+  if (!saved) throw new FileRefusal(fileIdReused);
   return savedReceipt(saved, command, data);
 }
 
@@ -187,17 +188,17 @@ type UploadSource = z.infer<typeof uploadSource>;
 export function verifySavedUpload(previous: StoredEvent, expected: UploadSource) {
   const { event } = previous;
   if (event.type !== FileEventType.Uploaded && event.type !== FileEventType.Rejected) {
-    throw new FileRefusal('id_reused');
+    throw new FileRefusal(fileIdReused);
   }
   const saved = uploadSource.parse(event.data);
   if (event.principal?.id !== expected.uploadedBy || !isDeepStrictEqual(saved, expected)) {
-    throw new FileRefusal('id_reused');
+    throw new FileRefusal(fileIdReused);
   }
   if (event.type === FileEventType.Rejected)
     return undefined;
   const file = fileUploadedDataSchema.parse(event.data);
   if (file.scanWarning && (file.turnId !== undefined || file.screenshot !== undefined)) {
-    throw new FileRefusal('id_reused');
+    throw new FileRefusal(fileIdReused);
   }
   return file;
 }
@@ -206,19 +207,19 @@ export function verifySavedUpload(previous: StoredEvent, expected: UploadSource)
 function savedReceipt(previous: StoredEvent, command: FileCommand, data: unknown) {
   const { event, sequence } = previous;
   if (event.type !== command.type || event.principal?.id !== command.memberId) {
-    throw new FileRefusal('id_reused');
+    throw new FileRefusal(fileIdReused);
   }
   const receipt = { status: 'appended' as const, sequence };
   if (event.type === FileEventType.Uploaded) {
     const input = fileUploadedDataSchema.parse(data);
     const file = verifySavedUpload(previous, uploadSource.parse(input));
     if (!file || file.mime !== input.mime || file.objectKey !== input.objectKey) {
-      throw new FileRefusal('id_reused');
+      throw new FileRefusal(fileIdReused);
     }
     if (file.scanWarning) return { ...receipt, scanWarning: file.scanWarning };
     return receipt;
   }
-  if (!isDeepStrictEqual(event.data, data)) throw new FileRefusal('id_reused');
+  if (!isDeepStrictEqual(event.data, data)) throw new FileRefusal(fileIdReused);
   return receipt;
 }
 

@@ -6,6 +6,13 @@ inspection and `@opencrane/files-submission/refusals` for shared failures.
 [Storage](../storage/README.robot.md) imports the same `FileUnavailable`
 constructor from this package. Neither operation starts when the package loads.
 
+## Retried file ids
+
+Use `fileIdReused` from `@opencrane/files-submission/refusals` for the
+`id_reused` response (HTTP 409). A member upload, screenshot and assistant
+publication cannot use one another’s receipts. A [replayed Computer report](../../../apps/server/src/chat/reports/README.md)
+that would change the saved publication remains refused.
+
 ## Inspection
 
 Server passes [its inspection function](../../../apps/server/src/files/inspection/inspect-file.ts)

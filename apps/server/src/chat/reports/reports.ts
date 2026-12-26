@@ -22,7 +22,7 @@ import { readEventFields } from '@opencrane/events-envelope/fields';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
-import { FileRefusal } from '@opencrane/files-submission/refusals';
+import { fileIdReused, FileRefusal } from '@opencrane/files-submission/refusals';
 import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
 import { readEvents } from '@opencrane/projections/runner';
 
@@ -213,7 +213,7 @@ async function publishReportArtifacts(store: EventStore, report: Report, context
   try {
     await publishArtifacts(context, authorId, report.conversationId, report.turnId, report.artifacts);
   } catch (error) {
-    if (error instanceof FileRefusal && error.kind === 'id_reused') {
+    if (error instanceof FileRefusal && error.kind === fileIdReused) {
       throw new ReportRejected('Artifact publication set changed');
     }
     throw error;

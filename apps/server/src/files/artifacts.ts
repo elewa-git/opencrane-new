@@ -1,3 +1,4 @@
+/** @file Publish the Computer’s completed files to the chat that requested them. */
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { DocumentRefusal, FileChangeType, FileEventType } from '@opencrane/events-files/names';
 import {
@@ -6,7 +7,7 @@ import {
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/files-submission/commands';
-import { FileRefusal } from '@opencrane/files-submission/refusals';
+import { fileIdReused, FileRefusal } from '@opencrane/files-submission/refusals';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import type { FileOptions } from '@opencrane/files-submission/options';
 import { withInspection } from './inspection/upload.ts';
@@ -30,11 +31,11 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
     const previous = findPreviousUpload(rows, fileId);
     let resultData;
     if (previous?.event.type === FileEventType.Uploaded) {
-      if ('reason' in artifact || remaining < 0) throw new FileRefusal('id_reused');
+      if ('reason' in artifact || remaining < 0) throw new FileRefusal(fileIdReused);
       const { name, size, sha256 } = artifact;
       const source = { conversationId, fileId, turnId, uploadedBy: memberId, name, size, sha256 };
       const file = verifySavedUpload(previous, source);
-      if (!file) throw new FileRefusal('id_reused');
+      if (!file) throw new FileRefusal(fileIdReused);
       resultData = { path: `uploads/${conversationId}/${file.fileId}/${file.name}`, reason: undefined };
     } else {
       const submission = withInspection(files);
