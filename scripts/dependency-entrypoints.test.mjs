@@ -22,18 +22,39 @@ function checkEventVisibility(publicEntrypoints)
   published.toBe(true);
 }
 
-/** Check that consumers can load the public failure contract. */
-function allowsTheSharedFailureContract()
+/** Find the boundary that applies when Server reads a Computer report. */
+function checksReportEntrypoints(rule)
 {
-  const rule = configuration.forbidden.find(checksEventEntrypoints);
-  expect(rule?.severity).toBe('error');
-  const publicEntrypoints = new RegExp(rule.to.pathNot);
-  expect(publicEntrypoints.test(eventsSource + 'bridge-failure-reason.ts')).toBe(true);
-  checkEventVisibility(publicEntrypoints);
+  return rule.name === 'public-entry-only-libs-events-conversations-reports';
 }
 
-it('allows the public bridge failure contract and refuses private event modules',
-  allowsTheSharedFailureContract);
+/** Only the owning package can publish these fields for use outside the registry. */
+function checkFieldOwner(rule, folder, names)
+{
+  expect(rule?.severity).toBe('error');
+  const published = new RegExp(rule.to.pathNot);
+  const main = configuration.forbidden.find(checksEventEntrypoints);
+  expect(main?.severity).toBe('error');
+  const registry = new RegExp(main.to.pathNot);
+  for (const name of names)
+  {
+    expect(published.test(folder + name)).toBe(true);
+    expect(published.test(folder + 'internal/' + name)).toBe(false);
+    expect(registry.test(eventsSource + name)).toBe(false);
+  }
+  checkEventVisibility(registry);
+}
+
+/** Keep public reasons and labels separate from the private event definitions. */
+function checksPublicReportFields()
+{
+  const rule = configuration.forbidden.find(checksReportEntrypoints);
+  const names = ['bridge-failure-reason.ts', 'command-activity-label.ts'];
+  checkFieldOwner(rule, 'libs/events/conversations/reports/src/', names);
+}
+
+it('publishes failure reasons and command labels only with Computer reports',
+  checksPublicReportFields);
 
 /** Match the four declared Memory contracts and reject private paths with the same name. */
 function allowsTheSharedMemoryContract()

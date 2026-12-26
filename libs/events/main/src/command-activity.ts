@@ -1,12 +1,14 @@
+/** @file Validate a Computer command report before adding it to conversation history. */
 import { z } from 'zod';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { digestSchema, id } from '@opencrane/events-fields';
-import { commandActivityLabels } from './command-activity-label.ts';
+import { commandActivityLabels } from '@opencrane/events-conversations-reports/command-labels';
 
+/** Accept only the descriptions the Computer can send in place of command text. */
 export const commandActivityLabelSchema = z.enum(commandActivityLabels);
 const commandViewSchema = z.object({ preview: storageSafeTextSchema.max(32768) }).strict();
 
-// Retain only the reviewed, redacted command preview.
+/** Record the command digest and outcome with an optional redacted preview. */
 export const agentCommandRanDataSchema = z.object({
   conversationId: id,
   turnId: id,

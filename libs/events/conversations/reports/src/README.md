@@ -14,6 +14,10 @@ from the Computer. [Native refusals](native.ts) tell readers which kind of reque
 the process made and how the Computer answered it. [private-reports.ts](private-reports.ts) pairs the loss
 and exit reports with their checks and examples.
 
+[Failure reasons](bridge-failure-reason.ts) give the Computer and Server the same
+safe descriptions of a failed turn. [Command labels](command-activity-label.ts)
+describe commands without exposing their arguments.
+
 ## How it connects
 
 The list of names has no imports. The private reports use

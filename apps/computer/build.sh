@@ -85,13 +85,14 @@ run docker run --rm -i \
   -v "$PWD/../../libs/events/fields/src/fields.ts:/expected/events-fields/fields.ts:ro" \
   -v "$PWD/../../libs/events/conversations/reports/src/computer-report-type.ts:/expected/computer-report-type.ts:ro" \
   -v "$PWD/../../libs/events/conversations/reports/src/native.ts:/expected/events-conversations-reports/native.ts:ro" \
+  -v "$PWD/../../libs/events/conversations/reports/src/bridge-failure-reason.ts:/expected/events-conversations-reports/bridge-failure-reason.ts:ro" \
+  -v "$PWD/../../libs/events/conversations/reports/src/command-activity-label.ts:/expected/events-conversations-reports/command-activity-label.ts:ro" \
   -v "$PWD/../../libs/protocol/json/src/message-json.ts:/expected/message-json.ts:ro" \
   -v "$PWD/../../libs/events/main/src/tool-call.ts:/expected/tool-call.ts:ro" \
   -v "$PWD/../../libs/events/main/src/file-delivery.ts:/expected/file-delivery.ts:ro" \
   -v "$PWD/../../libs/events/main/src/recall-receipt.ts:/expected/recall-receipt.ts:ro" \
   -v "$PWD/../../libs/events/main/src/memory-server-id.ts:/expected/memory-server-id.ts:ro" \
   -v "$PWD/../../libs/events/main/src/session-configuration.types.ts:/expected/session-configuration.types.ts:ro" \
-  -v "$PWD/../../libs/events/main/src/command-activity-label.ts:/expected/command-activity-label.ts:ro" \
   --entrypoint /usr/bin/python3 ocn-computer-runtime - < test/contents.py
 run .state/syft scan docker:ocn-computer-runtime -o syft-json=.state/sbom.syft.json -o spdx-json=.state/sbom.spdx.json
 run docker run --rm -i --entrypoint /usr/bin/python3 ocn-computer-runtime - notices < collect-licences.py > .state/licence-evidence.json

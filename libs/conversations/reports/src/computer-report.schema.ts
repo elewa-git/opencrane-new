@@ -17,7 +17,7 @@ import {
 } from '@opencrane/events-conversations-turns/fields';
 import { agentTurnFailedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { turnFailureReasons } from '@opencrane/events/bridge-failure-reason';
+import { turnFailureReasons } from '@opencrane/events-conversations-reports/failure-reasons';
 
 /** Apply the same limit to a single report and the combined text of adjacent reports. */
 export const maxReportTextLength = 128_000;

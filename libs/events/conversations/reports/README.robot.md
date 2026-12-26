@@ -4,6 +4,25 @@ Import `ComputerReportType` from `@opencrane/events-conversations-reports`.
 The [values](src/computer-report-type.ts) are persisted in conversation events.
 Changing a value would affect historical replay.
 
+## Failure reasons
+
+Import `BridgeFailure`, `BridgeFailureReason`, `turnFailureReasons` and
+`isBridgeFailureReason` from `@opencrane/events-conversations-reports/failure-reasons`.
+Use the guard for the [Computer journal](../../../../apps/computer/src/reports/report-journal.ts).
+Use the shorter list for turn failures. An unsupported consent request has
+its own report. `model_output_limit` means the model reached its response
+length limit. `model_access_refused` means the gateway refused a model
+grant after checking the member's other access. Neither reason contains
+provider error text.
+
+## Command labels
+
+Import `CommandLabel`, `CommandActivityLabel`, `commandActivityLabels` and
+`isCommandActivityLabel` from `@opencrane/events-conversations-reports/command-labels`.
+The Computer and the [command event schema](../../main/src/command-activity.ts)
+share the same phrases. Use `CommandLabel.Generic` for other commands.
+Never include the program, arguments or private file names.
+
 ## Native refusals
 
 Import `NativeRequestKind` and `NativeRequestOutcome` from

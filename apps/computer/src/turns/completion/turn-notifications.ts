@@ -1,6 +1,6 @@
 /** @file Keep native updates in order and report the final outcome of the matching turn. */
 
-import { BridgeFailure } from '@opencrane/events/bridge-failure-reason';
+import { BridgeFailure } from '@opencrane/events-conversations-reports/failure-reasons';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import type { BridgeGate } from '../../bridge/bridge-gate.ts';

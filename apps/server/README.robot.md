@@ -99,7 +99,7 @@ environment when a test needs to check the computer’s own secret values.
 admission on the computer stream.
 
 Turn failure reports use the shared reasons in
-`@opencrane/events/bridge-failure-reason`. The server saves `model_output_limit`
+`@opencrane/events-conversations-reports/failure-reasons`. The server saves `model_output_limit`
 when Codex reaches its response length limit. It saves `model_access_refused`
 when the computer reports a refused model grant. Older `bridge_interrupted` reports
 remain readable. Reports cannot carry raw native errors.

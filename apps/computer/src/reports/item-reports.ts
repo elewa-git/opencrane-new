@@ -1,6 +1,6 @@
 /** @file Describe Codex command and tool activity without copying raw private requests. */
 
-import { BridgeFailure } from '@opencrane/events/bridge-failure-reason';
+import { BridgeFailure } from '@opencrane/events-conversations-reports/failure-reasons';
 import { sha256Hex } from '@opencrane/events/digest';
 import { isToolCallText } from '@opencrane/events/tool-call';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';

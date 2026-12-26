@@ -8,7 +8,9 @@
   "exports": {
     ".": "./src/computer-report-type.ts",
     "./native": "./src/native.ts",
-    "./private": "./src/private-reports.ts"
+    "./private": "./src/private-reports.ts",
+    "./failure-reasons": "./src/bridge-failure-reason.ts",
+    "./command-labels": "./src/command-activity-label.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

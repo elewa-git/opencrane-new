@@ -2,8 +2,8 @@
 
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
-import { isBridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
-import { isCommandActivityLabel } from '@opencrane/events/command-activity-label';
+import { isBridgeFailureReason } from '@opencrane/events-conversations-reports/failure-reasons';
+import { isCommandActivityLabel } from '@opencrane/events-conversations-reports/command-labels';
 import { SessionMemory } from '@opencrane/events/session-configuration/types';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import {

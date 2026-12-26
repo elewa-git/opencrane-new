@@ -163,9 +163,8 @@ onboarding, Memory, Protocol and projection readers all use this module directly
 It accepts 1–4,096 UTF-8 bytes, requires an exact UTF-8 round trip and refuses
 control characters other than tab and newline.
 
-Import `CommandActivityLabel` from `@opencrane/events/command-activity-label`.
-This module gives the Computer and the command event schema the same list of
-permitted labels without loading the registry.
+The command event schema uses the same [command labels](../conversations/reports/README.robot.md#command-labels)
+as the Computer. Neither reader needs the registry to check the label.
 
 `check-hosted-image` subscribes to `mcp.server_registered` and
 `mcp.image_check_requested`. The worker checks the saved event and current attempt
@@ -370,12 +369,8 @@ A gateway call with a different current transport binding cannot use that old ap
 
 ## Public contract
 
-`bridge-failure-reason` exports the allowed turn failure reasons, their TypeScript
-type and a guard for saved computer reports. The server reuses the list when
-checking reports. `model_output_limit` means Codex stopped because the model
-reached its response length limit. `model_access_refused` means the gateway
-refused a model grant after checking the member's other access. Neither reason
-carries provider error text.
+Use [Computer reports](../conversations/reports/README.robot.md#failure-reasons)
+to check turn failures and consent refusals without saving provider error text.
 
 The [delegation checks](../computers/main/src/delegation.ts) come from
 `@opencrane/events-computers/delegation`.

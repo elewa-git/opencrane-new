@@ -17,6 +17,7 @@ and [event definitions](../../definitions/README.md).
 
 ```mermaid
 flowchart LR
+  computer["Computer<br/>saved reports"] -.-> reports
   server["Server<br/>turn checks"] -.-> reports["Computer reports<br/>saved names"]
   conversations["Conversations<br/>incoming reports"] -.-> reports
   events["Events<br/>conversation records"] -.-> private["Private reports<br/>loss and exit"]
@@ -30,6 +31,8 @@ flowchart LR
 
 - Record the [kind and outcome](src/native.ts) of a refused Codex request without
   storing the arguments or treating refusal as permission.
+- Share [failure reasons](src/bridge-failure-reason.ts) that leave out provider error text.
+- Describe [command activity](src/command-activity-label.ts) without storing arguments.
 - Give each reported change one name that survives replay.
 - Describe the reports that tell Server when a private process exits or loses part of its reply.
 - Distinguish a report about the agent's work from Server admitting a turn.

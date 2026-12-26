@@ -24,6 +24,7 @@ each member’s read position and archive setting.
 [Message text](conversations/prose/README.md) checks the words a participant sent.
 The [report package](conversations/reports/README.md) names the updates from a Computer
 and defines the reports about lost replies and private processes exiting.
+It gives the journal and Server the same failure reasons and command labels.
 The [turn package](conversations/turns/README.md) describes when a reply starts and stops.
 Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
 Use [Egress](egress/README.md) to check an outbound connection and its saved destination.

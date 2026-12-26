@@ -77,7 +77,7 @@ Codex 0.159.2 reports an incomplete response caused by `max_output_tokens`
 in the failed turn’s `error.message`. The runner recognises that exact message
 and reports `model_output_limit`. It records a structured log with the turn id
 and the short reason. The journal and server share the allowed reason checks
-from `@opencrane/events/bridge-failure-reason`. Raw error text is never reported
+from `@opencrane/events-conversations-reports/failure-reasons`. Raw error text is never reported
 or logged. The proxy keeps `model_access_refused` only from a marked gateway
 HTTP 403 response. It reads at most 4,096 bytes to recognise the reason and
 forwards the original response unchanged. A marked response that cannot be parsed

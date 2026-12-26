@@ -23,6 +23,8 @@ for package, module in [
     ('events-agents', 'kinds.ts'),
     ('events-computers-control', 'stop-proof.ts'),
     ('events-conversations-reports', 'native.ts'),
+    ('events-conversations-reports', 'bridge-failure-reason.ts'),
+    ('events-conversations-reports', 'command-activity-label.ts'),
     ('events-conversations-turns', 'fields.ts'),
     ('events-tools-catalogue', 'modes.ts'),
     ('protocol-tools-call-status', 'frames.ts'),
@@ -43,9 +45,6 @@ memory_server_id = Path('/app/libs/events/src/memory-server-id.ts')
 assert memory_server_id.read_bytes() == Path('/expected/memory-server-id.ts').read_bytes()
 session_types = Path('/app/libs/events/src/session-configuration.types.ts')
 assert session_types.read_bytes() == Path('/expected/session-configuration.types.ts').read_bytes()
-activity_labels = Path('/app/libs/events/src/command-activity-label.ts')
-expected_labels = Path('/expected/command-activity-label.ts')
-assert activity_labels.read_bytes() == expected_labels.read_bytes()
 print('PASS: computer source, model routing and tool report checks match this checkout')
 
 for root in ['/opt', '/usr', '/tmp', '/app', '/spike']:

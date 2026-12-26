@@ -129,6 +129,8 @@ COPY --from=project LICENSE /app/libs/events-conversations-reports/LICENSE
 COPY --from=project LICENSE /app/libs/protocol-json/LICENSE
 COPY --from=project libs/events/conversations/reports/src/computer-report-type.ts /app/libs/events-conversations-reports/src/computer-report-type.ts
 COPY --from=project libs/events/conversations/reports/src/native.ts /app/libs/events-conversations-reports/src/native.ts
+COPY --from=project libs/events/conversations/reports/src/bridge-failure-reason.ts /app/libs/events-conversations-reports/src/bridge-failure-reason.ts
+COPY --from=project libs/events/conversations/reports/src/command-activity-label.ts /app/libs/events-conversations-reports/src/command-activity-label.ts
 COPY --from=project libs/protocol/json/src/message-json.ts /app/libs/protocol-json/src/message-json.ts
 # Share the event checks used by the computer through their separate entry points.
 COPY --from=project libs/events/main/package.json /app/libs/events/package.json
@@ -144,8 +146,6 @@ COPY --from=project libs/events/main/src/file-delivery.ts /app/libs/events/src/f
 COPY --from=project libs/events/main/src/recall-receipt.ts /app/libs/events/src/recall-receipt.ts
 COPY --from=project libs/events/main/src/memory-server-id.ts /app/libs/events/src/memory-server-id.ts
 COPY --from=project libs/events/main/src/session-configuration.types.ts /app/libs/events/src/session-configuration.types.ts
-COPY --from=project libs/events/main/src/bridge-failure-reason.ts /app/libs/events/src/bridge-failure-reason.ts
-COPY --from=project libs/events/main/src/command-activity-label.ts /app/libs/events/src/command-activity-label.ts
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
     ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation && \
