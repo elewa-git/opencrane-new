@@ -1,5 +1,6 @@
 /** @file Check viewing permission before saving a desktop screenshot as a file. */
 import { fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
@@ -61,10 +62,12 @@ export function registerScreenshots(app: FastifyInstance, config: AuthConfig,
 function savedScreenshot(previous: StoredEvent, fileId: string): Result {
   const sequence = previous.sequence;
   const event = previous.event;
-  if (event.type === 'file.uploaded' && fileUploadedDataSchema.parse(event.data).screenshot) {
+  if (event.type === FileEventType.Uploaded &&
+      fileUploadedDataSchema.parse(event.data).screenshot) {
     return { status: 'appended', fileId, sequence };
   }
-  if (event.type === 'file.rejected' && fileRejectedDataSchema.parse(event.data).screenshot) {
+  if (event.type === FileEventType.Rejected &&
+      fileRejectedDataSchema.parse(event.data).screenshot) {
     return { status: 'infected', fileId, sequence, error: 'File rejected: malware detected' };
   }
   throw new FileRefusal('id_reused');

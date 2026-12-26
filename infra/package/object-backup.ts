@@ -7,6 +7,7 @@ import type { Readable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { storageClient } from '@opencrane/files-storage';
 import { captureBounds, descriptorSchema } from './event-backup.ts';
@@ -53,7 +54,7 @@ function objectReferences(silo: string, maxObjects: number, maxBytes: number) {
   const references = new Map<string, ObjectReference & { address: string }>();
   let byteCount = 0;
   function visit(event: EventEnvelope) {
-    if (event.type !== 'file.uploaded') return;
+    if (event.type !== FileEventType.Uploaded) return;
     const file = fileUploadedDataSchema.parse(event.data);
     const address = `${silo}/${file.conversationId}/${file.fileId}/${file.sha256}`;
     if (event.silo !== silo || event.subject !== `conversation-${file.conversationId}` ||

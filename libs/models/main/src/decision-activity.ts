@@ -1,6 +1,7 @@
 /** @file Check changes to the signed turn's computer, grants and conversation before admission. */
 
 import { memoryContextRecordedDataSchema } from '@opencrane/events/memory-context';
+import { FileEventType } from '@opencrane/events-files/names';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
@@ -27,7 +28,11 @@ export function activityReadOptions(value: number | ActivityReadOptions): Activi
 }
 
 const harmlessConversationTypes = [
-  'file.uploaded', 'file.rejected', 'file.delivered', 'message.posted', 'agent.turn_started',
+  FileEventType.Uploaded,
+  FileEventType.Rejected,
+  FileEventType.Delivered,
+  'message.posted',
+  'agent.turn_started',
   ...outputReportTypes,
 ];
 

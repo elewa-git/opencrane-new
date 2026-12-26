@@ -5,6 +5,7 @@ import type { Readable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import type { storageClient } from '@opencrane/files-storage';
@@ -79,7 +80,7 @@ async function prepareObjects(bounds: Bounds, options: Options) {
   const references = new Map<string, z.infer<typeof referenceSchema> &
     { address: string; mime: string }>();
   function visit(event: EventEnvelope) {
-    if (event.type !== 'file.uploaded') return;
+    if (event.type !== FileEventType.Uploaded) return;
     const file = fileUploadedDataSchema.parse(event.data);
     const address = `${options.silo}/${file.conversationId}/${file.fileId}/${file.sha256}`;
     if (event.silo !== options.silo || event.subject !== `conversation-${file.conversationId}` ||

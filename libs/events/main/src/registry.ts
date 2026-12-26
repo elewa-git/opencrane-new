@@ -51,6 +51,7 @@ import { mcpEvents } from './mcp-events.ts';
 import { mcpInstanceEvents } from '@opencrane/events-tools-instances';
 import { decisionEvents } from '@opencrane/events-decisions/definitions';
 import { fileEvents } from '@opencrane/events-files';
+import { FileChangeType, FileEventType } from '@opencrane/events-files/names';
 import { budgetEvents } from '@opencrane/events-budgets-records/definitions';
 // The event-type registry: every event type named in
 // docs/architecture/events.md, in code. This is the contract CI checks:
@@ -291,11 +292,16 @@ export const eventRegistry: readonly EventDefinition[] = [
       serverId: 'mcp_1', toolName: 'write', status: 'completed', durationMs: 75 },
   ),
   event(
-    'agent.file_changed',
+    FileEventType.Changed,
     'conversation',
     'The bridge reported a file the agent changed in its workspace.',
     agentFileChangedDataSchema,
-    { conversationId: 'conv_1', turnId: 'turn_1', path: 'notes/summary.md', changeType: 'created' },
+    {
+      conversationId: 'conv_1',
+      turnId: 'turn_1',
+      path: 'notes/summary.md',
+      changeType: FileChangeType.Created,
+    },
   ),
   event(
     ConversationEventType.Closed,

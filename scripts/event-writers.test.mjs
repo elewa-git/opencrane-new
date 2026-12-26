@@ -31,6 +31,22 @@ function checkBothChoices() {
 
 test('checks both event choices returned by a local upload helper', checkBothChoices);
 
+const fileImport = "import { FileEventType as FileRecord } from '@opencrane/events-files/names';";
+
+/** Follow both scan outcomes when a helper uses the file catalogue under a local name. */
+function namedUploadChoices()
+{
+  const selector = `
+    function saveFile(options) {
+      if (options.infected) return { type: FileRecord.Rejected, details };
+      return { type: FileRecord.Uploaded, details };
+    }`;
+  const choices = eventNames(fileImport + selector);
+  expect(choices).toEqual(['file.rejected', 'file.uploaded']);
+}
+
+test('keeps both file event names when a command unpacks the scan result', namedUploadChoices);
+
 function checkForeignChoice() {
   const selector = `
     function saveFile(options) {
@@ -76,6 +92,22 @@ function recordedType(code)
   expect(results).toHaveLength(1);
   return results[0].type;
 }
+
+/** Resolve the file writer only when it uses the runtime declaration from the file catalogue. */
+function fileWriter()
+{
+  const other = "import { FileEventType as FileRecord } from '@opencrane/events-files';";
+  const typeOnly =
+    "import type { FileEventType as FileRecord } from '@opencrane/events-files/names';";
+  const save = 'serverEvent({ type: FileRecord.Changed, data });';
+  const shadow = 'function publish(FileRecord) {' + save + '}';
+  expect(recordedType(fileImport + save)).toBe('agent.file_changed');
+  expect(recordedType(other + save)).toBe('unresolved FileRecord.Changed');
+  expect(recordedType(typeOnly + save)).toBe('unresolved FileRecord.Changed');
+  expect(recordedType(fileImport + shadow)).toBe('unresolved FileRecord.Changed');
+}
+
+test('requires the file event catalogue to identify the workspace writer', fileWriter);
 
 /** Require the routine catalogue even when the caller gives the import another name. */
 function routineWriter()

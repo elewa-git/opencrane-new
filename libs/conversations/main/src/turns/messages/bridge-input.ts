@@ -3,6 +3,7 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import type { SessionConfiguration } from '@opencrane/events/session-configuration/types';
 import { z } from 'zod';
@@ -47,7 +48,7 @@ export function pendingMessage(rows: ChatRows) {
 export function pendingUploads(rows: ChatRows, uploads: Upload[], computerId: string) {
   const acknowledged = new Set<string>();
   for (const row of rows) {
-    if (row.event.type !== 'file.delivered') continue;
+    if (row.event.type !== FileEventType.Delivered) continue;
     const delivery = fileDeliveredDataSchema.parse(row.event.data);
     if (delivery.computerId === computerId) acknowledged.add(delivery.fileId);
   }
@@ -67,7 +68,7 @@ function attachmentsBefore(
   const requested = attachmentIds ? new Set(attachmentIds) : undefined;
   const attachments: { fileId: string; name: string; mime: string }[] = [];
   for (const row of rows) {
-    if (row.event.type !== 'file.uploaded' || row.sequence >= sequence) continue;
+    if (row.event.type !== FileEventType.Uploaded || row.sequence >= sequence) continue;
     const file = fileUploadedDataSchema.parse(row.event.data);
     if (!available.has(file.fileId)) continue;
     if (requested && !requested.has(file.fileId)) continue;
@@ -102,8 +103,12 @@ export function conversationUploads(rows: ChatRows, uploadsAllowed: SessionConfi
   if (!uploadsAllowed) return [];
   const uploads = rows.filter(isUpload);
   /** An assistant output belongs to its own turn. */
-  function isUpload(row: typeof rows[number]) {
-    return row.event.type === 'file.uploaded' && !fileUploadedDataSchema.parse(row.event.data).turnId;
+  function isUpload(row: typeof rows[number])
+  {
+    if (row.event.type !== FileEventType.Uploaded)
+      return false;
+    const upload = fileUploadedDataSchema.parse(row.event.data);
+    return !upload.turnId;
   }
   /** Check the complete upload contract before using its file details. */
   function uploadedFile(row: typeof rows[number]) {

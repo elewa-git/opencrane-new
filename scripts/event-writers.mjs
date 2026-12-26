@@ -10,6 +10,7 @@ import { RoutineEventType } from '../libs/events/main/src/routines.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
+import { FileEventType } from '../libs/events/files/src/file-event-type.ts';
 import { ProviderEventType } from '../libs/events/models/providers/src/choices.ts';
 import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
 import { GatewayEventType } from '../libs/events/tools/gateway/src/gateway-configuration.ts';
@@ -39,6 +40,7 @@ const eventOwners = new Map([
   }],
   ['@opencrane/events-decisions', { symbol: 'DecisionEventType', names: DecisionEventType }],
   ['@opencrane/events-effects', { symbol: 'EffectEventType', names: EffectEventType }],
+  ['@opencrane/events-files/names', { symbol: 'FileEventType', names: FileEventType }],
   ['@opencrane/events-models-providers/choices', {
     symbol: 'ProviderEventType',
     names: ProviderEventType,

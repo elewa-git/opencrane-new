@@ -108,6 +108,7 @@
     "@opencrane/events-egress": "0.1.0",
     "@opencrane/events-effects": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-files": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/events": "0.1.0",

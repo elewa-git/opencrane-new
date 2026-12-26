@@ -1,5 +1,6 @@
 /** @file Check access at the relevant stream positions and refuse stale writes or turn starts. */
 import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
+import { FileEventType } from '@opencrane/events-files/names';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { GrantEventType } from '@opencrane/events-grants/changes';
@@ -46,7 +47,7 @@ export class ModelAccessRefused extends AuthorityRefused {}
 type AuthorityPermission = { status: 'ok' | 'unavailable'; allowed: boolean };
 
 export const outputReportTypes: readonly string[] = [
-  'agent.command_ran', 'agent.file_changed', 'agent.reasoning_summarised',
+  'agent.command_ran', FileEventType.Changed, 'agent.reasoning_summarised',
   'agent.message_delta', 'agent.message_completed', 'agent.output_lost',
   'agent.tool_call_started', 'agent.tool_call_finished', 'agent.native_consent_refused',
   'agent.native_request_refused',

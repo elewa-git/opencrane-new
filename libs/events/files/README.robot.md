@@ -2,7 +2,7 @@
 
 ## Saved upload and delivery
 
-Import `FileEventType` from `@opencrane/events-files/names` for comparisons.
+Import `FileEventType` and `FileChangeType` from `@opencrane/events-files/names` for comparisons.
 Import `fileEvents` and the record schemas from `@opencrane/events-files`.
 `agent.file_publication_started` binds one turn to a digest of the reported files.
 `file.uploaded` requires a positive size of at most 20 MiB, a name of at most 120
@@ -27,7 +27,8 @@ The saved `file.delivered` event includes the Computer and digest. It accepts
 
 Import `agentFileChangedDataSchema` from `@opencrane/events-files/changes`.
 `agent.file_changed` carries the conversation, turn, path and change type. The
-path accepts non-empty text, including directory separators. A refusal may
+change type is `created`, `modified` or `deleted`. The path accepts non-empty
+text, including directory separators. A refusal may
 explain why a file could not be published. The server still checks the path
 before granting access to any bytes.
 

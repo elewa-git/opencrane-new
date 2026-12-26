@@ -14,6 +14,7 @@ import { prepareRoutineThread } from './routines/routine-thread.ts';
 import { admitBridgeTurn, checkedReportStage } from './turns/bridge-turn-admission.ts';
 import { sha256Hex } from '@opencrane/events-digest';
 import { FileFrame } from '@opencrane/events-files/delivery';
+import { FileEventType } from '@opencrane/events-files/names';
 import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
 import { sendFile } from '../files/delivery.ts';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
@@ -138,7 +139,7 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
   const rows = await chatHistory(options.store, options.silo, file.conversationId);
   /** Skip a file already delivered to this computer, including after a restart. */
   function wasDelivered(row: ChatRows[number]) {
-    if (row.event.type !== 'file.delivered') return false;
+    if (row.event.type !== FileEventType.Delivered) return false;
     const delivery = fileDeliveredDataSchema.parse(row.event.data);
     return delivery.fileId === file.fileId && delivery.computerId === input.computerId;
   }
@@ -165,7 +166,7 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
     computerId: input.computerId, sha256: file.sha256, outcome };
   const id = `file-delivered-${file.fileId}-${input.computerId}`;
   const command = { silo: options.silo, memberId: file.uploadedBy, eventId: id,
-    type: 'file.delivered' as const, value: data };
+    type: FileEventType.Delivered, value: data };
   const result = await fileCommand(options.store, command);
   if (result.status !== 'appended') throw new Error('File acknowledgement unavailable');
   delivered.add(file.fileId);

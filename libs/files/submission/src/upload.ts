@@ -1,5 +1,6 @@
 import { sha256Hex as sha256Digest } from '@opencrane/events-digest';
 import type { fileUploadedDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatHistory } from '@opencrane/conversations/commands';
 import type { z } from 'zod';
@@ -134,7 +135,7 @@ async function storeScannedFile(options: FileOptions,
   input: { verdict: ScanVerdict; objectKey: string; bytes: Buffer; mime: string }) {
   const { verdict, objectKey, bytes, mime } = input;
   if (verdict === 'infected') {
-    return { type: 'file.rejected' as const, details: { reason: 'infected' } };
+    return { type: FileEventType.Rejected, details: { reason: 'infected' } };
   }
   const metadata = { 'Content-Type': mime };
   try {
@@ -147,7 +148,7 @@ async function storeScannedFile(options: FileOptions,
     throw error;
   }
   const details = { mime, objectKey, ...scanNotice(verdict) };
-  return { type: 'file.uploaded' as const, details };
+  return { type: FileEventType.Uploaded, details };
 }
 
 /** Report a warning only after the file event was saved. */

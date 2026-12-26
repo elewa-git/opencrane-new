@@ -5,6 +5,7 @@ import { conversationCreatedDataSchema } from '@opencrane/events-conversations-m
 import { childResultPublishedDataSchema }
   from '@opencrane/events-conversations-children/publication';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { chatRowSchema } from '@opencrane/protocol/chat';
 import { ChatRefused } from '../../participation/access.ts';
@@ -24,10 +25,10 @@ const displayData = rowDisplayData.extend({
 const displayTypes = new Set([
   'participant.added', 'participant.removed', 'conversation.closed', 'message.posted',
   'agent.turn_started', 'agent.turn_completed', 'agent.turn_failed', 'agent.turn_stop_requested',
-  'agent.output_lost', 'agent.reasoning_summarised', 'agent.command_ran', 'agent.file_changed',
+  'agent.output_lost', 'agent.reasoning_summarised', 'agent.command_ran', FileEventType.Changed,
   'agent.tool_call_started', 'agent.tool_call_finished', 'agent.native_consent_refused',
-  'agent.message_delta', 'agent.message_completed', 'file.uploaded', 'file.rejected',
-  'file.delivered', 'tool.dispatch_recorded', 'decision.recorded',
+  'agent.message_delta', 'agent.message_completed', FileEventType.Uploaded, FileEventType.Rejected,
+  FileEventType.Delivered, 'tool.dispatch_recorded', 'decision.recorded',
 ]);
 const proseTypes = new Set([
   'conversation.child_result_published', 'message.posted', 'agent.message_delta',
