@@ -560,11 +560,6 @@
       "count": 1
     }
   },
-  "libs/agents/personal/onboarding/completion/src/welcome-completion.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/people/main/src/membership/refusals.ts": {
     "max-params": {
       "count": 1
