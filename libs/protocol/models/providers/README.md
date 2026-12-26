@@ -20,8 +20,6 @@ flowchart LR
   web["Web<br/>provider settings"] -.-> contracts["Provider replies<br/>check returned fields"]
   setup["Chat setup<br/>saved revisions"] -.-> contracts
   models["Models<br/>refusal reasons"] -.-> contracts
-  server["Server<br/>verify a provider"] -.-> contracts
-  contracts -.-> check["Verification<br/>refusal status"]
   contracts -.-> events["Provider events<br/>services and choices"]
   contracts -.-> receipts["Receipts<br/>saved changes"]
   contracts -.-> json["Protocol JSON<br/>additional fields"]
@@ -32,8 +30,6 @@ flowchart LR
 
 - Check connections, selected models, price tables and task routing.
 - Read a saved change receipt and its reported progress.
-- Match the gateway's verification receipt to the provider and revision the administrator chose.
-  [Verification](../verification/README.md) supplies the refusal status.
 - Identify an assistant or silo choice and the number of assistants using it.
 - Distinguish a refusal to choose a model from a refusal to test it.
 

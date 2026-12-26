@@ -12,9 +12,6 @@ separate from a refusal to choose a model.
 [Provider reply tests](provider-replies.test.ts) cover services, model choices,
 receipts and known and unfamiliar refusals.
 
-[Verification cases](verification.test.ts) reject another connection’s receipt
-and check that private details stay on the gateway.
-
 ## How it connects
 
 The [reply checks](../src/README.md) run in memory without a provider connection.

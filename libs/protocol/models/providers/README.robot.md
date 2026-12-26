@@ -13,15 +13,6 @@ revision, sequence, verification outcome and projection progress supplied.
 It uses the [saved status](../../record/receipts/src/progress.ts) but accepts
 any text for `content` and `iam` when both are present.
 
-## Gateway verification
-
-Server imports [verificationReply](src/verification.ts) from
-`@opencrane/protocol-models-providers/verification`. HTTP 200 must name
-`provider.verification_requested`, the requested provider ID, its reviewed
-revision, the saved change ID and a positive sequence. Only HTTP 403 can
-carry `unknown_price`. Other refusals can use 400, 402, 409 or 503.
-Discard private fields. Fail an unrecognised reply without confirming the change.
-
 ## Usage
 
 Import [usage checks](src/model-usage.ts) from
@@ -38,6 +29,7 @@ Import [refusals](src/refusals.ts) from
 `@opencrane/protocol-models-providers/refusals`.
 `providerChoiceRefusalSchema` accepts `permission_denied`,
 `connection_not_ready` and `model_not_enabled`. A failed provider check
-can also return `unknown_price`. `providerForbiddenSchema` accepts that additional reason.
+can also return `unknown_price`. Only `providerForbiddenSchema` accepts
+that additional reason.
 Import the [type](src/refusals.types.ts) `ProviderChoiceRefusal` from
 `@opencrane/protocol-models-providers/refusals.types` for a failed choice of model.

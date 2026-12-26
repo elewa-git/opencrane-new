@@ -24,7 +24,7 @@ import { providerSwitchOn } from '@opencrane/models/provider-switch-on';
 import { providerBindingCommand, providerDependencies } from '@opencrane/models/provider-bindings';
 import { providerRetirementPreview } from '@opencrane/models/provider-retirement-preview';
 import { requestProviderVerification } from '@opencrane/models/provider-verification';
-import { verificationReply } from '@opencrane/protocol-models-providers/verification';
+import { verificationReply } from '@opencrane/protocol-models-provider-checks';
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import {
   providerVerificationPath, providerVerificationSchema,

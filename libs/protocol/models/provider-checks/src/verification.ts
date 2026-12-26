@@ -2,10 +2,9 @@
 import { z } from 'zod';
 
 import { ProviderEventType } from '@opencrane/events-models-providers/choices';
+import { providerForbiddenReason } from '@opencrane/protocol-models-providers/refusals';
+import { providerChangeReceiptSchema } from '@opencrane/protocol-models-providers/registry';
 import { VerificationStatus } from '@opencrane/protocol-models-verification/reply';
-
-import { providerForbiddenReason } from './refusals.ts';
-import { providerChangeReceiptSchema } from './registry.ts';
 
 const integer = z.int();
 const positive = integer.positive();
