@@ -5,7 +5,7 @@ For people, read [README.md](README.md) first.
 ## Lifecycle
 
 Import [computer operations](src/lifecycle.ts) from `@opencrane/computers-lifecycle`.
-The worker uses the same module for `CredentialSink` and `ComputerWatchOptions`.
+Its `CredentialSink` and `ComputerWatchOptions` types describe what the worker supplies.
 Use `@opencrane/computers-lifecycle/activity` to check when work last kept a computer awake.
 The library reads no environment settings.
 Ops registers both handlers returned by `lifecycleHandlers`. The first creates a

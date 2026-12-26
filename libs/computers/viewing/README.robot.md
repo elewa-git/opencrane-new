@@ -137,8 +137,8 @@ Server supplies the authenticated stream after Viewing confirms access.
 In `@opencrane/computers-viewing/streams`, `viewerStream` and
 `desktopStream` check Remote Framebuffer (RFB) messages in each direction.
 `captureDesktop` from `@opencrane/computers-viewing/capture` requests a raw frame
-with a ten-second deadline and a 4 MiB pixel
-limit. It closes the supplied stream on success or failure. Server owns the file
+with a ten-second deadline and a 4 MiB pixel limit. It closes the supplied stream
+on success or failure. Server owns the file
 scan, second access check and append. See [screenshots](../../../apps/server/README.robot.md#authorised-screenshots).
 
 ## Requests and retries
