@@ -1,5 +1,8 @@
+/** @file Check which tool receipt, settlement and saved result allow a Routine to finish. */
+
+import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { z } from 'zod';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { event, lostReplyStore } from '@opencrane/event-store/testing';
@@ -11,18 +14,33 @@ import { BudgetActor } from '@opencrane/models/budget-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
+
 import { shortDuplicateWindowFixture, waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
 import { finishRoutine } from '../src/routines/recovery/routine-finish.ts';
+import { RoutineRecord, RoutineExample, routineFields } from './routines/examples.ts';
+import { ActorId, Execution, MessageField } from './conversations/examples.ts';
 
-const objectSchema = z.record(z.string(), z.unknown());
-const createdExample = objectSchema.parse(getEventDefinition('routine.created')!.example);
-const created = { ...event('created', 'routine-orders', 'routine.created'),
-  commandId: 'created', source: 'opencrane-server',
-  principal: { kind: 'human' as const, id: 'alice' },
-  data: { ...createdExample, status: 'active' } };
-const due = { ...created, id: 'due', commandId: 'due', type: 'routine.due',
-  principal: { kind: 'system' as const, id: 'opencrane-server' },
-  data: getEventDefinition('routine.due')!.example };
+const refusedFinish = { message: /^Routine finish refused$/u };
+
+const companyOwner = 'company';
+const completedToolEvent = 'agent.tool_call_finished';
+const agentActor = 'agent';
+const permitCall = 'allow';
+const approvalUsed = 'approval_used';
+const receivedReply = 'responded';
+const completedCall = 'completed';
+const successfulRun = 'succeeded';
+const uncertainReply = 'outcome_unknown';
+const policyGrant = 'policy_allow';
+
+const createdExample = routineFields(RoutineRecord.Created);
+const created = { ...event('created', RoutineExample.RoutineStream, RoutineRecord.Created),
+  commandId: 'created', source: RoutineExample.Server,
+  principal: { kind: MessageField.Human, id: ActorId.Alice },
+  data: { ...createdExample, status: RoutineExample.Active } };
+const due = { ...created, id: 'due', commandId: 'due', type: RoutineRecord.Due,
+  principal: { kind: MessageField.System, id: RoutineExample.Server },
+  data: getEventDefinition(RoutineRecord.Due)!.example };
 const run = foldRoutine(foldRoutine(undefined, created), due).activeRun!;
 const root = { rootId: run.rootId, conversationId: run.conversationId, turnId: run.turnId,
   threadId: 'private-thread', requesterId: run.definition.ownerId,
@@ -36,7 +54,7 @@ const release = {
   requestId, permitId: 'permit-1', connectionId: run.definition.connectionId,
   profileId: run.definition.profileId, leaseId: 'lease-1', generation: 1,
   purpose: 'tool_call', userId: run.definition.ownerId, ownerId: run.definition.ownerId,
-  ownerKind: 'company', assistantId: root.assistantId, computerId: root.computerId,
+  ownerKind: companyOwner, assistantId: root.assistantId, computerId: root.computerId,
   computerGeneration: 1, conversationId: root.conversationId, turnId: root.turnId,
   threadId: root.threadId, serverId: call.serverId, toolName: call.toolName,
   profileRevision: run.definition.profileRevision, selectionRevision: 1, policyRevision: 1,
@@ -54,67 +72,90 @@ let reservationId: string;
 let serial: number;
 let terminalEvidence: { eventId: string; position: number };
 let resultReference: { eventId: string; position: number };
-function record(subject: string, type: string, data: EventPayload): EventEnvelope {
+
+/** Build a server event with the supplied subject and principal. */
+function record(subject: string, type: string, data: EventPayload): EventEnvelope
+{
   const id = `success-${++serial}`;
-  let source = 'opencrane-server';
-  let principal: EventEnvelope['principal'] = { kind: 'system', id: 'opencrane-server' };
-  if (type.startsWith('computer.')) principal = { kind: 'system', id: 'turn-lifecycle' };
+  let source: EventEnvelope['source'] = RoutineExample.Server;
+  let principal: EventEnvelope['principal'] = { kind: MessageField.System, id: RoutineExample.Server };
+  if (type.startsWith('computer.'))
+    principal = { kind: MessageField.System, id: 'turn-lifecycle' };
   if (type.startsWith('budget.') || type.startsWith('decision.') ||
-      type === 'tool.dispatch_recorded') {
+      type === RoutineRecord.Dispatch) {
     source = 'models';
-    principal = { kind: 'system', id: 'models' };
+    principal = { kind: MessageField.System, id: 'models' };
   }
-  if (type === 'agent.tool_call_finished') {
+  if (type === completedToolEvent) {
     source = 'computer-bridge';
-    principal = { kind: 'agent', id: root.assistantId };
+    principal = { kind: agentActor, id: root.assistantId };
   }
   return { ...event(id, subject, type), commandId: id, source, principal, data };
 }
+
+/** Seed an event and return the exact reference used by the next check. */
 async function save(subject: string, type: string, data: EventPayload,
-  correlation: EventEnvelope['correlation'] = {}) {
+  correlation: EventEnvelope['correlation'] = {})
+{
   const saved = record(subject, type, data);
   saved.correlation = correlation;
   await nats.seed([saved]);
   return { eventId: saved.id, position: await nats.store.head(subject) };
 }
-async function setup() {
+
+/** Start a dedicated event store and budget writer for the scheduled turn. */
+async function setup()
+{
   serial = 0;
   nats = await shortDuplicateWindowFixture();
   await nats.seed([created, due]);
-  actor = new BudgetActor(nats.store, 'test');
+  actor = new BudgetActor(nats.store, RoutineExample.Silo);
   terminalEvidence = { eventId: 'missing', position: 1 };
   resultReference = { eventId: 'missing', position: 1 };
 }
-async function cleanup() {
+
+/** Restore test doubles and release the temporary event store. */
+async function cleanup()
+{
   vi.restoreAllMocks();
   await nats?.close();
 }
 beforeEach(setup);
 afterEach(cleanup);
-async function evidence(changes: { release?: Record<string, unknown>; outcome?: string;
-  settled?: boolean; stop?: boolean; closed?: boolean; reason?: string;
-  approvalCorrelation?: string } = {}) {
+type EvidenceChange = {
+  release?: Partial<typeof release>;
+  outcome?: string;
+  settled?: boolean;
+  stop?: boolean;
+  closed?: boolean;
+  reason?: string;
+  approvalCorrelation?: string;
+};
+
+/** Prepare the verified tool response and alter just the part under test. */
+async function evidence(changes: EvidenceChange = {})
+{
   await save('budget-test', 'budget.root_allowance_set', root);
   await actor.start(10_000, 10_000);
   await save(computerSubject, 'computer.ready', { assistantId: root.assistantId,
     computerId: root.computerId, generation: 1 });
   const started = { ...root, task: 'chat_turn', messageId: run.messageId,
-    executionMode: 'restricted' };
+    executionMode: Execution.Restricted };
   const { allowanceCents: _allowance, generation: _generation, ...start } = started;
   await save(computerSubject, 'computer.turn_started', start);
   const boundRelease = { ...release, ...changes.release };
   await save(`decision-${requestId}`, 'decision.recorded', {
     ...call, requestId, requesterId: root.requesterId, assistantId: root.assistantId,
-    permitId: release.permitId, route: 'mcp', outcome: 'allow',
-    reason: changes.reason ?? 'approval_used',
+    permitId: release.permitId, route: 'mcp', outcome: permitCall,
+    reason: changes.reason ?? approvalUsed,
     contextDigest: '1'.repeat(64), release: boundRelease },
   { approval: changes.approvalCorrelation ?? release.approvalId });
-  await save(`decision-${requestId}`, 'tool.dispatch_recorded', {
+  await save(`decision-${requestId}`, RoutineRecord.Dispatch, {
     ...call, requestId, logicalRequestId: '2'.repeat(64),
     startedAt: '2026-10-09T00:00:00.000Z', durationMs: 3,
-    outcome: changes.outcome ?? 'responded', evidence: 'response_received' });
+    outcome: changes.outcome ?? receivedReply, evidence: 'response_received' });
   resultReference = await save(`conversation-${run.conversationId}`,
-    'agent.tool_call_finished', { ...call, status: 'completed' });
+    completedToolEvent, { ...call, status: completedCall });
   const modelCall = { model: 'gpt-6-luna', priceTableId, requestId: 'model-request',
     computerId: root.computerId, generation: root.generation,
     requesterId: root.requesterId, assistantId: root.assistantId,
@@ -126,107 +167,151 @@ async function evidence(changes: { release?: Record<string, unknown>; outcome?: 
   }
   if (changes.stop) {
     await save('budget-test', 'budget.root_stopped', { rootId: root.rootId,
-      reason: 'routine_stop', sourceSubject: 'routine-orders', sourcePosition: 3,
+      reason: RoutineExample.Stopped, sourceSubject: RoutineExample.RoutineStream, sourcePosition: 3,
       sourceEventId: 'stop' });
   }
   if (changes.closed !== false) {
     const { executionMode: _mode, ...identity } = start;
     terminalEvidence = await save(computerSubject, 'computer.turn_closed', {
-      ...identity, status: 'completed', nativeTermination: 'turn_completed' });
+      ...identity, status: completedCall, nativeTermination: 'turn_completed' });
     if (!changes.stop) {
       await actor.stopRoot(root.rootId, 'turn_ended', computerSubject,
         terminalEvidence.position);
     }
   }
 }
-async function settle(settledCents: number) {
-  const resolution = envelope('test', `effect-${reservationId}`, 'effect.resolved', {
-    reservationId, permitId: reservationId, settledCents, outcome: 'settled',
-    resolvedBy: 'owner', evidence: [{ kind: 'provider_receipt', reference: 'receipt',
+
+/** Settle the model reservation against the recorded provider receipt. */
+async function settle(settledCents: number)
+{
+  const resolution = envelope(RoutineExample.Silo, `effect-${reservationId}`, 'effect.resolved', {
+    reservationId, permitId: reservationId, settledCents, outcome: RoutineExample.Settled,
+    resolvedBy: 'owner', evidence: [{ kind: RoutineExample.Receipt, reference: 'receipt',
       digest: '0'.repeat(64), amountCents: settledCents }],
   });
-  resolution.principal = { kind: 'human', id: 'owner' };
+  resolution.principal = { kind: MessageField.Human, id: 'owner' };
   await actor.settle(resolution);
 }
-function finish(store = nats.store) {
+
+/** Ask the recovery operation to save the result for the current occurrence. */
+function finish(store = nats.store)
+{
   const input = { routineId: 'orders', occurrenceId: run.occurrenceId, terminalEvidence,
     successEvidence: { requestId, resultReference, reservationId } };
-  return finishRoutine(store, 'test', input, { enabled: true });
+  return finishRoutine(store, RoutineExample.Silo, input, { enabled: true });
 }
-async function folded() {
+
+/** Rebuild the routine from saved history and check access against the same events. */
+async function folded()
+{
   let state: RoutineState | undefined;
   const completed = new Map<string, NonNullable<RoutineState['activeRun']>>();
-  for (const row of await history(nats.store, 'routine-orders', 'test')) {
+  for (const row of await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo)) {
     state = foldRoutineHistory(state, row.event, completed);
   }
   return state!;
 }
-async function successfulFinish() {
+
+/** Recover the first result after a lost reply, duplicate expiry and restart. */
+async function successfulFinish()
+{
   await evidence();
   const lost = await lostReplyStore(nats.connection);
   lost.loseNextReply();
   const first = await finish(lost.store);
-  expect(await finish()).toEqual(first);
+  const finishCheck = expect(await finish());
+  finishCheck.toEqual(first);
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
-  expect(await finish()).toEqual(first);
-  const rows = await history(nats.store, 'routine-orders', 'test');
-  function isFinish(row: typeof rows[number]) { return row.event.type === 'routine.run_finished'; }
-  expect(rows.filter(isFinish)).toHaveLength(1);
-  expect((await folded()).lastRun).toMatchObject({ outcome: 'succeeded',
+  const afterRestart = expect(await finish());
+  afterRestart.toEqual(first);
+  const rows = await history(nats.store, RoutineExample.RoutineStream, RoutineExample.Silo);
+
+  /** Count terminal events separately from changes to the active run. */
+  function isFinish(row: typeof rows[number])
+  {
+    return row.event.type === RoutineRecord.Finished;
+  }
+  assert.equal(rows.filter(isFinish).length, 1);
+  const responseCheck = expect((await folded()).lastRun);
+  responseCheck.toMatchObject({ outcome: successfulRun,
     resultReference, terminalEvidence, settledCents: 260, heldCents: 0 });
-  expect((await folded()).activeRun).toBeNull();
+  assert.equal((await folded()).activeRun, null);
 }
 it('saves one successful result after confirmed company response and settlement',
   successfulFinish, 20_000);
-async function refusesUnproven(changes: Parameters<typeof evidence>[0]) {
+
+/** Keep the occupied slot when the result or settlement cannot be verified. */
+async function refusesUnproven(changes: Parameters<typeof evidence>[0])
+{
   await evidence(changes);
   const before = await nats.store.head();
-  await expect(finish()).rejects.toThrow(/^Routine finish refused$/u);
-  expect(await nats.store.head()).toBe(before);
-  expect((await folded()).activeRun).not.toBeNull();
+  await assert.rejects(finish(), refusedFinish);
+  assert.equal(await nats.store.head(), before);
+  assert.notEqual((await folded()).activeRun, null);
 }
-it.each([{ settled: false }, { closed: false }, { outcome: 'outcome_unknown' },
-  { stop: true }, { reason: 'policy_allow' }, { approvalCorrelation: 'foreign' },
+it.each([{ settled: false }, { closed: false }, { outcome: uncertainReply },
+  { stop: true }, { reason: policyGrant }, { approvalCorrelation: 'foreign' },
   { release: { companyAccountId: 'foreign' } },
   { release: { ownerId: 'foreign' } }, { release: { rootId: 'foreign' } },
   { release: { turnId: 'foreign' } }, { release: { profileRevision: 2 } }])(
   'keeps the slot when success proof is incomplete: %j', refusesUnproven);
-async function lateSettlement() {
+
+/** Allow completion only after the missing settlement arrives. */
+async function lateSettlement()
+{
   await evidence({ settled: false });
-  await expect(finish()).rejects.toThrow(/^Routine finish refused$/u);
+  await assert.rejects(finish(), refusedFinish);
   await settle(900);
   await finish();
-  expect((await folded()).lastRun).toMatchObject({ outcome: 'succeeded',
+  const responseCheck = expect((await folded()).lastRun);
+  responseCheck.toMatchObject({ outcome: successfulRun,
     heldCents: 0, settledCents: 900 });
 }
 it('waits for late settlement and records the full actual overrun', lateSettlement);
 
-async function correctedSettlementDuringPublication() {
+/** Reject success if the settlement changes after verification. */
+async function correctedSettlementDuringPublication()
+{
   await evidence();
   const append = nats.store.append.bind(nats.store);
-  async function correctAfterCheck(command: AppendCommand) {
-    async function checkThenCorrect() {
+
+  /** Change the settlement immediately before saving the result. */
+  async function correctAfterCheck(command: AppendCommand)
+  {
+
+    /** Change the verified settlement while the run is about to finish. */
+    async function checkThenCorrect()
+    {
       await command.checkAccess!();
       await settle(500);
     }
     return append({ ...command, checkAccess: checkThenCorrect });
   }
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(correctAfterCheck);
-  const before = await nats.store.head('routine-orders');
-  await expect(finish()).rejects.toThrow(/^Routine finish refused$/u);
-  expect(await nats.store.head('routine-orders')).toBe(before);
-  expect((await folded()).activeRun).not.toBeNull();
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementationOnce(correctAfterCheck);
+  const before = await nats.store.head(RoutineExample.RoutineStream);
+  await assert.rejects(finish(), refusedFinish);
+  assert.equal(await nats.store.head(RoutineExample.RoutineStream), before);
+  assert.notEqual((await folded()).activeRun, null);
 }
 it('refuses a larger settlement saved during the final publication check',
   correctedSettlementDuringPublication);
 
-async function unrelatedSettlementDuringPublication() {
+/** Keep an unrelated payment from interrupting completion. */
+async function unrelatedSettlementDuringPublication()
+{
   await evidence();
   const append = nats.store.append.bind(nats.store);
-  async function settleNeighbourAfterCheck(command: AppendCommand) {
-    async function checkThenSettleNeighbour() {
+
+  /** Send a different reservation to the budget writer during completion. */
+  async function settleNeighbourAfterCheck(command: AppendCommand)
+  {
+
+    /** Verify the neighbouring reservation stays separate from this run. */
+    async function checkThenSettleNeighbour()
+    {
       await command.checkAccess!();
       await save('budget-test', 'budget.settled', {
         reservationId: 'neighbour-hold', permitId: 'neighbour-hold', settledCents: 42,
@@ -234,9 +319,12 @@ async function unrelatedSettlementDuringPublication() {
     }
     return append({ ...command, checkAccess: checkThenSettleNeighbour });
   }
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(settleNeighbourAfterCheck);
-  await expect(finish()).resolves.toMatchObject({ status: 'confirmed' });
-  expect((await folded()).lastRun).toMatchObject({ outcome: 'succeeded',
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementationOnce(settleNeighbourAfterCheck);
+  const confirmation = expect(await finish());
+  confirmation.toMatchObject({ status: RoutineExample.Confirmed });
+  const responseCheck = expect((await folded()).lastRun);
+  responseCheck.toMatchObject({ outcome: successfulRun,
     heldCents: 0, settledCents: 260 });
 }
 it('ignores a different reservation settling during publication',
