@@ -28,7 +28,7 @@ The caller supplies the secret, silo and checked query. Without a continuation,
 tuple of the report digest, non-negative projection generation and positive
 last position. The value uses base64url text and a separate signature.
 
-The [page reader](../../main/src/budgets/accounting/README.md)
+The [page reader](../pages/README.md)
 compares the saved generation with the database. Server checks permission
 again before returning a result or a restart. The cursor grants no access.
 This package opens no connections and records no events.
@@ -36,5 +36,5 @@ This package opens no connections and records no events.
 ## Verification
 
 Run `nice -n 10 npx vitest run libs/models/spending/cursors/test` from the root.
-The [route tests](../../main/README.robot.md#spending-page-continuations)
+The [route tests](../pages/README.robot.md#verification)
 also check rebuilt tables, report changes and permission loss.

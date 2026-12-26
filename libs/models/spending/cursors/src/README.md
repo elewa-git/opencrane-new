@@ -16,7 +16,7 @@ Sign a position for the next report page and check it before the reader uses it.
 
 ## How it connects
 
-The [readers](../../../main/src/budgets/accounting/README.md) supply the secret,
+The [readers](../../pages/README.md) supply the secret,
 silo and checked query. An invalid position raises the report's restart error.
 Server checks permission before replying.
 

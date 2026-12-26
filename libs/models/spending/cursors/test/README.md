@@ -16,7 +16,7 @@ accept padding and which restart error reaches Server.
 ## How it connects
 
 The tests call the [cursor readers](../src/README.md) in memory.
-The [Server tests](../../../main/README.robot.md#spending-page-continuations)
+The [Server tests](../../pages/README.robot.md#verification)
 exercise access checks and database rebuilds separately.
 
 ## How to run or test it

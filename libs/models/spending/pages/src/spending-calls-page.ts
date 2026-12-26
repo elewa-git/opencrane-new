@@ -4,7 +4,7 @@ import { continuation, SpendingRestart } from '@opencrane/models-spending-cursor
 import type { SpendingCallsQuery, SpendingCallsResponse }
   from '@opencrane/protocol-models-spending/types';
 import type { BudgetPageOptions } from '@opencrane/budgets-pages/types';
-import { readSpendingCalls, type SpendingCall } from './accounting.ts';
+import { readSpendingCalls, type SpendingCall } from '@opencrane/models/accounting';
 import { pageReplaced, spendingGeneration, spendingPageTimeoutMs } from './spending-page.ts';
 
 /** Show the reservation and recorded cost without including private call details. */

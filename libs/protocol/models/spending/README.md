@@ -15,7 +15,7 @@ and call outcomes. The names for reported results and evidence come from
 [Effects](../../../events/effects/README.md). Web can load these choices
 without loading the report checks. The
 [Server routes](../../../../apps/server/src/models/README.md) check the request
-and reply. [Models](../../../models/main/src/budgets/accounting/README.md)
+and reply. [Models](../../../models/spending/pages/README.md)
 reads rows from the spending tables in PostgreSQL. The checks here run
 in memory and give the caller no permission to read those tables.
 

@@ -54,36 +54,12 @@ and [hosted tools](#hosted-image-admission-receipts).
 
 ## Spending page continuations
 
-A continuation tells [Server](../../../apps/server/src/models/README.md)
-where to resume a report. Server supplies the secret, validated query and
-[budget page options](../../budgets/pages/src/budget-page.types.ts). Models returns the
-allowed response fields and signs the next position. Each of the following
-readers uses its own signing prefix and restart error.
-
-| Report | Signed prefix | Fields bound to the silo |
-| --- | --- | --- |
-| [Calls](src/budgets/accounting/spending-calls-page.ts) | `spending-calls:` | Paying group, assistant and UTC month |
-| [Recorded changes](src/budgets/accounting/spending-effects-page.ts) | `spending-effects:` | Permit |
-| [Current charges](src/budgets/accounting/current-effects-page.ts) | `spending-current-effects:` | Page size |
-
-Each page shares a two-second deadline across the log position and SQL
-queries. Call pages check the budget stream. Both effect reports check the
-whole log because evidence can arrive outside that stream. An unrelated
-event may therefore leave calls available while both effect reports return 503.
-
-All three sign the projection generation and last position. Verify the
-signature before using the saved fields. The [shared reader](../spending/cursors/src/spending-position.validator.ts)
-accepts exactly the expected report, a non-negative generation and a positive
-position. The [tests](../spending/cursors/test/spending-position.test.ts) cover malformed JSON
-and invalid positions. Server checks current access after
-the read settles, including on a failed continuation. An authorised reader
-receives 409 to restart on an invalid continuation. A missing projection
-can instead mean 503.
-
-Run the [call](../../../apps/server/test/budgets/spending/spending.test.ts),
-[recorded change](../../../apps/server/test/budgets/spending/spending-effects.test.ts) and
-[current charge](../../../apps/server/test/budgets/spending/current-effects.test.ts) tests
-with PostgreSQL, NATS and OpenFGA.
+[Accounting](src/budgets/accounting/README.md) supplies the spending rows,
+projection position and generation to the [report readers](../spending/pages/README.robot.md).
+Use `@opencrane/models/accounting` for the database queries. Import `loadPage`
+from the report's page module for public replies. The
+[cursors](../spending/cursors/README.robot.md) check the report and silo.
+[Server](../../../apps/server/src/models/README.md) checks access after the read.
 
 ## Private listener
 

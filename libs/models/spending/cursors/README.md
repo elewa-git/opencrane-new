@@ -9,7 +9,7 @@ who changes the report filters may need to start again.
 ## Where it fits
 
 This [Models](../../README.md) library runs inside the back end.
-The [page readers](../../main/src/budgets/accounting/README.md) use it to
+The [page readers](../pages/README.md) use it to
 continue through spending rows in PostgreSQL. The [Server routes](../../../../apps/server/src/models/README.md)
 handle requests to start again and check the reader's access on each request.
 
@@ -58,5 +58,5 @@ function nextCalls(secret: string, silo: string, generation: number, position: n
 ## Where to read more
 
 See [the report rules](README.robot.md), [the three readers](src/README.md)
-and [the tests](test/README.md). The [accounting guide](../../main/README.robot.md#spending-page-continuations)
+and [the tests](test/README.md). The [page guide](../pages/README.robot.md#deadlines-and-rebuilding)
 explains what happens after workers rebuild the tables.

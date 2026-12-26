@@ -715,6 +715,9 @@ flowchart LR
 [Models](libs/models/README.md) handles selection, call admission and settlement.
 [Budgets](libs/budgets/README.md) owns replay of limits, holds and charges.
 The [page reader](libs/budgets/pages/README.md) shows each member's charges.
+[Spending reports](libs/models/spending/pages/README.md) select public rows
+for administrators. They check the [saved position](libs/models/spending/cursors/README.md)
+against the report and the latest spending tables.
 The [stop reader](libs/budgets/stops/README.md) supplies the allowance
 checks used by Conversations and Models. Server uses the same reader to
 explain a stop and to select which messages to send to the computer.
@@ -764,6 +767,13 @@ libs/budgets/writer/src/
   settlement.types.ts
 libs/models/pricing/src/
   pricing.ts
+libs/models/spending/
+  cursors/src/
+  pages/src/
+    current-effects-page.ts
+    spending-calls-page.ts
+    spending-effects-page.ts
+    spending-page.ts
 libs/models/main/src/
   call-retry.ts
   selection/

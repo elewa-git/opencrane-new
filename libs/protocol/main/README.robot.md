@@ -587,7 +587,7 @@ stage, reason, attempt 1–3 and failureEventId. The server checks access before
 
 [Report queries and rows](../models/spending/README.robot.md) have a separate
 contract for each spending report. The
-[page reader](../../models/main/README.robot.md#spending-page-continuations)
+[page reader](../../models/spending/pages/README.robot.md#spending-page-continuations)
 decides whether a saved position can still be used.
 
 `chatGptCommandSchema` binds each private status, start, callback or disconnect

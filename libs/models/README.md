@@ -16,8 +16,8 @@ list and the tariff used for an earlier reservation or a new call.
 [Shutdown](lifecycle/README.md) lets the gateway finish saving work before the silo releases storage.
 [Private requests](decision-request/README.md) check the incoming bytes before a route uses them.
 [Decision audit](decision-audit/README.md) saves each permission outcome before a permit is released.
-[Spending reports](spending/README.md) use [signed cursors](spending/cursors/README.md)
-to keep each page tied to the same filters.
+The [spending report](spending/README.md) [page readers](spending/pages/README.md)
+use [signed cursors](spending/cursors/README.md) to keep the same filters on later pages.
 [Conversations](../conversations/main/src/turns/admission.ts)
 checks whether a turn can start. The [computer proxy](../../apps/computer/src/gateway/proxy.ts)
 uses the task to choose a model. Both import the [main package](main/README.md),
@@ -31,11 +31,12 @@ tables in PostgreSQL from those events.
 
 ```mermaid
 flowchart LR
-  chat["apps/server<br/>chat requests"] -.-> models["libs/models<br/>selection and spending"]
+  chat["apps/server<br/>chat and reports"] -.-> models["libs/models<br/>selection and spending"]
   proxy["apps/computer<br/>assistant request routing"] -.-> models
   gateway["AgentGateway<br/>request forwarding"] -->|asks for permission| service["apps/server<br/>private models process"]
   service -.-> models
-  models -.-> pages["Spending cursors<br/>saved report positions"]
+  chat -.-> pages["Spending reports<br/>pages and cursors"]
+  pages -.-> models
   models -.-> people["libs/people<br/>membership and groups"]
   models -.-> secrets["libs/secrets<br/>provider credentials"]
   models -.-> store["libs/event-store<br/>requests and charges"]

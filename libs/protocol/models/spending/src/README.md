@@ -18,7 +18,7 @@ Check all monetary amounts as whole euro cents.
 ## How it connects
 
 The [routes](../../../../../apps/server/src/models/README.md) select the correct
-query and response. The [Models reader](../../../../models/main/src/budgets/accounting/README.md)
+query and response. The [Models reader](../../../../models/spending/pages/README.md)
 selects the rows and signs the next position.
 
 ## How to run or test it

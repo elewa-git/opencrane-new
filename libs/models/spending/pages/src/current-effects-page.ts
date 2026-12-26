@@ -4,7 +4,7 @@ import { continuation, SpendingRestart } from '@opencrane/models-spending-cursor
 import type { CurrentEffectsQuery, CurrentEffectsResponse }
   from '@opencrane/protocol-models-spending/types';
 import type { BudgetPageOptions } from '@opencrane/budgets-pages/types';
-import { readCurrentEffects } from './accounting.ts';
+import { readCurrentEffects } from '@opencrane/models/accounting';
 import { pageReplaced, spendingPageTimeoutMs } from './spending-page.ts';
 
 type CurrentEffect = Awaited<ReturnType<typeof readCurrentEffects>>['rows'][number];

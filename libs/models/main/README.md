@@ -34,7 +34,7 @@ the writer to settle, meaning it replaces the amount held with the final charge.
 [Request checks](../decision-request/README.md) preserve the original text of each signed command.
 [Decision audit](../decision-audit/README.md) saves the outcome before a caller can use a permit.
 [Spending limits](../../budgets/ceilings/README.md) checks each retry against the saved change.
-[Spending cursors](../spending/cursors/README.md) check the saved position before a page read.
+[Spending pages](../spending/pages/README.md) use Models to read the spending tables.
 [Model usage](../../events/models/usage/README.md) checks the token counts on each report.
 
 NATS JetStream holds the events that decide what was allowed and charged.
@@ -79,7 +79,7 @@ flowchart LR
   still belongs to the run that pays for it.
 - Check [who may review or resolve a charge](src/budgets/settlement/effect-access.ts).
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
-  Check that each new page belongs to the same report and filters.
+  Supply the rows and generation for each spending report.
 - Show [Admin](../../admin/permissions/src/models/access-routes.ts)
   [where a grant came from](src/admission/access-projection.ts) and whether the
   list has caught up. Report a refused change or a result that still needs checking.

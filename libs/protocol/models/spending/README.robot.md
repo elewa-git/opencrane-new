@@ -5,7 +5,7 @@
 Import the checked query and response types from
 `@opencrane/protocol-models-spending/types` in Models and the cursor library.
 Use `/queries` for the filters and `/responses` for the rows. Pass the
-checked query to the [page reader](../../../models/main/README.robot.md#spending-page-continuations).
+checked query to the [page reader](../../../models/spending/pages/README.robot.md#spending-page-continuations).
 Server validates the full response before sending it.
 
 | Report | Query | Response | Additional filters |

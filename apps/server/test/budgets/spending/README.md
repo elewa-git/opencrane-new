@@ -21,7 +21,8 @@ if permission has ended or the source cannot confirm a charge.
 ## How it connects
 
 The tests use a local event log, PostgreSQL and an isolated OpenFGA store.
-They call Server over HTTP. A report can read the data but cannot start another
+They call Server over HTTP. The [page readers](../../../../../libs/models/spending/pages/README.md)
+can read the data but cannot start another
 model call or change the amount held for a permit.
 
 ## How to run or test it

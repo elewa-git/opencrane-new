@@ -10,8 +10,8 @@ separate from the rules for charging a call or allowing a reader to see it.
 ## Main files
 
 Start with [cursors](cursors/README.md) to see which filters have to stay
-the same on later pages. The [page readers](../main/src/budgets/accounting/README.md)
-select the rows to show.
+the same on later pages. The [page readers](pages/README.md) select
+the public fields and check that the report is up to date.
 
 ## How it connects
 
@@ -22,4 +22,6 @@ that workers build in PostgreSQL from the silo log.
 ## How to run or test it
 
 Run `nice -n 10 npx vitest run libs/models/spending/cursors/test` from the
-repository root. These tests need no running services.
+repository root. These tests need no running services. Use the
+[Server tests](../../../apps/server/test/budgets/spending/README.md) to
+check a report against the spending tables.
