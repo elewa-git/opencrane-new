@@ -44,7 +44,8 @@ Use [pendingBudgetStops](src/pending-budget-stops.ts) from
 `@opencrane/budgets-stops/pending`. Pass the saved rows and closed turn IDs.
 Keep the first stop with a reason per turn. Exclude turns already closed or
 completed or failed anywhere in these rows. Leave the caller's set unchanged.
-The [bridge](../../../apps/server/src/chat/budgets/bridge-budget-stops.ts)
+[Turn reports](../../events/conversations/reports/src/computer-report-type.ts)
+name the terminal events. The [bridge](../../../apps/server/src/chat/budgets/bridge-budget-stops.ts)
 owns retries.
 
 ## Verification

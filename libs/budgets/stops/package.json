@@ -16,9 +16,15 @@
   "dependencies": {
     "@opencrane/budgets-replay": "0.1.0",
     "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-computers-turns": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-conversations-turns": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
     "@opencrane/protocol-models-budgets": "0.1.0",
+    "@opencrane/protocol-models-spending": "0.1.0",
     "zod": "4.6.6"
   }
 }

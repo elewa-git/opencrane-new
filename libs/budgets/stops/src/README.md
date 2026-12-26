@@ -16,7 +16,10 @@ for each unfinished turn. Show the charges for calls from that turn only.
 ## How it connects
 
 [Turn spending stops](../README.md) uses [Budget replay](../../replay/README.md)
-to apply each event to a running summary. The [Server bridge](../../../../apps/server/src/chat/budgets/bridge-budget-stops.ts)
+to apply each event to a running summary. [Settlement outcomes](../../../events/budgets/main/src/settlements.ts)
+distinguish released amounts from calls that may have reached a provider.
+The [spending contract](../../../protocol/models/spending/README.md) names
+the states shown in chat. The [Server bridge](../../../../apps/server/src/chat/budgets/bridge-budget-stops.ts)
 passes the rows it already read and decides when to send another message.
 
 ## How to run or test it
