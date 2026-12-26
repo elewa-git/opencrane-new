@@ -8,8 +8,8 @@ import {
 } from '@opencrane/events-conversations-turns/fields';
 import { createLogger } from '@opencrane/observability';
 
-import { readyBridgePass } from './bridge/bridge-control.ts';
-import type { ReportingComputer } from './turns/bridge-turn-admission.types.ts';
+import { readyBridgePass } from '../bridge/bridge-control.ts';
+import type { ReportingComputer } from '../turns/bridge-turn-admission.types.ts';
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
 type Options = Parameters<typeof readyBridgePass>[0] & { gatewayCommandUrl?: string };

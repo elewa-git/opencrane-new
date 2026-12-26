@@ -1,6 +1,8 @@
+/** @file Report dev dispatcher availability to chat history and live subscriptions. */
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+/** Verify that the stored process id still belongs to the original live dispatcher. */
 async function recordedDispatcherPid(markerFile: string): Promise<number | undefined> {
   const processFile = join(dirname(markerFile), 'dispatcher.pid');
   const record = (await readFile(processFile, 'utf8')).trim();

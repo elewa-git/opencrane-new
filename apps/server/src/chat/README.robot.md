@@ -226,7 +226,8 @@ repeated bridge wakes share the same saved decision.
 ## Dispatcher readiness in chat
 
 Assistant session history and the existing WebSocket `ready` frame carry
-`dispatcherReady`. `false` means the dev stack's dispatcher marker is missing or
+`dispatcherReady`. [The readiness check](live/dispatcher-status.ts) returns
+`false` when the dev stack's dispatcher marker is missing or
 does not match the recorded dispatcher PID and process start. This rejects a stale
 marker after its PID is reused. After checking access, [Server](live/history.ts) lets
 [Conversations](../../../../libs/conversations/main/src/turns/history/rows.ts)
@@ -464,7 +465,8 @@ the computer completed before receiving cancellation. The first closure remains 
 
 `childRequestHeld` in `@opencrane/conversations/children/hold` waits for the matching activation and checks that
 Server has a private `GATEWAY_COMMAND_URL`. The bridge saves the computer's restricted
-start report before asking Agent Gateway for admission. The request carries only the
+start report before [the client](children/child-start-client.ts) asks Agent Gateway for
+admission. The request carries only the
 child, input and prepared thread ids. The computer pass supplies its assistant, computer
 and generation. The actor loads the original intent, current attempt and saved report,
 then checks access, remaining root cents and current spending ceilings before the existing

@@ -23,7 +23,7 @@ import { conversationKeys } from '@opencrane/projections/keys';
 import { startChildRecovery } from './chat/children/child-recovery.ts';
 import { startBridges } from './chat/bridge/start.ts';
 import type { ChatOptions } from './chat/options.ts';
-import { dispatcherReady } from './chat/dispatcher-status.ts';
+import { dispatcherReady } from './chat/live/dispatcher-status.ts';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import {

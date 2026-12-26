@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { dispatcherReady } from '../../src/chat/dispatcher-status.ts';
+import { dispatcherReady } from '../../src/chat/live/dispatcher-status.ts';
 
 it('requires the marker to belong to the recorded dispatcher process', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'dispatcher-status-'));

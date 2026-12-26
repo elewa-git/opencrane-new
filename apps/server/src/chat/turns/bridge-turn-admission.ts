@@ -14,7 +14,7 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 
 import { routineStartRefusal } from '../../routines/delivery/routine-bridge.ts';
-import { ChildStartStatus, requestChildStart } from '../child-start-client.ts';
+import { ChildStartStatus, requestChildStart } from '../children/child-start-client.ts';
 import type { ReportAcknowledgement } from '../credentials/turn-credentials.types.ts';
 import type {
   AdmissionOptions, AdmissionReport, ReportingComputer, TurnAttempt,

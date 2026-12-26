@@ -18,8 +18,8 @@ The service logger records the cause if the worker cannot read a page.
 ## How it connects
 
 [Conversations](../../../../../libs/conversations/main/src/turns/children/README.md)
-owns the request and activation rules. The [private client](../child-start-client.ts)
-asks to start the first turn. See the [chat contract](../README.robot.md#saved-first-child-turn)
+owns the request and activation rules. The [private client](child-start-client.ts)
+asks Agent Gateway to admit the first turn. See the [chat contract](../README.robot.md#saved-first-child-turn)
 for the checks before that turn may run.
 
 ## How to run or test it

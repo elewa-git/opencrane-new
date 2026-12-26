@@ -108,7 +108,7 @@ const serviceCommands = new Set(['/providers/verify', '/budgets', '/child-start'
 const commandClients = new Map([
   ['apps/server/src/providers/routes.ts', 'verify'],
   ['apps/server/src/integrations/routes.ts', 'setBudget'],
-  ['apps/server/src/chat/child-start-client.ts', 'requestChildStart'],
+  ['apps/server/src/chat/children/child-start-client.ts', 'requestChildStart'],
   ['libs/models/main/src/admission/chatgpt/plan-client.ts', 'postCommand'],
 ]);
 const maintenanceOrigins = new Set([
