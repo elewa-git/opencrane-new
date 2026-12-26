@@ -11,6 +11,8 @@ export const EventSource = {
   Ops: 'opencrane-ops',
   /** Record a permission decision or the outcome of a tool dispatch. */
   Models: 'models',
+  /** Record a report sent by the assistant through its Computer connection. */
+  ComputerBridge: 'computer-bridge',
 } as const;
 
 /** Name who caused a saved change without granting access to the affected resource. */

@@ -39,7 +39,6 @@ import { ReportResult, type ReportContext, type ReportPublication } from './repo
 const reportTimeoutMs = 10_000;
 const maximumBatchSize = 64;
 const emptyText = '';
-const bridgeSource = 'computer-bridge';
 const privateExitMismatch = 'Private exit report mismatch';
 const textField = z.string();
 const savedPrivateStart = z.object({
@@ -348,7 +347,8 @@ function reportEvent(report: Report, context: ReportContext,
   const preceding = earlier?.map(receiptFor);
   const event = {
     id, commandId: id, type: report.type, silo: context.silo, subject,
-    source: bridgeSource, principal: { kind: PrincipalKind.Agent, id: context.assistantId },
+    source: EventSource.ComputerBridge,
+    principal: { kind: PrincipalKind.Agent, id: context.assistantId },
     time: new Date().toISOString(),
     report: { computerId: context.computerId, sequence: report.sequence, digest,
       ...(preceding ? { preceding } : {}) }, data,

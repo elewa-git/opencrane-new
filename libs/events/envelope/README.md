@@ -40,6 +40,7 @@ A member sends a message. The event records the conversation and turn
 identifiers so a worker can find related records when replaying the stream.
 The worker checks the shared fields and the saved message data before using
 them. Authorisation still belongs to [Authz](../../authz/README.md).
+A Computer report names the bridge as its source and the assistant as its actor.
 An event source or a person's name alone grants no access.
 
 ## How to run or test it
