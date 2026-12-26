@@ -27,8 +27,16 @@ const toolReviewSchema = z.object({
 const catalogueDates = {
   checkedAt: z.iso.datetime(), expiresAt: z.iso.datetime(),
 };
+/** Discoveries saved before expiry tracking omit both dates. */
+interface CatalogueDates {
+  /** Date when the first discovery request started. */
+  checkedAt?: string | undefined;
+  /** Time when another inspection becomes necessary. */
+  expiresAt?: string | undefined;
+}
+
 /** Accept legacy undated records or a complete inspection window of at most five minutes. */
-function validCatalogueDates(value: { checkedAt?: string | undefined; expiresAt?: string | undefined }) {
+function validCatalogueDates(value: CatalogueDates) {
   if (value.checkedAt === undefined && value.expiresAt === undefined) return true;
   if (!value.checkedAt || !value.expiresAt) return false;
   const age = Date.parse(value.expiresAt) - Date.parse(value.checkedAt);
