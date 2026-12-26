@@ -11,6 +11,8 @@ Keep the Server and Admin permission checks tied to the same examples of the ori
 ## Main files
 
 - [`git-repository.mjs`](git-repository.mjs) uses a test author and disables signing for the temporary commit.
+- [`stream-repository.mjs`](stream-repository.mjs) creates a clean read ledger, runs the
+  real guard against a fixture revision and removes the temporary checkout.
 - [`command-handlers.mjs`](command-handlers.mjs) pairs the original Welcome and member removal
   commands with their Protocol checks.
 - [`gateway-acknowledgement.mjs`](gateway-acknowledgement.mjs) identifies the original
@@ -24,7 +26,8 @@ Keep the Server and Admin permission checks tied to the same examples of the ori
 
 The [README tests](../../check-folder-readmes.test.mjs) and [event read
 tests](../../check-whole-stream-reads.test.mjs) prepare the files and decide which findings to
-expect. The [permission tests](../../check-permission-moves.test.mjs) also check the
+expect. [Command tests](../../whole-stream-commands.test.mjs) check the exact reads and
+validation for Welcome and member removal. The [permission tests](../../check-permission-moves.test.mjs) also check the
 handlers that move from Server to Admin.
 
 See the [test guide](../README.md) for the wider context.
@@ -36,5 +39,6 @@ Run this from the repository root.
 ```sh
 nice -n 10 npm test -- scripts/check-folder-readmes.test.mjs
 nice -n 10 npm test -- scripts/check-permission-moves.test.mjs
-nice -n 10 npm test -- --maxWorkers=1 scripts/check-whole-stream-reads.test.mjs -t 'command schema|assistant'
+nice -n 10 npm test -- --maxWorkers=1 scripts/check-whole-stream-reads.test.mjs -t assistant
+nice -n 10 npm test -- --maxWorkers=1 scripts/whole-stream-commands.test.mjs
 ```

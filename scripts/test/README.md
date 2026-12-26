@@ -15,7 +15,9 @@ each example change and expected finding in the test beside the checker.
 ## How it connects
 
 The [README checks](../check-folder-readmes.test.mjs) and [event read
-checks](../check-whole-stream-reads.test.mjs) use the same setup. The [scanner
+checks](../check-whole-stream-reads.test.mjs) use the same setup.
+[Command checks](../whole-stream-commands.test.mjs) use the same read ledger to test
+exact transfers of the Welcome and member removal handlers. The [scanner
 helpers](../support/README.md) serve a separate integration test.
 
 See the [scripts guide](../README.md) for the wider context.
@@ -26,4 +28,5 @@ Run this from the repository root.
 
 ```sh
 nice -n 10 npm test -- scripts/check-folder-readmes.test.mjs scripts/check-whole-stream-reads.test.mjs
+nice -n 10 npm test -- --maxWorkers=1 scripts/whole-stream-commands.test.mjs
 ```
