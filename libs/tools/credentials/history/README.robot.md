@@ -2,6 +2,11 @@
 
 ## Input and output
 
+Use `profileSubject` from `@opencrane/tools-credentials-history/personal`
+with the recorded `userId`, `serverId` and `profile` to identify the account
+stream for sign-in and renewal. Keep it separate from the member's choice
+of account for the same server.
+
 Use `foldConnection` from `@opencrane/tools-credentials-history/personal` with the
 complete, ordered events from one personal profile. Supply an empty array if
 the profile is absent. The reader performs no storage or network calls.

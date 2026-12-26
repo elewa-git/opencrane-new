@@ -9,7 +9,8 @@ operations so delayed replies cannot reuse them.
 
 ## Main files
 
-[Personal history](personal.ts) checks bearer keys, sign-in attempts and renewals.
+[Personal history](personal.ts) identifies the account stream and checks
+bearer keys, sign-in attempts and renewals.
 [Selection history](selection.ts) checks who made each choice and whether
 a later change cleared it.
 [History types](personal.types.ts) describe the saved state and the records

@@ -44,7 +44,7 @@ function unavailableProfile(sequence: number): ProfileHistory
 }
 
 /** Identify the stream that owns this member's saved profile. */
-function profileSubject(profile: Pick<SavedAccount, 'userId' | 'serverId' | 'profile'>)
+export function profileSubject(profile: Pick<SavedAccount, 'userId' | 'serverId' | 'profile'>)
 {
   return `connection-${profile.userId}-${profile.serverId}-${profile.profile}`;
 }

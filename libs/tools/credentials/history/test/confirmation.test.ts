@@ -4,7 +4,7 @@ import { it } from 'vitest';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
-import { foldConnection } from '../src/personal.ts';
+import { foldConnection, profileSubject } from '../src/personal.ts';
 
 const silo = 'test';
 const subject = 'connection-member-reports-work';
@@ -23,6 +23,20 @@ const renewalExtensionMs = 60_000;
 const appendUntil = timeMs + claimLifetimeMs;
 const fields = { userId, serverId, profile, connectionId };
 const identity = { secretRef: 'secret:synthetic', uid: 'uid', resourceVersion: '1' };
+
+/** Match the original account stream used by both sign-in and renewal. */
+function savedProfileStream()
+{
+  assert.equal(profileSubject(fields), subject);
+  const otherMember = { ...fields, userId: 'another' };
+  const otherServer = { ...fields, serverId: 'calendar' };
+  const otherProfile = { ...fields, profile: 'second' };
+  assert.equal(profileSubject(otherMember), 'connection-another-reports-work');
+  assert.equal(profileSubject(otherServer), 'connection-member-calendar-work');
+  assert.equal(profileSubject(otherProfile), 'connection-member-reports-second');
+}
+
+it('keeps personal profile streams separate by member, installation and profile', savedProfileStream);
 
 /** Use the original sign-in fields independently of the event catalogue. */
 const Recorded = {
