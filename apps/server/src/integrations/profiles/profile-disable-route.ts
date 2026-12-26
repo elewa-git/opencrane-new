@@ -12,7 +12,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 
 import { sameOrigin } from '../../members/guard.ts';
-import { invalidBody, profileFailure } from '../integration-failure.ts';
+import { invalidBody, sendIntegrationFailure } from '../integration-failure.ts';
 import { emptyQuery, profileChange, profileBodyLimitBytes } from './profile-request.ts';
 
 const id = recordIdSchema;
@@ -32,19 +32,19 @@ export function registerConnectionProfileDisable(app: FastifyInstance, config: A
     const session = sessionFor(request, config, new Date());
     if (!session)
     {
-      return profileFailure(reply, 401);
+      return sendIntegrationFailure(reply, 401);
     }
     if (!isOrganisationSession(config, session) || !sameOrigin(request, config))
     {
-      return profileFailure(reply, 403);
+      return sendIntegrationFailure(reply, 403);
     }
     if (!options)
     {
-      return profileFailure(reply, 503);
+      return sendIntegrationFailure(reply, 503);
     }
     if (options.silo !== options.binding.silo)
     {
-      return profileFailure(reply, 403);
+      return sendIntegrationFailure(reply, 403);
     }
     try
     {
@@ -70,20 +70,20 @@ export function registerConnectionProfileDisable(app: FastifyInstance, config: A
           throw error;
         }
         // Keep command failures private without repeating its permission decision.
-        return profileFailure(reply, 503);
+        return sendIntegrationFailure(reply, 503);
       }
     }
     catch (error)
     {
       if (error instanceof MemberAccessRefused)
       {
-        return profileFailure(reply, 403);
+        return sendIntegrationFailure(reply, 403);
       }
       if (error instanceof z.ZodError)
       {
-        return profileFailure(reply, 400);
+        return sendIntegrationFailure(reply, 400);
       }
-      return profileFailure(reply, 503);
+      return sendIntegrationFailure(reply, 503);
     }
   }
 }

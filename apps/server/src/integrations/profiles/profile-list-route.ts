@@ -10,7 +10,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { profileListQuery, readOwnConnectionList } from '@opencrane/tools-accounts/profile-list';
 
-import { profileFailure } from '../integration-failure.ts';
+import { sendIntegrationFailure } from '../integration-failure.ts';
 import { hasGetBody } from './profile-request.ts';
 
 const id = recordIdSchema;
@@ -28,22 +28,22 @@ export function registerConnectionProfileList(app: FastifyInstance, config: Auth
     const session = sessionFor(request, config, new Date());
     if (!session)
     {
-      return profileFailure(reply, 401);
+      return sendIntegrationFailure(reply, 401);
     }
     if (!isOrganisationSession(config, session) ||
         (options && options.silo !== options.binding.silo))
     {
-      return profileFailure(reply, 403);
+      return sendIntegrationFailure(reply, 403);
     }
     if (!options)
     {
-      return profileFailure(reply, 503);
+      return sendIntegrationFailure(reply, 503);
     }
     const reference = parameters.safeParse(request.params);
     const query = profileListQuery.safeParse(request.query);
     if (!reference.success || !query.success || hasGetBody(request))
     {
-      return profileFailure(reply, 400);
+      return sendIntegrationFailure(reply, 400);
     }
     try
     {
@@ -60,13 +60,13 @@ export function registerConnectionProfileList(app: FastifyInstance, config: Auth
     {
       if (error instanceof MemberAccessRefused)
       {
-        return profileFailure(reply, 403);
+        return sendIntegrationFailure(reply, 403);
       }
       if (error instanceof ConversationListChanged)
       {
-        return profileFailure(reply, 409);
+        return sendIntegrationFailure(reply, 409);
       }
-      return profileFailure(reply, 503);
+      return sendIntegrationFailure(reply, 503);
     }
   }
 }

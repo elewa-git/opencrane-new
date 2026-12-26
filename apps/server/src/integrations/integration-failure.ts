@@ -1,4 +1,4 @@
-/** @file Keep parser diagnostics private across the tool settings and worker routes. */
+/** @file Send public failure states for settings, spending reports and worker requests. */
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
@@ -23,6 +23,7 @@ export function invalidBody(error: Error & { statusCode?: number }, _request: Fa
   return reply.send(response);
 }
 
+/** Pair each supported HTTP code with the only outcome a caller may see. */
 const failureStatuses = {
   400: IntegrationStatus.Refused,
   401: IntegrationStatus.Refused,
@@ -33,7 +34,7 @@ const failureStatuses = {
 } as const;
 
 /** Send the public outcome without passing session, parser or credential details to the browser. */
-export function profileFailure(reply: FastifyReply, code: keyof typeof failureStatuses)
+export function sendIntegrationFailure(reply: FastifyReply, code: keyof typeof failureStatuses)
 {
   const status = failureStatuses[code];
   const response = { status };

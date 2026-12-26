@@ -12,8 +12,9 @@ check the result after losing a reply.
 
 ## Main files
 
-[Request checks](profile-request.ts) reject unexpected fields and map each error to
-a public status. A missing receipt tells the caller nothing about another member.
+[Request checks](profile-request.ts) reject unexpected fields.
+[Public replies](../integration-failure.ts) map each error to a status.
+A missing receipt tells the caller nothing about another member.
 
 - [Profile reads](profile-routes.ts) distinguish the account owner’s view from
   the administrator’s view and check who may recover each change.

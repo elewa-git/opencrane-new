@@ -14,7 +14,8 @@ import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 
 import { sameOrigin } from '../../members/guard.ts';
-import { integrationFailureSchema, invalidBody, profileFailure } from '../integration-failure.ts';
+import { integrationFailureSchema, invalidBody, sendIntegrationFailure }
+  from '../integration-failure.ts';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
@@ -37,19 +38,19 @@ export function registerConnectionProfileRevoke(app: FastifyInstance, config: Au
     const session = sessionFor(request, config, new Date());
     if (!session)
     {
-      return profileFailure(reply, 401);
+      return sendIntegrationFailure(reply, 401);
     }
     if (!isOrganisationSession(config, session) || !sameOrigin(request, config))
     {
-      return profileFailure(reply, 403);
+      return sendIntegrationFailure(reply, 403);
     }
     if (!options)
     {
-      return profileFailure(reply, 503);
+      return sendIntegrationFailure(reply, 503);
     }
     if (options.silo !== options.binding.silo)
     {
-      return profileFailure(reply, 403);
+      return sendIntegrationFailure(reply, 403);
     }
     try
     {
@@ -75,20 +76,20 @@ export function registerConnectionProfileRevoke(app: FastifyInstance, config: Au
         const failure = integrationFailureSchema.parse(error);
         logPersonalConnectionFailure(request, failure, ConnectionOperation.Revoke);
         // Keep command failures private without repeating its permission decision.
-        return profileFailure(reply, 503);
+        return sendIntegrationFailure(reply, 503);
       }
     }
     catch (error)
     {
       if (error instanceof MemberAccessRefused)
       {
-        return profileFailure(reply, 403);
+        return sendIntegrationFailure(reply, 403);
       }
       if (error instanceof z.ZodError)
       {
-        return profileFailure(reply, 400);
+        return sendIntegrationFailure(reply, 400);
       }
-      return profileFailure(reply, 503);
+      return sendIntegrationFailure(reply, 503);
     }
   }
 }

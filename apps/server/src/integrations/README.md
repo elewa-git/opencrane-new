@@ -88,7 +88,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [Access checks](../../../../libs/tools/catalogue/src/policy/README.md), [Explanations](access/explanation-routes.ts) | Check the session and request before [Tools](../../../../libs/tools/catalogue/src/policy/tool-explanation.ts) checks the viewer and explains saved rights. No tool runs. |
 | [profile-request.ts](profiles/profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [Connection profiles](profiles/README.md) | Ask [Tools](../../../../libs/tools/accounts/README.md) for profile status or a saved change. Owners can disconnect a profile and administrators can block access. |
-| [Failure checks](integration-failure.ts) and [reply states](integration-status.ts) | Reject invalid bodies across settings and worker routes without returning private parser details. |
+| [Failure checks](integration-failure.ts) and [reply states](integration-status.ts) | Reject invalid bodies and map errors to public outcomes without revealing private details. |
 | [Request limits](instances/instance-input.ts), [instance-routes.ts](instances/instance-routes.ts), [instance-worker.ts](instances/instance-worker.ts), [Route options and worker passes](instances/instance.types.ts), [Startup requirements](../../../../libs/tools/credentials/startup/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
 ## How it connects

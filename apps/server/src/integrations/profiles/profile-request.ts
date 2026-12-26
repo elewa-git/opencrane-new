@@ -1,9 +1,8 @@
-/** @file Check profile requests and limit what each failed request reveals. */
+/** @file Validate profile queries, request bodies and account changes. */
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-
 
 /** Reject unrecognised query fields on individual profiles and changes. */
 export const emptyQuery = z.strictObject({});

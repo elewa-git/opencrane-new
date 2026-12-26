@@ -22,7 +22,7 @@ import type { IntegrationOptions } from '../routes.ts';
 import { registerConnectionSelection } from '../access/selection-route.ts';
 import { registerToolPermissions } from '../access/tool-permissions.ts';
 import { registerConnectionProfileList } from './profile-list-route.ts';
-import { profileFailure } from '../integration-failure.ts';
+import { sendIntegrationFailure } from '../integration-failure.ts';
 import { emptyQuery, hasGetBody } from './profile-request.ts';
 import { registerConnectionProfileRevoke } from './profile-revoke-route.ts';
 
@@ -98,19 +98,19 @@ function profileReader(config: AuthConfig, options?: GroupOptions)
     const session = sessionFor(request, config, new Date());
     if (!session)
     {
-      return profileFailure(reply, 401);
+      return sendIntegrationFailure(reply, 401);
     }
     if (!isOrganisationSession(config, session))
     {
-      return profileFailure(reply, 403);
+      return sendIntegrationFailure(reply, 403);
     }
     if (!options)
     {
-      return profileFailure(reply, 503);
+      return sendIntegrationFailure(reply, 503);
     }
     if (options.silo !== options.binding.silo)
     {
-      return profileFailure(reply, 403);
+      return sendIntegrationFailure(reply, 403);
     }
     try
     {
@@ -119,7 +119,7 @@ function profileReader(config: AuthConfig, options?: GroupOptions)
       // Reject body framing too: Fastify does not parse bodies on GET requests.
       if (hasGetBody(request))
       {
-        return profileFailure(reply, 400);
+        return sendIntegrationFailure(reply, 400);
       }
       const memberId = await options.feed.memberId(options.silo, config.issuerUrl, session.sub);
       if (!memberId)
@@ -130,7 +130,7 @@ function profileReader(config: AuthConfig, options?: GroupOptions)
         memberId, reference);
       if (!metadata)
       {
-        return profileFailure(reply, 404);
+        return sendIntegrationFailure(reply, 404);
       }
       return reply.send(metadata);
     }
@@ -138,13 +138,13 @@ function profileReader(config: AuthConfig, options?: GroupOptions)
     {
       if (error instanceof MemberAccessRefused)
       {
-        return profileFailure(reply, 403);
+        return sendIntegrationFailure(reply, 403);
       }
       if (error instanceof z.ZodError)
       {
-        return profileFailure(reply, 400);
+        return sendIntegrationFailure(reply, 400);
       }
-      return profileFailure(reply, 503);
+      return sendIntegrationFailure(reply, 503);
     }
   }
 }
