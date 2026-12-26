@@ -1,7 +1,7 @@
 /** @file Pin a verified public address and limit the HTTPS request and its response. */
 
 // Adapted from OpenCrane 1 commit 10abd0ef6182f36bec13d8f1358e43b15ead7cd5.
-import type { LookupOptions } from 'node:dns';
+import type { LookupAddress, LookupOptions } from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import type { ClientRequest, IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import { request, type RequestOptions } from 'node:https';
@@ -9,18 +9,26 @@ import type { Socket } from 'node:net';
 import { TLSSocket } from 'node:tls';
 
 import { isPublicAddress, remoteEndpoint } from './address-policy.ts';
-import type { RemoteNetwork, RemoteSendDeadline } from './remote-https.types.ts';
+import {
+  RemoteRefusal, RemoteReply, type RemoteNetwork, type RemoteSendDeadline,
+} from './remote-https.types.ts';
+
+const absentMime = '';
+const sendExpired = 'Permission expired before the HTTPS send';
 
 /** Check every address returned for the site before selecting one for the connection. */
-export async function prepareRemote(locator: string, network: RemoteNetwork, signal: AbortSignal) {
+export async function prepareRemote(locator: string, network: RemoteNetwork, signal: AbortSignal)
+{
   const endpoint = remoteEndpoint(locator);
   const addresses = await resolveAddresses(endpoint.hostname, network, signal);
   signal.throwIfAborted();
   /** Refuse the entire answer if even one address is not public. */
-  function unsafe(address: { address: string; family: number }) {
+  function unsafe(address: LookupAddress)
+  {
     return !isPublicAddress(address);
   }
-  if (!addresses.length || addresses.some(unsafe)) throw new Error('unsafe_address');
+  if (!addresses.length || addresses.some(unsafe))
+    throw new Error(RemoteRefusal.UnsafeAddress);
   return { endpoint, address: addresses[0]! };
 }
 
@@ -28,62 +36,87 @@ export async function prepareRemote(locator: string, network: RemoteNetwork, sig
  * Send the request to the previously checked address while verifying the certificate against the
  * original hostname.
  */
-export function exchangeRemote(target: Awaited<ReturnType<typeof prepareRemote>>, raw: string,
+export function exchangeRemote(
+  target: Awaited<ReturnType<typeof prepareRemote>>, raw: string,
   headers: OutgoingHttpHeaders, network: RemoteNetwork, signal: AbortSignal, limit: number,
-  replyType: 'json' | 'revocation' | 'discovery' = 'json') {
+  replyType: RemoteReply = RemoteReply.Json,
+)
+{
   const { endpoint, address } = target;
   /** Connect to the checked address without looking up the name a second time. */
-  function pinned(_host: string, _options: LookupOptions,
-    done: (error: Error | null, address: string, family: number) => void) {
+  function pinned(
+    _host: string, _options: LookupOptions,
+    done: (error: Error | null, address: string, family: number) => void,
+  )
+  {
     done(null, address.address, address.family);
   }
-  const options: RequestOptions = { method: 'POST', agent: false, signal,
+  const options: RequestOptions = {
+    method: 'POST', agent: false, signal,
     family: address.family, servername: endpoint.hostname, rejectUnauthorized: true,
-    lookup: pinned, headers };
+    lookup: pinned, headers,
+  };
   /**
    * Finish the request and its response through one promise so callers can handle errors from
    * either stream.
    */
-  function exchange(resolve: (reply: { data: Buffer; contentType: string }) => void,
-    reject: (error: Error) => void) {
+  function exchange(
+    resolve: (reply: { data: Buffer; contentType: string }) => void,
+    reject: (error: Error) => void,
+  )
+  {
     /** Keep the network error for diagnosis without returning it to the caller. */
-    function failed(error: Error) {
-      reject(new Error('network_refused', { cause: error }));
+    function failed(error: Error)
+    {
+      reject(new Error(RemoteRefusal.Network, { cause: error }));
     }
     /**
      * Reject redirects, unexpected replies and oversized bodies. During discovery distinguish
      * missing sign-in from denied access.
      */
-    function receive(res: IncomingMessage) {
+    function receive(res: IncomingMessage)
+    {
       /** Close a refused reply before reading more data. */
-      function refuse(code: string) { res.destroy(); reject(new Error(code)); }
+      function refuse(code: RemoteRefusal)
+      {
+        res.destroy();
+        reject(new Error(code));
+      }
       if (res.statusCode === 401 || res.statusCode === 403) {
         // Distinguish these refusals during discovery. Keep account recovery unchanged.
-        if (replyType === 'discovery') {
-          return refuse(res.statusCode === 401 ? 'discovery_sign_in' : 'discovery_denied');
+        if (replyType === RemoteReply.Discovery) {
+          if (res.statusCode === 401)
+            return refuse(RemoteRefusal.DiscoverySignIn);
+          return refuse(RemoteRefusal.DiscoveryDenied);
         }
-        return refuse('connection_required');
+        return refuse(RemoteRefusal.Connection);
       }
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400) {
-        return refuse('redirect_refused');
+        return refuse(RemoteRefusal.Redirect);
       }
-      const contentType = res.headers['content-type'] ?? '';
-      const invalidContentType = replyType !== 'revocation' &&
+      const contentType = res.headers['content-type'] ?? absentMime;
+      const invalidContentType = replyType !== RemoteReply.Revocation &&
         !/^application\/json(?:;|$)/iu.test(contentType);
       if (res.statusCode !== 200 || res.headers['mcp-session-id'] !== undefined ||
           invalidContentType) {
-        return refuse('protocol_refused');
+        return refuse(RemoteRefusal.Protocol);
       }
       let bytes = 0;
       const chunks: Buffer[] = [];
       /** Apply the caller's byte limit before keeping each part of the reply. */
-      function collect(chunk: Buffer) {
+      function collect(chunk: Buffer)
+      {
         bytes += chunk.length;
-        if (bytes > limit) { refuse('response_limit'); return; }
+        if (bytes > limit)
+          return refuse(RemoteRefusal.ResponseLimit);
         chunks.push(chunk);
       }
       /** Return the original bytes so the caller can apply its own response checks. */
-      function finished() { resolve({ data: Buffer.concat(chunks), contentType }); }
+      function finished()
+      {
+        const data = Buffer.concat(chunks);
+        resolve({ data, contentType });
+      }
       res.on('data', collect);
       res.once('end', finished);
       res.once('error', failed);
@@ -99,22 +132,40 @@ export function exchangeRemote(target: Awaited<ReturnType<typeof prepareRemote>>
 }
 
 /** Stop waiting for DNS when the caller cancels the operation. */
-async function resolveAddresses(hostname: string, network: RemoteNetwork, signal: AbortSignal) {
+async function resolveAddresses(hostname: string, network: RemoteNetwork, signal: AbortSignal)
+{
   /** Keep a removable listener even if starting the lookup fails. */
-  let abort = () => {};
+  let abort: (() => void) | undefined;
   /** Check all DNS answers for the site, including both IP versions. */
-  function resolvePublic(host: string) { return lookup(host, { all: true }); }
+  function resolvePublic(host: string)
+  {
+    const options = { all: true } as const;
+    return lookup(host, options);
+  }
   /** Give the lookup the same deadline as the rest of this request. */
-  function cancelled(_resolve: (value: never) => void, reject: (error: Error) => void) {
+  function cancelled(_resolve: (value: never) => void, reject: (error: Error) => void)
+  {
     /** Use the same refusal for a late cancellation and an already cancelled lookup. */
-    abort = function timedOut() { reject(new Error('discovery_timeout')); };
-    if (signal.aborted) abort();
-    else signal.addEventListener('abort', abort, { once: true });
+    function timedOut()
+    {
+      reject(new Error(RemoteRefusal.DiscoveryTimeout));
+    }
+    abort = timedOut;
+    if (signal.aborted)
+      return abort();
+    const options = { once: true };
+    signal.addEventListener('abort', abort, options);
   }
   try {
     const resolution = (network.resolve ?? resolvePublic)(hostname);
-    return await Promise.race([resolution, new Promise<never>(cancelled)]);
-  } finally { signal.removeEventListener('abort', abort); }
+    const cancellation = new Promise<never>(cancelled);
+    return await Promise.race([resolution, cancellation]);
+  }
+  finally
+  {
+    if (abort)
+      signal.removeEventListener('abort', abort);
+  }
 }
 
 /** Keep a protected POST out of the TLS buffer until the peer is authenticated in time. */
@@ -129,7 +180,7 @@ function sendBeforeExpiry(outgoing: ClientRequest, raw: string, limit: RemoteSen
   /** Leave error handling and cancellation to the original request. */
   function refuse()
   {
-    outgoing.destroy(new Error('Permission expired before the HTTPS send'));
+    outgoing.destroy(new Error(sendExpired));
   }
 
   const duration = remaining();

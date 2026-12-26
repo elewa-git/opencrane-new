@@ -2,6 +2,7 @@
 import type { z } from 'zod';
 
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import { RemoteRefusal } from '@opencrane/isolation/network/remote-https.types';
 import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 
 /** Return one discovery result or page as JSON with its original numbers. */
@@ -13,7 +14,7 @@ export type InventoryCall = (
 /** These errors stop discovery. The caller cannot publish a partial catalogue. */
 export const InventoryFailure = {
   /** The server cannot supply the requested protocol or list. */
-  Protocol: 'protocol_refused',
+  Protocol: RemoteRefusal.Protocol,
   /** Do not send an oversized list request to an external server. */
   RequestSize: 'request_limit',
   /** The server supplied more data than the catalogue can store. */

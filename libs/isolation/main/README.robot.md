@@ -101,7 +101,10 @@ The address rules retain the source credit in [address-policy.ts](src/network/ad
 ## Remote HTTPS requests
 
 Import `prepareRemote` and `exchangeRemote` from `@opencrane/isolation/network/remote-https`.
-Import the `RemoteNetwork` type from `@opencrane/isolation/network/remote-https.types`.
+Import `RemoteNetwork`, `RemoteReply` and `RemoteRefusal` from
+`@opencrane/isolation/network/remote-https.types`. The reply mode defaults to JSON.
+Use the revocation mode for a token withdrawal and the discovery mode to tell
+a request that needs sign-in from one that was denied.
 Pass the approved URL, network settings and cancellation
 signal to `prepareRemote`. It checks every address and selects the first only
 when all are public. Pass that result to `exchangeRemote` together with the
