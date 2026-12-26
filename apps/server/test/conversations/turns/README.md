@@ -10,6 +10,9 @@ Check that a failed turn saves a reason the reader can use.
 
 ## Main files
 
+- [Stop and recovery](recovery-stop.test.ts) compare a live reply with its saved history
+  when Stop, model failure or a Computer restart ends the reply.
+
 - [Session reports](session-reports.test.ts) check the permanent refusal that
   stops Server retrying a report for a chat between people.
 

@@ -11,10 +11,10 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { chatRowSchema, type ChatRow } from '@opencrane/protocol/chat';
 
-import { recoveryComputer } from '../../computer/test/support/bridge/recovery.ts';
-import { replayConversation } from '../../web/test/conversations/replay-conversation.ts';
-import { recordReport } from '../src/chat/reports.ts';
-import { ActorId, Execution, WorkStatus } from './conversations/examples.ts';
+import { recoveryComputer } from '../../../../computer/test/support/bridge/recovery.ts';
+import { replayConversation } from '../../../../web/test/conversations/replay-conversation.ts';
+import { recordReport } from '../../../src/chat/reports.ts';
+import { ActorId, Execution, WorkStatus } from '../examples.ts';
 
 const credentialLifetimeMs = 60_000;
 const person = { silo: 'test', memberId: ActorId.Alice };

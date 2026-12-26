@@ -6,8 +6,8 @@ import { afterEach, it, vi } from 'vitest';
 import type { AuthConfig } from '@opencrane/auth/config';
 import type { ReadRetainedCall } from '@opencrane/tools-approvals/types';
 
-import type { ChatOptions } from '../src/chat/options.ts';
-import type { BuildServerOptions } from '../src/server.ts';
+import type { ChatOptions } from '../../../src/chat/options.ts';
+import type { BuildServerOptions } from '../../../src/server.ts';
 
 const originalEnvironment = { ...process.env };
 const read = vi.fn<ReadRetainedCall>();
@@ -115,7 +115,7 @@ function desktopModule()
 
 /** Replace the bridge watcher and keep all other exports available. */
 async function mockBridgeStart(
-  importOriginal: () => Promise<typeof import('../src/chat/bridge/start.ts')>,
+  importOriginal: () => Promise<typeof import('../../../src/chat/bridge/start.ts')>,
 )
 {
   const original = await importOriginal();
@@ -165,12 +165,12 @@ vi.mock('@opencrane/event-store/jetstream', eventModule);
 vi.mock('@opencrane/projections/postgres', projectionModule);
 vi.mock('@opencrane/conversations/participation', participationModule);
 vi.mock('@opencrane/computers-viewing/desktop', desktopModule);
-vi.mock('../src/telemetry/telemetry.ts', telemetryModule);
-vi.mock('../src/chat/children/child-recovery.ts', childRecoveryModule);
-vi.mock('../src/chat/bridge/start.ts', mockBridgeStart);
-vi.mock('../src/server.ts', serverModule);
-vi.mock('../src/websocket.ts', socketModule);
-vi.mock('../src/shutdown.ts', shutdownModule);
+vi.mock('../../../src/telemetry/telemetry.ts', telemetryModule);
+vi.mock('../../../src/chat/children/child-recovery.ts', childRecoveryModule);
+vi.mock('../../../src/chat/bridge/start.ts', mockBridgeStart);
+vi.mock('../../../src/server.ts', serverModule);
+vi.mock('../../../src/websocket.ts', socketModule);
+vi.mock('../../../src/shutdown.ts', shutdownModule);
 
 /** Restore the environment and allow a later test to import the entry point again. */
 function resetServer()
@@ -199,7 +199,7 @@ async function installsBridgeReaderOnProductionRoutes()
     MEMORY_KEY_DIRECTORY: '',
   };
 
-  await import('../src/main.ts');
+  await import('../../../src/main.ts');
 
   assert.equal(serverOptions?.chat?.retainedCall, read);
 }

@@ -119,7 +119,7 @@ already connected computer using the authenticated WebSocket. Each request has a
 random read id and a 1.5-second receipt limit. Replies must match that request,
 computer and generation. A missing socket, reply or valid binding returns no signal.
 Bridge startup and the HTTP routes share one chat options object, so the installed
-reader reaches the status route. `test/main-retained-call.test.ts` checks that link
+reader reaches the status route. `test/process/startup/main-retained-call.test.ts` checks that link
 through the production entrypoint.
 The public GET still checks saved history and current participation before replying;
 it never sends call bytes or wakes a computer. The retry POST checks the saved
@@ -576,7 +576,7 @@ already prepares its NATS stream before creating the fixture.
 
 ## Test dependencies
 
-`test/recovery-stop.test.ts` checks restart recovery with the real journal, runner,
+`test/conversations/turns/recovery-stop.test.ts` checks restart recovery with the real journal, runner,
 report writer and browser transcript. Other integration tests use the computer and
 operator test helpers. The demo tool and development stack tests read the
 [public catalogue](../../libs/tools/discovery/src/inventory.ts) directly.

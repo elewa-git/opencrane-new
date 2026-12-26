@@ -215,7 +215,7 @@ their existing terminal checks; they do not create a person-requested Stop.
 These values use the existing `reason` field. The journal retains them on replay.
 Restart recovery saves `bridge_restarted`, even if Stop was saved but not delivered.
 An execution-mode mismatch saves `model_error` before any work runs.
-`apps/server/test/recovery-stop.test.ts` drives the real journal, runner, report writer
+`apps/server/test/conversations/turns/recovery-stop.test.ts` drives the real journal, runner, report writer
 and transcript to check both orders of Stop and model failure, plus an undelivered Stop
 followed by a restart. It checks the saved reason, kept text and label live and after
 reload. Removing access triggers the fixture's model failure before `turn/interrupt`.

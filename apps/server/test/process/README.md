@@ -9,6 +9,7 @@ processes.
 
 ## Main files
 
+- [Server startup](startup/README.md) checks the options passed to the public routes.
 - [Telemetry](telemetry/README.md) checks that a failed trace upload cannot prevent shutdown.
 - [dev-private-services.test.ts](dev-private-services.test.ts)
 - [dispatcher-status.test.ts](dispatcher-status.test.ts)
