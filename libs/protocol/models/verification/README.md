@@ -18,7 +18,7 @@ flowchart LR
   server["Provider settings API"] -.->|validate command| contract
   contract -.-> fields["Event identifiers and model names"]
   agent["Verification agent"] -.->|build request| contract["Paid model test"]
-  admission["Provider admission"] -.->|check exact body| contract
+  admission["Provider admission"] -.->|check request and reply| contract
   agent -->|signed attempt| gateway["Agent Gateway"]
   gateway -->|check before sending| admission
 ```
@@ -27,6 +27,7 @@ flowchart LR
 
 Describe the [administrator’s choice](src/command.types.ts) of a connection check,
 a paid test or no test. Name the agent on a reservation, limit the time it waits and fix the request fields.
+Check [the reply](src/reply.ts) before using model names or reported token counts.
 The caller checks consent, current permissions and the spending limit.
 
 ## Processes it handles

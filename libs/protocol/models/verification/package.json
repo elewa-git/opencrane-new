@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/verification.ts",
     "./command.types": "./src/command.types.ts",
+    "./reply": "./src/reply.ts",
     "./request": "./src/request.ts"
   },
   "dependencies": {

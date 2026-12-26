@@ -28,6 +28,14 @@ waits up to 15 seconds for a gateway reply. A timeout does not prove the
 provider declined the call. Leave settlement to the
 [verification handler](../../../models/main/src/admission/providers/provider-verification.ts).
 
+## Provider replies
+
+Import the two validators from `@opencrane/protocol-models-verification/reply`.
+`providerModelListSchema` accepts a list of non-empty model IDs.
+`providerResponseSchema` checks the response status, output parts and non-negative
+integer token counts. Admission checks for visible text separately. A valid usage
+report can still require payment when the provider returned no usable answer.
+
 ## Verification
 
 Run the [agent tests](../../../agents/verification/test/agent.test.ts) to compare

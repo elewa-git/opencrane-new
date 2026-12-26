@@ -6,19 +6,20 @@ import {
 import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { providerVerificationSchema } from '@opencrane/protocol-models-verification/request';
-import { z } from 'zod';
+import type { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { verifyCommand } from '@opencrane/auth/command-capability';
+import {
+  providerModelListSchema, providerResponseSchema,
+} from '@opencrane/protocol-models-verification/reply';
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 import {
   providerCheckTimeoutMs,
-  testBody,
   verificationAgentId,
 } from '@opencrane/protocol-models-verification';
-import type { DecisionIssuer } from '../decision-operations.types.ts';
+import { checkGatewayRequest, checkReservation } from './provider-permission.ts';
 import { BudgetActor } from '../../budgets/actor.ts';
 import { BudgetRefused } from '../../budgets/budget-refusal.ts';
 import { envelope } from '@opencrane/event-store/model-event';
@@ -32,31 +33,6 @@ import type {
 } from './provider-verification.types.ts';
 import type { ProviderVerificationOptions } from './provider-routes.types.ts';
 
-const providerContentSchema = z.object({
-  type: z.string(),
-  text: z.string().optional(),
-});
-const providerOutputSchema = z.object({
-  type: z.string(),
-  content: z.array(providerContentSchema).optional(),
-});
-const providerTokenDetailsSchema = z.object({
-  cached_tokens: z.int().nonnegative().optional(),
-  cache_write_tokens: z.int().nonnegative().optional(),
-});
-const providerUsageSchema = z.object({
-  input_tokens: z.int().nonnegative(),
-  output_tokens: z.int().nonnegative(),
-  input_tokens_details: providerTokenDetailsSchema.optional(),
-});
-const providerResponseSchema = z.object({
-  status: z.string(),
-  output: z.array(providerOutputSchema),
-  usage: providerUsageSchema,
-});
-const providerModelListSchema = z.object({
-  data: z.array(z.object({ id: z.string().min(1) })),
-});
 type ProviderAnswer = z.infer<typeof providerResponseSchema>;
 
 const RETRY_MARGIN_MS = 5_000;
@@ -122,17 +98,6 @@ export async function requestProviderVerification(store: EventStore, binding: Bi
   return { receipt, created: true, input };
 }
 
-/** Keep invalid command passes on the same refusal path as other provider access failures. */
-export async function verifyProviderCapability(identity: DecisionIssuer,
-  silo: string, raw: UnverifiedCommand, authorization?: string) {
-  try {
-    const checked = await verifyCommand(identity, raw, silo, authorization,
-      'provider-verification');
-    return checked.memberId;
-  } catch {
-    throw new ProviderRefused('Invalid provider capability');
-  }
-}
 /** Gateway admission consumes the attempt before any upstream bytes are sent. */
 export async function admitProviderVerification(actor: BudgetActor, binding: Binding,
   memberId: string, raw: UnverifiedCommand, options: ProviderVerificationOptions,
@@ -184,41 +149,6 @@ export async function admitProviderVerification(actor: BudgetActor, binding: Bin
     `internal:provider:${input.commandId}:dispatch`, ProviderEventType.VerificationDispatched, payload,
     current.rows.at(-1)?.sequence ?? 0, current.fresh);
   return key;
-}
-/** Reject attempts to reuse a verification pass for a different route or prompt. */
-function checkGatewayRequest(input: Verification, provider: string, path: string, body: string) {
-  const routeAction = input.action === CheckAction.Test ? CheckAction.Test : CheckAction.Reachability;
-  const expectedPath = `/authorize/providers/${provider}/${routeAction}`;
-  if (path !== expectedPath) {
-    throw new ProviderRefused();
-  }
-  if (input.action === CheckAction.Test && body !== JSON.stringify(testBody(input.model))) {
-    throw new ProviderRefused('Test body changed');
-  }
-  if (input.action === CheckAction.Reachability && body) {
-    throw new ProviderRefused();
-  }
-}
-/** Require a permit for paid tests and reject one on a reachability check. */
-function checkReservation(actor: BudgetActor, input: Verification, requestedEventId: string,
-  memberId: string, reservationId?: string) {
-  if (input.action !== CheckAction.Test) {
-    if (reservationId) {
-      throw new ProviderRefused();
-    }
-    return;
-  }
-  const modelId = input.model;
-  const tariff = input.priceTableId;
-  /** Require an unsettled permit for this request, member, model and tariff. */
-  function matchesReservation(reservation: (typeof actor.state.reservations)[number]) {
-    return reservation.id === reservationId && reservation.call.requestId === requestedEventId &&
-      reservation.call.requesterId === memberId && reservation.call.model === modelId &&
-      reservation.call.priceTableId === tariff && reservation.settledCents === undefined;
-  }
-  if (!actor.state.reservations.some(matchesReservation)) {
-    throw new ProviderRefused();
-  }
 }
 /** Keep the result on its original revision even if settings or permissions have changed. */
 async function recordResult(actor: BudgetActor, binding: Binding, memberId: string,

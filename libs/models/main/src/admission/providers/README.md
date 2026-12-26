@@ -10,6 +10,7 @@ managed calls. Refuse the change while earlier spending remains unsettled.
 ## Main files
 
 - [provider-routes.ts](provider-routes.ts) checks signed requests to test a connection.
+- [provider-permission.ts](provider-permission.ts) matches the signed command and spending permit to the gateway request.
 - [provider-gateway.ts](provider-gateway.ts) builds the routes for signed connection checks.
 - [provider-verification.ts](provider-verification.ts) tests whether the connection and model work.
   [Verification types](provider-verification.types.ts) distinguish a skipped test from an unsent or paid attempt.
