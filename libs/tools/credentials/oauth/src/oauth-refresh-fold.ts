@@ -3,13 +3,7 @@ import { sha256HexOfJson } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-connections/oauth';
-import type { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
-import type { z } from 'zod';
-
-type Created = z.infer<typeof connectionCreatedDataSchema>;
-type Saved = Created & { activation: NonNullable<Created['activation']> };
-type State = { sequence: number; data?: Saved;
-  refreshAttempt?: StoredEvent; refreshClaim?: StoredEvent };
+import type { RefreshHistory, SavedAccount } from './oauth-refresh.types.ts';
 
 /** Identify one account operation across retries in the same silo and stream. */
 export function connectionOperationId(silo: string, subject: string, changeRef: string) {
@@ -22,7 +16,7 @@ export function oauthRefreshDue(expiresAt: number) {
 }
 
 /** Rebuild a replacement only after its matching attempt and claim, without private effects. */
-export function refreshedOAuth(previous: State, row: StoredEvent, data: Saved, silo?: string) {
+export function refreshedOAuth(previous: RefreshHistory, row: StoredEvent, data: SavedAccount, silo?: string) {
   const claim = previous.refreshClaim;
   const attempt = previous.refreshAttempt;
   const saved = previous.data;
