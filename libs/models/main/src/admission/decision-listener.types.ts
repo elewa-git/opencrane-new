@@ -3,7 +3,7 @@
 import type { tokenIssuer } from '@opencrane/auth/tokens';
 import type { Logger } from '@opencrane/observability/service-logger.types';
 
-import type { PersonalPlanOptions } from '../chatgpt/route.ts';
+import type { PersonalPlanOptions } from '../chatgpt/route.types.ts';
 import type { mcpDispatch } from '../mcp-dispatch.ts';
 import type { McpDispatchOptions } from '../mcp-dispatch.types.ts';
 import type { models } from '@opencrane/models-pricing';

@@ -5,6 +5,9 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 
 ## ChatGPT account linking
 
+Import `PersonalPlanOptions` from `@opencrane/models/chatgpt-route.types`.
+Supply either the account link alone or the grant store that also owns linking.
+The [route types](route.types.ts) combine those options with the installation issuer.
 The [plan client](../admission/chatgpt/plan-client.ts) runs inside Server.
 It sends `POST /personal-plan` to the private Agent Gateway command listener.
 Check the account, offer or confirmation schema before exposing any reply.

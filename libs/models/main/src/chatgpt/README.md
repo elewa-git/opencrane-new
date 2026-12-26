@@ -15,6 +15,7 @@ and offer apply.
 | File | Start here when |
 | --- | --- |
 | [route.ts](route.ts) | A signed account command or private plan confirmation fails the access check. |
+| [route.types.ts](route.types.ts) | Check whether a connection can also confirm a personal plan. |
 | [stand-in.ts](stand-in.ts) | Check which text, tool requests and payer reach the computer. |
 | [Grant storage](../../../../secrets/main/src/custody/chatgpt/credentials.ts) | A stored grant cannot be read, replaced or removed. |
 

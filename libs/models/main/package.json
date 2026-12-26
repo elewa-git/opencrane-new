@@ -22,6 +22,7 @@
     "./chatgpt-plan-client": "./src/admission/chatgpt/plan-client.ts",
     "./chatgpt-responses": "./src/admission/chatgpt/responses.ts",
     "./chatgpt-route": "./src/chatgpt/route.ts",
+    "./chatgpt-route.types": "./src/chatgpt/route.types.ts",
     "./chatgpt-verification.types": "./src/admission/chatgpt/verification-options.types.ts",
     "./company-bearer": "./src/company-bearer.ts",
     "./company-opt-in": "./src/company-opt-in-fold.ts",

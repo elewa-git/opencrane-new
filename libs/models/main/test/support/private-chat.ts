@@ -13,7 +13,7 @@ import { chatGptResultSchema } from '@opencrane/protocol/chatgpt';
 import { BudgetActor } from '../../src/budgets/actor.ts';
 import type { ChatGptLink } from '../../src/admission/chatgpt/link.ts';
 import type { ChatGptResponses } from '../../src/admission/chatgpt/responses.ts';
-import type { PersonalPlanOptions } from '../../src/chatgpt/route.ts';
+import type { PersonalPlanOptions } from '../../src/chatgpt/route.types.ts';
 import { gatewayCommands } from '../../src/admission/gateway-commands.ts';
 import { personalPlanPath } from '../../src/admission/chatgpt/personal-plan-path.ts';
 import { decisionHandler } from '../../src/decision.ts';

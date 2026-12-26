@@ -1,7 +1,6 @@
 /** @file Check signed requests to link an account or confirm a personal plan on the gateway. */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';
 
 import { CommandAccessRefused, verifyCommand } from '@opencrane/auth/command-capability';
@@ -15,17 +14,10 @@ import {
 import { chatGptCommandSchema } from '@opencrane/protocol/chatgpt';
 
 import { reportFailure } from '../admission/chatgpt/diagnostics.ts';
-import type { ChatGptGrants, ChatGptLink } from '../admission/chatgpt/link.ts';
 import { chatGptPlanCommandSchema } from '../admission/chatgpt/plan.ts';
+import type { PersonalPlanService } from './route.types.ts';
 
 const personalCommand = z.union([chatGptCommandSchema, chatGptPlanCommandSchema]);
-
-/** Use one store for all account actions. A link alone cannot authorise a reply. */
-export type PersonalPlanOptions =
-  | { chatGptLink?: ChatGptLink; chatGptGrants?: never }
-  | { chatGptGrants: ChatGptGrants; chatGptLink?: never };
-
-type PersonalPlanService = PersonalPlanOptions & { jwks: JSONWebKeySet; issuer: string };
 
 /** Admit personal account commands only for the signed, active member of this silo. */
 export async function personalPlanRoute(req: IncomingMessage, res: ServerResponse,
