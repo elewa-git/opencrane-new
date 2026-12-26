@@ -17,7 +17,7 @@ import { messageObjectSchema } from '@opencrane/protocol-json';
 
 import {
   beginPrivateCall, checkSpendingEffects, observedCall,
-} from '../../support/budgets/spending-journey.ts';
+} from '../../support/budgets/private-calls.ts';
 import {
   ActorId, AccessRole, SessionFrame, SharedEvent, HttpMethod,
 } from '../../conversations/examples.ts';

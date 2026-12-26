@@ -10,6 +10,9 @@ the refusal. The second save must use the corrected group.
 
 ## Main files
 
+[Private calls](private-calls.ts) check which charges an administrator can
+settle and in which order they appear.
+
 [Spending checks](spending-journey.ts) verify the saved amounts, the response
 shown in the editor and the controls at desktop and mobile widths.
 

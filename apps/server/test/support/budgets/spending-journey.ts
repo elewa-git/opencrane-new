@@ -1,18 +1,14 @@
-/** @file Provide model call examples and verify the amounts shown in organisation spending. */
+/** @file Verify the amounts shown in organisation spending. */
 
 import assert from 'node:assert/strict';
 import type { Locator, Page, Response, Route } from 'playwright';
 import { expect } from 'vitest';
 import { z } from 'zod';
 
-import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { EffectEventType } from '@opencrane/events-effects';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
 import {
   budgetCommandSchema, spendingChoiceRefusalSchema,
 } from '@opencrane/protocol-models-budgets';
-import type { EffectStatus } from '@opencrane/protocol-models-effects/types';
 
 import { HttpMethod } from '../../conversations/examples.ts';
 
@@ -26,49 +22,6 @@ const formerName = 'Former group';
 const refused = 'refused';
 const unavailable = 'spending_choice_unavailable';
 const refusalText = 'This spending choice is unavailable. Choose another group or active shared assistant.';
-
-/** Reserve the same private call for each effect list, detail and settlement check. */
-export function beginPrivateCall(actor: BudgetActor)
-{
-  const call = {
-    model: 'gpt-6.1-sol', priceTableId: 'openai-2026-10-02-all-eur95',
-    computerId: 'computer', assistantId: 'personal-alice', requesterId: 'alice',
-    conversationId: 'private-conversation', turnId: 'private-turn', threadId: 'private-thread',
-    payingGroupId: 'installation-default', contextDigest: '0'.repeat(64),
-  };
-  return actor.beginCall(call);
-}
-
-/** Select the report that the actor must settle for each completed call. */
-export function observedCall(row: StoredEvent)
-{
-  return row.event.type === EffectEventType.Observed;
-}
-
-/** Keep the expected order, failure reason and charges independent of the HTTP implementation. */
-export function checkSpendingEffects(effects: EffectStatus[], permits: string[])
-{
-  /** Compare the returned order with the order in which the actor reserved each call. */
-  function permit(effect: EffectStatus)
-  {
-    return effect.permitId;
-  }
-  const ids = effects.map(permit);
-  assert.equal(effects.length, 50);
-  assert.deepEqual(ids, permits);
-  for (const effect of effects.slice(0, 25)) {
-    assert.equal(effect.state, 'outcome_unknown');
-    assert.equal(effect.reservedCents, 0);
-    assert.equal(effect.settledCents, null);
-    assert.deepEqual(effect.reasons, ['settle_timeout']);
-  }
-  for (const effect of effects.slice(25)) {
-    assert.equal(effect.state, 'settled');
-    assert.equal(effect.reservedCents, 0);
-    assert.equal(effect.settledCents, 1);
-    assert.deepEqual(effect.reasons, []);
-  }
-}
 
 /** Return a group that the budget service no longer accepts for the first attempt. */
 async function formerGroup(route: Route)
