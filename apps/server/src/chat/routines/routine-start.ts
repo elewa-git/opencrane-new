@@ -3,6 +3,7 @@ import type { WebSocket } from 'ws';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { acknowledgementFrame } from '@opencrane/conversations-frames';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
+import type { TurnCredentials } from '../credentials/turn-credentials.types.ts';
 import { sendAcknowledgement } from '../credentials/turn-credentials.ts';
 
 type Check = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
@@ -103,7 +104,7 @@ export function pendingRoutineStarts(socket: WebSocket) {
 
 /** Send the pass only for a new, accepted start and otherwise refuse it. */
 async function acknowledgeRoutineStart(socket: WebSocket, pending: Pending | undefined,
-  acknowledgement: { token?: string; refused?: string }, duplicate: boolean,
+  acknowledgement: Pick<TurnCredentials, 'token' | 'refused'>, duplicate: boolean,
   sequences: number[]) {
   const accepted = acknowledgement.token !== undefined && acknowledgement.refused === undefined
     && !duplicate && pending?.check === undefined;

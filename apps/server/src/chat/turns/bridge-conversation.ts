@@ -1,6 +1,4 @@
 /** @file Deliver a chat's files, turns and stops to its Computer. */
-import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
-import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
 import { prepareOAuthToolServers } from '@opencrane/tools-accounts/prepare-oauth-tool-servers';
 import { turnIdData, pendingMessage, pendingUploads, turnMessage, conversationUploads }
   from '@opencrane/conversations/bridge-input';
@@ -8,8 +6,6 @@ import {
   assistantTurnIdentity,
 } from '@opencrane/agents-personal-onboarding/persona/approved-persona';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
-import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
-import type { createRoutineWake } from '../routines/routine-wake.ts';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
 import { pendingBudgetStops } from '@opencrane/models/pending-budget-stops';
 import { sendBudgetStops } from '../budgets/bridge-budget-stops.ts';
@@ -22,7 +18,6 @@ import { fileUploadedDataSchema } from '@opencrane/events-files';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import type { WebSocket } from 'ws';
-import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
 import { resumeComputer } from '@opencrane/computers-lifecycle';
@@ -31,58 +26,17 @@ import { requiredExecutionMode } from '@opencrane/conversations/admission';
 import type { ExecutionMode } from '@opencrane/conversations/admission/types';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { agentSession } from '../reports/reports.ts';
-import type { ChatOptions } from '../options.ts';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { cleanClosedConversation, recoverTerminalTurns } from '../commands/close-cleanup.ts';
 import type { CloseCleanupCursor, TurnRecovery } from '../commands/close-cleanup.types.ts';
 
 import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input/types';
+import type {
+  BridgeLink, Connection, ControlCheck, ConversationProgress, WatchOptions,
+} from './bridge-conversation.types.ts';
 
 type Tokens = Parameters<typeof resumeComputer>[1];
-/** List the services available to the watcher and its optional features. */
-export type WatchOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store' | 'db'> &
-  Partial<Pick<ChatOptions, 'binding' | 'feed' | 'memoryDb' | 'readApprovedPersona'>> & {
-    /** Read Memory keys here when Memory is enabled. */
-    keyDirectory?: string;
-    /** Ask this private address to start the first turn of a side conversation. */
-    gatewayCommandUrl?: string;
-    /** Read the files attached to a message. */
-    objects?: Client;
-    /** List the tool servers published in this silo. */
-    catalogue?: Pick<ReturnType<typeof connectMcpCatalogue>, 'rows'>;
-    /** Renew a member's sign-in before offering their tools. */
-    preparePersonalOAuth?: PreparePersonalOAuth;
-    /** Read the current sign-in settings for a tool service. */
-    loadOAuthConfiguration?: OAuthConfigurationLoader;
-    /** Give approval routes a way to ask about a waiting call. */
-    installRetainedCall?: (read: NonNullable<ChatOptions['retainedCall']>) => void;
-    /** Give due routines a way to wake their Computer. */
-    installRoutineWake?: (wake: ReturnType<typeof createRoutineWake>) => void;
-  };
-type BridgeLink = {
-  connectionId: number;
-  approvalWaiting?: boolean;
-  socket: WebSocket;
-  delivered: Set<string>;
-  sentTurns: Map<string, TurnDelivery>;
-  sentStops: Map<string, number>;
-  deliver: (file: Upload, bytes: Buffer, controlPending?: ControlCheck) => Promise<void>;
-};
-type ControlCheck = () => Promise<boolean>;
-type Connection = (computerId: string, assistantId: string) => Promise<BridgeLink>;
-/** Say whether a chat still has work and when to look at it again. */
-export type ConversationProgress = {
-  /** Keep the chat active while a turn, file or stop is unfinished. */
-  pending: boolean;
-  // Recheck an unchanged chat while delivery or recovery still needs work.
-  /** Ask for another check even when no new event arrives. */
-  retry: boolean;
-  /** Notice when the Computer has reconnected since this delivery. */
-  connectionId?: number;
-  /** Continue closing a long conversation from the last checked turn. */
-  cursor?: CloseCleanupCursor;
-};
 const computerData = z.object({ computerId: z.string() });
 const logger = createLogger('bridge');
 const toolBuildLimitMs = 1000;

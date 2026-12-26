@@ -17,9 +17,11 @@ import { pendingBudgetStops } from '@opencrane/models/pending-budget-stops';
 import { sendBudgetStops } from '../budgets/bridge-budget-stops.ts';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import {
-  assistantSnapshot, processConversation, type ConversationProgress,
-  type WatchOptions,
+  assistantSnapshot, processConversation,
 } from './bridge-conversation.ts';
+import type {
+  BridgeLink, ConversationProgress, WatchOptions,
+} from './bridge-conversation.types.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 
 type Tokens = Parameters<typeof processConversation>[1];
@@ -30,9 +32,8 @@ type Progress = ConversationProgress & {
   computerStartHead: number;
   kind: string | undefined;
 };
-type ConversationLink = Awaited<ReturnType<Parameters<typeof processConversation>[5]>>;
 type Connection = (computerId: string, assistantId: string) =>
-  Promise<ConversationLink & { control: ReturnType<typeof bridgeControl> }>;
+  Promise<BridgeLink & { control: ReturnType<typeof bridgeControl> }>;
 const computerData = z.object({ computerId: z.string() });
 const assistantKindData = z.object({ kind: z.enum(['personal', 'team']) });
 

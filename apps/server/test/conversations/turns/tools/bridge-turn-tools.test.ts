@@ -25,8 +25,10 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 
 import { personalMemoryKeysFixture } from '../../../support/memory/delivery/personal-memory-keys.ts';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
-import { processConversation, assistantSnapshot,
-  type WatchOptions } from '../../../../src/chat/turns/bridge-conversation.ts';
+import { processConversation, assistantSnapshot } from '../../../../src/chat/turns/bridge-conversation.ts';
+import type {
+  Connection as OpenLink, WatchOptions,
+} from '../../../../src/chat/turns/bridge-conversation.types.ts';
 import { temporaryIssuer } from '../../../support/bridge/connection/issuer.ts';
 import {
   AccessRole, AssistantKind, Execution, GrantResource, MessageField, SessionContext, SessionFrame,
@@ -71,7 +73,6 @@ type Frame = z.infer<typeof frameSchema>;
 type OfferedTool = z.infer<typeof offeredTool>;
 type SavedKind = typeof AssistantKind[keyof typeof AssistantKind];
 type ToolMode = typeof permitTool | typeof askBeforeUse;
-type OpenLink = Parameters<typeof processConversation>[5];
 type TurnLink = Awaited<ReturnType<OpenLink>>;
 type BridgeOptions = {
   kind?: SavedKind;
