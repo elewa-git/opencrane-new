@@ -1,12 +1,59 @@
+/** @file Check the records of a simulated upgrade, including the exact values needed to undo it. */
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
-import type { PodVolumes, FixtureOptions } from './package-update-fixture.types.ts';
+import { z } from 'zod';
+
+import { packageRecord } from '../package-record.validator.ts';
+import { installedSettings } from '../package-settings.validator.ts';
+import type { FixtureOptions } from './package-update-fixture.types.ts';
 
 const execute = promisify(execFile);
+
+const defaultSlot = '1';
+const enabled = '1';
+const disabled = '0';
+const ordinaryUpdate = '';
+const fleetRollback = 'fleet-rollback';
+const fixtureTimeoutMs = 30_000;
+const textField = z.string();
+const settingValues = z.record(textField, textField);
+const extension = z.json();
+const fields = z.record(textField, extension);
+const mounts = z.object({ volumeMounts: z.array(fields) });
+const container = mounts.catchall(extension);
+const mountedPod = z.object({ volumes: z.array(fields), containers: z.array(container) });
+const pod = mountedPod.catchall(extension);
+const nameAndUid = z.object({ name: textField, uid: textField });
+const metadata = nameAndUid.catchall(extension);
+const volumeRecord = z.object({ metadata });
+const volume = volumeRecord.catchall(extension);
+const refusal = z.object({ message: textField, publicMessage: textField });
+const simulatedUpdate = z.strictObject({
+  gateway: textField,
+  runtimeData: settingValues,
+  originalRuntimeData: settingValues,
+  rendered: textField,
+  values: installedSettings,
+  effects: z.array(textField),
+  servingScanner: z.object({ image: textField, approvedSha: textField }),
+  savedScanner: z.object({ approvedSha: textField }),
+  refusal: refusal.exactOptional(),
+  revision: textField,
+  computerImage: textField,
+  computerMode: textField,
+  computerPod: pod,
+  computerPods: z.array(pod),
+  expectedPod: pod,
+  originalPod: pod,
+  volumeClaimTemplates: z.array(fields),
+  calls: z.array(z.array(textField)),
+  locked: z.boolean(),
+  volumes: z.array(volume),
+});
 
 const fixtureSource = `
       import { applyPilotUpdate, upgradePackage, rollbackPackage, verifyPackageOwner } from
@@ -58,43 +105,26 @@ const fixtureSource = `
       }
       globalThis.snapshotPackageUpdate();`;
 
-export async function updateFixture(fail: boolean, condition = '', options: FixtureOptions = {}) {
+/** Run the selected update away from live data and discard its temporary files on exit. */
+export async function updateFixture(
+  fail: boolean, condition = ordinaryUpdate, options: FixtureOptions = {},
+)
+{
   const directory = await mkdtemp(join(tmpdir(), 'pilot-update-'));
   try {
     const args = ['--experimental-strip-types', '--import',
       './infra/dev-stack/test/package-update-preload.mjs', '--input-type=module', '-e', fixtureSource];
-    const env: NodeJS.ProcessEnv = { ...process.env, DEV_STACK_ID: options.slot ?? '1',
-      UPDATE_FIXTURE_ENTRY: options.entry ? '1' : '0', UPDATE_FIXTURE_FLEET: options.fleet,
+    const env: NodeJS.ProcessEnv = { ...process.env, DEV_STACK_ID: options.slot ?? defaultSlot,
+      UPDATE_FIXTURE_ENTRY: options.entry ? enabled : disabled, UPDATE_FIXTURE_FLEET: options.fleet,
       UPDATE_FIXTURE_DIRECTORY: directory, UPDATE_FIXTURE_RUNTIME: JSON.stringify(options.runtime),
-      UPDATE_FIXTURE_FAILURE: fail ? '1' : '0', UPDATE_FIXTURE_CONDITION: condition };
+      UPDATE_FIXTURE_FAILURE: fail ? enabled : disabled, UPDATE_FIXTURE_CONDITION: condition };
     delete env['OPENCRANE_FLEET_TASK'];
-    if (options.fleet !== undefined && condition !== 'fleet-rollback') {
+    if (options.fleet !== undefined && condition !== fleetRollback) {
       env['OPENCRANE_FLEET_TASK'] = options.fleet;
     }
-    const output = await execute(process.execPath, args, { env, timeout: 30_000 });
+    const output = await execute(process.execPath, args, { env, timeout: fixtureTimeoutMs });
     const text = await readFile(join(directory, 'result.json'), 'utf8');
-    const result = JSON.parse(text) as {
-      gateway: string;
-      runtimeData: Record<string, string>;
-      originalRuntimeData: Record<string, string>;
-      rendered: string;
-      values: Record<string, unknown>;
-      effects: string[];
-      servingScanner: { image: string; approvedSha: string };
-      savedScanner: { approvedSha: string };
-      refusal?: { message: string; publicMessage: string };
-      revision: string;
-      computerImage: string;
-      computerMode: string;
-      computerPod: PodVolumes;
-      computerPods: PodVolumes[];
-      expectedPod: PodVolumes;
-      originalPod: PodVolumes;
-      volumeClaimTemplates: object[];
-      calls: string[][];
-      locked: boolean;
-      volumes: Array<{ metadata: { name: string; uid: string } }>;
-    };
+    const result = packageRecord(text, simulatedUpdate);
     return { ...result, output: output.stdout, diagnostics: output.stderr };
   } finally {
     await rm(directory, { recursive: true, force: true });

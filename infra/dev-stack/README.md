@@ -58,9 +58,9 @@ flowchart LR
   The free file-sharing example creates a slide deck and checks sharing a file on request.
 - Check model grants through the admin screens, a member's reply and the refusal after removal.
 - Check the claimed stack and protected target before private memory collection.
-- Check package hosts and require the free stand-in for fleet tasks. Record any explicit
-  local host-risk exception. Back up before operator updates, return failed updates to the
-  saved images while their scanner approval is valid, and let the operator resume an
+- Check [who owns the package](packaged.types.ts), host safety and saved settings.
+  Require the free stand-in for fleet tasks and record approved host exceptions.
+  Back up before updates. Restore approved images on failure. Let the operator resume an
   interrupted rollback. Refuse fleet maintenance and updates whose installed scanner
   approval cannot support rollback. Use the same defaults for installs and updates.
   Wait for read tables and event delivery, run a backup, warm sign-in and check

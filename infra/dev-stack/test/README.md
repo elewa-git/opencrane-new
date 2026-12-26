@@ -25,8 +25,10 @@ user sees in the tests next to each journey.
 - [`demo-recording.ts`](demo-recording.ts) starts a local service that records demo requests.
 - [`rehearsal-page.ts`](rehearsal-page.ts) supplies the page used in browser rehearsal tests.
 - [`personal-oauth-journey.ts`](personal-oauth-journey.ts) exercises the personal account connection.
-- [`package-update-fixture.ts`](package-update-fixture.ts) tests both TLS renewals,
-  interrupted staging and rollback to the previous release's private identities.
+- [The update fixture](package-update-fixture.ts) validates saved settings, volume mounts
+  and operator actions. [Its types](package-update-fixture.types.ts) describe the simulated
+  installation and the storage each Computer should keep after an update or rollback.
+  Test renewal of both TLS pairs and recovery after an interrupted change.
 
 ## How it connects
 
