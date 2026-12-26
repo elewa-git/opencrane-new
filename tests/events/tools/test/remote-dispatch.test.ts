@@ -1,6 +1,6 @@
 /** @file Check the records that distinguish a tool dispatch start from its outcome. */
 import { assert, it } from 'vitest';
-import { getEventDefinition } from '../src/event-lookup.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import {
   ToolDispatchEvidence,
   ToolDispatchOutcome,

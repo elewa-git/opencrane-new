@@ -26,8 +26,9 @@ registry. Keep independent examples of the fields that writers save.
 
 ## Processes it handles
 
-[Child conversations](children/README.md) checks who may record a request,
-retry, failure, activation or invitation.
+- [Child conversations](children/README.md) covers requests, retries, refusals and invitations.
+- [Tools](tools/README.md) covers requests for a service, Computer settings,
+  saved credentials and the outcome of a dispatch.
 
 ## How to run or test it
 

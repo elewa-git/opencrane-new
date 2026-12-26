@@ -8,7 +8,7 @@ import {
 } from '@opencrane/events-tools-credentials/release';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 
-import { getEventDefinition } from '../src/event-lookup.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 const personalAccount = 'personal';
 const companyAccount = 'company';

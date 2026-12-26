@@ -2,7 +2,7 @@
 
 import { assert, it } from 'vitest';
 
-import { parseEventByType } from '../src/parse.ts';
+import { parseEventByType } from '@opencrane/events/parse';
 
 const instanceId = 'f881c4329e9b65a9d225a3598a1f5a0f572307d8c8e1e3884528802df17f3523';
 const start = {

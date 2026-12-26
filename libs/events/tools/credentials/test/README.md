@@ -14,7 +14,7 @@ that a reader can display but cannot accept at startup.
 ## How it connects
 
 [The startup schemas](../src/startup-credentials.ts) run without a database or network.
-[The registry tests](../../../main/test/credential-release.test.ts) check release evidence.
+[The registry tests](../../../../../tests/events/tools/test/credential-release.test.ts) check release evidence.
 
 ## How to run or test it
 

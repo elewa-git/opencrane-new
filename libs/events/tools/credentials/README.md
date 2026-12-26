@@ -43,14 +43,14 @@ specific request. Replay cannot send the credential again.
 
 ## How to run or test it
 
-Run from the repository root. The [release tests](../../main/test/credential-release.test.ts)
+Run from the repository root. The [release tests](../../../../tests/events/tools/test/credential-release.test.ts)
 check missing fields. The [startup tests](../../../../apps/server/test/tools/catalogue/installation/startup-mcp.test.ts)
 exercise the installation worker with a disposable NATS server.
 The [schema tests](test/README.md) need no service.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-credentials
-nice -n 10 npx vitest run libs/events/tools/credentials/test libs/events/main/test/credential-release.test.ts
+nice -n 10 npx vitest run libs/events/tools/credentials/test tests/events/tools/test/credential-release.test.ts
 nice -n 10 npx vitest run apps/server/test/tools/catalogue/installation/startup-mcp.test.ts
 ```
 

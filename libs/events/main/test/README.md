@@ -16,8 +16,8 @@ that saved conversation data keeps private text out of records that must omit it
   settlement checks with their direct imports. [Stop examples](../../budgets/main/test/README.md)
   check refused turns and the event that stopped a root.
 
-- [Computer profiles](toolset.test.ts) check complete settings and reject repeated tools,
-  invalid image references and extra command arguments.
+- [Tool registry tests](../../../../tests/events/tools/README.md) compare requests,
+  Computer profiles, service starts, credential releases and dispatches with their checks.
 
 - [MCP revisions](mcp-revision.test.ts) check the recorded revision without rounding it.
 

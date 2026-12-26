@@ -4,8 +4,8 @@ import { describe, it } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 
-import { getEventDefinition } from '../src/event-lookup.ts';
-import { parseEventByType } from '../src/parse.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
 
 type InvalidTools = { shell: boolean } | Array<string | {
   tool?: string;

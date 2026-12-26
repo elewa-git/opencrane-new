@@ -175,4 +175,5 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/registry`](../../libs/tools/registry/README.md) | `tools-registry` | `isolation`, `protocol-json`, `protocol-tools-installation` |
 | [`libs/tools/remote`](../../libs/tools/remote/README.md) | `tools-remote` | `events`, `protocol-tools-requests`, `secrets` |
 | [`tests/events/children`](../../tests/events/children/README.md) | `test-events-children` | `events`, `events-conversations-children` |
+| [`tests/events/tools`](../../tests/events/tools/README.md) | `test-events-tools` | `events`, `events-definitions`, `events-tools-calls`, `events-tools-credentials` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events`, `events-tools-calls` |

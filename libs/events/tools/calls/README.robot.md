@@ -31,6 +31,6 @@ cannot establish that a request was refused before sending.
 
 ## Verification
 
-The [registry tests](../../main/test/remote-dispatch.test.ts) compare the saved
+The [registry tests](../../../../tests/events/tools/test/remote-dispatch.test.ts) compare the saved
 values with independent examples. The [request tests](../../../protocol/tools/requests/test/call.test.ts)
 check identifiers supplied by the agent.
