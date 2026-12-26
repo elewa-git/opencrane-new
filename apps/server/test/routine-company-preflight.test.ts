@@ -1,158 +1,280 @@
+/** @file Check the company account and tool permissions a Routine needs before it can run. */
+
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { createStore } from '@opencrane/authz/client';
 import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { modernRoutineExamples } from '../../../libs/events/main/src/routine-events.ts';
+import { routineDueSchema } from '@opencrane/events/routines';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
-import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
   from '@opencrane/tools-accounts/oauth/configuration';
-import * as toolPolicy from '../../../libs/models/main/src/tool-policy.ts';
+import * as toolPolicy from '@opencrane/models/tool-policy';
+
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
+import { RoutineRecord, RoutineExample, RefusalCase, routineFields } from './routines/examples.ts';
+import { AccessRole } from './conversations/examples.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }
   from '../src/routine-company-preflight.ts';
+
+type Recover = Parameters<typeof readCurrentCompanyProfile>[0]['recover'];
+
+const dueExample = routineDueSchema.parse(routineFields(RoutineRecord.Due));
+const companyRefusal = { message: /Routine company unavailable/u };
+const editRefusal = { message: /OAuth configuration change unavailable/u };
+const profileLifetimeMs = 120_000;
+const serviceTimeoutMs = 120_000;
+const appendWindowMs = 60_000;
+const readTool = 'read';
+const companyAccount = 'company';
+const confirmedOAuth = 'oauth_confirmed';
+const createdBearer = 'bearer_create';
+const verifiedAccount = 'verified';
+const recoveredCredential = 'recovered';
+const selectProfile = 'select';
+const serverResource = 'mcp_server';
+const missingCredential = 'not_found';
+const subjectField = 'subject';
+const typeField = 'type';
+const statusField = 'status';
+const serverField = 'serverId';
+const changeField = 'changeId';
+const editingConfiguration = 'changing';
+const unpublishedServer = 'mcp.server_unpublished';
+const readyConfiguration = 'ready';
+const startEdit = 'start';
+const finishEdit = 'finish';
+const savedConfiguration = 'mcp.oauth_configuration_recorded';
+const nameField = 'name';
+const revisionField = 'revision';
+const schemaField = 'schemaDigest';
+const destinationField = 'destinationDigest';
+const policyField = 'policyRevision';
+const costField = 'costCents';
+const caseMissingTariff = 'missingTariff';
+const blockedTool = 'block';
+const approvalRequired = 'ask';
+const writeTool = 'write';
+const beforeRead = 'before-read';
+const afterRead = 'after-read';
+const teamGrant = 'team';
+const scopesField = 'scopes';
+const clientField = 'client';
+const deletedCredential = 'deleted';
+const changedCredential = 'changed';
+const accountField = 'account';
+const generationField = 'generation';
+const caseMissingServer = 'missing-server';
+const caseServer = 'server';
+const caseConnection = 'connection';
+const caseChoice = 'choice';
+const clearSelection = 'clear';
+const caseOptIn = 'opt-in';
+const casePublication = 'publication';
+const caseCustody = 'custody';
+const connectionId = 'installed';
+const enableOptIn = 'enable';
+const saveProfile = 'save';
+const profileName = 'profile';
+const grantGiven = 'grant.given';
+const grantRevoked = 'grant.revoked';
+const connectionSelected = 'connection.selected';
+const connectionCreated = 'connection.created';
+const optInChanged = 'connection.company_opt_in_set';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
 let binding: Awaited<ReturnType<typeof createStore>>;
 let serial = 0;
-function noSql(): never {
+
+/** Reject accidental database reads while applying access grants. */
+function noSql(): never
+{
   throw new Error('Grant projection must not use SQL');
 }
 const database = { query: noSql };
 const oauthChangeEvent = z.object({ type: z.string(),
   data: z.object({ status: z.string() }) });
-async function startAccess() {
+
+/** Share one disposable authorisation store across these cases. */
+async function startAccess()
+{
   fga = await openfga();
-  binding = await createStore(fga.apiUrl, 'test');
+  binding = await createStore(fga.apiUrl, RoutineExample.Silo);
 }
-async function closeAccess() {
+
+/** Release the authorisation store after the last case. */
+async function closeAccess()
+{
   await fga?.close();
 }
-beforeAll(startAccess, 120_000);
+beforeAll(startAccess, serviceTimeoutMs);
 afterAll(closeAccess);
-async function startStore() {
+
+/** Isolate each test in its own event store. */
+async function startStore()
+{
   nats = await natsFixture();
 }
-async function closeStore() {
+
+/** Release the event store even if the access check failed. */
+async function closeStore()
+{
   await nats?.close();
 }
 beforeEach(startStore);
 afterEach(closeStore);
 
-async function fixture(shouldRecordConfiguration = true, useSavedVerified = false) {
-  serial += 1;
-  const serverId = `installed${serial}`;
-  const profileId = 'profile';
-  const ownerId = `owner${serial}`;
-  const selected = await oauthSelectionFixture(nats, ownerId, serverId, profileId);
-  const serverRows = await history(nats.store, `mcp-${serverId}`, 'test');
+/** Bind the saved read tool to its reviewed destination and tariff. */
+async function selectTool(serverId: string)
+{
+  const serverRows = await history(nats.store, `mcp-${serverId}`, RoutineExample.Silo);
   const policy = toolPolicyFromRows(serverRows);
-  function isReadTool(tool: (typeof policy.tools)[number]) {
-    return tool.name === 'read';
+
+  /** Find the read tool in the published catalogue. */
+  function isReadTool(tool: (typeof policy.tools)[number])
+  {
+    return tool.name === readTool;
   }
-  const reviewedTool = policy.tools.find(isReadTool)!;
+  const reviewedTool = policy.tools.find(isReadTool);
+  assert.ok(reviewedTool);
+  assert.ok(policy.catalogue);
   const destination = new URL('https://example.test/mcp').origin;
   const destinationHash = createHash('sha256');
   destinationHash.update(JSON.stringify(destination));
   const destinationDigest = destinationHash.digest('hex');
   const tool = { name: reviewedTool.name, revision: reviewedTool.revision,
-    schemaDigest: policy.catalogue!.schemaDigest, destinationDigest,
+    schemaDigest: policy.catalogue.schemaDigest, destinationDigest,
     policyRevision: policy.policyRevision, costCents: 0 as const };
-  const registrationRevision = serverRows[0]!.sequence;
+  const registration = serverRows[0];
+  assert.ok(registration);
+  const registrationRevision = registration.sequence;
+  return { tool, registrationRevision };
+}
+
+/** Allow both the owner and assistant to use the installed server. */
+async function grantAccess(serverId: string, ownerId: string, assistantId: string)
+{
+  for (const [granteeKind, granteeId] of [
+    [AccessRole.Member, ownerId], [RefusalCase.Assistant, assistantId],
+  ]) {
+    const grant = envelope(RoutineExample.Silo, grantStream(serverResource, serverId), grantGiven, {
+      resourceType: serverResource, resourceId: serverId, granteeKind, granteeId,
+      grantedBy: ownerId,
+    });
+    await nats.seed([grant]);
+    const grants = memberAuthorisation(binding, nats.store);
+    await grants.handler.handle(grant, database);
+  }
+}
+
+/** Save the account and grant access before testing changes to either one. */
+async function fixture(shouldRecordConfiguration = true, useSavedVerified = false)
+{
+  serial += 1;
+  const serverId = `installed${serial}`;
+  const profileId = profileName;
+  const ownerId = `owner${serial}`;
+  const selected = await oauthSelectionFixture(nats, ownerId, serverId, profileId);
+  const access = await selectTool(serverId);
+  const { tool, registrationRevision } = access;
   const optInSubject = `connection-company-${serverId}`;
-  const optIn = envelope('test', optInSubject, 'connection.company_opt_in_set', {
-    serverId, connectionId: 'installed', registrationRevision, enabled: true,
-    changedBy: 'admin', expectedSequence: 0,
-  }, connectionOperationId('test', optInSubject, 'enable'));
-  optIn.source = 'opencrane-server';
-  optIn.commandId = 'enable';
-  optIn.principal = { kind: 'human', id: 'admin' };
+  const optIn = envelope(RoutineExample.Silo, optInSubject, optInChanged, {
+    serverId, connectionId, registrationRevision, enabled: true,
+    changedBy: AccessRole.Admin, expectedSequence: 0,
+  }, connectionOperationId(RoutineExample.Silo, optInSubject, enableOptIn));
+  optIn.source = RoutineExample.Server;
+  optIn.commandId = enableOptIn;
+  optIn.principal = { kind: RoutineExample.Human, id: AccessRole.Admin };
   await nats.seed([optIn]);
   const profileSubject = `connection-company:${serverId}:${profileId}`;
-  const operationId = connectionOperationId('test', profileSubject, 'save');
+  const operationId = connectionOperationId(RoutineExample.Silo, profileSubject, saveProfile);
   const savedAccount = { issuer: 'https://issuer.test', subject: 'verified-bot',
-    scopes: ['openid', 'read'], expiresAt: Date.now() + 120_000 };
+    scopes: ['openid', readTool], expiresAt: Date.now() + profileLifetimeMs };
   const accountHash = createHash('sha256');
   accountHash.update(JSON.stringify(savedAccount));
   const verifiedAccountDigest = accountHash.digest('hex');
-  const activationBase = { connectionId: 'installed', ownerKind: 'company', purpose: 'company',
+  const activationBase = { connectionId, ownerKind: companyAccount, purpose: companyAccount,
     generation: 1, uid: 'uid', resourceVersion: '1',
     endpointDigest: selected.configuration.endpointDigest, operationId,
-    changedBy: 'admin', expectedSequence: 0, appendUntil: Date.now() + 60_000,
+    changedBy: AccessRole.Admin, expectedSequence: 0, appendUntil: Date.now() + appendWindowMs,
     registrationRevision,
     optInRevision: await nats.store.head(optInSubject) };
   const activation = useSavedVerified
-    ? { ...activationBase, reason: 'oauth_confirmed', account: savedAccount,
+    ? { ...activationBase, reason: confirmedOAuth, account: savedAccount,
       configurationDigest: oauthConfigurationDigest(selected.configuration) }
-    : { ...activationBase, reason: 'bearer_create' };
-  const profile = envelope('test', profileSubject, 'connection.created', {
-    siloId: 'test', custodianId: 'admin', serverId, profile: profileId,
+    : { ...activationBase, reason: createdBearer };
+  const profile = envelope(RoutineExample.Silo, profileSubject, connectionCreated, {
+    siloId: RoutineExample.Silo, custodianId: AccessRole.Admin, serverId, profile: profileId,
     secretRef: 'secret:synthetic', activation,
   }, operationId);
-  profile.source = 'opencrane-server';
-  profile.commandId = 'save';
-  profile.principal = { kind: 'human', id: 'admin' };
+  profile.source = RoutineExample.Server;
+  profile.commandId = saveProfile;
+  profile.principal = { kind: RoutineExample.Human, id: AccessRole.Admin };
   await nats.seed([profile]);
   const profileRevision = await nats.store.head(profileSubject);
   const accountDigest = useSavedVerified ? verifiedAccountDigest : 'a'.repeat(64);
   const accountId = 'verified-bot';
-  const evidence = { status: 'verified', siloId: 'test', serverId, profileId,
-    ownerKind: 'company', connectionId: 'installed', profileRevision,
+  const evidence = { status: verifiedAccount, siloId: RoutineExample.Silo, serverId, profileId,
+    ownerKind: companyAccount, connectionId, profileRevision,
     generation: 1, accountDigest,
     configurationDigest: oauthConfigurationDigest(selected.configuration),
-    custodyRecordVersion: '1', accountId, scopes: ['openid', 'read'], expiresAt: Date.now() + 120_000 };
-  function readProfile(_rows: StoredEvent[]) {
+    custodyRecordVersion: '1', accountId, scopes: ['openid', readTool], expiresAt: Date.now() + profileLifetimeMs };
+
+  /** Read the saved company identity for this case. */
+  function readProfile(_rows: StoredEvent[])
+  {
     return evidence;
   }
-  const recover = vi.fn().mockResolvedValue({ status: 'recovered', identity: {
+  const recover = vi.fn<Recover>();
+  recover.mockResolvedValue({ status: recoveredCredential, identity: {
     reference: 'synthetic', uid: 'uid', resourceVersion: '1' } });
   const savedReader = readCurrentCompanyProfile({ recover });
   const selectionSubject = `connection-selection-${ownerId}-${serverId}`;
-  const choice = { action: 'select', userId: ownerId, serverId,
-    connectionId: 'installed', profileId, profileRevision, expectedSequence: 0,
-    ownerKind: 'company', siloId: 'test', generation: 1, accountDigest };
+  const choice = { action: selectProfile, userId: ownerId, serverId,
+    connectionId, profileId, profileRevision, expectedSequence: 0,
+    ownerKind: companyAccount, siloId: RoutineExample.Silo, generation: 1, accountDigest };
   const hash = createHash('sha256');
-  hash.update(JSON.stringify(['test', selectionSubject, 'choice']));
-  const selection = envelope('test', selectionSubject, 'connection.selected', choice,
+  hash.update(JSON.stringify([RoutineExample.Silo, selectionSubject, caseChoice]));
+  const selection = envelope(RoutineExample.Silo, selectionSubject, connectionSelected, choice,
     hash.digest('hex'));
-  selection.source = 'opencrane-server';
-  selection.commandId = 'choice';
-  selection.principal = { kind: 'human', id: ownerId };
+  selection.source = RoutineExample.Server;
+  selection.commandId = caseChoice;
+  selection.principal = { kind: RoutineExample.Human, id: ownerId };
   await nats.seed([selection]);
-  const due = modernRoutineExamples.due;
-  const definition = { ...due.definition, ownerId, serverId, connectionId: 'installed', profileId,
+  const due = dueExample;
+  const definition = { ...due.definition, ownerId, serverId, connectionId, profileId,
     profileRevision, connectionRevision: profileRevision, companyAccountId: accountId,
-    scopes: ['read'], tool };
+    scopes: [readTool], tool };
   const run = { ...due, definition };
   const assistantId = definition.assistantId;
-  for (const [granteeKind, granteeId] of [
-    ['member', ownerId], ['assistant', assistantId],
-  ]) {
-    const grant = envelope('test', grantStream('mcp_server', serverId), 'grant.given', {
-      resourceType: 'mcp_server', resourceId: serverId, granteeKind, granteeId,
-      grantedBy: ownerId,
-    });
-    await nats.seed([grant]);
-    await memberAuthorisation(binding, nats.store).handler.handle(grant, database);
-  }
-  async function recordConfiguration() {
-    const change = await startOAuthConfigurationChange(nats.store, 'test', serverId);
-    await finishOAuthConfigurationChange(nats.store, 'test', serverId, change,
+  await grantAccess(serverId, ownerId, assistantId);
+
+  /** Save the current OAuth configuration as the completed edit. */
+  async function recordConfiguration()
+  {
+    const change = await startOAuthConfigurationChange(nats.store, RoutineExample.Silo, serverId);
+    await finishOAuthConfigurationChange(nats.store, RoutineExample.Silo, serverId, change,
       selected.loadConfiguration);
   }
-  if (shouldRecordConfiguration) await recordConfiguration();
-  async function preflight(reader = useSavedVerified ? savedReader : readProfile) {
-    return checkRoutineCompanyPreflight(nats.store, binding, 'test', run, 1,
+  if (shouldRecordConfiguration)
+    await recordConfiguration();
+
+  /** Check the saved occurrence against current company access and credentials. */
+  async function preflight(reader = useSavedVerified ? savedReader : readProfile)
+  {
+    return checkRoutineCompanyPreflight(nats.store, binding, RoutineExample.Silo, run, 1,
       selected.loadConfiguration, reader);
   }
   return { preflight, evidence, definition, tool, recover,
@@ -160,117 +282,143 @@ async function fixture(shouldRecordConfiguration = true, useSavedVerified = fals
     profileSubject, optInSubject, serverId, ownerId, assistantId, selectionSubject };
 }
 
-async function valid() {
+/** Confirm an unchanged account without sending or charging for a call. */
+async function valid()
+{
   const current = await fixture();
   const append = vi.spyOn(nats.store, 'append');
   const result = await current.preflight();
-  expect(result.occurrenceId).toBe(modernRoutineExamples.due.occurrenceId);
-  expect(result.rootId).toBe(modernRoutineExamples.due.rootId);
-  expect(result.computerGeneration).toBe(1);
-  expect(result.configurationDigest).toBe(oauthConfigurationDigest(current.configuration));
-  expect(append).not.toHaveBeenCalled();
+  assert.equal(result.occurrenceId, dueExample.occurrenceId);
+  assert.equal(result.rootId, dueExample.rootId);
+  assert.equal(result.computerGeneration, 1);
+  assert.equal(result.configurationDigest, oauthConfigurationDigest(current.configuration));
+  const appendCheck = expect(append);
+  appendCheck.not.toHaveBeenCalled();
   append.mockRestore();
 }
 it('checks one current company binding for the saved occurrence without sending', valid);
 
-async function savedVerifiedProfile() {
+/** Recheck the saved credential before each use. */
+async function savedVerifiedProfile()
+{
   const current = await fixture(true, true);
   const append = vi.spyOn(nats.store, 'append');
-  const preflight = routineCompanyPreflightFromCustody(nats.store, binding, 'test',
+  const preflight = routineCompanyPreflightFromCustody(nats.store, binding, RoutineExample.Silo,
     current.loadConfiguration, { recover: current.recover });
-  const company = await preflight({ ...modernRoutineExamples.due,
+  const company = await preflight({ ...dueExample,
     definition: current.definition }, 1);
-  expect(company.configurationDigest).toBe(oauthConfigurationDigest(current.configuration));
-  expect(current.recover).toHaveBeenCalled();
-  expect(append).not.toHaveBeenCalled();
-  current.recover.mockResolvedValue({ status: 'not_found' });
-  await expect(company.confirmCurrent()).rejects.toThrow('Routine company unavailable');
+  assert.equal(company.configurationDigest, oauthConfigurationDigest(current.configuration));
+  const recoverCheck = expect(current.recover);
+  recoverCheck.toHaveBeenCalled();
+  const appendCheck = expect(append);
+  appendCheck.not.toHaveBeenCalled();
+  current.recover.mockResolvedValue({ status: missingCredential });
+  await assert.rejects(company.confirmCurrent(), companyRefusal);
   append.mockRestore();
 }
 it('checks a saved verified company profile and refuses lost custody before use',
   savedVerifiedProfile);
 
-async function missingRecordedConfiguration() {
+/** Require a saved copy of the current OAuth configuration. */
+async function missingRecordedConfiguration()
+{
   const current = await fixture(false);
-  await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
+  await assert.rejects(current.preflight(), companyRefusal);
 }
 it('refuses company preflight when no OAuth configuration has been recorded',
   missingRecordedConfiguration);
 
-async function unfinishedConfigurationEdit() {
+/** Refuse access until the current edit has finished. */
+async function unfinishedConfigurationEdit()
+{
   const current = await fixture();
-  await startOAuthConfigurationChange(nats.store, 'test', current.serverId);
-  await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
+  await startOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId);
+  await assert.rejects(current.preflight(), companyRefusal);
 }
 it('refuses company preflight while an OAuth configuration edit is unfinished',
   unfinishedConfigurationEdit);
 
-async function refusesSecondUnfinishedConfigurationEdit() {
+/** Allow only one unfinished edit per server. */
+async function refusesSecondUnfinishedConfigurationEdit()
+{
   const current = await fixture();
-  await startOAuthConfigurationChange(nats.store, 'test', current.serverId);
+  await startOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId);
   const before = await nats.store.head(`mcp-${current.serverId}`);
-  await expect(startOAuthConfigurationChange(nats.store, 'test', current.serverId))
-    .rejects.toThrow('OAuth configuration change unavailable');
-  expect(await nats.store.head(`mcp-${current.serverId}`)).toBe(before);
+  await assert.rejects(startOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId), editRefusal);
+  assert.equal(await nats.store.head(`mcp-${current.serverId}`), before);
 }
 it('refuses another OAuth edit while the previous edit is unfinished',
   refusesSecondUnfinishedConfigurationEdit);
 
-async function refusesChangedOAuthStart(field: 'silo' | 'subject' | 'type' | 'status' |
-  'serverId' | 'changeId') {
+/** Verify the exact event that started this edit. */
+async function refusesChangedOAuthStart(field: typeof RefusalCase.SiloField | typeof subjectField | typeof typeField | typeof statusField |
+  typeof serverField | typeof changeField)
+{
   const current = await fixture();
-  const change = await startOAuthConfigurationChange(nats.store, 'test', current.serverId);
+  const change = await startOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId);
   const subject = `mcp-${current.serverId}`;
   const before = await nats.store.head(subject);
   const readEvent = nats.store.readEvent.bind(nats.store);
-  async function changedStart(...args: Parameters<typeof readEvent>) {
+
+  /** Change one field of the saved start before the final read. */
+  async function changedStart(...args: Parameters<typeof readEvent>)
+  {
     const row = await readEvent(...args);
     const event = { ...row.event };
     const data: { serverId: string; changeId: string; status: string;
       configurationDigest?: string } = { serverId: current.serverId,
-      changeId: change.changeId, status: 'changing' };
-    if (field === 'silo') event.silo = 'another-silo';
-    if (field === 'subject') event.subject = 'mcp-another-server';
-    if (field === 'type') event.type = 'mcp.server_unpublished';
-    if (field === 'status') {
-      data.status = 'ready';
+      changeId: change.changeId, status: editingConfiguration };
+    if (field === RefusalCase.SiloField)
+      event.silo = 'another-silo';
+    if (field === subjectField)
+      event.subject = 'mcp-another-server';
+    if (field === typeField)
+      event.type = unpublishedServer;
+    if (field === statusField) {
+      data.status = readyConfiguration;
       data.configurationDigest = 'a'.repeat(64);
     }
-    if (field === 'serverId') data.serverId = 'another-server';
-    if (field === 'changeId') data.changeId = '00000000-0000-4000-8000-000000000001';
+    if (field === serverField)
+      data.serverId = 'another-server';
+    if (field === changeField)
+      data.changeId = '00000000-0000-4000-8000-000000000001';
     event.data = data;
     return { ...row, event };
   }
   const spy = vi.spyOn(nats.store, 'readEvent');
   spy.mockImplementation(changedStart);
   try {
-    await expect(finishOAuthConfigurationChange(nats.store, 'test', current.serverId,
-      change, current.loadConfiguration))
-      .rejects.toThrow('OAuth configuration change unavailable');
-    expect(await nats.store.head(subject)).toBe(before);
+    await assert.rejects(finishOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId,
+      change, current.loadConfiguration), editRefusal);
+    assert.equal(await nats.store.head(subject), before);
   } finally {
     spy.mockRestore();
   }
 }
-it.each(['silo', 'subject', 'type', 'status', 'serverId', 'changeId'] as const)(
+it.each([RefusalCase.SiloField, subjectField, typeField, statusField, serverField, changeField] as const)(
   'refuses an OAuth finish with changed start %s', refusesChangedOAuthStart);
 
-async function refusesOAuthAppendConflict(stage: 'start' | 'finish') {
+/** Keep a competing edit from being overwritten. */
+async function refusesOAuthAppendConflict(stage: typeof startEdit | typeof finishEdit)
+{
   const current = await fixture();
   const subject = `mcp-${current.serverId}`;
-  const change = stage === 'finish'
-    ? await startOAuthConfigurationChange(nats.store, 'test', current.serverId) : undefined;
+  const change = stage === finishEdit
+    ? await startOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId) : undefined;
   const append = nats.store.append.bind(nats.store);
   let injected = false;
-  async function conflictOnChange(...args: Parameters<typeof append>) {
+
+  /** Insert another edit immediately before publication. */
+  async function conflictOnChange(...args: Parameters<typeof append>)
+  {
     const proposed = oauthChangeEvent.safeParse(args[0].event);
-    const expectedStatus = stage === 'start' ? 'changing' : 'ready';
+    const expectedStatus = stage === startEdit ? editingConfiguration : readyConfiguration;
     if (!injected && proposed.success &&
-        proposed.data.type === 'mcp.oauth_configuration_recorded' &&
+        proposed.data.type === savedConfiguration &&
         proposed.data.data.status === expectedStatus) {
       injected = true;
-      const competing = envelope('test', subject, 'mcp.server_unpublished', {
-        serverId: current.serverId, unpublishedBy: 'admin' });
+      const competing = envelope(RoutineExample.Silo, subject, unpublishedServer, {
+        serverId: current.serverId, unpublishedBy: AccessRole.Admin });
       await nats.seed([competing]);
     }
     return append(...args);
@@ -278,218 +426,267 @@ async function refusesOAuthAppendConflict(stage: 'start' | 'finish') {
   const spy = vi.spyOn(nats.store, 'append');
   spy.mockImplementation(conflictOnChange);
   try {
-    if (stage === 'start') {
-      await expect(startOAuthConfigurationChange(nats.store, 'test', current.serverId))
-        .rejects.toThrow('OAuth configuration change unavailable');
+    if (stage === startEdit) {
+      await assert.rejects(startOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId), editRefusal);
     } else {
-      await expect(finishOAuthConfigurationChange(nats.store, 'test', current.serverId,
-        change!, current.loadConfiguration))
-        .rejects.toThrow('OAuth configuration change unavailable');
+      await assert.rejects(finishOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId,
+        change!, current.loadConfiguration), editRefusal);
     }
-    expect(injected).toBe(true);
+    assert.equal(injected, true);
   } finally {
     spy.mockRestore();
   }
 }
-it.each(['start', 'finish'] as const)(
+it.each([startEdit, finishEdit] as const)(
   'refuses an OAuth %s whose conditional save conflicts', refusesOAuthAppendConflict);
 
-async function changedConfigurationDigest() {
+/** Reject a configuration that no longer matches the saved account. */
+async function changedConfigurationDigest()
+{
   const current = await fixture();
-  const mismatchedRecord = envelope('test', `mcp-${current.serverId}`,
-    'mcp.oauth_configuration_recorded', { serverId: current.serverId,
-      changeId: '00000000-0000-4000-8000-000000000001', status: 'ready',
+  const mismatchedRecord = envelope(RoutineExample.Silo, `mcp-${current.serverId}`,
+    savedConfiguration, { serverId: current.serverId,
+      changeId: '00000000-0000-4000-8000-000000000001', status: readyConfiguration,
       configurationDigest: '0'.repeat(64) });
   await nats.seed([mismatchedRecord]);
-  await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
+  await assert.rejects(current.preflight(), companyRefusal);
 }
 it('refuses company preflight when loaded OAuth settings differ from the recorded digest',
   changedConfigurationDigest);
 
-async function changedSavedTool(field: string) {
+/** Check every field that identifies the saved tool and its cost. */
+async function changedSavedTool(field: string)
+{
   const current = await fixture();
   const changed = { ...current.tool };
-  if (field === 'name') changed.name = 'write';
-  if (field === 'revision') changed.revision = 'f'.repeat(64);
-  if (field === 'schemaDigest') changed.schemaDigest = 'f'.repeat(64);
-  if (field === 'destinationDigest') changed.destinationDigest = 'f'.repeat(64);
-  if (field === 'policyRevision') changed.policyRevision += 1;
-  if (field === 'costCents') Object.assign(changed, { costCents: 1 });
-  if (field === 'missingTariff') Object.assign(changed, { costCents: undefined });
+  if (field === nameField)
+    changed.name = writeTool;
+  if (field === revisionField)
+    changed.revision = 'f'.repeat(64);
+  if (field === schemaField)
+    changed.schemaDigest = 'f'.repeat(64);
+  if (field === destinationField)
+    changed.destinationDigest = 'f'.repeat(64);
+  if (field === policyField)
+    changed.policyRevision += 1;
+  if (field === costField)
+    Object.assign(changed, { costCents: 1 });
+  if (field === caseMissingTariff)
+    Object.assign(changed, { costCents: undefined });
   Object.assign(current.definition, { tool: changed });
   const append = vi.spyOn(nats.store, 'append');
-  await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
-  expect(append).not.toHaveBeenCalled();
+  await assert.rejects(current.preflight(), companyRefusal);
+  const appendCheck = expect(append);
+  appendCheck.not.toHaveBeenCalled();
   append.mockRestore();
 }
-it.each(['name', 'revision', 'schemaDigest', 'destinationDigest',
-  'policyRevision', 'costCents', 'missingTariff'])(
+it.each([nameField, revisionField, schemaField, destinationField,
+  policyField, costField, caseMissingTariff])(
   'refuses a changed saved company tool %s without sending', changedSavedTool);
 
-async function currentToolMode(mode: 'block' | 'ask') {
+/** Apply the current tool policy when reading an earlier selection. */
+async function currentToolMode(mode: typeof blockedTool | typeof approvalRequired)
+{
   const current = await fixture();
-  current.evidence.scopes = ['openid', 'read', 'write'];
-  const changed = envelope('test', `mcp-${current.serverId}`, 'mcp.tool_mode_set', {
-    serverId: current.serverId, connectionId: 'installed', toolName: 'read',
-    toolRevision: current.tool.revision, mode, setBy: 'admin',
+  current.evidence.scopes = ['openid', readTool, writeTool];
+  const changed = envelope(RoutineExample.Silo, `mcp-${current.serverId}`, 'mcp.tool_mode_set', {
+    serverId: current.serverId, connectionId, toolName: readTool,
+    toolRevision: current.tool.revision, mode, setBy: AccessRole.Admin,
   });
   await nats.seed([changed]);
-  const rows = await history(nats.store, `mcp-${current.serverId}`, 'test');
+  const rows = await history(nats.store, `mcp-${current.serverId}`, RoutineExample.Silo);
   const policy = toolPolicyFromRows(rows);
   current.tool.policyRevision = policy.policyRevision;
-  const change = await startOAuthConfigurationChange(nats.store, 'test', current.serverId);
+  const change = await startOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId);
   current.configuration.policyRevision = policy.policyRevision;
   current.evidence.configurationDigest = oauthConfigurationDigest(current.configuration);
-  await finishOAuthConfigurationChange(nats.store, 'test', current.serverId, change,
+  await finishOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId, change,
     current.loadConfiguration);
-  function isWriteTool(tool: (typeof policy.tools)[number]) {
-    return tool.name === 'write';
+
+  /** Find the unrestricted tool used as a control. */
+  function isWriteTool(tool: (typeof policy.tools)[number])
+  {
+    return tool.name === writeTool;
   }
-  const writeTool = policy.tools.find(isWriteTool)!;
-  expect(policy.published).toBe(true);
-  expect(writeTool.mode).toBe('allow');
-  await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
-  current.tool.name = 'write';
-  current.tool.revision = writeTool.revision;
-  current.definition.scopes = ['write'];
-  await expect(current.preflight()).resolves.toBeDefined();
+  const publishedWrite = policy.tools.find(isWriteTool);
+  assert.ok(publishedWrite);
+  assert.equal(policy.published, true);
+  assert.equal(publishedWrite.mode, 'allow');
+  await assert.rejects(current.preflight(), companyRefusal);
+  current.tool.name = writeTool;
+  current.tool.revision = publishedWrite.revision;
+  current.definition.scopes = [writeTool];
+  assert.notEqual(await current.preflight(), undefined);
 }
-it.each(['block', 'ask'] as const)(
+it.each([blockedTool, approvalRequired] as const)(
   'refuses a currently %s selected tool while another tool is usable', currentToolMode);
 
-async function missingExactToolScopes() {
+/** Require the scopes for the selected tool. */
+async function missingExactToolScopes()
+{
   const current = await fixture();
-  current.evidence.scopes = ['openid', 'read', 'write'];
-  const change = await startOAuthConfigurationChange(nats.store, 'test', current.serverId);
-  current.configuration.toolScopes.read = ['write'];
+  current.evidence.scopes = ['openid', readTool, writeTool];
+  const change = await startOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId);
+  current.configuration.toolScopes.read = [writeTool];
   current.evidence.configurationDigest = oauthConfigurationDigest(current.configuration);
-  await finishOAuthConfigurationChange(nats.store, 'test', current.serverId, change,
+  await finishOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId, change,
     current.loadConfiguration);
-  await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
-  current.definition.scopes = ['read', 'write'];
-  await expect(current.preflight()).resolves.toBeDefined();
+  await assert.rejects(current.preflight(), companyRefusal);
+  current.definition.scopes = [readTool, writeTool];
+  assert.notEqual(await current.preflight(), undefined);
 }
 it('refuses missing frozen scopes for the exact tool while another tool is usable',
   missingExactToolScopes);
 
-async function unknownCurrentTariff() {
+/** Reject a selection whose current cost is missing. */
+async function unknownCurrentTariff()
+{
   const current = await fixture();
-  current.evidence.scopes = ['openid', 'read', 'write'];
-  const rows = await history(nats.store, `mcp-${current.serverId}`, 'test');
+  current.evidence.scopes = ['openid', readTool, writeTool];
+  const rows = await history(nats.store, `mcp-${current.serverId}`, RoutineExample.Silo);
   const policy = toolPolicyFromRows(rows);
-  function removeReadTariff(tool: (typeof policy.tools)[number]) {
-    if (tool.name !== 'read') return tool;
+
+  /** Drop only the tariff attached to the selected tool. */
+  function removeReadTariff(tool: (typeof policy.tools)[number])
+  {
+    if (tool.name !== readTool)
+      return tool;
     const withoutTariff = { ...tool };
-    Reflect.deleteProperty(withoutTariff, 'costCents');
+    Reflect.deleteProperty(withoutTariff, costField);
     return withoutTariff;
   }
   const policyWithoutReadTariff = { ...policy, tools: policy.tools.map(removeReadTariff) };
   const policySpy = vi.spyOn(toolPolicy, 'toolPolicyFromRows');
   policySpy.mockReturnValue(policyWithoutReadTariff);
   try {
-    await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
+    await assert.rejects(current.preflight(), companyRefusal);
   } finally {
     policySpy.mockRestore();
   }
-  await expect(current.preflight()).resolves.toBeDefined();
+  assert.notEqual(await current.preflight(), undefined);
 }
 it('refuses an unknown current tariff even when another tool is usable', unknownCurrentTariff);
 
-async function missingSavedTool() {
+/** Reject a selection without a saved tool. */
+async function missingSavedTool()
+{
   const current = await fixture();
   Object.assign(current.definition, { tool: undefined });
-  await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
+  await assert.rejects(current.preflight(), companyRefusal);
 }
 it('refuses a routine without an exact saved company tool', missingSavedTool);
 
-async function stale() {
+/** Recheck credentials after a successful preflight. */
+async function stale()
+{
   const current = await fixture();
   const binding = await current.preflight();
-  const changed = envelope('test', current.optInSubject,
-    'connection.company_opt_in_set', { serverId: current.serverId,
-      connectionId: 'installed', registrationRevision: 1, enabled: false,
-      changedBy: 'admin', expectedSequence: await nats.store.head(current.optInSubject) });
+  const changed = envelope(RoutineExample.Silo, current.optInSubject,
+    optInChanged, { serverId: current.serverId,
+      connectionId, registrationRevision: 1, enabled: false,
+      changedBy: AccessRole.Admin, expectedSequence: await nats.store.head(current.optInSubject) });
   await nats.seed([changed]);
-  await expect(binding.confirmCurrent()).rejects.toThrow('Routine company unavailable');
+  await assert.rejects(binding.confirmCurrent(), companyRefusal);
 }
 it('refuses a preflight kept across a later connection change', stale);
 
-async function changedAccountAfterPreflight() {
+/** Prevent an account switch after the first check. */
+async function changedAccountAfterPreflight()
+{
   const current = await fixture();
   const company = await current.preflight();
   current.evidence.accountId = 'different';
-  await expect(company.confirmCurrent()).rejects.toThrow('Routine company unavailable');
+  await assert.rejects(company.confirmCurrent(), companyRefusal);
 }
 it('refuses a changed account result from the trusted reader after preflight',
   changedAccountAfterPreflight);
 
-async function changedToolBeforeSender() {
+/** Confirm the current tool again before allowing a send. */
+async function changedToolBeforeSender()
+{
   const current = await fixture();
   const company = await current.preflight();
-  const changed = envelope('test', `mcp-${current.serverId}`, 'mcp.tool_mode_set', {
-    serverId: current.serverId, connectionId: 'installed', toolName: current.tool.name,
-    toolRevision: current.tool.revision, mode: 'block', setBy: 'admin',
+  const changed = envelope(RoutineExample.Silo, `mcp-${current.serverId}`, 'mcp.tool_mode_set', {
+    serverId: current.serverId, connectionId, toolName: current.tool.name,
+    toolRevision: current.tool.revision, mode: blockedTool, setBy: AccessRole.Admin,
   });
   await nats.seed([changed]);
-  await expect(company.confirmCurrent()).rejects.toThrow('Routine company unavailable');
+  await assert.rejects(company.confirmCurrent(), companyRefusal);
 }
 it('refuses a tool policy change between preflight and sender', changedToolBeforeSender);
 
-function holdRaceClocks() {
-  const wallClock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
-  const monotonicClock = vi.spyOn(performance, 'now').mockReturnValue(1);
-  function restore() {
+/** Keep elapsed time fixed while an access check waits for an event. */
+function holdRaceClocks()
+{
+  const wallClock = vi.spyOn(Date, 'now');
+  wallClock.mockReturnValue(Date.now());
+  const monotonicClock = vi.spyOn(performance, 'now');
+  monotonicClock.mockReturnValue(1);
+
+  /** Restore real time after the interleaved operations finish. */
+  function restore()
+  {
     monotonicClock.mockRestore();
     wallClock.mockRestore();
   }
   return { restore };
 }
 
+/** Pause one stream read while an independent change is saved. */
 function holdPositionRead(subjectToHold: string,
-  phase: 'before-read' | 'after-read' = 'after-read') {
+  phase: typeof beforeRead | typeof afterRead = afterRead)
+{
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const readPosition = nats.store.readStream.bind(nats.store);
-  async function* heldPosition(...args: Parameters<typeof nats.store.readStream>) {
+
+  /** Stop just before or after reading the requested position. */
+  async function* heldPosition(...args: Parameters<typeof nats.store.readStream>)
+  {
     const [subject] = args;
-    if (subject === subjectToHold && phase === 'before-read') {
+    if (subject === subjectToHold && phase === beforeRead) {
       entered.resolve();
       await release.promise;
     }
     const rows = readPosition(...args);
     const first = await rows.next();
-    if (subject === subjectToHold && phase === 'after-read') {
+    if (subject === subjectToHold && phase === afterRead) {
       entered.resolve();
       await release.promise;
     }
-    if (!first.done) yield first.value;
+    if (!first.done)
+      yield first.value;
   }
   const spy = vi.spyOn(nats.store, 'readStream');
   spy.mockImplementation(heldPosition);
   return { entered: entered.promise, release: release.resolve, spy };
 }
 
-function independentWrite(current: Awaited<ReturnType<typeof fixture>>) {
-  return envelope('test', `ownership-race${current.serverId}`, 'ownership.seeded',
+/** Create a write on a stream outside the company access checks. */
+function independentWrite(current: Awaited<ReturnType<typeof fixture>>)
+{
+  return envelope(RoutineExample.Silo, `ownership-race${current.serverId}`, 'ownership.seeded',
     { ownerIds: [current.ownerId] });
 }
 
-async function policyChangedDuringLaterRead() {
+/** Recheck the tool policy after another stream has been read. */
+async function policyChangedDuringLaterRead()
+{
   const current = await fixture();
   const company = await current.preflight();
-  const grantSubject = grantStream('mcp_server', current.serverId);
+  const grantSubject = grantStream(serverResource, current.serverId);
   const clock = holdRaceClocks();
   const held = holdPositionRead(grantSubject);
   try {
     const confirmation = company.confirmCurrent();
     await held.entered;
-    const block = envelope('test', `mcp-${current.serverId}`, 'mcp.tool_mode_set', {
-      serverId: current.serverId, connectionId: 'installed', toolName: current.tool.name,
-      toolRevision: current.tool.revision, mode: 'block', setBy: 'admin',
+    const block = envelope(RoutineExample.Silo, `mcp-${current.serverId}`, 'mcp.tool_mode_set', {
+      serverId: current.serverId, connectionId, toolName: current.tool.name,
+      toolRevision: current.tool.revision, mode: blockedTool, setBy: AccessRole.Admin,
     });
     await nats.seed([block]);
     held.release();
-    await expect(confirmation).rejects.toThrow('Routine company unavailable');
+    await assert.rejects(confirmation, companyRefusal);
   } finally {
     held.release();
     held.spy.mockRestore();
@@ -499,17 +696,19 @@ async function policyChangedDuringLaterRead() {
 it('refuses a policy Block saved during a later grant position read',
   policyChangedDuringLaterRead);
 
-async function addTeamGrant(current: Awaited<ReturnType<typeof fixture>>) {
+/** Give the Routine owner access through a team. */
+async function addTeamGrant(current: Awaited<ReturnType<typeof fixture>>)
+{
   const teamId = `group-${current.ownerId}`;
   const teamSubject = `team-${teamId}`;
-  const created = envelope('test', teamSubject, 'team.created', {
+  const created = envelope(RoutineExample.Silo, teamSubject, 'team.created', {
     teamId, name: 'Test group', createdBy: current.ownerId,
   });
-  const added = envelope('test', teamSubject, 'team.member_added', {
+  const added = envelope(RoutineExample.Silo, teamSubject, 'team.member_added', {
     teamId, memberId: current.ownerId, addedBy: current.ownerId,
   });
-  const grant = envelope('test', grantStream('mcp_server', current.serverId), 'grant.given', {
-    resourceType: 'mcp_server', resourceId: current.serverId, granteeKind: 'team',
+  const grant = envelope(RoutineExample.Silo, grantStream(serverResource, current.serverId), grantGiven, {
+    resourceType: serverResource, resourceId: current.serverId, granteeKind: teamGrant,
     granteeId: teamId, grantedBy: current.ownerId,
   });
   const handler = memberAuthorisation(binding, nats.store).handler;
@@ -520,7 +719,9 @@ async function addTeamGrant(current: Awaited<ReturnType<typeof fixture>>) {
   return { teamId, teamSubject };
 }
 
-async function teamGrantRevokedDuringLaterRead() {
+/** Refuse a team grant removed during the last access check. */
+async function teamGrantRevokedDuringLaterRead()
+{
   const current = await fixture();
   const team = await addTeamGrant(current);
   const company = await current.preflight();
@@ -529,12 +730,12 @@ async function teamGrantRevokedDuringLaterRead() {
   try {
     const confirmation = company.confirmCurrent();
     await held.entered;
-    const revoke = envelope('test', grantStream('mcp_server', current.serverId),
-      'grant.revoked', { resourceType: 'mcp_server', resourceId: current.serverId,
-        granteeKind: 'team', granteeId: team.teamId, revokedBy: current.ownerId });
+    const revoke = envelope(RoutineExample.Silo, grantStream(serverResource, current.serverId),
+      grantRevoked, { resourceType: serverResource, resourceId: current.serverId,
+        granteeKind: teamGrant, granteeId: team.teamId, revokedBy: current.ownerId });
     await nats.seed([revoke]);
     held.release();
-    await expect(confirmation).rejects.toThrow('Routine company unavailable');
+    await assert.rejects(confirmation, companyRefusal);
   } finally {
     held.release();
     held.spy.mockRestore();
@@ -552,10 +753,12 @@ function repeatCompanyChange(subject: string, rows: readonly StoredEvent[])
     throw new Error('Expected a saved company change');
   }
   const fields = savedEventFields.parse(previous.data);
-  return envelope('test', subject, previous.type, fields);
+  return envelope(RoutineExample.Silo, subject, previous.type, fields);
 }
 
-async function changedCompanyStreamDuringRead() {
+/** Exercise a change on either side of each position read. */
+async function changedCompanyStreamDuringRead()
+{
   const clock = holdRaceClocks();
   try {
     for (let readIndex = 0; readIndex < 12; readIndex += 1) {
@@ -565,23 +768,27 @@ async function changedCompanyStreamDuringRead() {
         const company = await current.preflight();
         const subjects = [current.profileSubject, `mcp-${current.serverId}`,
           current.optInSubject, current.selectionSubject,
-          grantStream('mcp_server', current.serverId), team.teamSubject];
+          grantStream(serverResource, current.serverId), team.teamSubject];
         const changedSubject = subjects[streamIndex];
         let change: ReturnType<typeof envelope> | undefined;
         if (changedSubject) {
-          const rows = await history(nats.store, changedSubject, 'test');
+          const rows = await history(nats.store, changedSubject, RoutineExample.Silo);
           change = repeatCompanyChange(changedSubject, rows);
         }
-        async function changeCompany() {
+
+        /** Save the chosen change while the read waits. */
+        async function changeCompany()
+        {
           if (change) {
             await nats.seed([change]);
           } else {
-            current.configuration.toolScopes.read = ['write'];
+            current.configuration.toolScopes.read = [writeTool];
           }
         }
-        const phase = readIndex < subjects.length ? 'before-read' : 'after-read';
+        const phase = readIndex < subjects.length ? beforeRead : afterRead;
         const subjectToHold = subjects[readIndex % subjects.length];
-        if (!subjectToHold) throw new Error('Missing company position subject');
+        if (!subjectToHold)
+          throw new Error('Missing company position subject');
         const held = holdPositionRead(subjectToHold, phase);
         let refused: boolean;
         try {
@@ -593,15 +800,16 @@ async function changedCompanyStreamDuringRead() {
             await confirmation;
             refused = false;
           } catch (error) {
-            if (!(error instanceof Error)) throw error;
-            expect(error.message).toBe('Routine company unavailable');
+            if (!(error instanceof Error))
+              throw error;
+            assert.equal(error.message, 'Routine company unavailable');
             refused = true;
           }
         } finally {
           held.release();
           held.spy.mockRestore();
         }
-        expect(refused, `stream ${streamIndex}, read ${readIndex}`).toBe(true);
+        assert.equal(refused, true, `stream ${streamIndex}, read ${readIndex}`);
       }
     }
   } finally {
@@ -609,85 +817,101 @@ async function changedCompanyStreamDuringRead() {
   }
 }
 it('refuses all 84 company and OAuth changes during position reads',
-  changedCompanyStreamDuringRead, 120_000);
+  changedCompanyStreamDuringRead, serviceTimeoutMs);
 
-async function changedCompanyStreamBeforeWrite() {
+/** Check all saved positions at the point of publication. */
+async function changedCompanyStreamBeforeWrite()
+{
   for (let streamIndex = 0; streamIndex < 7; streamIndex += 1) {
     const current = await fixture();
     const team = await addTeamGrant(current);
     const company = await current.preflight();
     const subjects = [current.profileSubject, `mcp-${current.serverId}`,
       current.optInSubject, current.selectionSubject,
-      grantStream('mcp_server', current.serverId), team.teamSubject];
+      grantStream(serverResource, current.serverId), team.teamSubject];
     const changedSubject = subjects[streamIndex];
     const snapshot = await company.confirmCurrent();
     let change: ReturnType<typeof envelope> | undefined;
     if (changedSubject) {
-      const rows = await history(nats.store, changedSubject, 'test');
+      const rows = await history(nats.store, changedSubject, RoutineExample.Silo);
       change = repeatCompanyChange(changedSubject, rows);
       await nats.seed([change]);
     } else {
-      current.configuration.toolScopes.read = ['write'];
+      current.configuration.toolScopes.read = [writeTool];
     }
     const event = independentWrite(current);
     if (changedSubject) {
       const result = await nats.store.append({ event, expectedSequence: 0,
         expectedGlobalSequence: snapshot });
-      expect(result.status, `stream ${streamIndex}`).toBe('conflict');
+      assert.equal(result.status, 'conflict', `stream ${streamIndex}`);
     } else {
       const result = await nats.store.append({ event, expectedSequence: 0,
         expectedGlobalSequence: snapshot, checkAccess: company.confirmCurrent });
-      expect(result.status, 'OAuth configuration').toBe('unavailable');
+      assert.equal(result.status, 'unavailable', 'OAuth configuration');
     }
   }
 }
 it('refuses a change to every company stream between check and write',
   changedCompanyStreamBeforeWrite, 30_000);
 
-async function oauthChangedAfterLastRead(kind: 'scopes' | 'client') {
+/** Refuse a late change to the client or its scopes. */
+async function oauthChangedAfterLastRead(kind: typeof scopesField | typeof clientField)
+{
   const current = await fixture();
   const company = await current.preflight();
   const event = independentWrite(current);
-  function updateConfiguration() {
-    if (kind === 'scopes') {
-      current.configuration.toolScopes.read = ['write'];
+
+  /** Change the selected OAuth setting without saving a new event. */
+  function updateConfiguration()
+  {
+    if (kind === scopesField) {
+      current.configuration.toolScopes.read = [writeTool];
     } else {
       current.configuration.clientId = 'replacement';
     }
   }
-  async function checkThenChangeConfiguration() {
+
+  /** Replace the configuration just after the final read. */
+  async function checkThenChangeConfiguration()
+  {
     await company.confirmCurrent();
-    const change = await startOAuthConfigurationChange(nats.store, 'test', current.serverId);
+    const change = await startOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId);
     updateConfiguration();
-    await finishOAuthConfigurationChange(nats.store, 'test', current.serverId, change,
+    await finishOAuthConfigurationChange(nats.store, RoutineExample.Silo, current.serverId, change,
       current.loadConfiguration);
   }
   const command = { event, expectedSequence: 0,
     checkAccess: checkThenChangeConfiguration };
   const result = await nats.store.append(command);
-  expect(result.status).toBe('conflict');
-  expect(await nats.store.head(event.subject)).toBe(0);
-  const serverRows = await history(nats.store, `mcp-${current.serverId}`, 'test');
+  assert.equal(result.status, 'conflict');
+  assert.equal(await nats.store.head(event.subject), 0);
+  const serverRows = await history(nats.store, `mcp-${current.serverId}`, RoutineExample.Silo);
   const lastConfiguration = serverRows.at(-1)!.event;
-  expect(lastConfiguration.type).toBe('mcp.oauth_configuration_recorded');
-  const expectedConfiguration = { status: 'ready',
+  assert.equal(lastConfiguration.type, savedConfiguration);
+  const expectedConfiguration = { status: readyConfiguration,
     configurationDigest: oauthConfigurationDigest(current.configuration) };
-  expect(lastConfiguration.data).toMatchObject(expectedConfiguration);
+  const dataCheck = expect(lastConfiguration.data);
+  dataCheck.toMatchObject(expectedConfiguration);
 }
-it.each(['scopes', 'client'] as const)(
+it.each([scopesField, clientField] as const)(
   'refuses an OAuth %s change after the final read and before publication',
   oauthChangedAfterLastRead);
 
-async function custodyChangedAfterRecover(kind: 'deleted' | 'changed') {
+/** Require a fresh read after a credential is changed or removed. */
+async function custodyChangedAfterRecover(kind: typeof deletedCredential | typeof changedCredential)
+{
   const current = await fixture(true, true);
-  const recovered = { status: 'recovered' as const, identity: {
+  const recovered: Awaited<ReturnType<Recover>> = { status: recoveredCredential, identity: {
     reference: 'synthetic', uid: 'uid', resourceVersion: '1' } };
   let custodyResult:
-    Awaited<ReturnType<Parameters<typeof readCurrentCompanyProfile>[0]['recover']>> = recovered;
+    Awaited<ReturnType<Recover>> = recovered;
   let reads = 0;
   let preflightComplete = false;
   let changed = false;
-  function recover() {
+
+  /** Return the current version of the test credential. */
+  function recover()
+  {
     reads += 1;
     const result = custodyResult;
     if (preflightComplete && !changed) {
@@ -696,176 +920,214 @@ async function custodyChangedAfterRecover(kind: 'deleted' | 'changed') {
     }
     return Promise.resolve(result);
   }
-  function changeCustody() {
-    if (kind === 'deleted') {
-      custodyResult = { status: 'not_found' };
+
+  /** Remove the credential or replace its saved version. */
+  function changeCustody()
+  {
+    if (kind === deletedCredential) {
+      custodyResult = { status: missingCredential };
     } else {
-      custodyResult = { status: 'recovered', identity: {
+      custodyResult = { status: recoveredCredential, identity: {
         reference: 'synthetic', uid: 'uid', resourceVersion: '2' } };
     }
   }
-  const preflight = routineCompanyPreflightFromCustody(nats.store, binding, 'test',
+  const preflight = routineCompanyPreflightFromCustody(nats.store, binding, RoutineExample.Silo,
     current.loadConfiguration, { recover });
-  const company = await preflight({ ...modernRoutineExamples.due,
+  const company = await preflight({ ...dueExample,
     definition: current.definition }, 1);
   preflightComplete = true;
   const event = independentWrite(current);
   const command = { event, expectedSequence: 0, checkAccess: company.confirmCurrent };
   const result = await nats.store.append(command);
-  expect(result.status).toBe('unavailable');
-  expect(await nats.store.head(event.subject)).toBe(0);
-  expect(changed).toBe(true);
-  expect(reads).toBeGreaterThan(3);
+  assert.equal(result.status, 'unavailable');
+  assert.equal(await nats.store.head(event.subject), 0);
+  assert.equal(changed, true);
+  assert.ok(reads > 3);
 }
-it.each(['deleted', 'changed'] as const)(
+it.each([deletedCredential, changedCredential] as const)(
   'refuses a credential %s after recover returns and before send authorisation',
   custodyChangedAfterRecover);
 
-async function custodyChangedBeforePublication(kind: 'deleted' | 'changed') {
+/** Confirm the original credential version again at use time. */
+async function custodyChangedBeforePublication(kind: typeof deletedCredential | typeof changedCredential)
+{
   const current = await fixture(true, true);
-  let result: Awaited<ReturnType<Parameters<typeof readCurrentCompanyProfile>[0]['recover']>> = {
-    status: 'recovered', identity: {
+  let result: Awaited<ReturnType<Recover>> = {
+    status: recoveredCredential, identity: {
       reference: 'synthetic', uid: 'uid', resourceVersion: '1' },
   };
-  function recover() {
+
+  /** Return the current version of the test credential. */
+  function recover()
+  {
     return Promise.resolve(result);
   }
-  const preflight = routineCompanyPreflightFromCustody(nats.store, binding, 'test',
+  const preflight = routineCompanyPreflightFromCustody(nats.store, binding, RoutineExample.Silo,
     current.loadConfiguration, { recover });
-  const company = await preflight({ ...modernRoutineExamples.due,
+  const company = await preflight({ ...dueExample,
     definition: current.definition }, 1);
   const event = independentWrite(current);
-  async function checkThenChange() {
+
+  /** Change custody after the write check completes. */
+  async function checkThenChange()
+  {
     await company.confirmCurrent();
-    if (kind === 'deleted') {
-      result = { status: 'not_found' };
+    if (kind === deletedCredential) {
+      result = { status: missingCredential };
     } else {
-      result = { status: 'recovered', identity: {
+      result = { status: recoveredCredential, identity: {
         reference: 'synthetic', uid: 'uid', resourceVersion: '2' } };
     }
   }
   const command = { event, expectedSequence: 0, checkAccess: checkThenChange };
   const appended = await nats.store.append(command);
-  expect(appended.status).toBe('appended');
-  expect(company.custodyRecordVersion).toBe('1');
-  await expect(company.confirmCredentialUse(company.custodyRecordVersion))
-    .rejects.toThrow('Routine company unavailable');
+  assert.equal(appended.status, 'appended');
+  assert.equal(company.custodyRecordVersion, '1');
+  await assert.rejects(company.confirmCredentialUse(company.custodyRecordVersion), companyRefusal);
 }
-it.each(['deleted', 'changed'] as const)(
+it.each([deletedCredential, changedCredential] as const)(
   'refuses credential use after a %s between final read and publication',
   custodyChangedBeforePublication);
 
-async function changedUseEvidenceWithoutError() {
+/** Refuse a different identity even when the reader succeeds. */
+async function changedUseEvidenceWithoutError()
+{
   const current = await fixture();
   let changed = false;
-  function readProfile(_rows: StoredEvent[]) {
+
+  /** Read the saved company identity for this case. */
+  function readProfile(_rows: StoredEvent[])
+  {
     const evidence = { ...current.evidence };
-    if (changed) evidence.accountId = 'another-account';
-    const result = { ...evidence, status: 'verified' as const,
-      ownerKind: 'company' as const, generation: 1 as const };
+    if (changed)
+      evidence.accountId = 'another-account';
+    const result = { ...evidence, status: verifiedAccount,
+      ownerKind: companyAccount, generation: 1 } as const;
     return Promise.resolve(result);
   }
   const company = await current.preflight(readProfile);
   changed = true;
-  await expect(company.confirmCredentialUse(company.custodyRecordVersion))
-    .rejects.toThrow('Routine company unavailable');
+  await assert.rejects(company.confirmCredentialUse(company.custodyRecordVersion), companyRefusal);
 }
 it('refuses changed use-time evidence even when the reader succeeds',
   changedUseEvidenceWithoutError);
 
-async function wrongUseVersion() {
+/** Reject a request to use a different credential version. */
+async function wrongUseVersion()
+{
   const current = await fixture();
   const company = await current.preflight();
-  await expect(company.confirmCredentialUse('another-version'))
-    .rejects.toThrow('Routine company unavailable');
+  await assert.rejects(company.confirmCredentialUse('another-version'), companyRefusal);
 }
 it('refuses a use-time version different from the authorised version', wrongUseVersion);
 
-async function missingCustodyVersion() {
+/** Require a saved version before approving a company credential. */
+async function missingCustodyVersion()
+{
   const current = await fixture();
   Reflect.deleteProperty(current.evidence, 'custodyRecordVersion');
-  await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
+  await assert.rejects(current.preflight(), companyRefusal);
 }
 it('requires a credential version after the shared profile reader accepts its absence',
   missingCustodyVersion);
 
-async function staleGrant() {
+/** Recheck a grant that was revoked after preflight. */
+async function staleGrant()
+{
   const current = await fixture();
   const company = await current.preflight();
-  const revoke = envelope('test', grantStream('mcp_server', current.serverId),
-    'grant.revoked', { resourceType: 'mcp_server', resourceId: current.serverId,
-      granteeKind: 'assistant', granteeId: current.assistantId,
+  const revoke = envelope(RoutineExample.Silo, grantStream(serverResource, current.serverId),
+    grantRevoked, { resourceType: serverResource, resourceId: current.serverId,
+      granteeKind: RefusalCase.Assistant, granteeId: current.assistantId,
       revokedBy: current.ownerId });
   await nats.seed([revoke]);
-  await expect(company.confirmCurrent()).rejects.toThrow('Routine company unavailable');
+  await assert.rejects(company.confirmCurrent(), companyRefusal);
 }
 it('refuses an MCP grant revoked after preflight', staleGrant);
 
-async function unappliedGrant() {
+/** Require evidence that the access projection has applied the grant. */
+async function unappliedGrant()
+{
   const current = await fixture();
-  const grant = envelope('test', grantStream('mcp_server', current.serverId),
-    'grant.given', { resourceType: 'mcp_server', resourceId: current.serverId,
-      granteeKind: 'assistant', granteeId: current.assistantId,
+  const grant = envelope(RoutineExample.Silo, grantStream(serverResource, current.serverId),
+    grantGiven, { resourceType: serverResource, resourceId: current.serverId,
+      granteeKind: RefusalCase.Assistant, granteeId: current.assistantId,
       grantedBy: current.ownerId });
   await nats.seed([grant]);
-  await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
+  await assert.rejects(current.preflight(), companyRefusal);
 }
 it('refuses a server grant whose access receipt is not applied', unappliedGrant);
 
-async function changed(kind: string) {
+/** Reject each stale company setting before allocating money. */
+async function changed(kind: string)
+{
   const current = await fixture();
-  if (kind === 'account') current.evidence.accountId = 'different';
-  if (kind === 'scopes') current.evidence.scopes = ['openid'];
-  if (kind === 'revision') current.evidence.profileRevision += 1;
-  if (kind === 'generation') current.evidence.generation += 1;
-  if (kind === 'missing-server') Object.assign(current.definition, { serverId: undefined });
-  if (kind === 'server') Object.assign(current.definition, { serverId: 'replacement' });
-  if (kind === 'connection') Object.assign(current.definition, { connectionId: 'replacement' });
-  if (kind === 'choice') {
-    const changed = envelope('test', current.selectionSubject, 'connection.selected', {
-      action: 'clear', userId: current.ownerId, serverId: current.serverId,
-      connectionId: 'installed', expectedSequence: await nats.store.head(current.selectionSubject),
+  if (kind === accountField)
+    current.evidence.accountId = 'different';
+  if (kind === scopesField)
+    current.evidence.scopes = ['openid'];
+  if (kind === revisionField)
+    current.evidence.profileRevision += 1;
+  if (kind === generationField)
+    current.evidence.generation += 1;
+  if (kind === caseMissingServer)
+    Object.assign(current.definition, { serverId: undefined });
+  if (kind === caseServer)
+    Object.assign(current.definition, { serverId: 'replacement' });
+  if (kind === caseConnection)
+    Object.assign(current.definition, { connectionId: 'replacement' });
+  if (kind === caseChoice) {
+    const changed = envelope(RoutineExample.Silo, current.selectionSubject, connectionSelected, {
+      action: clearSelection, userId: current.ownerId, serverId: current.serverId,
+      connectionId, expectedSequence: await nats.store.head(current.selectionSubject),
     });
     await nats.seed([changed]);
   }
-  if (kind === 'opt-in') {
-    const changed = envelope('test', current.optInSubject,
-      'connection.company_opt_in_set', { serverId: current.serverId,
-        connectionId: 'installed', registrationRevision: 1, enabled: false,
-        changedBy: 'admin', expectedSequence: await nats.store.head(current.optInSubject) });
+  if (kind === caseOptIn) {
+    const changed = envelope(RoutineExample.Silo, current.optInSubject,
+      optInChanged, { serverId: current.serverId,
+        connectionId, registrationRevision: 1, enabled: false,
+        changedBy: AccessRole.Admin, expectedSequence: await nats.store.head(current.optInSubject) });
     await nats.seed([changed]);
   }
-  if (kind === 'publication') {
-    const changed = envelope('test', `mcp-${current.serverId}`,
-      'mcp.server_unpublished', { serverId: current.serverId, unpublishedBy: 'admin' });
+  if (kind === casePublication) {
+    const changed = envelope(RoutineExample.Silo, `mcp-${current.serverId}`,
+      unpublishedServer, { serverId: current.serverId, unpublishedBy: AccessRole.Admin });
     await nats.seed([changed]);
   }
-  function unavailable(): never {
+
+  /** Fail the credential lookup before the Routine can use the account. */
+  function unavailable(): never
+  {
     throw new Error('Custody unavailable');
   }
-  const reader = kind === 'custody' ? unavailable : undefined;
+  const reader = kind === caseCustody ? unavailable : undefined;
   const append = vi.spyOn(nats.store, 'append');
-  await expect(current.preflight(reader)).rejects.toThrow('Routine company unavailable');
-  expect(append).not.toHaveBeenCalled();
+  await assert.rejects(current.preflight(reader), companyRefusal);
+  const appendCheck = expect(append);
+  appendCheck.not.toHaveBeenCalled();
   append.mockRestore();
 }
-it.each(['account', 'scopes', 'custody', 'revision', 'generation', 'missing-server',
-  'server', 'connection', 'choice', 'opt-in', 'publication'])(
+it.each([accountField, scopesField, caseCustody, revisionField, generationField, caseMissingServer,
+  caseServer, caseConnection, caseChoice, caseOptIn, casePublication])(
   'refuses changed company %s before any allowance', changed);
 
-async function revokedGrant(kind: 'member' | 'assistant', applied: boolean) {
+/** Refuse revocation even while the access projection is behind. */
+async function revokedGrant(kind: typeof AccessRole.Member | typeof RefusalCase.Assistant, applied: boolean)
+{
   const current = await fixture();
-  const granteeId = kind === 'member' ? current.ownerId : current.assistantId;
-  const revoke = envelope('test', grantStream('mcp_server', current.serverId),
-    'grant.revoked', { resourceType: 'mcp_server', resourceId: current.serverId,
+  const granteeId = kind === AccessRole.Member ? current.ownerId : current.assistantId;
+  const revoke = envelope(RoutineExample.Silo, grantStream(serverResource, current.serverId),
+    grantRevoked, { resourceType: serverResource, resourceId: current.serverId,
       granteeKind: kind, granteeId, revokedBy: current.ownerId });
   await nats.seed([revoke]);
   if (applied) {
-    await memberAuthorisation(binding, nats.store).handler.handle(revoke, database);
+    const grants = memberAuthorisation(binding, nats.store);
+    await grants.handler.handle(revoke, database);
   }
-  await expect(current.preflight()).rejects.toThrow('Routine company unavailable');
+  await assert.rejects(current.preflight(), companyRefusal);
 }
-for (const kind of ['member', 'assistant'] as const) {
+for (const kind of [AccessRole.Member, RefusalCase.Assistant] as const) {
   const checkGrant = revokedGrant.bind(undefined, kind);
   it.each([true, false])(`refuses ${kind} MCP grant loss, applied=%s`, checkGrant);
 }
