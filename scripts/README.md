@@ -47,6 +47,11 @@ checks when moving a responsibility between packages.
   a direct move. Check the move against its immediate parent as well. Before and
   after the move, every revision must preserve the read expressions and the recorded
   count. When history is unavailable, the original comparison still applies.
+  Two [Routines readers](whole-stream-routines.test.mjs) had separate edits
+  before moving. The company check used bracket notation for the same two
+  fields and the result check imported the existing credential release type.
+  Compare those edits only on the two named paths. Reject a combined edit
+  and move, any change to the streams read or a different source for the type.
   Six Server chat readers previously moved into subfolders and returned to
   their original paths. [Chat history tests](whole-stream-chat.test.mjs) cover
   both earlier transfers and the final move. Reports has only the final move.

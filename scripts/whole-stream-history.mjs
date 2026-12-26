@@ -271,6 +271,79 @@ function preparedImageInputs(first, old)
   return sameImplementation(binding + '\n' + prepared, first.content);
 }
 
+/** Check only the earlier index syntax and line breaks in the destination check. */
+function preparedDestination(first, old)
+{
+  const origin = 'apps/server/src/routine-company-preflight.ts';
+  const target = 'apps/server/src/routines/restrictions/routine-company-preflight.ts';
+  if (first.previous !== origin || first.file !== target || old.count !== 4)
+    return false;
+  const source = ts.createSourceFile(origin, old.content, ts.ScriptTarget.Latest, true);
+
+  /** Keep every substitution inside the original destination check. */
+  function isDestination(statement)
+  {
+    return ts.isFunctionDeclaration(statement) && statement.name?.text === 'destinationDigest';
+  }
+
+  const check = source.statements.find(isDestination);
+  if (!check)
+    return false;
+  const original = check.getText(source);
+  const edits = [
+    ['destinationDigest(rows: StoredEvent[]) {', 'destinationDigest(rows: StoredEvent[])\n{'],
+    ['isRegistration(row: StoredEvent) {', 'isRegistration(row: StoredEvent)\n  {'],
+    ["data.kind !== 'remote'", "data['kind'] !== 'remote'"],
+    ["typeof data.locator !== 'string') refuse();", "typeof data['locator'] !== 'string')\n    refuse();"],
+    ['new URL(data.locator).origin', "new URL(data['locator']).origin"],
+  ];
+  let updated = original;
+  for (const [before, after] of edits)
+  {
+    if (!updated.includes(before))
+      return false;
+    updated = updated.replace(before, after);
+  }
+  const before = old.content.slice(0, check.getStart(source));
+  const after = old.content.slice(check.end);
+  return sameImplementation(before + updated + after, first.content);
+}
+
+/** Require the single extracted release type to come from the existing credential contract. */
+function preparedSuccess(first, old)
+{
+  const origin = 'apps/server/src/routine-success.ts';
+  const target = 'apps/server/src/routines/recovery/routine-success.ts';
+  if (first.previous !== origin || first.file !== target || old.count !== 1)
+    return false;
+  const alias = 'type Release = z.infer<typeof companyCredentialReleaseSchema>;';
+  const binding = 'import type { CompanyCredentialRelease as Release } from ' +
+    "'@opencrane/events-tools-credentials/types';";
+  const source = ts.createSourceFile(target, first.content, ts.ScriptTarget.Latest, true);
+
+  /** Ignore comments containing a lookalike import. */
+  function importsRelease(statement)
+  {
+    return ts.isImportDeclaration(statement) && statement.getText(source) === binding;
+  }
+
+  if (!old.content.includes(alias + '\n') || !source.statements.some(importsRelease))
+    return false;
+  const prepared = binding + '\n' + old.content.replace(alias + '\n', '');
+  return sameImplementation(prepared, first.content);
+}
+
+/** Require the first and only change of ownership to be this exact transfer. */
+function preparedRoutine(request, base, first, old)
+{
+  if (first.file !== request.file)
+    return false;
+  if (!preparedDestination(first, old) && !preparedSuccess(first, old))
+    return false;
+  const moves = ownershipChanges(base, first.previous, first.file);
+  return moves.length === 1 && moves[0] === first.move;
+}
+
 // Pin the preparation that was inspected before the final chat moves. Do not
 // accept a replacement revision from the environment or from the read ledger.
 const reviewedChat = '8cdd853948922548b2eef4b45e48cfc911ef2f39';
@@ -287,7 +360,7 @@ const reviewedDestinations = new Set([
 ]);
 
 /** Find every addition and deletion on both paths, including temporarily reused paths. */
-function chatMoves(base, previous, file)
+function ownershipChanges(base, previous, file)
 {
   const args = [
     'log', '--full-history', '--reverse', '--no-renames', '--diff-filter=AD', '--format=%H',
@@ -354,7 +427,7 @@ export function consumesReviewedChatMove(request, base, reviewed)
   const old = removed.get(previous);
   if (!old || old.count !== count || existsSync(previous))
     return false;
-  const moves = chatMoves(base, previous, file);
+  const moves = ownershipChanges(base, previous, file);
   const transfers = chatTransfers(request, previous, moves);
   if (!transfers || !followsReviewedSource(transfers.at(-1), reviewed))
     return false;
@@ -379,7 +452,8 @@ export function consumesCommittedMove(request)
     return false;
   // A reviewed type extraction can precede the move. originalPath checks the move itself.
   if (!sameMovedModule(first.previous, old.content, first.file, first.content) &&
-      !preparedImageInputs(first, old) && !request.matchesPreparedReader(request, first, old))
+      !preparedImageInputs(first, old) && !preparedRoutine(request, base, first, old) &&
+      !request.matchesPreparedReader(request, first, old))
     return false;
   if (!sameCount(request, base, transfers) || !sameReads(request, base, transfers))
     return false;

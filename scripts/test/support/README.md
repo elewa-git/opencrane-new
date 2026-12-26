@@ -30,7 +30,8 @@ The [README tests](../../check-folder-readmes.test.mjs) and [event read
 tests](../../check-whole-stream-reads.test.mjs) prepare the files and decide which findings to
 expect. [Command tests](../../whole-stream-commands.test.mjs) check the exact reads and
 validation for Welcome and member removal. The [permission tests](../../check-permission-moves.test.mjs) also check the
-handlers that move from Server to Admin.
+handlers that move from Server to Admin. The [Routines tests](../../whole-stream-routines.test.mjs)
+use the same disposable ledger to check that a move cannot change any read or restore a removed allowance.
 
 See the [test guide](../README.md) for the wider context.
 
@@ -44,4 +45,5 @@ nice -n 10 npm test -- scripts/check-permission-moves.test.mjs
 nice -n 10 npm test -- --maxWorkers=1 scripts/check-whole-stream-reads.test.mjs -t assistant
 nice -n 10 npm test -- --maxWorkers=1 scripts/whole-stream-commands.test.mjs
 nice -n 10 npm test -- --maxWorkers=1 scripts/whole-stream-chat.test.mjs
+nice -n 10 npm test -- --maxWorkers=1 scripts/whole-stream-routines.test.mjs
 ```
