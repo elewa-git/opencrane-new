@@ -15,7 +15,7 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { ownConversation } from '@opencrane/files-submission/commands';
-import { uploadLimit as limit } from '@opencrane/files-submission/upload';
+import { maximumFileBytes } from '@opencrane/events-files';
 import { uploadFile } from './inspection/upload.ts';
 import {
   FileRefusal,
@@ -62,12 +62,12 @@ export function registerFileRoutes(
     }
     scope.setErrorHandler(handleParserError);
     // One raw file per request bounds memory without multipart or presigned credentials.
-    const parserOptions = { parseAs: 'buffer' as const, bodyLimit: limit };
+    const parserOptions = { parseAs: 'buffer' as const, bodyLimit: maximumFileBytes };
     scope.addContentTypeParser('application/octet-stream', parserOptions, parseFileBody);
     const route = {
       method: ['GET', 'POST'] as ('GET' | 'POST')[],
       url: '/api/conversations/:conversationId/files',
-      bodyLimit: limit,
+      bodyLimit: maximumFileBytes,
       onRequest: authenticateUpload,
       handler: fileHandler,
     };

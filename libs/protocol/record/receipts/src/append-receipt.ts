@@ -1,7 +1,7 @@
-/** @file Check the event position returned after a save and the file identity for an attachment. */
+/** @file Check save receipts and apply the file contract before and after an upload. */
 
 import { z } from 'zod';
-import { fileUploadedDataSchema } from '@opencrane/events-files';
+import { fileUploadedDataSchema, maximumFileBytes } from '@opencrane/events-files';
 
 import { appendStatusSchema } from './progress.ts';
 
@@ -19,3 +19,9 @@ export const fileUploadReceiptSchema = appendReceiptSchema.extend({
   fileId: fileUploadedDataSchema.shape.fileId,
   scanWarning: fileUploadedDataSchema.shape.scanWarning,
 });
+
+/** Let Web refuse an oversized file before creating a conversation to receive it. */
+export function exceedsUploadLimit(bytes: number): boolean
+{
+  return bytes > maximumFileBytes;
+}

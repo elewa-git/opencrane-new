@@ -7,6 +7,10 @@ The owner may still read a saved session file. Other participants retain only
 their existing screenshot access. A removed or foreign member cannot list or
 download private files.
 
+Fastify limits the body of an upload to `maximumFileBytes` from the
+[file contract](../../../../libs/events/files/src/file-events.ts).
+That limit applies separately to each file.
+
 After checking chat access, Server passes the join position to
 [Delivery](../../../../libs/files/delivery/README.robot.md#delivery). A missing
 path returns 404 only for the creator. For another participant, refuse both

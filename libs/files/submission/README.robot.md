@@ -73,8 +73,9 @@ storage client for authenticated routes and downloads.
 ## Upload workflow
 
 `@opencrane/files-submission/upload` exposes `uploadFile`, `findPreviousUpload`,
-`uploadIdentity` and `uploadLimit`. The same 20 MiB limit applies to Fastify's
-body parser and every upload. A repeated key must identify the same bytes
+and `uploadIdentity`. The [file contract](../../events/files/src/file-events.ts)
+supplies `maximumFileBytes`. The same 20 MiB limit applies to Fastify's body
+parser, the scanner and each upload. A repeated key must identify the same bytes
 and source. A saved receipt takes precedence over a newer scan result.
 
 For a new upload, inspect the bytes, ask for a scan and run the supplied

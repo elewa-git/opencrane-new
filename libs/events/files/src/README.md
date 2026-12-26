@@ -9,7 +9,8 @@ Define accepted file metadata, the publication limit and each transfer message.
 ## Main files
 
 - [Event names](file-event-type.ts) identify records, scan results and inspection refusals.
-- [File events](file-events.ts) describes stored uploads, refusals and delivery receipts.
+- [File events](file-events.ts) define the upload size limit and describe
+  stored uploads, refusals and delivery receipts.
 - [Delivery](file-delivery.ts) names the messages exchanged with a Computer.
 - [Changes](file-changes.ts) checks the reported workspace path and refusal reason.
 

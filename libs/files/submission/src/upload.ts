@@ -1,5 +1,5 @@
 import { sha256Hex as sha256Digest } from '@opencrane/events-digest';
-import type { fileUploadedDataSchema } from '@opencrane/events-files';
+import { maximumFileBytes, type fileUploadedDataSchema } from '@opencrane/events-files';
 import { FileEventType } from '@opencrane/events-files/names';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatHistory } from '@opencrane/conversations/commands';
@@ -9,8 +9,6 @@ import { FileRefusal, FileUnavailable, isDependencyOutage } from './refusals.ts'
 import { inspectionReason } from './inspection-refusal.ts';
 import type { FileOptions, InspectedFileOptions, ScanVerdict } from './options.types.ts';
 
-const limit = 20 * 1024 * 1024;
-export { limit as uploadLimit };
 type UploadedFile = z.infer<typeof fileUploadedDataSchema>;
 
 /** Report a fixed refusal reason without disclosing parser details. */
@@ -69,7 +67,7 @@ export async function uploadFile(
   if (screenshot && !checkAccess) {
     throw new FileRefusal('conversation_refused');
   }
-  if (bytes.length > limit) {
+  if (bytes.length > maximumFileBytes) {
     throw new FileRefusal('file_too_large');
   }
   const mime = await inspectUpload(options, name, bytes);

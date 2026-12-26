@@ -9,7 +9,8 @@ Leave the scanner and network outside these tests.
 
 ## Main files
 
-The [upload suite](file-upload-receipt.test.ts) covers fresh saves and older virus lists.
+The [upload suite](file-upload-receipt.test.ts) covers the upload size limit,
+fresh saves and older virus lists.
 
 ## How it connects
 

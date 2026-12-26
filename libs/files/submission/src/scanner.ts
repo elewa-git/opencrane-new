@@ -1,3 +1,4 @@
+import { maximumFileBytes } from '@opencrane/events-files';
 import { sha256Hex as hash } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -79,7 +80,7 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
   async function prepare() {
     requireScan(settings.url && settings.caFile && settings.privateKeyPath && settings.issuer);
     await approvedManifests(settings);
-    requireScan(binding.silo === settings.silo && bytes.length <= 20 * 1024 * 1024);
+    requireScan(binding.silo === settings.silo && bytes.length <= maximumFileBytes);
     const url = new URL(settings.url);
     requireScan(url.protocol === 'https:' && !url.username && !url.password &&
       !url.search && !url.hash && url.pathname === '/scan/upload');

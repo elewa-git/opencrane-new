@@ -20,6 +20,9 @@ instead of the positive stream position required by a file upload.
 
 ## Files and screenshots
 
+Use `exceedsUploadLimit` before starting an upload. It returns true only
+above 20 MiB. The check uses the same limit as the stored file event.
+
 Use `fileUploadReceiptSchema` after a successful upload. It extends the receipt
 with the `fileId` and optional `scanWarning` from the
 [file event](../../../events/files/src/file-events.ts).

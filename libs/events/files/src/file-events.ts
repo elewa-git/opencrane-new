@@ -8,7 +8,8 @@ import { AttachmentMime, FileDeliveryOutcome } from './file-delivery.ts';
 import { DocumentRefusal, FileEventType, FileScanResult } from './file-event-type.ts';
 
 const maximumDimensionPixels = 4096;
-const maximumFileBytes = 20 * 1024 * 1024;
+/** Limit a single uploaded file to 20 MiB, including a screenshot submitted as a file. */
+export const maximumFileBytes = 20 * 1024 * 1024;
 const maximumPublishedFiles = 16;
 const maximumReportsWithRefusal = maximumPublishedFiles + 1;
 const text = z.string();

@@ -8,6 +8,7 @@ an infected upload. Document inspection can refuse a file for other reasons,
 such as an unsupported format or an unsafe entry name.
 Import `fileEvents` and the record schemas from `@opencrane/events-files`.
 `agent.file_publication_started` binds one turn to a digest of the reported files.
+Import `maximumFileBytes` from `@opencrane/events-files`. It applies to one file.
 `file.uploaded` requires a positive size of at most 20 MiB, a name of at most 120
 characters, a SHA-256 digest, MIME type and storage key. A screenshot may include
 the Computer, generation, capture time and dimensions up to 4,096 pixels per side.
