@@ -33,7 +33,7 @@ function partitionsTests() {
   ]);
   assert.deepEqual(browserFiles, [
     'apps/server/test/tools/approvals/approval-history-fixture.test.ts',
-    'apps/server/test/approvals.test.ts',
+    'apps/server/test/tools/approvals/decisions/approvals.test.ts',
     'apps/server/test/audit/audit-browser.test.ts',
     'apps/server/test/identity/bootstrap/bootstrap-browser.test.ts',
     'apps/server/test/integrations.test.ts',

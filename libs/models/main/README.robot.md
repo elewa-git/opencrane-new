@@ -825,7 +825,7 @@ before returning them to the browser. `approval.cancelled` has its own strict sc
 with an optional `cancelReason`; old events still parse without one. Expiry uses
 `approval.expired` and has no cancellation reason. Reads preserve unknown outcomes.
 
-`apps/server/test/approvals.test.ts` checks access, restart and audit replay.
+`apps/server/test/tools/approvals/decisions/approvals.test.ts` checks access, restart and audit replay.
 The suites in `apps/server/test/tools/approvals/decisions` check retry evidence,
 UTC dates and recorded cancellation reasons, including older cancellations.
 The reader recognises direct requester/assistant tool-grant revocations only.

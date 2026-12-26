@@ -22,7 +22,7 @@ let the test decide when to submit a decision.
 
 ## How it connects
 
-The [approval suite](../../approvals.test.ts) runs the built Web app against
+The [approval suite](../../tools/approvals/decisions/approvals.test.ts) runs the built Web app against
 the live Server routes. The [history checks](../../tools/approvals/approval-history.test.ts)
 compare stored requests with the earlier conversation messages in NATS
 and PostgreSQL.
@@ -33,5 +33,5 @@ Build Web first. Run the browser checks with Chromium and the test services avai
 
 ```sh
 nice -n 10 npm run build --workspace apps/web
-APPROVAL_BROWSER=1 nice -n 10 npm test -- apps/server/test/approvals.test.ts
+APPROVAL_BROWSER=1 nice -n 10 npm test -- apps/server/test/tools/approvals/decisions/approvals.test.ts
 ```

@@ -15,7 +15,7 @@ cancellation, the request digest and the save confirmation.
 ## How it connects
 
 The tests exercise the [message checks](../src/approvals.ts) without a
-running gateway or event store. [Server](../../../../../apps/server/test/approvals.test.ts)
+running gateway or event store. [Server](../../../../../apps/server/test/tools/approvals/decisions/approvals.test.ts)
 checks access and replay separately.
 
 ## How to run or test it

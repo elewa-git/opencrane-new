@@ -10,7 +10,7 @@ call. Keep request arguments out of status replies and the audit log.
 
 ## Main files
 
-- [Approval decisions](../../../approvals.test.ts) cover access, sign-in and one use
+- [Approval decisions](approvals.test.ts) cover access, sign-in and one use
   across two tabs. Chromium also checks the approval card and a lost reply.
 - [Retry checks](approval-retry.test.ts) compare the original attempt with the call
   still waiting on the Computer. They check the saved evidence before allowing a retry.
@@ -32,6 +32,5 @@ Use the [Server test services](../../../README.md) and run from the repository r
 For the browser case, build Web and set `APPROVAL_BROWSER=1` before running the decision tests.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/approvals.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/approvals/decisions
 ```

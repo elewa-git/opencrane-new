@@ -20,23 +20,23 @@ import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
-import { approvalFixture } from './support/approvals/approval-fixture.ts';
-import { checkBrowserApprovals } from './support/approvals/approval-browser.ts';
-import type { ApprovalFixture } from './support/approvals/approval-fixture.types.ts';
+import { approvalFixture } from '../../../support/approvals/approval-fixture.ts';
+import { checkBrowserApprovals } from '../../../support/approvals/approval-browser.ts';
+import type { ApprovalFixture } from '../../../support/approvals/approval-fixture.types.ts';
 import {
   AccessRole, ActorId, AssistantKind, SharedEvent, MessageField,
   HttpMethod,
-} from './conversations/examples.ts';
+} from '../../../conversations/examples.ts';
 import {
   computerSubject, controlRequested, TakeoverRecord,
-} from './computers/control/examples.ts';
+} from '../../../computers/control/examples.ts';
 import {
   ApprovalEvent, ApprovalState, RefusalCase, Cancellation, ReviewCheck, participant,
   permissionRead, browserEnabled, approvalTimeoutMs, browserTimeoutMs, expiredAccessMs,
   approvalRequired, allowCall, approvalUsed, useDescription, turnError, toolRegistry,
   changedReview, conversationStream, otherConversationStream, turnId, budgetStream,
   operatorControl, stopRequested, conversationClosed, settingsChanged,
-} from './tools/approvals/decisions/examples.ts';
+} from './examples.ts';
 
 /** Confirm that the published tool matches its saved review. */
 async function exactReviewFixture()

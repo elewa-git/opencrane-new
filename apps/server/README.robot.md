@@ -769,7 +769,7 @@ Detail GETs return `changeRole` and `remove: true` for active non-owner
 targets, including the caller. Owner targets keep both false. Member headers keep
 literal false flags. These reads append nothing.
 
-`test/approvals.test.ts` covers saved drift and a failed catalogue check followed by
+`test/tools/approvals/decisions/approvals.test.ts` covers saved drift and a failed catalogue check followed by
 renewal while an approval is unread. The existing approval reader saves cancellation;
 a late Approve cannot send a call. An unchanged check alone preserves approval.
 Gateway restart is covered; no watch worker is added by #48 PR 3's first part.
@@ -2138,8 +2138,7 @@ Run the approval tests against a local PostgreSQL instance.
 
 ```sh
 PG_TEST_URL=postgres://postgres:test@127.0.0.1:55432/postgres \
-  nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/approvals.test.ts \
-  apps/server/test/tools/approvals/decisions
+  nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/approvals/decisions
 ```
 
 After building the web app, set `APPROVAL_BROWSER=1` for the same command to include
@@ -4823,7 +4822,7 @@ not read tables or the read clock. `approval.cancelled` has its own strict schem
 with an optional `cancelReason`; old events still parse without one. Expiry uses
 `approval.expired` and has no cancellation reason. Reads preserve unknown outcomes.
 
-`apps/server/test/approvals.test.ts` checks access, restart and audit replay.
+`apps/server/test/tools/approvals/decisions/approvals.test.ts` checks access, restart and audit replay.
 The suites in `apps/server/test/tools/approvals/decisions` check retry evidence,
 UTC dates and recorded cancellation reasons, including older cancellations.
 The reader recognises direct requester/assistant tool-grant revocations only.

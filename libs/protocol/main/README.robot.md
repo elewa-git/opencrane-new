@@ -560,7 +560,7 @@ not read tables or the read clock.
 Its optional `cancelReason` keeps older events readable without a reason. Expiry uses
 `approval.expired` and has no cancellation reason. Reads preserve unknown outcomes.
 
-`apps/server/test/approvals.test.ts` checks access, restart and audit replay.
+`apps/server/test/tools/approvals/decisions/approvals.test.ts` checks access, restart and audit replay.
 The suites in `apps/server/test/tools/approvals/decisions` check retry evidence,
 UTC dates and recorded cancellation reasons, including older cancellations.
 The reader recognises direct requester/assistant tool-grant revocations only.
