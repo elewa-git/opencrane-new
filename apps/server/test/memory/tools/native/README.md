@@ -11,10 +11,10 @@ input against the parser without executing a tool.
 
 ## Main files
 
-- [Recall](../../../personal-recall-tools.test.ts) checks a read offer and its size limit.
-- [Remember](../../../personal-remember-tools.test.ts) checks which facts a member can save.
-- [Correct](../../../personal-correct-tools.test.ts) binds an edit to the expected revision.
-- [Forget](../../../personal-forget-tools.test.ts) identifies the exact fact to withdraw.
+- [Recall](personal-recall-tools.test.ts) checks a read offer and its size limit.
+- [Remember](personal-remember-tools.test.ts) checks which facts a member can save.
+- [Correct](personal-correct-tools.test.ts) binds an edit to the expected revision.
+- [Forget](personal-forget-tools.test.ts) identifies the exact fact to withdraw.
 - [Examples](../native-examples.ts) name the expected catalogue fields, evidence and changes
   to the registered caller.
 
@@ -29,8 +29,5 @@ local. [Private Memory tools](../README.md) also cover delivery through the Gate
 Run the tests from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/personal-recall-tools.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/personal-remember-tools.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/personal-correct-tools.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/personal-forget-tools.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/tools/native
 ```

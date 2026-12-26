@@ -3174,7 +3174,7 @@ a tool. Gateway and backend checks remain necessary on every call. An unavailabl
 catalogue or access service still rejects the build. No new API or event field,
 dependency, access stream or deadline is introduced.
 
-`test/personal-recall-tools.test.ts` exercises this checked path without an
+`test/memory/tools/native/personal-recall-tools.test.ts` exercises this checked path without an
 environment switch. `buildTurnTools`, the live bridge and `mayOfferTurnTools` keep
 memory excluded. Native launch/loading, live proxy registration, person-only call enforcement,
 volatile delivery and image qualification remain pending. This first part does not
@@ -6954,7 +6954,7 @@ and permission reads. This also prevents a changed scope from receiving a delaye
 tool list. Existing requester, recorded turn, thread, grant and generation checks
 remain in place. No fact read, event append or dispatch happens during assembly.
 
-The synthetic evidence in `test/personal-recall-tools.test.ts` tests only the
+The synthetic evidence in `test/memory/tools/native/personal-recall-tools.test.ts` tests only the
 decision. It is not a live receipt. Production still uses ordinary tool assembly,
 which excludes memory. `mayOfferTurnTools` still refuses restricted turns, and
 `memoryAdmission.state` remains disabled. The protected admission test is unchanged;

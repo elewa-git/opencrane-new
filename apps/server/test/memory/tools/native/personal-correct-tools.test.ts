@@ -24,10 +24,10 @@ import { mayOfferTurnTools } from '@opencrane/conversations/tool-delivery';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 import type { savedEventFields } from '@opencrane/events-envelope/testing';
 
-import { ActorId, SharedEvent, Execution } from './conversations/examples.ts';
+import { ActorId, SharedEvent, Execution } from '../../../conversations/examples.ts';
 import {
   NativeTool, SchemaExample, QualificationChange, TurnChange,
-} from './memory/tools/native-examples.ts';
+} from '../native-examples.ts';
 
 const identifier = { type: SchemaExample.String, pattern: '^[A-Za-z0-9_-]{1,200}$' };
 const scope = { type: SchemaExample.String, pattern: '^[a-f0-9]{64}$' };
