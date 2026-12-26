@@ -390,7 +390,9 @@ the packaged service and all three development stacks. It flags both paths
 on the former Approver addresses even when the caller is Agent Gateway.
 
 Outside the gateway and agent computer, it flags construction of `tools/call`, `tools/list` and
-`server/discover` messages. Receiving or validating a method is allowed.
+`server/discover` messages. The check follows `toolCallMethod` imported from
+`@opencrane/protocol-tools-requests/call`, including aliases and namespace imports.
+Receiving or validating a method is allowed.
 The separate `mcp-discovery-client` rule tracks calls to the
 [remote catalogue client](../../libs/tools/discovery/src/remote.ts) outside
 Agent Gateway, even when a saved command supplies the method.

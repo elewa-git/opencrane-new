@@ -248,8 +248,14 @@ function toolMessage(node, checker)
       (variable.parent.flags & ts.NodeFlags.Const))
       method = original(variable.initializer, checker);
   }
-  if (method && ts.isStringLiteralLike(method))
+  if (!method)
+    return;
+  if (ts.isStringLiteralLike(method))
     return toolMessages.get(method.text);
+  const binding = importedBinding(method, checker);
+  if (binding?.path === '@opencrane/protocol-tools-requests/call' &&
+      binding.name === 'toolCallMethod')
+    return 'mcp-call';
 }
 
 /** Match the catalogue client used by installation and refresh, including local imports. */

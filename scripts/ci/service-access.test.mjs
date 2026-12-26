@@ -103,6 +103,25 @@ function dispatch()
 
 test('distinguish initiating a tool call from receiving one', dispatch);
 
+function importedToolMethod()
+{
+  const source = [
+    "import { toolCallMethod as invoke } from '@opencrane/protocol-tools-requests/call';",
+    "import * as request from '@opencrane/protocol-tools-requests/call';",
+    "import { toolCallMethod } from './local.ts';",
+    'const first = { method: invoke, params };',
+    'const second = { method: request.toolCallMethod, params };',
+    'const method = invoke;',
+    'const third = { method, params };',
+    'const unrelated = { method: toolCallMethod, params };',
+    'if (input.method === invoke) handle(input);',
+  ].join('\n');
+  assert.deepEqual(violations(source), ['mcp-call', 'mcp-call', 'mcp-call']);
+  assert.deepEqual(violations(source, 'apps/agent-gateway/src/main.ts'), []);
+}
+
+test('check tool requests that use the protocol method or an alias', importedToolMethod);
+
 function discoveryRequests()
 {
   const source = [
