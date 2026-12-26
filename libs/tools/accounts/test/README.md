@@ -19,6 +19,8 @@ their existing tests can import the account cleanup steps.
   steps to the custody tests.
 - [oauth-redirect.test.ts](oauth-redirect.test.ts) checks the local browser return address.
 - [oauth-exchange.test.ts](oauth-exchange.test.ts) checks one request against a local provider.
+- [oauth-failure.test.ts](oauth-failure.test.ts) keeps the original failure private when copying or
+  encoding a reply.
 - [oauth-identity.test.ts](oauth-identity.test.ts) checks signatures and account identifiers.
 - [Company sign-in](../src/company/company-oauth.ts) checks preparation in the custody tests.
 - [renewal.ts](renewal.ts) exposes individual renewal steps and the private revocation worker.

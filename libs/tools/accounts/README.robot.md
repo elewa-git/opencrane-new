@@ -27,6 +27,14 @@ Server calls [Personal keys](../credentials/personal/README.robot.md) directly.
 The optional `personalKeys` field in [GroupOptions](src/options.types.ts)
 carries the services needed to save the member's credential.
 
+## Failed provider sign-in
+
+The start, callback, exchange and confirmation handlers use
+[the private failure schema](src/oauth/oauth-failure.ts). The public status stays
+`unknown`. Only the handler can inspect the non-enumerable cause. If a provider
+rejects with a value other than an error, the handler keeps that value as the cause
+of a private error with a fixed message. Do not log the raw value.
+
 ## Personal profiles
 
 [readOwnConnectionList](src/profile-list.ts) returns at most 50 profiles per page.

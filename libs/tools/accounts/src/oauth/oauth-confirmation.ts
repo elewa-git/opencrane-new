@@ -1,4 +1,4 @@
-import { unknownOAuthResult } from './oauth-failure.ts';
+import { oauthFailureSchema } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
@@ -62,7 +62,7 @@ export async function confirmPersonalOAuth(store: EventStore, binding: Binding,
     return await withConnectionStage(db, profile, confirm);
   } catch (error) {
     // Discard private custody and provider errors, including attached causes.
-    return unknownOAuthResult(error);
+    return oauthFailureSchema.parse(error);
   }
 }
 

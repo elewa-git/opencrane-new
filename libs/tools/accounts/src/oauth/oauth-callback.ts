@@ -1,5 +1,5 @@
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
-import { unknownOAuthResult } from './oauth-failure.ts';
+import { oauthFailureSchema } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -108,7 +108,7 @@ export async function claimPersonalOAuthCallback(store: EventStore, binding: Bin
     return live;
   } catch (error) {
     // Hide callback values and dependency errors, including private storage responses.
-    return unknownOAuthResult(error);
+    return oauthFailureSchema.parse(error);
   }
 }
 

@@ -1,4 +1,4 @@
-import { unknownOAuthResult } from './oauth-failure.ts';
+import { oauthFailureSchema } from './oauth-failure.ts';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
@@ -61,7 +61,7 @@ export async function startPersonalOAuth(store: EventStore, binding: Binding,
       sequence: saved.sequence, appendUntil: saved.prepared.stage.appendUntil };
   } catch (error) {
     // Hide dependency and validation values, including private custody error bodies.
-    return unknownOAuthResult(error);
+    return oauthFailureSchema.parse(error);
   }
 }
 
