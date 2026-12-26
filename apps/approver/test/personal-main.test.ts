@@ -23,7 +23,8 @@ import {
 
 import { ensureApprovalCredentials } from '../../../infra/dev-stack/key-check-certificates.ts';
 import { gatewayApproval } from '../../../infra/dev-stack/private-approval.ts';
-import { localService, packagedSettings } from '../../../infra/dev-stack/test/approval-exchange.ts';
+import { packagedSettings } from '../../../infra/dev-stack/test/approval-exchange.ts';
+import { localService } from '../../../infra/dev-stack/test/service-name.ts';
 import { personalSettings } from '../src/personal/settings.ts';
 import { saveAccountReview } from './personal-key-history.ts';
 

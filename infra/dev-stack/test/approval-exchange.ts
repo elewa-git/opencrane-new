@@ -1,14 +1,12 @@
 /** @file Start private approval peers with temporary identities on an isolated test port. */
 
 import assert from 'node:assert/strict';
-import dns from 'node:dns';
 import { mkdtemp, rm } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { LookupFunction } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { onTestFinished, vi } from 'vitest';
+import { onTestFinished } from 'vitest';
 import { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -21,30 +19,6 @@ import { gatewayIdentity } from '../../../apps/agent-gateway/src/credentials/ide
 import { remoteApproval } from '../../../apps/agent-gateway/src/credentials/approval.ts';
 import { startPersonalApproval } from '../../../apps/approver/src/approval.ts';
 import { ensureApprovalCredentials, ensureKeyCheckCredentials } from '../key-check-certificates.ts';
-
-/** Resolve the test Service locally while leaving the TLS certificate and host checks intact. */
-export function localService()
-{
-  const queries: string[] = [];
-  const resolver: { lookup: LookupFunction } = dns;
-  /** Record the requested Service name and return loopback in the caller's expected shape. */
-  const lookup: LookupFunction = function lookup(hostname, options, done)
-  {
-    queries.push(hostname);
-    const address = '127.0.0.1';
-    const family = 4;
-    if (options.all)
-    {
-      const result = { address, family };
-      done(null, [result]);
-      return;
-    }
-    done(null, address, family);
-  };
-  const serviceLookup = vi.spyOn(resolver, 'lookup');
-  serviceLookup.mockImplementation(lookup);
-  return queries;
-}
 
 /** Give the launcher only its client leaf, private key, public authority and Service settings. */
 export function packagedSettings(directory: string, port: number, namespace?: string)

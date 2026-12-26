@@ -22,7 +22,7 @@ grant or publication requires a new request and that unrelated changes are safe.
 [Exchange tests](approval-exchange.test.ts) verify the private TLS roles, a
 single successful delivery to a local MCP, lost connections, altered reviews,
 timeouts, challenges replayed on another replica and a replaced grant during DNS.
-Two Service names resolve to the same local listener. Only the installation named
+[Two Service names](../../../infra/dev-stack/test/service-name.ts) resolve to the same local listener. Only the installation named
 in the certificate can complete a check.
 The packaged launcher must refuse missing role files or a stopped listener in
 both model modes. The owner and Compose stacks still check locally.

@@ -17,7 +17,7 @@ user sees in the tests next to each journey.
   an independently authenticated listener and an HTTPS identity tool.
   They also supply Gateway's packaged settings so the launcher can select its
   client role without gaining access to the listener key. The process tests
-  resolve the exact Service name on loopback and still verify the certificate.
+  [resolve the exact Service name](service-name.ts) on loopback and still verify the certificate.
 
 - [Budget commands](budget-command.ts) provide a temporary signer and distinct
   private certificates for a real Gateway and a single leased writer.

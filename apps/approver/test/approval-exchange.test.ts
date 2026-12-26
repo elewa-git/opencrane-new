@@ -14,7 +14,8 @@ import {
 import type { KeyCheckReference } from '@opencrane/tools-credentials-verification/check.types';
 
 import { gatewayApproval } from '../../../infra/dev-stack/private-approval.ts';
-import { approvalFixture, localService } from '../../../infra/dev-stack/test/approval-exchange.ts';
+import { approvalFixture } from '../../../infra/dev-stack/test/approval-exchange.ts';
+import { localService } from '../../../infra/dev-stack/test/service-name.ts';
 import { accountReview } from './personal-key-history.ts';
 
 afterEach(vi.restoreAllMocks);
