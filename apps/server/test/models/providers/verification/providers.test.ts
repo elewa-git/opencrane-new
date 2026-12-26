@@ -6,17 +6,17 @@ import { expect, it, vi } from 'vitest';
 import { pgDb } from '@opencrane/projections/postgres';
 import { providers, readProviders } from '@opencrane/projections/providers';
 
-import { WorkStatus, HttpMethod } from './conversations/examples.ts';
-import { ProviderExample } from './models/providers/examples.ts';
+import { WorkStatus, HttpMethod } from '../../../conversations/examples.ts';
+import { ProviderExample } from '../examples.ts';
 import {
   dbs, runner, database, useProviderServices,
-} from './support/models/providers/installation.ts';
-import { request, received } from './support/models/providers/requests.ts';
-import { upstreamReplies } from './support/models/providers/upstream.ts';
+} from '../../../support/models/providers/installation.ts';
+import { request, received } from '../../../support/models/providers/requests.ts';
+import { upstreamReplies } from '../../../support/models/providers/upstream.ts';
 import {
   registerPrimary, savePrimary, skipPrimary, keyHash, confirmCreation, confirmKeySave,
-} from './support/models/providers/primary.ts';
-import { VerificationExample } from './support/models/providers/examples.ts';
+} from '../../../support/models/providers/primary.ts';
+import { VerificationExample } from '../../../support/models/providers/examples.ts';
 
 useProviderServices();
 

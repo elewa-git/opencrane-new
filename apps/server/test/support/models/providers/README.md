@@ -32,7 +32,7 @@ and the switch to managed calls. Both use NATS events and PostgreSQL projections
 ## How to run or test it
 
 Use the [Server test services](../../../README.md) and the local Agent Gateway
-binary described in the [test instructions](../../../../../../README.robot.md#run-and-test).
+binary installed by the [tool setup script](../../../../../../spikes/s0-1c-real-model-smoke/scripts/fetch-tools.sh).
 Run from the repository root. Each test prepares its own connection and can
 also be selected by name.
 

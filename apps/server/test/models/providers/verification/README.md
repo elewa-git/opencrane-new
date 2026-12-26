@@ -11,7 +11,7 @@ does not confirm a result, preserve uncertainty about the final charge.
 
 ## Main files
 
-- [Registration and reads](../../../providers.test.ts) check the details shown
+- [Registration and reads](providers.test.ts) check the details shown
   after a key save, a skipped model test or a successful connection check.
 - [Charges](charges.test.ts) cover price consent, spending limits and a
   competing call that uses the remaining money.
@@ -32,11 +32,10 @@ the events that the budget writer saved.
 ## How to run or test it
 
 Use the [Server test services](../../../README.md) and the local Agent Gateway
-binary described in the [test instructions](../../../../../../README.robot.md#run-and-test).
+binary installed by the [tool setup script](../../../../../../spikes/s0-1c-real-model-smoke/scripts/fetch-tools.sh).
 Run from the repository root. Each test prepares its own connection and can
 also be selected by name.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/providers.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/providers/verification
 ```
