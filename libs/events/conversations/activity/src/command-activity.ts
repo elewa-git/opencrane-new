@@ -1,19 +1,28 @@
 /** @file Validate a Computer command report before adding it to conversation history. */
 import { z } from 'zod';
-import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { digestSchema, id } from '@opencrane/events-fields';
+
 import { commandActivityLabels } from '@opencrane/events-conversations-reports/command-labels';
+import { digestSchema, id } from '@opencrane/events-fields';
+import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
+
+const maximumPreviewLength = 32_768;
+const minimumExitCode = 0;
+const maximumExitCode = 255;
+const integer = z.int();
+const nonNegativeExitCode = integer.min(minimumExitCode);
+const commandViewSchema = z.strictObject({
+  preview: storageSafeTextSchema.max(maximumPreviewLength),
+});
 
 /** Accept only the descriptions the Computer can send in place of command text. */
 export const commandActivityLabelSchema = z.enum(commandActivityLabels);
-const commandViewSchema = z.object({ preview: storageSafeTextSchema.max(32768) }).strict();
 
 /** Record the command digest and outcome with an optional redacted preview. */
-export const agentCommandRanDataSchema = z.object({
+export const agentCommandRanDataSchema = z.strictObject({
   conversationId: id,
   turnId: id,
   commandDigest: digestSchema,
-  exitCode: z.int().min(0).max(255),
+  exitCode: nonNegativeExitCode.max(maximumExitCode),
   activityLabel: commandActivityLabelSchema.optional(),
   view: commandViewSchema.optional(),
-}).strict();
+});
