@@ -14,6 +14,8 @@ the latest saved configuration and ignores outdated routes.
   and recovery from a delayed NATS reply.
 - [Final reports](final-usage.ts) adds a report as Agent Gateway stops and can simulate a
   failed query on the writer’s original connection. Check the exit status and saved events.
+- [Key location](model-key-location.test.ts) checks how the launcher selects the default
+  path, an explicit path and managed credentials without reading a key.
 - [Provider credentials](models-managed.test.ts) tests the switch from a static key to
   managed calls and checks that diagnostics keep credentials private.
 
