@@ -29,7 +29,7 @@ import { tokenIssuer } from '@opencrane/auth/tokens';
 
 import {
   AccessRole, AssistantKind, SigningFormat, WorkStatus,
-} from './conversations/examples.ts';
+} from '../../conversations/examples.ts';
 
 const processTimeoutMs = 60_000;
 const startupAttempts = 300;

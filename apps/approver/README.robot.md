@@ -33,4 +33,4 @@ across replicas before receiving traffic.
 Call `close()` to close active requests and wait for the server to stop.
 Closing a stopped listener succeeds. Run the [socket test](test/decision-listener.test.ts)
 for the pending request and repeated close cases. Use the
-[launcher tests](../server/test/models-main.test.ts) to check writer recovery.
+[launcher tests](../server/test/models/startup/models-main.test.ts) to check writer recovery.

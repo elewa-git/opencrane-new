@@ -1,0 +1,32 @@
+# Private model service startup
+
+Check how the development stack starts paid model calls and recovers from a restart.
+
+## What it is responsible for
+
+Verify that gateway traffic uses managed credentials only after the recorded change. Stop
+the process when it can no longer account for provider usage. Check that a restart loads
+the latest saved configuration and ignores outdated routes.
+
+## Main files
+
+- [Service recovery](models-main.test.ts) exercises startup, budget upgrades, usage ingestion
+  and recovery from a delayed NATS reply.
+- [Provider credentials](models-managed.test.ts) tests the switch from a static key to
+  managed calls and checks that diagnostics keep credentials private.
+
+## How it connects
+
+The [private service launcher](../../../../../infra/dev-stack/private-services.ts) starts
+each test process on separate ports. The [managed provider fixture](../../../../../libs/models/main/test/managed-fixture.ts)
+supplies local credentials and records requests. The tests read the resulting events from
+NATS and check service readiness through HTTP.
+
+## How to run or test it
+
+Use the [Server test services](../../README.md) with the local Agent Gateway binary
+available. Run from the repository root.
+
+```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/startup
+```

@@ -24,7 +24,7 @@ migration. Keep the rules for what to record in the library.
 Run the startup and migration checks with the [Server test setup](../../../server/README.robot.md).
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/models-main.test.ts -t 'upgrades an existing budget'
+nice -n 10 npx vitest run apps/server/test/models/startup/models-main.test.ts -t 'upgrades an existing budget'
 ```
 
 See the [operator commands](../../package.json) before running a migration.

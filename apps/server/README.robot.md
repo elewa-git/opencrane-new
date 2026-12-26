@@ -4671,7 +4671,7 @@ process can continue after switch-on without a restart. Gateway configuration re
 keep managed mode.
 A legacy process checks switch-on each loop and exits non-zero when it appears;
 its decision service already refuses legacy admission after that event.
-`test/models-managed.test.ts` covers the spawned process with real dependencies.
+`test/models/startup/models-managed.test.ts` covers the spawned process with real dependencies.
 Its unreadable-mode test uses the operating system’s `mkfifo` utility to pause
 startup at signing-file loading, after budget replay. It uses no timed sleep.
 A legacy dev stack that still sets `MODEL_KEY_FILE` restarts models after switch-on.
