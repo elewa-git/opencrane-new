@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { expect, it } from 'vitest';
-import type { MemoryContext } from '@opencrane/memory-tools/tool-context';
+import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 import { MemoryRefused } from '@opencrane/memory';
 import { checkRecallProof, recallProof, recallProofBytes } from '@opencrane/memory-recall/proof';
 

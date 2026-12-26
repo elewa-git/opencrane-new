@@ -37,9 +37,6 @@ const dispatchSchema = z.object({
   policyRevision: revision,
 });
 
-/** Identify the exact policy and backend chosen for this authorised call. */
-export type MemoryDispatch = z.infer<typeof dispatchSchema>;
-
 /**
  * Validate decoded Memory fields without granting access or authenticating a caller.
  * Use verifyMemoryContext to check a signed request before checking current permissions.
@@ -68,11 +65,8 @@ export const memoryContextClaims = z.object({
   iat: z.number(),
 });
 
-/** Describe the fields bound to a single Memory tool request. */
-export type MemoryContext = z.infer<typeof memoryContextClaims>;
-
 type MemoryToolName = typeof personalMemoryTools[number]['name'];
-type DiscoveryMethod = Exclude<MemoryContext['operation'], MemoryToolName>;
+type DiscoveryMethod = Exclude<typeof operations[number], MemoryToolName>;
 
 /** Compare the signed claims with the parsed request without exposing its text or headers. */
 type MemoryRequestBinding = {
@@ -127,7 +121,3 @@ export async function verifyMemoryContext(token: string, identity: MemoryIssuer,
   }
   return claims;
 }
-
-/** Bind the request to one live turn in the signed computer session. */
-export type ThreadIdentity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
-  'generation' | 'conversation' | 'turn' | 'thread'>;

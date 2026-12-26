@@ -86,7 +86,7 @@ room for the proof. Server supplies the signing key, verified turn and
 saved input generation. The surrounding reply also needs space.
 
 ```ts
-import type { MemoryContext } from '@opencrane/memory-tools/tool-context';
+import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 import { recallProofBytes } from '@opencrane/memory-recall/proof';
 
 export function reservedBytes(secret: string, context: MemoryContext, inputGeneration: string)

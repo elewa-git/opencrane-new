@@ -2,8 +2,10 @@
 
 import { measureMemoryStep } from '@opencrane/memory/timing';
 import { MemoryToolRefusal } from '@opencrane/memory-tools/tool-reply';
-import { MemoryToolRefused, type MemoryContext, type MemoryDispatch,
-  type ThreadIdentity } from '@opencrane/memory-tools/tool-context';
+import { MemoryToolRefused } from '@opencrane/memory-tools/tool-context';
+import type {
+  MemoryContext, MemoryDispatch, ThreadIdentity,
+} from '@opencrane/memory-tools/tool-context.types';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';

@@ -2,7 +2,7 @@ import { rememberPreparationMs } from '@opencrane/events/memory-recall';
 import { recallReferences } from './recall-references.ts';
 import { randomUUID } from 'node:crypto';
 import { memoryHistory } from '@opencrane/memory/access-history';
-import type { MemoryContext } from '@opencrane/memory-tools/tool-context';
+import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 import { memoryRights } from '@opencrane/models/memory-context';
 import { prepareMemoryReads } from '@opencrane/models/memory-preparation';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';

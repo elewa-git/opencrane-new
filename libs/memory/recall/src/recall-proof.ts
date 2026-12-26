@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import type { MemoryContext } from '@opencrane/memory-tools/tool-context';
+import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 import { MemoryRefused } from '@opencrane/memory';
 
 const referenceSchema = z.tuple([recordIdSchema, z.int().positive()]);

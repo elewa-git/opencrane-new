@@ -33,6 +33,10 @@ so the reply contains no second copy of the private text.
 
 ## Imports
 
+Import `MemoryContext`, `ThreadIdentity` and `MemoryDispatch` from
+`@opencrane/memory-tools/tool-context.types`. Each type uses the fields
+checked by `memoryContextClaims`.
+
 The [Computer input](../../../apps/computer/src/turns/input/turn-input.ts)
 uses only the `ThreadIdentity` type. Keep this package in the Computer’s
 development dependencies. It needs no code from the verifier at runtime.

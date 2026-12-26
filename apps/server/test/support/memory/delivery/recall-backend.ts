@@ -15,7 +15,8 @@ import { losslessJson } from '@opencrane/events-json';
 import {
   memoryRecallTool as recallTool, rememberTool, correctTool, forgetTool,
 } from '@opencrane/events/memory-recall';
-import { memoryContextClaims, type MemoryContext } from '@opencrane/memory-tools/tool-context';
+import { memoryContextClaims } from '@opencrane/memory-tools/tool-context';
+import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';

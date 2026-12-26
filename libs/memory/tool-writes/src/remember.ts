@@ -1,5 +1,5 @@
 /** @file Save an assistant’s fact and check access again before returning the receipt. */
-import type { MemoryContext } from '@opencrane/memory-tools/tool-context';
+import type { MemoryContext } from '@opencrane/memory-tools/tool-context.types';
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
 import type {

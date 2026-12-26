@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./tool-context": "./src/tool-context.ts",
+    "./tool-context.types": "./src/tool-context.types.ts",
     "./tool-reply": "./src/tool-reply.types.ts"
   },
   "scripts": {

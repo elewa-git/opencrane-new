@@ -7,7 +7,7 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-conte
 import type { AuthorityPermissions, authorityFence } from '@opencrane/authz/checks/authority';
 import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
 import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
-import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context';
+import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
 import { loadedMemoryRights } from './memory-context.ts';
 import { prepareMemoryReceipts } from './memory-preparation.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';

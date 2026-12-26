@@ -11,7 +11,7 @@ import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context';
+import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
 import { prepareMemoryActivity } from './memory-context.ts';
 
 /** Collect history and matching access receipts before the turn's final permission check. */

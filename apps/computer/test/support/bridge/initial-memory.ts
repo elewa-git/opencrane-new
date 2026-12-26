@@ -1,6 +1,6 @@
 /** @file Record the exact initial Memory input consumed by a restricted Computer turn. */
 
-import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context';
+import type { ThreadIdentity } from '@opencrane/memory-tools/tool-context.types';
 import type { Turn } from '../../../src/turns/input/turn-frame.types.ts';
 import { initialMemoryInput } from '../../../src/turns/input/turn-input.ts';
 import { restrictedExecution } from '../bridge-examples.ts';

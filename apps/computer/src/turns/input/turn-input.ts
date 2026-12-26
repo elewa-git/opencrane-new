@@ -6,7 +6,7 @@ import {
   SessionContext, SessionMemory, SessionProcess,
 } from '@opencrane/events/session-configuration/types';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
-import type { ThreadIdentity as MemoryIdentity } from '@opencrane/memory-tools/tool-context';
+import type { ThreadIdentity as MemoryIdentity } from '@opencrane/memory-tools/tool-context.types';
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';
 import { isSafeFileName, isSafeId } from '../../files/file-rules.ts';
 import { workspaceProcess } from '../../files/files.ts';
