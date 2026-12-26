@@ -103,12 +103,24 @@ async function survivesSlowReply()
 it('keeps running through a slow NATS reply and ingests later usage', survivesSlowReply, processTimeoutMs);
 
 const shutdownPreload = resolve('apps/server/test/models/startup/final-usage.ts');
-const unrecognisedUsageOutcome = 'error';
+/** Supply independent examples of the last line a terminating Gateway can leave. */
+const gatewayReport = {
+  Error: 'error',
+  Complete: '\n',
+  Incomplete: '',
+  Malformed: 'malformed\n',
+} as const;
+
+/** The shutdown preload treats a non-empty flag as the loss of its database lease. */
+const writerLease = {
+  Retained: '',
+  Lost: '1',
+} as const;
 const finalReports = [
-  { state: 'complete', ending: '\n', loseLease: false, accepted: true },
-  { state: 'incomplete', ending: '', loseLease: false, accepted: false },
-  { state: 'malformed', ending: 'malformed\n', loseLease: false, accepted: false },
-  { state: 'lease lost', ending: '\n', loseLease: true, accepted: false },
+  { label: 'complete', ending: gatewayReport.Complete, lease: writerLease.Retained, accepted: true },
+  { label: 'incomplete', ending: gatewayReport.Incomplete, lease: writerLease.Retained, accepted: false },
+  { label: 'malformed', ending: gatewayReport.Malformed, lease: writerLease.Retained, accepted: false },
+  { label: 'lease lost', ending: gatewayReport.Complete, lease: writerLease.Lost, accepted: false },
 ];
 
 /** Give the last report to the writer after SIGTERM while the gateway drains its output. */
@@ -117,12 +129,12 @@ async function checkFinalUsage(example: typeof finalReports[number])
   const nats = await natsFixture();
   const dbs = await databases();
   const id = randomUUID();
-  const usage = JSON.stringify({ id, outcome: unrecognisedUsageOutcome });
+  const usage = JSON.stringify({ id, outcome: gatewayReport.Error });
   const report = usage + example.ending;
   const environment = {
     NODE_OPTIONS: `--import=${shutdownPreload}`,
     FINAL_GATEWAY_REPORT: report,
-    LOSE_GATEWAY_LEASE: example.loseLease ? '1' : '',
+    LOSE_GATEWAY_LEASE: example.lease,
   };
   const fixture = await runningModelsFixture(nats, await dbs.postgres(), environment);
   try
@@ -152,7 +164,7 @@ async function checkFinalUsage(example: typeof finalReports[number])
 }
 
 it.each(finalReports)(
-  'accounts for the final gateway report or fails shutdown ($state)',
+  'accounts for the final gateway report or fails shutdown ($label)',
   checkFinalUsage, processTimeoutMs,
 );
 

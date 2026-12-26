@@ -20,8 +20,11 @@ const macTarget = 'darwin-arm64';
 const platform = process.platform === linuxPlatform ? linuxTarget : macTarget;
 const reviewedBinary = resolve(`spikes/s0-1c-real-model-smoke/.tools/agentgateway-${platform}`);
 const refusedProvider = 'route=default/provider-openai-test http.status=401';
-const errorOutcome = 'error';
-const jwtFailure = 'jwt_failed';
+/** Keep the independent wire values for a provider rejecting the gateway token. */
+const providerRefusal = {
+  Error: 'error',
+  InvalidToken: 'jwt_failed',
+} as const;
 const loopback = '127.0.0.1';
 const waitForTrafficMs = 10_000;
 const waitForProbe = { timeout: 5000 };
@@ -34,7 +37,7 @@ const probeStatuses = [200, 401, 403];
 function keepsProviderJwtFailure()
 {
   const observation = expect(gatewayUsage(refusedProvider));
-  const refusal = { outcome: errorOutcome, reason: jwtFailure };
+  const refusal = { outcome: providerRefusal.Error, reason: providerRefusal.InvalidToken };
   observation.toMatchObject(refusal);
 }
 it('keeps provider-route JWT refusals in the gateway audit', keepsProviderJwtFailure);

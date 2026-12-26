@@ -239,7 +239,9 @@ async function recordUsageLine(actor: BudgetActor, line: string) {
   }
 }
 
-const missingUsageFile = z.object({ code: z.literal('ENOENT') });
+/** The Gateway creates its report only after the first usage observation. */
+const missingFileCode = 'ENOENT';
+const missingUsageFile = z.object({ code: z.literal(missingFileCode) });
 
 /** Keep partial reports for the next poll. On shutdown account for every byte. */
 export async function ingestUsage(
