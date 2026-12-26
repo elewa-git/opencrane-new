@@ -4,10 +4,14 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { revisionContract, validateMcpCatalogue } from '@opencrane/events-tools-revisions';
 import {
   ToolDiscoveryEventType,
+  ToolInspectionOutcome,
   mcpServerDiscoveredDataSchema,
 } from '@opencrane/events-tools-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
+
+/** Leave private network and failure details out of a saved inspection. */
+const catalogueUnavailable = 'catalogue_watch_unavailable';
 
 /** Limit the watch to recording an inspection or a changed catalogue. */
 type WatchEvent =
@@ -191,8 +195,13 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     }
     const changed = catalogueChanged(catalogue, policy.catalogue);
     let type: WatchEvent = ToolDiscoveryEventType.Checked;
-    let data: EventPayload = { serverId, outcome: 'unchanged', schemaDigest: catalogue.schemaDigest,
-      checkedAt: catalogue.checkedAt, expiresAt: catalogue.expiresAt };
+    let data: EventPayload = {
+      serverId,
+      outcome: ToolInspectionOutcome.Unchanged,
+      schemaDigest: catalogue.schemaDigest,
+      checkedAt: catalogue.checkedAt,
+      expiresAt: catalogue.expiresAt,
+    };
     if (changed) {
       // Close dispatch before trying the append. An unavailable event store must not reopen it.
       holdWatch(state);
@@ -245,8 +254,12 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     await options.requireLeader();
     if (stopped) throw new Error('Catalogue watch stopped');
     signal?.throwIfAborted();
-    const data = { serverId, outcome: 'failed', checkedAt: new Date().toISOString(),
-      reason: 'catalogue_watch_unavailable' };
+    const data = {
+      serverId,
+      outcome: ToolInspectionOutcome.Failed,
+      checkedAt: new Date().toISOString(),
+      reason: catalogueUnavailable,
+    };
     const event = envelope(silo, `mcp-${serverId}`, ToolDiscoveryEventType.Checked, data);
     // Use the policy already checked above; this new event id cannot be a replay.
     const command = { event, expectedSequence: policy.sequence, deadline,

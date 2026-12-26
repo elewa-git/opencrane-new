@@ -331,6 +331,10 @@ uses local definitions. Other supported installations use remote discovery.
 The [watch](src/mcp-catalogue-watch.ts) checks each current server.
 It compares the [declared revision](../../events/tools/revisions/src/mcp-catalogue.ts) without rounding numbers.
 It keeps a new server unavailable until its first successful check.
+For the same catalogue, save
+[`ToolInspectionOutcome.Unchanged`](../../events/tools/catalogue/src/discovery.ts)
+with the digest and expiry. If the check fails, save `ToolInspectionOutcome.Failed`
+with the reason `catalogue_watch_unavailable`. Leave network details out of the record.
 The worker reports every failed scheduled check as an `Error`. If a dependency
 rejects with a different value, the original rejection is available as the cause.
 Do not log its contents. Manual checks still reject directly. `GatewayDeliveryMode`

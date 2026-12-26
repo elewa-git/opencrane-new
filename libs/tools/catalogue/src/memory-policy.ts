@@ -1,6 +1,9 @@
 /** @file Resume built-in Memory tool registration without replacing an administrator's policy. */
 import { readFirstEvent } from '@opencrane/event-store/first-event';
-import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
+import {
+  ToolDiscoveryEventType,
+  ToolInspectionOutcome,
+} from '@opencrane/events-tools-catalogue';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
@@ -82,9 +85,13 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
   }
   if (policy.reviewRevision === undefined) {
     if (toolPolicyExpiryMs(policy.expiresAt) <= Date.now()) {
-      const renewal = { serverId: memoryPolicyServerId, outcome: 'unchanged',
-        schemaDigest: catalogue.schemaDigest, checkedAt: catalogue.checkedAt,
-        expiresAt: catalogue.expiresAt };
+      const renewal = {
+        serverId: memoryPolicyServerId,
+        outcome: ToolInspectionOutcome.Unchanged,
+        schemaDigest: catalogue.schemaDigest,
+        checkedAt: catalogue.checkedAt,
+        expiresAt: catalogue.expiresAt,
+      };
       policy = await appendMemoryPolicy(store, silo, ToolDiscoveryEventType.Checked,
         renewal, policy.sequence);
     }

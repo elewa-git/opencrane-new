@@ -19,6 +19,7 @@ import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gatew
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   ToolDiscoveryEventType,
+  ToolInspectionOutcome,
   mcpServerDiscoveredDataSchema,
   mcpHostedStartObservedSchema,
 } from '@opencrane/events-tools-catalogue';
@@ -324,7 +325,7 @@ function applyMode(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy
 }
 
 function applyCheck(state: ToolPolicy, data: Record<string, unknown>, sequence: number) {
-  if (data['outcome'] === 'failed') {
+  if (data['outcome'] === ToolInspectionOutcome.Failed) {
     // End old approvals even if a successful check arrives before anyone reads them.
     // Keep the reviewed publication: missing freshness pauses calls without changing tools.
     return { ...state, sequence, policyRevision: sequence, expiresAt: null };

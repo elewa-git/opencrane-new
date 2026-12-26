@@ -30,6 +30,7 @@ import { GrantEventType } from '@opencrane/events-grants/changes';
 import {
   mcpHostedStartObservedSchema,
   ToolDiscoveryEventType,
+  ToolInspectionOutcome,
   mcpServerDiscoveredDataSchema,
   mcpCatalogueCheckedDataSchema,
   mcpToolsChangedDataSchema,
@@ -118,8 +119,13 @@ export const mcpEvents = [
     ToolDiscoveryEventType.Checked, 'mcp',
     'A tool catalogue check recorded fresh unchanged evidence or a failure.',
     mcpCatalogueCheckedDataSchema,
-    { serverId: 'mcp_1', outcome: 'unchanged', schemaDigest: DIGEST_EXAMPLE,
-      checkedAt: '2026-10-10T12:00:00.000Z', expiresAt: '2026-10-10T12:05:00.000Z' },
+    {
+      serverId: 'mcp_1',
+      outcome: ToolInspectionOutcome.Unchanged,
+      schemaDigest: DIGEST_EXAMPLE,
+      checkedAt: '2026-10-10T12:00:00.000Z',
+      expiresAt: '2026-10-10T12:05:00.000Z',
+    },
   ),
   event(
     ToolReviewEventType.Reviewed, 'mcp',
