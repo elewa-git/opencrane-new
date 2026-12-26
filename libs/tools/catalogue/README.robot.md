@@ -18,6 +18,10 @@ Import the operations from their own modules. Each row is a subpath of
 [Hosted instance commands](../instances/main/README.robot.md) own the status,
 stop and worker operations for a running tool.
 
+[Integration facts](src/facts.ts) and saved tool receipts use the same
+[availability fields](../../protocol/tools/register/README.robot.md).
+The facts include the publication acknowledgement when checking the review.
+
 ## Registration
 
 The [public registry reader](../registry/README.robot.md) checks proposed addresses

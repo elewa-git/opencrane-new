@@ -20,6 +20,7 @@ import {
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { isToolPolicyAvailable, isToolReviewCurrent,
   reviewedToolChoices } from '@opencrane/projections/tool-policy';
+import { settingsAvailability } from '@opencrane/protocol-tools-register/availability';
 import type { Binding } from '@opencrane/authz/client';
 import { history } from '@opencrane/event-store/event-history';
 import { foldPolicy, toolPolicyExpiryMs, toolPolicyFromRows } from './choices.ts';
@@ -269,7 +270,6 @@ async function loadToolModeChange(store: EventStore, silo: string, memberId: str
   const policy = toolPolicyFromRows(rows);
   const current = isToolReviewCurrent(policy) && isToolPolicyAvailable(policy);
   // Keep the saved choice separate from today's availability and requester permissions.
-  const availability = { status: 'unavailable', reason: 'requester_assistant_required',
-    policy: current ? 'current' : 'unavailable', sequence: policy.sequence };
+  const availability = settingsAvailability(current, policy.sequence);
   return { status: 'appended', receipt, availability };
 }

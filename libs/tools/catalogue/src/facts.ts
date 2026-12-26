@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections/tool-policy';
 import { readPublication } from '@opencrane/projections/publication-status';
+import { settingsAvailability } from '@opencrane/protocol-tools-register/availability';
 import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { GroupOptions } from '@opencrane/people/group-options';
 import { loadToolAccess } from './policy/access-reads.ts';
@@ -76,13 +77,13 @@ async function loadFacts(options: GroupOptions, serverId: string, deadline: numb
   const grants = access.grants.map(savedGrant);
   const acknowledged = { ...policy, published: published.status === 'ready' };
   const current = isToolReviewCurrent(policy) && isToolPolicyAvailable(acknowledged);
+  const availability = settingsAvailability(current, policy.sequence);
   const response = { serverId, loadedAt: new Date().toISOString(), installed,
     connected: connected(policy),
     allowedFor: { basis: 'saved_grants', complete: access.complete, grantTotal: access.grantTotal,
       sequence: access.expectedSequence, projection: access.projection.content,
       iam: access.projection.iam, grants },
-    availability: { status: 'unavailable', reason: 'requester_assistant_required',
-      policy: current ? 'current' : 'unavailable', sequence: policy.sequence,
+    availability: { ...availability,
       reviewRevision: policy.reviewRevision ?? null, checkedAt: policy.checkedAt,
       expiresAt: policy.expiresAt, publication: published } };
   return integrationFactsSchema.parse(response);

@@ -14,6 +14,7 @@ import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue
 import { z } from 'zod';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { projectionState as factProgress } from '@opencrane/protocol-record-receipts/progress';
+import { settingsAvailabilitySchema } from '@opencrane/protocol-tools-register/availability';
 import { toolGrantMembershipSchema } from '@opencrane/protocol-tools-access/membership';
 
 const freeOfCharge = z.literal(0);
@@ -115,9 +116,7 @@ export const integrationFactsSchema = z.strictObject({
     sequence: z.int().nonnegative(), projection: factProgress, iam: factProgress,
     grants: z.array(savedGrantFact).max(100),
   }),
-  availability: z.strictObject({
-    status: z.literal('unavailable'), reason: z.literal('requester_assistant_required'),
-    policy: z.enum(['current', 'unavailable']), sequence: z.int().nonnegative(),
+  availability: settingsAvailabilitySchema.extend({
     reviewRevision: z.int().positive().nullable(), checkedAt: factDate.nullable(),
     expiresAt: factDate.nullable(), publication: savedPublicationFact,
   }),

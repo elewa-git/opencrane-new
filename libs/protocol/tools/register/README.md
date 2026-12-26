@@ -3,7 +3,8 @@
 ## What this is
 
 Check the organisation list of integration servers and the reason for a refusal.
-Each row identifies a
+A current review tells the administrator which policy applies. Permission for a
+specific call still depends on the member and assistant. Each row identifies a
 tool server, explains where it came from and shows how many tools are available.
 The list also tells Web when the server read it.
 
@@ -22,6 +23,7 @@ flowchart LR
   web -.-> rows["Protocol<br/>register"]
   server -.-> rows
   catalogue -.-> rows
+  facts["Catalogue facts and review receipts"] -->|report availability| rows
   rows -.-> status["Protocol<br/>status"]
 ```
 
@@ -29,6 +31,7 @@ flowchart LR
 
 - Check the source, version, account label and tool counts on a server.
 - Distinguish an unread tool list from a known total of zero.
+- Keep the saved review separate from the decision to allow a call.
 - Check the time of the read and the status beside each server.
 - Recognise the reasons the service can refuse to return the register.
 
@@ -60,6 +63,7 @@ const register = integrationsResponseSchema.parse({
 
 ## Where to read more
 
+- [Tool review](../../../tools/review/README.md) returns the saved change and current policy status.
 - [Source](src/README.md) lists the row, response and refusal validators.
 - [Examples](test/README.md) cover read times, tool counts and refusals.
 - [Message details](README.robot.md) describe the exact fields.

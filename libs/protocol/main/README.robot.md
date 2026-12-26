@@ -648,7 +648,9 @@ checks the caller's current access on each page.
 ## Saved integration facts
 
 `integrationFactsSchema` strictly separates `installed`, `connected`, `allowedFor`
-and `availability`. Dates and safe event/configuration references describe saved evidence.
+and `availability`. The [availability fields](../tools/register/README.robot.md)
+report a policy revision without authorising a tool call. Dates and safe references
+to events and settings describe saved evidence.
 Grant receipts are capped at 100; incomplete lists carry a null total. Publication retains
 Disabled, Applying, Unknown and Ready. Availability cannot be Ready without a selected
 requester and assistant, so this contract permits only unavailable. Account mode `none`

@@ -28,6 +28,17 @@ Use `integrationRefused` and `IntegrationRefusal` in Server replies. Use
 `Owner or Admin`. The [route](../../../../apps/server/src/integrations/routes.ts)
 checks current permission before reading the catalogue.
 
+## Availability before an assistant requests a tool
+
+Import `settingsAvailability` and `settingsAvailabilitySchema` from
+`@opencrane/protocol-tools-register/availability`.
+[Catalogue facts](../../../tools/catalogue/src/facts.ts) and
+[review receipts](../../../tools/review/src/tool-policy.ts) use the same reply.
+The caller supplies the current review check and the saved sequence.
+A valid review sets `policy` to `current`. Otherwise it is `unavailable`.
+Both cases return `status` as `unavailable` with reason `requester_assistant_required`.
+Only a permission check for a member and an assistant can authorise a call.
+
 ## Other readers
 
 [Personal connections](../../main/src/personal-connections.ts) reuse only the name

@@ -9,6 +9,7 @@ Check source kinds, the optional tool count, read times and refusals.
 ## Main files
 
 [Register tests](integrations.test.ts) supply independent service replies.
+[Availability tests](availability.test.ts) check why a current review cannot grant a tool call.
 
 ## How it connects
 

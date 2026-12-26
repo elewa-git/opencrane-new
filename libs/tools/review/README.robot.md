@@ -10,7 +10,8 @@ Before calling a command, parse the request body with `toolReviewCommandSchema`,
 Take the server ID from the route and the administrator ID from the session.
 `reviewToolPolicy`, `setToolPolicy` and `publishToolPolicy` record a review,
 a mode or a request to publish. `readToolModeChange` returns the saved receipt
-after a fresh administrator check. It reports availability separately.
+after a fresh administrator check. It reports [availability](../../protocol/tools/register/README.robot.md)
+separately from access for an individual assistant.
 The [event contracts](../../events/tools/catalogue/README.md) define the recorded choices.
 
 ## Conditional writes
