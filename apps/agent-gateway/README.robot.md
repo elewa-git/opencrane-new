@@ -32,6 +32,10 @@ Keep credential release under `/authorize/providers/` on Approver. The
 check both directions. The command listener drains accepted work before
 the launcher releases the writer lease.
 
+If a private handler fails before sending headers, the listener returns an empty
+503. After headers it interrupts the response. Log only the error name because
+a signed request can contain confidential data. Shutdown waits for accepted work.
+
 ## Nightly Memory preparation
 
 The [private launcher](../../infra/dev-stack/private-services.ts) gives
