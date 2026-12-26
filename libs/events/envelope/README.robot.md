@@ -5,6 +5,8 @@
 The lifecycle worker writes `EventSource.Lifecycle` with `PrincipalKind.System`
 and `computerLifecyclePrincipal`. The welcome command and its completion worker
 both check these fields before trusting a personal assistant assignment.
+The Memory cleanup worker records `EventSource.Worker` as the event source
+and the system principal id. Keep the worker identity distinct from Ops.
 
 Use `import type` from [`@opencrane/events-envelope/types`](src/envelope.types.ts)
 for `CorrelationIds`, `Principal` and `EventEnvelope`. The supplied data validator

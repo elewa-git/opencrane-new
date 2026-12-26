@@ -3,7 +3,7 @@ import { DIGEST_EXAMPLE } from '@opencrane/events-definitions/example';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 /// <reference lib="dom" />
 import { z } from 'zod';
-import { eventEnvelopeSchema } from '@opencrane/events-envelope';
+import { eventEnvelopeSchema, EventSource, PrincipalKind } from '@opencrane/events-envelope';
 
 const identifier = recordIdSchema;
 const scopeKind = z.enum(['person', 'assistant_notes', 'group']);
@@ -190,8 +190,8 @@ const cleanupEnvelope = eventEnvelopeSchema(memoryCleanupRecordedDataSchema);
 /** Accept cleanup only from the system worker on the matching scope stream. */
 function validCleanup(event: z.infer<typeof cleanupEnvelope>): boolean {
   return event.subject === `scope-${event.data.scopeId}` &&
-    event.source === 'opencrane-worker' && event.principal?.kind === 'system' &&
-    event.principal.id === 'opencrane-worker' && identifier.safeParse(event.id).success &&
+    event.source === EventSource.Worker && event.principal?.kind === PrincipalKind.System &&
+    event.principal.id === EventSource.Worker && identifier.safeParse(event.id).success &&
     event.commandId === event.id;
 }
 /** Check the worker’s cleanup record before using it to complete a change. */

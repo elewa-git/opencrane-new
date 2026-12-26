@@ -15,6 +15,8 @@ export const EventSource = {
   ComputerBridge: 'computer-bridge',
   /** Record a personal assistant or Computer created by the lifecycle worker. */
   Lifecycle: 'opencrane-lifecycle',
+  /** Confirm that the background worker has removed the old Memory revision. */
+  Worker: 'opencrane-worker',
 } as const;
 
 /** Name who caused a saved change without granting access to the affected resource. */

@@ -58,6 +58,7 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
   both earlier and current takeover records.
 - Find triggers and handler names in [`@opencrane/events/handlers`](src/handlers.ts).
   Import `welcomeCompletionQueue` there to select the registered welcome handler.
+  Use `memoryCleanupQueue` to recover work for corrected or forgotten facts.
   Importing subscriptions does not start a worker.
 
 The `data(event)` reader checks that the payload is a record with string keys

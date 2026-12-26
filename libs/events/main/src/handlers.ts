@@ -11,6 +11,9 @@ import { ConversationEventType } from '@opencrane/events-conversations/names';
 /** Keep the same queue name when Ops registers, verifies or restores a saved welcome answer. */
 export const welcomeCompletionQueue = 'complete-welcome';
 
+/** Send corrections and deletions to the queue that confirms Memory cleanup. */
+export const memoryCleanupQueue = 'cleanup-memory';
+
 /** List the triggers for each handler. A worker must register the handler before it can run. */
 export const handlerSubscriptions = {
   /** Check a hosted tool image after registration or a request for another inspection. */
@@ -24,7 +27,7 @@ export const handlerSubscriptions = {
   /** Clean up credentials after a connection changes or is revoked. */
   "cleanup-connection": ["connection.revoked", "connection.refreshed"],
   /** Clean up obsolete Memory data after a correction or removal. */
-  "cleanup-memory": ["memory.forgotten", "memory.corrected"],
+  [memoryCleanupQueue]: ["memory.forgotten", "memory.corrected"],
   /** Process the work recorded for Memory maintenance. */
   "dream-memory": ["memory.maintenance_recorded"],
   /** Check active turns when a spending limit changes or is reached. */
