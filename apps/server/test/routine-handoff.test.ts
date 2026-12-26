@@ -1,454 +1,174 @@
-import { afterEach, beforeEach, expect, it, onTestFailed, vi } from 'vitest';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+/** @file Check leadership, spending limits and Computer delivery for a scheduled run. */
+
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
-import { generateKeyPairSync, type ECKeyPairOptions } from 'node:crypto';
 import { z } from 'zod';
-import type { EventPayload } from '@opencrane/events-definitions/types';
-import { tokenIssuer } from '@opencrane/auth/tokens';
-import { createStore } from '@opencrane/authz/client';
-import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+
+import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
-import { event } from '@opencrane/event-store/testing';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { rootTotals } from '@opencrane/models/root-budget';
 import { readRootStopEvidence } from '@opencrane/models/root-stop-evidence';
 import { history } from '@opencrane/event-store/event-history';
-import { ProjectionRunner } from '@opencrane/projections/runner';
 import { routines } from '@opencrane/projections/routines';
-import { database } from '@opencrane/projections/testing';
-import { createLogger } from '@opencrane/observability';
-import type { Logger } from '@opencrane/observability/service-logger.types';
-import { memorySink } from '@opencrane/observability/testing';
-import { dispatchRoutineCandidates, withRoutineLeadership, runRoutineScheduler, captureSession,
-  holdFixtureClock, withRoutineFixtureClock }
-  from '../../ops/test/support/routine-handoff.ts';
-import { dispatchForRelease, observeDispatch, reportDispatchFailure, traceRoutineAppends,
-  waitForDispatchHandler,
-  type RoutineDispatchObservation } from './support/routines/delivery/routine-dispatch-observation.ts';
-import { exhaustRoutineBudget, otherBudgetCall } from './support/routines/delivery/routine-spending.ts';
-import { expectRoutineStreamProse } from './support/routines/delivery/routine-prose.ts';
-import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/process/events/duplicate-window.ts';
-import { openfga } from '../../../libs/authz/main/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
-import { connectBridge } from '../src/chat/bridge.ts';
 import * as turns from '@opencrane/computers-lifecycle/turns';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
+
+import {
+  dispatchRoutineCandidates, withRoutineLeadership, runRoutineScheduler, captureSession,
+  holdFixtureClock, withRoutineFixtureClock,
+} from '../../ops/test/support/routine-handoff.ts';
+import {
+  dispatchForRelease, observeDispatch, waitForDispatchHandler,
+} from './support/routines/delivery/routine-dispatch-observation.ts';
+import {
+  exhaustRoutineBudget, otherBudgetCall,
+} from './support/routines/delivery/routine-spending.ts';
+import { expectRoutineStreamProse } from './support/routines/delivery/routine-prose.ts';
+import { waitForDuplicateWindow } from './support/process/events/duplicate-window.ts';
+import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import * as credentials from '../src/chat/credentials/turn-credentials.ts';
 import * as routineSession from '../src/routines/preparation/routine-session.ts';
 import { stopUnconfirmedRoutine } from '../src/routines/delivery/routine-delivery-stop.ts';
-import { createRoutineComposition, createRoutineDelivery } from '../src/routines/delivery/routine-composition.ts';
+import {
+  createRoutineComposition, createRoutineDelivery,
+} from '../src/routines/delivery/routine-composition.ts';
 import { bindRoutineBudgetOwner } from '../src/routines/delivery/routine-delivery-owner.ts';
 import { createRoutineWake } from '../src/chat/routines/routine-wake.ts';
-import { resumeComputer } from '@opencrane/computers-lifecycle';
+import {
+  AccessRole, ActorId, SharedEvent, SessionFrame, GrantResource,
+} from './conversations/examples.ts';
+import { observeFrames } from './routines/bridge-frames.ts';
+import { RoutineRecord, RoutineExample } from './routines/examples.ts';
+import {
+  nats, storage, runner, databaseUrl, leadershipLogger, leadershipLogs,
+  dispatchObservation, stop, binding, actor, budgetOwner, wake, preparedComputer,
+  proposedEvent, clock, record, forbidden, apply, setup, cleanup, useWake,
+  loseBudgetOwnership, setTime, isResume,
+} from './routines/handoff/handoff-fixture.ts';
 
-let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
-let storage: Awaited<ReturnType<typeof database>>;
-let runner: ProjectionRunner;
-let databaseUrl: string;
-let leadershipLogger: Logger;
-let leadershipLogs: ReturnType<typeof memorySink>;
-let dispatchObservation: RoutineDispatchObservation;
-let stop: AbortController;
-let fga: Awaited<ReturnType<typeof openfga>>;
-let binding: Awaited<ReturnType<typeof createStore>>;
-let actor: BudgetActor;
-let budgetOwned: boolean;
-let budgetOwner: ReturnType<typeof bindRoutineBudgetOwner>;
-let directory: string;
-let now: number;
-let wake: typeof preparedComputer.wake;
-let preparedComputer: Awaited<ReturnType<typeof startComputer>>;
-const proposedEvent = z.object({ type: z.string() });
-const frameSchema = z.record(z.string(), z.unknown());
-function clock() {
-  return now;
-}
+const activeRoutine = 'active';
+const projectionStageName = 'projection';
+const handoffStageName = 'handoff';
+const scanStageName = 'scan';
+const acquisitionStageName = 'acquire';
+const changedLimit = 'ceiling';
+const payerLimit = 'payer_ceiling';
+const assistantLimit = 'assistant_ceiling';
+const reservedBudget = 'reserved';
+const settledBudget = 'settled';
+const overspend = 'overrun';
+const exhaustedBudget = 'exhausted';
+const exhaustedGlobally = 'exhausted_global_reason';
+const exhaustedPayer = 'exhausted_payer_reason';
+const exhaustedAssistant = 'exhausted_assistant_reason';
+const exhaustedElsewhere = 'exhausted_other_reason';
+const stopRequest = 'stop';
+const grantChange = 'grant';
+const workerLease = 'leadership';
+const expiredDeadline = 'deadline';
+const globalBudget = 'global';
+const payingGroup = 'paying_group';
+const otherAssistant = 'other-assistant';
+const assistantResource = 'assistant';
+const releaseAuthorised = 'routine.run_send_release_authorised';
+const memberResource = 'member';
+const unavailableWrite = 'unavailable';
+const acceptedWrite = 'appended';
+const monitorQuery = 'probe';
+const expiredWork = 'expired';
+const removedMember = 'removed';
+const futureRun = 'future';
+const missedRun = 'missed';
+const startReport = 'start';
+const saveReport = 'save';
+const shutdownCase = 'shutdown';
+const lostLease = 'lease loss';
+const lostSocket = 'socket loss';
+const replacementComputer = 'replacement';
+const stopRequested = 'routine.run_stop_requested';
+const unconfirmedStart = 'start_unconfirmed';
+const installation = 'test';
+const computerStream = 'computer-sales-assistant';
+const budgetStream = 'budget-test';
+const salesTeam = 'sales';
+const ordersRoutine = 'orders';
+const computerIdentity = 'computer';
+const firstThread = 'native-1';
+const workerIdentityId = 'routine-worker';
+const leadershipRefused = { message: /Routine leadership unavailable/u };
+const stopEvidenceRefused = { message: /Root stop evidence refused/u };
+const exactLeadershipRefusal = { message: /^Routine leadership unavailable$/u };
 
-function record(id: string, subject: string, type: string, data: EventPayload): EventEnvelope {
-  return { ...event(id, subject, type), source: 'opencrane-server', commandId: id, data };
-}
-function forbidden(): never {
-  throw new Error('private-service-canary');
-}
-async function apply(events: EventEnvelope[]) {
-  await nats.seed(events);
-  const auth = memberAuthorisation(binding, nats.store);
-  const db = { query: forbidden };
-  for (const saved of events) {
-    await auth.handler.handle(saved, db);
-  }
-}
-function fixtureLogger() {
-  leadershipLogs = memorySink();
-  dispatchObservation = { phase: 'setup', outcome: 'not started', leadership: leadershipLogs };
-  const leadershipLogOptions = { level: 'error', destination: leadershipLogs.stream };
-  leadershipLogger = createLogger('routine-handoff-leadership', leadershipLogOptions);
-  const logOptions = { level: 'silent' };
-  return createLogger('routine-handoff-test', logOptions);
-}
-
-async function setup() {
-  storage = await database('pg');
-  const current = await storage.db.query<{ name: string }>('SELECT current_database() AS name');
-  const address = new URL(process.env['PG_TEST_URL']!);
-  address.pathname = `/${current.rows[0]!.name}`;
-  databaseUrl = address.href;
-  nats = await shortDuplicateWindowFixture();
-  const logger = fixtureLogger();
-  const reportFailure = reportDispatchFailure.bind(undefined, dispatchObservation);
-  onTestFailed(reportFailure);
-  runner = new ProjectionRunner(storage.db, nats.reader, logger);
-  await runner.initialise(routines);
-  stop = new AbortController();
-  fga = await openfga();
-  binding = await createStore(fga.apiUrl, 'test');
-  directory = await mkdtemp('/tmp/routine-composition-');
-
-  now = Date.parse('2026-10-11T07:00:00Z');
-  const created = routine('routine.created');
-  const original = foldRoutine(undefined, created).definition!;
-  const instructions = 'Private routine instructions';
-  const definition = { ...original.definition, instructions };
-  const active = { ...created, data: { ...original, definition, status: 'active' } };
-  const events = [joinedMember('alice')];
-  for (const group of ['sales', 'billing']) {
-    const team = { teamId: group, name: group, createdBy: 'alice' };
-    const membership = { teamId: group, memberId: 'alice', addedBy: 'alice' };
-    const teamCreated = record(`created-${group}`, `team-${group}`, 'team.created', team);
-    events.push(teamCreated);
-    const memberAdded = record(`added-${group}`, `team-${group}`, 'team.member_added', membership);
-    events.push(memberAdded);
-  }
-  const assistant = { assistantId: 'sales-assistant', kind: 'team',
-    ownerId: 'billing', payingGroupId: 'sales' };
-  const assistantCreated = record(
-    'assistant', 'assistant-sales-assistant', 'assistant.created', assistant
-  );
-  events.push(assistantCreated);
-  events.push(active);
-  for (const [granteeKind, granteeId] of [['member', 'alice'], ['assistant', 'sales-assistant']]) {
-    const grant = { resourceType: 'model', resourceId: 'gpt-6.1-sol', granteeKind, granteeId,
-      grantedBy: 'alice' };
-    const grantSubject = grantStream('model', 'gpt-6.1-sol');
-    const grantGiven = record(
-      `grant-${granteeKind}`, grantSubject, 'grant.given', grant
-    );
-    events.push(grantGiven);
-  }
-  await apply(events);
-  const computer = { assistantId: 'sales-assistant', computerId: 'computer', generation: 1 };
-  const ready = record('ready', 'computer-sales-assistant', 'computer.ready', computer);
-  const computerClaim = { ...computer, tokenId: 'token:fixture-computer' };
-  const computerClaimed = record('claimed', 'computer-sales-assistant',
-    'computer.claimed', computerClaim);
-  await nats.seed([computerClaimed, ready]);
-  actor = new BudgetActor(nats.store, 'test');
-  await actor.start(10_000, 10_000, 'sales');
-  budgetOwned = true;
-  function requireBudgetLeader() {
-    if (!budgetOwned) return Promise.reject(new Error('Budget leader lost'));
-    return Promise.resolve();
-  }
-  budgetOwner = bindRoutineBudgetOwner(actor, nats.store, 'test', stop.signal,
-    requireBudgetLeader);
-  preparedComputer = await startComputer();
-  wake = preparedComputer.wake;
-  const prepareSession = routineSession.prepareRoutineSession;
-  async function projectSession(...supplied: Parameters<typeof prepareSession>) {
-    const result = await prepareSession(...supplied);
-    const rows = await history(nats.store, `conversation-${result.conversationId}`, 'test');
-    const creation = rows[0]!.event;
-    const auth = memberAuthorisation(binding, nats.store);
-    const database = { query: forbidden };
-    await auth.handler.handle(creation, database);
-    async function applied() {
-      return (await auth.checkApplied(creation.id)).allowed;
-    }
-    await until(applied);
-    return result;
-  }
-  const sessionSpy = vi.spyOn(routineSession, 'prepareRoutineSession');
-  sessionSpy.mockImplementation(projectSession);
-  traceRoutineAppends(dispatchObservation, nats.store);
-}
-async function startComputer() {
-  const executedThreads: string[] = [];
-  const frames: Record<string, unknown>[] = [];
-  let nativeStarts = 0;
-  function grant() {
-    return Promise.resolve();
-  }
-  function credential() {
-    return { value: 'fixture-bridge', expiresAt: Date.now() + 120_000 };
-  }
-  function privateSession() {
-    const lifetime = Promise.withResolvers<void>();
-    // The loader sends thread/start before it can use this private thread.
-    let threadId: string;
-    function close() {
-      lifetime.resolve();
-    }
-    function rpc(method: string, params: Record<string, z.core.util.JSONType>) {
-      if (method === 'thread/start') {
-        nativeStarts++;
-        threadId = `native-${nativeStarts}`;
-        expect(params).not.toHaveProperty('threadId');
-      }
-      if (method === 'turn/start') {
-        expect(params['threadId']).toBe(threadId);
-        expect(JSON.stringify(params)).toContain('Private routine instructions');
-        executedThreads.push(String(threadId));
-      }
-      const response = { thread: { id: threadId, ephemeral: true, path: null },
-        turn: { id: 'native-turn' } };
-      return Promise.resolve(response);
-    }
-    const session = { rpc, close, closed: lifetime.promise };
-    return Promise.resolve(session);
-  }
-  const driver = { rpc: forbidden, grant, credential, privateSession, journal: `${directory}/journal` };
-  const { server, channel, listen } = computerChannel(driver);
-  const address = await listen();
-  const keyOptions: ECKeyPairOptions<'pem', 'pem'> = { namedCurve: 'P-256',
-    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-    publicKeyEncoding: { type: 'spki', format: 'pem' } };
-  const pair = generateKeyPairSync('ec', keyOptions);
-  const fileOptions = { mode: 0o600 };
-  await writeFile(`${directory}/signing.pem`, pair.privateKey, fileOptions);
-  const tokenOptions = { privateKeyPath: `${directory}/signing.pem`,
-    issuer: 'https://routine.test/' };
-  const tokens = await tokenIssuer(tokenOptions);
-  const connection = { computerId: 'computer', assistantId: 'sales-assistant',
-    generation: 1, bearer: 'fixture-bridge', url: `ws://127.0.0.1:${address.port}/bridge` };
-  const options = { silo: 'test', store: nats.store, binding };
-  const link = await connectBridge(options, connection, tokens);
-  const send = link.socket.send.bind(link.socket);
-  function track(bytes: Parameters<typeof send>[0]) {
-    if (typeof bytes === 'string') {
-      frames.push(frameSchema.parse(JSON.parse(bytes)));
-    }
-    send(bytes);
-  }
-  const sendSpy = vi.spyOn(link.socket, 'send');
-  sendSpy.mockImplementation(track);
-  function wake(assistantId: string) {
-    expect(assistantId).toBe('sales-assistant');
-    const ready = { link, generation: 1 };
-    return Promise.resolve(ready);
-  }
-  async function close() {
-    link.socket.terminate();
-    await channel.close();
-    await link.settled();
-    server.close();
-  }
-  function executed() {
-    return executedThreads.length === 1;
-  }
-  return { link, wake, close, executed, executedThreads, frames, send: track, tokens,
-    get nativeStarts() {
-      return nativeStarts;
-    } };
-}
-async function cleanup() {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
-  await preparedComputer?.close();
-  await fga?.close();
-  await nats?.close();
-  await storage?.close();
-  if (directory) {
-    const options = { recursive: true, force: true };
-    await rm(directory, options);
-  }
-}
 beforeEach(setup);
 afterEach(cleanup);
 
-async function recordedWake() {
-  const suspended = record('suspended', 'computer-sales-assistant',
-    'computer.suspended', { assistantId: 'sales-assistant', computerId: 'computer' });
+/** Resume the recorded Computer and wait for it to become ready once. */
+async function recordedWake()
+{
+  const suspended = record('suspended', computerStream,
+    'computer.suspended', { assistantId: RoutineExample.AssistantId, computerId: computerIdentity });
   await nats.seed([suspended]);
   let connections = 0;
-  function connection(computerId: string, assistantId: string) {
-    expect(computerId).toBe('computer');
-    expect(assistantId).toBe('sales-assistant');
+  function connection(computerId: string, assistantId: string)
+  {
+    assert.equal(computerId, computerIdentity);
+    assert.equal(assistantId, RoutineExample.AssistantId);
     connections++;
     return Promise.resolve(preparedComputer.link);
   }
-  const service = createRoutineWake(nats.store, 'test', preparedComputer.tokens,
+  const service = createRoutineWake(nats.store, installation, preparedComputer.tokens,
     stop.signal, connection);
-  wake = service;
+  useWake(service);
   const delivery = dispatch();
-  async function resumed() {
-    const rows = await history(nats.store, 'computer-sales-assistant', 'test');
-    return rows.some(row => row.event.type === 'computer.resumed');
+  async function resumed()
+  {
+    const rows = await history(nats.store, computerStream, installation);
+    return rows.some(isResume);
   }
   await until(resumed);
-  const ready = record('ready-after-resume', 'computer-sales-assistant', 'computer.ready',
-    { assistantId: 'sales-assistant', computerId: 'computer', generation: 1 });
+  const ready = record('ready-after-resume', computerStream, SharedEvent.ComputerReady,
+    { assistantId: RoutineExample.AssistantId, computerId: computerIdentity, generation: 1 });
   await nats.seed([ready]);
   await delivery;
-  expect(connections).toBe(1);
+  assert.equal(connections, 1);
   await until(preparedComputer.executed);
-  expect(preparedComputer.nativeStarts).toBe(1);
+  assert.equal(preparedComputer.nativeStarts, 1);
 }
 it('wakes the recorded cold computer through the authenticated bridge once', recordedWake);
 
-async function replacementDuringWake() {
-  const suspended = record('suspended', 'computer-sales-assistant',
-    'computer.suspended', { assistantId: 'sales-assistant', computerId: 'computer' });
-  await nats.seed([suspended]);
-  function openRecordedBridge() {
-    return Promise.resolve(preparedComputer.link);
-  }
-  const connection = vi.fn(openRecordedBridge);
-  const service = createRoutineWake(nats.store, 'test', preparedComputer.tokens,
-    stop.signal, connection);
-  const waiting = service('sales-assistant');
-  async function resumed() {
-    const rows = await history(nats.store, 'computer-sales-assistant', 'test');
-    return rows.some(row => row.event.type === 'computer.resumed');
-  }
-  await until(resumed);
-  const replacement = record('replacement', 'computer-sales-assistant', 'computer.claimed',
-    { assistantId: 'sales-assistant', computerId: 'replacement', generation: 2,
-      tokenId: 'token:replacement' });
-  const ready = record('replacement-ready', 'computer-sales-assistant', 'computer.ready',
-    { assistantId: 'sales-assistant', computerId: 'replacement', generation: 2 });
-  await nats.seed([replacement, ready]);
-  await expect(waiting).rejects.toThrow('Routine computer unavailable');
-  expect(connection).not.toHaveBeenCalled();
+/** Identify the saved permission to release a turn. */
+function isRelease(row: StoredEvent)
+{
+  return row.event.type === releaseAuthorised;
 }
-it('never connects a replacement generation after a cold wake', replacementDuringWake);
 
-async function cancelledWake() {
-  const suspended = record('suspended', 'computer-sales-assistant',
-    'computer.suspended', { assistantId: 'sales-assistant', computerId: 'computer' });
-  await nats.seed([suspended]);
-  function openRecordedBridge() {
-    return Promise.resolve(preparedComputer.link);
-  }
-  const connection = vi.fn(openRecordedBridge);
-  const service = createRoutineWake(nats.store, 'test', preparedComputer.tokens,
-    stop.signal, connection);
-  const waiting = service('sales-assistant');
-  async function resumed() {
-    const rows = await history(nats.store, 'computer-sales-assistant', 'test');
-    return rows.some(row => row.event.type === 'computer.resumed');
-  }
-  await until(resumed);
-  stop.abort();
-  await expect(waiting).rejects.toThrow('Routine computer unavailable');
-  expect(connection).not.toHaveBeenCalled();
+/** Identify an acknowledgement that grants permission to execute. */
+function credentialFrame(frame: z.infer<typeof savedEventFields>)
+{
+  return frame['type'] === SessionFrame.Ack && frame['token'] !== undefined;
 }
-it('refuses cancellation during wake without opening a bridge', cancelledWake);
-
-async function cancellationInsideResume() {
-  const subject = 'computer-sales-assistant';
-  const suspended = record('suspended-for-cancellation', subject,
-    'computer.suspended', { assistantId: 'sales-assistant', computerId: 'computer' });
-  await nats.seed([suspended]);
-  const originalRead = nats.store.readStream.bind(nats.store);
-  const readStarted = Promise.withResolvers<void>();
-  const releaseRead = Promise.withResolvers<void>();
-  let caller = new AbortController();
-  async function* heldRead(stream: string, fromSequence = 1, deadline = Infinity,
-    includeConversationCloses = false) {
-    if (stream === subject) {
-      readStarted.resolve();
-      await releaseRead.promise;
-    }
-    yield* originalRead(stream, fromSequence, deadline, includeConversationCloses);
-    if (stream === subject) caller.abort();
-  }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(heldRead);
-  const issuedPass = vi.spyOn(preparedComputer.tokens, 'computer');
-  const append = vi.spyOn(nats.store, 'append');
-  // Keep the outer read limit out of this check so the read returns after cancellation.
-  const control = { signal: caller.signal, deadline: Infinity };
-  const pending = resumeComputer(nats.store, preparedComputer.tokens, 'test',
-    'sales-assistant', undefined, control);
-  await readStarted.promise;
-  releaseRead.resolve();
-  await expect(pending).rejects.toThrow('Computer wake cancelled');
-  // Check cancellation before the saved silo too, so the post-history check is required.
-  caller = new AbortController();
-  const changedSiloControl = { signal: caller.signal, deadline: Infinity };
-  await expect(resumeComputer(nats.store, preparedComputer.tokens, 'other',
-    'sales-assistant', undefined, changedSiloControl)).rejects.toThrow('Computer wake cancelled');
-  const rows = await history(nats.store, subject, 'test');
-  expect(rows.some(row => row.event.type === 'computer.resumed')).toBe(false);
-  expect(append).not.toHaveBeenCalled();
-  expect(issuedPass).not.toHaveBeenCalled();
-}
-it('does not save a resume or issue a pass after cancellation during history',
-  cancellationInsideResume);
-
-async function resumeHistoryHasDeadline() {
-  const subject = 'computer-sales-assistant';
-  const suspended = record('suspended-for-deadline', subject, 'computer.suspended',
-    { assistantId: 'sales-assistant', computerId: 'computer' });
-  await nats.seed([suspended]);
-  const originalRead = nats.store.readStream.bind(nats.store);
-  const releaseRead = Promise.withResolvers<void>();
-  async function* heldRead(stream: string, fromSequence = 1, deadline = Infinity,
-    includeConversationCloses = false) {
-    if (stream === subject) await releaseRead.promise;
-    yield* originalRead(stream, fromSequence, deadline, includeConversationCloses);
-  }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(heldRead);
-  const append = vi.spyOn(nats.store, 'append');
-  const issuePass = vi.spyOn(preparedComputer.tokens, 'computer');
-  const control = { signal: AbortSignal.timeout(100), deadline: performance.now() + 100 };
-  const expected = { computerId: 'computer', generation: 1 };
-  try {
-    await expect(resumeComputer(nats.store, preparedComputer.tokens, 'test',
-      'sales-assistant', expected, control)).rejects.toThrow();
-    expect(append).not.toHaveBeenCalled();
-    expect(issuePass).not.toHaveBeenCalled();
-  } finally {
-    releaseRead.resolve();
-  }
-}
-it('ends a held resume history read at its deadline without saving or issuing',
-  resumeHistoryHasDeadline);
-
-async function connectionWaitHasWakeDeadline() {
-  const connectionStarted = Promise.withResolvers<void>();
-  const releaseConnection = Promise.withResolvers<typeof preparedComputer.link>();
-  function connection() {
-    connectionStarted.resolve();
-    return releaseConnection.promise;
-  }
-  const service = createRoutineWake(nats.store, 'test', preparedComputer.tokens,
-    stop.signal, connection);
-  const pending = service('sales-assistant');
-  await connectionStarted.promise;
-  try {
-    await expect(pending).rejects.toThrow('Routine computer unavailable');
-  } finally {
-    releaseConnection.resolve(preparedComputer.link);
-  }
-}
-it('ends a held connection wait within the 20-second wake limit',
-  connectionWaitHasWakeDeadline, 25_000);
 
 type Lease = Parameters<Parameters<typeof withRoutineLeadership>[1]>[0];
 type Options = Parameters<typeof createRoutineComposition>[0];
 type Handoff = NonNullable<Parameters<typeof dispatchRoutineCandidates>[3]>;
 let leaseSignal: AbortSignal;
+
+/** Supply approved company access for a test without credential changes. */
 function syntheticCompanyPreflight(run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-  computerGeneration: number) {
-  function confirmCurrent() {
+  computerGeneration: number)
+{
+  function confirmCurrent()
+  {
     return Promise.resolve();
   }
-  function confirmCredentialUse(_authorisedVersion: string) {
+  function confirmCredentialUse(_authorisedVersion: string)
+  {
     return Promise.resolve('1');
   }
   const company = { occurrenceId: run.occurrenceId, rootId: run.rootId,
@@ -456,31 +176,36 @@ function syntheticCompanyPreflight(run: Parameters<NonNullable<Options['companyP
     custodyRecordVersion: '1', confirmCurrent, confirmCredentialUse };
   return Promise.resolve(company);
 }
+
+/** Run one scan under the selected leadership and delivery conditions. */
 async function dispatchWork(options: Options = { enabled: true }, continuation = false,
-  onHandoff?: () => void) {
-  dispatchObservation.phase = 'projection';
+  onHandoff?: () => void)
+{
+  dispatchObservation.phase = projectionStageName;
   await runner.run(routines);
-  let progress;
-  const identity = { silo: 'test', binding, workerId: 'routine-worker', now: clock };
+  let progress: Awaited<ReturnType<typeof dispatchRoutineCandidates>> | undefined;
+  const identity = { silo: installation, binding, workerId: workerIdentityId, now: clock };
   const companyPreflight = options.companyPreflight ?? syntheticCompanyPreflight;
   const budget = { actor, owner: budgetOwner };
   const production = createRoutineDelivery(nats.store, identity, budget, wake,
     companyPreflight);
-  const receive: Handoff = async function receive(due, lease) {
-    dispatchObservation.phase = 'handoff';
+  const receive: Handoff = async function receive(due, lease)
+  {
+    dispatchObservation.phase = handoffStageName;
     onHandoff?.();
-    expect(lease.signal).toBe(leaseSignal);
+    assert.equal(lease.signal, leaseSignal);
     if (options.enabled === true && options.replay !== true) {
       return production(due, lease);
     }
-    async function checkCurrent(deadline: number) {
+    async function checkCurrent(deadline: number)
+    {
       if (lease.signal.aborted) {
         return false;
       }
       const current = await lease.checkCurrent(deadline);
       return current && !lease.signal.aborted;
     }
-    const worker = { silo: 'test', binding, workerId: 'routine-worker',
+    const worker = { silo: installation, binding, workerId: workerIdentityId,
       checkCurrent, signal: lease.signal, now: clock };
     const input = { routineId: due.routineId, occurrenceId: due.occurrenceId };
     const attempt = { input, senderAttemptId: due.turnId };
@@ -488,33 +213,42 @@ async function dispatchWork(options: Options = { enabled: true }, continuation =
       nats.store, worker, attempt, actor);
     return invocation.send(wake);
   };
-  async function work(lease: Lease) {
-    dispatchObservation.phase = 'scan';
+  async function work(lease: Lease)
+  {
+    dispatchObservation.phase = scanStageName;
     leaseSignal = lease.signal;
-    const worker = { ...lease, silo: 'test', binding, now: clock };
+    const worker = { ...lease, silo: installation, binding, now: clock };
     progress = await dispatchRoutineCandidates(storage.db, nats.store, worker, receive);
   }
-  const leadership = { databaseUrl, silo: 'test', signal: stop.signal, logger: leadershipLogger };
-  dispatchObservation.phase = 'acquire';
+  const leadership = { databaseUrl, silo: installation, signal: stop.signal, logger: leadershipLogger };
+  dispatchObservation.phase = acquisitionStageName;
   await withRoutineLeadership(leadership, work);
   if (continuation) {
-    expect(progress).toMatchObject({ examined: 1, continuation: { afterRoutineId: 'orders' } });
+    const progressCheck = expect(progress);
+    progressCheck.toMatchObject({ examined: 1, continuation: { afterRoutineId: ordersRoutine } });
   }
   return progress;
 }
 
-function dispatchWithExistingClock(...args: Parameters<typeof dispatchWork>) {
+/** Observe the dispatch without replacing the clock used by this case. */
+function dispatchWithExistingClock(...args: Parameters<typeof dispatchWork>)
+{
   const pending = dispatchWork(...args);
   return observeDispatch(dispatchObservation, pending);
 }
 
-function dispatch(...args: Parameters<typeof dispatchWork>) {
+/** Keep the short access checks separate from time spent waiting on test services. */
+function dispatch(...args: Parameters<typeof dispatchWork>)
+{
   // Control access-check time while real fixture services reply.
-  if (!vi.isFakeTimers()) holdFixtureClock();
+  if (!vi.isFakeTimers())
+    holdFixtureClock();
   return dispatchWithExistingClock(...args);
 }
 
-async function projectionReaderReady() {
+/** Wait until projection reads recover after restarting the event store. */
+async function projectionReaderReady()
+{
   try {
     await nats.reader.head();
     return true;
@@ -525,9 +259,12 @@ async function projectionReaderReady() {
     throw error;
   }
 }
-async function runState() {
-  const rows = await history(nats.store, 'routine-orders', 'test');
-  let state;
+
+/** Rebuild the run from its saved events. */
+async function runState()
+{
+  const rows = await history(nats.store, RoutineExample.RoutineStream, installation);
+  let state: ReturnType<typeof foldRoutine> | undefined;
   for (const row of rows) {
     state = foldRoutine(state, row.event);
   }
@@ -536,30 +273,39 @@ async function runState() {
   }
   return state;
 }
-async function assertSingleRun() {
+
+/** Verify that one delivery produced one turn under one allowance. */
+async function assertSingleRun()
+{
   const run = (await runState()).activeRun!;
   const conversationSubject = `conversation-${run.conversationId}`;
-  const subjects = [conversationSubject, 'budget-test', 'routine-orders'];
+  const subjects = [conversationSubject, budgetStream, RoutineExample.RoutineStream];
   const counts = new Map<string, number>();
   for (const subject of subjects) {
-    const rows = await history(nats.store, subject, 'test');
+    const rows = await history(nats.store, subject, installation);
     expectRoutineStreamProse(rows, subject, conversationSubject);
     for (const row of rows) {
       counts.set(row.event.type, (counts.get(row.event.type) ?? 0) + 1);
     }
   }
-  for (const type of ['routine.due', 'conversation.created', 'message.posted',
+  for (const type of [RoutineRecord.Due, SharedEvent.ConversationCreated, SharedEvent.MessagePosted,
     'budget.root_allowance_set', 'routine.run_activation_admitted']) {
-    expect(counts.get(type)).toBe(1);
+    assert.equal(counts.get(type), 1);
   }
-  expect(actor.state.roots[0]).toMatchObject({ payingGroupId: 'sales', allowanceCents: 1000 });
-  expect(rootTotals(actor.state, actor.state.roots[0]!.rootId)).toEqual({
+  const responseCheck = expect(actor.state.roots[0]);
+  responseCheck.toMatchObject({ payingGroupId: salesTeam, allowanceCents: 1000 });
+  const rootTotalsCheck = expect(rootTotals(actor.state, actor.state.roots[0]!.rootId));
+  rootTotalsCheck.toEqual({
     settledCents: 0, heldCents: 0, availableCents: 1000 });
   return run;
 }
-async function reachesNativeThread() {
+
+/** Start exactly once across duplicate delivery and a restart. */
+async function reachesNativeThread()
+{
   holdFixtureClock();
-  expect(await dispatch()).toMatchObject({ examined: 1 });
+  const dispatchCheck = expect(await dispatch());
+  dispatchCheck.toMatchObject({ examined: 1 });
   await until(preparedComputer.executed);
   const original = await assertSingleRun();
   await waitForDuplicateWindow(nats);
@@ -567,70 +313,88 @@ async function reachesNativeThread() {
   await nats.restart();
   // Wait for the separate projection connection before reading through it again.
   await until(projectionReaderReady);
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-  expect(await assertSingleRun()).toEqual(original);
-  expect(preparedComputer.executedThreads).toEqual(['native-1']);
+  await assert.rejects(dispatch(), leadershipRefused);
+  const assertSingleRunCheck = expect(await assertSingleRun());
+  assertSingleRunCheck.toEqual(original);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([firstThread]);
 }
 it('hands a checked due to its prepared thread once across duplicate delivery and restart',
   reachesNativeThread);
 
-async function resumesOneSavedDueAfterDeliveryWasDisabled() {
+/** Keep the original occurrence when delivery resumes. */
+async function resumesOneSavedDueAfterDeliveryWasDisabled()
+{
   holdFixtureClock();
-  const observed = vi.fn();
+  const observed = vi.fn<() => void>();
   const disabledWake = vi.fn(forbidden);
-  wake = disabledWake;
-  await expect(dispatch({}, false, observed)).rejects.toThrow('Routine leadership unavailable');
-  expect(observed).toHaveBeenCalledTimes(1);
-  expect(disabledWake).not.toHaveBeenCalled();
+  useWake(disabledWake);
+  await assert.rejects(dispatch({}, false, observed), leadershipRefused);
+  assert.equal(observed.mock.calls.length, 1);
+  const disabledWakeCheck = expect(disabledWake);
+  disabledWakeCheck.not.toHaveBeenCalled();
   const saved = (await runState()).activeRun!;
-  expect(saved.occurrenceId).toMatch(/^[0-9a-f]{64}$/u);
-  expect(saved.startBy).toBe('2026-10-11T07:01:00.000Z');
-  expect(preparedComputer.frames).toEqual([]);
+  assert.match(saved.occurrenceId, /^[0-9a-f]{64}$/u);
+  assert.equal(saved.startBy, '2026-10-11T07:01:00.000Z');
+  const framesCheck = expect(preparedComputer.frames);
+  framesCheck.toEqual([]);
 
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
   await until(projectionReaderReady);
-  wake = preparedComputer.wake;
-  expect(await dispatch({ enabled: true }, false, observed)).toMatchObject({ examined: 1 });
+  useWake(preparedComputer.wake);
+  const dispatchCheck = expect(await dispatch({ enabled: true }, false, observed));
+  dispatchCheck.toMatchObject({ examined: 1 });
   await until(preparedComputer.executed);
-  expect(await assertSingleRun()).toEqual(saved);
-  expect(observed).toHaveBeenCalledTimes(2);
-  expect(preparedComputer.nativeStarts).toBe(1);
-  expect(preparedComputer.executedThreads).toEqual(['native-1']);
-  await expect(dispatch({ enabled: true }, false, observed))
-    .rejects.toThrow('Routine leadership unavailable');
-  expect(await assertSingleRun()).toEqual(saved);
-  expect(preparedComputer.executedThreads).toEqual(['native-1']);
+  const assertSingleRunCheck = expect(await assertSingleRun());
+  assertSingleRunCheck.toEqual(saved);
+  assert.equal(observed.mock.calls.length, 2);
+  assert.equal(preparedComputer.nativeStarts, 1);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([firstThread]);
+  await assert.rejects(dispatch({ enabled: true }, false, observed), leadershipRefused);
+  const assertSingleRunCheckAgain = expect(await assertSingleRun());
+  assertSingleRunCheckAgain.toEqual(saved);
+  const executedThreadsCheckAgain = expect(preparedComputer.executedThreads);
+  executedThreadsCheckAgain.toEqual([firstThread]);
 }
 it('resumes the saved checked due once after disabled delivery and a broker restart',
   resumesOneSavedDueAfterDeliveryWasDisabled);
 
-
-async function heldLeadershipRefusesBeforeRelease(freezeClock: boolean) {
-  if (freezeClock) holdFixtureClock();
-  async function holdLock() {
+/** Reject a competing worker before it can release the turn. */
+async function heldLeadershipRefusesBeforeRelease(freezeClock: boolean)
+{
+  if (freezeClock)
+    holdFixtureClock();
+  async function holdLock()
+  {
     let handedOff = false;
-    function handoff() {
+    function handoff()
+    {
       handedOff = true;
     }
     const entered = Promise.withResolvers<void>();
     const pending = dispatchWithExistingClock({ enabled: true }, false, handoff);
-    await expect(waitForDispatchHandler(dispatchObservation, entered.promise, pending)).rejects.toThrow(
+    await assert.rejects(waitForDispatchHandler(dispatchObservation, entered.promise, pending),
       /Dispatch rejected before turn start; phase=acquire;.*acquire/u);
-    await expect(pending).rejects.toThrow(/^Routine leadership unavailable$/u);
-    expect(dispatchObservation.outcome).toBe('rejected');
-    expect(dispatchObservation.phase).toBe('acquire');
-    expect(handedOff, 'Lock acquisition must refuse before handing off a due').toBe(false);
+    await assert.rejects(pending, exactLeadershipRefusal);
+    assert.equal(dispatchObservation.outcome, 'rejected');
+    assert.equal(dispatchObservation.phase, acquisitionStageName);
+    assert.equal(handedOff, false, 'Lock acquisition must refuse before handing off a due');
     const logged = leadershipLogs.lines()[0];
-    expect(logged).toMatchObject({ phase: 'acquire',
+    const loggedCheck = expect(logged);
+    loggedCheck.toMatchObject({ phase: acquisitionStageName,
       err: { message: 'Database lock acquisition cancelled or expired' } });
-    const rows = await history(nats.store, 'routine-orders', 'test');
+    const rows = await history(nats.store, RoutineExample.RoutineStream, installation);
     const eventTypes: string[] = [];
     for (const row of rows) eventTypes.push(row.event.type);
-    expect(eventTypes).not.toContain('routine.due');
-    expect(eventTypes).not.toContain('routine.run_send_release_authorised');
-    expect(preparedComputer.frames).toEqual([]);
+    const eventTypesCheck = expect(eventTypes);
+    eventTypesCheck.not.toContain(RoutineRecord.Due);
+    const eventTypesCheckAgain = expect(eventTypes);
+    eventTypesCheckAgain.not.toContain(releaseAuthorised);
+    const framesCheck = expect(preparedComputer.frames);
+    framesCheck.toEqual([]);
   }
   // Keep a real competing session locked until dispatch has exceeded its one-second limit.
   await storage.db.lock!('routine-leader:test', holdLock);
@@ -639,75 +403,81 @@ it.each([false, true])(
   'distinguishes lock acquisition refusal from the final release (clock frozen: %s)',
   heldLeadershipRefusesBeforeRelease);
 
-type ReleaseChange = 'ceiling' | 'payer_ceiling' | 'assistant_ceiling' |
-  'reserved' | 'settled' | 'overrun' | 'exhausted' | 'exhausted_global_reason' |
-  'exhausted_payer_reason' | 'exhausted_assistant_reason' | 'exhausted_other_reason' |
-  'stop' | 'grant' | 'leadership' | 'deadline';
-async function exhaustLimit(kind: string) {
-  if (kind === 'exhausted_global_reason') {
-    await exhaustRoutineBudget(actor, { scope: 'global' });
-  } else if (kind === 'exhausted_payer_reason') {
-    await exhaustRoutineBudget(actor, { scope: 'paying_group', scopeId: 'sales' });
+type ReleaseChange = typeof changedLimit | typeof payerLimit | typeof assistantLimit |
+  typeof reservedBudget | typeof settledBudget | typeof overspend | typeof exhaustedBudget | typeof exhaustedGlobally |
+  typeof exhaustedPayer | typeof exhaustedAssistant | typeof exhaustedElsewhere |
+  typeof stopRequest | typeof grantChange | typeof workerLease | typeof expiredDeadline;
+
+/** Use the selected spending limit before allowing delivery. */
+async function exhaustLimit(kind: string)
+{
+  if (kind === exhaustedGlobally) {
+    await exhaustRoutineBudget(actor, { scope: globalBudget });
+  } else if (kind === exhaustedPayer) {
+    await exhaustRoutineBudget(actor, { scope: payingGroup, scopeId: salesTeam });
   } else {
     const assistant = (await runState()).activeRun!.definition.assistantId;
-    const scopeId = kind === 'exhausted_assistant_reason' ? assistant : 'other-assistant';
-    await exhaustRoutineBudget(actor, { scope: 'assistant', scopeId });
+    const scopeId = kind === exhaustedAssistant ? assistant : otherAssistant;
+    await exhaustRoutineBudget(actor, { scope: assistantResource, scopeId });
   }
 }
 
-async function changeBeforeFinalRelease(kind: ReleaseChange) {
+/** Change a spending or access condition during the last check. */
+async function changeBeforeFinalRelease(kind: ReleaseChange)
+{
   let earlierReservation: string | undefined;
-  if (kind === 'settled' || kind === 'overrun') {
+  if (kind === settledBudget || kind === overspend) {
     earlierReservation = await actor.beginCall(otherBudgetCall());
   }
   const append = nats.store.append.bind(nats.store);
   let changed = false;
   let releaseResult: Awaited<ReturnType<typeof append>> | undefined;
-  async function interruptRelease(...supplied: Parameters<typeof append>) {
+  async function interruptRelease(...supplied: Parameters<typeof append>)
+  {
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'routine.run_send_release_authorised' && !changed) {
-      if (kind === 'ceiling') {
-        const limit = { scope: 'global' as const, ceilingCents: 0,
-          dailyCeilingCents: 0, setBy: 'admin' };
+    if (proposed.type === releaseAuthorised && !changed) {
+      if (kind === changedLimit) {
+        const limit = { scope: globalBudget, ceilingCents: 0,
+          dailyCeilingCents: 0, setBy: AccessRole.Admin };
         await actor.configure(limit);
-      } else if (kind === 'payer_ceiling') {
-        const limit = { scope: 'paying_group' as const, scopeId: 'sales',
-          ceilingCents: 0, setBy: 'admin' };
+      } else if (kind === payerLimit) {
+        const limit = { scope: payingGroup, scopeId: salesTeam,
+          ceilingCents: 0, setBy: AccessRole.Admin };
         await actor.configure(limit);
-      } else if (kind === 'assistant_ceiling') {
-        const limit = { scope: 'assistant' as const, scopeId: 'sales-assistant',
-          ceilingCents: 0, setBy: 'admin' };
+      } else if (kind === assistantLimit) {
+        const limit = { scope: assistantResource, scopeId: RoutineExample.AssistantId,
+          ceilingCents: 0, setBy: AccessRole.Admin };
         await actor.configure(limit);
-      } else if (kind === 'reserved') {
+      } else if (kind === reservedBudget) {
         await actor.beginCall(otherBudgetCall());
-      } else if (kind === 'settled' || kind === 'overrun') {
-        const settlement = record('settlement-before-release', 'budget-test',
+      } else if (kind === settledBudget || kind === overspend) {
+        const settlement = record('settlement-before-release', budgetStream,
           'budget.settled', { reservationId: earlierReservation,
-            permitId: earlierReservation, settledCents: kind === 'overrun' ? 10_001 : 9001 });
+            permitId: earlierReservation, settledCents: kind === overspend ? 10_001 : 9001 });
         await nats.seed([settlement]);
-      } else if (kind === 'exhausted') {
-        const exhausted = record('exhausted-before-release', 'budget-test',
-          'budget.exhausted', { scope: 'assistant', scopeId: 'sales-assistant' });
+      } else if (kind === exhaustedBudget) {
+        const exhausted = record('exhausted-before-release', budgetStream,
+          'budget.exhausted', { scope: assistantResource, scopeId: RoutineExample.AssistantId });
         await nats.seed([exhausted]);
       } else if (kind.startsWith('exhausted_')) {
         await exhaustLimit(kind);
-      } else if (kind === 'stop') {
+      } else if (kind === stopRequest) {
         const run = (await runState()).activeRun!;
-        const example = getEventDefinition('routine.run_stop_requested')!.example;
-        const data = { ...frameSchema.parse(example), routineId: run.routineId,
+        const example = getEventDefinition(stopRequested)!.example;
+        const data = { ...savedEventFields.parse(example), routineId: run.routineId,
           occurrenceId: run.occurrenceId, rootId: run.rootId,
           conversationId: run.conversationId, messageId: run.messageId,
           turnId: run.turnId };
-        const stopped = record('stop-before-release', 'routine-orders',
-          'routine.run_stop_requested', data);
+        const stopped = record('stop-before-release', RoutineExample.RoutineStream,
+          stopRequested, data);
         await nats.seed([stopped]);
-      } else if (kind === 'grant') {
-        const data = { resourceType: 'model', resourceId: 'gpt-6.1-sol',
-          granteeKind: 'member', granteeId: 'alice', revokedBy: 'admin' };
+      } else if (kind === grantChange) {
+        const data = { resourceType: GrantResource.Model, resourceId: 'gpt-6.1-sol',
+          granteeKind: memberResource, granteeId: ActorId.Alice, revokedBy: AccessRole.Admin };
         const revoked = record('revoked-before-release',
-          grantStream('model', 'gpt-6.1-sol'), 'grant.revoked', data);
+          grantStream(GrantResource.Model, 'gpt-6.1-sol'), 'grant.revoked', data);
         await nats.seed([revoked]);
-      } else if (kind === 'deadline') {
+      } else if (kind === expiredDeadline) {
         await vi.advanceTimersByTimeAsync(2001);
       } else {
         stop.abort();
@@ -715,61 +485,76 @@ async function changeBeforeFinalRelease(kind: ReleaseChange) {
       changed = true;
     }
     const result = await append(...supplied);
-    if (proposed.type === 'routine.run_send_release_authorised') releaseResult = result;
+    if (proposed.type === releaseAuthorised)
+      releaseResult = result;
     return result;
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(interruptRelease);
-  const shouldRefuse = !['reserved', 'settled', 'exhausted_other_reason'].includes(kind);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(interruptRelease);
+  const shouldRefuse = ![reservedBudget, settledBudget, exhaustedElsewhere].includes(kind);
   await dispatchForRelease(dispatch, shouldRefuse);
-  if (!shouldRefuse) await until(preparedComputer.executed);
-  expect(changed, 'The final release change must finish before refusing').toBe(true);
-  const expectedStatus = shouldRefuse ? 'unavailable' : 'appended';
-  expect(releaseResult, 'Refusal must come from the final release append')
-    .toMatchObject({ status: expectedStatus });
+  if (!shouldRefuse)
+    await until(preparedComputer.executed);
+  assert.equal(changed, true, 'The final release change must finish before refusing');
+  const expectedStatus = shouldRefuse ? unavailableWrite : acceptedWrite;
+  const finalWrite = expect(releaseResult, 'Refusal must come from the final release append');
+  finalWrite.toMatchObject({ status: expectedStatus });
   await assertReleaseEffects(kind, shouldRefuse);
 }
-async function assertReleaseEffects(kind: ReleaseChange, shouldRefuse: boolean) {
-  function isTurn(frame: Record<string, unknown>) {
-    return frame['type'] === 'turn';
+
+/** Check the saved release and Computer activity independently. */
+async function assertReleaseEffects(kind: ReleaseChange, shouldRefuse: boolean)
+{
+  function isTurn(frame: z.infer<typeof savedEventFields>)
+  {
+    return frame['type'] === SessionFrame.Turn;
   }
-  expect(preparedComputer.frames.some(isTurn)).toBe(!shouldRefuse);
-  expect(preparedComputer.executedThreads.length > 0).toBe(!shouldRefuse);
-  if (kind !== 'stop') {
-    const routineRows = await history(nats.store, 'routine-orders', 'test');
-    expect(routineRows.some(row => row.event.type === 'routine.run_send_release_authorised'))
-      .toBe(!shouldRefuse);
+  assert.equal(preparedComputer.frames.some(isTurn), !shouldRefuse);
+  assert.equal(preparedComputer.executedThreads.length > 0, !shouldRefuse);
+  if (kind !== stopRequest) {
+    const routineRows = await history(nats.store, RoutineExample.RoutineStream, installation);
+    assert.equal(routineRows.some(isRelease), !shouldRefuse);
   }
 }
-it.each(['ceiling', 'payer_ceiling', 'assistant_ceiling', 'reserved', 'settled', 'overrun',
-  'exhausted', 'exhausted_global_reason', 'exhausted_payer_reason',
-  'exhausted_assistant_reason', 'exhausted_other_reason',
-  'stop', 'grant', 'leadership', 'deadline'] as const)(
+it.each([changedLimit, payerLimit, assistantLimit, reservedBudget, settledBudget, overspend,
+  exhaustedBudget, exhaustedGlobally, exhaustedPayer,
+  exhaustedAssistant, exhaustedElsewhere,
+  stopRequest, grantChange, workerLease, expiredDeadline] as const)(
   'checks %s before the final routine release using actual spend',
   changeBeforeFinalRelease);
 
-async function reachesReleaseAfterSlowMonitor(freezeClock: boolean) {
-  if (freezeClock) holdFixtureClock();
+/** Delay the real leadership monitor while preparing the dispatch. */
+async function reachesReleaseAfterSlowMonitor(freezeClock: boolean)
+{
+  if (freezeClock)
+    holdFixtureClock();
   const session = captureSession();
   let delayed = false;
   let heldAfterLatency: boolean | undefined;
   const attemptedTypes: string[] = [];
-  let preparationFailure: unknown;
+  let preparationFailed = false;
   const prepare = routineSession.loadRoutinePreparation;
-  async function observedPreparation(...args: Parameters<typeof prepare>) {
+  async function observedPreparation(...args: Parameters<typeof prepare>)
+  {
     try {
       return await prepare(...args);
     } catch (error) {
-      preparationFailure = error;
+      preparationFailed = true;
       throw error;
     }
   }
-  vi.spyOn(routineSession, 'loadRoutinePreparation').mockImplementation(observedPreparation);
+  const loadRoutinePreparationSpy = vi.spyOn(routineSession, 'loadRoutinePreparation');
+  loadRoutinePreparationSpy.mockImplementation(observedPreparation);
   async function preflight(run: Parameters<typeof syntheticCompanyPreflight>[0],
-    generation: number) {
-    const query = session().query.bind(session());
+    generation: number)
+  {
+    const client = session();
+    const query = client.query.bind(client);
     const finished = Promise.withResolvers<void>();
-    async function delayedRoundTrip(_sql: string, _parameters?: unknown[],
-      options?: { deadline: number }) {
+    async function delayedRoundTrip<Parameter>(
+      _sql: string, _parameters?: Parameter[], options?: Parameters<typeof query>[2],
+    )
+    {
       try {
         return await query('SELECT pg_sleep(1.2)', [], options);
       } finally {
@@ -778,7 +563,8 @@ async function reachesReleaseAfterSlowMonitor(freezeClock: boolean) {
       }
     }
     // Hold preparation while the real background monitor encounters database latency.
-    vi.spyOn(session(), 'query').mockImplementationOnce(delayedRoundTrip);
+    const querySpy = vi.spyOn(client, 'query');
+    querySpy.mockImplementationOnce(delayedRoundTrip);
     await finished.promise;
     const queryOptions = { deadline: performance.now() + 1000 };
     await query('SELECT 1', [], queryOptions);
@@ -788,101 +574,125 @@ async function reachesReleaseAfterSlowMonitor(freezeClock: boolean) {
   const append = nats.store.append.bind(nats.store);
   let changed = false;
   let releaseResult: Awaited<ReturnType<typeof append>> | undefined;
-  async function stopBeforeRelease(...supplied: Parameters<typeof append>) {
+  async function stopBeforeRelease(...supplied: Parameters<typeof append>)
+  {
     const proposed = proposedEvent.parse(supplied[0].event);
     attemptedTypes.push(proposed.type);
-    if (proposed.type === 'routine.run_send_release_authorised') {
-      await actor.configure({ scope: 'global', ceilingCents: 0, setBy: 'admin' });
+    if (proposed.type === releaseAuthorised) {
+      await actor.configure({ scope: globalBudget, ceilingCents: 0, setBy: AccessRole.Admin });
       changed = true;
       releaseResult = await append(...supplied);
       return releaseResult;
     }
     return append(...supplied);
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(stopBeforeRelease);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(stopBeforeRelease);
   const options = { enabled: true, companyPreflight: preflight };
-  await expect(dispatchWithExistingClock(options)).rejects.toThrow(/^Routine leadership unavailable$/u);
-  expect(delayed, 'The real monitor must encounter the delayed database response').toBe(true);
-  expect(heldAfterLatency, 'The holder must survive the delayed monitor').toBe(true);
-  expect(preparationFailure).toBeUndefined();
+  await assert.rejects(dispatchWithExistingClock(options), exactLeadershipRefusal);
+  assert.equal(delayed, true, 'The real monitor must encounter the delayed database response');
+  assert.equal(heldAfterLatency, true, 'The holder must survive the delayed monitor');
+  assert.equal(preparationFailed, false);
   const diagnostic = JSON.stringify({ attemptedTypes, logs: leadershipLogs.lines() });
-  expect(changed, diagnostic).toBe(true);
-  expect(releaseResult).toMatchObject({ status: 'unavailable' });
-  function isProbe(record: Record<string, unknown>) {
-    return record['phase'] === 'probe';
+  assert.equal(changed, true, diagnostic);
+  const releaseResultCheck = expect(releaseResult);
+  releaseResultCheck.toMatchObject({ status: unavailableWrite });
+  function isProbe(record: z.infer<typeof savedEventFields>)
+  {
+    return record['phase'] === monitorQuery;
   }
-  const records = leadershipLogs.lines();
+  const logRows = z.array(savedEventFields);
+  const records = logRows.parse(leadershipLogs.lines());
   const probe = records.find(isProbe);
-  expect(probe).toMatchObject({ phase: 'probe', err: { message: 'Query read timeout' } });
-  await assertReleaseEffects('ceiling', true);
+  const probeCheck = expect(probe);
+  probeCheck.toMatchObject({ phase: monitorQuery, err: { message: 'Query read timeout' } });
+  await assertReleaseEffects(changedLimit, true);
 }
 it.each([false, true])(
   'reaches the final release after a slow real monitor (clock frozen: %s)',
   reachesReleaseAfterSlowMonitor);
 
-async function unrelatedCeilingDoesNotStopRelease() {
+/** Ignore a limit change outside the selected payer. */
+async function unrelatedCeilingDoesNotStopRelease()
+{
   const fixedTime = performance.now();
-  vi.spyOn(performance, 'now').mockImplementation(() => fixedTime);
+  const nowSpy = vi.spyOn(performance, 'now');
+  nowSpy.mockReturnValue(fixedTime);
   const append = nats.store.append.bind(nats.store);
   let changed = false;
-  async function changeOtherGroup(...supplied: Parameters<typeof append>) {
+  async function changeOtherGroup(...supplied: Parameters<typeof append>)
+  {
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'routine.run_send_release_authorised' && !changed) {
+    if (proposed.type === releaseAuthorised && !changed) {
       changed = true;
-      const limit = { scope: 'paying_group' as const, scopeId: 'other',
-        ceilingCents: 0, setBy: 'admin' };
+      const limit = { scope: payingGroup, scopeId: RoutineExample.Other,
+        ceilingCents: 0, setBy: AccessRole.Admin };
       await actor.configure(limit);
     }
     return append(...supplied);
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(changeOtherGroup);
-  expect(await dispatch()).toMatchObject({ examined: 1 });
-  expect(changed).toBe(true);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(changeOtherGroup);
+  const dispatchCheck = expect(await dispatch());
+  dispatchCheck.toMatchObject({ examined: 1 });
+  assert.equal(changed, true);
   await until(preparedComputer.executed);
   await assertSingleRun();
 }
 it('keeps a different group ceiling outside the fixed payer check',
   unrelatedCeilingDoesNotStopRelease);
 
-async function unrelatedAssistantCeilingDoesNotStopRelease() {
+/** Ignore a limit on a different assistant. */
+async function unrelatedAssistantCeilingDoesNotStopRelease()
+{
   const fixedTime = performance.now();
-  vi.spyOn(performance, 'now').mockImplementation(() => fixedTime);
+  const nowSpy = vi.spyOn(performance, 'now');
+  nowSpy.mockReturnValue(fixedTime);
   const append = nats.store.append.bind(nats.store);
   let changed = false;
-  async function changeOtherAssistant(...supplied: Parameters<typeof append>) {
+  async function changeOtherAssistant(...supplied: Parameters<typeof append>)
+  {
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'routine.run_send_release_authorised' && !changed) {
+    if (proposed.type === releaseAuthorised && !changed) {
       changed = true;
-      const limit = { scope: 'assistant' as const, scopeId: 'other-assistant',
-        ceilingCents: 0, setBy: 'admin' };
+      const limit = { scope: assistantResource, scopeId: otherAssistant,
+        ceilingCents: 0, setBy: AccessRole.Admin };
       await actor.configure(limit);
     }
     return append(...supplied);
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(changeOtherAssistant);
-  expect(await dispatch()).toMatchObject({ examined: 1 });
-  expect(changed).toBe(true);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(changeOtherAssistant);
+  const dispatchCheck = expect(await dispatch());
+  dispatchCheck.toMatchObject({ examined: 1 });
+  assert.equal(changed, true);
   await until(preparedComputer.executed);
   await assertSingleRun();
 }
 it('keeps a different assistant ceiling outside the fixed assistant check',
   unrelatedAssistantCeilingDoesNotStopRelease);
 
-async function reservationAfterReleaseCheckConflicts() {
+/** Require a fresh check after a competing reservation. */
+async function reservationAfterReleaseCheckConflicts()
+{
   holdFixtureClock();
   const append = nats.store.append.bind(nats.store);
   let changed = false;
   let releaseStatus: string | undefined;
-  async function interruptAfterCheck(...supplied: Parameters<typeof append>) {
+  async function interruptAfterCheck(...supplied: Parameters<typeof append>)
+  {
     const command = supplied[0];
     const proposed = proposedEvent.parse(command.event);
-    if (proposed.type !== 'routine.run_send_release_authorised' || changed) {
+    if (proposed.type !== releaseAuthorised || changed) {
       return append(...supplied);
     }
-    if (!command.checkAccess) throw new Error('Release check unavailable');
-    const checkAccess: () => Promise<unknown> = command.checkAccess;
-    async function checkThenReserve() {
-      await checkAccess();
+    if (!command.checkAccess)
+      throw new Error('Release check unavailable');
+
+    async function checkThenReserve()
+    {
+      assert.ok(command.checkAccess);
+      await command.checkAccess();
       changed = true;
       await actor.beginCall(otherBudgetCall());
     }
@@ -890,194 +700,252 @@ async function reservationAfterReleaseCheckConflicts() {
     releaseStatus = result.status;
     return result;
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(interruptAfterCheck);
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-  expect(changed).toBe(true);
-  expect(releaseStatus).toBe('conflict');
-  const rows = await history(nats.store, 'routine-orders', 'test');
-  expect(rows.some(row => row.event.type === 'routine.run_send_release_authorised'))
-    .toBe(false);
-  expect(preparedComputer.executedThreads).toEqual([]);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(interruptAfterCheck);
+  await assert.rejects(dispatch(), leadershipRefused);
+  assert.equal(changed, true);
+  assert.equal(releaseStatus, 'conflict');
+  const rows = await history(nats.store, RoutineExample.RoutineStream, installation);
+  assert.equal(rows.some(isRelease), false);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
 }
 it('conflicts on a concurrent write after the release check',
   reservationAfterReleaseCheckConflicts);
 
-async function productionDeliveryUsesCheckedDue() {
-  dispatchObservation.phase = 'projection';
+/** Run the real delivery path with the worker’s selected occurrence. */
+async function productionDeliveryUsesCheckedDue()
+{
+  dispatchObservation.phase = projectionStageName;
   await runner.run(routines);
-  const workerIdentity = { silo: 'test', binding, workerId: 'routine-worker', now: clock };
+  const workerIdentity = { silo: installation, binding, workerId: workerIdentityId, now: clock };
   const budget = { actor, owner: budgetOwner };
   const production = createRoutineDelivery(nats.store, workerIdentity, budget, wake,
     syntheticCompanyPreflight);
-  function handoff(...args: Parameters<typeof production>) {
-    dispatchObservation.phase = 'handoff';
+  function handoff(...args: Parameters<typeof production>)
+  {
+    dispatchObservation.phase = handoffStageName;
     return production(...args);
   }
-  async function work(lease: Lease) {
-    dispatchObservation.phase = 'scan';
-    const worker = { ...lease, silo: 'test', binding, now: clock };
+  async function work(lease: Lease)
+  {
+    dispatchObservation.phase = scanStageName;
+    const worker = { ...lease, silo: installation, binding, now: clock };
     const delivery = { db: storage.db, store: nats.store, worker, handoff };
     await runRoutineScheduler({ enabled: true }, delivery);
   }
-  const leadership = { databaseUrl, silo: 'test', signal: stop.signal, logger: leadershipLogger };
-  dispatchObservation.phase = 'acquire';
-  function run() {
+  const leadership = { databaseUrl, silo: installation, signal: stop.signal, logger: leadershipLogger };
+  dispatchObservation.phase = acquisitionStageName;
+  function run()
+  {
     return withRoutineLeadership(leadership, work);
   }
   const pending = withRoutineFixtureClock(run);
   await observeDispatch(dispatchObservation, pending);
   await until(preparedComputer.executed);
   await assertSingleRun();
-  expect(preparedComputer.nativeStarts).toBe(1);
+  assert.equal(preparedComputer.nativeStarts, 1);
 }
 it('connects the production scheduler entry to one guarded routine delivery',
   productionDeliveryUsesCheckedDue);
 
-async function refusesSeparateBudgetActor() {
-  const separate = new BudgetActor(nats.store, 'test');
-  await separate.start(10_000, 10_000, 'sales');
-  function requireLeader() {
+/** Refuse a writer that does not own this installation. */
+async function refusesSeparateBudgetActor()
+{
+  const separate = new BudgetActor(nats.store, installation);
+  await separate.start(10_000, 10_000, salesTeam);
+  function requireLeader()
+  {
     return Promise.resolve();
   }
-  expect(() => bindRoutineBudgetOwner(separate, nats.store, 'test', stop.signal,
-    requireLeader)).toThrow('Routine budget owner unavailable');
-  expect(separate.state.roots).toEqual([]);
-  expect(actor.state.roots).toEqual([]);
+
+  /** Attempt to attach a second writer to the current worker. */
+  function bindSeparate()
+  {
+    return bindRoutineBudgetOwner(separate, nats.store, installation, stop.signal, requireLeader);
+  }
+  assert.throws(bindSeparate, /Routine budget owner unavailable/u);
+  const rootsCheck = expect(separate.state.roots);
+  rootsCheck.toEqual([]);
+  const rootsCheckAgain = expect(actor.state.roots);
+  rootsCheckAgain.toEqual([]);
 }
 it('keeps one routine root on the actor that also admits ordinary calls',
   refusesSeparateBudgetActor);
 
-async function refusesLostBudgetLeader() {
-  budgetOwned = false;
+/** Verify budget ownership before waking the Computer. */
+async function refusesLostBudgetLeader()
+{
+  loseBudgetOwnership();
   const forbiddenWake = vi.fn(forbidden);
-  wake = forbiddenWake;
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-  expect(forbiddenWake).not.toHaveBeenCalled();
-  expect(actor.state.roots).toEqual([]);
+  useWake(forbiddenWake);
+  await assert.rejects(dispatch(), leadershipRefused);
+  const forbiddenWakeCheck = expect(forbiddenWake);
+  forbiddenWakeCheck.not.toHaveBeenCalled();
+  const rootsCheck = expect(actor.state.roots);
+  rootsCheck.toEqual([]);
 }
 it('refuses delivery before wake when the budget leader is lost',
   refusesLostBudgetLeader);
 
-async function refusesBudgetLeaderLostDuringWake() {
-  async function losingWake(assistantId: string) {
-    budgetOwned = false;
+/** Verify budget ownership again after waking the Computer. */
+async function refusesBudgetLeaderLostDuringWake()
+{
+  async function losingWake(assistantId: string)
+  {
+    loseBudgetOwnership();
     return preparedComputer.wake(assistantId);
   }
-  wake = losingWake;
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-  expect(actor.state.roots).toEqual([]);
-  expect(preparedComputer.executedThreads).toEqual([]);
+  useWake(losingWake);
+  await assert.rejects(dispatch(), leadershipRefused);
+  const rootsCheck = expect(actor.state.roots);
+  rootsCheck.toEqual([]);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
 }
 it('refuses root allocation when the budget leader is lost during wake',
   refusesBudgetLeaderLostDuringWake);
 
-async function refusesChangedCompanyAfterWake() {
+/** Recheck the company account after the Computer becomes ready. */
+async function refusesChangedCompanyAfterWake()
+{
   let woke = false;
-  async function recordedWake(assistantId: string) {
+
+  /** Resume the recorded Computer and wait for it to become ready once. */
+  async function recordedWake(assistantId: string)
+  {
     const ready = await preparedComputer.wake(assistantId);
     woke = true;
     return ready;
   }
-  wake = recordedWake;
-  function unavailable(): Promise<never> {
-    expect(woke).toBe(true);
+  useWake(recordedWake);
+  function unavailable(): Promise<never>
+  {
+    assert.equal(woke, true);
     return Promise.reject(new Error('Company binding changed'));
   }
   const companyPreflight = vi.fn(unavailable);
-  await expect(dispatch({ enabled: true, companyPreflight }))
-    .rejects.toThrow('Routine leadership unavailable');
-  expect(companyPreflight).toHaveBeenCalledTimes(1);
-  expect(actor.state.roots).toEqual([]);
-  expect(preparedComputer.executedThreads).toEqual([]);
+  await assert.rejects(dispatch({ enabled: true, companyPreflight }), leadershipRefused);
+  assert.equal(companyPreflight.mock.calls.length, 1);
+  const rootsCheck = expect(actor.state.roots);
+  rootsCheck.toEqual([]);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
 }
 it('checks the company after wake and refuses changed binding before allocation',
   refusesChangedCompanyAfterWake);
 
-async function disabledWorkHasNoCompanyRead(replay: boolean) {
+/** Keep replay and disabled requests from reading credentials. */
+async function disabledWorkHasNoCompanyRead(replay: boolean)
+{
   const companyPreflight = vi.fn(syntheticCompanyPreflight);
-  wake = vi.fn(forbidden);
-  await expect(dispatch({ enabled: false, replay, companyPreflight }))
-    .rejects.toThrow('Routine leadership unavailable');
-  expect(companyPreflight).not.toHaveBeenCalled();
-  expect(wake).not.toHaveBeenCalled();
-  expect(actor.state.roots).toEqual([]);
+  useWake(vi.fn(forbidden));
+  await assert.rejects(dispatch({ enabled: false, replay, companyPreflight }), leadershipRefused);
+  const companyPreflightCheck = expect(companyPreflight);
+  companyPreflightCheck.not.toHaveBeenCalled();
+  const wakeCheck = expect(wake);
+  wakeCheck.not.toHaveBeenCalled();
+  const rootsCheck = expect(actor.state.roots);
+  rootsCheck.toEqual([]);
 }
 it.each([false, true])('does not inspect company binding during disabled/replayed work, replay=%s',
   disabledWorkHasNoCompanyRead);
-async function recoversLostReply() {
+
+/** Recover the saved occurrence after a lost dispatch reply. */
+async function recoversLostReply()
+{
   const append = nats.store.append.bind(nats.store);
-  async function loseReply(...args: Parameters<typeof append>): Promise<never> {
+  async function loseReply(...args: Parameters<typeof append>): Promise<never>
+  {
     await append(...args);
     throw new Error('private-service-canary');
   }
   const fault = vi.spyOn(nats.store, 'append');
   fault.mockImplementationOnce(loseReply);
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
+  await assert.rejects(dispatch(), leadershipRefused);
   const original = (await runState()).activeRun!;
-  expect(preparedComputer.nativeStarts).toBe(0);
+  assert.equal(preparedComputer.nativeStarts, 0);
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
   // Wait for the separate projection connection before reading through it again.
   await until(projectionReaderReady);
-  expect(await dispatch()).toMatchObject({ examined: 1 });
+  const dispatchCheck = expect(await dispatch());
+  dispatchCheck.toMatchObject({ examined: 1 });
   await until(preparedComputer.executed);
-  expect(await assertSingleRun()).toEqual(original);
-  expect(original.startBy).toBe('2026-10-11T07:01:00.000Z');
+  const assertSingleRunCheck = expect(await assertSingleRun());
+  assertSingleRunCheck.toEqual(original);
+  assert.equal(original.startBy, '2026-10-11T07:01:00.000Z');
 }
 it('recovers a lost due reply with its original identities and start deadline', recoversLostReply);
-async function disabled(options: Options) {
+
+/** Require disabled delivery to leave the Computer idle. */
+async function disabled(options: Options)
+{
   const forbiddenWake = vi.fn(forbidden);
-  wake = forbiddenWake;
-  await expect(dispatch(options)).rejects.toThrow('Routine leadership unavailable');
-  expect(forbiddenWake).not.toHaveBeenCalled();
-  expect(actor.state.roots).toEqual([]);
-  expect(preparedComputer.frames).toEqual([]);
+  useWake(forbiddenWake);
+  await assert.rejects(dispatch(options), leadershipRefused);
+  const forbiddenWakeCheck = expect(forbiddenWake);
+  forbiddenWakeCheck.not.toHaveBeenCalled();
+  const rootsCheck = expect(actor.state.roots);
+  rootsCheck.toEqual([]);
+  const framesCheck = expect(preparedComputer.frames);
+  framesCheck.toEqual([]);
 }
 const disabledOptions = [{}, { enabled: true, replay: true }];
 it.each(disabledOptions)('keeps execution disabled: %j', disabled);
-async function fourteenSecondWake() {
+
+/** Keep the worker active across a slow Computer wake. */
+async function fourteenSecondWake()
+{
   holdFixtureClock();
-  const created = routine('routine.created');
+  const created = routine(RoutineRecord.Created);
   const other = { ...created, id: 'second', commandId: 'second', subject: 'routine-second',
     data: { ...foldRoutine(undefined, created).definition!, routineId: 'second' } };
   await apply([other]);
   const fixedTime = performance.now();
-  function later() {
+  function later()
+  {
     return fixedTime + 14_000;
   }
-  async function delayed(assistantId: string) {
-    now += 14_000;
+  async function delayed(assistantId: string)
+  {
+    setTime(clock() + 14_000);
     const timer = vi.spyOn(performance, 'now');
     timer.mockImplementation(later);
     return preparedComputer.wake(assistantId);
   }
-  wake = delayed;
+  useWake(delayed);
   const enabled = { enabled: true };
   await dispatch(enabled, true);
   await until(preparedComputer.executed);
   await assertSingleRun();
-  expect(await nats.store.head('routine-second')).toBeGreaterThan(0);
-  expect(preparedComputer.nativeStarts).toBe(1);
+  assert.ok(await nats.store.head('routine-second') > 0);
+  assert.equal(preparedComputer.nativeStarts, 1);
 }
 it('drains a fourteen-second wake and returns before admitting another candidate',
   fourteenSecondWake);
-async function cancelsWake(shutdown: boolean) {
+
+/** Release a pending wake on shutdown or loss of leadership. */
+async function cancelsWake(shutdown: boolean)
+{
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  async function heldWake(assistantId: string) {
+  async function heldWake(assistantId: string)
+  {
     entered.resolve();
     await release.promise;
     return preparedComputer.wake(assistantId);
   }
-  wake = heldWake;
+  useWake(heldWake);
   let settled = false;
-  function finished() {
+  function finished()
+  {
     settled = true;
   }
   const pending = dispatch();
   void pending.then(finished, finished);
-  const rejected = expect(pending).rejects.toThrow('Routine leadership unavailable');
+  const rejected = assert.rejects(pending, leadershipRefused);
   try {
     await waitForDispatchHandler(dispatchObservation, entered.promise, pending, 'computer wake');
     if (shutdown) {
@@ -1085,30 +953,39 @@ async function cancelsWake(shutdown: boolean) {
     } else {
       await terminateLease();
     }
-    function cancelled() {
-      expect(leaseSignal.aborted).toBe(true);
+    function cancelled()
+    {
+      assert.equal(leaseSignal.aborted, true);
     }
     await vi.waitFor(cancelled);
-    expect(settled).toBe(false);
+    assert.equal(settled, false);
   } finally {
     release.resolve();
   }
   await rejected;
-  expect(preparedComputer.nativeStarts).toBe(0);
-  expect(actor.state.roots).toEqual([]);
+  assert.equal(preparedComputer.nativeStarts, 0);
+  const rootsCheck = expect(actor.state.roots);
+  rootsCheck.toEqual([]);
 }
 it.each([false, true])('drains cancelled wake before releasing leadership, shutdown=%s',
   cancelsWake);
-async function terminateLease() {
+
+/** Stop the session that holds leadership. */
+async function terminateLease()
+{
   await storage.db.query(`SELECT pg_terminate_backend(pid) FROM pg_locks
     WHERE locktype = 'advisory' AND granted AND
     classid = (hashtextextended('opencrane:projection:routine-leader:test', 0) >> 32)::int
     AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`);
 }
-async function losesLeadership(stage: string) {
+
+/** Lose ownership during the selected delivery stage. */
+async function losesLeadership(stage: string)
+{
   const append = nats.store.append.bind(nats.store);
   let reached = false;
-  async function interrupt(...args: Parameters<typeof append>) {
+  async function interrupt(...args: Parameters<typeof append>)
+  {
     if (proposedEvent.parse(args[0].event).type === stage) {
       reached = true;
       await terminateLease();
@@ -1117,79 +994,97 @@ async function losesLeadership(stage: string) {
   }
   const fault = vi.spyOn(nats.store, 'append');
   fault.mockImplementation(interrupt);
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-  expect(reached).toBe(true);
-  expect(preparedComputer.executedThreads).toEqual([]);
-  expect((await runState()).activation).toBeNull();
+  await assert.rejects(dispatch(), leadershipRefused);
+  assert.equal(reached, true);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
+  assert.equal((await runState()).activation, null);
 }
-it.each(['conversation.created', 'routine.run_activation_admitted'])(
+it.each([SharedEvent.ConversationCreated, 'routine.run_activation_admitted'])(
   'refuses an old worker when its leadership session ends before %s', losesLeadership);
-async function refusesAfterWake(kind: string) {
-  async function changed(assistantId: string) {
-    if (kind === 'expired') {
-      now += 60_001;
-    } else if (kind === 'removed') {
-      const data = { memberId: 'alice', removedBy: 'admin' };
-      const removed = record('removed', 'member-alice', 'member.removed', data);
+
+/** Invalidate authorisation before an awakened Computer starts. */
+async function refusesAfterWake(kind: string)
+{
+  async function changed(assistantId: string)
+  {
+    if (kind === expiredWork) {
+      setTime(clock() + 60_001);
+    } else if (kind === removedMember) {
+      const data = { memberId: ActorId.Alice, removedBy: AccessRole.Admin };
+      const removed = record(removedMember, RoutineExample.MemberStream, 'member.removed', data);
       await nats.seed([removed]);
     } else {
       await nats.seed([routine(`routine.${kind}`)]);
     }
     return preparedComputer.wake(assistantId);
   }
-  wake = changed;
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-  expect(preparedComputer.executedThreads).toEqual([]);
-  expect(actor.state.roots).toEqual([]);
+  useWake(changed);
+  await assert.rejects(dispatch(), leadershipRefused);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
+  const rootsCheck = expect(actor.state.roots);
+  rootsCheck.toEqual([]);
 }
-it.each(['expired', 'removed', 'paused', 'retired'])(
+it.each([expiredWork, removedMember, RoutineExample.Paused, RoutineExample.Retired])(
   'refuses %s work after wake without claiming completed progress', refusesAfterWake);
-async function ignoresNonDue(kind: string) {
-  if (kind === 'future') {
-    now -= 1;
-  } else if (kind === 'missed') {
-    now += 60_001;
-  } else {
-    await nats.seed([routine('routine.paused')]);
-  }
-  wake = vi.fn(forbidden);
-  const onHandoff = vi.fn();
-  expect(await dispatch({ enabled: true }, false, onHandoff)).toMatchObject({ examined: 1 });
-  expect(onHandoff).not.toHaveBeenCalled();
-  expect(wake).not.toHaveBeenCalled();
-  expect((await runState()).activeRun).toBeNull();
-}
-it.each(['future', 'missed', 'inactive'])('does not hand off a %s candidate', ignoresNonDue);
 
-async function waitsForStart(stage: string) {
+/** Keep missed and future occurrences out of delivery. */
+async function ignoresNonDue(kind: string)
+{
+  if (kind === futureRun) {
+    setTime(clock() - 1);
+  } else if (kind === missedRun) {
+    setTime(clock() + 60_001);
+  } else {
+    await nats.seed([routine(RoutineRecord.Paused)]);
+  }
+  useWake(vi.fn(forbidden));
+  const onHandoff = vi.fn<() => void>();
+  const dispatchCheck = expect(await dispatch({ enabled: true }, false, onHandoff));
+  dispatchCheck.toMatchObject({ examined: 1 });
+  const onHandoffCheck = expect(onHandoff);
+  onHandoffCheck.not.toHaveBeenCalled();
+  const wakeCheck = expect(wake);
+  wakeCheck.not.toHaveBeenCalled();
+  assert.equal((await runState()).activeRun, null);
+}
+it.each([futureRun, missedRun, 'inactive'])('does not hand off a %s candidate', ignoresNonDue);
+
+/** Wait for the Computer report before giving up ownership. */
+async function waitsForStart(stage: string)
+{
   holdFixtureClock();
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const start = turns.turnCommand;
   const acknowledge = credentials.releaseTurnCredentials;
   const append = nats.store.append.bind(nats.store);
-  async function heldSave(...args: Parameters<typeof append>) {
+  async function heldSave(...args: Parameters<typeof append>)
+  {
     const result = await append(...args);
-    if (proposedEvent.parse(args[0].event).type === 'computer.turn_started') {
+    if (proposedEvent.parse(args[0].event).type === SharedEvent.ComputerStarted) {
       entered.resolve();
       await release.promise;
     }
     return result;
   }
-  async function heldStart(...args: Parameters<typeof start>) {
+  async function heldStart(...args: Parameters<typeof start>)
+  {
     entered.resolve();
     await release.promise;
     return start(...args);
   }
-  async function heldAcknowledgement(...args: Parameters<typeof acknowledge>) {
+  async function heldAcknowledgement(...args: Parameters<typeof acknowledge>)
+  {
     entered.resolve();
     await release.promise;
     return acknowledge(...args);
   }
-  if (stage === 'start') {
+  if (stage === startReport) {
     const handler = vi.spyOn(turns, 'turnCommand');
     handler.mockImplementationOnce(heldStart);
-  } else if (stage === 'save') {
+  } else if (stage === saveReport) {
     const handler = vi.spyOn(nats.store, 'append');
     handler.mockImplementation(heldSave);
   } else {
@@ -1197,7 +1092,8 @@ async function waitsForStart(stage: string) {
     handler.mockImplementationOnce(heldAcknowledgement);
   }
   let completed = false;
-  function finished() {
+  function finished()
+  {
     completed = true;
   }
   const pending = dispatch();
@@ -1206,25 +1102,31 @@ async function waitsForStart(stage: string) {
     await waitForDispatchHandler(dispatchObservation, entered.promise, pending,
       'durable start handler');
     await delay(50);
-    expect(completed).toBe(false);
-    expect(preparedComputer.executedThreads).toEqual([]);
+    assert.equal(completed, false);
+    const executedThreadsCheck = expect(preparedComputer.executedThreads);
+    executedThreadsCheck.toEqual([]);
   } finally {
     release.resolve();
     await pending;
   }
-  expect(await pending).toMatchObject({ examined: 1 });
+  const pendingCheck = expect(await pending);
+  pendingCheck.toMatchObject({ examined: 1 });
   await assertSingleRun();
   await until(preparedComputer.executed);
-  expect(preparedComputer.executedThreads).toEqual(['native-1']);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([firstThread]);
 }
-it.each(['start', 'save', 'acknowledgement'])(
+it.each([startReport, saveReport, 'acknowledgement'])(
   'awaits durable start and its %s handler before completing dispatch', waitsForStart);
 
-async function interruptsPendingStart(kind: string) {
+/** Cancel the pending start when leadership or the connection changes. */
+async function interruptsPendingStart(kind: string)
+{
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const start = turns.turnCommand;
-  async function heldStart(...args: Parameters<typeof start>) {
+  async function heldStart(...args: Parameters<typeof start>)
+  {
     entered.resolve();
     await release.promise;
     return start(...args);
@@ -1232,44 +1134,50 @@ async function interruptsPendingStart(kind: string) {
   const handler = vi.spyOn(turns, 'turnCommand');
   handler.mockImplementationOnce(heldStart);
   const pending = dispatch();
-  const refused = expect(pending).rejects.toThrow('Routine leadership unavailable');
+  const refused = assert.rejects(pending, leadershipRefused);
   try {
     await waitForDispatchHandler(dispatchObservation, entered.promise, pending);
-    if (kind === 'shutdown') {
+    if (kind === shutdownCase) {
       stop.abort();
     }
-    if (kind === 'lease loss') {
+    if (kind === lostLease) {
       await terminateLease();
     }
-    if (kind === 'socket loss') {
+    if (kind === lostSocket) {
       preparedComputer.link.socket.terminate();
     }
     // Leave the real ten-second timer running while the start handler is held.
     await refused;
-    expect(preparedComputer.executedThreads).toEqual([]);
+    const executedThreadsCheck = expect(preparedComputer.executedThreads);
+    executedThreadsCheck.toEqual([]);
   } finally {
     release.resolve();
     await preparedComputer.link.settled();
     await refused;
   }
   const original = await assertSingleRun();
-  if (kind !== 'shutdown') {
-    await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-    expect(await assertSingleRun()).toEqual(original);
+  if (kind !== shutdownCase) {
+    await assert.rejects(dispatch(), leadershipRefused);
+    const assertSingleRunCheck = expect(await assertSingleRun());
+    assertSingleRunCheck.toEqual(original);
   }
-  expect(preparedComputer.executedThreads).toEqual([]);
-  expect(preparedComputer.nativeStarts).toBe(1);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
+  assert.equal(preparedComputer.nativeStarts, 1);
 }
-it.each(['shutdown', 'lease loss', 'socket loss', 'timeout'])(
+it.each([shutdownCase, lostLease, lostSocket, 'timeout'])(
   'settles pending delivery after %s and refuses a late start without another send',
   interruptsPendingStart);
 
-async function refusesStart(kind: string) {
+/** Reject a start that no longer matches the selected turn. */
+async function refusesStart(kind: string)
+{
   const start = turns.turnCommand;
-  async function changedStart(...args: Parameters<typeof start>) {
-    if (kind === 'replacement') {
-      const data = { assistantId: 'sales-assistant', computerId: 'replacement', generation: 2 };
-      const changed = record('replacement', 'computer-sales-assistant', 'computer.ready', data);
+  async function changedStart(...args: Parameters<typeof start>)
+  {
+    if (kind === replacementComputer) {
+      const data = { assistantId: RoutineExample.AssistantId, computerId: replacementComputer, generation: 2 };
+      const changed = record(replacementComputer, computerStream, SharedEvent.ComputerReady, data);
       await nats.seed([changed]);
     } else {
       args[2] = { ...args[2], [kind]: 'wrong-identity' };
@@ -1278,208 +1186,232 @@ async function refusesStart(kind: string) {
   }
   const handler = vi.spyOn(turns, 'turnCommand');
   handler.mockImplementationOnce(changedStart);
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
+  await assert.rejects(dispatch(), leadershipRefused);
   const original = await assertSingleRun();
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-  expect(await assertSingleRun()).toEqual(original);
-  expect(preparedComputer.executedThreads).toEqual([]);
-  expect(preparedComputer.nativeStarts).toBe(1);
+  await assert.rejects(dispatch(), leadershipRefused);
+  const assertSingleRunCheck = expect(await assertSingleRun());
+  assertSingleRunCheck.toEqual(original);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
+  assert.equal(preparedComputer.nativeStarts, 1);
 }
-it.each(['messageId', 'rootId', 'senderAttemptId', 'threadId', 'replacement'])(
+it.each(['messageId', 'rootId', 'senderAttemptId', 'threadId', replacementComputer])(
   'refuses %s start identity without completing progress or allocating twice', refusesStart);
 
-async function refusesAcknowledgement() {
+/** Withhold permission if the recorded start loses access. */
+async function refusesAcknowledgement()
+{
   const acknowledge = credentials.releaseTurnCredentials;
-  async function removedBeforeAcknowledgement(...args: Parameters<typeof acknowledge>) {
-    const data = { memberId: 'alice', removedBy: 'admin' };
-    const removed = record('removed', 'member-alice', 'member.removed', data);
+  async function removedBeforeAcknowledgement(...args: Parameters<typeof acknowledge>)
+  {
+    const data = { memberId: ActorId.Alice, removedBy: AccessRole.Admin };
+    const removed = record(removedMember, RoutineExample.MemberStream, 'member.removed', data);
     await nats.seed([removed]);
     return acknowledge(...args);
   }
   const handler = vi.spyOn(credentials, 'releaseTurnCredentials');
   handler.mockImplementationOnce(removedBeforeAcknowledgement);
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
+  await assert.rejects(dispatch(), leadershipRefused);
   await assertSingleRun();
-  expect(preparedComputer.executedThreads).toEqual([]);
-  function credentialFrame(frame: Record<string, unknown>) {
-    return frame['type'] === 'ack' && frame['token'] !== undefined;
-  }
-  expect(preparedComputer.frames.some(credentialFrame)).toBe(false);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
+  assert.equal(preparedComputer.frames.some(credentialFrame), false);
 }
 it('a saved start with refused credentials cannot complete dispatch', refusesAcknowledgement);
 
-async function uncertainDelivery(kind: string) {
+/** Prevent a retry from delivering the same turn twice. */
+async function uncertainDelivery(kind: string)
+{
   // Hold fixture time so slow scheduling cannot expire access before the send fault.
   holdFixtureClock();
   const send = preparedComputer.send;
-  function losesReply(bytes: Parameters<typeof send>[0]) {
+  function losesReply(bytes: Parameters<typeof send>[0])
+  {
     send(bytes);
     if (typeof bytes !== 'string') {
       return;
     }
-    const frame = frameSchema.parse(JSON.parse(bytes));
+    const frame = savedEventFields.parse(JSON.parse(bytes));
     if (frame['type'] === kind) {
       forbidden();
     }
   }
-  const sending = vi.spyOn(preparedComputer.link.socket, 'send');
-  sending.mockImplementation(losesReply);
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
+  observeFrames(preparedComputer.link.socket, losesReply);
+  await assert.rejects(dispatch(), leadershipRefused);
   await preparedComputer.link.settled();
   const original = await assertSingleRun();
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-  expect(await assertSingleRun()).toEqual(original);
-  function isTurn(frame: Record<string, unknown>) {
-    return frame['type'] === 'turn';
+  await assert.rejects(dispatch(), leadershipRefused);
+  const assertSingleRunCheck = expect(await assertSingleRun());
+  assertSingleRunCheck.toEqual(original);
+  function isTurn(frame: z.infer<typeof savedEventFields>)
+  {
+    return frame['type'] === SessionFrame.Turn;
   }
   const turns = preparedComputer.frames.filter(isTurn);
-  expect(turns.length).toBe(1);
-  expect(preparedComputer.executedThreads.length).toBeLessThanOrEqual(1);
+  assert.equal(turns.length, 1);
+  assert.ok(preparedComputer.executedThreads.length <= 1);
 }
-it.each(['turn', 'ack'])(
+it.each([SessionFrame.Turn, SessionFrame.Ack])(
   'an uncertain %s write cannot complete progress or authorise another delivery', uncertainDelivery);
 
-async function repeatedReport() {
+/** Keep repeated reports from granting another credential. */
+async function repeatedReport()
+{
   holdFixtureClock();
   const report = Promise.withResolvers<Buffer>();
-  function received(bytes: Buffer) {
-    const value = frameSchema.parse(JSON.parse(bytes.toString()));
-    if (value['type'] === 'agent.turn_started') {
+  function received(bytes: Buffer)
+  {
+    const value = savedEventFields.parse(JSON.parse(bytes.toString()));
+    if (value['type'] === SharedEvent.TurnStarted) {
       report.resolve(bytes);
     }
   }
   preparedComputer.link.socket.on('message', received);
-  expect(await dispatch()).toMatchObject({ examined: 1 });
+  const dispatchCheck = expect(await dispatch());
+  dispatchCheck.toMatchObject({ examined: 1 });
   await until(preparedComputer.executed);
   const original = await assertSingleRun();
   const bytes = await report.promise;
   preparedComputer.link.socket.emit('message', bytes);
   preparedComputer.link.socket.emit('message', bytes);
   await preparedComputer.link.settled();
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-  expect(await assertSingleRun()).toEqual(original);
-  expect(preparedComputer.executedThreads).toEqual(['native-1']);
-  function credentialFrame(frame: Record<string, unknown>) {
-    return frame['type'] === 'ack' && frame['token'] !== undefined;
-  }
+  await assert.rejects(dispatch(), leadershipRefused);
+  const assertSingleRunCheck = expect(await assertSingleRun());
+  assertSingleRunCheck.toEqual(original);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([firstThread]);
   const acknowledgements = preparedComputer.frames.filter(credentialFrame);
-  expect(acknowledgements.length).toBe(1);
+  assert.equal(acknowledgements.length, 1);
 }
 it('duplicate start reports cannot complete another hand-off or grant execution twice',
   repeatedReport);
 
-async function skipsMissingTime() {
-  const paused = routine('routine.paused');
+/** Skip an occurrence in the missing hour of a clock change. */
+async function skipsMissingTime()
+{
+  const paused = routine(RoutineRecord.Paused);
   await nats.seed([paused]);
-  const created = routine('routine.created');
+  const created = routine(RoutineRecord.Created);
   const original = foldRoutine(undefined, created).definition!;
   const schedule = { frequency: 'daily', zone: 'Europe/Brussels', localTime: '02:30' };
   const definition = { ...original.definition, schedule };
   const effectiveAt = '2027-03-28T00:59:59.999Z';
-  const data = { ...original, routineId: 'gap', definition, status: 'active',
+  const data = { ...original, routineId: 'gap', definition, status: activeRoutine,
     effectiveAt, next: null };
   const gap = { ...created, id: 'gap', commandId: 'gap', subject: 'routine-gap',
     time: effectiveAt, data };
   await apply([gap]);
-  now = Date.parse('2027-03-28T01:00:00Z');
-  wake = vi.fn(forbidden);
-  const onHandoff = vi.fn();
-  expect(await dispatch({ enabled: true }, false, onHandoff)).toMatchObject({ examined: 2 });
-  const rows = await history(nats.store, 'routine-gap', 'test');
-  expect(rows.at(-1)!.event.type).toBe('routine.occurrence_skipped');
-  expect(onHandoff).not.toHaveBeenCalled();
-  expect(wake).not.toHaveBeenCalled();
-  expect(actor.state.roots).toEqual([]);
-  expect(preparedComputer.frames).toEqual([]);
+  setTime(Date.parse('2027-03-28T01:00:00Z'));
+  useWake(vi.fn(forbidden));
+  const onHandoff = vi.fn<() => void>();
+  const dispatchCheck = expect(await dispatch({ enabled: true }, false, onHandoff));
+  dispatchCheck.toMatchObject({ examined: 2 });
+  const rows = await history(nats.store, 'routine-gap', installation);
+  assert.equal(rows.at(-1)!.event.type, 'routine.occurrence_skipped');
+  const onHandoffCheck = expect(onHandoff);
+  onHandoffCheck.not.toHaveBeenCalled();
+  const wakeCheck = expect(wake);
+  wakeCheck.not.toHaveBeenCalled();
+  const rootsCheck = expect(actor.state.roots);
+  rootsCheck.toEqual([]);
+  const framesCheck = expect(preparedComputer.frames);
+  framesCheck.toEqual([]);
 }
 it('a checked missing-time skip invokes no execution', skipsMissingTime);
 
-async function cancelsAcknowledgement(kind: string) {
+/** Cancel the pending acknowledgement before the Computer can act. */
+async function cancelsAcknowledgement(kind: string)
+{
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const acknowledge = credentials.releaseTurnCredentials;
-  async function heldAcknowledgement(...args: Parameters<typeof acknowledge>) {
-    if (kind === 'shutdown') {
+  async function heldAcknowledgement(...args: Parameters<typeof acknowledge>)
+  {
+    if (kind === shutdownCase) {
       await acknowledge(...args);
     }
     entered.resolve();
     await release.promise;
-    if (kind !== 'shutdown') {
+    if (kind !== shutdownCase) {
       await acknowledge(...args);
     }
   }
   const handler = vi.spyOn(credentials, 'releaseTurnCredentials');
   handler.mockImplementationOnce(heldAcknowledgement);
   const pending = dispatch();
-  const refused = expect(pending).rejects.toThrow('Routine leadership unavailable');
+  const refused = assert.rejects(pending, leadershipRefused);
   try {
     await waitForDispatchHandler(dispatchObservation, entered.promise, pending,
       'credential acknowledgement');
-    if (kind === 'shutdown') {
+    if (kind === shutdownCase) {
       stop.abort();
-    } else if (kind === 'lease loss') {
+    } else if (kind === lostLease) {
       await terminateLease();
     }
     // Keep the real timer running for the timeout case.
     await refused;
-    expect(preparedComputer.executedThreads).toEqual([]);
+    const executedThreadsCheck = expect(preparedComputer.executedThreads);
+    executedThreadsCheck.toEqual([]);
   } finally {
     release.resolve();
     await preparedComputer.link.settled();
     await refused;
   }
   await assertSingleRun();
-  function credentialFrame(frame: Record<string, unknown>) {
-    return frame['type'] === 'ack' && frame['token'] !== undefined;
-  }
-  expect(preparedComputer.frames.some(credentialFrame)).toBe(false);
+  assert.equal(preparedComputer.frames.some(credentialFrame), false);
   await delay(50);
-  expect(preparedComputer.executedThreads).toEqual([]);
-  expect(preparedComputer.nativeStarts).toBe(1);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
+  assert.equal(preparedComputer.nativeStarts, 1);
   const state = await runState();
-  expect(state.stopRequested).toBe(true);
-  expect(state.activeRun).not.toBeNull();
-  expect(state.lastRun).toBeNull();
-  const rows = await history(nats.store, 'routine-orders', 'test');
-  function isStop(row: typeof rows[number]) {
-    return row.event.type === 'routine.run_stop_requested';
+  assert.equal(state.stopRequested, true);
+  assert.notEqual(state.activeRun, null);
+  assert.equal(state.lastRun, null);
+  const rows = await history(nats.store, RoutineExample.RoutineStream, installation);
+  function isStop(row: typeof rows[number])
+  {
+    return row.event.type === stopRequested;
   }
   const stops = rows.filter(isStop);
-  expect(stops).toHaveLength(1);
+  assert.equal(stops.length, 1);
   const saved = stops[0]!;
-  expect(saved.event.data).toMatchObject({ source: 'delivery', reason: 'start_unconfirmed',
+  const dataCheck = expect(saved.event.data);
+  dataCheck.toMatchObject({ source: 'delivery', reason: unconfirmedStart,
     occurrenceId: state.activeRun!.occurrenceId });
-  const evidence = await readRootStopEvidence(nats.store, 'routine-orders', saved.sequence);
-  expect(evidence.routine?.stopRequested).toBe(true);
+  const evidence = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, saved.sequence);
+  assert.equal(evidence.routine?.stopRequested, true);
   const stopData = z.object({ cause: z.object({ eventId: z.string(), position: z.number() }) });
   const cause = stopData.parse(saved.event.data).cause;
-  const admission = { routineId: 'orders', ...cause };
-  await stopUnconfirmedRoutine(nats.store, 'test', admission);
-  expect(await nats.store.head('routine-orders')).toBe(saved.sequence);
+  const admission = { routineId: ordersRoutine, ...cause };
+  await stopUnconfirmedRoutine(nats.store, installation, admission);
+  assert.equal(await nats.store.head(RoutineExample.RoutineStream), saved.sequence);
 
-  if (kind !== 'shutdown') {
-    await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
-    expect(await nats.store.head('routine-orders')).toBe(saved.sequence);
+  if (kind !== shutdownCase) {
+    await assert.rejects(dispatch(), leadershipRefused);
+    assert.equal(await nats.store.head(RoutineExample.RoutineStream), saved.sequence);
   }
 }
-it.each(['shutdown', 'lease loss', 'timeout'])(
+it.each([shutdownCase, lostLease, 'timeout'])(
   '%s while acknowledgement is held prevents credentials and execution after handling resumes',
   cancelsAcknowledgement);
 
-async function refusesForgedDeliveryEvidence() {
+/** Reject a stop record that belongs to different work. */
+async function refusesForgedDeliveryEvidence()
+{
   const acknowledge = credentials.releaseTurnCredentials;
-  async function cancel(...args: Parameters<typeof acknowledge>) {
+  async function cancel(...args: Parameters<typeof acknowledge>)
+  {
     await acknowledge(...args);
     stop.abort();
   }
   const handler = vi.spyOn(credentials, 'releaseTurnCredentials');
   handler.mockImplementationOnce(cancel);
-  await expect(dispatch()).rejects.toThrow('Routine leadership unavailable');
+  await assert.rejects(dispatch(), leadershipRefused);
   await preparedComputer.link.settled();
-  const rows = await history(nats.store, 'routine-orders', 'test');
+  const rows = await history(nats.store, RoutineExample.RoutineStream, installation);
   const saved = rows.at(-1)!;
-  expect(saved.event.type).toBe('routine.run_stop_requested');
-  const data = frameSchema.parse(saved.event.data);
+  assert.equal(saved.event.type, stopRequested);
+  const data = savedEventFields.parse(saved.event.data);
   const wrongCauses = [
     { eventId: 'wrong-event', position: 1 },
     { eventId: saved.event.id, position: saved.sequence },
@@ -1488,24 +1420,28 @@ async function refusesForgedDeliveryEvidence() {
     const id = `forged-delivery-${index}`;
     const forged = { ...saved.event, id, commandId: id, data: { ...data, cause } };
     await nats.seed([forged]);
-    const position = await nats.store.head('routine-orders');
-    await expect(readRootStopEvidence(nats.store, 'routine-orders', position))
-      .rejects.toThrow('Root stop evidence refused');
+    const position = await nats.store.head(RoutineExample.RoutineStream);
+    await assert.rejects(readRootStopEvidence(nats.store, RoutineExample.RoutineStream, position), stopEvidenceRefused);
   }
-  expect(preparedComputer.executedThreads).toEqual([]);
-  expect(actor.state.roots).toHaveLength(1);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
+  assert.equal(actor.state.roots.length, 1);
 }
 it('refuses delivery Stop evidence with a changed or non-admission cause',
   refusesForgedDeliveryEvidence);
 
-async function cancelsDuringOwnershipCheck() {
+/** Respect cancellation while the worker is checking ownership. */
+async function cancelsDuringOwnershipCheck()
+{
   holdFixtureClock();
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const bind = preparedComputer.link.bindRoutineStart;
-  function holdCheck(...args: Parameters<typeof bind>) {
+  function holdCheck(...args: Parameters<typeof bind>)
+  {
     const [turnId, check, checkCurrent, signal] = args;
-    async function held(deadline: number) {
+    async function held(deadline: number)
+    {
       const current = await checkCurrent(deadline);
       entered.resolve();
       await release.promise;
@@ -1516,7 +1452,7 @@ async function cancelsDuringOwnershipCheck() {
   const binding = vi.spyOn(preparedComputer.link, 'bindRoutineStart');
   binding.mockImplementationOnce(holdCheck);
   const pending = dispatch();
-  const refused = expect(pending).rejects.toThrow('Routine leadership unavailable');
+  const refused = assert.rejects(pending, leadershipRefused);
   try {
     await waitForDispatchHandler(dispatchObservation, entered.promise, pending, 'ownership check');
     stop.abort();
@@ -1526,12 +1462,10 @@ async function cancelsDuringOwnershipCheck() {
     await preparedComputer.link.settled();
     await refused;
   }
-  function credentialFrame(frame: Record<string, unknown>) {
-    return frame['type'] === 'ack' && frame['token'] !== undefined;
-  }
-  expect(preparedComputer.frames.some(credentialFrame)).toBe(false);
-  expect(preparedComputer.executedThreads).toEqual([]);
-  expect((await runState()).stopRequested).toBe(true);
+  assert.equal(preparedComputer.frames.some(credentialFrame), false);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
+  assert.equal((await runState()).stopRequested, true);
 }
 it('cancellation wins while the final ownership check holds a previously valid answer',
   cancelsDuringOwnershipCheck);

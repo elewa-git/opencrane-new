@@ -17,6 +17,7 @@ installation. Leave automatic scheduling disabled.
 - [Sending and stopping a Routine](sender/README.md)
 - [Routine delivery and consent](delivery/README.md)
 - [Changes to access and approvals](controls/README.md)
+- [Handing a run to a Computer](handoff/README.md)
 - [Run results and receipts](results/README.md)
 - [Computer frames](bridge-frames.ts) record which requests reach a private thread.
 - [Start failures](bridge-refusal.test.ts) check what the Computer may learn after a refusal.
