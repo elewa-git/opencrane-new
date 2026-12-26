@@ -1,282 +1,405 @@
+/** @file Verify that a hosted tool catalogue belongs to the exact reviewed Pod and image. */
+
+import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { StoredEvent } from '@opencrane/event-store/contract';
+
+import type { StoredEvent, AppendCommand } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
+import {
+  applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable,
+} from '@opencrane/projections/tool-policy';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { captureHostedStart, type HostedCaptureTransport }
-  from '@opencrane/tools-catalogue/hosted-capture';
+import {
+  captureHostedStart, type HostedCaptureTransport,
+} from '@opencrane/tools-catalogue/hosted-capture';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+
+import { AccessRole, MessageField, WorkStatus } from './conversations/examples.ts';
+import { Discovery, ToolExample } from './tools/catalogue/review/examples.ts';
+
+const privateCache = 'private';
+const reviewCaption = 'Echo';
+const installation = 'test';
+const serverRegistered = 'mcp.server_registered';
+const imageChecked = 'mcp.image_checked';
+const hosted = 'hosted';
+const startupCredential = 'startup_lasting';
+const rawBearer = 'raw_bearer';
+const registrationChange = 'registration';
+const imageChange = 'image';
+const platformChange = 'platform';
+const verdictChange = 'verdict';
+const arm64 = 'linux/arm64';
+const x64 = 'linux/amd64';
+const failedCheck = 'fail';
+const passedCheck = 'pass';
+const changedSource = 'source';
+const changedPrincipal = 'principal';
+const changedRun = 'run';
+const startObserved = 'mcp.hosted_start_observed';
 
 const serverId = 'hosted-fixture';
 const imageDigest = 'a'.repeat(64);
 const locator = `ghcr.io/example/fixture@sha256:${imageDigest}`;
-const run = { imageDigest, platform: 'linux/amd64' as const, podUid: 'pod-one',
+type HostedRun = Awaited<ReturnType<HostedCaptureTransport['observe']>>;
+const run: HostedRun = { imageDigest, platform: x64, podUid: 'pod-one',
   workloadSpecDigest: 'b'.repeat(64), runGeneration: 1 };
-const discovery = { resultType: 'complete', ttlMs: 60_000, cacheScope: 'private',
-  supportedVersions: ['2026-07-28'], capabilities: { tools: {} },
+const discovery = { resultType: Discovery.Complete, ttlMs: 60_000, cacheScope: privateCache,
+  supportedVersions: [Discovery.Version], capabilities: { tools: {} },
   _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'Fixture', version: '1' } } };
-const tool = { name: 'echo', description: 'Echo text', inputSchema: { type: 'object' },
-  outputSchema: { type: 'object' },
+const tool = { name: 'echo', description: 'Echo text', inputSchema: { type: ToolExample.Object },
+  outputSchema: { type: ToolExample.Object },
   _meta: { 'io.opencrane/costCents': 0,
-    'io.opencrane/review': { action: 'Echo', consequence: 'Return the input.',
+    'io.opencrane/review': { action: reviewCaption, consequence: 'Return the input.',
       targetArgument: 'value', fields: ['value'], stepUp: false } } };
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
 
-function transport(currentRun: Awaited<ReturnType<HostedCaptureTransport['observe']>> = run,
-  definition: unknown = tool) {
-  const observe = vi.fn().mockResolvedValue(currentRun);
-  const request = vi.fn().mockImplementation((method: string) => {
-    const result = method === 'server/discover' ? discovery :
-      { resultType: 'complete', ttlMs: 60_000, cacheScope: 'private', tools: [definition] };
+type TestSchema = { type: string; properties?: Record<string, never> };
+type EchoDefinition = typeof tool & {
+  inputSchema: TestSchema;
+  outputSchema: TestSchema;
+};
+
+/** Simulate one checked Pod with observations and discovery replies for the chosen tool. */
+function transport(currentRun: HostedRun = run, definition: EchoDefinition = tool)
+{
+  const observe = vi.fn<HostedCaptureTransport['observe']>();
+  observe.mockResolvedValue(currentRun);
+
+  /** Answer discovery and tool listing from the same observed run. */
+  function reply(method: Parameters<HostedCaptureTransport['request']>[0])
+  {
+    const result = method === Discovery.Discover ? discovery :
+      { resultType: Discovery.Complete, ttlMs: 60_000, cacheScope: privateCache, tools: [definition] };
     return Promise.resolve(JSON.stringify(result));
-  });
+  }
+  const request = vi.fn(reply);
   return { observe, request };
 }
 
+/** Save a registration or an image check under the expected principal. */
 async function save(type: string, data: EventPayload, sequence: number,
-  targetServerId = serverId, silo = 'test') {
+  targetServerId = serverId, silo: string = installation)
+{
   const event = envelope(silo, `mcp-${targetServerId}`, type, data);
-  if (type === 'mcp.server_registered') event.principal = { kind: 'human', id: 'admin' };
-  if (type === 'mcp.image_checked') {
+  if (type === serverRegistered)
+    event.principal = { kind: MessageField.Human, id: AccessRole.Admin };
+  if (type === imageChecked) {
     event.source = 'models';
-    event.principal = { kind: 'system', id: 'models' };
+    event.principal = { kind: MessageField.System, id: 'models' };
   }
   const result = await fixture.store.append({ event, expectedSequence: sequence });
-  expect(result.status).toBe('appended');
-  if (result.status === 'appended') {
+  assert.equal(result.status, WorkStatus.Appended);
+  if (result.status === WorkStatus.Appended) {
     return result.sequence;
   }
   throw new Error('Fixture event was not saved');
 }
 
-async function admitted(expiryOffsetMs = 60_000, extra: Record<string, unknown> = {},
-  targetServerId = serverId, silo = 'test') {
-  const registration = { serverId: targetServerId, kind: 'hosted', locator, registeredBy: 'admin',
-    installation: { attemptId: 1, platform: 'linux/amd64',
-      upstream: { host: 'api.example.com', port: 443 } }, ...extra };
-  const registrationSequence = await save('mcp.server_registered', registration, 0,
+/** Register an image with matching checks for one silo and one server. */
+async function admitted(expiryOffsetMs = 60_000, targetServerId = serverId, silo: string = installation)
+{
+  const registration = { serverId: targetServerId, kind: hosted, locator, registeredBy: AccessRole.Admin,
+    installation: { attemptId: 1, platform: x64,
+      upstream: { host: 'api.example.com', port: 443 } } };
+  const registrationSequence = await save(serverRegistered, registration, 0,
     targetServerId, silo);
   const checkedAt = new Date(Date.now() - 1000).toISOString();
   const expiresAt = new Date(Date.now() + expiryOffsetMs).toISOString();
-  const receipt = { verdict: 'pass', checkedAt, expiresAt, engineVersion: 'fixture',
+  const receipt = { verdict: passedCheck, checkedAt, expiresAt, engineVersion: 'fixture',
     reportDigest: 'c'.repeat(64) };
   const database = { ...receipt, databaseDigest: 'd'.repeat(64), databaseUpdatedAt: checkedAt };
-  const checked = { serverId: targetServerId, attemptId: 1, imageDigest, platform: 'linux/amd64',
+  const checked = { serverId: targetServerId, attemptId: 1, imageDigest, platform: x64,
     checks: { signature: receipt, licence: receipt, vulnerability: database, malware: database } };
-  await save('mcp.image_checked', checked, registrationSequence, targetServerId, silo);
+  await save(imageChecked, checked, registrationSequence, targetServerId, silo);
 }
 
-async function policy() {
-  const rows = await history(fixture.store, `mcp-${serverId}`, 'test');
+/** Read the published catalogue and review from the saved history. */
+async function policy()
+{
+  const rows = await history(fixture.store, `mcp-${serverId}`, installation);
   return toolPolicyFromRows(rows);
 }
 
-function eventOfType(rows: StoredEvent[], type: string) {
-  function matches(row: StoredEvent) {
+/** Find a specific receipt without relying on the order of unrelated events. */
+function eventOfType(rows: StoredEvent[], type: string)
+{
+
+  /** Select only the requested event. */
+  function matches(row: StoredEvent)
+  {
     return row.event.type === type;
   }
   return rows.find(matches);
 }
 
-beforeEach(async () => { fixture = await natsFixture(); });
-afterEach(async () => { await fixture.close(); });
+/** Create an empty event log for this hosted discovery. */
+async function start()
+{
+  fixture = await natsFixture();
+}
+beforeEach(start);
 
-it('keeps a clean signed image closed until this run has captured its definitions', async () => {
-  await admitted();
-  expect((await policy()).catalogue).toBeNull();
-  const checked = transport();
-  const result = await captureHostedStart(fixture.store, 'test', serverId, run, checked);
-  const saved = await policy();
-  expect(result.schemaDigest).toBe(saved.catalogue?.schemaDigest);
-  expect(saved.catalogue?.tools?.[0]?.definition).toContain('Echo text');
-  expect(saved.tools[0]?.mode).toBe('block');
-  expect(saved.published).toBe(false);
-  expect(checked.request).toHaveBeenCalledTimes(2);
-  const admittedForUse = { ...saved, published: true, driftHeld: false };
-  expect(isToolPolicyAvailable(admittedForUse,
-    Date.parse(saved.admissionExpiresAt!))).toBe(false);
-});
+/** Release the event log after the capture attempt. */
+async function close()
+{
+  await fixture.close();
+}
+afterEach(close);
 
-it('uses stable field ordering and changes the digest for edited declarations', async () => {
-  const base = transport();
-  const reordered = transport(run, { inputSchema: { type: 'object' },
-    _meta: tool._meta, outputSchema: { type: 'object' }, description: 'Echo text', name: 'echo' });
-  const changedDescription = transport(run, { ...tool, description: 'Changed' });
-  const changedInput = transport(run, { ...tool, inputSchema: { type: 'object', properties: {} } });
-  const changedOutput = transport(run, { ...tool, outputSchema: { type: 'object', properties: {} } });
-  async function digest(source: ReturnType<typeof transport>) {
-    const inventory = await discoverInventory(source.request);
-    return inventory.schemaDigest;
-  }
-  expect(await digest(reordered)).toBe(await digest(base));
-  expect(await digest(changedDescription)).not.toBe(await digest(base));
-  expect(await digest(changedInput)).not.toBe(await digest(base));
-  expect(await digest(changedOutput)).not.toBe(await digest(base));
-});
+it('keeps a clean signed image closed until this run has captured its definitions',
+  async function requiresCapture()
+  {
+    await admitted();
+    assert.equal((await policy()).catalogue, null);
+    const checked = transport();
+    const result = await captureHostedStart(fixture.store, installation, serverId, run, checked);
+    const saved = await policy();
+    assert.equal(result.schemaDigest, saved.catalogue?.schemaDigest);
+    const definitionCheck = expect(saved.catalogue?.tools?.[0]?.definition);
+    definitionCheck.toContain('Echo text');
+    assert.equal(saved.tools[0]?.mode, ToolExample.Block);
+    assert.equal(saved.published, false);
+    assert.equal(checked.request.mock.calls.length, 2);
+    const admittedForUse = { ...saved, published: true, driftHeld: false };
+    assert.ok(saved.admissionExpiresAt);
+    const expiresAt = Date.parse(saved.admissionExpiresAt);
+    assert.equal(isToolPolicyAvailable(admittedForUse, expiresAt), false);
+  });
 
-it('refuses a foreign image or Pod before asking the fixture for tools', async () => {
-  await admitted();
-  const wrongImage = transport({ ...run, imageDigest: 'e'.repeat(64) });
-  await expect(captureHostedStart(fixture.store, 'test', serverId, run, wrongImage))
-    .rejects.toThrow();
-  expect(wrongImage.request).not.toHaveBeenCalled();
-  const wrongPlatform = transport({ ...run, platform: 'linux/arm64' });
-  await expect(captureHostedStart(fixture.store, 'test', serverId,
-    { ...run, platform: 'linux/arm64' }, wrongPlatform)).rejects.toThrow();
-  expect(wrongPlatform.request).not.toHaveBeenCalled();
-  const wrongPod = transport({ ...run, podUid: 'replacement' });
-  await expect(captureHostedStart(fixture.store, 'test', serverId, run, wrongPod))
-    .rejects.toThrow();
-  expect(wrongPod.request).not.toHaveBeenCalled();
-  expect((await policy()).catalogue).toBeNull();
-});
+it('uses stable field ordering and changes the digest for edited declarations',
+  async function detectsDefinitionChanges()
+  {
+    const base = transport();
+    const reordered = transport(run, { inputSchema: { type: ToolExample.Object },
+      _meta: tool._meta, outputSchema: { type: ToolExample.Object }, description: 'Echo text',
+        name: 'echo' });
+    const changedDescription = transport(run, { ...tool, description: 'Changed' });
+    const changedInput = transport(run, { ...tool, inputSchema: { type: ToolExample.Object,
+      properties: {} } });
+    const changedOutput = transport(run, { ...tool, outputSchema: { type: ToolExample.Object,
+      properties: {} } });
 
-it('refuses expired evidence and a foreign silo', async () => {
-  await admitted(-100);
-  const checked = transport();
-  await expect(captureHostedStart(fixture.store, 'test', serverId, run, checked))
-    .rejects.toThrow();
-  await expect(captureHostedStart(fixture.store, 'foreign', serverId, run, checked))
-    .rejects.toThrow();
-  expect(checked.request).not.toHaveBeenCalled();
-});
+    /** Compare the saved declaration independently of the order of its fields. */
+    async function digest(source: ReturnType<typeof transport>)
+    {
+      const inventory = await discoverInventory(source.request);
+      return inventory.schemaDigest;
+    }
+    assert.equal(await digest(reordered), await digest(base));
+    assert.notEqual(await digest(changedDescription), await digest(base));
+    assert.notEqual(await digest(changedInput), await digest(base));
+    assert.notEqual(await digest(changedOutput), await digest(base));
+  });
 
-it('refuses a hosted registration requiring startup credentials', async () => {
-  const registration = { serverId, kind: 'hosted', locator, registeredBy: 'admin',
-    credentialContract: { credentialMode: 'startup_lasting', materialKind: 'raw_bearer',
-      delivery: 'environment' } };
-  await save('mcp.server_registered', registration, 0);
-  const checked = transport();
-  await expect(captureHostedStart(fixture.store, 'test', serverId, run, checked))
-    .rejects.toThrow();
-  expect(checked.request).not.toHaveBeenCalled();
-});
+it('refuses a foreign image or Pod before asking the fixture for tools',
+  async function refusesOtherPod()
+  {
+    await admitted();
+    const wrongImage = transport({ ...run, imageDigest: 'e'.repeat(64) });
+    await assert.rejects(captureHostedStart(fixture.store, installation, serverId, run, wrongImage));
+    assert.equal(wrongImage.request.mock.calls.length, 0);
+    const wrongPlatform = transport({ ...run, platform: arm64 });
+    await assert.rejects(captureHostedStart(fixture.store, installation, serverId,
+      { ...run, platform: arm64 }, wrongPlatform));
+    assert.equal(wrongPlatform.request.mock.calls.length, 0);
+    const wrongPod = transport({ ...run, podUid: 'replacement' });
+    await assert.rejects(captureHostedStart(fixture.store, installation, serverId, run, wrongPod));
+    assert.equal(wrongPod.request.mock.calls.length, 0);
+    assert.equal((await policy()).catalogue, null);
+  });
 
-async function refusesChangedAdmissionIdentity(kind: 'registration' | 'image' | 'platform' | 'verdict') {
+it('refuses expired evidence and a foreign silo',
+  async function refusesStaleEvidence()
+  {
+    await admitted(-100);
+    const checked = transport();
+    await assert.rejects(captureHostedStart(fixture.store, installation, serverId, run, checked));
+    await assert.rejects(captureHostedStart(fixture.store, 'foreign', serverId, run, checked));
+    assert.equal(checked.request.mock.calls.length, 0);
+  });
+
+it('refuses a hosted registration requiring startup credentials',
+  async function refusesStartupCredential()
+  {
+    const registration = { serverId, kind: hosted, locator, registeredBy: AccessRole.Admin,
+      credentialContract: { credentialMode: startupCredential, materialKind: rawBearer,
+        delivery: 'environment' } };
+    await save(serverRegistered, registration, 0);
+    const checked = transport();
+    await assert.rejects(captureHostedStart(fixture.store, installation, serverId, run, checked));
+    assert.equal(checked.request.mock.calls.length, 0);
+  });
+
+async function refusesChangedAdmissionIdentity(kind: typeof registrationChange | typeof imageChange | typeof platformChange | typeof verdictChange)
+{
   const registration = { serverId,
-    kind: 'hosted', locator, registeredBy: 'admin',
+    kind: hosted, locator, registeredBy: AccessRole.Admin,
     installation: { attemptId: 1,
-      platform: kind === 'registration' ? 'linux/arm64' : 'linux/amd64',
+      platform: kind === registrationChange ? arm64 : x64,
       upstream: { host: 'api.example.com', port: 443 } } };
-  const registrationSequence = await save('mcp.server_registered', registration, 0);
+  const registrationSequence = await save(serverRegistered, registration, 0);
   const checkedAt = new Date(Date.now() - 1000).toISOString();
-  const receipt = { verdict: kind === 'verdict' ? 'fail' : 'pass', checkedAt,
+  const receipt = { verdict: kind === verdictChange ? failedCheck : passedCheck, checkedAt,
     expiresAt: new Date(Date.now() + 60_000).toISOString(), engineVersion: 'fixture',
-    reportDigest: 'c'.repeat(64), ...(kind === 'verdict' ? { reasonCodes: ['signature_invalid'] } : {}) };
+    reportDigest: 'c'.repeat(64), ...(kind === verdictChange ? { reasonCodes: ['signature_invalid'] } : {}) };
   const database = { ...receipt, databaseDigest: 'd'.repeat(64), databaseUpdatedAt: checkedAt };
   const checked = { serverId, attemptId: 1,
-    imageDigest: kind === 'image' ? 'e'.repeat(64) : imageDigest,
-    platform: kind === 'platform' ? 'linux/arm64' : 'linux/amd64',
+    imageDigest: kind === imageChange ? 'e'.repeat(64) : imageDigest,
+    platform: kind === platformChange ? arm64 : x64,
     checks: { signature: receipt, licence: receipt, vulnerability: database, malware: database } };
-  await save('mcp.image_checked', checked, registrationSequence);
+  await save(imageChecked, checked, registrationSequence);
   const checkedTransport = transport();
-  await expect(captureHostedStart(fixture.store, 'test', serverId, run, checkedTransport))
-    .rejects.toThrow();
-  expect(checkedTransport.request).not.toHaveBeenCalled();
+  await assert.rejects(captureHostedStart(fixture.store, installation, serverId, run, checkedTransport));
+  assert.equal(checkedTransport.request.mock.calls.length, 0);
 }
 
-it.each(['registration', 'image', 'platform', 'verdict'] as const)(
+it.each([registrationChange, imageChange, platformChange, verdictChange] as const)(
   'refuses hosted admission with a changed %s', refusesChangedAdmissionIdentity);
 
-it('requires a new capture after a changed generation and holds the old review', async () => {
-  await admitted();
-  await captureHostedStart(fixture.store, 'test', serverId, run, transport());
-  const first = await policy();
-  const declaration = first.catalogue!.tools![0]!;
-  const review = { serverId, catalogueDigest: first.catalogue!.schemaDigest,
-    connectionId: first.connectionId!, accountMode: 'none', policyRevision: first.policyRevision,
-    reviewedBy: 'admin', tools: [{ name: declaration.name, revision: declaration.revision,
-      reviewDigest: toolReviewDigest(declaration), mode: 'block' }] };
-  const reviewed = envelope('test', `mcp-${serverId}`, 'mcp.server_reviewed', review);
-  reviewed.principal = { kind: 'human', id: 'admin' };
-  expect((await fixture.store.append({ event: reviewed, expectedSequence: first.sequence })).status)
-    .toBe('appended');
-  expect((await policy()).reviewRevision).toBeDefined();
-  const next = { ...run, podUid: 'pod-two', runGeneration: 2 };
-  const changed = transport(next, { ...tool, description: 'New meaning' });
-  await captureHostedStart(fixture.store, 'test', serverId, next, changed);
-  const current = await policy();
-  expect(current.previousCatalogue?.schemaDigest).toBe(first.catalogue?.schemaDigest);
-  expect(current.catalogue?.schemaDigest).not.toBe(first.catalogue?.schemaDigest);
-  expect(current.reviewRevision).toBeUndefined();
-  expect(current.tools[0]?.mode).toBe('block');
-  expect(current.published).toBe(false);
-  const old = transport();
-  await expect(captureHostedStart(fixture.store, 'test', serverId, run, old)).rejects.toThrow();
-  expect(old.request).not.toHaveBeenCalled();
-});
-
-it('recovers a lost start reply and a worker restart without reusing another run', async () => {
-  await admitted();
-  const append = fixture.store.append.bind(fixture.store);
-  const lost = vi.spyOn(fixture.store, 'append');
-  lost.mockImplementationOnce(async command => {
-    await append(command);
-    throw new Error('reply lost');
+it('requires a new capture after a changed generation and holds the old review',
+  async function changesGeneration()
+  {
+    await admitted();
+    await captureHostedStart(fixture.store, installation, serverId, run, transport());
+    const first = await policy();
+    const declaration = first.catalogue?.tools?.[0];
+    assert.ok(first.catalogue);
+    assert.ok(declaration);
+    assert.ok(first.connectionId);
+    const review = { serverId, catalogueDigest: first.catalogue.schemaDigest,
+      connectionId: first.connectionId, accountMode: Discovery.NoAccount,
+        policyRevision: first.policyRevision,
+      reviewedBy: AccessRole.Admin, tools: [{ name: declaration.name, revision: declaration.revision,
+        reviewDigest: toolReviewDigest(declaration), mode: ToolExample.Block }] };
+    const reviewed = envelope(installation, `mcp-${serverId}`, 'mcp.server_reviewed', review);
+    reviewed.principal = { kind: MessageField.Human, id: AccessRole.Admin };
+    assert.equal((await fixture.store.append({ event: reviewed,
+      expectedSequence: first.sequence })).status, WorkStatus.Appended);
+    assert.notEqual((await policy()).reviewRevision, undefined);
+    const next = { ...run, podUid: 'pod-two', runGeneration: 2 };
+    const changed = transport(next, { ...tool, description: 'New meaning' });
+    await captureHostedStart(fixture.store, installation, serverId, next, changed);
+    const current = await policy();
+    assert.equal(current.previousCatalogue?.schemaDigest, first.catalogue?.schemaDigest);
+    assert.notEqual(current.catalogue?.schemaDigest, first.catalogue?.schemaDigest);
+    assert.equal(current.reviewRevision, undefined);
+    assert.equal(current.tools[0]?.mode, ToolExample.Block);
+    assert.equal(current.published, false);
+    const old = transport();
+    await assert.rejects(captureHostedStart(fixture.store, installation, serverId, run, old));
+    assert.equal(old.request.mock.calls.length, 0);
   });
-  const first = transport();
-  await captureHostedStart(fixture.store, 'test', serverId, run, first);
-  lost.mockRestore();
-  const restarted = transport();
-  await captureHostedStart(fixture.store, 'test', serverId, run, restarted);
-  expect(restarted.request).not.toHaveBeenCalled();
-  expect((await policy()).hostedRun).toEqual(run);
-});
 
-it('gives each hosted history read a ten-second deadline', async () => {
-  await admitted();
-  const readStream = fixture.store.readStream.bind(fixture.store);
-  const deadlines: number[] = [];
-  const observed = vi.spyOn(fixture.store, 'readStream');
-  observed.mockImplementation((subject, fromSequence, deadline) => {
-    if (deadline !== undefined) deadlines.push(deadline);
-    return readStream(subject, fromSequence, deadline);
-  });
-  await captureHostedStart(fixture.store, 'test', serverId, run, transport());
-  expect(deadlines.length).toBeGreaterThan(0);
-  expect(deadlines.every(Number.isFinite)).toBe(true);
-  expect(deadlines.every(deadline => deadline < performance.now() + 10_001)).toBe(true);
-});
+it('recovers a lost start reply and a worker restart without reusing another run',
+  async function recoversStart()
+  {
+    await admitted();
+    const append = fixture.store.append.bind(fixture.store);
+    const lost = vi.spyOn(fixture.store, 'append');
 
-it('recovers a lost catalogue reply by reading the original saved snapshot', async () => {
-  await admitted();
-  const append = fixture.store.append.bind(fixture.store);
-  const lost = vi.spyOn(fixture.store, 'append');
-  lost.mockImplementation(async command => {
-    const result = await append(command);
-    const attempted = command.event;
-    if (attempted && typeof attempted === 'object' && 'type' in attempted &&
-        attempted.type === 'mcp.server_discovered') {
+    /** Record the start before losing the response to the worker. */
+    async function loseStartReply(command: AppendCommand): Promise<never>
+    {
+      await append(command);
       throw new Error('reply lost');
     }
-    return result;
+    lost.mockImplementationOnce(loseStartReply);
+    const first = transport();
+    await captureHostedStart(fixture.store, installation, serverId, run, first);
+    lost.mockRestore();
+    const restarted = transport();
+    await captureHostedStart(fixture.store, installation, serverId, run, restarted);
+    assert.equal(restarted.request.mock.calls.length, 0);
+    const responseCheck = expect((await policy()).hostedRun);
+    responseCheck.toEqual(run);
   });
-  const checked = transport();
-  const result = await captureHostedStart(fixture.store, 'test', serverId, run, checked);
-  lost.mockRestore();
-  expect(result.schemaDigest).toBe((await policy()).catalogue?.schemaDigest);
-  const restarted = transport();
-  await captureHostedStart(fixture.store, 'test', serverId, run, restarted);
-  expect(restarted.request).not.toHaveBeenCalled();
-});
 
-async function refusesRecoveredCatalogueGuard(guard: 'source' | 'principal' | 'run') {
+it('gives each hosted history read a ten-second deadline',
+  async function boundsHistoryReads()
+  {
+    await admitted();
+    const readStream = fixture.store.readStream.bind(fixture.store);
+    const deadlines: number[] = [];
+    const observed = vi.spyOn(fixture.store, 'readStream');
+
+    /** Observe each history deadline while preserving the requested range. */
+    function recordDeadline(subject: string, fromSequence?: number, deadline?: number)
+    {
+      if (deadline !== undefined)
+        deadlines.push(deadline);
+      return readStream(subject, fromSequence, deadline);
+    }
+    observed.mockImplementation(recordDeadline);
+    await captureHostedStart(fixture.store, installation, serverId, run, transport());
+    assert.ok(deadlines.length > 0);
+    assert.equal(deadlines.every(Number.isFinite), true);
+
+    /** Allow a millisecond for rounding when checking the ten-second read limit. */
+    function withinDeadline(deadline: number)
+    {
+      const maximumReadMs = 10_000;
+      return deadline < performance.now() + maximumReadMs + 1;
+    }
+    assert.equal(deadlines.every(withinDeadline), true);
+  });
+
+/** Identify only the event whose acknowledgement the test will interrupt. */
+function isCatalogue(command: AppendCommand): command is AppendCommand & {
+  event: { type: typeof Discovery.Discovered };
+}
+{
+  return command.event !== null && typeof command.event === 'object' &&
+    'type' in command.event && command.event.type === Discovery.Discovered;
+}
+
+it('recovers a lost catalogue reply by reading the original saved snapshot',
+  async function recoversCatalogue()
+  {
+    await admitted();
+    const append = fixture.store.append.bind(fixture.store);
+    const lost = vi.spyOn(fixture.store, 'append');
+
+    /** Lose the response after the server has saved the catalogue. */
+    async function loseCatalogueReply(command: AppendCommand)
+    {
+      const result = await append(command);
+      if (isCatalogue(command)) {
+        throw new Error('reply lost');
+      }
+      return result;
+    }
+    lost.mockImplementation(loseCatalogueReply);
+    const checked = transport();
+    const result = await captureHostedStart(fixture.store, installation, serverId, run, checked);
+    lost.mockRestore();
+    assert.equal(result.schemaDigest, (await policy()).catalogue?.schemaDigest);
+    const restarted = transport();
+    await captureHostedStart(fixture.store, installation, serverId, run, restarted);
+    assert.equal(restarted.request.mock.calls.length, 0);
+  });
+
+async function refusesRecoveredCatalogueGuard(guard: typeof changedSource | typeof changedPrincipal | typeof changedRun)
+{
   await admitted();
   const append = fixture.store.append.bind(fixture.store);
   const lost = vi.spyOn(fixture.store, 'append');
-  lost.mockImplementation(async command => {
-    const attempted = command.event;
-    if (attempted && typeof attempted === 'object' && 'type' in attempted &&
-        attempted.type === 'mcp.server_discovered') {
-      if (guard === 'source') Object.assign(attempted, { source: 'untrusted' });
-      if (guard === 'principal') {
-        Object.assign(attempted, { principal: { kind: 'human', id: 'admin' } });
+
+  /** Save an inconsistent source, principal or run before losing the append reply. */
+  async function changeSavedCatalogue(command: AppendCommand)
+  {
+    if (isCatalogue(command)) {
+      const attempted = command.event;
+      if (guard === changedSource)
+        Object.assign(attempted, { source: 'untrusted' });
+      if (guard === changedPrincipal) {
+        Object.assign(attempted, { principal: { kind: MessageField.Human, id: AccessRole.Admin } });
       }
-      if (guard === 'run' && 'data' in attempted && attempted.data &&
+      if (guard === changedRun && 'data' in attempted && attempted.data &&
           typeof attempted.data === 'object' && 'hostedRun' in attempted.data) {
         Object.assign(attempted.data, { hostedRun: {
           ...run, runGeneration: run.runGeneration + 1,
@@ -286,166 +409,205 @@ async function refusesRecoveredCatalogueGuard(guard: 'source' | 'principal' | 'r
       throw new Error('reply lost');
     }
     return append(command);
-  });
-  await expect(captureHostedStart(fixture.store, 'test', serverId, run, transport()))
-    .rejects.toThrow('Hosted catalogue capture unavailable');
+  }
+  lost.mockImplementation(changeSavedCatalogue);
+  await assert.rejects(captureHostedStart(fixture.store, installation, serverId, run, transport()),
+    /Hosted catalogue capture unavailable/);
   lost.mockRestore();
 }
 
-it.each(['source', 'principal', 'run'] as const)(
+it.each([changedSource, changedPrincipal, changedRun] as const)(
   'refuses a recovered catalogue with a changed %s', refusesRecoveredCatalogueGuard);
 
-it('keeps concurrent generation-one captures separate across servers and retries', async () => {
-  const otherServerId = 'other-hosted-fixture';
-  const otherRun = run;
-  await admitted();
-  await admitted(60_000, {}, otherServerId);
-
-  const firstTransport = transport();
-  const secondTransport = transport(otherRun);
-  const firstCapture = captureHostedStart(fixture.store, 'test', serverId, run, firstTransport);
-  const secondCapture = captureHostedStart(fixture.store, 'test', otherServerId,
-    otherRun, secondTransport);
-  const results = await Promise.all([firstCapture, secondCapture]);
-  expect(results[0]?.schemaDigest).toBeDefined();
-  expect(results[1]?.schemaDigest).toBeDefined();
-
-  const firstRows = await history(fixture.store, `mcp-${serverId}`, 'test');
-  const secondRows = await history(fixture.store, `mcp-${otherServerId}`, 'test');
-  const firstStart = eventOfType(firstRows, 'mcp.hosted_start_observed');
-  const secondStart = eventOfType(secondRows, 'mcp.hosted_start_observed');
-  const firstCatalogue = eventOfType(firstRows, 'mcp.server_discovered');
-  const secondCatalogue = eventOfType(secondRows, 'mcp.server_discovered');
-  expect(firstStart?.event.id).toBeDefined();
-  expect(secondStart?.event.id).not.toBe(firstStart?.event.id);
-  expect(firstCatalogue?.event.id).toBeDefined();
-  expect(secondCatalogue?.event.id).not.toBe(firstCatalogue?.event.id);
-
-  const firstRetry = transport();
-  const secondRetry = transport(otherRun);
-  const firstRetryCapture = captureHostedStart(fixture.store, 'test', serverId, run, firstRetry);
-  const secondRetryCapture = captureHostedStart(fixture.store, 'test', otherServerId,
-    otherRun, secondRetry);
-  const retryResults = await Promise.all([firstRetryCapture, secondRetryCapture]);
-  expect(retryResults).toEqual(results);
-  expect(firstRetry.request).not.toHaveBeenCalled();
-  expect(secondRetry.request).not.toHaveBeenCalled();
-});
-
-it('gives a later generation on the same Pod a different start id', async () => {
-  await admitted();
-  await captureHostedStart(fixture.store, 'test', serverId, run, transport());
-  const next = { ...run, runGeneration: 2 };
-  await captureHostedStart(fixture.store, 'test', serverId, next, transport(next));
-  const rows = await history(fixture.store, `mcp-${serverId}`, 'test');
-  const starts = rows.filter(row => row.event.type === 'mcp.hosted_start_observed');
-  expect(starts).toHaveLength(2);
-  expect(starts[1]?.event.id).not.toBe(starts[0]?.event.id);
-});
-
-it('gives a replacement Pod in the same generation a different start id', async () => {
-  await admitted();
-  await captureHostedStart(fixture.store, 'test', serverId, run, transport());
-  const replacement = { ...run, podUid: 'pod-two' };
-  const firstRows = await history(fixture.store, `mcp-${serverId}`, 'test');
-  const firstStart = eventOfType(firstRows, 'mcp.hosted_start_observed');
-  const firstFixture = fixture;
-  const secondFixture = await natsFixture();
-  fixture = secondFixture;
-  let replacementStart: StoredEvent | undefined;
-  try {
+it('keeps concurrent generation-one captures separate across servers and retries',
+  async function separatesConcurrentCaptures()
+  {
+    const otherServerId = 'other-hosted-fixture';
+    const otherRun = run;
     await admitted();
-    await captureHostedStart(fixture.store, 'test', serverId, replacement,
-      transport(replacement));
-    const replacementRows = await history(fixture.store, `mcp-${serverId}`, 'test');
-    replacementStart = eventOfType(replacementRows, 'mcp.hosted_start_observed');
-  } finally {
-    await secondFixture.close();
-    fixture = firstFixture;
-  }
-  expect(firstStart?.event.id).toBeDefined();
-  expect(replacementStart?.event.id).not.toBe(firstStart?.event.id);
-});
+    await admitted(60_000, otherServerId);
 
-it('gives the same hosted run in another silo a different start id', async () => {
-  await admitted();
-  await captureHostedStart(fixture.store, 'test', serverId, run, transport());
-  const firstRows = await history(fixture.store, `mcp-${serverId}`, 'test');
-  const firstStart = eventOfType(firstRows, 'mcp.hosted_start_observed');
-  const firstFixture = fixture;
-  const secondFixture = await natsFixture();
-  fixture = secondFixture;
-  let secondStart: StoredEvent | undefined;
-  try {
-    await admitted(60_000, {}, serverId, 'other-silo');
-    await captureHostedStart(fixture.store, 'other-silo', serverId, run, transport());
-    const secondRows = await history(fixture.store, `mcp-${serverId}`, 'other-silo');
-    secondStart = eventOfType(secondRows, 'mcp.hosted_start_observed');
-  } finally {
-    await secondFixture.close();
-    fixture = firstFixture;
-  }
-  expect(firstStart?.event.id).toBeDefined();
-  expect(secondStart?.event.id).not.toBe(firstStart?.event.id);
-});
+    const firstTransport = transport();
+    const secondTransport = transport(otherRun);
+    const firstCapture = captureHostedStart(fixture.store, installation, serverId, run, firstTransport);
+    const secondCapture = captureHostedStart(fixture.store, installation, otherServerId,
+      otherRun, secondTransport);
+    const results = await Promise.all([firstCapture, secondCapture]);
+    assert.notEqual(results[0]?.schemaDigest, undefined);
+    assert.notEqual(results[1]?.schemaDigest, undefined);
 
-it('ends the review after a new Pod even when its definitions are unchanged', async () => {
-  await admitted();
-  await captureHostedStart(fixture.store, 'test', serverId, run, transport());
-  const first = await policy();
-  const next = { ...run, podUid: 'pod-two', runGeneration: 2 };
-  await captureHostedStart(fixture.store, 'test', serverId, next, transport(next));
-  const current = await policy();
-  expect(current.catalogue?.schemaDigest).toBe(first.catalogue?.schemaDigest);
-  expect(current.policyRevision).toBeGreaterThan(first.policyRevision);
-  expect(current.reviewRevision).toBeUndefined();
-  expect(current.published).toBe(false);
-});
+    const firstRows = await history(fixture.store, `mcp-${serverId}`, installation);
+    const secondRows = await history(fixture.store, `mcp-${otherServerId}`, installation);
+    const firstStart = eventOfType(firstRows, startObserved);
+    const secondStart = eventOfType(secondRows, startObserved);
+    const firstCatalogue = eventOfType(firstRows, Discovery.Discovered);
+    const secondCatalogue = eventOfType(secondRows, Discovery.Discovered);
+    assert.notEqual(firstStart?.event.id, undefined);
+    assert.notEqual(secondStart?.event.id, firstStart?.event.id);
+    assert.notEqual(firstCatalogue?.event.id, undefined);
+    assert.notEqual(secondCatalogue?.event.id, firstCatalogue?.event.id);
 
-it('closes a captured run when a new image check is requested', async () => {
-  await admitted();
-  await captureHostedStart(fixture.store, 'test', serverId, run, transport());
-  const current = await policy();
-  const request = { serverId, attemptId: 2, imageDigest, platform: run.platform,
-    registrationRevision: 1, expectedSequence: current.sequence };
-  const event = envelope('test', `mcp-${serverId}`, 'mcp.image_check_requested', request);
-  const closed = applyToolPolicy(current, event, current.sequence + 1);
-  expect(closed.admissionExpiresAt).toBeUndefined();
-  expect(closed.reviewRevision).toBeUndefined();
-  expect(isToolPolicyAvailable({ ...closed, published: true, driftHeld: false })).toBe(false);
-});
+    const firstRetry = transport();
+    const secondRetry = transport(otherRun);
+    const firstRetryCapture = captureHostedStart(fixture.store, installation, serverId, run, firstRetry);
+    const secondRetryCapture = captureHostedStart(fixture.store, installation, otherServerId,
+      otherRun, secondRetry);
+    const retryResults = await Promise.all([firstRetryCapture, secondRetryCapture]);
+    const retryResultsCheck = expect(retryResults);
+    retryResultsCheck.toEqual(results);
+    assert.equal(firstRetry.request.mock.calls.length, 0);
+    assert.equal(secondRetry.request.mock.calls.length, 0);
+  });
 
-it('keeps the new run closed when the Pod changes during discovery', async () => {
-  await admitted();
-  const checked = transport();
-  checked.observe.mockResolvedValueOnce(run);
-  checked.observe.mockResolvedValueOnce({ ...run, podUid: 'replacement' });
-  await expect(captureHostedStart(fixture.store, 'test', serverId, run, checked))
-    .rejects.toThrow('Hosted catalogue capture unavailable');
-  const current = await policy();
-  expect(current.hostedRun).toEqual(run);
-  expect(current.catalogue).toBeNull();
-  expect(current.published).toBe(false);
-});
+it('gives a later generation on the same Pod a different start id',
+  async function separatesGenerations()
+  {
+    await admitted();
+    await captureHostedStart(fixture.store, installation, serverId, run, transport());
+    const next = { ...run, runGeneration: 2 };
+    await captureHostedStart(fixture.store, installation, serverId, next, transport(next));
+    const rows = await history(fixture.store, `mcp-${serverId}`, installation);
 
-it('refuses a catalogue claiming a run that has not been saved; replay starts nothing', async () => {
-  await admitted();
-  const inventory = await discoverInventory(transport().request);
-  const forged = envelope('test', `mcp-${serverId}`, 'mcp.server_discovered',
-    { serverId, ...inventory, hostedRun: run,
-      connectionId: `installed-${serverId}`, accountMode: 'none' });
-  const rows = await history(fixture.store, `mcp-${serverId}`, 'test');
-  let state = emptyToolPolicy();
-  for (const row of rows) state = applyToolPolicy(state, row.event, row.sequence);
-  expect(() => applyToolPolicy(state, forged, state.sequence + 1)).toThrow();
-  const forgedStart = envelope('test', `mcp-${serverId}`, 'mcp.hosted_start_observed',
-    { serverId, ...run, admissionExpiresAt: new Date(Date.now() + 60_000).toISOString() });
-  forgedStart.source = 'untrusted';
-  forgedStart.principal = { kind: 'human', id: 'attacker' };
-  expect(() => applyToolPolicy(state, forgedStart, state.sequence + 1)).toThrow();
-  const checked = transport();
-  const replayed = await policy();
-  expect(replayed.catalogue).toBeNull();
-  expect(checked.observe).not.toHaveBeenCalled();
-  expect(checked.request).not.toHaveBeenCalled();
-});
+    /** Find the observation that identifies the hosted run. */
+    function isStart(row: StoredEvent)
+    {
+      return row.event.type === startObserved;
+    }
+    const starts = rows.filter(isStart);
+    assert.equal(starts.length, 2);
+    assert.notEqual(starts[1]?.event.id, starts[0]?.event.id);
+  });
+
+it('gives a replacement Pod in the same generation a different start id',
+  async function separatesReplacement()
+  {
+    await admitted();
+    await captureHostedStart(fixture.store, installation, serverId, run, transport());
+    const replacement = { ...run, podUid: 'pod-two' };
+    const firstRows = await history(fixture.store, `mcp-${serverId}`, installation);
+    const firstStart = eventOfType(firstRows, startObserved);
+    const firstFixture = fixture;
+    const secondFixture = await natsFixture();
+    fixture = secondFixture;
+    let replacementStart: StoredEvent | undefined;
+    try {
+      await admitted();
+      await captureHostedStart(fixture.store, installation, serverId, replacement,
+        transport(replacement));
+      const replacementRows = await history(fixture.store, `mcp-${serverId}`, installation);
+      replacementStart = eventOfType(replacementRows, startObserved);
+    } finally {
+      await secondFixture.close();
+      fixture = firstFixture;
+    }
+    assert.notEqual(firstStart?.event.id, undefined);
+    assert.notEqual(replacementStart?.event.id, firstStart?.event.id);
+  });
+
+it('gives the same hosted run in another silo a different start id',
+  async function separatesInstallations()
+  {
+    await admitted();
+    await captureHostedStart(fixture.store, installation, serverId, run, transport());
+    const firstRows = await history(fixture.store, `mcp-${serverId}`, installation);
+    const firstStart = eventOfType(firstRows, startObserved);
+    const firstFixture = fixture;
+    const secondFixture = await natsFixture();
+    fixture = secondFixture;
+    let secondStart: StoredEvent | undefined;
+    try {
+      await admitted(60_000, serverId, 'other-silo');
+      await captureHostedStart(fixture.store, 'other-silo', serverId, run, transport());
+      const secondRows = await history(fixture.store, `mcp-${serverId}`, 'other-silo');
+      secondStart = eventOfType(secondRows, startObserved);
+    } finally {
+      await secondFixture.close();
+      fixture = firstFixture;
+    }
+    assert.notEqual(firstStart?.event.id, undefined);
+    assert.notEqual(secondStart?.event.id, firstStart?.event.id);
+  });
+
+it('ends the review after a new Pod even when its definitions are unchanged',
+  async function holdsReview()
+  {
+    await admitted();
+    await captureHostedStart(fixture.store, installation, serverId, run, transport());
+    const first = await policy();
+    const next = { ...run, podUid: 'pod-two', runGeneration: 2 };
+    await captureHostedStart(fixture.store, installation, serverId, next, transport(next));
+    const current = await policy();
+    assert.equal(current.catalogue?.schemaDigest, first.catalogue?.schemaDigest);
+    assert.ok(current.policyRevision > first.policyRevision);
+    assert.equal(current.reviewRevision, undefined);
+    assert.equal(current.published, false);
+  });
+
+it('closes a captured run when a new image check is requested',
+  async function waitsForImageCheck()
+  {
+    await admitted();
+    await captureHostedStart(fixture.store, installation, serverId, run, transport());
+    const current = await policy();
+    const request = { serverId, attemptId: 2, imageDigest, platform: run.platform,
+      registrationRevision: 1, expectedSequence: current.sequence };
+    const event = envelope(installation, `mcp-${serverId}`, 'mcp.image_check_requested', request);
+    const closed = applyToolPolicy(current, event, current.sequence + 1);
+    assert.equal(closed.admissionExpiresAt, undefined);
+    assert.equal(closed.reviewRevision, undefined);
+    assert.equal(isToolPolicyAvailable({ ...closed, published: true, driftHeld: false }), false);
+  });
+
+it('keeps the new run closed when the Pod changes during discovery',
+  async function holdsChangedPod()
+  {
+    await admitted();
+    const checked = transport();
+    checked.observe.mockResolvedValueOnce(run);
+    checked.observe.mockResolvedValueOnce({ ...run, podUid: 'replacement' });
+    await assert.rejects(captureHostedStart(fixture.store, installation, serverId, run, checked),
+      /Hosted catalogue capture unavailable/);
+    const current = await policy();
+    const hostedRunCheck = expect(current.hostedRun);
+    hostedRunCheck.toEqual(run);
+    assert.equal(current.catalogue, null);
+    assert.equal(current.published, false);
+  });
+
+it('refuses a catalogue claiming a run that has not been saved; replay starts nothing',
+  async function refusesUnsignedHistory()
+  {
+    await admitted();
+    const source = transport();
+    const inventory = await discoverInventory(source.request);
+    const forged = envelope(installation, `mcp-${serverId}`, Discovery.Discovered,
+      { serverId, ...inventory, hostedRun: run,
+        connectionId: `installed-${serverId}`, accountMode: Discovery.NoAccount });
+    const rows = await history(fixture.store, `mcp-${serverId}`, installation);
+    let state = emptyToolPolicy();
+    for (const row of rows)
+      state = applyToolPolicy(state, row.event, row.sequence);
+
+    /** Try applying a catalogue without the matching trusted start. */
+    function applyForged()
+    {
+      return applyToolPolicy(state, forged, state.sequence + 1);
+    }
+    assert.throws(applyForged);
+    const forgedStart = envelope(installation, `mcp-${serverId}`, startObserved,
+      { serverId, ...run, admissionExpiresAt: new Date(Date.now() + 60_000).toISOString() });
+    forgedStart.source = 'untrusted';
+    forgedStart.principal = { kind: MessageField.Human, id: 'attacker' };
+
+    /** Try applying a start that lacks the expected principal. */
+    function applyForgedStart()
+    {
+      return applyToolPolicy(state, forgedStart, state.sequence + 1);
+    }
+    assert.throws(applyForgedStart);
+    const checked = transport();
+    const replayed = await policy();
+    assert.equal(replayed.catalogue, null);
+    assert.equal(checked.observe.mock.calls.length, 0);
+    assert.equal(checked.request.mock.calls.length, 0);
+  });
