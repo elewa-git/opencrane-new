@@ -1,68 +1,95 @@
 /** @file Set up a parent conversation and request a child assistant through Server. */
-import type { EventPayload } from '@opencrane/events-definitions/types';
+
 import { generateKeyPairSync } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { tokenIssuer } from '@opencrane/auth';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { chatHistory } from '@opencrane/conversations/commands';
+
 import { buildServer } from '../../src/server.ts';
 import { childFixture } from './child-fixture.ts';
+import { ActorId, AssistantKind, HttpMethod, MessageField, SessionContext, SharedEvent, SigningFormat }
+  from '../conversations/examples.ts';
+import { ChatAccess, ChildEvent } from '../conversations/children/wire-examples.ts';
 
-export async function summonFixture(nats?: Parameters<typeof childFixture>[0]) {
+/** Authorise Alice to request a side conversation and issue its signed turn. */
+export async function summonFixture(nats?: Parameters<typeof childFixture>[0])
+{
   const context = await childFixture(nats);
   for (const teamId of ['owners', 'payer']) {
     await context.append(`team-${teamId}`, 'team.created',
-      { teamId, name: teamId, createdBy: 'alice' });
+      { teamId, name: teamId, createdBy: ActorId.Alice });
     await context.append(`team-${teamId}`, 'team.member_added',
-      { teamId, memberId: 'alice', addedBy: 'alice' });
+      { teamId, memberId: ActorId.Alice, addedBy: ActorId.Alice });
   }
   for (const assistantId of ['helper', 'other-helper']) {
     await context.append(`assistant-${assistantId}`, 'assistant.created',
-      { assistantId, ownerId: 'owners', kind: 'team', payingGroupId: 'payer' });
+      { assistantId, ownerId: 'owners', kind: AssistantKind.Team, payingGroupId: 'payer' });
   }
   const keyOptions = { namedCurve: 'P-256',
-    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-    publicKeyEncoding: { type: 'spki', format: 'pem' } } as const;
+    privateKeyEncoding: { type: SigningFormat.Private, format: 'pem' },
+    publicKeyEncoding: { type: SigningFormat.Public, format: 'pem' } } as const;
   const key = generateKeyPairSync('ec', keyOptions);
   const privateKeyPath = `${dirname(context.nats.env().NATS_CA_FILE)}/signing.pem`;
   await writeFile(privateKeyPath, key.privateKey, { mode: 0o600 });
   const tokens = await tokenIssuer({ privateKeyPath, issuer: 'https://child.test/' });
   let app = context.app;
   let counter = 0;
-  async function parent(mode = 'group', authorId = 'alice') {
+
+  /** Save a source message and the identifiers needed to request a side conversation. */
+  async function parent(mode: string = ChatAccess.Group, authorId: string = ActorId.Alice)
+  {
     const conversationId = `parent-${++counter}`;
-    let data: EventPayload = { conversationId, mode, createdBy: 'alice',
-      participantIds: ['alice', 'bob'] };
-    if (mode === 'agent_session') {
-      data = { conversationId, mode, createdBy: 'alice', assistantId: 'helper' };
+    let data: EventPayload = { conversationId, mode, createdBy: ActorId.Alice,
+      participantIds: [ActorId.Alice, ActorId.Bob] };
+    if (mode === SessionContext.Agent) {
+      data = { conversationId, mode, createdBy: ActorId.Alice, assistantId: 'helper' };
     }
-    await context.append(`conversation-${conversationId}`, 'conversation.created', data);
+    await context.append(`conversation-${conversationId}`, SharedEvent.ConversationCreated, data);
 
     const encrypted = ({ utterance: '@Assistant source canary' });
-    const source = await context.append(`conversation-${conversationId}`, 'message.posted',
-      { conversationId, authorId, authorKind: 'human', contentType: 'text', ...encrypted }, false);
+    const source = await context.append(`conversation-${conversationId}`, SharedEvent.MessagePosted,
+      { conversationId, authorId, authorKind: MessageField.Human, contentType: MessageField.Text, ...encrypted }, false);
+    // Tests add or replace identities to verify that a guessed participant is refused.
+    const participantIds: string[] = [ActorId.Alice, ActorId.Bob];
     return { conversationId, requestId: `request-${counter}`, sourceMessageId: source.id,
-      assistantId: 'helper', participantIds: ['alice', 'bob'] };
+      assistantId: 'helper', participantIds };
   }
-  function request(parent: string, path: string, payload?: object, memberId = 'alice') {
-    const options = { method: payload ? 'POST' as const : 'GET' as const,
+
+  /** Act as the specified member when reading a result or submitting a command. */
+  function request(parent: string, path: string, payload?: object, memberId: string = ActorId.Alice)
+  {
+    const options = { method: payload ? HttpMethod.Write : HttpMethod.Read,
       url: `/api/conversations/${parent}/${path}`, headers: context.headers(memberId),
       ...(payload === undefined ? {} : { payload }) };
     return app.inject(options);
   }
-  async function intent(parent: string) {
+
+  /** Decode the original request using its saved event contract. */
+  async function intent(parent: string)
+  {
     const rows = await chatHistory(context.nats.store, 'test', parent);
-    function isIntent(row: typeof rows[number]) {
-      return row.event.type === 'conversation.child_requested';
+    /** Identify the recorded request among the parent chat events. */
+    function isIntent(row: typeof rows[number])
+    {
+      return row.event.type === ChildEvent.Requested;
     }
     return childRequestedDataSchema.parse(rows.find(isIntent)?.event.data);
   }
-  async function restart() {
+
+  /** Reopen the same chat against the existing saved events. */
+  async function restart()
+  {
     await app.close();
     app = buildServer(context.config, { chat: context.options });
   }
-  async function close() {
+
+  /** Release the active listener and the original test services. */
+  async function close()
+  {
     await app.close();
     await context.close();
   }

@@ -1,6 +1,9 @@
 /** @file Build a child turn and its parent conversation for bridge and recovery tests. */
+
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { Client } from 'minio/dist/esm/minio.mjs';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
@@ -15,14 +18,18 @@ import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
-import { Client } from 'minio/dist/esm/minio.mjs';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+
 import type { ChildSessionOptions } from './child-fixture.types.ts';
 import type { ChatOptions } from '../../src/chat/options.ts';
 import { buildServer } from '../../src/server.ts';
+import { AccessRole, ActorId, AssistantKind, MessageField, SessionContext, SharedEvent }
+  from '../conversations/examples.ts';
+import { ChatAccess, Conversation } from '../conversations/children/wire-examples.ts';
 
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-
-export async function childFixture(existingNats?: Awaited<ReturnType<typeof natsFixture>>) {
+/** Start the services needed to check access to a shared side conversation. */
+export async function childFixture(existingNats?: Awaited<ReturnType<typeof natsFixture>>)
+{
   const nats = existingNats ?? await natsFixture();
   const dbs = await databases();
   const fga = await openfga();
@@ -36,39 +43,52 @@ export async function childFixture(existingNats?: Awaited<ReturnType<typeof nats
   const feed = await connectMemberFeed(dbs.queue.options.connectionString!);
   const options: ChatOptions = { silo: 'test', store: nats.store, db, binding, feed };
   const objects = new Client({ endPoint: '127.0.0.1' });
-  function unusedScan(): Promise<never> {
+
+  /** Fail if a read tries to submit a file to the scanner. */
+  function unusedScan(): Promise<never>
+  {
     throw new Error('Reads must not scan a file');
   }
-  const app = buildServer(config, { chat: options, memberReads: options, files: { ...options, objects, scan: unusedScan } });
-  async function append(subject: string, type: string, data: EventPayload, iam = true) {
+  const services = { ...options, objects, scan: unusedScan };
+  const app = buildServer(config, { chat: options, memberReads: options, files: services });
+
+  /** Seed saved membership and optionally apply its access change immediately. */
+  async function append(subject: string, type: string, data: EventPayload, iam = true)
+  {
     const event = envelope('test', subject, type, data);
-    let actorId = 'alice';
-    if (type === 'member.joined') actorId = subject.slice('member-'.length);
-    event.principal = { id: actorId, kind: 'human' };
+    let actorId: string = ActorId.Alice;
+    if (type === SharedEvent.MemberJoined)
+      actorId = subject.slice('member-'.length);
+    event.principal = { id: actorId, kind: MessageField.Human };
     // Seed saved history, including old participant subjects that commands now refuse.
     const savedHistory = [event];
     await nats.seed(savedHistory);
-    if (iam) await auth.handler.handle(event, db);
+    if (iam)
+      await auth.handler.handle(event, db);
     return event;
   }
-  for (const memberId of ['alice', 'bob']) {
-    await append(`member-${memberId}`, 'member.invited', {
+  for (const memberId of [ActorId.Alice, ActorId.Bob]) {
+    await append(`member-${memberId}`, SharedEvent.MemberInvited, {
       memberId, invitationId: `invite-${memberId}`, email: `${memberId}@example.test`,
-      role: 'member', invitedBy: 'owner', invitedIdentity: { issuer: config.issuerUrl, sub: memberId },
+      role: AccessRole.Member, invitedBy: ActorId.Owner,
+      invitedIdentity: { issuer: config.issuerUrl, sub: memberId },
     }, false);
-    await append(`member-${memberId}`, 'member.joined', {
+    await append(`member-${memberId}`, SharedEvent.MemberJoined, {
       memberId, invitationId: `invite-${memberId}`, email: `${memberId}@example.test`,
-      displayName: memberId, role: 'member',
+      displayName: memberId, role: AccessRole.Member,
     });
   }
-  await append('assistant-assistant', 'assistant.created', {
-    assistantId: 'assistant', ownerId: 'alice', kind: 'personal',
+  await append('assistant-assistant', SharedEvent.AssistantCreated, {
+    assistantId: 'assistant', ownerId: ActorId.Alice, kind: AssistantKind.Personal,
   });
   for (const projection of [members, conversations, computers, files, auditTrail]) {
     await runner.initialise(projection);
     await runner.run(projection);
   }
-  function headers(memberId = 'alice') {
+
+  /** Issue a short-lived session for the requested test member. */
+  function headers(memberId: string = ActorId.Alice)
+  {
     const session = {
       sub: memberId, orgId: 'org-test', roles: [],
       authTime: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 600,
@@ -78,7 +98,10 @@ export async function childFixture(existingNats?: Awaited<ReturnType<typeof nats
       cookie: `${config.cookieName}=${encodeSession(config, session)}`,
     };
   }
-  async function close() {
+
+  /** Stop the app and release its test services and files. */
+  async function close()
+  {
     await app.close();
     await feed.close();
     await nats.close();
@@ -91,36 +114,42 @@ export async function childFixture(existingNats?: Awaited<ReturnType<typeof nats
     databaseUrl: dbs.queue.options.connectionString! };
 }
 
+/** Save the parent and side conversation with the requested source visibility. */
 export async function childSession(context: Awaited<ReturnType<typeof childFixture>>,
-  conversationId = 'child', options: ChildSessionOptions = {}) {
-  const parentData = { conversationId: 'parent', createdBy: 'alice', mode: 'group',
-    participantIds: ['alice', 'bob'] };
-  const parent = await context.append('conversation-parent', 'conversation.created', parentData);
+  conversationId: string = Conversation.Child, options: ChildSessionOptions = {})
+{
+  const parentData = { conversationId: Conversation.Parent, createdBy: ActorId.Alice, mode: ChatAccess.Group,
+    participantIds: [ActorId.Alice, ActorId.Bob] };
+  const parent = await context.append('conversation-parent', SharedEvent.ConversationCreated, parentData);
   const parentJoinPosition = await context.nats.store.head('conversation-parent');
   let sourceMessageId = 'hidden-source';
   let sourcePosition = parentJoinPosition + 1;
   if (options.parentSource) {
 
     const encrypted = ({ utterance: 'The parent source message' });
-    const sourceData = { conversationId: 'parent', authorId: 'alice', authorKind: 'human',
-      contentType: 'text', ...encrypted };
-    const source = await context.append('conversation-parent', 'message.posted', sourceData, false);
+    const sourceData = { conversationId: Conversation.Parent, authorId: ActorId.Alice, authorKind: MessageField.Human,
+      contentType: MessageField.Text, ...encrypted };
+    const source = await context.append('conversation-parent', SharedEvent.MessagePosted, sourceData, false);
     sourceMessageId = source.id;
     sourcePosition = await context.nats.store.head('conversation-parent');
   }
-  const teamData = { teamId: 'child-team', name: 'Child assistant', createdBy: 'alice' };
+  const teamData = { teamId: 'child-team', name: 'Child assistant', createdBy: ActorId.Alice };
   await context.append('team-child-team', 'team.created', teamData);
-  const assistantData = { assistantId: 'child-assistant', kind: 'team', ownerId: 'child-team',
+  const assistantData = { assistantId: 'child-assistant', kind: AssistantKind.Team, ownerId: 'child-team',
     payingGroupId: 'child-team' };
-  await context.append('assistant-child-assistant', 'assistant.created', assistantData);
+  await context.append('assistant-child-assistant', SharedEvent.AssistantCreated, assistantData);
 
-  const initialJoins = [];
-  for (const participantId of ['alice', 'bob']) {
+  const initialJoins: {
+    participantId: string;
+    parentJoinEventId: string;
+    parentJoinPosition: number;
+  }[] = [];
+  for (const participantId of [ActorId.Alice, ActorId.Bob]) {
     const join = { participantId, parentJoinEventId: parent.id, parentJoinPosition };
     initialJoins.push(join);
   }
   const childData = {
-    conversationId, createdBy: 'alice', mode: 'agent_session', contextKind: 'shared_child',
+    conversationId, createdBy: ActorId.Alice, mode: SessionContext.Agent, contextKind: SessionContext.Child,
     assistantId: 'child-assistant', payingGroupId: 'child-team', initialJoins,
     origin: { parentConversationId: 'parent', sourceMessageId,
       sourcePosition, intentEventId: 'hidden-intent',
@@ -128,11 +157,11 @@ export async function childSession(context: Awaited<ReturnType<typeof childFixtu
       firstInputId: 'hidden-input' },
   };
   const creation = await context.append(`conversation-${conversationId}`,
-    'conversation.created', childData);
+    SharedEvent.ConversationCreated, childData);
   const encrypted = ({ utterance: 'Hello shared history' });
-  const messageData = { conversationId, authorId: 'alice', authorKind: 'human',
-    contentType: 'text', ...encrypted };
-  await context.append(`conversation-${conversationId}`, 'message.posted', messageData, false);
+  const messageData = { conversationId, authorId: ActorId.Alice, authorKind: MessageField.Human,
+    contentType: MessageField.Text, ...encrypted };
+  await context.append(`conversation-${conversationId}`, SharedEvent.MessagePosted, messageData, false);
   await context.runner.run(conversations);
   return creation;
 }
