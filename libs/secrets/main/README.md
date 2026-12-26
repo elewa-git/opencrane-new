@@ -72,7 +72,7 @@ Load the connection store from the installation's mounted settings file.
 A missing file leaves the store unavailable.
 
 ```ts
-import { connectionCustodyFromFile } from '@opencrane/secrets';
+import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 
 const custody = await connectionCustodyFromFile('/run/secrets/connection-custody.json');
 ```

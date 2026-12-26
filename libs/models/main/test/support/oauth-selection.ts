@@ -2,7 +2,8 @@
 import { createHash } from 'node:crypto';
 import { vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import type { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';

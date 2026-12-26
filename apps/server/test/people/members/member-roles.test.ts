@@ -5,7 +5,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
-import { seedOwnership } from '@opencrane/people';
+import { seedOwnership } from '@opencrane/people/ownership/state';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { members } from '@opencrane/projections/members';

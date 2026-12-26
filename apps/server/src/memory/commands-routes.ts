@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { memoryFailureSchema, memoryHttpFailure } from './http-failure.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused,

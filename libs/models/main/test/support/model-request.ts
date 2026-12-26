@@ -10,7 +10,7 @@ import type { ChatGptGrants } from '../../src/admission/chatgpt/link.ts';
 import type { ChatGptPlanConfirmation } from '../../src/admission/chatgpt/plan.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';
-import { providerSecrets } from '@opencrane/secrets';
+import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { managedKeyReference, modelAdmissionFixture, type AdmissionScenario } from './model-admission.ts';
 
 /** Give the development provider only the serialised body and collect its events without a socket. */

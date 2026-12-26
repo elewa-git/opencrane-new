@@ -14,7 +14,7 @@ import { memoryRights } from '../src/memory-context.ts';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { prepareLoadedMemory } from '../src/loaded-memory.ts';
 import type { MemoryContextRecord } from '@opencrane/events/memory-context';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { parseMemoryRequest } from '../src/mcp.ts';
 import { z } from 'zod';

@@ -1,4 +1,4 @@
-import { connectionCustody } from '@opencrane/secrets';
+import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import Fastify from 'fastify';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

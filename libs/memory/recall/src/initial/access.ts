@@ -1,8 +1,8 @@
 import { memberAuthorisation } from '@opencrane/authz/members';
 import type { AuthorityPermissions } from '@opencrane/authz/checks/authority';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
-import { MemberAccessRefused } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
 import type { MemoryOptions } from '@opencrane/memory';
 import { measureMemoryOperation } from '@opencrane/memory/operations';

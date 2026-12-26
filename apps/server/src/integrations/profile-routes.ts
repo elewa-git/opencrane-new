@@ -12,7 +12,7 @@ import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile'
 import { readOwnConnectionChange } from '@opencrane/tools-accounts/own-change';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 import { readAdminDisableChange } from '@opencrane/tools-accounts/admin-disable';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';

@@ -7,8 +7,10 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { connectionCustody, ConnectionStage, CompanyConnectionStage, CustodyStage }
-  from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type {
+  ConnectionStage, CompanyConnectionStage, CustodyStage,
+} from '@opencrane/secrets/connection-custody-stage';
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import { connectionEndpointDigest } from '@opencrane/models/connection-server';
 import { connectionServer } from '@opencrane/models/connection-server';

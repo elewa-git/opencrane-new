@@ -17,17 +17,17 @@ vi.mock('@opencrane/auth/config', () => ({ loadAuthConfig: () => ({ expectedOrgI
 type ImportOriginal = <T>() => Promise<T>;
 
 async function peopleModule(importOriginal: ImportOriginal) {
-  const people = await importOriginal<typeof import('@opencrane/people')>();
+  const people = await importOriginal<typeof import('@opencrane/people/ownership/state')>();
   return { ...people, seedOwnership: vi.fn() };
 }
 
 async function secretsModule(importOriginal: ImportOriginal) {
-  const secrets = await importOriginal<typeof import('@opencrane/secrets')>();
+  const secrets = await importOriginal<typeof import('@opencrane/secrets/provider-secrets')>();
   return { ...secrets, providerSecrets: vi.fn() };
 }
 
-vi.mock('@opencrane/people', peopleModule);
-vi.mock('@opencrane/secrets', secretsModule);
+vi.mock('@opencrane/people/ownership/state', peopleModule);
+vi.mock('@opencrane/secrets/provider-secrets', secretsModule);
 vi.mock('@opencrane/observability', () => ({
   startTelemetry: vi.fn(), createLogger: () => ({ info: vi.fn() }),
 }));

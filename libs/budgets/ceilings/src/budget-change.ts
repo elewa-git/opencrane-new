@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { history } from '@opencrane/event-store/event-history';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { ceilingReceiptFromHistory } from './ceiling-command.ts';
 
 /**

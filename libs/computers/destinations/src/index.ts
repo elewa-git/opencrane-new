@@ -7,8 +7,8 @@ import {
 } from '@opencrane/protocol-computers-destinations';
 import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
 import { ProviderConflict } from '@opencrane/models/providers';
-import { activeMember, readActiveMember } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
+import { activeMember, readActiveMember } from '@opencrane/people/member-authority';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import type { EgressDomainsCommand, EgressOptions } from './destinations.types.ts';
 

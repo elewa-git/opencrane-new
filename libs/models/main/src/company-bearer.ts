@@ -14,11 +14,12 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from './oauth-refresh-fold.ts';
 import { foldCompanyOptIn } from './company-opt-in-fold.ts';
-import type { connectionCustody, CompanyConnectionStage } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { CompanyConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { connectionServer } from './connection-server.ts';
-import { withConnectionStage } from '@opencrane/secrets';
-import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { currentMembership } from '@opencrane/people/ownership/state';
 
 const id = recordIdSchema;
 const createSchema = z.strictObject({

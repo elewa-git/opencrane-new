@@ -8,7 +8,7 @@ import { ProviderConflict, ProviderRefused }
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema }
   from '@opencrane/protocol-models-access';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
 
 type AccessCommand = z.infer<typeof modelAccessCommandSchema>;

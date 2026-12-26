@@ -4,7 +4,10 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { activeMember, AuthorityApplying, MemberAccessRefused, readActiveMember } from '@opencrane/people';
+import {
+  activeMember, MemberAccessRefused, readActiveMember,
+} from '@opencrane/people/member-authority';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections/postgres';
 import { readEvents } from '@opencrane/projections/runner';

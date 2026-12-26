@@ -1,7 +1,7 @@
 import { dirname } from 'node:path';
 import { expect, it } from 'vitest';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { providerSecrets } from '@opencrane/secrets';
+import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
 

@@ -6,7 +6,7 @@ import {
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { currentMembership } from '@opencrane/people';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import type { conversationKeys } from '@opencrane/projections/keys';
 
 const membershipData = memberJoinedDataSchema.or(siloOwnerBootstrappedDataSchema);

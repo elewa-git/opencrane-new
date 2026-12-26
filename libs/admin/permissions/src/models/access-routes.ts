@@ -13,7 +13,8 @@ import {
   projectionStatus,
 } from '@opencrane/models/access-projection';
 import { models } from '@opencrane/models-pricing';
-import { readActiveMember, type GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections/model-access';
 import { modelAccessCandidatesQuerySchema,
   modelAccessCandidatesResponseSchema, modelAccessResponseSchema } from '@opencrane/protocol-models-access';

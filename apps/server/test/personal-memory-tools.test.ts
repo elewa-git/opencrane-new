@@ -11,7 +11,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { envelope } from '@opencrane/event-store/model-event';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';

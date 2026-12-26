@@ -10,7 +10,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { currentMembership } from '@opencrane/people';
+import { currentMembership } from '@opencrane/people/ownership/state';
 
 import type { CheckedToolChange } from './hosted-tool-command.types.ts';
 

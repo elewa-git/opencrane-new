@@ -2,11 +2,11 @@
 
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { readModelAccessCandidates } from '@opencrane/projections/model-access';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
   from '@opencrane/protocol-models-access';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { parameters, registered, progress, loadToolAccess }
   from '@opencrane/tools-catalogue/access-reads';
 

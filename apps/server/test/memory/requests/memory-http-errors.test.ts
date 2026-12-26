@@ -3,7 +3,8 @@ import { z } from 'zod';
 
 import { MemoryRefused } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { MemberAccessRefused, PayingGroupRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { PayingGroupRefused } from '@opencrane/people/paying-group';
 
 import { memoryHttpFailure } from '../../../src/memory/http-failure.ts';
 

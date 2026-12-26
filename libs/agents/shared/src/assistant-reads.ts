@@ -3,7 +3,8 @@ import type { ParticipationOptions as ChatOptions } from '@opencrane/people/grou
 import { creationEvent, sharedAssistantRead } from '@opencrane/conversations/private-session';
 import { history } from '@opencrane/event-store/event-history';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import { GroupRefused, PayingGroupRefused, groupMembership } from '@opencrane/people';
+import { GroupRefused } from '@opencrane/people/member-authority';
+import { PayingGroupRefused, groupMembership } from '@opencrane/people/paying-group';
 import { mapComputerRows } from '@opencrane/projections/computers';
 import { z } from 'zod';
 

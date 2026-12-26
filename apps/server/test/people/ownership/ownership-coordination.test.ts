@@ -12,7 +12,7 @@ import { MemberRole } from '@opencrane/events-people-membership';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { currentMembership, currentOwnershipMembership,
-  seedOwnership } from '@opencrane/people';
+  seedOwnership } from '@opencrane/people/ownership/state';
 import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { members } from '@opencrane/projections/members';

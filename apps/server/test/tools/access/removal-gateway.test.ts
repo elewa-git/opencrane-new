@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
-import { seedOwnership } from '@opencrane/people';
+import { seedOwnership } from '@opencrane/people/ownership/state';
 import { computers } from '@opencrane/projections/computers';
 import { conversations } from '@opencrane/projections/conversations';
 import { members } from '@opencrane/projections/members';

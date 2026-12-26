@@ -5,7 +5,7 @@ import { isAbsolute } from 'node:path';
 import { createLocalJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
-import { decodeToken, readResponse } from '@opencrane/secrets';
+import { decodeToken, readResponse } from '@opencrane/secrets/connection-custody-response';
 import { required, type Credential } from '@opencrane/secrets/chatgpt-schema';
 
 const issuer = 'https://auth.openai.com';

@@ -27,7 +27,7 @@ import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import { groupMembership } from '@opencrane/people';
+import { groupMembership } from '@opencrane/people/paying-group';
 import type { IncomingHttpHeaders } from 'node:http';
 
 type PreparedMemoryReads = {

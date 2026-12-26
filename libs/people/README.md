@@ -68,7 +68,7 @@ Two sign-in services can issue the same identifier. This comparison returns
 `false` because each service identifies a different account.
 
 ```ts
-import { sameAccount } from '@opencrane/people';
+import { sameAccount } from '@opencrane/people/admission';
 
 const invited = { issuer: 'https://one.example', sub: '42' };
 const signedIn = { issuer: 'https://two.example', sub: '42' };

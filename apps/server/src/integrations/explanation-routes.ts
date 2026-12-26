@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth/config';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { toolAccessExplanationSchema } from '@opencrane/protocol-people-inventory';
 import { z } from 'zod';
 import { integrationFailureSchema } from './integration-failure.ts';

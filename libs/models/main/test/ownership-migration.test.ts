@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { event, manualClock, natsFixture } from '@opencrane/event-store/testing';
-import { seedDevelopmentOwnership, ownershipSeedHandler } from '@opencrane/people';
+import { seedDevelopmentOwnership, ownershipSeedHandler } from '@opencrane/people/ownership/state';
 import { history } from '@opencrane/event-store/event-history';
 import { competeWithOwnershipSeed, joinOwners, watchOwnershipWaits } from './support/ownership-migration.ts';
 

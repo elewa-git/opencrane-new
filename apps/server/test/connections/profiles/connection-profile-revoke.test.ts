@@ -10,7 +10,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import * as custody from '@opencrane/secrets';
+import * as custody from '@opencrane/secrets/connection-custody';
 import { pgDb } from '@opencrane/projections/postgres';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

@@ -6,7 +6,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { envelope } from '@opencrane/event-store/model-event';
-import { connectionCustody } from '@opencrane/secrets';
+import { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import {
   myToolsSchema,

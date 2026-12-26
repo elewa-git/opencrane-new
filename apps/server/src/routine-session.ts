@@ -8,7 +8,7 @@ import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { RoutineState } from '@opencrane/events/routine-fold';
-import { currentMembership } from '@opencrane/people';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { currentAuthority } from '@opencrane/authz/checks/authority';
 import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';

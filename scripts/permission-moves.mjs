@@ -22,13 +22,13 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
 import { models } from '@opencrane/models-pricing';
 ${importErrors}
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
   modelAccessChangeSchema } from '@opencrane/protocol-models-access';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';`;
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';`;
 
 /** Keep all checks in the handler and follow only the three extracted error declarations. */
 function sameModelChanges(original, handler)

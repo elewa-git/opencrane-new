@@ -9,8 +9,9 @@ import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events/conn
 import type { Db } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
-import { withConnectionStage } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { oauthConsentUrl } from './oauth-attempt.ts';
 import { takePersonalOAuthClaim } from './oauth-callback.ts';
 import { oauthProviderTransport } from './oauth-exchange.ts';

@@ -5,7 +5,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readConnectionSelection, requirePersonalConnectionAccess }
   from '@opencrane/models/connection-selection';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionSelectedDataSchema } from '@opencrane/events/connections';
 import { validSelectionIdentity } from '@opencrane/models/connection-selection';
 import { history } from '@opencrane/event-store/event-history';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ serverId: id, changeRef: id });

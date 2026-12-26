@@ -13,7 +13,7 @@ import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import * as models from '@opencrane/tools-catalogue/instances/commands';
-import * as custody from '@opencrane/secrets';
+import * as custody from '@opencrane/secrets/connection-custody';
 import { pgDb } from '@opencrane/projections/postgres';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

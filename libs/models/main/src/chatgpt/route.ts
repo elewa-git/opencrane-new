@@ -9,7 +9,7 @@ import type { ChatGptGrants, ChatGptLink } from '../admission/chatgpt/link.ts';
 import { chatGptPlanCommandSchema } from '../admission/chatgpt/plan.ts';
 import { readBody } from '@opencrane/models-decision-request';
 import { reportFailure } from '../admission/chatgpt/diagnostics.ts';
-import { activeMember, MemberAccessRefused, readActiveMember } from '@opencrane/people';
+import { activeMember, MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 
 const personalCommand = z.union([chatGptCommandSchema, chatGptPlanCommandSchema]);
 

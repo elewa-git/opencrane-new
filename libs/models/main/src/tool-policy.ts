@@ -3,7 +3,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readCataloguePolicy } from '@opencrane/authz/checks/catalogue-renewal';
 import { publicationEntry, publicationDigest } from './publication.ts';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

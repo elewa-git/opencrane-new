@@ -5,7 +5,7 @@ import type { AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth/session';
 import { validChatSession } from '@opencrane/conversations/session-auth';
 import { chatMessageSchema, type ChatRow } from '@opencrane/protocol/chat';
-import { AuthorityApplying } from '@opencrane/people';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { chatSubscriptionAccess, isChatRefused } from '@opencrane/conversations/access';
 import { chatRows } from './history.ts';
 import { isPublicChatId } from '@opencrane/conversations/public-id';

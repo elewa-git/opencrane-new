@@ -1,6 +1,7 @@
 import { sha256HexOfJson as accountDigest } from '@opencrane/events/digest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { connectionCustody, CompanyConnectionStage } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { CompanyConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { foldCompanyConnection } from '@opencrane/models/company-bearer';
 
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'recover'>;

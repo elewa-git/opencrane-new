@@ -2,14 +2,14 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
   requireConnectionEnabled, type ConnectionAccessCheck } from './connection-append.ts';
-import { stageMaterial } from '@opencrane/secrets';
+import { stageMaterial } from '@opencrane/secrets/connection-stage-material';
 import type { verifyBearerIdentity } from './bearer-identity.ts';
 import { sameSavedAccount } from './connection-account.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { refreshedOAuth, connectionOperationId } from './oauth-refresh-fold.ts';
 import { z } from 'zod';
 import type { Db } from '@opencrane/projections/db';
-import { withConnectionStage } from '@opencrane/secrets';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import type { Binding } from '@opencrane/authz/client';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
@@ -23,10 +23,11 @@ import {
   connectionRefreshStartedDataSchema,
 } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember, readActiveMember } from '@opencrane/people';
+import { activeMember, readActiveMember } from '@opencrane/people/member-authority';
 import { connectionServer } from './connection-server.ts';
 
 const id = recordIdSchema;

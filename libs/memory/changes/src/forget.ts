@@ -8,7 +8,7 @@ import type { MemoryInput } from './command-input.types.ts';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memoryReferences } from '@opencrane/memory/references';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
 import { memoryIdentity, memoryKeys } from '@opencrane/projections/memory-keys';

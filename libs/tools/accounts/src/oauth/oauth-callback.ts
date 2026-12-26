@@ -12,8 +12,8 @@ import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
-import type { connectionCustody } from '@opencrane/secrets';
-import { withConnectionStage } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { oauthConsentUrl } from './oauth-attempt.ts';
 import { checkPersonalOAuthStart, inputSchema, sessionSchema } from './oauth-start.ts';
 

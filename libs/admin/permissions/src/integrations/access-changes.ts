@@ -8,11 +8,11 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerAuthority, ProviderConflict }
   from '@opencrane/models/providers';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
   from '@opencrane/protocol-models-access';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { TargetConflict } from '@opencrane/models/access-change-errors';
 import { checkOriginal, appendGrant, prepareTargets }
   from '@opencrane/tools-catalogue/access-changes';

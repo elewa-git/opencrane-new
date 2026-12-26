@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { chatListSchema } from '@opencrane/protocol/chat';
 import { conversations } from '@opencrane/projections/conversations';
 import { history } from '@opencrane/event-store/event-history';
-import * as models from '@opencrane/people';
+import * as models from '@opencrane/people/member-authority';
 import { directFixture } from '../../../support/conversations/sessions/direct-fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof directFixture>>;

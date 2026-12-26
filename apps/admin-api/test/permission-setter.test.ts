@@ -11,7 +11,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { createLogger } from '@opencrane/observability';
 import { members } from '@opencrane/projections/members';
 import { pgDb } from '@opencrane/projections/postgres';

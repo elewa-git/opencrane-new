@@ -11,8 +11,8 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { createLogger } from '@opencrane/observability';
 import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { ownershipConfirmationHandler } from '@opencrane/people';
-import { currentMembership, currentOwnershipMembership, seedOwnership } from '@opencrane/people';
+import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confirmation';
+import { currentMembership, currentOwnershipMembership, seedOwnership } from '@opencrane/people/ownership/state';
 import { history } from '@opencrane/event-store/event-history';
 import { computers } from '@opencrane/projections/computers';
 import { conversations } from '@opencrane/projections/conversations';
@@ -26,7 +26,7 @@ import { buildServer } from '../../../src/server.ts';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { removalStatus } from '@opencrane/people/removal';
 import { invitationChange } from '@opencrane/people/invitations';
-import { recordMemberRefusal } from '@opencrane/people';
+import { recordMemberRefusal } from '@opencrane/people/refusals';
 
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

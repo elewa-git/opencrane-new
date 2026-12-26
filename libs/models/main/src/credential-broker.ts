@@ -9,11 +9,12 @@ import type { PersonalCredentialRelease } from '@opencrane/events-tools-credenti
 import { CredentialOwner, maximumReleaseLifetimeMs }
   from '@opencrane/events-tools-credentials/values';
 import { history } from '@opencrane/event-store/event-history';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
-import { withConnectionStage } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence,
   type PreparedCredentialRelease } from './credential-release.ts';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 

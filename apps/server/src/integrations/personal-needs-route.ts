@@ -3,7 +3,7 @@ import { personalConnectionRefusal, logPersonalConnectionFailure }
   from './personal-connection-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { z } from 'zod';
 import { personalConnectionNeeds } from '@opencrane/tools-accounts/personal/needs';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

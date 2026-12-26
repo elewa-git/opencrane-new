@@ -3,7 +3,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Db } from '@opencrane/projections/db';
-import type { connectionCustody } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { saveBearerConnection } from '@opencrane/models/bearer-connections';
 import { verifyBearerIdentity } from '@opencrane/models/bearer-identity';

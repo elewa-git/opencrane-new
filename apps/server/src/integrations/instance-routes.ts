@@ -13,7 +13,7 @@ import {
   mcpAdminInstanceStop,
   mcpAdminInstanceChange,
 } from '@opencrane/tools-catalogue/instances/commands';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';

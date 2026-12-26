@@ -9,7 +9,7 @@ import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { registerHandler } from '@opencrane/handlers/registration';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
-import { seedOwnership } from '@opencrane/people';
+import { seedOwnership } from '@opencrane/people/ownership/state';
 import { pgDb } from '@opencrane/projections/postgres';
 import type { Query } from '@opencrane/projections/db';
 

@@ -5,7 +5,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz/client';
 import { foldCompanyOptIn } from '@opencrane/models/company-opt-in';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
 

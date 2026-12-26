@@ -2,7 +2,7 @@ import type { OnboardingOptions } from './options.ts';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth/config';
-import { AuthorityApplying } from '@opencrane/people';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { chatAccess, isChatRefused } from '@opencrane/conversations/access';

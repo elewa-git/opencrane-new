@@ -3,7 +3,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { siloOwnerBootstrappedDataSchema } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { currentMembership } from '@opencrane/people';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import type { Query } from '@opencrane/projections/db';
 import type { GroupOptions } from '../groups/options.ts';
 

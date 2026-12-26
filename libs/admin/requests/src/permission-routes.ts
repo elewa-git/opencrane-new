@@ -6,7 +6,8 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
 import { ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
-import { MemberAccessRefused, type GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import type { PermissionOperation, PermissionOperations } from './permission-routes.types.ts';
 
 /** Apply the same session and organisation checks to model, tool and network settings. */

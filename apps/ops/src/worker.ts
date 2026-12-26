@@ -6,11 +6,12 @@ import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
 import { initialiseBudgetProjection } from '@opencrane/models/budget-projection';
 import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
-import { ownershipSeedHandler, ownershipConfirmationHandler } from '@opencrane/people';
+import { ownershipSeedHandler } from '@opencrane/people/ownership/state';
+import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confirmation';
 import {
   welcomeCompletionHandler,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
-import { connectionCustodyFromFile } from '@opencrane/secrets';
+import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { connectNats } from '@opencrane/event-store/nats-connection';

@@ -1,7 +1,7 @@
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { authorityFence } from '@opencrane/authz/checks/authority';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import type { EffectAccessOptions as EffectOptions } from './effect-access.types.ts';
 
 /** Require current admin permission for the list and protect a resolution until it is saved. */

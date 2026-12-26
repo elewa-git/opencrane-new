@@ -18,11 +18,11 @@ import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema,
 import type { GroupOptions } from '../members/group-routes.ts';`,
   routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { readModelAccessCandidates } from '@opencrane/projections/model-access';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
   from '@opencrane/protocol-models-access';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { parameters, registered, progress, loadToolAccess }
   from '@opencrane/tools-catalogue/access-reads';`,
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
@@ -33,7 +33,7 @@ import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { inventoryIndexState } from '@opencrane/projections/inventory-inputs';
 import { readToolGrantReferences } from '@opencrane/projections/model-access';
 import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
-import type { GroupOptions } from '@opencrane/people';`,
+import type { GroupOptions } from '@opencrane/people/group-options';`,
   readerExport: 'export { parameters, registered, progress };',
   operations: `const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });
@@ -73,11 +73,11 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerAuthority, ProviderConflict }
   from '@opencrane/models/providers';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
   from '@opencrane/protocol-models-access';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { TargetConflict } from '@opencrane/models/access-change-errors';
 import { checkOriginal, appendGrant, prepareTargets }
   from '@opencrane/tools-catalogue/access-changes';`;
@@ -91,7 +91,7 @@ import { ProviderConflict, ProviderRefused }
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema }
   from '@opencrane/protocol-models-access';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';`;
 const grantExport = 'export { checkOriginal, appendGrant, prepareTargets };';
 const grantHandlers = `const id = recordIdSchema;

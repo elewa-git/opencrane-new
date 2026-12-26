@@ -8,7 +8,7 @@ import { connectionCreatedDataSchema, connectionRevokedDataSchema } from '@openc
 import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { history } from '@opencrane/event-store/event-history';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ serverId: id, profileId: id, changeRef: id });

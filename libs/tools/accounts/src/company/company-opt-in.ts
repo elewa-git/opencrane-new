@@ -10,7 +10,7 @@ import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember, MemberAccessRefused } from '@opencrane/people';
+import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';
 

@@ -4,12 +4,13 @@ Find where a caller stores a provider key or a member's connection credential.
 
 ## What it is responsible for
 
-Expose storage and recovery through `@opencrane/secrets`. The caller checks
+Store provider credentials and recover pending account changes. The caller checks
 who has access and saves the event that names the active copy.
 
 ## Main files
 
-- [index.ts](index.ts) lists the public functions and types.
+- [Provider keys](custody/provider-secrets.ts) stores a key under its private reference.
+- [Connection settings](custody/connection-custody-file.ts) opens the configured credential store.
 - [Credential storage](custody/README.md) covers private files, Kubernetes and recovery.
 
 ## How it connects

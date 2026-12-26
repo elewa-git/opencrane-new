@@ -10,9 +10,9 @@ import type { AuditDetailFilter, AuditRow, AuditRecord } from '@opencrane/protoc
 import { readAudit, readAuditDetail } from '@opencrane/projections/audit';
 import type { Query } from '@opencrane/projections/db';
 import type { connectMemberFeed } from '@opencrane/projections/postgres';
-import { currentMembership } from '@opencrane/people';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { readAccountingProgress } from '@opencrane/models/accounting-progress';
-import { readMembershipProgress } from '@opencrane/people';
+import { readMembershipProgress } from '@opencrane/people/membership-progress';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
 

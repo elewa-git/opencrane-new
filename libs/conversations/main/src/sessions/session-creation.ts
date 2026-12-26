@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { PayingGroupRefused } from '@opencrane/people';
+import { PayingGroupRefused } from '@opencrane/people/paying-group';
 import { ChatRefused } from '../participation/access.ts';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { creationEvent } from './private-session.ts';

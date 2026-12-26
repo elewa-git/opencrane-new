@@ -908,7 +908,7 @@ import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember, MemberAccessRefused } from '@opencrane/people';
+import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
 const previousImports = `import { serverEvent } from '@opencrane/event-store';
@@ -1001,6 +1001,9 @@ const optInErrors = [
   ['retired authorisation check', {
     command: nextCommand.replace('authz/checks/authority', 'authz'),
   }],
+  ['retired membership check', {
+    command: nextCommand.replace('people/member-authority', 'people'),
+  }],
   ['retired client type', { command: nextCommand.replace('authz/client', 'authz') }],
   ['access check', { command: nextCommand.replace('await authorityFence(store);', '') }],
   ['read argument', { command: nextCommand.replace("'receipt'", "'other'") }],
@@ -1040,8 +1043,8 @@ import type { GroupOptions } from '../members/group-routes.ts';
 import { loadToolAccess } from './access-reads.ts';`,
   routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { readActiveMember } from '@opencrane/people';
-import type { GroupOptions } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';`,
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
@@ -1049,7 +1052,7 @@ import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections/tool-policy';
 import { readPublication } from '@opencrane/projections/publication-status';
 import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { loadToolAccess } from './policy/access-reads.ts';`,
   readerExport: 'export { parameters, loadFacts };',
   operations: `const parameters = z.strictObject({ serverId: recordIdSchema });
@@ -1414,7 +1417,7 @@ function moveMemoryAccess(change = {}) {
 }
 
 const memoryOptions = `import type { MemoryIdentity } from '@opencrane/events/memory';
-import type { GroupOptions, ParticipationOptions } from '@opencrane/people';
+import type { GroupOptions, ParticipationOptions } from '@opencrane/people/group-options';
 import type { Db } from '@opencrane/projections/db';
 import type { JSONWebKeySet } from 'jose';
 
@@ -1510,12 +1513,13 @@ const priorMemoryOptions = priorParticipationImport +
 const rejectedMemoryMoves = [
   ['the former split between Conversations and People', { options: priorMemoryOptions }],
   ['participation from another package', {
-    options: memoryOptions.replace('@opencrane/people', '@opencrane/conversations'),
+    options: memoryOptions.replace('@opencrane/people/group-options', '@opencrane/conversations'),
   }],
   ['runtime participation import', {
     options: memoryOptions.replace('import type { GroupOptions,', 'import { GroupOptions,'),
   }],
   ['changed type import', { options: memoryOptions.replace('@opencrane/people', 'unrelated') }],
+  ['old People import', { options: memoryOptions.replace('people/group-options', 'people') }],
   ['old database import', { options: memoryOptions.replace('projections/db', 'projections') }],
   ['old Memory barrel', { options: memoryOptions.replace('events/memory', 'events') }],
   ['another Memory module', { options: memoryOptions.replace('events/memory', 'events/other') }],

@@ -10,7 +10,7 @@ import { applyProvider, type ProviderState } from '@opencrane/projections/provid
 import { providerSecretRef } from '../../selection/providers/providers.ts';
 import { chatRouting, managedProviderCallsEnabled } from './provider-turns.ts';
 import { modelForTask } from '../../selection/routing.ts';
-import type { ProviderSecrets } from '@opencrane/secrets';
+import type { ProviderSecrets } from '@opencrane/secrets/provider-secrets';
 import { isActiveModel } from '@opencrane/models-pricing';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 

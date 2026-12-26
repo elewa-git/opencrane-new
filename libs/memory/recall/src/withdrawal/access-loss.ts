@@ -5,9 +5,9 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { MemoryContextRecord } from '@opencrane/events/memory-context';
 import { loadedMemoryRights } from '@opencrane/models/memory-context';
 import { prepareMemoryReceipts } from '@opencrane/models/memory-preparation';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { PayingGroupRefused } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import { PayingGroupRefused } from '@opencrane/people/paying-group';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
 

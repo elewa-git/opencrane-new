@@ -26,7 +26,7 @@ import { changeConnectionSelection, foldConnectionSelection, readConnectionSelec
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { confirmCredentialRelease } from '../src/credential-release.ts';
 import { approvalActivity, requireActiveConversationTurn } from '../src/decision-activity.ts';
-import { activeMember, MemberAccessRefused } from '@opencrane/people';
+import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { data as eventData } from '@opencrane/events-envelope/fields';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory/tool-context';
 import { memoryReferences } from '@opencrane/memory/references';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz/checks/authority';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections/memory-keys';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';

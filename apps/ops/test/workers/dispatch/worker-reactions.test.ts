@@ -10,7 +10,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import { connectionRevokedDataSchema } from '@opencrane/events/connections';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { withConnectionStage } from '@opencrane/secrets';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 
 import {
   firstDate,

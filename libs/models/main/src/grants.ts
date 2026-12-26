@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { readEvents } from '@opencrane/projections/runner';
-import { currentMembership } from '@opencrane/people';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { onboardingCompletedDataSchema } from '@opencrane/events/survey';

@@ -2,7 +2,7 @@ import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/m
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { modelForTask } from '../../selection/routing.ts';
 import type { ChatGptPlanCommand } from './plan.ts';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { chatGptAccountSchema, chatGptResultSchema, chatGptUsageSchema,
   currentChatGptUsage,
   type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol/chatgpt';

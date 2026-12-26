@@ -5,7 +5,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { connectionServer } from '@opencrane/models/connection-server';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ serverId: id, profileId: id });

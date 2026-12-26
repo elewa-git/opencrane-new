@@ -23,7 +23,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
 import { memberAuthorisation } from '@opencrane/authz/members';
-import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people';
+import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people/ownership/state';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { packageDatabaseRoles, grantPackageReads } from './package-database.ts';
 
@@ -758,7 +758,7 @@ async function waitsForOwnershipPermission(): Promise<void> {
       '@opencrane/events-people-membership': { memberInvitedDataSchema, memberJoinedDataSchema },
       '@opencrane/events/parse': { parseEventByType },
       '@opencrane/authz/members': { memberAuthorisation },
-      '@opencrane/people': { currentMembership, seedDevelopmentOwnership },
+      '@opencrane/people/ownership/state': { currentMembership, seedDevelopmentOwnership },
     };
     const fixtureRequire = fixtureLoader(replacements);
     let completed = false;

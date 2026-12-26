@@ -7,7 +7,8 @@ import { registerHandler } from '@opencrane/handlers/registration';
 import type { Db } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/models/bearer-connections';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { reconcileConnectionStage } from './connection-reconciliation.ts';
 
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'recover' | 'remove' | 'retire'>;

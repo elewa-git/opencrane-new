@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { readProviders } from '@opencrane/projections/providers';
 import { providerReceipt, providerHistory, providerPermission, providerStatus } from './providers.ts';
 import { providerSwitchOnChange } from '../../admission/providers/provider-switch-on.ts';
-import type { GroupOptions as ProviderReadOptions } from '@opencrane/people';
+import type { GroupOptions as ProviderReadOptions } from '@opencrane/people/group-options';
 
 const commandBody = z.record(z.string(), z.unknown());
 

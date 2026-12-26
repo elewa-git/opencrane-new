@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   payingGroupAuthority, PayingGroupRefused, AuthorityApplying,
-} from '@opencrane/people';
+} from '@opencrane/people/paying-group';
 import { ChatRefused } from '@opencrane/conversations/access';
 import { hasSavedGroupMember } from '@opencrane/conversations/groups';
 import type { ViewAccessOptions } from './options.ts';

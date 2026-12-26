@@ -47,7 +47,7 @@ async function routesModule(
   return { ...routes, sessionFor };
 }
 async function modelsModule(
-  importOriginal: () => Promise<typeof import('@opencrane/people')>,
+  importOriginal: () => Promise<typeof import('@opencrane/people/member-authority')>,
 )
 {
   const models = await importOriginal();
@@ -56,7 +56,7 @@ async function modelsModule(
 vi.mock('@opencrane/people/invitation-access', accessModule);
 vi.mock('@opencrane/people/invitations', invitationsModule);
 vi.mock('@opencrane/auth/request-session', routesModule);
-vi.mock('@opencrane/people', modelsModule);
+vi.mock('@opencrane/people/member-authority', modelsModule);
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let app: FastifyInstance | undefined;

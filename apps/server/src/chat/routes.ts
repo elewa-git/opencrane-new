@@ -11,8 +11,8 @@ import { chatHistoryReply } from './live/history.ts';
 import { parameters, validatePublicCommandIds } from './commands/public-ids.ts';
 import { chatDisplayData } from '@opencrane/conversations/display';
 import { participantCommand, participantList } from '@opencrane/conversations/participants';
-import { MemberAccessRefused } from '@opencrane/people';
-import { PayingGroupRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { PayingGroupRefused } from '@opencrane/people/paying-group';
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { privateSessionReader, sharedAssistantAuthority,

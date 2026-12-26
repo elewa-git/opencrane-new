@@ -25,7 +25,8 @@ import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './admission
 import type { decisionActivity } from './decision-activity.ts';
 import { modelForTask } from './selection/routing.ts';
 import { requestSchema } from './admission/model-request.ts';
-import { activeMember, groupMembership } from '@opencrane/people';
+import { activeMember } from '@opencrane/people/member-authority';
+import { groupMembership } from '@opencrane/people/paying-group';
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
 import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
 import type { ModelCall } from '@opencrane/budgets-replay/types';

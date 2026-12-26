@@ -9,7 +9,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { routineControlSchema } from '@opencrane/events/routines';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 
 const id = recordIdSchema;

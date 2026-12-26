@@ -6,12 +6,12 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { Binding } from '@opencrane/authz/client';
 import type { Db } from '@opencrane/projections/db';
-import type { connectionCustody } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { foldConnection } from '@opencrane/models/bearer-connections';
 import { foldConnectionSelection, requirePersonalConnectionAccess }
   from '@opencrane/models/connection-selection';
-import { withConnectionStage } from '@opencrane/secrets';
-import { currentMembership } from '@opencrane/people';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';

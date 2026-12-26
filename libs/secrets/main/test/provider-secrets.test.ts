@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
-import { providerSecrets } from '../src/index.ts';
+import { providerSecrets } from '../src/custody/provider-secrets.ts';
 
 async function recordedFilesystem() {
   const filesystem = await vi.importActual<typeof import('node:fs/promises')>(

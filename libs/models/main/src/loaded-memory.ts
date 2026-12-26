@@ -9,7 +9,7 @@ import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/tu
 import type { ThreadIdentity } from '@opencrane/memory/tool-context';
 import { loadedMemoryRights } from './memory-context.ts';
 import { prepareMemoryReceipts } from './memory-preparation.ts';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';
 

@@ -13,7 +13,7 @@ import { MemberRole } from '@opencrane/events-people-membership';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { AddonRequestStatus } from '@opencrane/protocol/addon-requests';
 import { isToolReviewCurrent } from '@opencrane/projections/tool-policy';
-import { activeMember } from '@opencrane/people/groups';
+import { activeMember } from '@opencrane/people/member-authority';
 import type {
   AddonDecisionInput,
   AddonRequestInput,

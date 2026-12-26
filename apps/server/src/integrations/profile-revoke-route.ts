@@ -6,7 +6,7 @@ import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile'
 import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
 import { changePersonalConnection } from '@opencrane/models/bearer-connections';
 import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';

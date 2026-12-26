@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { readActiveMember } from '@opencrane/people';
-import type { GroupOptions } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';
 
 const emptyQuery = z.strictObject({});

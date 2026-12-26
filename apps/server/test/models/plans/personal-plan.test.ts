@@ -8,8 +8,8 @@ import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { MemberAccessRefused } from '@opencrane/people';
-import { AuthorityApplying } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { chatGptResultSchema } from '@opencrane/protocol/chatgpt';
 
 import type { ProviderOptions } from '../../../src/providers/routes.ts';
@@ -19,19 +19,19 @@ import { AccessRole, ActorId, HttpMethod } from '../../conversations/examples.ts
 /** Control the member lookup before Server decides whether to sign the request. */
 function membershipCheck()
 {
-  return vi.fn<typeof import('@opencrane/people').readActiveMember>();
+  return vi.fn<typeof import('@opencrane/people/member-authority').readActiveMember>();
 }
 const readActiveMember = vi.hoisted(membershipCheck);
 
 /** Replace only membership verification and preserve each permission failure. */
 async function peopleModule(
-  importOriginal: () => Promise<typeof import('@opencrane/people')>,
+  importOriginal: () => Promise<typeof import('@opencrane/people/member-authority')>,
 )
 {
   const people = await importOriginal();
   return { ...people, readActiveMember };
 }
-vi.mock('@opencrane/people', peopleModule);
+vi.mock('@opencrane/people/member-authority', peopleModule);
 
 /** Keep the member’s wire commands independent of the service accepting them. */
 const actionName = {

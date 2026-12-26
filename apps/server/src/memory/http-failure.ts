@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 import { MemoryRefused } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { MemberAccessRefused, PayingGroupRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { PayingGroupRefused } from '@opencrane/people/paying-group';
 
 // A constructed ZodError does not inherit from Error. Both forms identify invalid input.
 const failure = z.union([z.instanceof(Error), z.instanceof(z.ZodError), z.undefined()]);

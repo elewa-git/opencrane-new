@@ -11,9 +11,9 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberRole, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { MemberEvent } from '@opencrane/events-people-membership/records';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
-import {
-  currentMembership, readActiveIdentity, readActiveMember, MemberAccessRefused, type MemberAccount,
-} from '@opencrane/people';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { readActiveIdentity, type MemberAccount } from '@opencrane/people/admission';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { memberCounts } from '@opencrane/people/read-counts';
 import {
   MemberChangeResult, MemberProgress, memberAccessApplyingSchema, memberDetailSchema,

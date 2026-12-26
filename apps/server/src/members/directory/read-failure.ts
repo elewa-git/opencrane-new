@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { AuthorisationUnavailable } from '@opencrane/authz/client';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
-import { AuthorityApplying } from '@opencrane/people';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { QueryDeadlineExceeded } from '@opencrane/projections/db';
 
 /** Match errors raised while the directory prepares a member's details. */

@@ -4,7 +4,7 @@ import { granteeKindSchema } from '@opencrane/events-grants/recipients';
 import { z } from 'zod';
 import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
 import type { authorityFence } from '@opencrane/authz/checks/authority';
-import { groupMembership, PayingGroupRefused } from '@opencrane/people';
+import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';
 import { history } from '@opencrane/event-store/event-history';
 import {
   assistantCreatedDataSchema,

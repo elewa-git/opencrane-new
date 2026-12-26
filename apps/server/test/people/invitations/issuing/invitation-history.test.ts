@@ -9,7 +9,7 @@ import { event } from '@opencrane/event-store/testing';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { createLogger } from '@opencrane/observability';
-import { refusalDigest } from '@opencrane/people';
+import { refusalDigest } from '@opencrane/people/refusals';
 import type { joinInputSchema } from '@opencrane/people/join';
 import type { Query } from '@opencrane/projections/db';
 import { groups } from '@opencrane/projections/groups';

@@ -7,7 +7,7 @@ import { EncryptJWT, jwtDecrypt } from 'jose';
 import { z } from 'zod';
 import { credential, type Credential } from './schema.ts';
 import type { CredentialClient as Client } from './schema.ts';
-import { providerSecrets } from '../../index.ts';
+import { providerSecrets } from '../provider-secrets.ts';
 
 const missing = z.object({ code: z.literal('ENOENT') });
 const prefix = 'secret:provider-';

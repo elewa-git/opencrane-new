@@ -1,4 +1,5 @@
-import { currentMembership, MemberAccessRefused } from '@opencrane/people';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { isAuthorityChanged, AuthorityRefused } from '@opencrane/authz/checks/authority';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 import type { AgentChange, WriteAuthority } from './change-authority.types.ts';

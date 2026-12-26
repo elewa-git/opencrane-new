@@ -3,7 +3,7 @@ import { chatGptCommandSchema, type ChatGptCommand,
   type ChatGptResult, type ChatGptUsage } from '@opencrane/protocol/chatgpt';
 import type { ChatGptPlanRefusal } from '@opencrane/protocol/chat';
 import { reportFailure, requireFresh } from './diagnostics.ts';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { credentialStore } from '@opencrane/secrets/chatgpt';
 import { authorize, exchange, loadClient, verifyDiscovery, type Client } from './provider.ts';
 import type { Credential } from '@opencrane/secrets/chatgpt-schema';

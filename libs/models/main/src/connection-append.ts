@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionCreatedDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { activeMember } from '@opencrane/people';
+import { activeMember } from '@opencrane/people/member-authority';
 import { connectionAccount } from './connection-account.ts';
 
 export type ConnectionAccessCheck = () => Promise<Awaited<ReturnType<typeof authorityFence>>>;

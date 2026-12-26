@@ -15,7 +15,7 @@ import {
 } from '@opencrane/projections/providers';
 import type { Query } from '@opencrane/projections/db';
 import { history } from '@opencrane/event-store/event-history';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { modelForTask } from '../routing.ts';
 import { models } from '@opencrane/models-pricing';
 import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';

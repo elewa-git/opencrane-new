@@ -22,7 +22,7 @@ import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { models } from '@opencrane/models-pricing';
-import { ownershipSeedHandler } from '@opencrane/people';
+import { ownershipSeedHandler } from '@opencrane/people/ownership/state';
 import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
 import { members } from '@opencrane/projections/members';

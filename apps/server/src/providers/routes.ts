@@ -26,9 +26,9 @@ import {
   requestProviderVerification,
   providerVerificationSchema,
 } from '@opencrane/models/provider-verification';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
-import { AuthorityApplying } from '@opencrane/people';
-import { type ProviderSecrets } from '@opencrane/secrets';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { type ProviderSecrets } from '@opencrane/secrets/provider-secrets';
 import type { ProviderVerificationOptions } from '@opencrane/models/chatgpt-verification.types';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';

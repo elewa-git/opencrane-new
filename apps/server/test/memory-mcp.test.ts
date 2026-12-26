@@ -28,7 +28,7 @@ import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { verifyMemoryContext } from '@opencrane/memory/tool-context';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

@@ -19,7 +19,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { decisionActivity } from '../decision-activity.ts';
 import { readDecisionGrants } from '@opencrane/authz/checks/decision-grants';
-import { groupMembership } from '@opencrane/people';
+import { groupMembership } from '@opencrane/people/paying-group';
 import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
 import { history } from '@opencrane/event-store/event-history';
 import { data } from '@opencrane/events-envelope/fields';

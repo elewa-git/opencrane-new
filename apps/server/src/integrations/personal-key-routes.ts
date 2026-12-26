@@ -11,7 +11,7 @@ import {
   foldConnectionSelection,
   requirePersonalConnectionAccess,
 } from '@opencrane/models/connection-selection';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

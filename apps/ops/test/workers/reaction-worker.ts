@@ -9,8 +9,8 @@ import * as handlers from '@opencrane/handlers/queue';
 import * as dispatcher from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import * as projections from '@opencrane/projections/postgres';
-import { connectionCustody } from '@opencrane/secrets';
-import * as models from '@opencrane/secrets';
+import { connectionCustody } from '@opencrane/secrets/connection-custody';
+import * as models from '@opencrane/secrets/connection-custody-file';
 
 import { scanNightlyMemory } from '../../src/nightly-memory.ts';
 import { WorkerSignal } from './worker-controls.ts';
@@ -196,7 +196,7 @@ export async function reactionWorker(pauseHandlers = false)
   }
   vi.doMock('@opencrane/projections/postgres', projectionModule);
   vi.doMock('@opencrane/handlers/queue', handlerModule);
-  vi.doMock('@opencrane/secrets', modelModule);
+  vi.doMock('@opencrane/secrets/connection-custody-file', modelModule);
   vi.doMock('../../src/nightly-memory.ts', nightlyModule);
   vi.doMock('@opencrane/computers-lifecycle', lifecycleModule);
   vi.doMock('@opencrane/auth/tokens', authModule);
@@ -255,7 +255,7 @@ export async function reactionWorker(pauseHandlers = false)
     await stop();
     vi.doUnmock('@opencrane/projections/postgres');
     vi.doUnmock('@opencrane/handlers/queue');
-    vi.doUnmock('@opencrane/secrets');
+    vi.doUnmock('@opencrane/secrets/connection-custody-file');
     vi.doUnmock('../../src/nightly-memory.ts');
     vi.doUnmock('@opencrane/computers-lifecycle');
     vi.doUnmock('@opencrane/auth/tokens');

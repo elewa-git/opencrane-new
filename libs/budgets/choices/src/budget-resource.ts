@@ -13,7 +13,7 @@ import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { computerRetired } from '@opencrane/events-computers/lifecycle';
 import { BudgetScope } from '@opencrane/events-fields/budget';
 import { teamCreated, teamCreatedDataSchema } from '@opencrane/events-people-membership';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 
 import {
   ResourceStream, type ChoiceKind, type ResourceChoice, type ResourceFacts, type ResourceLookup,

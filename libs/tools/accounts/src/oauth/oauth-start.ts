@@ -12,13 +12,13 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthStartedDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Db } from '@opencrane/projections/db';
-import type { connectionCustody } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
+import { activeMember } from '@opencrane/people/member-authority';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { connectionServer } from '@opencrane/models/connection-server';
-import { withConnectionStage } from '@opencrane/secrets';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
 import { oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';
 

@@ -17,7 +17,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { currentAdmission } from '@opencrane/people';
+import { currentAdmission } from '@opencrane/people/ownership/state';
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { chatAccess, isChatRefused, writeChatAccess }
@@ -25,7 +25,7 @@ import { chatAccess, isChatRefused, writeChatAccess }
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
   type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';
-import { sameAccount, type MemberAccount } from '@opencrane/people';
+import { sameAccount, type MemberAccount } from '@opencrane/people/admission';
 import { surveyHistory, savedCommand, surveyReceipt } from '../survey/history.ts';
 import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';
 import { welcomeScripts } from './script.ts';

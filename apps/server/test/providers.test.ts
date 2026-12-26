@@ -21,7 +21,7 @@ import { startTestDecision } from '@opencrane/models/testing/decision';
 import { createLogger } from '@opencrane/observability';
 import { mkdtemp, rm, writeFile, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { providerSecrets } from '@opencrane/secrets';
+import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { providerSecretRef } from '@opencrane/models/providers';
 import { ingestUsage } from '@opencrane/models/gateway';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';

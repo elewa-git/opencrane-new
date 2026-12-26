@@ -3,7 +3,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import type { Query } from '@opencrane/projections/db';
-import { readActiveIdentity } from '@opencrane/people';
+import { readActiveIdentity } from '@opencrane/people/admission';
 
 const issuer = 'https://idp.example.test';
 const account = 'person';

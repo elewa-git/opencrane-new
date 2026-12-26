@@ -4,7 +4,7 @@ import { takeoverRefusedDataSchema } from '@opencrane/events-computers-control/c
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
-import { refusalDigest } from '@opencrane/people';
+import { refusalDigest } from '@opencrane/people/refusals';
 
 import { RequesterOnly, ControlConflict } from './takeover-errors.ts';
 

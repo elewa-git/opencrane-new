@@ -4,7 +4,7 @@ import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 

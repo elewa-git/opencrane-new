@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { payingGroupAuthority } from '@opencrane/people';
+import { payingGroupAuthority } from '@opencrane/people/paying-group';
 import { currentAuthority } from '@opencrane/authz/checks/authority';
 import { fixture } from './fixture.ts';
 
