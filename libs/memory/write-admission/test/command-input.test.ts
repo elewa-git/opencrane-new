@@ -1,8 +1,11 @@
 /** @file Check that both Memory input paths honour the same validator. */
-import { expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { it } from 'vitest';
 import { z } from 'zod';
+
 import { memoryForgetCommandSchema } from '@opencrane/protocol-memory-changes/forget';
 import { MemoryRefused } from '@opencrane/memory';
+
 import { readCommandBody, readChangeTarget } from '../src/command-input.ts';
 
 const deletion = { commandId: 'request', expectedRevision: 1 };
@@ -19,8 +22,8 @@ function readsAtMostOnce()
   }
   const schema = memoryForgetCommandSchema.transform(nextRevision);
   const result = readCommandBody(read, schema);
-  expect(result).toBe(2);
-  expect(reads).toBe(1);
+  assert.equal(result, 2);
+  assert.equal(reads, 1);
 }
 
 /** A transformed command can return a different type from its input. */
@@ -37,8 +40,8 @@ function checksDirectCommand()
   {
     return readCommandBody(invalid, memoryForgetCommandSchema);
   }
-  expect(parseInvalid).toThrow(z.ZodError);
-  expect(readCommandBody(deletion, memoryForgetCommandSchema)).toEqual(deletion);
+  assert.throws(parseInvalid, z.ZodError);
+  assert.deepEqual(readCommandBody(deletion, memoryForgetCommandSchema), deletion);
 }
 
 /** Keep a bad path indistinguishable from a refused request. */
@@ -52,8 +55,8 @@ function refusesBadPath()
   {
     return readChangeTarget(malformed);
   }
-  expect(checkTarget).toThrow(MemoryRefused);
-  expect(readChangeTarget(target)).toEqual(target);
+  assert.throws(checkTarget, MemoryRefused);
+  assert.deepEqual(readChangeTarget(target), target);
 }
 
 /** HTTP callers need a validation error for a bad body once access has passed. */
@@ -67,7 +70,7 @@ function refusesBadCommand()
   {
     return readCommandBody(malformed, memoryForgetCommandSchema);
   }
-  expect(checkCommand).toThrow(z.ZodError);
+  assert.throws(checkCommand, z.ZodError);
 }
 
 it('returns the transformed result after one read', readsAtMostOnce);
