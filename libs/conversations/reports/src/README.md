@@ -16,7 +16,7 @@ Check the Computer's report before Server records it as part of the conversation
 
 ## How it connects
 
-[Server](../../../../apps/server/src/chat/reports.ts) supplies the trusted
+[Server](../../../../apps/server/src/chat/reports/reports.ts) supplies the trusted
 assistant ID. The [Events contracts](../../../events/conversations/reports/README.md)
 provide the report names and the [shared checks](../../../events/fields/README.md)
 validate identifiers and text.

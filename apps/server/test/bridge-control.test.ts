@@ -20,7 +20,7 @@ import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
 import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { recordReport } from '../src/chat/reports.ts';
+import { recordReport } from '../src/chat/reports/reports.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation }
   from '../src/chat/bridge-conversation.ts';

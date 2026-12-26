@@ -104,7 +104,7 @@ environment when a test needs to check the computer’s own secret values.
 
 ## Command activity reports
 
-[Report handling](src/chat/reports.ts) uses `ComputerReportType` from
+[Report handling](src/chat/reports/reports.ts) uses `ComputerReportType` from
 `@opencrane/events-conversations-reports`. Only Server may record a turn
 admission on the computer stream.
 
@@ -148,7 +148,7 @@ when a write fails. Keep the cause and recovery details out of the body.
 
 ## Closed chat private process recovery
 
-`src/chat/close-cleanup.ts` keeps an admitted restricted turn pending while its
+`src/chat/commands/close-cleanup.ts` keeps an admitted restricted turn pending while its
 original computer is ready and no `agent.private_exited` record exists. A saved
 terminal or Stop send alone cannot complete this check. The bridge checks a saved
 computer binding when one exists. It also accepts an exit that overtakes the separate
@@ -636,7 +636,7 @@ checks that all 64 accepted reports are saved after the connection closes.
 
 The bridge polls closed agent sessions as well as open ones. It reads the saved
 conversation and computer events on every needed pass, including after a restart.
-`chat/close-cleanup.ts` gives each waiting input a stable system
+`chat/commands/close-cleanup.ts` gives each waiting input a stable system
 `agent.turn_failed` with reason `conversation_closed`. An admitted turn gets a
 conversation-bound Stop while its original computer is ready. The Stop retries
 after an uncertain send; it does not send the input again or wake a suspended
@@ -2919,7 +2919,7 @@ than 320 characters, also fails sign-in before a session cookie is written.
 The bridge advertises `approvalWaiting: true` in `resume`. Older computers ignore
 this extra field. A new computer can treat its absence as no approval-signal
 support, so it never sends an unknown message to an older server.
-The [bridge](src/chat/bridge-approvals.ts) checks each hint with
+The [bridge](src/chat/approvals/bridge-approvals.ts) checks each hint with
 [Tools](../../libs/tools/approvals/src/waiting.ts).
 The bridge accepts a strict `approval_waiting` message before parsing stored reports.
 It has a lower-case 64-hex `approvalId`, plus `conversationId` and `turnId` of
@@ -4995,7 +4995,7 @@ records the closure checks and the remaining outage-watchdog and crash-recovery 
 
 ## Memory-bearing reports (P4-15 PR 3a; Part of #97)
 
-`chat/reports.ts` reads `readChatFacts` before hashing or saving report content.
+`chat/reports/reports.ts` reads `readChatFacts` before hashing or saving report content.
 For personal assistants in personal chats, Memory does not prevent saved reply text,
 command results or checked file publication. The server derives this choice from
 the saved conversation and assistant, using `sessionConfiguration`.

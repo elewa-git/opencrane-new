@@ -16,7 +16,7 @@ import {
   requireAdmission, savedBinding,
 } from '@opencrane/conversations/private-reply';
 import type { ReplyIdentity } from '@opencrane/conversations/private-reply/types';
-import type { ChatOptions } from './options.ts';
+import type { ChatOptions } from '../options.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 type Options = TurnHistoryOptions & Partial<Pick<ChatOptions, 'binding'>>;

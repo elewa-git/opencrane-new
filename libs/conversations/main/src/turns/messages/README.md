@@ -29,7 +29,7 @@ to finish saving and then goes ahead of queued reports in that conversation.
 [Server](../../../../../../apps/server/src/chat/routes.ts) supplies a final access
 check. The command loads the [saved facts](../history/chat-summary.ts) first.
 It asks Event Store to append one event at the expected position, then verifies
-the saved result. Changed retries cause a conflict. [Computer reports](../../../../../../apps/server/src/chat/reports.ts)
+the saved result. Changed retries cause a conflict. [Computer reports](../../../../../../apps/server/src/chat/reports/reports.ts)
 and Stop share [the same write order](../../../../turns/src/write-priority.ts)
 for each store and conversation.
 

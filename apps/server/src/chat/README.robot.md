@@ -166,7 +166,7 @@ Admins can submit a known group id without learning its content; no administrati
 conversation catalogue is added.
 
 Closing keeps history and authorised saved files readable. The
-[bridge](close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
+[bridge](commands/close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
 which turns ended and which private processes exited. Server reads the computer
 history, records missing endings and sends Stop to the original ready computer. Desktop view checks end access for the closed
 conversation while other conversations keep their own leases.
@@ -179,17 +179,34 @@ to repair a missing computer ending. It carries the input position and any
 unsettled work through a complete sweep. A finished sweep can stop retrying
 once every input and terminal is settled, including chats with more than 32 inputs.
 
+## Computer report receipts
+
+[Report handling](reports/reports.ts) checks the assistant and the saved turn
+before each append. For an older Computer without `previousSequence`,
+`reportPosition` reads saved receipts for this silo and Computer from the start
+of the log to the current position. A gap still prevents the next report.
+Newer Computers use the last sequence in the chat summary.
+
+A batch can combine up to 64 consecutive pieces of compatible text. Keep each
+original receipt so a reconnect can safely split the batch. Confirm the saved
+event id and digest before the [bridge](bridge.ts) acknowledges the write.
+[Report tests](../../test/conversations/bridge/reports/report-batch.test.ts)
+cover different groupings on replay.
+
 ## Spending stops on the computer connection
+
+The [status route](budgets/budget-stops.ts) checks the member again after
+reading the saved chat and spending records.
 
 Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
 for [new work](bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
-[approval replies](bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
+[approval replies](approvals/bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
 tracks sends on this connection. Wait at least one second between attempts for a turn.
 A successful send cannot prove the computer stopped.
 
 ## Approval cards
 
-[The route](approvals.ts) checks membership and passes the first visible position
+[The route](approvals/approvals.ts) checks membership and passes the first visible position
 to [Tools](../../../../libs/tools/approvals/src/requests.ts). The listing and the
 card reads share one ten-second deadline. Server sets `requesterOnly` for a
 shared child conversation and keeps the origin and CSRF checks on POST.
@@ -290,7 +307,7 @@ Part of #97, P4-15 PR 3k. Base includes PR 4m (#867), merged at
 `64586a95c`; #863 is `5e5882fed`. Delivery remains linearised at the final
 authority position read, as accepted on #863.
 
-After delivery, private-output.ts retains only the exact recipient subscription and
+After delivery, [private output](live/private-output.ts) retains only the exact recipient subscription and
 its conversation, turn, thread, computer generation and input generation. It retains
 at most 64 delivered identities per bridge. Reaching the limit clears the oldest
 reply before adding another. Released text is never retained.
@@ -463,6 +480,7 @@ the computer completed before receiving cancellation. The first closure remains 
 
 ## Saved first child turn
 
+The [child routes](children/child-routes.ts) match the signed review to the saved request.
 `childRequestHeld` in `@opencrane/conversations/children/hold` waits for the matching activation and checks that
 Server has a private `GATEWAY_COMMAND_URL`. The bridge saves the computer's restricted
 start report before [the client](children/child-start-client.ts) asks Agent Gateway for

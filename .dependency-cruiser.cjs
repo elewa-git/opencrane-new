@@ -220,7 +220,7 @@ const registrationReview = _restrictedEntry('hosted-registration-review-only-in-
 // Only the chat route checks the member's history before listing requests.
 const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route',
   'libs/tools/approvals/src/requests.ts', [
-    'apps/server/src/chat/approvals.ts',
+    'apps/server/src/chat/approvals/approvals.ts',
   ]);
 
 // Keep the destination list behind the original settings route and its direct test.
@@ -297,7 +297,7 @@ const initialReply = _restrictedEntry('initial-reply-only-in-turn-credentials',
 // Only the existing cleanup worker decides whether a closed conversation still needs a Stop.
 const closureHistory = _restrictedEntry('closure-history-only-in-closed-chat-recovery',
   'libs/conversations/main/src/turns/history/closure-history.ts', [
-    'apps/server/src/chat/close-cleanup.ts',
+    'apps/server/src/chat/commands/close-cleanup.ts',
   ]);
 
 // Keep the message, selected files and original Stop decision with the bridge.

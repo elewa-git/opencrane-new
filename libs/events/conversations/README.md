@@ -7,7 +7,7 @@ same conversation. Each report needs a name that writers and readers agree on.
 
 Check the words in a conversation and name the reports from an agent’s Computer.
 [Conversations](../../conversations/README.md) checks the report and
-[Server](../../../apps/server/src/chat/reports.ts) checks the turn before saving it.
+[Server](../../../apps/server/src/chat/reports/reports.ts) checks the turn before saving it.
 
 ## Main files
 

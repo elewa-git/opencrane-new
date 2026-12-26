@@ -13,7 +13,7 @@ import { chatDisplayData } from '@opencrane/conversations/display';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { recordBridgeReports } from '../../../src/chat/reports.ts';
+import { recordBridgeReports } from '../../../src/chat/reports/reports.ts';
 import type { TurnCredentials } from '../../../src/chat/credentials/turn-credentials.types.ts';
 import { releaseTurnCredentials } from '../../../src/chat/credentials/turn-credentials.ts';
 import { personalPlanOptions } from '../../../src/models-route.ts';

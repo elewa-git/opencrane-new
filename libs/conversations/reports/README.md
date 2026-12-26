@@ -10,7 +10,7 @@ failure or the answer itself.
 ## Where it fits
 
 The [Server bridge](../../../apps/server/src/chat/bridge.ts) receives a
-[frame](../frames/README.md). [Server](../../../apps/server/src/chat/reports.ts)
+[frame](../frames/README.md). [Server](../../../apps/server/src/chat/reports/reports.ts)
 checks the report, verifies the admitted turn and saves the event. This
 part of [Conversations](../README.md) runs in Server and needs no connection
 to the event store. The [event catalogue](../../events/conversations/reports/README.md)

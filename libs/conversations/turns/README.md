@@ -10,7 +10,7 @@ A completion for the earlier question must leave the new turn alone.
 ## Where it fits
 
 [Conversations](../README.md) saves a member's Stop request.
-[Server](../../../apps/server/src/chat/reports.ts) saves reports from a Computer.
+[Server](../../../apps/server/src/chat/reports/reports.ts) saves reports from a Computer.
 Server and [Computers](../../computers/lifecycle/README.md) recognise the
 same permanent refusal when a turn cannot start or a report is invalid.
 Both writers use the same ordering within one process. Different chats can make

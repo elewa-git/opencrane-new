@@ -40,7 +40,7 @@ import { retireRoutine } from '../../../src/routines/management/routine-retire.t
 import { requestRoutineStop } from '../../../src/routines/management/routine-stop.ts';
 import { prepareRoutineSession } from '../../../src/routines/preparation/routine-session.ts';
 import { assistantSnapshot, processConversation } from '../../../src/chat/bridge-conversation.ts';
-import { agentSession } from '../../../src/chat/reports.ts';
+import { agentSession } from '../../../src/chat/reports/reports.ts';
 import { prepareRoutineInput } from '../../../src/routines/preparation/routine-input.ts';
 import { admitRoutineActivation } from '../../../src/routines/preparation/routine-activation.ts';
 import { allocateRoutineRoot } from '../../../src/routines/preparation/routine-root.ts';

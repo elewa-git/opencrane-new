@@ -12,7 +12,7 @@ until the Computer confirms which turns stopped and which tools are quiet.
 
 [Startup](start.ts) finds the Computers to reconnect.
 [Opening](bridge-opening.ts) stops a stale request before it can take over a socket.
-[Connection types](../reports.types.ts) describe the Computer and the limits on its wake.
+[Connection types](../reports/reports.types.ts) describe the Computer and the limits on its wake.
 [Recovery](bridge-resume.ts) catches up with saved reports.
 [Control](bridge-control.ts) checks the Computer’s signed responses.
 [Deadlines](bridge-deadline.ts) stop a transfer that waited too long.

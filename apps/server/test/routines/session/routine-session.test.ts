@@ -40,7 +40,7 @@ import { waitForDuplicateWindow } from '../../support/process/events/duplicate-w
 import { claimScheduledRoutine } from '../../../../ops/test/support/routine-claim.ts';
 import { applyRoutineStop } from '../../../src/routines/recovery/routine-stop-budget.ts';
 import { requestRoutineStop } from '../../../src/routines/management/routine-stop.ts';
-import { agentSession } from '../../../src/chat/reports.ts';
+import { agentSession } from '../../../src/chat/reports/reports.ts';
 import {
   AccessRole, ActorId, SharedEvent, SessionFrame, WorkStatus, MessageField,
 } from '../../conversations/examples.ts';

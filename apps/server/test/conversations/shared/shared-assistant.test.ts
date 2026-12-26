@@ -36,7 +36,7 @@ import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 import { connectBridge, watchBridges } from '../../../src/chat/bridge.ts';
-import { recordReport } from '../../../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports/reports.ts';
 import {
   assistantReply, conversationList, isTurnAppend, turnStarted,
 } from '../../support/shared-assistant-messages.ts';
@@ -45,7 +45,7 @@ import { socketClose } from '../../support/sockets/socket-close.ts';
 import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { buildServer } from '../../../src/server.ts';
 import { assistantSnapshot } from '../../../src/chat/bridge-conversation.ts';
-import { cleanClosedConversation } from '../../../src/chat/close-cleanup.ts';
+import { cleanClosedConversation } from '../../../src/chat/commands/close-cleanup.ts';
 import {
   config, nats, fga, dbs, app, auth, runner, directory, chat, grants, creation, append, request,
   initialise, close, keepsOneRequestDeadline,

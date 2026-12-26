@@ -2,14 +2,14 @@
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 
-import type { memoryBridge } from '../memory/turns/bridge.ts';
-import type { routineBridge } from '../routines/delivery/routine-bridge.ts';
-import type { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
-import type { bridgeControl } from './bridge/bridge-control.ts';
-import type { ChatOptions } from './options.ts';
-import type { privateOutput } from './private-output.ts';
-import type { recallBridge } from './recall-bridge.ts';
-import type { pendingRoutineStarts } from './routine-start.ts';
+import type { memoryBridge } from '../../memory/turns/bridge.ts';
+import type { routineBridge } from '../../routines/delivery/routine-bridge.ts';
+import type { bridgeRetainedCalls } from '../approvals/bridge-retained-call.ts';
+import type { bridgeControl } from '../bridge/bridge-control.ts';
+import type { ChatOptions } from '../options.ts';
+import type { privateOutput } from '../live/private-output.ts';
+import type { recallBridge } from '../recall-bridge.ts';
+import type { pendingRoutineStarts } from '../routine-start.ts';
 
 /** Keep the handlers for one Computer connection together while acknowledging reports. */
 export interface ReportDelivery

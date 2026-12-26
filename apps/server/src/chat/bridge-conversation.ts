@@ -30,11 +30,11 @@ import { TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { requiredExecutionMode } from '@opencrane/conversations/admission';
 import type { ExecutionMode } from '@opencrane/conversations/admission/types';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { agentSession } from './reports.ts';
+import { agentSession } from './reports/reports.ts';
 import type { ChatOptions } from './options.ts';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/tool-delivery';
-import { cleanClosedConversation, recoverTerminalTurns } from './close-cleanup.ts';
+import { cleanClosedConversation, recoverTerminalTurns } from './commands/close-cleanup.ts';
 import type { CloseCleanupCursor, TurnRecovery } from './commands/close-cleanup.types.ts';
 
 import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input/types';

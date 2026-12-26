@@ -37,9 +37,9 @@ import { databases, until } from '@opencrane/authz/testing';
 import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
 
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { recordReport } from '../src/chat/reports.ts';
+import { recordReport } from '../src/chat/reports/reports.ts';
 import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
-import { reportPosition } from '../src/chat/reports.ts';
+import { reportPosition } from '../src/chat/reports/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { history, suspendComputer } from '@opencrane/computers-lifecycle';

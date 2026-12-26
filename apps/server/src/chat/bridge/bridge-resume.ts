@@ -4,8 +4,8 @@ import type { ChatOptions } from '../options.ts';
 import { bridgeControl } from './bridge-control.ts';
 import { recoverBudgetRefusals } from '@opencrane/conversations/budget-refusal';
 import { requireWakeLive } from './bridge-opening.ts';
-import type { WakeControl } from '../reports.types.ts';
-import { reportPosition } from '../reports.ts';
+import type { WakeControl } from '../reports/reports.types.ts';
+import { reportPosition } from '../reports/reports.ts';
 
 type ResumeOptions = Pick<ChatOptions, 'silo' | 'store'>;
 type ResumeInput = { computerId: string; assistantId: string };

@@ -34,7 +34,7 @@ import { commandReference } from '@opencrane/memory-changes/command-history';
 
 import { registerMemoryCommands } from '../../../src/memory/commands-routes.ts';
 import { memoryClock, startMemoryFixture } from '../../support/memory/timing/memory-clock.ts';
-import { subscribePrivateOutput } from '../../../src/chat/private-output.ts';
+import { subscribePrivateOutput } from '../../../src/chat/live/private-output.ts';
 import {
   recallBackend, scopeId, threadId,
 } from '../../support/memory/delivery/recall-backend.ts';

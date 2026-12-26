@@ -87,13 +87,13 @@ test('registry integration tests cannot start an application', registryDependenc
 
 function separateModelProcess() {
   write('apps/server/src/models-main.ts', "import './chat/turns.ts';");
-  write('apps/server/src/chat/reports.ts', "import '../files/routes.ts';");
+  write('apps/server/src/chat/reports/reports.ts', "import '../../files/routes.ts';");
   write('apps/server/src/files/routes.ts', 'export function registerFiles() {}');
   write('apps/server/src/chat/options.ts',
     "export type { Options } from '../providers/routes.ts';");
   write('apps/server/src/providers/routes.ts', 'export interface Options {}');
   write('apps/server/src/chat/turns.ts',
-    "import './reports.ts'; import type { Options } from './options.ts';");
+    "import './reports/reports.ts'; import type { Options } from './options.ts';");
   const rule = 'model-process-does-not-load-public-routes';
   expect(ruleNames(['apps'])).toEqual([rule, rule]);
 }
@@ -877,7 +877,7 @@ function _approvalRequests()
     './requests': './src/requests.ts',
   });
   write('libs/tools/approvals/src/requests.ts', 'export const approvalRequestEvents = 1;');
-  write('apps/server/src/chat/approvals.ts', approvalRequestImport);
+  write('apps/server/src/chat/approvals/approvals.ts', approvalRequestImport);
 }
 
 /** Keep the existing chat route able to list approval requests. */
@@ -1270,7 +1270,7 @@ const checkedChatRoutes = [
   {
     entry: 'closure-history',
     target: 'turns/history/closure-history.ts',
-    route: 'apps/server/src/chat/close-cleanup.ts',
+    route: 'apps/server/src/chat/commands/close-cleanup.ts',
     guard: 'closure-history-only-in-closed-chat-recovery',
   },
   {

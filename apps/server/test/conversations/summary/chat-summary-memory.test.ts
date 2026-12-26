@@ -8,7 +8,7 @@ import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
-import { recordReport } from '../../../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports/reports.ts';
 
 const subject = 'conversation-chat';
 

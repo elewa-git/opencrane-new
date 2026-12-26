@@ -40,7 +40,7 @@ flowchart LR
 ## Processes it handles
 
 The agent reports that it started work. [Conversations](../../../conversations/reports/src/computer-report.schema.ts)
-checks the report. [Server](../../../../apps/server/src/chat/reports.ts)
+checks the report. [Server](../../../../apps/server/src/chat/reports/reports.ts)
 checks the turn before it writes to the conversation in NATS JetStream.
 The Computer cannot report a turn admission on Server's behalf.
 

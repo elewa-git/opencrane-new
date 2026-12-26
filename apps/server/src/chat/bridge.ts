@@ -4,7 +4,7 @@ import { pendingRoutineStarts } from './routine-start.ts';
 import { createRoutineWake } from './routines/routine-wake.ts';
 import { openBridge, openBridgeSocket, requireWakeLive } from './bridge/bridge-opening.ts';
 import { recallBridge } from './recall-bridge.ts';
-import { privateOutput } from './private-output.ts';
+import { privateOutput } from './live/private-output.ts';
 import { pullArtifact } from '../files/artifacts.ts';
 import { routineBridge } from '../routines/delivery/routine-bridge.ts';
 import { memoryBridge } from '../memory/turns/bridge.ts';
@@ -36,11 +36,11 @@ import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { bridgeControl } from './bridge/bridge-control.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { recordBridgeReports, canCombineReports, turnStatus } from './reports.ts';
+import { recordBridgeReports, canCombineReports, turnStatus } from './reports/reports.ts';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { acknowledgementFrame } from '@opencrane/conversations-frames';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
-import { bridgeApprovals } from './bridge-approvals.ts';
+import { bridgeApprovals } from './approvals/bridge-approvals.ts';
 import { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
 import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations/bridge-report-kind';
 import { resumeBridgeReports } from './bridge/bridge-resume.ts';
@@ -49,7 +49,7 @@ import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import {
   ReportResult, type BridgeInput, type BridgeOptions, type ReportBatch,
   type ReportQueue, type WakeControl, type ReportDelivery,
-} from './reports.types.ts';
+} from './reports/reports.types.ts';
 
 type RoutineStart = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
 type ReportOptions = BridgeOptions & ReportDelivery & { routineStart: RoutineStart };

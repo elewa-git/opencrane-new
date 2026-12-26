@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 
-import { recordReport } from '../../../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports/reports.ts';
 import { sharedContext } from '@opencrane/conversations-context/shared';
 import * as commands from '@opencrane/conversations/commands';
 import { turnContextFor, TurnContextUnavailable } from '@opencrane/conversations/turn-context';

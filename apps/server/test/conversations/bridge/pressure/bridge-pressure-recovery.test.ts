@@ -9,7 +9,7 @@ import { until } from '@opencrane/authz/testing';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 
 import { chatCommand } from '@opencrane/conversations/commands';
-import { reportPosition } from '../../../../src/chat/reports.ts';
+import { reportPosition } from '../../../../src/chat/reports/reports.ts';
 
 async function keepsAcceptedReports() {
   const nats = await natsFixture();

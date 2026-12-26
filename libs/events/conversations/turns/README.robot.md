@@ -19,7 +19,7 @@ An output gap, private process exit and completed turn each carry only
 the conversation and turn ids. A failure adds a checked reason and
 may identify `turn_completed` as the native termination.
 
-[Server cleanup](../../../../apps/server/src/chat/close-cleanup.ts) uses
+[Server cleanup](../../../../apps/server/src/chat/commands/close-cleanup.ts) uses
 `TurnStopReason.ConversationClosed` for a queued failure and the stop sent to a running
 turn. The Computer closes the matching private process on this stop. An ordinary
 interruption keeps its normal completion order.

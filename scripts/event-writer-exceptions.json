@@ -3,7 +3,7 @@
   "apps/ops/src/departure-cleanup.ts#assistantChanges assistant.settings_changed": 1,
   "apps/server/src/chat/bridge.ts#deliverFile file.delivered": 1,
   "libs/conversations/main/src/turns/children/child-requests.ts#save unresolved type": 1,
-  "apps/server/src/chat/reports.ts#reportEvent unresolved report.type": 1,
+  "apps/server/src/chat/reports/reports.ts#reportEvent unresolved report.type": 1,
   "apps/server/src/computers/view.ts#createViewRefusal.refusal computer.view_refused": 1,
   "apps/server/src/computers/view.ts#registerLiveView.appendStartAudit computer.view_started": 1,
   "apps/server/src/computers/view.ts#registerLiveView.appendStopAudit computer.view_stopped": 1,

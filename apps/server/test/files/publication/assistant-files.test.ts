@@ -15,7 +15,7 @@ import { conversations } from '@opencrane/projections/conversations';
 import { files } from '@opencrane/projections/files';
 
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
-import { recordReport } from '../../../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports/reports.ts';
 import { pullArtifact } from '../../../src/files/artifacts.ts';
 import { uploadFile } from '../../../src/files/inspection/upload.ts';
 import { buildServer } from '../../../src/server.ts';

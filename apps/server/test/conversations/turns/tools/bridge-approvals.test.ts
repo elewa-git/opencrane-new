@@ -20,7 +20,7 @@ import type { AppendCommand, AppendResult, StoredEvent } from '@opencrane/event-
 
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/process/events/duplicate-window.ts';
-import { bridgeApprovals } from '../../../../src/chat/bridge-approvals.ts';
+import { bridgeApprovals } from '../../../../src/chat/approvals/bridge-approvals.ts';
 import { firstConnection } from '../../../support/sockets/first-connection.ts';
 import { readSocketMessage } from '../../../support/sockets/socket-inbox.ts';
 import {

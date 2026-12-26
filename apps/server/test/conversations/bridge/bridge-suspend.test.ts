@@ -16,7 +16,7 @@ import { openComputerBridge } from '../../../../../tests/fixtures/computer/src/c
 import { BridgeExample } from '../../../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
 import { SessionExample } from '../../../../../tests/fixtures/computer/src/examples/session-examples.ts';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
-import { recordReport } from '../../../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports/reports.ts';
 import {
   AccessRole, AssistantKind, MessageField, SharedEvent, WorkStatus,
 } from '../examples.ts';

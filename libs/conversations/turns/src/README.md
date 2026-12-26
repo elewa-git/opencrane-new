@@ -22,7 +22,7 @@ reports separately for each store and conversation.
 ## How it connects
 
 [Chat commands](../../main/src/turns/messages/commands.ts) and
-[Server reports](../../../../apps/server/src/chat/reports.ts) supply the
+[Server reports](../../../../apps/server/src/chat/reports/reports.ts) supply the
 operation to run once earlier writes have finished.
 
 [Models](../../../models/main/src/decision-activity.ts) supplies saved events

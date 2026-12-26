@@ -12,7 +12,7 @@ import { fixture } from '../../../../../computer/test/bridge/bridge-gate-fixture
 import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';
 import type { TurnCredentials, TurnCredentialDelivery }
   from '../../../../src/chat/credentials/turn-credentials.types.ts';
-import { recordReport } from '../../../../src/chat/reports.ts';
+import { recordReport } from '../../../../src/chat/reports/reports.ts';
 import { AccessRole, ActorId, AssistantKind, Execution, MessageField, SessionContext, SharedEvent }
   from '../../examples.ts';
 

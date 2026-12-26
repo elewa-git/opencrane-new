@@ -17,7 +17,7 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 
 import { connectBridge } from '../../../../src/chat/bridge.ts';
-import { recordReport, recordReports, reportPosition } from '../../../../src/chat/reports.ts';
+import { recordReport, recordReports, reportPosition } from '../../../../src/chat/reports/reports.ts';
 
 const reportCount = 2700;
 const inFlightLimit = 32;

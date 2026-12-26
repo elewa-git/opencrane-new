@@ -9,7 +9,7 @@ It can also record that part of a reply is missing.
 ## Where it fits
 
 This part of [Conversation events](../README.md) runs in memory.
-[Server](../../../../apps/server/src/chat/reports.ts) checks the active turn.
+[Server](../../../../apps/server/src/chat/reports/reports.ts) checks the active turn.
 The [registry](../../main/src/registry.ts) checks the saved fields.
 The [chat reader](../../../conversations/main/src/turns/messages/display.ts)
 and [Protocol](../../../protocol/main/src/chat.ts) use the same command labels

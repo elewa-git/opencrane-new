@@ -26,7 +26,7 @@ import { FileRefusal } from '@opencrane/files-submission/refusals';
 import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
 import { readEvents } from '@opencrane/projections/runner';
 
-import { publishArtifacts } from '../files/artifacts.ts';
+import { publishArtifacts } from '../../files/artifacts.ts';
 import { ReportResult, type ReportContext } from './reports.types.ts';
 
 class MemoryReportRejected extends ReportRejected {}

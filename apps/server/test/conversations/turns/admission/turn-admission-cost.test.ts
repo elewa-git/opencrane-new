@@ -15,7 +15,7 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
-import { recordReport } from '../../../../src/chat/reports.ts';
+import { recordReport } from '../../../../src/chat/reports/reports.ts';
 import {
   AccessCase, AccessRole, AssistantKind, Execution, MessageField, SessionContext, SharedEvent,
   SigningFormat, WorkStatus,

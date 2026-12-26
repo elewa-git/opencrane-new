@@ -22,7 +22,7 @@ import { correctTool } from '@opencrane/events/memory-recall';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { commandReference } from '@opencrane/memory-changes/command-history';
 
-import { subscribePrivateOutput } from '../../../src/chat/private-output.ts';
+import { subscribePrivateOutput } from '../../../src/chat/live/private-output.ts';
 import { memoryClock, startMemoryFixture } from '../../support/memory/timing/memory-clock.ts';
 import {
   recallBackend, scopeId, threadId,

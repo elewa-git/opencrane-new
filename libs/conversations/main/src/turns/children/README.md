@@ -30,7 +30,7 @@ does not reserve or spend money.
 
 [Turn admission](child-turn.ts) checks the requester, computer and thread before
 accepting the payer. [The start details](child-turn.types.ts) also carry the deadline
-for rechecking access. [Server](../../../../../../apps/server/src/chat/child-routes.ts)
+for rechecking access. [Server](../../../../../../apps/server/src/chat/children/child-routes.ts)
 uses the [request checks](child-requests.ts) when someone starts or retries a chat.
 
 [Publication](publications.ts) checks who can see a reviewed answer and
@@ -51,7 +51,7 @@ reader still has access through the parent conversation.
 
 ## How it connects
 
-The [chat routes](../../../../../../apps/server/src/chat/child-routes.ts) let a person
+The [chat routes](../../../../../../apps/server/src/chat/children/child-routes.ts) let a person
 review and confirm who will see the message. After an interruption,
 [Server](../../../../../../apps/server/src/chat/children/child-recovery.ts) schedules
 another check. [Recovery](recover-child-requests.ts) finds unfinished requests

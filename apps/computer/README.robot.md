@@ -1184,7 +1184,7 @@ stays disabled until the live proof passes and the unauthenticated credentials
 replacement is fixed in [#200](https://github.com/elewa-git/opencrane-new/issues/200).
 The accepted design in [#326](https://github.com/elewa-git/opencrane-new/pull/326)
 also requires volatile memory-derived replies, invalidation and qualified memory-tool
-journeys. `apps/server/src/chat/reports.ts` still keeps reply text with conversation
+journeys. `apps/server/src/chat/reports/reports.ts` still keeps reply text with conversation
 keys. Passing this process check alone cannot enable memory.
 
 ## Bridge credential delivery

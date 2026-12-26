@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
-import { recordReport } from '../../../../src/chat/reports.ts';
+import { recordReport } from '../../../../src/chat/reports/reports.ts';
 
 async function recordsToolReportsOnce() {
   const nats = await natsFixture();

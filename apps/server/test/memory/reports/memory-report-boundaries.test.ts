@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { recordReport } from '../../../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports/reports.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 const context = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };

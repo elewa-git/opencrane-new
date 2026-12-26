@@ -2,7 +2,7 @@
 import type { TurnContext, TurnInput } from '@opencrane/conversations/admission/types';
 import type { childRequestStage } from '@opencrane/conversations/children/hold';
 
-import type { BridgeInput, BridgeOptions } from '../reports.types.ts';
+import type { BridgeInput, BridgeOptions } from '../reports/reports.types.ts';
 
 /** Supply only the history and gateway needed to check the first input. */
 export type AdmissionOptions = Pick<BridgeOptions, 'store' | 'silo' | 'gatewayCommandUrl'>;

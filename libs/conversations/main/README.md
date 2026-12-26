@@ -22,7 +22,7 @@ the payer and whether an assistant may still use the selected thread.
 [Computers](../../computers/lifecycle/src/turns.ts) records the start or closure.
 [Reports](../reports/README.md) checks the Computer message and
 [selects](../reports/src/computer-report.ts) the
-fields for the saved event. [Server](../../../apps/server/src/chat/reports.ts)
+fields for the saved event. [Server](../../../apps/server/src/chat/reports/reports.ts)
 checks the turn, publishes files and saves the event.
 [Text checks](../../events/fields/README.md) keep messages and reports readable on replay.
 

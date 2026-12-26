@@ -2,7 +2,7 @@
 
 ## Listing approval requests
 
-Only the [chat route](../../../apps/server/src/chat/approvals.ts) imports
+Only the [chat route](../../../apps/server/src/chat/approvals/approvals.ts) imports
 `@opencrane/tools-approvals/requests`. After checking membership, it passes
 the first position the member may read and a ten-second deadline to
 [approvalRequestEvents](src/requests.ts). Server still asks Models for the
@@ -26,7 +26,7 @@ held on the original computer. Recheck the deadline when its reply arrives.
 ## Read order
 
 Import `readOriginalCallStatus` from `@opencrane/tools-approvals`.
-The [chat route](../../../apps/server/src/chat/approvals.ts) uses this reader directly.
+The [chat route](../../../apps/server/src/chat/approvals/approvals.ts) uses this reader directly.
 The [reader](src/original-call-status.ts) needs `ApprovalHistory` with the
 event store and silo, the request id and any live computer reply. Pass a
 deadline or `ActivityReadOptions` to share the caller’s time limit.
@@ -42,7 +42,7 @@ Models supplies [approval reads](../../models/main/src/approvals.ts),
 [the invalidation rule](../../models/main/src/approval-invalidation.ts) and
 [timestamp conversion](../../models/main/src/approval-record.ts).
 
-The [route](../../../apps/server/src/chat/approvals.ts) checks current access
+The [route](../../../apps/server/src/chat/approvals/approvals.ts) checks current access
 even after a failed history read. Only the original requester may see the
 result, in the same conversation and within their permitted history.
 Only then does Server ask the [computer](../../../apps/server/src/chat/approvals/bridge-retained-call.ts)
@@ -69,7 +69,7 @@ future and no more than five seconds away. Missing proof leaves retry `unknown`.
 
 ## Waiting calls
 
-The [bridge](../../../apps/server/src/chat/bridge-approvals.ts) uses
+The [bridge](../../../apps/server/src/chat/approvals/bridge-approvals.ts) uses
 `@opencrane/protocol-tools-call-status/waiting` to check the message and
 `@opencrane/tools-approvals/waiting` to check the recorded call.
 Import `Waiting`, `ApprovalPositions` and

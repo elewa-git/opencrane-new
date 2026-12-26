@@ -12,7 +12,7 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
 import { fileUploadedDataSchema } from '@opencrane/events-files';
 
-import { recordReport, recordReports } from '../../../src/chat/reports.ts';
+import { recordReport, recordReports } from '../../../src/chat/reports/reports.ts';
 import { ActorId, Execution, SharedEvent } from '../../conversations/examples.ts';
 import {
   assistantArtifact, completionReport, isCard, isUpload, publicationCard,

@@ -9,8 +9,8 @@ original call before sending it over the open connection.
 
 ## Main files
 
-[HTTP routes](../approvals.ts) list pending requests and record decisions.
-[Computer messages](../bridge-approvals.ts) carry the decision back to the
+[HTTP routes](approvals.ts) list pending requests and record decisions.
+[Computer messages](bridge-approvals.ts) carry the decision back to the
 waiting turn. [Call status](bridge-retained-call.ts) checks whether the
 computer still has the original request after a reconnect.
 

@@ -13,7 +13,7 @@ import { chatRowSchema, type ChatRow } from '@opencrane/protocol/chat';
 
 import { recoveryComputer } from '../../../../computer/test/support/bridge/recovery.ts';
 import { replayConversation } from '../../../../web/test/conversations/replay-conversation.ts';
-import { recordReport } from '../../../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports/reports.ts';
 import { ActorId, Execution, WorkStatus } from '../examples.ts';
 
 const credentialLifetimeMs = 60_000;

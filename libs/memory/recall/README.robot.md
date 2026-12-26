@@ -16,7 +16,7 @@ Memory follows the ordinary checks. With Memory, only a personal session
 may save content. Use the saved conversation, assistant kind and message
 settings. A report cannot choose its own privacy rules.
 
-[Server](../../../apps/server/src/chat/reports.ts) still validates reports,
+[Server](../../../apps/server/src/chat/reports/reports.ts) still validates reports,
 publishes files and records lost output without the text. Check [refusals](../../../apps/server/test/memory/reports/memory-report-boundaries.test.ts)
 and [replay](../../../apps/server/test/memory/reports/memory-reports.test.ts) together.
 

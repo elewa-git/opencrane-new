@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { ZodError } from 'zod';
 
-import { canCombineReports } from '../../../../src/chat/reports.ts';
+import { canCombineReports } from '../../../../src/chat/reports/reports.ts';
 
 const first = {
   type: 'agent.message_delta',
