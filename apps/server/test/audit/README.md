@@ -1,7 +1,7 @@
 # Audit history
 
-Verify the history an administrator can see when an assistant tries to use a
-model or tool and the final cost may still be in doubt.
+Verify the history an administrator can see when access changes or an
+assistant uses a model or tool. Check how the history records an unsettled cost.
 
 ## What it is responsible for
 
@@ -10,8 +10,8 @@ evidence out of the reply, including when permission changes during a read.
 
 ## Main files
 
+- [Membership history](access/README.md) checks changes to membership and ownership.
 - [Browser history](audit-browser.test.ts) checks what an administrator can see on screen.
-
 - [Saved values](choices.ts) keep test roles and outcomes independent of the service constants.
 - [Event examples](example.ts) fill in the saved fields shared by both suites.
 - [Dispatch](audit-dispatch.test.ts) follows requests and attempts to contact a provider.
