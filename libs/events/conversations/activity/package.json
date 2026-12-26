@@ -8,7 +8,8 @@
   "exports": {
     "./command-activity": "./src/command-activity.ts",
     "./private": "./src/private-reports.ts",
-    "./native-request": "./src/native-request.ts"
+    "./native-request": "./src/native-request.ts",
+    "./tool-activity": "./src/tool-activity.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

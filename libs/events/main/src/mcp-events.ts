@@ -50,7 +50,7 @@ import {
   ToolRegistrationEventType,
 } from '@opencrane/events-tools-registration/server';
 
-import { mcpDispatchAdmittedDataSchema } from './data.ts';
+import { mcpDispatchAdmittedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import {
   HostedImageEventType,
   HostedImageVerdict,

@@ -94,7 +94,7 @@ function checksActivityEntrypoints(rule)
 function checksActivityOwner()
 {
   const activity = configuration.forbidden.find(checksActivityEntrypoints);
-  const names = ['private-reports.ts', 'command-activity.ts', 'native-request.ts'];
+  const names = ['private-reports.ts', 'command-activity.ts', 'native-request.ts', 'tool-activity.ts'];
   checkFieldOwner(activity, 'libs/events/conversations/activity/src/', names);
   const reports = configuration.forbidden.find(checksReportEntrypoints);
   const visible = new RegExp(reports.to.pathNot);

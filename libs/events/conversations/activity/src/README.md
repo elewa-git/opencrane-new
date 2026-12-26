@@ -10,6 +10,7 @@ Callers check who may send the report and which turn it belongs to.
 ## Main files
 
 - [Command activity](command-activity.ts) checks the digest, label, exit code and optional preview.
+- [Tool activity](tool-activity.ts) checks tool starts, endings and refused native consent.
 - [Native refusals](native-request.ts) checks the request ID, kind and refusal outcome.
 - [Private replies](private-reports.ts) describes lost output and a private process exiting.
 

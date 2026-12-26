@@ -5,7 +5,7 @@ import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
   agentNativeConsentRefusedDataSchema,
   agentToolCallFinishedDataSchema,
-} from '@opencrane/events/data';
+} from '@opencrane/events-conversations-activity/tool-activity';
 import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { commandActivityLabelSchema }
   from '@opencrane/events-conversations-activity/command-activity';

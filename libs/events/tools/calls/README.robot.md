@@ -8,6 +8,13 @@ control, format, surrogate, private-use and unassigned characters.
 The Computer image copies this file alone with its package manifest and licence.
 It loads no validators or network clients.
 
+## Admission
+
+Use `mcpDispatchAdmittedDataSchema` from `@opencrane/events-tools-calls/dispatch`.
+The saved `mcp.dispatch_admitted` record identifies a request, server, connection,
+tool, revision, schema digest and generation. The registry uses that check even
+when a caller has no separate evidence of sending the request.
+
 ## Starts and outcomes
 
 Import `toolDispatchStartedDataSchema`, `toolCallFields`,

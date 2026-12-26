@@ -4,6 +4,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import {
   ToolDispatchEvidence,
   ToolDispatchOutcome,
+  mcpDispatchAdmittedDataSchema,
   toolDispatchRecordedDataSchema,
   toolDispatchStartedDataSchema,
 } from '@opencrane/events-tools-calls/dispatch';
@@ -29,6 +30,25 @@ const example = toolDispatchRecordedDataSchema.parse(definition.example);
 const adapter = { decisionId: '00000000-0000-4000-8000-000000000001',
   startId: '00000000-0000-4000-8000-000000000001:tool-dispatch-started',
   connectionId: 'installed', generation: 1, recordDigest: 'a'.repeat(64), reviewRevision: 1 };
+
+function checksAdmission()
+{
+  const admitted = getEventDefinition('mcp.dispatch_admitted');
+  assert.isDefined(admitted);
+  assert.strictEqual(admitted.dataSchema, mcpDispatchAdmittedDataSchema);
+
+  const saved = {
+    serverId: 'service', connectionId: 'account', requestId: 'call',
+    toolName: 'service.lookup', toolRevision: 'a'.repeat(64),
+    schemaDigest: 'b'.repeat(64), generation: 'instance-1',
+  };
+  const permitted = admitted.dataSchema.safeParse(saved);
+  assert.isTrue(permitted.success);
+  const missingRevision = { ...saved, toolRevision: undefined };
+  const invalid = admitted.dataSchema.safeParse(missingRevision);
+  assert.isFalse(invalid.success);
+}
+it('registers admission against the reviewed tool and schema', checksAdmission);
 
 function checksAdapterEvidence()
 {

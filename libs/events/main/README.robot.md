@@ -11,12 +11,12 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
 - [Add-on requests](../tools/requests/README.robot.md) check a member's request and the admin's decision.
 - [Child conversation checks](../conversations/children/README.robot.md)
   follow delegated work from a request to a published update.
-- [Conversation activity](../conversations/activity/README.robot.md) checks commands run by an agent.
+- [Conversation activity](../conversations/activity/README.robot.md) checks commands and tool activity.
   [Native refusals](../conversations/activity/src/native-request.ts) describe a declined request.
 - [Conversation membership](../conversations/membership/README.robot.md) describes creation,
   participant changes and closure. [Computer turns](../computers/turns/README.robot.md)
   checks the admitted task and the outcome of the work.
-- [`/data`](src/data.ts) checks tool calls, approval requests and security alerts.
+- [`/data`](src/data.ts) checks file changes, approval requests and security alerts.
   [Decisions](../decisions/README.robot.md) includes personal tool requests.
 - Import sign-in settings from [Connection events](../connections/main/README.robot.md).
   The [tool registry](src/mcp-events.ts) uses the same checks on replay.

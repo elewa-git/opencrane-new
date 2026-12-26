@@ -1,10 +1,7 @@
 /** @file Check event data for the registry before an append or during replay. */
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { artifactRefusalSchema } from './file-events.ts';
-import { isToolCallText } from '@opencrane/events-tools-calls/text';
-import { toolCallFields } from '@opencrane/events-tools-calls/dispatch';
 import { routineApprovalBindingSchema } from './routine-approval.ts';
 // Check the fields that projections and reactions read from these events.
 // See docs/architecture/events.md for the identifiers and actors each one needs.
@@ -30,20 +27,6 @@ export const ciphertextSchema = z
 
 // --- Conversations and agent activity ----------------------------------
 
-export const agentNativeConsentRefusedDataSchema = z.object({
-  conversationId: toolCallFields.conversationId, turnId: toolCallFields.turnId,
-  nativeRequestId: z.string().refine(isToolCallText),
-  serverName: z.string().refine(isToolCallText), serverId: toolCallFields.serverId.optional(),
-  reason: z.literal('unsupported_native_consent'),
-}).strict();
-
-export const agentToolCallStartedDataSchema = z.object(toolCallFields).strict();
-export const agentToolCallFinishedDataSchema = z.object({
-  ...toolCallFields,
-  status: z.enum(['completed', 'failed']),
-  durationMs: z.int().nonnegative().optional(),
-}).strict();
-
 export const agentFileChangedDataSchema = z
   .object({
     conversationId: id,
@@ -68,15 +51,6 @@ export const toolApprovalRequestedDataSchema = z.object({
   review: storageSafeTextSchema.max(32768), reviewDigest: digestSchema,
   routine: routineApprovalBindingSchema.optional(),
 }).strict();
-
-// --- MCP catalogue and connections --------------------------------------
-
-export const mcpDispatchAdmittedDataSchema = z.strictObject({
-  serverId: recordIdSchema,
-  connectionId: recordIdSchema, requestId: id,
-  toolName: z.string().min(1).max(200), toolRevision: digestSchema,
-  schemaDigest: digestSchema, generation: recordIdSchema,
-});
 
 // --- Company brain -------------------------------------------------------
 

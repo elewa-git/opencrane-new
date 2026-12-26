@@ -82,15 +82,17 @@ import {
 import { BuiltInTool, toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
 import {
   agentFileChangedDataSchema,
-  agentNativeConsentRefusedDataSchema,
-  agentToolCallFinishedDataSchema,
-  agentToolCallStartedDataSchema,
   memoryConsolidatedDataSchema,
   scopePromotedDataSchema,
   scopePromotionRequestedDataSchema,
   securityAlertRaisedDataSchema,
   toolApprovalRequestedDataSchema,
 } from './data.ts';
+import {
+  agentNativeConsentRefusedDataSchema,
+  agentToolCallFinishedDataSchema,
+  agentToolCallStartedDataSchema,
+} from '@opencrane/events-conversations-activity/tool-activity';
 import {
   conversationClosedDataSchema,
   conversationCreatedDataSchema,

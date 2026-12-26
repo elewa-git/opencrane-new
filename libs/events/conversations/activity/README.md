@@ -28,6 +28,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Keep [tool call records](src/tool-activity.ts) free of arguments, responses and error text.
 - Check a [command record](src/command-activity.ts) and its optional masked preview.
 - Check a [native refusal](src/native-request.ts) without saving the request arguments.
 - Pair [private reply events](src/private-reports.ts) with their checks and examples.

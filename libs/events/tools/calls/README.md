@@ -29,6 +29,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check which tool revision, schema and server generation a call was allowed to use.
 - Keep the same [text rules](src/tool-call.ts) for a provider call ID in requests and reports.
 - Check the tool, connection and revision recorded when a dispatch starts.
 - Check which [outcomes](src/tool-dispatch.ts) the gateway or remote adapter can confirm.

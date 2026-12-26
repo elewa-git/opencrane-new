@@ -15,6 +15,14 @@ const revision = integer.positive();
 const text = z.string();
 const toolText = text.refine(isToolCallText);
 
+/** Match the admitted call to the exact reviewed revision, account and running server. */
+export const mcpDispatchAdmittedDataSchema = z.strictObject({
+  serverId: recordIdSchema,
+  connectionId: recordIdSchema, requestId: id,
+  toolName: z.string().min(1).max(200), toolRevision: digestSchema,
+  schemaDigest: digestSchema, generation: recordIdSchema,
+});
+
 /** Match a consumed permit to its exact connection and reviewed gateway generation. */
 export const toolDispatchStartedDataSchema = z.strictObject({
   requestId: z.uuid(),

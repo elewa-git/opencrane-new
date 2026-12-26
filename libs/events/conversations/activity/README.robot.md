@@ -11,6 +11,15 @@ A saved view has one field, `preview`, containing at most 32,768 characters.
 [Incoming reports](../../../conversations/reports/README.robot.md) apply their
 own shorter limit before Server saves a record.
 
+## Tool activity
+
+Use `agentToolCallStartedDataSchema` and `agentToolCallFinishedDataSchema` from
+[`@opencrane/events-conversations-activity/tool-activity`](src/tool-activity.ts).
+The start contains identifiers and the tool name. A finish adds the outcome
+and may include a duration in whole milliseconds. The separate
+`agentNativeConsentRefusedDataSchema` records an unsupported consent request
+by identifier. It grants no permission to run that call.
+
 ## Native refusals
 
 Use `agentNativeRequestRefusedDataSchema` from

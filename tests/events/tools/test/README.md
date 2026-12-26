@@ -12,7 +12,7 @@ Check saved records and their authors without giving the tests access to real cr
 - [Computer settings](toolset.test.ts) checks saved software and built-in tool choices.
 - [Service starts](mcp-instance.test.ts) checks the access generation and who can report a change.
 - [Credential release](credential-release.test.ts) checks personal, company and legacy records.
-- [Dispatch](remote-dispatch.test.ts) checks how local and remote starts match their outcomes.
+- [Dispatch](remote-dispatch.test.ts) checks admission, starts and outcomes for local and remote calls.
 
 ## How it connects
 

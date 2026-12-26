@@ -10,7 +10,7 @@ access and decides whether another attempt is safe.
 ## Main files
 
 - [Call text](tool-call.ts) checks an identifier without loading the dispatch schemas.
-- [Dispatch](tool-dispatch.ts) checks the start, outcome and adapter references.
+- [Dispatch](tool-dispatch.ts) checks admission, the start, outcome and adapter references.
 
 ## How it connects
 

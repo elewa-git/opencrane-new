@@ -17,6 +17,7 @@ A repeated tool name or an extra command argument invalidates the whole profile.
 Match the registered release to the direct checks in
 `@opencrane/events-tools-credentials/release`. Older audit records carry less evidence
 than current personal releases. A company release also needs the approval ID.
+Verify `mcp.dispatch_admitted` uses the registered revision and schema digest.
 Check local and remote dispatch examples with `@opencrane/events-tools-calls/dispatch`.
 Keep wire examples independent of outcome and evidence constants.
 
