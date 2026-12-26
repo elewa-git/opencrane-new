@@ -1,3 +1,4 @@
+import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { readFirstEvent } from '@opencrane/event-store/first-event';
@@ -58,7 +59,7 @@ async function seedGrant(store: EventStore, trigger: EventEnvelope, resourceId: 
 
 export function modelGrantHandler(store: EventStore) {
   async function seedSelection(event: EventEnvelope) {
-    if (event.type === 'onboarding.completed') {
+    if (event.type === OnboardingEventType.Completed) {
       await seedPersonalMemory(store, event);
       return;
     }
@@ -143,7 +144,7 @@ function emptyMemoryOnboarding(): MemoryOnboarding {
 }
 
 function addMemoryOnboarding(state: MemoryOnboarding, row: StoredEvent) {
-  if (row.event.type !== 'onboarding.completed') {
+  if (row.event.type !== OnboardingEventType.Completed) {
     return;
   }
   if (!parseEventByType(row.event).success) {
@@ -169,7 +170,7 @@ const memoryOnboarding: SummaryKind<MemoryOnboarding> = {
 // Give the member access after welcome, then grant their assistant access once it exists.
 async function seedPersonalMemory(store: EventStore, trigger: EventEnvelope) {
   let memberId: string;
-  if (trigger.type === 'onboarding.completed') {
+  if (trigger.type === OnboardingEventType.Completed) {
     if (!parseEventByType(trigger).success) {
       throw new Error('Invalid onboarding completion');
     }

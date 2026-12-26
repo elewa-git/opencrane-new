@@ -1,5 +1,14 @@
-import { sha256Hex } from '@opencrane/events-digest';
+/** @file Confirm a saved welcome answer against its original assignment and script. */
 import { isDeepStrictEqual } from 'node:util';
+
+import {
+  OnboardingEventType,
+  welcomeCompletionPrincipal,
+  welcomeConfirmation,
+  WelcomeVariant,
+  WelcomeStep,
+} from '@opencrane/events-agents-onboarding/names';
+import { sha256Hex } from '@opencrane/events-digest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
@@ -9,6 +18,7 @@ import {
   welcomeStartedDataSchema,
 } from '@opencrane/events-agents-onboarding';
 import { parseEventByType } from '@opencrane/events/parse';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers/registration';
 import { authorityFence } from '@opencrane/authz/checks/authority';
@@ -38,15 +48,15 @@ function currentWelcome(rows: StoredEvent[]) {
   let answer: StoredEvent | undefined;
   let completed: StoredEvent | undefined;
   for (const row of rows) {
-    if (row.event.type === 'onboarding.welcome_started') {
+    if (row.event.type === OnboardingEventType.WelcomeStarted) {
       start = row;
       answer = undefined;
-    } else if (row.event.type === 'onboarding.welcome_answer_recorded') {
+    } else if (row.event.type === OnboardingEventType.WelcomeAnswerRecorded) {
       answer = row;
-    } else if (row.event.type === 'onboarding.completed') {
+    } else if (row.event.type === OnboardingEventType.Completed) {
       completed = row;
-    } else if ((row.event.type === 'onboarding.survey_restarted' ||
-        row.event.type === 'onboarding.survey_step_saved') && !completed) {
+    } else if ((row.event.type === OnboardingEventType.SurveyRestarted ||
+        row.event.type === OnboardingEventType.SurveyStepSaved) && !completed) {
       start = undefined;
       answer = undefined;
     }
@@ -82,14 +92,14 @@ function completionEvent(answer: EventEnvelope, start: EventEnvelope): EventEnve
   const savedStart = welcomeStartedDataSchema.parse(start.data);
   const id = completionId(answer.silo, savedStart.memberId, answer.id);
   const event: EventEnvelope = {
-    id, commandId: id, type: 'onboarding.completed', source: 'opencrane-ops',
+    id, commandId: id, type: OnboardingEventType.Completed, source: EventSource.Ops,
     time: new Date().toISOString(), silo: answer.silo,
     subject: `personal-${savedStart.memberId}`,
-    principal: { kind: 'system', id: 'onboarding-completion' }, correlation: {},
+    principal: { kind: PrincipalKind.System, id: welcomeCompletionPrincipal }, correlation: {},
     data: { schemaVersion: 1, memberId: savedStart.memberId,
       generation: savedStart.generation, welcomeId: savedStart.welcomeId,
       scriptVersion: savedStart.scriptVersion, variant: savedStart.variant,
-      finalAnswerId: answer.id, confirmationRef: 'welcome-v1-complete' },
+      finalAnswerId: answer.id, confirmationRef: welcomeConfirmation },
   };
   if (!parseEventByType(event).success) throw new Error('Invalid welcome completion');
   return event;
@@ -100,7 +110,9 @@ function matchesFrozenAnswer(startRow: StoredEvent, answerRow: StoredEvent,
   trigger: EventEnvelope): boolean {
   const start = welcomeStartedDataSchema.parse(startRow.event.data);
   const answer = welcomeAnswerRecordedDataSchema.parse(trigger.data);
-  const expectedStep = start.variant === 'assistant' ? 'weekly_help' : 'continue_to_workspace';
+  const expectedStep = start.variant === WelcomeVariant.Assistant
+    ? WelcomeStep.WeeklyHelp
+    : WelcomeStep.Continue;
   return start.memberId === answer.memberId &&
     start.generation === answer.generation &&
     start.welcomeId === answer.welcomeId &&
@@ -189,7 +201,7 @@ async function appendCompletion(store: Store, trigger: EventEnvelope,
 
 /** Recheck membership and the saved assignment before confirming a pending answer. */
 async function completeWelcome(store: Store, trigger: EventEnvelope) {
-  if (trigger.type !== 'onboarding.welcome_answer_recorded' ||
+  if (trigger.type !== OnboardingEventType.WelcomeAnswerRecorded ||
       !parseEventByType(trigger).success) throw new Error('Invalid welcome intent');
   const answer = welcomeAnswerRecordedDataSchema.parse(trigger.data);
   const rows = await personalHistory(store, `personal-${answer.memberId}`);

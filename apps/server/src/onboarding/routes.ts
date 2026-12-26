@@ -1,6 +1,7 @@
 import type { OnboardingOptions } from './options.ts';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from 'fastify';
+import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
@@ -173,15 +174,15 @@ async function readSpecial(request: FastifyRequest, options: OnboardingOptions,
     const { commandId } = parameters.parse(request.params);
     const saved = await savedCommand(options, memberId, commandId, history);
     if (!saved) return { status: 'unknown' };
-    if (saved.row.event.type === 'onboarding.persona_revised' ||
-        saved.row.event.type === 'onboarding.persona_approved') {
+    if (saved.row.event.type === OnboardingEventType.PersonaRevised ||
+        saved.row.event.type === OnboardingEventType.PersonaApproved) {
       return personaReceipt(saved.row);
     }
-    if (saved.row.event.type === 'onboarding.welcome_started' ||
-        saved.row.event.type === 'onboarding.welcome_answer_recorded') {
+    if (saved.row.event.type === OnboardingEventType.WelcomeStarted ||
+        saved.row.event.type === OnboardingEventType.WelcomeAnswerRecorded) {
       return welcomeReceipt(saved.row);
     }
-    if (saved.row.event.type === 'onboarding.welcome_archive_set') {
+    if (saved.row.event.type === OnboardingEventType.WelcomeArchiveSet) {
       return surveyReceipt(saved.row);
     }
     return surveyReceipt(saved.row);

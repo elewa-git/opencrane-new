@@ -3,6 +3,8 @@
 Import the [welcome script](src/welcome/script.ts) from
 `@opencrane/agents-personal-onboarding/welcome/script`. The [package exports](package.json)
 give each operation its own path. The worker can load recovery without survey commands.
+Use `@opencrane/events-agents-onboarding/names` for [saved changes](../../../events/agents/onboarding/src/onboarding.ts),
+the script version, the expected step and the system worker that confirms completion.
 See [the package guide](README.md) for the journey through Server and Ops.
 
 ## Onboarding inputs

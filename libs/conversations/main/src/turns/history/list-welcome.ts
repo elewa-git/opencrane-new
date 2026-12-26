@@ -1,3 +1,4 @@
+import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { readSurvey } from '@opencrane/projections/personal-settings';
 import { ParticipationApplying as ChatAccessApplying } from '../../participation/participation.ts';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
@@ -33,8 +34,8 @@ async function unprojectedWelcomeChange(options: ChatOptions, memberId: string,
   for await (const row of options.store.readStream(`personal-${memberId}`,
     projectedPosition + 1, deadline)) {
     if (row.sequence > currentPosition) break;
-    if (row.event.type === 'onboarding.completed' ||
-        row.event.type === 'onboarding.welcome_archive_set') return true;
+    if (row.event.type === OnboardingEventType.Completed ||
+        row.event.type === OnboardingEventType.WelcomeArchiveSet) return true;
   }
   // Let unrelated survey and persona saves leave the completed list row readable.
   return false;

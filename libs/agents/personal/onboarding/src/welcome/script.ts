@@ -1,6 +1,20 @@
+/** @file Match the saved welcome variant to its original question and answer step. */
+import {
+  welcomeScriptVersion,
+  WelcomeStep,
+  WelcomeVariant,
+} from '@opencrane/events-agents-onboarding/names';
+
+/** Ask the assigned assistant’s question or offer the direct route to the workspace. */
 export const welcomeScripts = {
-  'welcome-v1': {
-    assistant: { stepId: 'weekly_help', question: 'What would make this week easier?' },
-    no_assistant: { stepId: 'continue_to_workspace', question: 'Continue to workspace' },
+  [welcomeScriptVersion]: {
+    [WelcomeVariant.Assistant]: {
+      stepId: WelcomeStep.WeeklyHelp,
+      question: 'What would make this week easier?',
+    },
+    [WelcomeVariant.WithoutAssistant]: {
+      stepId: WelcomeStep.Continue,
+      question: 'Continue to workspace',
+    },
   },
 } as const;

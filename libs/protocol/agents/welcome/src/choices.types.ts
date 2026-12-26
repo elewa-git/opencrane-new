@@ -1,5 +1,6 @@
 /** @file Describe the saved assignment and expected result of a welcome chat. */
 
+import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { welcomeStartSchema } from './welcome-commands.ts';
 
 const variants = welcomeStartSchema.shape.variant.enum;
@@ -18,9 +19,9 @@ export type WelcomeVariant = typeof WelcomeVariant[keyof typeof WelcomeVariant];
 /** Check that the receipt confirms the operation sent for this question. */
 export const WelcomeEvent = {
   /** Confirm that Server opened the welcome. */
-  Started: 'onboarding.welcome_started',
+  Started: OnboardingEventType.WelcomeStarted,
   /** Confirm the answer before checking completion. */
-  Answered: 'onboarding.welcome_answer_recorded',
+  Answered: OnboardingEventType.WelcomeAnswerRecorded,
   /** Confirm that the welcome moved into or out of the archive. */
-  Archived: 'onboarding.welcome_archive_set',
+  Archived: OnboardingEventType.WelcomeArchiveSet,
 } as const;

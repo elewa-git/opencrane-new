@@ -1,3 +1,10 @@
+import {
+  OnboardingEventType,
+  welcomeScriptVersion,
+  WelcomeAssignment,
+  WelcomeStep,
+  WelcomeVariant,
+} from '@opencrane/events-agents-onboarding/names';
 import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { surveyCanBeSkipped } from '@opencrane/projections/personal-settings';
 import type { OnboardingOptions } from '../options.ts';
@@ -40,13 +47,13 @@ function empty(): Survey {
 /** Check the welcome against the assignment and any required persona approval. */
 function validWelcomeVariant(survey: Survey,
   data: ReturnType<typeof welcomeStartedDataSchema.parse>) {
-  if (data.variant === 'assistant') {
+  if (data.variant === WelcomeVariant.Assistant) {
     return survey.approval?.revision === data.revision &&
       survey.approval?.revisionId === data.revisionId && Boolean(data.assistantId) &&
-      data.assignmentStatus === 'assigned';
+      data.assignmentStatus === WelcomeAssignment.Assigned;
   }
   return data.revision === null && data.revisionId === null && data.assistantId === null &&
-    data.assignmentStatus !== 'assigned';
+    data.assignmentStatus !== WelcomeAssignment.Assigned;
 }
 /** Start one welcome for the current survey after all four steps are saved. */
 function addWelcomeStart(survey: Survey, row: StoredEvent) {
@@ -66,9 +73,9 @@ function addWelcomeAnswer(survey: Survey, row: StoredEvent) {
   if (!welcome || welcome.answers.length || welcome.completion ||
       data.generation !== survey.generation ||
       data.welcomeId !== welcome.start.event.id ||
-      data.scriptVersion !== 'welcome-v1' ||
+      data.scriptVersion !== welcomeScriptVersion ||
       data.stepId !== (welcomeStartedDataSchema.parse(welcome.start.event.data)
-        .variant === 'assistant' ? 'weekly_help' : 'continue_to_workspace')) {
+        .variant === WelcomeVariant.Assistant ? WelcomeStep.WeeklyHelp : WelcomeStep.Continue)) {
     throw new Error('Invalid welcome answer');
   }
   welcome.answers.push(row);
@@ -118,39 +125,36 @@ function addRevision(survey: Survey, row: StoredEvent) {
     eventId: row.event.id, time: row.event.time, generation: data.generation });
   survey.currentRevision = data.revision;
 }
-const personalTypes = new Set(['onboarding.survey_step_saved', 'onboarding.survey_restarted',
-  'onboarding.survey_skipped',
-  'onboarding.persona_revised', 'onboarding.persona_approved',
-  'onboarding.welcome_started', 'onboarding.welcome_answer_recorded',
-  'onboarding.completed', 'onboarding.welcome_archive_set']);
+const personalEventTypes = Object.values(OnboardingEventType);
+const personalTypes = new Set<string>(personalEventTypes);
 /** Apply each onboarding event using the rules for that stage of setup. */
 function applyChange(survey: Survey, row: StoredEvent) {
   switch (row.event.type) {
-    case 'onboarding.survey_restarted':
+    case OnboardingEventType.SurveyRestarted:
       restartSurvey(survey, row);
       return;
-    case 'onboarding.survey_skipped':
+    case OnboardingEventType.SurveySkipped:
       saveSkip(survey, row);
       return;
-    case 'onboarding.welcome_started':
+    case OnboardingEventType.WelcomeStarted:
       addWelcomeStart(survey, row);
       return;
-    case 'onboarding.welcome_answer_recorded':
+    case OnboardingEventType.WelcomeAnswerRecorded:
       addWelcomeAnswer(survey, row);
       return;
-    case 'onboarding.completed':
+    case OnboardingEventType.Completed:
       addCompletion(survey, row);
       return;
-    case 'onboarding.welcome_archive_set':
+    case OnboardingEventType.WelcomeArchiveSet:
       addArchive(survey, row);
       return;
-    case 'onboarding.persona_approved':
+    case OnboardingEventType.PersonaApproved:
       addApproval(survey, row);
       return;
-    case 'onboarding.persona_revised':
+    case OnboardingEventType.PersonaRevised:
       addRevision(survey, row);
       return;
-    case 'onboarding.survey_step_saved':
+    case OnboardingEventType.SurveyStepSaved:
       saveStep(survey, row);
       return;
     default:
@@ -212,7 +216,7 @@ function add(survey: Survey, row: StoredEvent) {
     previousPosition: survey.position, generation: survey.generation,
     previousArchivePosition: survey.welcome?.archive.position };
   applyChange(survey, row);
-  if (event.type !== 'onboarding.completed') survey.commands.set(event.commandId, reference);
+  if (event.type !== OnboardingEventType.Completed) survey.commands.set(event.commandId, reference);
   survey.position = row.sequence;
 }
 /** Estimate how much of the summary cache this member’s history uses. */
@@ -247,7 +251,7 @@ export function surveyReceipt(row: StoredEvent) {
 export function personaReceipt(row: StoredEvent) {
   const receipt = surveyReceipt(row);
   let data: { revision: number; revisionId: string };
-  if (row.event.type === 'onboarding.persona_approved') {
+  if (row.event.type === OnboardingEventType.PersonaApproved) {
     data = personaApprovedDataSchema.parse(row.event.data);
   } else {
     const revised = personaRevisedDataSchema.parse(row.event.data);
@@ -302,7 +306,7 @@ export async function personaEvent(options: HistoryOptions, memberId: string,
   const row = await readEventAt(options.store, `personal-${memberId}`,
     reference.sequence, performance.now() + 10_000);
   if (!row || row.event.id !== reference.eventId ||
-      row.event.type !== 'onboarding.persona_revised' ||
+      row.event.type !== OnboardingEventType.PersonaRevised ||
       !parseEventByType(row.event).success) {
     throw new Error('Persona revision unavailable');
   }

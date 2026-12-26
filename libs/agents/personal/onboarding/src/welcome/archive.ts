@@ -1,3 +1,4 @@
+import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -40,7 +41,7 @@ function archiveEvent(options: ParticipationOptions, memberId: string, input: In
   const data = { schemaVersion: 1 as const, memberId, generation: started.generation,
     welcomeId: input.welcomeId, archived: input.archived };
   const event: EventEnvelope = serverEvent({ commandId: input.commandId,
-    type: 'onboarding.welcome_archive_set',
+    type: OnboardingEventType.WelcomeArchiveSet,
     silo: options.silo, subject: `personal-${memberId}`,
     principal: { kind: 'human', id: memberId }, data });
   if (!parseEventByType(event).success) throw new z.ZodError([]);
@@ -56,7 +57,7 @@ async function checkedReceipt(options: ParticipationOptions, memberId: string, i
   // Check membership after reading the original event, before returning its result.
   await chatAccess(options, { memberId });
   const data = welcomeArchiveSetDataSchema.safeParse(saved.row.event.data);
-  if (saved.row.event.type !== 'onboarding.welcome_archive_set' || !data.success ||
+  if (saved.row.event.type !== OnboardingEventType.WelcomeArchiveSet || !data.success ||
       data.data.welcomeId !== input.welcomeId || data.data.archived !== input.archived ||
       saved.reference.previousArchivePosition !== input.expectedArchivePosition) {
     throw new SurveyConflict();
