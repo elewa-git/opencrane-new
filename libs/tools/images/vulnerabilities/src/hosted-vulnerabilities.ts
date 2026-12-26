@@ -19,6 +19,7 @@ import type {
 import {
   blobPrefix, digest, maximumLayers, maximumScannerOutputBytes, scannerTimeoutMs, syftVersion,
 } from '@opencrane/tools-images-contracts/settings';
+import type { RunImageTool } from '@opencrane/tools-images-contracts/scan';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 
 const execute = promisify(execFile);
@@ -65,13 +66,6 @@ type Input = {
   packageCount: number;
 };
 type Settings = { binaryPath: string; databasePath: string; databaseDigest: string };
-type ProcessOptions = {
-  cwd: string;
-  env: Record<string, string>;
-  timeout: number;
-  maxBuffer: number;
-};
-type Run = (binary: string, arguments_: string[], options: ProcessOptions) => Promise<{ stdout: string }>;
 type InventoryCheck = NonNullable<Parameters<typeof inspectHostedLicences>[4]>;
 type InventoryEvidence = Parameters<InventoryCheck>[1];
 type PassingReceipt = Extract<VulnerabilityReceipt, { verdict: typeof HostedImageVerdict.Pass }>;
@@ -290,7 +284,7 @@ function databaseStatus(output: string, now: number)
 
 /** Report findings only for this exact image, inventory and database. */
 export async function scanPinnedHostedSbom(input: Input, settings: Settings,
-  run: Run = execute, clock: () => number = Date.now)
+  run: RunImageTool = execute, clock: () => number = Date.now)
 {
   let directory: string | undefined;
   let checkedInput: Input | undefined;
