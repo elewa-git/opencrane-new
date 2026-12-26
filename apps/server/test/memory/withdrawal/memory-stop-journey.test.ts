@@ -7,18 +7,18 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
-import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
-import { stopInvalidatedMemory } from '../src/memory/turns/stop.ts';
-import type { StopResult } from '../src/memory/turns/stop.types.ts';
+import { memoryJourney } from '../../../../../scripts/private-memory-qualification/memory-journey.ts';
+import { stopInvalidatedMemory } from '../../../src/memory/turns/stop.ts';
+import type { StopResult } from '../../../src/memory/turns/stop.types.ts';
 import {
   changes, conversationId, correction, Field, removal, Target, withdrawnTurn,
-} from './memory/withdrawal/examples.ts';
+} from './examples.ts';
 
 vi.mock('node:child_process', { spy: true });
-vi.mock('../src/memory/turns/stop.ts', { spy: true });
+vi.mock('../../../src/memory/turns/stop.ts', { spy: true });
 vi.mock('@opencrane/conversations/chat-summary', { spy: true });
-const actualStop = await vi.importActual<typeof import('../src/memory/turns/stop.ts')>(
-  '../src/memory/turns/stop.ts');
+const actualStop = await vi.importActual<typeof import('../../../src/memory/turns/stop.ts')>(
+  '../../../src/memory/turns/stop.ts');
 const actualChat = await vi.importActual<typeof import('@opencrane/conversations/chat-summary')>(
   '@opencrane/conversations/chat-summary');
 const simulatedStage = 'loaded';

@@ -10,20 +10,20 @@ import type { MemoryIdentity } from '@opencrane/events/memory';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
-import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
-import { privateOutput, subscribePrivateOutput } from '../src/chat/private-output.ts';
-import { ActorId } from './conversations/examples.ts';
+import { memoryJourney } from '../../../../../scripts/private-memory-qualification/memory-journey.ts';
+import { privateOutput, subscribePrivateOutput } from '../../../src/chat/private-output.ts';
+import { ActorId } from '../../conversations/examples.ts';
 import {
   changes, conversationId, correction, Field, removal, Target, withdrawnTurn,
-} from './memory/withdrawal/examples.ts';
+} from './examples.ts';
 
 vi.mock('node:child_process', { spy: true });
 vi.mock('@opencrane/conversations/chat-summary', { spy: true });
-vi.mock('../src/chat/private-output.ts', { spy: true });
+vi.mock('../../../src/chat/private-output.ts', { spy: true });
 const actualChat = await vi.importActual<typeof import('@opencrane/conversations/chat-summary')>(
   '@opencrane/conversations/chat-summary');
-const actualOutput = await vi.importActual<typeof import('../src/chat/private-output.ts')>(
-  '../src/chat/private-output.ts');
+const actualOutput = await vi.importActual<typeof import('../../../src/chat/private-output.ts')>(
+  '../../../src/chat/private-output.ts');
 const simulatedStage = 'ended';
 
 let fixture: Awaited<ReturnType<typeof natsFixture>>;

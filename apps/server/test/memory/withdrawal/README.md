@@ -11,8 +11,8 @@ sent after the member changed a fact. Keep other conversations and later turns i
 ## Main files
 
 - [Examples](examples.ts) identify the original turn and the context fields to alter.
-- [Stop and reconnect](../../memory-stop-journey.test.ts) changes individual Stop outcomes.
-- [Replacement and replay](../../memory-replacement-journey.test.ts) checks the private bytes
+- [Stop and reconnect](memory-stop-journey.test.ts) changes individual Stop outcomes.
+- [Replacement and replay](memory-replacement-journey.test.ts) checks the private bytes
   and what a fresh connection can see.
 
 ## How it connects
@@ -26,5 +26,5 @@ the connection and check that no Computer or model request starts.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-stop-journey.test.ts apps/server/test/memory-replacement-journey.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/withdrawal
 ```
