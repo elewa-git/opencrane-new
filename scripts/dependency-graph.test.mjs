@@ -827,14 +827,20 @@ test('refuses approval requests outside the checked chat route', _refusesApprova
 const destinationImport = "import { setDomains } from '@opencrane/computers-destinations';";
 const destinationTestImport = "await import('@opencrane/computers-destinations');";
 const destinationRule = 'destinations-only-in-settings-route-and-test';
+const destinationTypes =
+  "import type { EgressOptions } from '@opencrane/computers-destinations/types';";
+const destinationTypeRule = 'destination-types-only-in-settings';
 
 /** The settings route uses a named import and its direct test loads the same operation on demand. */
 function _destinationSettings()
 {
   library('admin/permissions', '@opencrane/admin-permissions');
-  library('computers/destinations', '@opencrane/computers-destinations');
-  write('libs/computers/destinations/src/index.ts', 'export const setDomains = 1;');
-  write('libs/admin/permissions/src/egress/domains.ts', destinationImport);
+  const entries = { './types': './src/destinations.types.ts' };
+  library('computers/destinations', '@opencrane/computers-destinations', entries);
+  write('libs/computers/destinations/src/destinations.types.ts', 'export type EgressOptions = {};');
+  const implementation = "import './destinations.types.ts';\nexport const setDomains = 1;";
+  write('libs/computers/destinations/src/index.ts', implementation);
+  write('libs/admin/permissions/src/egress/domains.ts', destinationImport + '\n' + destinationTypes);
   write('apps/server/test/tools/access/egress-domains.test.ts', destinationTestImport);
 }
 
@@ -846,6 +852,17 @@ function _allowsDestinationSettings()
   expect(ruleNames(['apps'], testConfig)).toEqual([]);
 }
 test('allows destination settings from the original route and its test', _allowsDestinationSettings);
+
+/** Keep the installation settings contract with the handler and its implementation. */
+function _rejectOtherDestinationTypes()
+{
+  _destinationSettings();
+  write('apps/server/src/egress/domains-copy.ts', destinationTypes);
+  write('apps/server/test/egress-domains-copy.test.ts', destinationTypes);
+  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([destinationTypeRule]);
+  expect(ruleNames(['apps/server/test'], testConfig)).toEqual([destinationTypeRule]);
+}
+test('rejects destination settings contracts outside the handler', _rejectOtherDestinationTypes);
 
 /** Refuse a second route, an internal consumer and a re-export through Computers. */
 function _refusesDestinationCopies()

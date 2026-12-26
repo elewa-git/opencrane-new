@@ -1,3 +1,4 @@
+/** @file Check current administrator access before reading or changing the allowed websites. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
 import {
@@ -10,8 +11,6 @@ import { activeMember, readActiveMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import type { EgressDomainsCommand, EgressOptions } from './destinations.types.ts';
-
-export type { EgressOptions } from './destinations.types.ts';
 
 /** Refuse a permission check from a different customer installation. */
 function requireSilo(options: EgressOptions) {

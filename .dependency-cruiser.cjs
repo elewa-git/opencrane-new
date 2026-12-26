@@ -214,6 +214,13 @@ const computerDestinations = _restrictedEntry('destinations-only-in-settings-rou
     'apps/server/test/tools/access/egress-domains.test.ts',
   ]);
 
+// Only the destination implementation and its settings handler need the installation contract.
+const destinationTypes = _restrictedEntry('destination-types-only-in-settings',
+  'libs/computers/destinations/src/destinations.types.ts', [
+    domainHandler,
+    'libs/computers/destinations/src/index.ts',
+  ]);
+
 // Keep pause receipts and failures with the signed bridge and its independent deadline watcher.
 const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline',
   'libs/computers/viewing/src/control/bridge-pausing.ts', [
@@ -370,6 +377,7 @@ module.exports = {
     registrationReview,
     approvalRequests,
     computerDestinations,
+    destinationTypes,
     pauseWrites,
     pauseObservations,
     pauseDeadline,

@@ -11,6 +11,7 @@ function _checksRestrictedOperations(rule)
     rule.name === 'approval-requests-only-in-chat-route' ||
     rule.name === 'tool-grant-handler-only-in-settings-and-fixture' ||
     rule.name === 'destinations-only-in-settings-route-and-test' ||
+    rule.name === 'destination-types-only-in-settings' ||
     rule.name === 'pause-writes-only-in-control-and-deadline' ||
     rule.name === 'pause-observations-only-in-bridge' ||
     rule.name === 'pause-deadline-only-in-viewing' ||
