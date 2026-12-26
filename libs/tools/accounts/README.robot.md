@@ -451,8 +451,9 @@ Pass `PersonalOAuthRefreshOptions` from `@opencrane/tools-accounts/options`
 to `personalOAuthRefresh` from `@opencrane/tools-accounts/oauth/refresh`.
 Supply the event store, permission binding, profile lock, custody and provider
 settings reader. Only the remote network client is optional.
-The caller reads the current personal
-choice and profile through the existing incremental stream reader. It checks the
+Use [`selectionSubject`](../credentials/history/src/selection.ts) for the choice
+and [`profileSubject`](../credentials/history/src/personal.ts) for the saved
+profile. The caller reads both through the existing incremental stream reader. It checks the
 member’s current tool grant and skips a choice changed while waiting for the lock.
 It reads and claims under the profile lock, releases the database connection before
 calling the provider, then saves under the same profile lock. The saved claim permits

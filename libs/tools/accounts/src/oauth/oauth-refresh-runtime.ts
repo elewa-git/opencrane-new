@@ -3,14 +3,23 @@ import { randomUUID } from 'node:crypto';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { ActivationReason } from '@opencrane/events-connections/accounts';
+import { ConnectionOwner } from '@opencrane/events-connections/identifiers';
 import { connectionRefreshStartedDataSchema } from '@opencrane/events-connections/oauth';
+import { ProfileAction } from '@opencrane/events-connections/profiles';
 import { sha256Hex } from '@opencrane/events-digest';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import type { Db } from '@opencrane/projections/db';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
-import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
+import {
+  foldConnection,
+  profileSubject as personalProfileSubject,
+} from '@opencrane/tools-credentials-history/personal';
+import {
+  foldConnectionSelection,
+  selectionSubject,
+} from '@opencrane/tools-credentials-history/selection';
 import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
 
 import type { PersonalOAuthRefreshOptions } from '../options.types.ts';
@@ -62,15 +71,17 @@ export function personalOAuthRefresh(options: PersonalOAuthRefreshOptions)
   /** Renew only a selected personal account that is due. */
   async function refresh(userId: string, serverId: string)
   {
-    const subject = `connection-selection-${userId}-${serverId}`;
+    const subject = selectionSubject(userId, serverId);
     const rows = await readRecords(options, subject);
     const originalChoice = foldConnectionSelection(rows);
     const choice = originalChoice.selected;
-    if (!choice || choice.action !== 'select' || choice.ownerKind === 'company') {
+    if (!choice || choice.action !== ProfileAction.Select ||
+        choice.ownerKind === ConnectionOwner.Company) {
       return;
     }
     const profile = { siloId: options.binding.silo, userId, serverId, profileId: choice.profileId };
-    const profileSubject = `connection-${userId}-${serverId}-${profile.profileId}`;
+    const selectedProfile = { userId, serverId, profile: profile.profileId };
+    const profileSubject = personalProfileSubject(selectedProfile);
     const profileRows = await readRecords(options, profileSubject);
     // Leave fresh accounts out of renewal coordination; tool access is checked by the caller.
     if (!dueActivation(foldConnection(profileRows))) {
@@ -105,7 +116,8 @@ async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: stri
   serverId: string, profileId: string)
 {
   const { store, binding, custody, loadConfiguration, db } = options;
-  const subject = `connection-${userId}-${serverId}-${profileId}`;
+  const selectedProfile = { userId, serverId, profile: profileId };
+  const subject = personalProfileSubject(selectedProfile);
   const rows = await readRecords(options, subject);
   const state = foldConnection(rows);
   const activation = dueActivation(state);
@@ -150,7 +162,7 @@ async function prepareProfile(options: PersonalOAuthRefreshOptions, userId: stri
 function dueActivation(state: ReturnType<typeof foldConnection>)
 {
   const activation = state.data?.activation;
-  if (activation?.reason !== 'oauth_confirmed' ||
+  if (activation?.reason !== ActivationReason.OAuthConfirmed ||
       !oauthRefreshDue(activation.account.expiresAt)) {
     return undefined;
   }
