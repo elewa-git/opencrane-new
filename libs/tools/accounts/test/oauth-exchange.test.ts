@@ -3,11 +3,44 @@ import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { LookupFunction } from 'node:net';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { oauthProviderReplySchema, oauthProviderTransport } from '../src/oauth/oauth-exchange.ts';
+import { afterEach, beforeEach, describe, it } from 'vitest';
+
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 
+import { oauthProviderReplySchema, oauthProviderTransport } from '../src/oauth/oauth-exchange.ts';
+
+// Independent examples from the wire keep this fixture separate from the provider implementation.
+const Mode = {
+  Valid: 'valid',
+  Redirect: 'redirect',
+  Unfinished: 'unfinished',
+  Truncated: 'truncated',
+  Malformed: 'malformed',
+  Large: 'large',
+  Boundary: 'boundary',
+  Invalid: 'invalid',
+} as const;
+const Change = {
+  Certificate: 'TLS',
+  Address: 'private address',
+  Revocation: 'empty success',
+} as const;
+const Binding = {
+  Verifier: 'verifier',
+  Client: 'clientId',
+  Redirect: 'redirectUri',
+} as const;
+const post = 'POST';
+const tokenPath = '/token';
+const revokePath = '/revoke';
+const authorisationGrant = 'authorization_code';
+const tokenHint = 'refresh_token';
+const tokenToRevoke = 'fixture-revoke-canary';
+const encodedForm = 'application/x-www-form-urlencoded';
+const maximumReplyBytes = 8192;
+const absentVerifier = '';
+const failure = { message: 'OAuth exchange unavailable' };
 const configuration = {
   tokenEndpoint: 'https://mcp.example.test/token',
   clientId: 'fixture-client',
@@ -23,64 +56,69 @@ const responseText = ' { "access_token": "fixture-access-canary", "token_type": 
 let fixture: Awaited<ReturnType<typeof remoteFixture>>;
 let requests: URLSearchParams[];
 let accepted: number;
-let mode: 'valid' | 'redirect' | 'unfinished' | 'truncated' | 'malformed' | 'large' | 'boundary' | 'invalid';
+let mode: typeof Mode[keyof typeof Mode];
 let response: ServerResponse | undefined;
 let received: Promise<void>;
 let notifyReceived: () => void;
 
-function provider(request: IncomingMessage, reply: ServerResponse) {
+function provider(request: IncomingMessage, reply: ServerResponse)
+{
   const chunks: Buffer[] = [];
-  function collect(chunk: Buffer) {
+  function collect(chunk: Buffer)
+  {
     chunks.push(chunk);
   }
-  function finish() {
+  function finish()
+  {
     response = reply;
-    const parameters = new URLSearchParams(Buffer.concat(chunks).toString());
+    const body = Buffer.concat(chunks);
+    const parameters = new URLSearchParams(body.toString());
     requests.push(parameters);
     notifyReceived();
     const verifierHash = createHash('sha256');
-    verifierHash.update(parameters.get('code_verifier') ?? '');
-    const valid = request.method === 'POST' && request.url === '/token' &&
-      request.headers['content-type'] === 'application/x-www-form-urlencoded' &&
-      parameters.size === 5 && parameters.get('grant_type') === 'authorization_code' &&
+    verifierHash.update(parameters.get('code_verifier') ?? absentVerifier);
+    const valid = request.method === post && request.url === tokenPath &&
+      request.headers['content-type'] === encodedForm &&
+      parameters.size === 5 && parameters.get('grant_type') === authorisationGrant &&
       parameters.get('code') === material.code &&
       parameters.get('client_id') === configuration.clientId &&
       parameters.get('redirect_uri') === configuration.redirectUri &&
       verifierHash.digest('base64url') === challenge;
-    const revocation = request.method === 'POST' && request.url === '/revoke' &&
-      parameters.size === 3 && parameters.get('token') === 'fixture-revoke-canary' &&
+    const revocation = request.method === post && request.url === revokePath &&
+      parameters.size === 3 && parameters.get('token') === tokenToRevoke &&
       parameters.get('client_id') === configuration.clientId &&
-      parameters.get('token_type_hint') === 'refresh_token';
+      parameters.get('token_type_hint') === tokenHint;
     if ((!valid && !revocation) || accepted > 0) {
       reply.writeHead(400, { 'content-type': 'application/json' });
       reply.end(JSON.stringify({ error: 'invalid_grant', private: material.code }));
       return;
     }
     accepted++;
-    if (mode === 'redirect') {
+    if (mode === Mode.Redirect) {
       reply.writeHead(307, { location: 'https://private.example.test/steal' });
       reply.end();
       return;
     }
-    if (revocation && mode === 'valid') {
-      reply.writeHead(200).end();
+    if (revocation && mode === Mode.Valid) {
+      reply.writeHead(200);
+      reply.end();
       return;
     }
     reply.writeHead(200, { 'content-type': 'application/json' });
-    if (mode === 'unfinished' || mode === 'truncated') {
+    if (mode === Mode.Unfinished || mode === Mode.Truncated) {
       reply.write('{');
-      if (mode === 'truncated') {
+      if (mode === Mode.Truncated) {
         reply.destroy();
       }
       return;
     }
-    if (mode === 'malformed') {
+    if (mode === Mode.Malformed) {
       reply.end('not JSON: fixture-access-canary');
-    } else if (mode === 'large') {
-      reply.end(responseText.padEnd(8193, ' '));
-    } else if (mode === 'boundary') {
-      reply.end(responseText.padEnd(8192, ' '));
-    } else if (mode === 'invalid') {
+    } else if (mode === Mode.Large) {
+      reply.end(responseText.padEnd(maximumReplyBytes + 1, ' '));
+    } else if (mode === Mode.Boundary) {
+      reply.end(responseText.padEnd(maximumReplyBytes, ' '));
+    } else if (mode === Mode.Invalid) {
       reply.end('{"access_token":"fixture-access-canary","token_type":"MAC"}');
     } else {
       reply.end(responseText);
@@ -91,207 +129,257 @@ function provider(request: IncomingMessage, reply: ServerResponse) {
 }
 
 // Bind only this synthetic provider to loopback. Production still checks every public address.
-function operatorNetwork(): RemoteNetwork {
-  function send(...args: Parameters<NonNullable<RemoteNetwork['request']>>) {
+function operatorNetwork(): RemoteNetwork
+{
+  function send(...args: Parameters<NonNullable<RemoteNetwork['request']>>)
+  {
     const [url, options, callback] = args;
-    expect(url.href).toBe(configuration.tokenEndpoint);
-    expect(options.servername).toBe('mcp.example.test');
-    expect(options.rejectUnauthorized).toBe(true);
-    expect(options.agent).toBe(false);
+    assert.equal(url.href, configuration.tokenEndpoint);
+    assert.equal(options.servername, 'mcp.example.test');
+    assert.equal(options.rejectUnauthorized, true);
+    assert.equal(options.agent, false);
     const originalLookup = options.lookup!;
-    const boundOptions = { ...options, lookup: function boundLookup(host, settings, done) {
-      const checked: Parameters<LookupFunction>[2] = function checked(error, address, family) {
-        expect(address).toBe('93.184.216.34');
+    const boundLookup: LookupFunction = function boundLookup(host, settings, done)
+    {
+      const checked: Parameters<LookupFunction>[2] = function checked(error, address, family)
+      {
+        assert.equal(address, '93.184.216.34');
         done(error, address, family);
       };
       originalLookup(host, settings, checked);
-    } } satisfies typeof options;
+    };
+    const boundOptions = { ...options, lookup: boundLookup };
     return fixture.network.request!(url, boundOptions, callback);
   }
   return { ...fixture.network, request: send };
 }
 
-beforeEach(async function startProvider() {
+async function providerFailure(result: Promise<Buffer>)
+{
+  try
+  {
+    await result;
+  }
+  catch (error)
+  {
+    assert.ok(error instanceof Error);
+    return error;
+  }
+  assert.fail('Expected an OAuth provider refusal');
+}
+
+async function waitForClose()
+{
+  await once(response!, 'close');
+}
+
+beforeEach(async function startProvider()
+{
   requests = [];
   accepted = 0;
-  mode = 'valid';
+  mode = Mode.Valid;
   response = undefined;
-  function ready(resolve: () => void) {
+  function ready(resolve: () => void)
+  {
     notifyReceived = resolve;
   }
   received = new Promise<void>(ready);
   fixture = await remoteFixture(false, provider);
 });
 
-afterEach(async function stopProvider() {
+afterEach(async function stopProvider()
+{
   await fixture.close();
 });
 
-describe('private OAuth provider transport', function transportTests() {
-  it('sends one fixed form and retains the exact private reply bytes', async function exchange() {
+describe('private OAuth provider transport', function transportTests()
+{
+  it('sends one fixed form and retains the exact private reply bytes', async function exchange()
+  {
     const configured = { ...configuration };
     const transport = oauthProviderTransport(configured, operatorNetwork());
     configured.tokenEndpoint = 'https://attacker.example.test/token';
     configured.clientId = 'changed';
     const reply = await transport(material, new AbortController().signal);
-    expect(reply).toEqual(Buffer.from(responseText));
+    assert.deepEqual(reply, Buffer.from(responseText));
     const privateText = reply.toString('utf8');
     const account = oauthProviderReplySchema.parse(JSON.parse(privateText));
     assert.equal('extension' in account, false);
-    expect(accepted).toBe(1);
-    expect(requests).toHaveLength(1);
-    expect(fixture.pinned).toEqual(['93.184.216.34']);
-    expect(fixture.dnsCalls()).toBe(1);
+    assert.equal(accepted, 1);
+    assert.equal(requests.length, 1);
+    assert.deepEqual(fixture.pinned, ['93.184.216.34']);
+    assert.equal(fixture.dnsCalls(), 1);
   });
 
-  it('accepts valid JSON at the exact byte limit', async function boundary() {
-    mode = 'boundary';
+  it('accepts valid JSON at the exact byte limit', async function boundary()
+  {
+    mode = Mode.Boundary;
     const transport = oauthProviderTransport(configuration, operatorNetwork());
     const reply = await transport(material, new AbortController().signal);
-    expect(reply).toEqual(Buffer.from(responseText.padEnd(8192, ' ')));
+    assert.deepEqual(reply, Buffer.from(responseText.padEnd(maximumReplyBytes, ' ')));
   });
 
-  it.each(['verifier', 'clientId', 'redirectUri'] as const)(
+  const bindingCase = it.each(Object.values(Binding));
+  bindingCase(
     'lets the provider refuse a wrong %s without exposing its body',
-    async function wrongBinding(field) {
+    async function wrongBinding(field)
+    {
       const configured = { ...configuration };
       const supplied = { ...material };
-      if (field === 'verifier') {
+      if (field === Binding.Verifier) {
         supplied.verifier = 'x'.repeat(43);
-      } else if (field === 'clientId') {
+      } else if (field === Binding.Client) {
         configured.clientId = 'wrong';
       } else {
         configured.redirectUri = 'https://app.example.test/wrong';
       }
       const transport = oauthProviderTransport(configured, operatorNetwork());
-      await expect(transport(supplied, new AbortController().signal))
-        .rejects.toThrow(/^OAuth exchange unavailable$/u);
-      expect(accepted).toBe(0);
-      expect(requests).toHaveLength(1);
+      await assert.rejects(transport(supplied, new AbortController().signal), failure);
+      assert.equal(accepted, 0);
+      assert.equal(requests.length, 1);
     });
 
-  it.each(['redirect', 'malformed', 'large', 'invalid', 'truncated'] as const)(
-    'refuses %s responses without retrying', async function refusedReply(value) {
+  const failedModes = [
+    Mode.Redirect, Mode.Malformed, Mode.Large, Mode.Invalid, Mode.Truncated,
+  ];
+  const refusalCase = it.each(failedModes);
+  refusalCase(
+    'refuses %s responses without retrying', async function refusedReply(value)
+    {
       mode = value;
       const transport = oauthProviderTransport(configuration, operatorNetwork());
-      function caught(error: unknown) {
-        return error;
-      }
-      const error = await transport(material, new AbortController().signal).catch(caught);
-      expect(error).toEqual(new Error('OAuth exchange unavailable'));
-      expect(error).toBeInstanceOf(Error);
-      expect(error).not.toHaveProperty('cause');
-      expect(JSON.stringify(error)).not.toContain('canary');
-      expect(requests).toHaveLength(1);
-      expect(fixture.dnsCalls()).toBe(1);
+      const result = transport(material, new AbortController().signal);
+      const error = await providerFailure(result);
+      assert.deepEqual(error, new Error(failure.message));
+      assert.equal('cause' in error, false);
+      assert.doesNotMatch(JSON.stringify(error), /canary/u);
+      assert.equal(requests.length, 1);
+      assert.equal(fixture.dnsCalls(), 1);
     });
 
-  it('closes an unfinished response on cancellation', async function cancelReply() {
-    mode = 'unfinished';
+  it('closes an unfinished response on cancellation', async function cancelReply()
+  {
+    mode = Mode.Unfinished;
     const controller = new AbortController();
     const transport = oauthProviderTransport(configuration, operatorNetwork());
     const pending = transport(material, controller.signal);
-    const refused = expect(pending).rejects.toThrow(/^OAuth exchange unavailable$/u);
+    const refused = assert.rejects(pending, failure);
     await received;
-    const closed = once(response!, 'close');
+    const closed = waitForClose();
     controller.abort(new Error('fixture-secret-cancellation-canary'));
     await refused;
     await closed;
-    expect(requests).toHaveLength(1);
+    assert.equal(requests.length, 1);
   });
 
-  it('closes an unfinished response at its fixed deadline', async function timeoutReply() {
-    mode = 'unfinished';
+  it('closes an unfinished response at its fixed deadline', async function timeoutReply()
+  {
+    mode = Mode.Unfinished;
     const transport = oauthProviderTransport(configuration, operatorNetwork());
     const pending = transport(material, new AbortController().signal);
-    const refused = expect(pending).rejects.toThrow(/^OAuth exchange unavailable$/u);
+    const refused = assert.rejects(pending, failure);
     await received;
-    const closed = once(response!, 'close');
+    const closed = waitForClose();
     await refused;
     await closed;
-    expect(requests).toHaveLength(1);
+    assert.equal(requests.length, 1);
   });
 
-  it('sends nothing when already cancelled', async function cancelled() {
+  it('sends nothing when already cancelled', async function cancelled()
+  {
     const transport = oauthProviderTransport(configuration, operatorNetwork());
     const signal = AbortSignal.abort(new Error(material.code));
-    await expect(transport(material, signal)).rejects.toThrow(/^OAuth exchange unavailable$/u);
-    expect(requests).toHaveLength(0);
+    await assert.rejects(transport(material, signal), failure);
+    assert.equal(requests.length, 0);
   });
 
-  it('pins the checked address when the DNS answer changes', async function rebinding() {
+  it('pins the checked address when the DNS answer changes', async function rebinding()
+  {
     fixture.rebind();
     const transport = oauthProviderTransport(configuration, operatorNetwork());
     await transport(material, new AbortController().signal);
-    expect(fixture.pinned).toEqual(['93.184.216.34']);
-    await expect(transport(material, new AbortController().signal))
-      .rejects.toThrow(/^OAuth exchange unavailable$/u);
-    expect(requests).toHaveLength(1);
+    assert.deepEqual(fixture.pinned, ['93.184.216.34']);
+    await assert.rejects(transport(material, new AbortController().signal), failure);
+    assert.equal(requests.length, 1);
   });
 
-  it.each([['127.0.0.1'], ['93.184.216.34', '10.0.0.1'], []])(
-    'refuses unsafe or absent DNS answers %j', async function unsafe(...addresses) {
+  const addressesCase = it.each([['127.0.0.1'], ['93.184.216.34', '10.0.0.1'], []]);
+  addressesCase(
+    'refuses unsafe or absent DNS answers %j', async function unsafe(...addresses)
+    {
       fixture.setAnswers(addresses);
       const transport = oauthProviderTransport(configuration, operatorNetwork());
-      await expect(transport(material, new AbortController().signal))
-        .rejects.toThrow(/^OAuth exchange unavailable$/u);
-      expect(fixture.connections()).toBe(0);
+      await assert.rejects(transport(material, new AbortController().signal), failure);
+      assert.equal(fixture.connections(), 0);
     });
 
-  it.each([
+  const endpointCase = it.each([
     'http://mcp.example.test/token', 'https://user:password@mcp.example.test/token',
     'https://mcp.example.test/token?extra=1', 'https://127.0.0.1/token',
-  ])('refuses configured endpoint %s', function badEndpoint(tokenEndpoint) {
+  ]);
+  endpointCase('refuses configured endpoint %s', function badEndpoint(tokenEndpoint)
+  {
     const configured = { ...configuration, tokenEndpoint };
-    function construct() {
+    function construct()
+    {
       oauthProviderTransport(configured, operatorNetwork());
     }
-    expect(construct).toThrow(/^OAuth exchange unavailable$/u);
-    expect(fixture.connections()).toBe(0);
+    assert.throws(construct, failure);
+    assert.equal(fixture.connections(), 0);
   });
 
-  it.each([
+  const materialCase = it.each([
     { ...material, code: 'x'.repeat(4097) }, { ...material, verifier: 'short' },
     { ...material, tokenEndpoint: 'https://attacker.example.test/token' },
-  ])('refuses invalid material before connecting', async function badMaterial(supplied) {
+  ]);
+  materialCase('refuses invalid material before connecting', async function badMaterial(supplied)
+  {
     const transport = oauthProviderTransport(configuration, operatorNetwork());
-    await expect(transport(supplied, new AbortController().signal))
-      .rejects.toThrow(/^OAuth exchange unavailable$/u);
-    expect(fixture.connections()).toBe(0);
+    await assert.rejects(transport(supplied, new AbortController().signal), failure);
+    assert.equal(fixture.connections(), 0);
   });
 
-  it('keeps certificate verification enabled', async function wrongCertificate() {
+  it('keeps certificate verification enabled', async function wrongCertificate()
+  {
     fixture.untrust();
     const transport = oauthProviderTransport(configuration, operatorNetwork());
-    await expect(transport(material, new AbortController().signal))
-      .rejects.toThrow(/^OAuth exchange unavailable$/u);
-    expect(requests).toHaveLength(0);
+    await assert.rejects(transport(material, new AbortController().signal), failure);
+    assert.equal(requests.length, 0);
   });
 });
 
-
-async function checksRevocationTransport(change: string) {
+async function checksRevocationTransport(change: string)
+{
   const settings = { revocationEndpoint: 'https://mcp.example.test/revoke',
     clientId: configuration.clientId };
-  const material = { revokeToken: 'fixture-revoke-canary', tokenTypeHint: 'refresh_token' as const };
-  if (change === 'TLS') {
+  const material = { revokeToken: tokenToRevoke, tokenTypeHint: tokenHint } as const;
+  if (change === Change.Certificate) {
     fixture.untrust();
-  } else if (change === 'private address') {
+  } else if (change === Change.Address) {
     fixture.setAnswers(['93.184.216.34', '127.0.0.1']);
-  } else if (change === 'redirect' || change === 'large' || change === 'truncated' ||
-      change === 'unfinished') {
+  } else if (change === Mode.Redirect || change === Mode.Large || change === Mode.Truncated ||
+      change === Mode.Unfinished) {
     mode = change;
   }
   const transport = oauthProviderTransport(settings, fixture.network);
   const result = transport(material, new AbortController().signal);
-  if (change === 'empty success') {
-    expect(await result).toEqual(Buffer.alloc(0));
-    expect(Object.fromEntries(requests[0]!)).toEqual({ client_id: configuration.clientId,
-      token: 'fixture-revoke-canary', token_type_hint: 'refresh_token' });
+  if (change === Change.Revocation) {
+    assert.deepEqual(await result, Buffer.alloc(0));
+    const expected = {
+      client_id: configuration.clientId,
+      token: tokenToRevoke,
+      token_type_hint: tokenHint,
+    };
+    assert.deepEqual(Object.fromEntries(requests[0]!), expected);
   } else {
-    await expect(result).rejects.toEqual(new Error('OAuth exchange unavailable'));
+    await assert.rejects(result, new Error(failure.message));
   }
-  expect(requests).toHaveLength(change === 'TLS' || change === 'private address' ? 0 : 1);
+  const prevented = change === Change.Certificate || change === Change.Address;
+  assert.equal(requests.length, prevented ? 0 : 1);
 }
-it.each(['empty success', 'TLS', 'private address', 'redirect', 'large', 'truncated', 'unfinished'])(
+const revocationCase = it.each([
+  Change.Revocation, Change.Certificate, Change.Address, Mode.Redirect,
+  Mode.Large, Mode.Truncated, Mode.Unfinished,
+]);
+revocationCase(
   'bounds the private provider revocation transport with %s', checksRevocationTransport);
