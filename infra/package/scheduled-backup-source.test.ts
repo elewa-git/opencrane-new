@@ -23,7 +23,7 @@ import { routines } from '@opencrane/projections/routines';
 import { addonRequests } from '@opencrane/projections/addon-requests';
 import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
 import {
-  backupNamespace, completedWriter, listServers, watchServer, writerList,
+  backupNamespace, completedWriter, ExamplePhase, ExampleWatch, listServers, watchServer, writerList,
 } from './writer-status-fixture.ts';
 import { gatewayWriter } from './pilot-writers.ts';
 import { observeWriterShutdown } from './writer-shutdown.ts';
@@ -31,6 +31,14 @@ import { packageBackupSource } from './scheduled-backup-source.ts';
 import { captureScheduledBackup, listBackups, showBackup } from './scheduled-backup.ts';
 import { checkPilotBackup } from './pilot-backup-contract.ts';
 import { captureMemberKeys, currentMemoryArchiveIdentity } from './pilot-member-keys.ts';
+
+const rawRequest = '--raw';
+/** Check which stage stopped a backup without depending on the production error values. */
+const backupFailure = {
+  Scheduled: 'scheduled_backup',
+  Pause: 'pause',
+  Parts: 'parts',
+} as const;
 
 type CheckpointReader = 'projection' | 'handler';
 
@@ -190,7 +198,7 @@ if (args[0] === 'rollout' && process.env.BACKUP_TEST_READY === 'no') process.exi
   const runtime = await packageBackupSource(options, { file, directories });
   const replicas = new Map<string, number>();
   function kube(args: string[]) {
-    if (args[1] === '--raw')
+    if (args[1] === rawRequest)
     {
       if (args[2] === listServers)
         return Promise.resolve(JSON.stringify(writerList()));
@@ -291,7 +299,7 @@ for (const mismatch of ['object without event', 'event without object', 'wrong o
     if (mismatch === 'object without event') storage.set(upload.objectKey, Buffer.from('abc'));
     if (mismatch === 'wrong object bytes') storage.set(upload.objectKey, Buffer.from('abd'));
     await expect(captureScheduledBackup(test.options, test.source)).rejects.toMatchObject({
-      cause: { kind: 'scheduled_backup', reason: 'parts' },
+      cause: { kind: backupFailure.Scheduled, reason: backupFailure.Parts },
     });
     expect(await listBackups(test.directory)).toEqual([]);
     expect(await readdir(test.directory)).toEqual([]);
@@ -333,7 +341,7 @@ async function rejectsFailedShutdown()
   probe.mockImplementation(failWatch);
   const readEvents = vi.spyOn(test.source, 'eventInfo');
   const capture = captureScheduledBackup(test.options, test.source);
-  const refusal = { cause: { kind: 'scheduled_backup', reason: 'pause' } };
+  const refusal = { cause: { kind: backupFailure.Scheduled, reason: backupFailure.Pause } };
   const failedBackup = expect(capture);
   await failedBackup.rejects.toMatchObject(refusal);
   const details = expect(capture);
@@ -357,9 +365,9 @@ async function observeFixture(history: string, live = JSON.stringify(writerList(
     return Promise.resolve(queries.length === 1 ? live : history);
   }
   const confirm = await observeWriterShutdown(read, gatewayWriter);
-  assert.deepEqual(queries, [['get', '--raw', listServers]]);
+  assert.deepEqual(queries, [['get', rawRequest, listServers]]);
   await confirm();
-  assert.deepEqual(queries[1], ['get', '--raw', watchServer]);
+  assert.deepEqual(queries[1], ['get', rawRequest, watchServer]);
 }
 
 /** Require one continuous history for the original container, ending in the saved receipt. */
@@ -367,12 +375,12 @@ async function checksWriterHistory()
 {
   const result = completedWriter();
   const deletion = JSON.stringify(result);
-  const draining = { type: 'MODIFIED', object: writerList().items[0] };
-  const finalStatus = { type: 'MODIFIED', object: result.object };
+  const draining = { type: ExampleWatch.Modified, object: writerList().items[0] };
+  const finalStatus = { type: ExampleWatch.Modified, object: result.object };
   const sequence = [JSON.stringify(draining), JSON.stringify(finalStatus), deletion];
   await observeFixture(sequence.join('\n') + '\n');
 
-  const expired = JSON.stringify({ type: 'ERROR', object: { code: 410 } });
+  const expired = JSON.stringify({ type: ExampleWatch.Error, object: { code: 410 } });
   await assert.rejects(observeFixture(expired));
   await assert.rejects(observeFixture(''));
   await assert.rejects(observeFixture(JSON.stringify(finalStatus)));
@@ -383,8 +391,7 @@ async function checksWriterHistory()
   const wrongPod = completedWriter();
   wrongPod.object.metadata.uid = 'replacement';
   await assert.rejects(observeFixture(JSON.stringify(wrongPod)));
-  const running = completedWriter();
-  running.object.status.phase = 'Running';
+  const running = completedWriter(ExamplePhase.Running);
   await assert.rejects(observeFixture(JSON.stringify(running)));
   const wrongContainer = completedWriter();
   wrongContainer.object.status.containerStatuses[0]!.containerID = 'replacement';
@@ -524,11 +531,10 @@ for (const violation of violations) {
         test.source.parts.events = movedDescriptor;
       }
       const capture = captureScheduledBackup(test.options, test.source);
-      let stage = 'pause';
-      if (violation === 'descriptor') stage = 'parts';
+      const stage = violation === 'descriptor' ? backupFailure.Parts : backupFailure.Pause;
       await expect(capture).rejects.toMatchObject({
         message: 'Scheduled backup failed',
-        cause: { kind: 'scheduled_backup', reason: stage },
+        cause: { kind: backupFailure.Scheduled, reason: stage },
       });
       if (projectionNames.includes(violation)) {
         expect(kubeProbe.mock.calls).not.toContainEqual(

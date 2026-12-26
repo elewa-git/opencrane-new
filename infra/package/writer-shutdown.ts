@@ -15,7 +15,11 @@ const text = z.string();
 const name = text.regex(/^[a-z0-9][a-z0-9.-]*$/u);
 const identifier = text.min(1);
 const timestamp = z.iso.datetime();
-const noContinuation = z.literal('');
+/** Only a complete list can establish which Pod must confirm shutdown. */
+const endOfList = '';
+/** A watch starting at zero may miss a transition after the initial list. */
+const anyResourceVersion = '0';
+const noContinuation = z.literal(endOfList);
 const phase = z.enum(PodPhase);
 const moment = z.object({});
 const integer = z.int();
@@ -129,7 +133,7 @@ export async function observeWriterShutdown(kube: Kubectl, writer: Writer)
   if (!current.ready || !current.state.running || current.state.terminated)
     throw new Error(refusal);
   const version = prior.metadata.resourceVersion;
-  if (version === '0')
+  if (version === anyResourceVersion)
     throw new Error(refusal);
   const parameters = new URLSearchParams({
     fieldSelector: `metadata.name=${metadata.name}`,
