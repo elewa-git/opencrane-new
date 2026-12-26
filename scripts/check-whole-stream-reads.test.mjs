@@ -1278,7 +1278,7 @@ const {
 /** Keep two history calls in the routes and transfer only the two target reads. */
 function _splitGrant(change)
 {
-  const original = [originalGrantImports, grantHandlers, grantOperations];
+  const original = [originalGrantImports, grantHandlers, change.original ?? grantOperations];
   writeFile(grantRoute, original.join('\n'));
   if (change.existing)
     writeFile(grantReader, 'export {};');
@@ -1306,11 +1306,45 @@ function _acceptsGrantSplit()
 }
 test('permits the two tool grant target reads alongside two original reads', _acceptsGrantSplit);
 
+const availabilityLine =
+  "    return ['mcp.server_registered', 'mcp.server_discovered', 'mcp.server_published',";
+const originalAvailability = `  function changesAvailability(row) {
+${availabilityLine}
+      'mcp.server_rejected', 'mcp.server_unpublished'].includes(row.event.type);
+  }`;
+const originalGrantCheck = grantOperations.replace('  for await', originalAvailability + '\n  for await');
+const publishedGrant = originalGrantCheck.replace("'mcp.server_published'", 'ToolReviewEventType.Published');
+const reviewImport = "import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';";
+const grantWithReview = grantOperationImports + '\n' + reviewImport;
+
+/** The name of the publication event can change without touching a grant read. */
+function namedGrantPublication()
+{
+  const change = { original: originalGrantCheck, imports: grantWithReview, body: publishedGrant };
+  const result = _splitGrant(change);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 4; rebuild: 0');
+}
+
+test('recognises the catalogue publication name in the grant check', namedGrantPublication);
+
 const movedCheck = 'await history(options.store, serverSubject, options.silo, deadline);';
 const grantType = 'type AccessCommand = z.infer<typeof modelAccessCommandSchema>;';
 const grantWithoutType = grantOperations.replace(grantType, '');
 const renamedReader = "import { history } from 'other';";
 const grantChanges = [
+  ['a grant publication from the wrong owner', {
+    original: originalGrantCheck, body: publishedGrant,
+    imports: grantWithReview.replace('catalogue/review', 'catalogue/other'),
+  }],
+  ['a grant publication for the wrong review event', {
+    original: originalGrantCheck, imports: grantWithReview,
+    body: publishedGrant.replace('ToolReviewEventType.Published', 'ToolReviewEventType.Reviewed'),
+  }],
+  ['a grant publication with a changed subject', {
+    original: originalGrantCheck, imports: grantWithReview,
+    body: publishedGrant.replace('serverSubject', 'other'),
+  }],
   ['changed write history', { handlers: grantHandlers.replace('subject', 'other') }],
   ['changed status history', { handlers: grantHandlers.replace('originalSubject', 'other') }],
   ['changed server history', { body: grantOperations.replace('serverSubject', 'other') }],

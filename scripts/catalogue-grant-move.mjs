@@ -43,6 +43,26 @@ import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-e
 const link = `import { checkOriginal, appendGrant, prepareTargets }
   from '@opencrane/tools-catalogue/access-changes';`;
 const publish = 'export { checkOriginal, appendGrant, prepareTargets };';
+const reviewImport = "import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';";
+const originalAvailability =
+  "    return ['mcp.server_registered', 'mcp.server_discovered', 'mcp.server_published',";
+const namedAvailability =
+  "    return ['mcp.server_registered', 'mcp.server_discovered', ToolReviewEventType.Published,";
+
+/** Compare the original availability list after verifying the one permitted event import. */
+function originalGrantOperations(tools)
+{
+  if (hasExactImports(tools, operationImports))
+    return tools;
+  if (!hasExactImports(tools, operationImports + '\n' + reviewImport))
+    return;
+  if (!tools.includes(namedAvailability))
+    return;
+  const original = tools.replace(reviewImport + '\n', '').replace(namedAvailability, originalAvailability);
+  if (original.includes('ToolReviewEventType') || !hasExactImports(original, operationImports))
+    return;
+  return original;
+}
 
 /** Require the original two grant reads in Server and the two target reads in Catalogue. */
 export function movedToolAccess(file, count, before, after)
@@ -66,10 +86,10 @@ export function sameToolChanges(original, handler)
   if (manifest.exports?.['./access-changes'] !== './src/policy/access-changes.ts')
     return false;
 
-  const tools = readFileSync(operations, 'utf8');
+  const tools = originalGrantOperations(readFileSync(operations, 'utf8'));
   if (!hasExactImports(handler, routeImports + '\n' + link))
     return false;
-  if (!hasExactImports(tools, operationImports))
+  if (!tools)
     return false;
 
   // Compare both halves to the original. Each named declaration must occur once and in order.
