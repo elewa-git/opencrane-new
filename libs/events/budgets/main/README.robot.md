@@ -23,10 +23,14 @@ attempted cost in cents.
 ## Allowances and stops
 
 Use `@opencrane/events-budgets/roots`. A root allowance is an integer from
-1 to 1,000 cents. A stop caused by an earlier event names its subject, positive
-position and event id. Other stop records identify a failed allowance check,
-a ceiling stop or an exceeded reservation. `budgetCallRetrySchema` accepts
-older reservations without a dispatch marker, expiry or retry hashes.
+1 to 1,000 cents. A maintenance allowance binds the task named by
+`maintenanceBudgetTask` to the provider and price table selected for the run.
+`budgetCallRetrySchema` accepts older reservations without a dispatch marker,
+expiry or retry hashes.
+
+Use `BudgetSourceStopReason` for a stop caused by an earlier event. Record its
+subject, positive position and event ID. Use `BudgetRootStopReason` for a failed
+allowance check, a ceiling stop or an exceeded reservation.
 
 ## Reservations and settlements
 
