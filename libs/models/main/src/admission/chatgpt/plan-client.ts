@@ -1,7 +1,7 @@
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { modelForTask } from '../../selection/routing.ts';
-import type { ChatGptPlanCommand } from './plan.ts';
+import type { ChatGptPlanCommand, ChatGptPlanConfirmation } from './plan.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { chatGptAccountSchema, chatGptResultSchema, chatGptUsageSchema,
   currentChatGptUsage,
@@ -11,7 +11,8 @@ import { z } from 'zod';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import type { PersonalPlanClientOptions } from './verification-options.types.ts';
 
-type Member = { silo: string; memberId: string };
+type Member = Pick<ChatGptPlanConfirmation, 'silo' | 'memberId'>;
+type PlanMessage = { conversationId: string; id: string };
 const confirmation = z.strictObject({
   chatGptPlanRef: messagePostedDataSchema.shape.chatGptPlanRef.unwrap(),
 });
@@ -72,7 +73,7 @@ export class PersonalPlanFailure extends Error {
 
 /** Request a reference for this one message. An account status cannot authorise a send. */
 export async function confirmChatGptPlan(service: PersonalPlanClientOptions['verification'], member: Member,
-  message: { conversationId: string; id: string }, offerId: string) {
+  message: PlanMessage, offerId: string) {
   const command: ChatGptPlanCommand = { action: 'confirm', conversationId: message.conversationId,
     turnId: message.id, model: modelForTask('chat_turn'), offerId };
   try {

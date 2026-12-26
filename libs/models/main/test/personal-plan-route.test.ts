@@ -1,6 +1,8 @@
 import { OpenFgaClient } from '@openfga/sdk';
 import { expect, it, vi } from 'vitest';
 import { sha256HexOfJson } from '@opencrane/events/digest';
+import type { IssuedToken } from '@opencrane/auth/tokens';
+import type { ChatGptCommand } from '@opencrane/protocol/chatgpt';
 import type { ChatGptLink } from '../src/admission/chatgpt/link.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
@@ -12,10 +14,10 @@ it('only allows the active member named by a matching personal link capability',
     expect({ silo, memberId, command }).toEqual({ silo: 'test', memberId: 'alice', command: status });
     return { status: 'ready' };
   });
-  const status = { action: 'status', sessionDigest: 'f'.repeat(64), origin: 'https://app.example.org' };
+  const status: ChatGptCommand = { action: 'status', sessionDigest: 'f'.repeat(64), origin: 'https://app.example.org' };
   const claims = { silo: 'test', memberId: 'alice', commandDigest: sha256HexOfJson(status) };
   const server = await startTestDecision(f.actor, { ...f.identity, chatGptLink }, f.binding);
-  async function read(token: { value: string }, command: unknown = status) {
+  async function read(token: IssuedToken, command: ChatGptCommand = status) {
     const headers = { authorization: 'Bearer ' + token.value, 'content-type': 'application/json' };
     return fetch(server.commandUrl + '/personal-plan', { headers, method: 'POST', body: JSON.stringify(command) });
   }
@@ -39,7 +41,7 @@ it('only allows the active member named by a matching personal link capability',
 
 it('rejects a final write when saved membership changes during IAM verification', async () => {
   const f = await fixture();
-  const written = vi.fn();
+  const written = vi.fn<() => void>();
   let removed = false;
   const chatGptLink: ChatGptLink = async (_silo, _memberId, _command, fresh) => {
     await fresh();
@@ -64,7 +66,7 @@ it('rejects a final write when saved membership changes during IAM verification'
   };
   const server = await startTestDecision(f.actor, { ...f.identity, chatGptLink }, f.binding);
   try {
-    const command = { action: 'callback', origin: 'https://app.example.org',
+    const command: ChatGptCommand = { action: 'callback', origin: 'https://app.example.org',
       sessionDigest: 'f'.repeat(64), state: 'attempt', code: 'code' };
     const token = await f.tokens.chatGptLink({ silo: 'test', memberId: 'alice',
       commandDigest: sha256HexOfJson(command) });
