@@ -1,10 +1,10 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { history } from '@opencrane/event-store/event-history';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 
 const identityFields = z.object({ issuer: z.string(), sub: z.string() });
 const fields = z.object({

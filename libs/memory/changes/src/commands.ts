@@ -7,7 +7,7 @@ import type { MemoryInput } from './command-input.types.ts';
 import type { AgentWrite } from './commands.types.ts';
 import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { rmSync } from 'node:fs';
 import { opendir } from 'node:fs/promises';
@@ -16,19 +16,20 @@ import { z } from 'zod';
 import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';
 import { MemoryToolRefused } from '@opencrane/memory/tool-context';
 import { memoryReferences } from '@opencrane/memory/references';
-import { readActiveMember } from '@opencrane/people';
-import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
-import { memoryKeys, memoryIdentity } from '@opencrane/projections';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import { isAuthorityChanged, authorityFence } from '@opencrane/authz/checks/authority';
+import { memoryKeys, memoryIdentity } from '@opencrane/projections/memory-keys';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
-import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
-  type Scope } from '@opencrane/memory';
+import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused }
+  from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { bindingReceipt } from './maintenance/binding.ts';
 import { limits, MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
 import { checkSources } from './sources.ts';
 import { commandJournal, JournalStage } from './journal.ts';
-import { commandReference, commandHistory, type PrincipalKind }
-  from './command-history.ts';
+import { commandReference, commandHistory } from './command-history.ts';
+import type { PrincipalKind } from './command-history.types.ts';
 import { changeReceipt } from './forget.ts';
 import { acquireMemoryWrite } from './admission.ts';
 import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/memory/operations';

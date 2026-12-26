@@ -1,6 +1,6 @@
 /** @file Check whether a spending page still describes the same budget projection. */
 
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import { budgets } from './accounting.ts';
 
 /** Share two seconds across the event position, spending rows and final generation check. */

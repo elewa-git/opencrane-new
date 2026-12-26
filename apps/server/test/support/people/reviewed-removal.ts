@@ -3,14 +3,17 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { assert, expect } from 'vitest';
-import { encodeSession, type AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { envelope } from '@opencrane/event-store/model-event';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
-import {
-  computers, conversations, members, routines, type ProjectionRunner,
-} from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
+import { routines } from '@opencrane/projections/routines';
+import type { ProjectionRunner } from '@opencrane/projections/runner';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { MemberRecord, MemberReply } from '../../people/wire/membership.ts';

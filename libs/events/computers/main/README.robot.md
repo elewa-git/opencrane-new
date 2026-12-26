@@ -32,7 +32,7 @@ completions use the outcomes `success` and `failure`.
 
 The [parser](../../main/src/parse.ts) uses `checkDelegationEvent` to verify the
 stream and system principal for versioned delegations and native Computer
-turns. [Replay tests](../../main/test/delegation.test.ts) check both formats
+turns. [Replay tests](../../../../tests/events/computers/test/delegation.test.ts) check both formats
 against malformed records.
 
 ## Earlier changes of control
@@ -49,5 +49,5 @@ Import `BuiltInTool` and `toolsetChangedDataSchema` from
 Computer image with a SHA-256 digest, gives the Codex version and records
 the inventory digest. The list contains at least one built-in tool.
 Profiles accept the shell, patching, web search, image viewing and agent creation
-settings. Each tool can occur only once, even if duplicate entries agree. [Profile tests](../../main/test/toolset.test.ts)
+settings. Each tool can occur only once, even if duplicate entries agree. [Profile tests](../../../../tests/events/tools/test/toolset.test.ts)
 check the registered format against malformed records.

@@ -1,7 +1,7 @@
 /** @file Specify what the silo must supply to open its private permission listener. */
 
-import type { Binding } from '@opencrane/authz';
-import type { BudgetActor } from '@opencrane/models';
+import type { Binding } from '@opencrane/authz/client';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type {
   DecisionHandlerOptions, DecisionServiceIdentity,
 } from '@opencrane/models/decision-types';

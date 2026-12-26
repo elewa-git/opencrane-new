@@ -12,7 +12,7 @@ making the attachment available.
 The [upload route](../../apps/server/src/files/routes.ts) checks who may attach
 a file. Three packages help the server and the recovery tools handle its contents.
 
-- [Main](main/README.md) lists the operations that callers import from `@opencrane/files`.
+- [Delivery](delivery/README.md) matches each request to an upload the member can see.
 - [Submission](submission/README.md) inspects documents and verifies the scan
   returned by the [ClamAV service](../../infra/clamav/service.mjs).
 - [Storage](storage/README.md) connects to MinIO for uploads, downloads and backups.
@@ -24,10 +24,10 @@ because replaying events cannot recreate the original bytes.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat attachments"] -.-> files["Files · main"]
-  backup["infra/package<br/>backup and restore"] -.-> files
+  server["apps/server<br/>chat attachments"] -.-> files["File delivery"]
+  backup["infra/package<br/>backup and restore"] -.-> storage["Storage"]
+  server -.-> storage
   files -.-> submission["Submission"]
-  files -.-> storage["Storage"]
   submission -->|requests a virus scan| scan["ClamAV<br/>virus scanner"]
   storage -->|reads and writes files| objects["MinIO<br/>attachment storage"]
   server -.->|checks access and saves the result| submission
@@ -57,19 +57,20 @@ flowchart LR
 
 ## How to run or test it
 
-Run from the repository root. The [drawing tests](../../apps/server/test/svg-upload.test.ts)
+Run from the repository root. The [drawing tests](../../apps/server/test/files/requests/svg-upload.test.ts)
 exercise inspection and refusal without a storage service or scanner.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/files
-nice -n 10 npx vitest run apps/server/test/svg-upload.test.ts
+nice -n 10 npm run typecheck -w @opencrane/files-delivery
+nice -n 10 npx vitest run apps/server/test/files/requests/svg-upload.test.ts
 ```
 
 Check whether the file list has caught up before showing it. Use the signed-in
 member's conversation and the projection settings supplied by Server.
 
 ```ts
-import { fileListApplying, type FileListOptions } from '@opencrane/files/delivery';
+import { fileListApplying } from '@opencrane/files-delivery';
+import type { FileListOptions } from '@opencrane/files-delivery/list/types';
 
 async function canShowFiles(options: FileListOptions, conversationId: string)
 {
@@ -81,5 +82,5 @@ async function canShowFiles(options: FileListOptions, conversationId: string)
 ## Where to read more
 
 - The [upload API](../../docs/architecture/upload-api.md) lists the reasons an attachment may be refused.
-- [File handling contracts](main/README.robot.md) link each operation to its package.
+- [File handling contracts](delivery/README.robot.md) link each operation to its package.
 - [Why JetStream keeps the event log](../../docs/adr/0001-event-store-nats-jetstream.md) explains how saved outcomes survive a restart.

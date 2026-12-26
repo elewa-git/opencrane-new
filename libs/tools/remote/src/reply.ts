@@ -1,8 +1,8 @@
 /** @file Decide which bytes of a remote tool response the computer may receive. */
 import { z } from 'zod';
 
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
+import { losslessJson } from '@opencrane/events-json';
+import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
 import { jsonRpcVersion, requestIdSchema } from '@opencrane/protocol-tools-requests/request';
 

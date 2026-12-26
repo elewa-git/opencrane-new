@@ -1,13 +1,17 @@
 import { expect, it } from 'vitest';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { registerHandler } from '@opencrane/handlers/registration';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
-import { seedOwnership } from '@opencrane/people';
-import { pgDb, type Query } from '@opencrane/projections';
+import { seedOwnership } from '@opencrane/people/ownership/state';
+import { pgDb } from '@opencrane/projections/postgres';
+import type { Query } from '@opencrane/projections/db';
 
 async function retriesDelayedOwnerSeed() {
   const nats = await natsFixture();

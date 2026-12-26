@@ -1,11 +1,12 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import { DocumentRefusal, FileChangeType, FileEventType } from '@opencrane/events-files/names';
 import {
   publishArtifact, type Artifact, type Artifacts, type ArtifactPublication,
 } from '@opencrane/files-submission/assistant-file';
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/files-submission/commands';
-import { FileRefusal } from '@opencrane/files';
+import { FileRefusal } from '@opencrane/files-submission/refusals';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import type { FileOptions } from '@opencrane/files-submission/options';
 import { withInspection } from './inspection/upload.ts';
@@ -28,7 +29,7 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
     const fileId = uploadIdentity(files.silo, conversationId, memberId, key);
     const previous = findPreviousUpload(rows, fileId);
     let resultData;
-    if (previous?.event.type === 'file.uploaded') {
+    if (previous?.event.type === FileEventType.Uploaded) {
       if ('reason' in artifact || remaining < 0) throw new FileRefusal('id_reused');
       const { name, size, sha256 } = artifact;
       const source = { conversationId, fileId, turnId, uploadedBy: memberId, name, size, sha256 };
@@ -41,10 +42,10 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
         conversationId, turnId, key, artifact, remaining);
     }
     const { path, reason } = resultData;
-    const data = { conversationId, turnId, path,
-      changeType: reason ? 'deleted' : 'created', ...(reason ? { reason } : {}) };
+    const changeType = reason ? FileChangeType.Deleted : FileChangeType.Created;
+    const data = { conversationId, turnId, path, changeType, ...(reason ? { reason } : {}) };
     const command = { silo: files.silo, memberId, eventId: key,
-      type: 'agent.file_changed' as const, value: data };
+      type: FileEventType.Changed, value: data };
     const result = await fileCommand(files.store, command);
     if (result.status !== 'appended') throw new Error('Artifact record unavailable');
   }
@@ -57,7 +58,7 @@ async function bindPublication(files: FileOptions, memberId: string,
   const data = { conversationId, turnId, digest: sha256HexOfJson(artifacts) };
   // Save the set before any upload, so an interrupted report cannot replace its allowance.
   const command = { silo: files.silo, memberId, eventId: key,
-    type: 'agent.file_publication_started' as const, value: data };
+    type: FileEventType.PublicationStarted, value: data };
   const result = await fileCommand(files.store, command);
   if (result.status !== 'appended') throw new Error('Artifact set unavailable');
 }
@@ -72,7 +73,7 @@ export async function pullArtifact(socket: WebSocket, artifact: Artifact) {
     if (performance.now() > deadline) throw new Error('Artifact read timed out');
     const bytes = await pullChunk(socket, artifact.id, offset);
     if (!bytes.length || bytes.length > Math.min(32768, artifact.size - offset)) {
-      throw new FileRefusal('invalid_request', { reason: 'invalid_file' });
+      throw new FileRefusal('invalid_request', { reason: DocumentRefusal.InvalidFile });
     }
     chunks.push(bytes);
     offset += bytes.length;

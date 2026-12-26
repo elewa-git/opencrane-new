@@ -1,11 +1,11 @@
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { createLocalJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
-import { remoteEndpoint } from '@opencrane/isolation';
-import { decodeToken, readResponse } from '@opencrane/secrets';
+import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
+import { decodeToken, readResponse } from '@opencrane/secrets/connection-custody-response';
 import { required, type Credential } from '@opencrane/secrets/chatgpt-schema';
 
 const issuer = 'https://auth.openai.com';

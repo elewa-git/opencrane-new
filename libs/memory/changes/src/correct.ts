@@ -10,22 +10,22 @@ import type {
 import { readChangeTarget, readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { memoryReferences } from '@opencrane/memory/references';
-import { readActiveMember } from '@opencrane/people';
-import { authorityFence } from '@opencrane/authz';
-import { memoryKeys, memoryIdentity } from '@opencrane/projections';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import { authorityFence } from '@opencrane/authz/checks/authority';
+import { memoryKeys, memoryIdentity } from '@opencrane/projections/memory-keys';
 import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
-import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused,
-  type MemoryOptions, type Scope } from '@opencrane/memory';
+import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused } from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { MemoryConflict } from '@opencrane/memory-history';
 import { commandJournal, JournalStage } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';
 import { acquireMemoryWrite, MemoryBusy } from './admission.ts';
 import { changeReceipt } from './forget.ts';
-import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
-  from './change-authority.ts';
+import { confirmChange, changeRefused } from './change-authority.ts';
+import type { AgentChange, WriteAuthority } from './change-authority.types.ts';
 
 type State = Awaited<ReturnType<typeof commandHistory>>;
 type FactData = ReturnType<typeof memoryValueEventSchema.parse>['data'];

@@ -1,24 +1,23 @@
-import { chatGptCommandSchema } from '@opencrane/protocol/chatgpt';
-import type { Binding } from '@opencrane/authz';
+/** @file Check signed requests to link an account or confirm a personal plan on the gateway. */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { EventStore } from '@opencrane/event-store/jetstream';
-import { CommandAccessRefused, verifyCommand } from '@opencrane/auth';
-import type { JSONWebKeySet } from 'jose';
+
 import { z } from 'zod';
-import type { ChatGptGrants, ChatGptLink } from '../admission/chatgpt/link.ts';
-import { chatGptPlanCommandSchema } from '../admission/chatgpt/plan.ts';
+
+import { CommandAccessRefused, verifyCommand } from '@opencrane/auth/command-capability';
+import type { Binding } from '@opencrane/authz/client';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readBody } from '@opencrane/models-decision-request';
+import { signedValue } from '@opencrane/models-decision-request/signed-value';
+import {
+  activeMember, MemberAccessRefused, readActiveMember,
+} from '@opencrane/people/member-authority';
+import { chatGptCommandSchema } from '@opencrane/protocol/chatgpt';
+
 import { reportFailure } from '../admission/chatgpt/diagnostics.ts';
-import { activeMember, MemberAccessRefused, readActiveMember } from '@opencrane/people';
+import { chatGptPlanCommandSchema } from '../admission/chatgpt/plan.ts';
+import type { PersonalPlanService } from './route.types.ts';
 
 const personalCommand = z.union([chatGptCommandSchema, chatGptPlanCommandSchema]);
-
-/** Use one store for all account actions. A link alone cannot authorise a reply. */
-export type PersonalPlanOptions =
-  | { chatGptLink?: ChatGptLink; chatGptGrants?: never }
-  | { chatGptGrants: ChatGptGrants; chatGptLink?: never };
-
-type PersonalPlanService = PersonalPlanOptions & { jwks: JSONWebKeySet; issuer: string };
 
 /** Admit personal account commands only for the signed, active member of this silo. */
 export async function personalPlanRoute(req: IncomingMessage, res: ServerResponse,
@@ -26,7 +25,8 @@ export async function personalPlanRoute(req: IncomingMessage, res: ServerRespons
   const grants = identity.chatGptGrants;
   res.setHeader('cache-control', 'no-store');
   try {
-    const raw: unknown = JSON.parse(await readBody(req));
+    const body = await readBody(req);
+    const raw = signedValue.parse(JSON.parse(body));
     const command = personalCommand.parse(raw);
     if (binding.silo !== actor.silo) throw new MemberAccessRefused();
     const authorization = req.headers.authorization;

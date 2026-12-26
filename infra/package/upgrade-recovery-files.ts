@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { fileUploadedDataSchema } from '@opencrane/events/file-events';
-import type { Query } from '@opencrane/projections';
-import type { storageClient } from '@opencrane/files';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
+import type { Query } from '@opencrane/projections/db';
+import type { storageClient } from '@opencrane/files-storage';
 
 const sequenceSchema = z.number().int().nonnegative().safe();
 const digestSchema = z.string().regex(/^[a-f0-9]{64}$/);

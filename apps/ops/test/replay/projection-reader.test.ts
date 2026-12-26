@@ -4,9 +4,11 @@ import { TimeoutError } from '@opencrane/event-store/testing';
 import { decodeEvent, type StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
-import { EventReadTimeoutError, ProjectionRunner,
-  type Db, type EventSource, type Projection, type Query,
-  type RecoverProjectionRead } from '@opencrane/projections';
+import {
+  EventReadTimeoutError, ProjectionRunner, type EventSource, type Projection,
+  type RecoverProjectionRead,
+} from '@opencrane/projections/runner';
+import type { Db, Query } from '@opencrane/projections/db';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createLiveProjectionRunner } from '../../src/projector/projection-reader.ts';
 

@@ -165,8 +165,10 @@ function certificateIssuerUsesAbsolutePaths() {
   const binaryDirectory = join(directory, 'bin');
   const traceFile = join(directory, 'openssl-arguments');
   const issuerUrl = pathToFileURL(resolve('libs/event-store/main/src/certificates.ts')).href;
+  const launcherUrl = pathToFileURL(resolve('apps/ops/src/provisioning/openssl.ts')).href;
   const childSource = `import { issueCertificate } from ${JSON.stringify(issuerUrl)};
-await issueCertificate(process.argv[1], 'server', '/CN=nats');`;
+import { runOpenSsl } from ${JSON.stringify(launcherUrl)};
+await issueCertificate(runOpenSsl, process.argv[1], 'server', '/CN=nats');`;
   try {
     mkdirSync(binaryDirectory);
     const openssl = '#!/bin/sh\nprintf "CALL\\n" >> "$OPENSSL_TRACE"\n' +
@@ -334,7 +336,11 @@ async function preparedSecretsFixture(withOwner = true, isolated = false, loseTa
   }
   async function readAuthFixture() {
     const credential = readFileSync(join(directory, 'zitadel-client-secret'), 'utf8');
-    return { OIDC_CLIENT_SECRET_ENV_VAR: 'DEV_OIDC_CLIENT_SECRET',
+    return {
+      OIDC_ISSUER_URL: 'https://login.example.test',
+      OIDC_CLIENT_ID: 'public-client',
+      OIDC_COOKIE_SECRET: 'fixture-session-key-for-the-test-organisation',
+      OIDC_CLIENT_SECRET_ENV_VAR: 'DEV_OIDC_CLIENT_SECRET',
       DEV_OIDC_CLIENT_SECRET: credential, OIDC_EXTRA_IDENTITIES: 'development-exception' };
   }
   const commands = [];
@@ -380,7 +386,8 @@ async function preparedSecretsFixture(withOwner = true, isolated = false, loseTa
     'node:child_process': { execFile: executeFixture },
     'node:crypto': { ...crypto, randomBytes: randomFixtureBytes },
     '../../libs/event-store/main/src/certificates.ts': { issueCertificate: async () => {} },
-    '@opencrane/auth': { tokenIssuer: async () => ({ jwks: { keys: [] } }) },
+    '../../apps/ops/src/provisioning/openssl.ts': { runOpenSsl: executeFixture },
+    '@opencrane/auth/tokens': { tokenIssuer: async () => ({ jwks: { keys: [] } }) },
     '../dev-stack/config.ts': {
       authEnv: readAuthFixture,
       directory, generate: generateFixture, readEnv: readFixture,
@@ -984,6 +991,7 @@ test('restore installation holds bootstrap, writers and models until verified ad
   values.pilotRestore = { enabled: true, backupId: '11111111-1111-4111-8111-111111111111' };
   try {
     const restored = resources();
+    assert.equal(namedResource('Deployment', 'admin-api').spec.replicas, 0);
     assert.equal(restored.some(isBootstrapJob), false);
     for (const resource of restored) {
       if (resource?.kind !== 'Deployment') continue;
@@ -1043,7 +1051,7 @@ function restoreScalingIsRestricted() {
     }
   }
   assert.deepEqual([...scalable].sort(), ['openfga', 'server']);
-  assert.deepEqual([...readable].sort(), ['backup-catalogue', 'openfga', 'server',
+  assert.deepEqual([...readable].sort(), ['admin-api', 'backup-catalogue', 'openfga', 'server',
     'worker-audit', 'worker-budgets', 'worker-computers', 'worker-conversations',
     'worker-dispatcher', 'worker-files', 'worker-mcp-catalogue', 'worker-members',
     'worker-routines']);
@@ -1208,7 +1216,10 @@ async function preparesOnlyProviderSettings() {
   }
   assert.equal(files.includes('model-stub-key'), false);
   assert.equal(secrets.get('runtime-files')['model-stub-key'], undefined);
-  assert.equal(runtime.MODEL_DECISION_URL, 'http://server:43001');
+  assert.equal(runtime.MODEL_DECISION_URL, undefined);
+  assert.equal(runtime.GATEWAY_COMMAND_URL, undefined);
+  assert.equal(runtime.GATEWAY_COMMAND_PORT, undefined);
+  assert.equal(runtime.MODEL_DECISION_PORT, '43001');
 }
 test('provider preparation writes no stand-in key or stand-in settings', preparesOnlyProviderSettings);
 
@@ -1271,6 +1282,8 @@ function containerEnvironment(container, secrets) {
     const reference = setting.valueFrom?.secretKeyRef;
     if (reference) {
       const data = secrets.get(reference.name);
+      if (reference.optional && data && !Object.hasOwn(data, reference.key))
+        continue;
       const description = `Resolve ${reference.name}.${reference.key}`;
       assert.ok(data && Object.hasOwn(data, reference.key), description);
       environment[setting.name] = data[reference.key];
@@ -1327,6 +1340,11 @@ function comparePreparedContainers(prepared, result) {
     for (let index = 0; index < containers.length; index++) {
       const expected = containerEnvironment(containers[index], freshSecrets);
       const actual = containerEnvironment(replacements[index], installedSecrets);
+      // Helm masks the old URL wherever envFrom reads the original runtime Secret.
+      for (const source of containers[index].envFrom ?? []) {
+        if (source.secretRef?.name === freshValues.secrets.runtime)
+          expected.MODEL_DECISION_URL = '';
+      }
       if (name === 'Deployment/server' && containers[index].name === 'server') {
         // Select the new scanner approval when updating the server.
         expected.SCANNER_MANIFEST_DIGEST = `sha256:${freshValues.scanner.approvedSha}`;
@@ -1342,6 +1360,7 @@ function previousRuntimeFixture(prepared) {
   // Keep the installed keys fixed so new preparation defaults cannot enter the old Secret.
   const names = [
     'NODE_ENV', 'OIDC_EXPECTED_ORG_ID', 'OIDC_COOKIE_SECURE', 'OIDC_REDIRECT_URI',
+    'OIDC_ISSUER_URL', 'OIDC_CLIENT_ID', 'OIDC_COOKIE_SECRET',
     'BOOTSTRAP_TOKEN_FILE', 'NATS_URL', 'NATS_CA_FILE', 'NATS_CERT_FILE', 'NATS_KEY_FILE',
     'NATS_NKEY_SEED_FILE', 'NATS_INBOX_PREFIX', 'NATS_REPLICAS', 'COMMAND_NATS_URL',
     'COMMAND_NATS_CA_FILE', 'COMMAND_NATS_CERT_FILE', 'COMMAND_NATS_KEY_FILE',
@@ -1352,7 +1371,7 @@ function previousRuntimeFixture(prepared) {
     'MINIO_CREDENTIALS_FILE', 'SCANNER_URL', 'SCANNER_CA_FILE',
   ];
   const generated = prepared.settings.get('package-runtime');
-  const runtime = {};
+  const runtime = { MODEL_DECISION_URL: 'http://server:43001' };
   for (const name of names) {
     if (Object.hasOwn(generated, name)) {
       runtime[name] = generated[name];

@@ -3,11 +3,13 @@ import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';
 import {
   AuthorityApplying, groupMembership,
-} from '@opencrane/people';
-import { authorityFence, memberAuthorisation, type Binding } from '@opencrane/authz';
+} from '@opencrane/people/paying-group';
+import { authorityFence } from '@opencrane/authz/checks/authority';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import { readFirstEvent } from '@opencrane/event-store/first-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readActiveMember, GroupRefused } from '@opencrane/people';
+import { readActiveMember, GroupRefused } from '@opencrane/people/member-authority';
 
 type SessionAuthorityOptions = { silo: string; store: EventStore; binding: Binding };
 const payingGroupIdSchema = z.string();

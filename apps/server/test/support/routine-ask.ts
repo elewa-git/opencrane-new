@@ -2,8 +2,8 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 

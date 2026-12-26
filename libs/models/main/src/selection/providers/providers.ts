@@ -1,18 +1,20 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex } from '@opencrane/events/digest';
-import { activeMember, MemberAccessRefused } from '@opencrane/people';
+import { sha256Hex } from '@opencrane/events-digest';
+import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { parseEventByType } from '@opencrane/events/parse';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
-import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { ProviderChoiceRefusal } from '@opencrane/protocol-models-providers/refusals.types';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { applyProvider, type ProviderState } from '@opencrane/projections';
+import { applyProvider, type ProviderState } from '@opencrane/projections/providers';
 import { history } from '@opencrane/event-store/event-history';
 import { models } from '@opencrane/models-pricing';
 

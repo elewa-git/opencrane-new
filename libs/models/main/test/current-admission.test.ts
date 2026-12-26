@@ -3,7 +3,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { systemClock } from '@opencrane/event-store/clock';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
-import { currentAdmission, currentMembership, ownershipSubject } from '@opencrane/people';
+import { currentAdmission, currentMembership, ownershipSubject } from '@opencrane/people/ownership/state';
 
 const member = 'member-bob';
 const ownership = ownershipSubject('test');

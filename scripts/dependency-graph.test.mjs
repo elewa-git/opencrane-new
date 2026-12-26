@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 
@@ -59,7 +59,7 @@ function refuseTestFixturesAtRuntime()
 {
   write('tests/fixtures/demo/src/main.ts', 'export const fixture = true;');
   write('apps/server/src/main.ts', "import '../../../tests/fixtures/demo/src/main.ts';");
-  write('apps/server/test/main.test.ts', "import '../../../tests/fixtures/demo/src/main.ts';");
+  write('apps/server/test/process/startup/main.test.ts', "import '../../../../../tests/fixtures/demo/src/main.ts';");
   write('libs/people/src/check.ts', "import '../../../tests/fixtures/demo/src/main.ts';");
   const problems = ruleNames(['apps', 'libs', 'tests']);
   expect(problems).toEqual(['runtime-does-not-import-tests', 'runtime-does-not-import-tests']);
@@ -75,6 +75,15 @@ function keepFixtureStandalone()
 }
 
 test('shared fixtures run without importing an application', keepFixtureStandalone);
+
+function registryDependencies()
+{
+  write('apps/server/src/main.ts', 'export const listen = true;');
+  write('tests/events/children/test/retry.test.ts', "import '../../../../apps/server/src/main.ts';");
+  expect(ruleNames(['apps', 'tests'])).toEqual(['registry-tests-only-import-events']);
+}
+
+test('registry integration tests cannot start an application', registryDependencies);
 
 function separateModelProcess() {
   write('apps/server/src/models-main.ts', "import './chat/turns.ts';");
@@ -401,6 +410,24 @@ function checksAdapterLocation() {
 }
 test('keeps the SDK exception in the main adapter alone', checksAdapterLocation);
 
+/** Keep collector startup in the Server process that flushes it on shutdown. */
+function serverOwnsTelemetry()
+{
+  library('observability/main', '@opencrane/observability');
+  const sdk = "import '@opentelemetry/sdk-node';";
+  const exporter = "import '@opentelemetry/exporter-trace-otlp-http';";
+  write('node_modules/@opentelemetry/sdk-node/index.js', 'export class NodeSDK {}');
+  write('node_modules/@opentelemetry/exporter-trace-otlp-http/index.js', 'export class Exporter {}');
+  write('apps/server/src/telemetry/telemetry.ts', sdk + '\n' + exporter);
+  expect(ruleNames(['apps'])).toEqual([]);
+
+  write('libs/observability/main/src/telemetry.ts', sdk);
+  write('apps/ops/src/telemetry/telemetry.ts', exporter);
+  const rule = 'telemetry-sdk-in-adapter';
+  expect(ruleNames(['apps', 'libs'])).toEqual([rule, rule]);
+}
+test('only Server starts the telemetry SDK and exporter', serverOwnsTelemetry);
+
 function protectsExportedHelpers() {
   library('models/main', '@opencrane/models', {
     './image-admission-writer': './src/image-admission-writer.ts',
@@ -429,37 +456,47 @@ function refusesSubpathCycle() {
 }
 test('keeps cycles visible through a public subpath in a subfolder', refusesSubpathCycle);
 
-const imageWriteImport = "import '@opencrane/tools-catalogue/image-admission-writer';";
+const imageScanImport = "import '@opencrane/tools-catalogue/image-scan';";
 const hostedCommandImport = "import '@opencrane/models/hosted-tool-command';";
 const hostedFolder = 'libs/tools/catalogue/src/hosted/';
-
 const malwareFolder = 'libs/tools/images/malware/src/';
-const walkImport = "import '@opencrane/tools-images-malware/walk';";
 const partImport = "import '@opencrane/tools-images-malware/client';";
+const imageFolder = 'apps/ops/src/dispatcher/images/';
+const imageWalk = imageFolder + 'image-walk.ts';
+const imageWriter = imageFolder + 'image-admission-writer.ts';
+const imageWorker = 'infra/clamav/image-worker.mjs';
+const workerTest = 'scripts/hosted-image-worker-guards.test.mjs';
+const admissionTest = 'apps/ops/test/tools/hosted-admission.test.ts';
+const proofTest = 'apps/ops/test/tools/hosted-admission-proof.test.ts';
+
+/** Exercise a direct import between two modules without publishing the scanner. */
+function imageImport(file, target)
+{
+  const path = relative(dirname(file), target);
+  const specifier = path.startsWith('.') ? path : './' + path;
+  return "import '" + specifier + "';";
+}
 
 /** Model the image scanner without starting a service or issuing a pass. */
 function malwareEntries()
 {
   library('tools/catalogue', '@opencrane/tools-catalogue');
   library('tools/images/malware', '@opencrane/tools-images-malware', {
-    './walk': './src/image-walk.ts',
     './client': './src/image-client.ts',
   });
   write(malwareFolder + 'image-client.ts', 'export const part = 1;');
-  write(malwareFolder + 'image-walk.ts', "import './image-client.ts';");
+  write(imageWalk, partImport);
 }
 
 /** Only the private worker and admission check may consult the scanner directly. */
 function acceptsMalwareCallers()
 {
   malwareEntries();
-  write('infra/clamav/image-worker.mjs', walkImport);
-  write(hostedFolder + 'image-admission-writer.ts', walkImport);
-  write('libs/tools/catalogue/test/hosted-admission-proof.test.ts', walkImport);
-  write('scripts/hosted-image-worker-guards.test.mjs', walkImport);
-  write('scripts/hosted-image-walk.test.mjs', walkImport);
+  for (const caller of [imageWorker, imageWriter, proofTest, workerTest,
+    'scripts/hosted-image-walk.test.mjs'])
+    write(caller, imageImport(caller, imageWalk));
   write('scripts/clamav-image-client.test.mjs', partImport);
-  expect(ruleNames(['libs', 'infra', 'scripts'])).toEqual([]);
+  expect(ruleNames(['apps', 'libs', 'infra', 'scripts'])).toEqual([]);
 }
 test('keeps the private malware scan with its worker and evidence check', acceptsMalwareCallers);
 
@@ -467,15 +504,17 @@ test('keeps the private malware scan with its worker and evidence check', accept
 function refusesMalwareCallers()
 {
   malwareEntries();
-  write('apps/server/src/images.ts', [walkImport, partImport].join('\n'));
-  write('infra/clamav/image-worker-copy.mjs', walkImport);
-  write(hostedFolder + 'hosted-request.ts', walkImport);
-  write(hostedFolder + 'image-scan-evidence.ts', walkImport);
-  write('libs/tools/catalogue/test/hosted-admission-proof-copy.test.ts', walkImport);
+  const route = 'apps/server/src/images.ts';
+  write(route, [imageImport(route, imageWalk), partImport].join('\n'));
+  for (const caller of ['infra/clamav/image-worker-copy.mjs', hostedFolder + 'hosted-request.ts',
+    hostedFolder + 'image-scan-evidence.ts', 'apps/ops/test/tools/hosted-admission-proof-copy.test.ts',
+    imageFolder + 'other.ts'])
+    write(caller, imageImport(caller, imageWalk));
   write(malwareFolder + 'unrelated.mjs', "import './image-client.ts';");
-  const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
+  const problems = ruleNames(['libs', 'infra', 'apps']);
   problems.sort();
   expect(problems).toEqual([
+    'apps-do-not-import-other-apps',
     'image-part-client-only-in-walk',
     'image-part-client-only-in-walk',
     'image-walk-only-in-worker-and-proof',
@@ -483,6 +522,9 @@ function refusesMalwareCallers()
     'image-walk-only-in-worker-and-proof',
     'image-walk-only-in-worker-and-proof',
     'image-walk-only-in-worker-and-proof',
+    'image-walk-only-in-worker-and-proof',
+    'libraries-do-not-import-apps',
+    'libraries-do-not-import-apps',
   ]);
 }
 test('refuses direct malware scans from a route or a neighbouring module', refusesMalwareCallers);
@@ -494,27 +536,28 @@ function _hostedEntries()
     './hosted-tool-command': './src/hosted-tool-command.ts',
   });
   library('tools/catalogue', '@opencrane/tools-catalogue', {
-    './image-admission-writer': './src/hosted/image-admission-writer.ts',
+    './image-scan': './src/hosted/image-scan.ts',
   });
   write('libs/models/main/src/hosted-tool-command.ts', 'export const policy = 1;');
-  write(hostedFolder + 'image-admission-writer.ts', 'export const writer = 1;');
+  write(hostedFolder + 'image-scan.ts', 'export const claim = 1;');
+  write(imageWriter, imageScanImport);
 }
 
 /** Accept the existing scanner, the two callers of the policy command and their tests. */
 function _acceptsHostedWriters()
 {
   _hostedEntries();
-  write('infra/clamav/image-worker.mjs', imageWriteImport);
-  write('scripts/hosted-image-worker-guards.test.mjs', imageWriteImport);
-  write('libs/tools/catalogue/test/hosted-admission.test.ts', imageWriteImport);
-  write('libs/tools/catalogue/test/hosted-admission-proof.test.ts', imageWriteImport);
+  for (const caller of [imageWorker, workerTest, admissionTest])
+    write(caller, [imageImport(caller, imageWriter), imageScanImport].join('\n'));
+  write(proofTest, imageImport(proofTest, imageWriter));
+  write('libs/models/main/src/tool-policy.ts', "import './hosted-tool-command.ts';");
   write(hostedFolder + 'hosted-registration.ts', hostedCommandImport);
   write(hostedFolder + 'hosted-admission.ts', 'export const rowsFor = 1;');
   write(hostedFolder + 'hosted-request.ts',
     [hostedCommandImport, "import './hosted-admission.ts';"].join('\n'));
   write(hostedFolder + 'hosted-image-reader.ts', "import './hosted-admission.ts';");
-  write(hostedFolder + 'image-admission-writer.ts', "import './hosted-admission.ts';");
-  expect(ruleNames(['libs', 'infra', 'scripts'])).toEqual([]);
+  write(hostedFolder + 'image-scan.ts', "import './hosted-admission.ts';");
+  expect(ruleNames(['libs', 'infra', 'scripts', 'apps'])).toEqual([]);
 }
 test('keeps the hosted image writer and policy command with their existing callers', _acceptsHostedWriters);
 
@@ -522,25 +565,33 @@ test('keeps the hosted image writer and policy command with their existing calle
 function _rejectsOtherHostedWriters()
 {
   _hostedEntries();
-  write('apps/server/src/image.ts', imageWriteImport);
+  for (const caller of ['apps/server/src/image.ts', 'infra/clamav/image-worker-copy.mjs',
+    'apps/ops/test/tools/other.test.ts', imageFolder + 'other.ts'])
+    write(caller, [imageImport(caller, imageWriter), imageScanImport].join('\n'));
   write('apps/server/src/policy.ts', hostedCommandImport);
-  write('infra/clamav/image-worker-copy.mjs', imageWriteImport);
-  write('libs/tools/catalogue/test/other.test.ts', imageWriteImport);
+  write('libs/models/main/src/tool-policy-copy.ts', "import './hosted-tool-command.ts';");
   write(hostedFolder + 'hosted-admission-copy.ts', hostedCommandImport);
-  write(hostedFolder + 'internal.ts', "import './image-admission-writer.ts';");
+  write(hostedFolder + 'internal.ts', "import './image-scan.ts';");
   write(hostedFolder + 'hosted-admission.ts', hostedCommandImport);
   write(hostedFolder + 'other.ts', "import './hosted-admission.ts';");
   write('libs/tools/catalogue/src/index.ts', "import './hosted/hosted-admission.ts';");
   write(hostedFolder + 'hosted-capture.ts', "import './hosted-admission.ts';");
-  const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
+  const problems = ruleNames(['libs', 'infra', 'apps']);
   problems.sort();
   expect(problems).toEqual([
+    'apps-do-not-import-other-apps',
     'hosted-admission-only-in-catalogue-callers',
     'hosted-admission-only-in-catalogue-callers',
     'hosted-admission-only-in-catalogue-callers',
     'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',
+    'hosted-command-only-in-registration-and-admission',
+    'hosted-image-scan-only-in-worker-and-writer',
+    'hosted-image-scan-only-in-worker-and-writer',
+    'hosted-image-scan-only-in-worker-and-writer',
+    'hosted-image-scan-only-in-worker-and-writer',
+    'hosted-image-scan-only-in-worker-and-writer',
     'hosted-image-writer-only-in-scanner',
     'hosted-image-writer-only-in-scanner',
     'hosted-image-writer-only-in-scanner',
@@ -549,6 +600,32 @@ function _rejectsOtherHostedWriters()
 }
 test('refuses the hosted image writer and policy command outside their exact callers',
   _rejectsOtherHostedWriters);
+
+/** Repeat the scanner restrictions when CI looks at app tests on their own. */
+function protectsImageWorkerInAppTests()
+{
+  _hostedEntries();
+  library('tools/images/malware', '@opencrane/tools-images-malware', {
+    './client': './src/image-client.ts',
+  });
+  write(malwareFolder + 'image-client.ts', 'export const part = 1;');
+  write(imageWalk, partImport);
+  write(admissionTest, [imageImport(admissionTest, imageWriter), imageScanImport].join('\n'));
+  write(proofTest, [imageImport(proofTest, imageWriter), imageImport(proofTest, imageWalk)].join('\n'));
+  const other = 'apps/ops/test/tools/unrelated.test.ts';
+  const imports = [imageImport(other, imageWriter), imageImport(other, imageWalk),
+    imageScanImport, partImport];
+  write(other, imports.join('\n'));
+  const problems = ruleNames(['apps/ops/test'], testConfig);
+  problems.sort();
+  expect(problems).toEqual([
+    'hosted-image-scan-only-in-worker-and-writer',
+    'hosted-image-writer-only-in-scanner',
+    'image-part-client-only-in-walk',
+    'image-walk-only-in-worker-and-proof',
+  ]);
+}
+test('protects scanner checks and evidence in separate app tests', protectsImageWorkerInAppTests);
 
 const savedAccess = "import '@opencrane/tools-catalogue/access-reads';";
 const savedFacts = "import '@opencrane/tools-catalogue/integration-facts';";
@@ -721,7 +798,7 @@ function restrictPermissionRoutes()
   write('libs/admin/requests/test/permission-calls.test.ts', register);
   write('libs/admin/permissions/src/models/access-routes.ts', register);
   write('apps/server/src/server.ts', settings);
-  write('apps/server/test/permission-routes.test.ts', settings);
+  write('apps/server/test/tools/access/permission-routes.test.ts', settings);
   write('apps/admin-api/src/permission-setter/listener.ts', settings);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
 
@@ -776,7 +853,7 @@ function _usesGrantHandler()
   });
   write('libs/admin/permissions/src/integrations/access-changes.ts', 'export const grant = 1;');
   write('libs/admin/permissions/src/models/access-routes.ts', grantHandler);
-  write('apps/server/test/support/personal-key.ts', grantHandler);
+  write('apps/server/test/support/connections/personal-key.ts', grantHandler);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
   expect(ruleNames(['apps'], testConfig)).toEqual([]);
 
@@ -798,7 +875,7 @@ function _approvalRequests()
     './requests': './src/requests.ts',
   });
   write('libs/tools/approvals/src/requests.ts', 'export const approvalRequestEvents = 1;');
-  write('apps/server/src/chat/approvals/approvals.ts', approvalRequestImport);
+  write('apps/server/src/chat/approvals.ts', approvalRequestImport);
 }
 
 /** Keep the existing chat route able to list approval requests. */
@@ -821,18 +898,70 @@ function _refusesApprovalRequests()
 }
 test('refuses approval requests outside the checked chat route', _refusesApprovalRequests);
 
+const leaseImport = "import { readStorageLease } from '@opencrane/auth/storage-lease';";
+const leaseRule = 'storage-lease-only-in-client-readiness-and-pilot-storage';
+
+/** Model the client that reads the lease and the two tools that also check it. */
+function _storageLeaseReaders()
+{
+  const entries = { './storage-lease': './src/storage-lease.ts' };
+  library('auth/main', '@opencrane/auth', entries);
+  library('files/storage', '@opencrane/files-storage');
+  write('libs/auth/main/src/storage-lease.ts', 'export function readStorageLease() {}');
+  write('libs/files/storage/src/storage.ts', leaseImport);
+  write('infra/package/object-lease-ready.mjs', leaseImport);
+  write('infra/package/pilot-storage.ts', leaseImport);
+}
+
+/** Allow the existing callers to share a single check for expired credentials. */
+function _allowsStorageLeaseReaders()
+{
+  _storageLeaseReaders();
+  expect(ruleNames(['libs', 'infra'])).toEqual([]);
+}
+test('allows the storage lease client, readiness probe and backup tools', _allowsStorageLeaseReaders);
+
+/** Reject indirect exports, copied readers and extra apps even when they import on demand. */
+function _refusesOtherStorageLeaseReaders()
+{
+  _storageLeaseReaders();
+  write('libs/auth/main/src/index.ts', "export * from './storage-lease.ts';");
+  write('libs/files/storage/src/storage-copy.ts', leaseImport);
+  write('infra/package/object-lease-ready-copy.mjs', leaseImport);
+  write('infra/other/pilot-storage.ts', leaseImport);
+  write('apps/server/src/files/storage.ts', "await import('@opencrane/auth/storage-lease');");
+  const rules = ruleNames(['libs', 'infra', 'apps/server/src']);
+  expect(rules).toEqual([leaseRule, leaseRule, leaseRule, leaseRule, leaseRule]);
+}
+test('rejects extra storage lease readers and exports', _refusesOtherStorageLeaseReaders);
+
+/** Apply the same credential restrictions to the separate app test scan. */
+function _refusesTestStorageLeaseReaders()
+{
+  _storageLeaseReaders();
+  write('apps/server/test/storage.test.ts', leaseImport);
+  expect(ruleNames(['apps'], testConfig)).toEqual([leaseRule]);
+}
+test('rejects a storage lease reader in app tests', _refusesTestStorageLeaseReaders);
+
 const destinationImport = "import { setDomains } from '@opencrane/computers-destinations';";
 const destinationTestImport = "await import('@opencrane/computers-destinations');";
 const destinationRule = 'destinations-only-in-settings-route-and-test';
+const destinationTypes =
+  "import type { EgressOptions } from '@opencrane/computers-destinations/types';";
+const destinationTypeRule = 'destination-types-only-in-settings';
 
 /** The settings route uses a named import and its direct test loads the same operation on demand. */
 function _destinationSettings()
 {
   library('admin/permissions', '@opencrane/admin-permissions');
-  library('computers/destinations', '@opencrane/computers-destinations');
-  write('libs/computers/destinations/src/index.ts', 'export const setDomains = 1;');
-  write('libs/admin/permissions/src/egress/domains.ts', destinationImport);
-  write('apps/server/test/egress-domains.test.ts', destinationTestImport);
+  const entries = { './types': './src/destinations.types.ts' };
+  library('computers/destinations', '@opencrane/computers-destinations', entries);
+  write('libs/computers/destinations/src/destinations.types.ts', 'export type EgressOptions = {};');
+  const implementation = "import './destinations.types.ts';\nexport const setDomains = 1;";
+  write('libs/computers/destinations/src/index.ts', implementation);
+  write('libs/admin/permissions/src/egress/domains.ts', destinationImport + '\n' + destinationTypes);
+  write('apps/server/test/tools/access/egress-domains.test.ts', destinationTestImport);
 }
 
 /** Check both scans against the original callers. */
@@ -843,6 +972,17 @@ function _allowsDestinationSettings()
   expect(ruleNames(['apps'], testConfig)).toEqual([]);
 }
 test('allows destination settings from the original route and its test', _allowsDestinationSettings);
+
+/** Keep the installation settings contract with the handler and its implementation. */
+function _rejectOtherDestinationTypes()
+{
+  _destinationSettings();
+  write('apps/server/src/egress/domains-copy.ts', destinationTypes);
+  write('apps/server/test/egress-domains-copy.test.ts', destinationTypes);
+  expect(ruleNames(['libs', 'apps/server/src'])).toEqual([destinationTypeRule]);
+  expect(ruleNames(['apps/server/test'], testConfig)).toEqual([destinationTypeRule]);
+}
+test('rejects destination settings contracts outside the handler', _rejectOtherDestinationTypes);
 
 /** Refuse a second route, an internal consumer and a re-export through Computers. */
 function _refusesDestinationCopies()
@@ -877,7 +1017,7 @@ function _personalToolPermissions()
   });
   write('libs/tools/catalogue/src/policy/tool-permissions.ts', 'export const setPersonalToolChoice = 1;');
   write('apps/server/src/integrations/tool-permissions.ts', personalToolChoice);
-  write('apps/server/test/approval-tool-choices.test.ts', personalToolChoice);
+  write('apps/server/test/tools/approvals/approval-tool-choices.test.ts', personalToolChoice);
   write('libs/models/main/test/personal-tool-execution.test.ts', personalToolChoice);
 }
 
@@ -963,7 +1103,9 @@ function _rejectsExplanationTests()
 test('refuses a direct tool explanation import in tests', _rejectsExplanationTests);
 // Ops tests own these controls. Only the existing routine scenarios also need them in Server.
 const clockFixture = "import '../../ops/test/support/routine-clock.ts';";
-const claimFixture = "import '../../ops/test/support/routine-claim.ts';";
+const routineClock = "import '../../../../ops/test/support/routine-clock.ts';";
+const routineClaim = "import '../../../../ops/test/support/routine-claim.ts';";
+const routineHandoff = "import '../../../../ops/test/support/routine-handoff.ts';";
 const handoffFixture = "import '../../ops/test/support/routine-handoff.ts';";
 
 /** Model the shared fixtures and a worker's private test helper. */
@@ -983,12 +1125,13 @@ function _allowsOpsFixtures()
   library('isolation/main', '@opencrane/isolation');
   write('apps/ops/test/own.test.ts', "import './support/local.ts';");
   write('apps/server/test/memory-delivery.test.ts', clockFixture);
-  write('apps/server/test/routine-composition.test.ts', clockFixture);
-  write('apps/server/test/routine-sender.test.ts', clockFixture);
-  write('apps/server/test/routine-session.test.ts', clockFixture + '\n' + claimFixture);
-  write('apps/server/test/routine-handoff.test.ts', handoffFixture);
-  write('apps/server/test/support/routine-dispatch-observation.ts',
-    "import '../../../ops/test/support/routine-handoff.ts';");
+  write('apps/server/test/routines/composition/routine-composition.test.ts', routineClock);
+  write('apps/server/test/routines/sender/routine-sender.test.ts', routineClock);
+  write('apps/server/test/routines/session/routine-root.test.ts', routineClock);
+  write('apps/server/test/routines/session/routine-session.test.ts', routineClaim);
+  write('apps/server/test/routines/handoff/routine-handoff.test.ts', routineHandoff);
+  write('apps/server/test/support/routines/delivery/routine-dispatch-observation.ts',
+    "import '../../../../../ops/test/support/routine-handoff.ts';");
   write('apps/server/test/lifecycle.test.ts',
     "import '@opencrane/isolation'; await import('@opencrane/computers');");
   expect(ruleNames(['apps'], testConfig)).toEqual([]);
@@ -1004,7 +1147,8 @@ function _refusesOpsImports()
   write('apps/decisions/test/client.test.ts', "await import('../../ops/test/server.ts');");
   write('apps/server/test/support/worker.ts',
     "export type { State } from '../../../ops/test/support/local.ts';");
-  write('apps/server/test/routine-session.test.ts', "import '../../ops/test/support/local.ts';");
+  write('apps/server/test/routines/session/routine-session.test.ts',
+    "import '../../../../ops/test/support/local.ts';");
   const rule = 'apps-do-not-import-ops-tests';
   expect(ruleNames(['apps'], testConfig)).toEqual([rule, rule, rule, rule]);
 }
@@ -1015,13 +1159,17 @@ function _refusesCopiedFixtures()
 {
   _opsFixtures();
   write('apps/server/test/routine-session-copy.test.ts', clockFixture);
-  write('apps/server/test/routine-handoff.test.ts', claimFixture);
+  write('apps/server/test/routines/session/routine-session.test.ts', routineClock);
+  write('apps/server/test/routines/session/routine-root.test.ts', routineClaim);
+  write('apps/server/test/routines/handoff/routine-handoff.test.ts', routineClaim);
   write('apps/decisions/test/routine-handoff.test.ts', handoffFixture);
   write('apps/server/test/support/routine-dispatch-observation-copy.ts',
     "await import('../../../ops/test/support/routine-handoff.ts');");
   const names = ruleNames(['apps'], testConfig);
   expect(names.sort()).toEqual([
     'ops-routine-claim-only-in-existing-tests',
+    'ops-routine-claim-only-in-existing-tests',
+    'ops-routine-clock-only-in-existing-tests',
     'ops-routine-clock-only-in-existing-tests',
     'ops-routine-handoff-only-in-existing-tests',
     'ops-routine-handoff-only-in-existing-tests',
@@ -1043,9 +1191,9 @@ function _pauseFixtures()
     './pause-time': './src/control/pause-observation.ts',
   };
   library('computers/viewing', '@opencrane/computers-viewing', entries);
-  write(base + 'bridge-pause-time.ts', 'export function pauseTimeRemaining() {}');
+  write(base + 'bridge-pause-time.ts', 'export const deadlines = new WeakMap();');
   write(base + 'bridge-pausing.ts', "import './bridge-pause-time.ts';");
-  write(base + 'pause-observation.ts', "export { pauseTimeRemaining } from './bridge-pause-time.ts';");
+  write(base + 'pause-observation.ts', "import { deadlines } from './bridge-pause-time.ts';");
 }
 
 /** Polling may clear an observation. Only the bridge and its watcher can write a pause. */
@@ -1058,8 +1206,8 @@ function _allowsPauseOperations()
   write('apps/server/src/chat/turns/bridge-poll.ts', pauseTimeImport);
   write('apps/server/test/bridge-control.test.ts', pausingImport);
   write('apps/server/test/bridge-gate.test.ts', pausingImport);
-  write('apps/server/test/bridge-pausing.test.ts', pausingImport);
-  write('apps/server/test/bridge-deadline.test.ts', both);
+  write('apps/server/test/conversations/bridge/bridge-pausing.test.ts', pausingImport);
+  write('apps/server/test/conversations/bridge/access/bridge-deadline.test.ts', both);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
   expect(ruleNames(['apps'], testConfig)).toEqual([]);
 }
@@ -1083,9 +1231,10 @@ function _refusesPauseTests()
   _pauseFixtures();
   write('apps/server/test/bridge-control-copy.test.ts',
     "await import('@opencrane/computers-viewing/pausing');");
-  write('apps/server/test/bridge-pausing.test.ts', pauseTimeImport);
-  write('apps/server/test/bridge-deadline.test.ts',
-    "import '../../../libs/computers/viewing/src/control/bridge-pause-time.ts';");
+  write('apps/server/test/conversations/bridge/bridge-pausing.test.ts', pauseTimeImport);
+  const target = '../../../../../../libs/computers/viewing/src/control/bridge-pause-time.ts';
+  write('apps/server/test/conversations/bridge/access/bridge-deadline.test.ts',
+    "import { deadlines } from '" + target + "';");
   const rules = ruleNames(['apps'], testConfig);
   expect(rules.sort()).toEqual([pauseClockGuard, pauseTimeGuard, pauseWriterGuard]);
 }
@@ -1119,7 +1268,7 @@ const checkedChatRoutes = [
   {
     entry: 'closure-history',
     target: 'turns/history/closure-history.ts',
-    route: 'apps/server/src/chat/commands/close-cleanup.ts',
+    route: 'apps/server/src/chat/close-cleanup.ts',
     guard: 'closure-history-only-in-closed-chat-recovery',
   },
   {
@@ -1215,8 +1364,8 @@ function _bridgeMessageFixture()
 function _allowsMessageDelivery()
 {
   _bridgeMessageFixture();
-  write('apps/server/src/chat/turns/bridge-conversation.ts', bridgeMessageImport);
-  write('apps/server/test/saved-upload-guards.test.ts', bridgeMessageImport);
+  write('apps/server/src/chat/bridge-conversation.ts', bridgeMessageImport);
+  write('apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/shared/shared-assistant.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/turns/tools/turn-tools.test.ts', bridgeMessageImport);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);

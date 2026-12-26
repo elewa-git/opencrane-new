@@ -19,7 +19,7 @@ import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
 import type {
   JetStreamRecoveryOptions, JetStreamRecoveryReporter,
 } from '@opencrane/handlers-recovery/types';
-import type { Db, Query } from "@opencrane/projections";
+import type { Db, Query } from "@opencrane/projections/db";
 
 const configuration = {
   durable_name: "handler-dispatcher",

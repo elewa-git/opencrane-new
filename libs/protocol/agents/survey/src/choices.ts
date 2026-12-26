@@ -1,15 +1,23 @@
 /** @file Give Web and Protocol the same survey steps, answer choices and revision modes. */
 
+import {
+  answerStep,
+  replyLengthSchema,
+  revisionModeSchema,
+  suggestedTaskSchema,
+  toneSchema,
+} from '@opencrane/events-agents-onboarding/choices';
+
 /** Keep the page numbers aligned with the saved answer for each step. */
 export const SurveyStep = {
   /** Ask how to address the member. */
-  Name: 1,
+  Name: answerStep.Name.value,
   /** Record a description and the member’s groups. */
-  Work: 2,
+  Work: answerStep.Work.value,
   /** Ask how the assistant should write. */
-  Style: 3,
+  Style: answerStep.Style.value,
   /** Choose tasks the member hopes to do. */
-  Tasks: 4,
+  Tasks: answerStep.Tasks.value,
 } as const;
 
 /** Count the four saved survey answers before offering review or welcome. */
@@ -18,37 +26,37 @@ export const surveyStepCount = SurveyStep.Tasks;
 /** Name the tone requested for assistant replies. */
 export const SurveyTone = {
   /** Use direct wording by default. */
-  Direct: 'direct',
+  Direct: toneSchema.enum.direct,
   /** Use a friendly tone. */
-  Warm: 'warm',
+  Warm: toneSchema.enum.warm,
   /** Use formal wording. */
-  Formal: 'formal',
+  Formal: toneSchema.enum.formal,
 } as const;
 
 /** Choose how much detail to include in a reply. */
 export const ReplyLength = {
   /** Keep replies concise by default. */
-  Brief: 'brief',
+  Brief: replyLengthSchema.enum.brief,
   /** Ask for a fuller explanation. */
-  Detailed: 'detailed',
+  Detailed: replyLengthSchema.enum.detailed,
 } as const;
 
 /** Offer the same task ids when displaying and changing a selection. */
 export const SuggestedTask = {
   /** Prepare an initial document. */
-  Draft: 'draft_documents',
+  Draft: suggestedTaskSchema.enum.draft_documents,
   /** Compare proposals from suppliers. */
-  Compare: 'compare_supplier_proposals',
+  Compare: suggestedTaskSchema.enum.compare_supplier_proposals,
   /** Summarise a meeting. */
-  Summarise: 'summarise_meetings',
+  Summarise: suggestedTaskSchema.enum.summarise_meetings,
 } as const;
 
 /** Distinguish an initial version from a private edit. */
 export const RevisionMode = {
   /** Build a draft from confirmed answers. */
-  Generate: 'generate',
+  Generate: revisionModeSchema.enum.generate,
   /** Use the text the member supplied. */
-  Replace: 'replace',
+  Replace: revisionModeSchema.enum.replace,
 } as const;
 
 /** Identify a survey or persona change before Web selects the route for it. */

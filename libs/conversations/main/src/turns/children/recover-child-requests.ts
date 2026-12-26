@@ -1,8 +1,11 @@
+/** @file Resume unfinished side conversations after checking the original request. */
 import { z } from 'zod';
-import { childRequestedEventSchema, type ChildRequest } from '@opencrane/events/child-request';
+import { childRequestedEventSchema }
+  from '@opencrane/events-conversations-children/request';
+import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import { isChatRefused } from '../../participation/access.ts';
 import type { ChildRequestOptions as Options } from './child-requests.types.ts';
 import { chatHistory } from '../messages/commands.ts';
@@ -117,5 +120,4 @@ async function recoverPage(options: Options, after: number, logger: Logger, sign
   return { after: position, retry };
 }
 
-export type { Options };
 export { recoverPage };

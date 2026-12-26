@@ -1,13 +1,13 @@
-import { toolDecision } from '@opencrane/models';
-import type { Binding } from '@opencrane/authz';
+import { toolDecision } from '@opencrane/models/mcp';
+import type { Binding } from '@opencrane/authz/client';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ToolPermissionEventType } from '@opencrane/events-tools-permissions';
 import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions';
 import type { PersonalToolChoice } from '@opencrane/protocol-tools-permissions/types';
-import { requirePersonalConnectionAccess } from '@opencrane/models';
-import { readToolPolicy } from '@opencrane/models';
-import { choiceSubject } from '@opencrane/models';
+import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { choiceSubject } from '@opencrane/models/tool-permissions';
 
 /** Save a member’s choice only while the server still permits it. */
 export async function setPersonalToolChoice(store: EventStore, binding: Binding,

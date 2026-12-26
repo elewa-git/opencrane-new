@@ -1,11 +1,14 @@
 /** @file Describe the installed services supplied by the current budget leader to Approver. */
 
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import type { PrepareNight } from '@opencrane/memory-preparation/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type {
-  DecisionListener, DecisionServiceIdentity, DispatchOptions,
-  ProviderVerificationOptions,
-} from '@opencrane/models';
+  DecisionListener,
+  DecisionServiceIdentity,
+  DispatchOptions,
+} from '@opencrane/models/decision-types';
+import type { ProviderVerificationOptions } from '@opencrane/models/provider-routes.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { EgressRelayRegistry } from '@opencrane/models/egress-relay';
 import type { StartGateway } from '@opencrane/models/gateway-types';
@@ -51,6 +54,8 @@ export interface ApproverServices
   providers: ProviderVerificationOptions | undefined;
   /** Use the same installed tool configuration and leadership checks as the gateway. */
   dispatchOptions: DispatchOptions;
+  /** Supply only the gateway with the operation that can prepare a recorded night. */
+  maintenancePrepare: PrepareNight;
   /** Track the network connections opened for authorised turns. */
   egress: EgressRelayRegistry;
 }

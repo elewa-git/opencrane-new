@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/protocol-models-provider-checks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Confirm the provider and revision named in a private gateway receipt.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/verification.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events-models-providers": "0.1.0",
+    "@opencrane/protocol-models-providers": "0.1.0",
+    "@opencrane/protocol-models-verification": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

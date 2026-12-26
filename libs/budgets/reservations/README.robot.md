@@ -7,7 +7,7 @@ Import `readReservation`, `checkedManagedReservation`, `callSchema` and
 event from the intended silo and reservation. These functions check
 fields after the caller has selected the event.
 
-A managed call needs the dispatch marker, provider, binding sequence,
+A managed call needs the dispatch marker, [provider and binding sequence](../../events/models/providers/src/turn-binding.ts),
 request identifier and Computer generation. The payer recorded on the
 reservation takes precedence over a nested or missing payer on the call.
 
@@ -24,7 +24,7 @@ Pass the saved charge to `readCharge` and `readOutcome`. Replay combines
 the amount in euro cents with the recorded tariff and any measured use.
 A missing outcome and an explicitly uncertain outcome have different
 meanings. Keep both cases during recovery. Use `SettlementOutcome` from
-[`@opencrane/events-budgets/settlements`](../../events/budgets/README.robot.md#reservations-and-settlements)
+[`@opencrane/events-budgets/settlements`](../../events/budgets/main/README.robot.md#reservations-and-settlements)
 for the stored values. Snapshot errors list the uncertain result first.
 Receipt errors list the unsent request first.
 

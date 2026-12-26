@@ -1,21 +1,22 @@
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events/connections';
-import type { Db } from '@opencrane/projections';
-import { connectionOperationId } from '@opencrane/models';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
-import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConfigurationDigest } from '@opencrane/models';
+import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events-connections/oauth';
+import type { Db } from '@opencrane/projections/db';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
 import { oauthProviderTransport } from './oauth-exchange.ts';
 import { verifyOAuthIdentity } from './oauth-identity.ts';
 import { prepareRefresh, refreshAccess, refreshInput,
   takePersonalOAuthRefreshClaim } from './oauth-refresh.ts';
 import { sessionSchema } from './oauth-start.ts';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Evidence = { prepared: Awaited<ReturnType<typeof prepareRefresh>>;

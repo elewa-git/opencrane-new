@@ -2,7 +2,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { chmodSync, chownSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { jsonObject, parseJson } from './json/message.ts';
 import type { JsonObject } from './json/message.types.ts';
 import { credentialIdentity, invalidCredential } from './supervisor/credential-identity.ts';

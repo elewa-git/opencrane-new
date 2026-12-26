@@ -6,7 +6,7 @@ import { computerSessionInstructions } from '../../src/codex/codex-config.ts';
 import { threadLoads } from '../../src/turns/threads/thread-loads.ts';
 import { startPrivateThread } from '../../src/turns/threads/routine-threads.ts';
 import type { Turn } from '../../src/turns/input/turn-frame.types.ts';
-import { record } from '../../src/codex/http.ts';
+import { record } from '../support/sessions/session-record.ts';
 
 async function sendsMemoryFreeInstructions(kind: 'personal' | 'team') {
   const directory = mkdtempSync(`${tmpdir()}/assistant-session-`);

@@ -1,15 +1,29 @@
+import { strictEqual } from 'node:assert/strict';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events/parse';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { prepareGatewayConfiguration, PublicationUnavailable } from '../src/admission/gateway-generation.ts';
 import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { publicationDigest, publicationEntry } from '../src/publication.ts';
-import { readToolPolicy } from '../src/tool-policy.ts';
+import { readToolPolicy, toolPolicyExpiryMs } from '../src/tool-policy.ts';
 import { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';
+
+/** Keep a missing or invalid review date distinct from an unbounded deadline. */
+function checksPolicyExpiry()
+{
+  const missing = toolPolicyExpiryMs(null);
+  const invalid = toolPolicyExpiryMs('invalid date');
+  const valid = toolPolicyExpiryMs('2026-01-01T00:00:00.125Z');
+  strictEqual(Number.isNaN(missing), true);
+  strictEqual(Number.isNaN(invalid), true);
+  strictEqual(valid, Date.UTC(2026, 0, 1, 0, 0, 0, 125));
+}
+
+it('keeps the original tool review deadline in milliseconds', checksPolicyExpiry);
 
 async function publicationFixture() {
   const nats = await natsFixture();

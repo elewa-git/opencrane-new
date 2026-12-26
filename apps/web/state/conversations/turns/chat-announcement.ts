@@ -2,7 +2,7 @@
 
 import type { ChatRow } from '@opencrane/protocol/chat';
 import { isActiveTurn, isAgentTurn } from './chat-state';
-import { ConversationEvent } from '../conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { ToolStatus, TurnAuthor, unnamedTool, type Turn } from './chat-state.types';
 
 /** Announce live tool changes only after the conversation has caught up. */

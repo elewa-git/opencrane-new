@@ -15,6 +15,7 @@ and offer apply.
 | File | Start here when |
 | --- | --- |
 | [route.ts](route.ts) | A signed account command or private plan confirmation fails the access check. |
+| [route.types.ts](route.types.ts) | Check whether a connection can also confirm a personal plan. |
 | [stand-in.ts](stand-in.ts) | Check which text, tool requests and payer reach the computer. |
 | [Grant storage](../../../../secrets/main/src/custody/chatgpt/credentials.ts) | A stored grant cannot be read, replaced or removed. |
 
@@ -22,7 +23,7 @@ and offer apply.
 
 The [server](../../../../../apps/server/src/providers/personal-plan.ts) handles the browser request.
 The [plan client](../admission/chatgpt/plan-client.ts) signs a command for one member.
-The [models decision server](../decision.ts) receives the command on `/personal-plan`.
+The private [Agent Gateway listener](../admission/gateway-commands.ts) receives the command on `/personal-plan`.
 [Auth](../../../../auth/README.md) verifies the command for the `chatgpt-link` audience.
 [People](../../../../people/README.md) checks membership in the same installation.
 With a simulated provider, a linked member can request a trial. One store handles

@@ -4,8 +4,10 @@ import Fastify from 'fastify';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { ChangeUnknown, ProviderConflict, ProviderRefused, TargetConflict } from '@opencrane/models';
-import { MemberAccessRefused, type GroupOptions } from '@opencrane/people';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
+import { ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { BadReadInput, registerPermissionRoutes } from '../src/permission-routes.ts';
 import type { PermissionOperation, PermissionOperations } from '../src/permission-routes.types.ts';
 

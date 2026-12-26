@@ -4,13 +4,13 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { it, onTestFinished, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { computerTokenAudience, tokenIssuer, type IssuedToken } from '@opencrane/auth';
+import { computerTokenAudience, tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '../../src/worker/sandbox.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { history, resumeComputer, watchComputers } from '@opencrane/computers';
+import { history, resumeComputer, watchComputers } from '@opencrane/computers-lifecycle';
 
 const privateKeyEncoding = 'pkcs8';
 const publicKeyEncoding = 'spki';

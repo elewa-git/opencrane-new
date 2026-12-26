@@ -3,8 +3,9 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
-import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
+import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';
@@ -114,8 +115,7 @@ export interface FileCommand {
   silo: string;
   memberId: string;
   eventId: string;
-  type: 'file.uploaded' | 'file.rejected' | 'file.delivered' | 'agent.file_changed'
-    | 'agent.file_publication_started';
+  type: typeof FileEventType[keyof typeof FileEventType];
   value: unknown;
   checkAccess?: () => Promise<void>;
 }
@@ -135,9 +135,9 @@ export async function fileCommand(
   }
   const rows = screenshot !== undefined
     ? await chatHistory(store, silo, conversationId)
-    : await ownConversation(store, silo, conversationId, memberId, type === 'file.delivered',
+    : await ownConversation(store, silo, conversationId, memberId, type === FileEventType.Delivered,
       true);
-  if (type === 'file.delivered') {
+  if (type === FileEventType.Delivered) {
     verifyDelivery(rows, data, memberId);
   }
   const previous = findEventById(rows, eventId);
@@ -186,14 +186,14 @@ type UploadSource = z.infer<typeof uploadSource>;
 /** Bind a retry to its member, conversation, exact bytes and original source. */
 export function verifySavedUpload(previous: StoredEvent, expected: UploadSource) {
   const { event } = previous;
-  if (event.type !== 'file.uploaded' && event.type !== 'file.rejected') {
+  if (event.type !== FileEventType.Uploaded && event.type !== FileEventType.Rejected) {
     throw new FileRefusal('id_reused');
   }
   const saved = uploadSource.parse(event.data);
   if (event.principal?.id !== expected.uploadedBy || !isDeepStrictEqual(saved, expected)) {
     throw new FileRefusal('id_reused');
   }
-  if (event.type === 'file.rejected') return undefined;
+  if (event.type === FileEventType.Rejected) return undefined;
   const file = fileUploadedDataSchema.parse(event.data);
   if (file.scanWarning && (file.turnId !== undefined || file.screenshot !== undefined)) {
     throw new FileRefusal('id_reused');
@@ -208,7 +208,7 @@ function savedReceipt(previous: StoredEvent, command: FileCommand, data: unknown
     throw new FileRefusal('id_reused');
   }
   const receipt = { status: 'appended' as const, sequence };
-  if (event.type === 'file.uploaded') {
+  if (event.type === FileEventType.Uploaded) {
     const input = fileUploadedDataSchema.parse(data);
     const file = verifySavedUpload(previous, uploadSource.parse(input));
     if (!file || file.mime !== input.mime || file.objectKey !== input.objectKey) {
@@ -226,7 +226,7 @@ function verifyDelivery(rows: StoredEvent[], data: unknown, memberId: string) {
   const delivery = fileDeliveredDataSchema.parse(data);
   let upload: z.infer<typeof fileUploadedDataSchema> | undefined;
   for (const row of rows) {
-    if (row.event.type !== 'file.uploaded') {
+    if (row.event.type !== FileEventType.Uploaded) {
       continue;
     }
     const file = fileUploadedDataSchema.parse(row.event.data);

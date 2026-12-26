@@ -13,7 +13,7 @@ The final commit includes this receipt; no credentials are in these logs or docs
 ## Acceptance proofs
 
 The [security suite](../../libs/event-store/main/test/security.test.ts) has 27 cases;
-the [real-process suite](../../apps/server/test/main.test.ts) adds the startup
+the [real-process suite](../../apps/server/test/process/startup/main.test.ts) adds the startup
 refusal and runs the existing HTTP command acceptance over authenticated TLS/NKeys.
 
 - Finding 1: trusted-CA certificates with `CN=unknown` and command-matching DNS,

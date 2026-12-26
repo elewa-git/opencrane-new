@@ -5,8 +5,20 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 
 ## ChatGPT account linking
 
+Import `PersonalPlanOptions` from `@opencrane/models/chatgpt-route.types`.
+Supply either the account link alone or the grant store that also owns linking.
+The [route types](route.types.ts) combine those options with the installation issuer.
 The [plan client](../admission/chatgpt/plan-client.ts) runs inside Server.
-Bind the command digest to the member and silo. Refuse redirects on the
+It sends `POST /personal-plan` to the private Agent Gateway command listener.
+Check the account, offer or confirmation schema before exposing any reply.
+Discard malformed or stale usage on an otherwise valid offer. A malformed
+account reply still fails. A confirmation requires a valid message reference.
+Keep the cause of a failed confirmation so Server can recognise lost membership.
+Bind the command digest to the member and silo. The [gateway route](route.ts)
+uses [the signed value check](../../../decision-request/src/signed-value.validator.ts)
+to preserve the received JSON field order. The account schema may select or
+reorder fields, so use the original value for each signature check.
+Refuse redirects on the
 private request and apply the same 15-second timeout to each attempt.
 Cancel unsuccessful replies before reporting lost access or unavailability.
 Only a sign-in start can return a redirect to the browser.
@@ -164,9 +176,10 @@ refuses the selection. For a match, return a separate digest of the grant owner,
 consent ID, conversation, turn and model. The owner identifies the registration,
 silo and member. The private consent ID stays inside Models. No live transport is enabled.
 
-The [server test](../../../../../apps/server/test/personal-plan-turn.test.ts) uses
+The [server test](../../../../../apps/server/test/models/plans/personal-plan-turn.test.ts) uses
 [the models process setup](../../../../../apps/server/src/models-route.ts) with a simulated provider.
-It starts one decision service with `chatGptGrants`, replacing only the HTTP socket.
+The Gateway command handler and Approver use the same `chatGptGrants`.
+The fixture replaces the HTTP socket with in-memory requests.
 Signed linking, the first test message, availability and later replies share that store.
 A refused or lost trial leaves the plan hidden. A successful trial makes the plan available
 to its owner, including at the organisation's spending limit.
@@ -197,7 +210,7 @@ The [server fixture](../../test/support/private-chat.ts) follows the generated r
 memory. It stops company sends at the paid decision and uses the simulated provider
 for personal replies. It does not run the gateway binary.
 
-The [gateway test](../../../../../apps/server/test/personal-plan-memory-gateway.test.ts) runs the
+The [gateway test](../../../../../apps/server/test/models/plans/personal-plan-memory-gateway.test.ts) runs the
 pinned binary. For MCP, Models checks the signed plan choice against the saved turn,
 message, member and grant. The ordinary tool and Memory checks still apply. Revoking
 the assistant's Memory access stops another read. Only the Models process handles

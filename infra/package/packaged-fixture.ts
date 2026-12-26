@@ -43,6 +43,7 @@ const files = [
   'infra/package/event-backup.ts',
   'infra/package/event-restore.ts',
   'infra/package/pilot-file-inventory.ts',
+  'infra/package/pilot-writers.ts',
   'infra/dev-stack/package-error.ts',
   'infra/dev-stack/package-review.ts',
   'infra/dev-stack/package-hosts.ts',
@@ -50,6 +51,7 @@ const files = [
   'infra/dev-stack/private-directories.ts',
   'infra/dev-stack/target.ts',
   'infra/package/journey-check.ts',
+  'apps/ops/src/provisioning/openssl.ts',
   'libs/event-store/main/src/certificates.ts',
   'libs/event-store/main/test/certificates.ts',
 ];

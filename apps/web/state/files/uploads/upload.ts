@@ -1,13 +1,12 @@
 /** @file Send one attachment and wait for its checked receipt and the updated Files list. */
 
 import { z } from 'zod';
-import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
+import { exceedsUploadLimit, fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { fileRefusalWords, malwareRefusal } from '../file-refusal-words.ts';
 import { fetchConversationRead } from '../../conversations/direct/requests/chat-api';
 import type { UploadReceipt } from '../records/attachment.types.ts';
 
 const uploadDeadlineMs = 120_000;
-const uploadLimitBytes = 20 * 1024 * 1024;
 const tooLarge = 'File too large. Maximum size is 20 MiB.';
 const uploadRefusals: Record<number, string> = {
   400: 'Invalid filename or empty file.',
@@ -24,7 +23,7 @@ const refusalDetails = z.object({ reason: z.string() });
 /** Reject a file that exceeds the server limit before creating a conversation for it. */
 export function checkUploadSize(file: File): void
 {
-  if (file.size > uploadLimitBytes)
+  if (exceedsUploadLimit(file.size))
     throw new Error(tooLarge);
 }
 

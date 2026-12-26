@@ -1,12 +1,13 @@
 import { inheritedChildSubjects, requireInheritedChildAccess } from '../turns/child-access.ts';
 import { legacyParticipation, participation, ParticipationRefused, ParticipationApplying, chatMembership }
   from './participation.ts';
-import { memberAuthorisation, conversationAccessFence } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { conversationAccessFence } from '@opencrane/authz/checks/authority';
 import { PayingGroupRefused }
-  from '@opencrane/people';
+  from '@opencrane/people/paying-group';
 import { readPrivateSession, privateSessionCreation, requirePrivateReader }
   from '../sessions/private-session.ts';
-import { GroupRefused } from '@opencrane/people';
+import { GroupRefused } from '@opencrane/people/member-authority';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 
 export class ChatRefused extends Error {}

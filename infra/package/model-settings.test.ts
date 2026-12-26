@@ -119,6 +119,22 @@ async function checksPrivateMount()
 test('verifies the optional private mount before Helm without returning any credentials',
   checksPrivateMount);
 
+function rejectsSharedToolPort()
+{
+  const values = { mode: ModelMode.Provider } as const;
+  const stored = { data: { TOOL_DISPATCH_PORT: 'NDMwMDY=' } };
+  for (const name of ['runtime', 'runtimeFiles']) {
+    function check()
+    {
+      checkModelSecrets(name, stored, values);
+    }
+
+    assert.throws(check, /Tool dispatch must stay out of shared runtime Secrets/u);
+  }
+}
+
+test('a shared Secret cannot set the tool dispatch port', rejectsSharedToolPort);
+
 function rejectsSharedBudgetDestination()
 {
   const values = { mode: ModelMode.Provider } as const;
@@ -137,3 +153,67 @@ function rejectsSharedBudgetDestination()
 
 test('Budget settlement cannot be supplied to every service through a shared Secret',
   rejectsSharedBudgetDestination);
+
+function rejectsSharedPreparationSettings()
+{
+  const values = { mode: ModelMode.Provider } as const;
+  for (const key of ['GATEWAY_MAINTENANCE_PORT', 'GATEWAY_MAINTENANCE_URL'])
+  {
+    const stored = { data: { [key]: 'dW50cnVzdGVk' } };
+    for (const name of ['runtime', 'runtimeFiles'])
+    {
+      function check()
+      {
+        checkModelSecrets(name, stored, values);
+      }
+
+      assert.throws(check, /Memory preparation must stay out of shared runtime Secrets/u);
+    }
+  }
+}
+
+test('shared secrets cannot set the private Memory preparation destination',
+  rejectsSharedPreparationSettings);
+
+/** Preserve the signed gateway and keep Server’s private command URL out of shared Secrets. */
+function protectsCommandSettings()
+{
+  const models = { mode: ModelMode.Provider } as const;
+  const shared = modelRuntimeSettings(models);
+  assert.equal(shared['MODEL_DECISION_PORT'], '43001');
+  for (const key of ['GATEWAY_COMMAND_PORT', 'GATEWAY_COMMAND_URL', 'MODEL_DECISION_URL']) {
+    assert.equal(shared[key], undefined);
+    const stored = { data: { [key]: 'dW50cnVzdGVk' } };
+    for (const name of ['runtime', 'runtimeFiles']) {
+      function check()
+      {
+        checkModelSecrets(name, stored, models);
+      }
+      assert.throws(check, /Gateway commands must stay out of shared runtime Secrets/u);
+    }
+  }
+}
+
+test('only the chart assigns private Gateway command settings', protectsCommandSettings);
+
+function rejectsSharedKeySettings()
+{
+  const models = { mode: ModelMode.Provider } as const;
+  const shared = modelRuntimeSettings(models);
+  for (const setting of ['PORT', 'URL', 'CA_FILE', 'CERT_FILE', 'KEY_FILE'])
+  {
+    const key = 'GATEWAY_KEY_CHECK_' + setting;
+    assert.equal(shared[key], undefined);
+    const stored = { data: { [key]: 'dW50cnVzdGVk' } };
+    for (const name of ['runtime', 'runtimeFiles'])
+    {
+      function check()
+      {
+        checkModelSecrets(name, stored, models);
+      }
+      assert.throws(check, /key check settings must stay out of shared/u);
+    }
+  }
+}
+
+test('private key check settings cannot enter a shared Secret', rejectsSharedKeySettings);

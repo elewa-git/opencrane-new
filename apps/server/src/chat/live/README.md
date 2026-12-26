@@ -11,7 +11,7 @@ private output as soon as it no longer belongs to the active turn.
 
 [History](history.ts) prepares an HTTP reply. [Conversation updates](realtime.ts)
 and [context updates](context-live.ts) feed subscriptions.
-[Private output](private-output.ts) delivers temporary replies to the
+[Private output](../private-output.ts) delivers temporary replies to the
 authorised viewer.
 
 ## How it connects
@@ -27,5 +27,5 @@ for the conditions that end a subscription.
 With the [Server test services](../../../test/README.md) available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/private-output.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/realtime/private-output.test.ts
 ```

@@ -254,7 +254,7 @@ No stack or paid provider call proves this route yet.
   can still be processed. A paid refusal records `budget.exhausted`.
   All decisions use `decision.recorded` with a digest of the
   verified context when available; gateway JWT failures occur before ext_authz.
-  The loopback `/maintenance/prepare` endpoint accepts a saved scope and night
+  The Agent Gateway `/maintenance/prepare` endpoint accepts a saved scope and night
   identifier. It returns only whether metadata preparation is available and
   grants no send permission. An eligible personal scope can allocate one root
   through this process's existing budget actor. The actor checks the 100-cent
@@ -428,7 +428,7 @@ Cancellation, queued messages and participant notices follow later.
 recovery, unchanged edits, settlement, rollover and replay with real NATS. It also
 checks refusal persistence without reads, access rechecks, stale-writer conflicts,
 both configuration/reservation orderings and the first assistant ceiling boundary.
-`libs/events/budgets/test/budget-refusal.test.ts` checks the strict stop-reference shape.
+`libs/events/budgets/main/test/budget-refusal.test.ts` checks the strict stop-reference shape.
 `apps/server/test/integrations.test.ts` checks its PostgreSQL rebuild and admin read.
 
 ## Free tool calls and stopped renewals (P3-14 PR 3; Part of #55)

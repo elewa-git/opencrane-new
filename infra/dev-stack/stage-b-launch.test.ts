@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
-import type { DispatchOptions } from '@opencrane/models';
+import type { DispatchOptions } from '@opencrane/models/decision-types';
 import { checkStageBApproval } from './stage-b-evidence.ts';
 import { approvalEvidence } from './test/stage-b-evidence.ts';
 

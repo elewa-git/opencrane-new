@@ -20,6 +20,7 @@ flowchart LR
   progress["Onboarding<br/>progress"] -.-> fields
   agent["Personal onboarding"] -.-> command["Survey<br/>change requests"]
   command -.-> events["Events<br/>answer and ID rules"]
+  fields -.-> choices["Events<br/>saved survey choices"]
 ```
 
 ## What it is responsible for
@@ -55,4 +56,4 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test/su
 ## Where to read more
 
 See the [answer formats](README.robot.md), [source guide](src/README.md)
-and [saved event checks](../../../events/main/README.robot.md#private-survey-contracts).
+and [saved event checks](../../../events/agents/onboarding/README.robot.md).

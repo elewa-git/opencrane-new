@@ -2,7 +2,7 @@
 
 import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol/chat';
 import { SessionExecutionMode } from './session-mode.types';
-import { ConversationEvent } from './conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import {
   AssistantKind, ConversationMode, ConversationReadFailure, ConversationStatus,
   SessionLookup, type AgentResume,

@@ -1,11 +1,11 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { personalConnectionCreation } from '@opencrane/events/connections';
+import { personalConnectionCreation } from '@opencrane/events-connections/accounts';
 import { z } from 'zod';
-import { foldConnectionSelection } from '@opencrane/models';
+import { foldConnectionSelection } from '@opencrane/models/connection-selection';
 import { loadPersonalProfileMetadata } from './connection-profile-admin-read.ts';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
-import type { Query as ProjectionQuery } from '@opencrane/projections';
+import type { Query as ProjectionQuery } from '@opencrane/projections/db';
 import type { GroupOptions } from './options.types.ts';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
 

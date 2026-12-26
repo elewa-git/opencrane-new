@@ -16,7 +16,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { egressPolicySubject } from '@opencrane/events-egress/domains';
 import { z } from 'zod';
 import { decodeJwt } from 'jose';
-import { verifyEgressCapability } from '@opencrane/auth';
+import { verifyEgressCapability } from '@opencrane/auth/tokens';
 import { failingPublishStore } from '@opencrane/event-store/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { serverEvent } from '@opencrane/event-store/server-event';

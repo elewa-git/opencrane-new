@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createStore } from '../src/index.ts';
+import { createStore } from '../src/client.ts';
 import { objectId, TupleClient } from '../src/client.ts';
 import { openfga } from './services.ts';
 

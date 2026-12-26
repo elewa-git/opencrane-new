@@ -1,7 +1,7 @@
 /** @file Check a new fact and let Web validate the same text before submission. */
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { recordIdSchema as identifier } from '@opencrane/events-fields/ids';
-import { memoryTextSchema } from '@opencrane/events/memory-text';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
 
 const fields = memoryWrittenDataSchema.pick({
   kind: true,

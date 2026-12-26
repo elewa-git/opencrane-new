@@ -1,15 +1,17 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { memoryReferences } from '@opencrane/memory/references';
-import { AuthorityApplying, readActiveMember } from '@opencrane/people';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryKeys } from '@opencrane/projections';
-import { isMemoryDenial, memoryHttpFailure } from './http-failure.ts';
+import { memoryKeys } from '@opencrane/projections/memory-keys';
+import { isMemoryDenial, memoryFailureSchema, memoryHttpFailure } from './http-failure.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused,
-  type MemoryOptions, type Scope } from '@opencrane/memory';
+import { scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused }
+  from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { detailFact, listFacts, memorySnapshot, readInput, readParams,
   scopeInput, limits } from '@opencrane/memory-history';
 
@@ -60,7 +62,7 @@ export function registerMemoryReads(app: FastifyInstance, config: AuthConfig,
         reply.code(503);
         return reply.send(applying);
       }
-      const cause = error instanceof Error ? error : undefined;
+      const cause = memoryFailureSchema.parse(error);
       const failure = memoryHttpFailure(cause);
       return reply.code(failure.statusCode).send(failure.body);
     }

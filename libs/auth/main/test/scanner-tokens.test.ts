@@ -6,7 +6,7 @@ import { Socket } from 'node:net';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { decodeJwt, importPKCS8, SignJWT, type JWTPayload } from 'jose';
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest';
-import { scannerTokenAudience, tokenIssuer, tokenVerifier } from '../src/index.ts';
+import { scannerTokenAudience, tokenIssuer, tokenVerifier } from '../src/tokens.ts';
 
 const issuerName = 'https://scanner-issuer.invalid/';
 const request = { purpose: 'upload', requestId: '6be4d239-cb0e-4db2-b5aa-9fa70ff9a681' };

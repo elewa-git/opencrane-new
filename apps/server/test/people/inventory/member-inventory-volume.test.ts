@@ -1,16 +1,22 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
 import { PrincipalKind } from '@opencrane/events-envelope';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { conversations, members, routines, computers, pgDb, ProjectionRunner,
-  type Query } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
+import { routines } from '@opencrane/projections/routines';
+import { computers } from '@opencrane/projections/computers';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { buildServer } from '../../../src/server.ts';
 import { MemberRecord } from '../wire/membership.ts';

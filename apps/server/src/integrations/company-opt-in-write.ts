@@ -1,9 +1,9 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth';
-import type { Binding } from '@opencrane/authz';
+import type { AuthConfig } from '@opencrane/auth/config';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { companyOptInSetDataSchema } from '@opencrane/events/connections';
+import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import { changeCompanyOptIn, CompanyOptInConflict, CompanyOptInInputInvalid }
   from '@opencrane/tools-accounts/company/opt-in';
 import { z } from 'zod';

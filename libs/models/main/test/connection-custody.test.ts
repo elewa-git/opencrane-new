@@ -7,22 +7,21 @@ import { prepareCompanyOAuthAttempt } from '@opencrane/tools-accounts/testing/co
 import { changeCompanyOptIn } from '@opencrane/tools-accounts/company/opt-in';
 import { exportSPKI, generateKeyPair, SignJWT } from 'jose';
 import { OpenFgaClient } from '@openfga/sdk';
-import { MemberAccessRefused } from '@opencrane/people';
-import * as memberAuthority from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import * as memberAuthority from '@opencrane/people/member-authority';
 import { exchangePersonalOAuth } from '@opencrane/tools-accounts/testing/consent';
 import { consentConfigurationWaits, consentWaits } from './support/consent-waits.ts';
 import { remoteFixture } from './support/remote-mcp.ts';
 import { open } from 'node:fs/promises';
 import { scanConnections } from '@opencrane/tools-accounts/scan';
+import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
 import {
-  connectionRevokedDataSchema,
-  companyConnectionRefreshedDataSchema,
-  connectionRefreshedDataSchema,
-} from '@opencrane/events/connections';
+  companyConnectionRefreshedDataSchema, connectionRefreshedDataSchema,
+} from '@opencrane/events-connections/accounts';
 import { parseEventByType } from '@opencrane/events/parse';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { createLogger } from '@opencrane/observability';
-import { connectionCustodyFromFile } from '@opencrane/secrets';
+import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
@@ -38,15 +37,18 @@ import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from '
 import { natsFixture } from '@opencrane/event-store/testing';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { databases, openfga, until } from '@opencrane/authz/testing';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
-import { type Db, type Query, pgDb } from '@opencrane/projections';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Db, Query } from '@opencrane/projections/db';
+import { pgDb } from '@opencrane/projections/postgres';
 import { foldConnection, saveBearerConnection } from '../src/bearer-connections.ts';
 import { reconcileConnectionPage, reconcileConnectionStage } from '@opencrane/tools-accounts/testing/maintenance';
-import { withConnectionStage } from '@opencrane/secrets';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { z } from 'zod';
-import { connectionCustody, type ConnectionStage } from '@opencrane/secrets';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { losslessJson } from '@opencrane/events-json';
 import { prepareOAuthAttempt } from '@opencrane/tools-accounts/testing/consent';
 import { startPersonalOAuth } from '@opencrane/tools-accounts/testing/consent';
 import { claimPersonalOAuthCallback } from '@opencrane/tools-accounts/testing/consent';

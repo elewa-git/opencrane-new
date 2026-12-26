@@ -6,7 +6,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { wireSubject } from '@opencrane/event-store/contract';
 import { jetstream } from '@nats-io/jetstream';
 import { createLogger } from '@opencrane/observability';
-import { ProjectionRunner, type Query } from '@opencrane/projections';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import { database } from '@opencrane/projections/testing';
 import { readBudget } from '@opencrane/budgets-pages';
 import { BudgetActor } from '../src/budgets/actor.ts';
@@ -16,7 +17,8 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { data } from '@opencrane/events-envelope/fields';
 import { budgets, readSpendingEffects, readCurrentEffects } from '../src/budgets/accounting/accounting.ts';
 import { initialiseBudgetProjection, rebuildBudgetProjection } from '../src/budgets/accounting/rebuild.ts';
-import * as models from '../src/index.ts';
+import * as models from '../src/budgets/accounting/accounting.ts';
+import { readEffect } from '../src/budgets/settlement/reconciliation.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let postgres: Awaited<ReturnType<typeof database>>;
@@ -98,7 +100,7 @@ async function readsMoneyAfterProjectionStops() {
   const interrupted = await actor.beginCall(call());
   expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 0 });
   await actor.effect(interrupted);
-  const unknown = await models.readEffect(nats.reader, 'test', interrupted);
+  const unknown = await readEffect(nats.reader, 'test', interrupted);
   expect(unknown?.state).toBe('outcome_unknown');
   expect(await currentTotals()).toMatchObject({ monthCents: 1, reservedCents: 0 });
   const receipt = await settle(interrupted, 1);
@@ -297,7 +299,9 @@ async function removesLegacyHolds() {
   expect((await currentPage()).rows).toMatchObject([{
     permitId, heldCents: 0, settledCents: null, state: 'outcome_unknown',
   }]);
-  expect(await models.readEffect(nats.reader, 'test', permitId)).toMatchObject({
+  const legacyEffect = await readEffect(nats.reader, 'test', permitId);
+  const result = expect(legacyEffect);
+  result.toMatchObject({
     reservedCents: 0, settledCents: null, state: 'outcome_unknown',
   });
 }
@@ -712,7 +716,7 @@ async function matchesCurrentEffectRules() {
   await nats.seed([resolution, effectEvent(1, oldCall)]);
   await runner.run(budgets);
   const pending = (await currentPage()).rows[1];
-  const detail = await models.readEffect(nats.store, 'test', released);
+  const detail = await readEffect(nats.store, 'test', released);
   expect(pending).toMatchObject({ state: detail!.state, effectPosition: detail!.sequence });
   expect(pending).toMatchObject({ state: 'resolution_pending', heldCents: 0, settledCents: null });
   await actor.settleRecorded(released, resolution.id);
@@ -734,7 +738,7 @@ async function matchesCurrentEffectRules() {
   ]);
   for (let index = 0; index < result.rows.length; index += 1) {
     const row = result.rows[index]!;
-    const detail = await models.readEffect(nats.store, 'test', row.permitId);
+    const detail = await readEffect(nats.store, 'test', row.permitId);
     expect(row).toMatchObject({ state: detail!.state, conflict: detail!.conflict,
       settledCents: detail!.settledCents, effectPosition: detail!.sequence });
     expect(row.position).toBe(initial.rows[index]!.position);

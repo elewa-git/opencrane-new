@@ -12,10 +12,11 @@ export function stageBLaunchSources(server: string, models: string) {
   // would bypass the local test network.
   if (/\bdiscovery\s*:/u.test(server))
     throw new Error('Required network injection unavailable');
-  const keySource = replaceOnce(server,
-    'personalKeys: { custody: connectionCustody, db: modelDb.db }',
-    'personalKeys: { custody: connectionCustody, db: modelDb.db, network: stageBNetwork }');
-  const consentSource = replaceOnce(keySource,
+  // The verification agent must reach the fixture through Gateway's remote network.
+  const expected = 'personalKeys: { custody: connectionCustody, db: modelDb.db, verify: verifyPersonalKey }';
+  if (server.split(expected).length !== 2)
+    throw new Error('Required network injection unavailable');
+  const consentSource = replaceOnce(server,
     'personalOAuth: { custody: connectionCustody, db: modelDb.db }',
     'personalOAuth: { custody: connectionCustody, db: modelDb.db, network: stageBNetwork }');
   const serverSource = replaceOnce(consentSource,

@@ -50,8 +50,10 @@ Follow the [survey store](apps/web/state/onboarding/survey/survey.store.ts),
 [desktop route](apps/server/src/computers/view.ts) or
 [worker](apps/ops/src/worker.ts) to see how each request starts.
 
-The [Admin API process](apps/admin-api/src/main.ts) can serve permission settings
-on its own local port. The [replica tests](apps/admin-api/test/permission-setter.test.ts)
+The [Admin API process](apps/admin-api/src/main.ts) serves permission settings.
+The [chart](infra/package/chart/templates/admin-api.yaml) gives it a private
+Service and independent replicas. Only Web can reach the listener in the cluster.
+Backup pauses every replica and restores its count. Recovery leaves them stopped. The [replica tests](apps/admin-api/test/permission-setter.test.ts)
 cover separate sockets sharing one event history and an independent process that
 reopens the saved settings after a read-only restart. A saved demotion prevents a
 second read or write even if OpenFGA still reports the old role. The installed
@@ -63,7 +65,7 @@ The [private launcher](infra/dev-stack/private-services.ts) supplies
 to the [models process](apps/server/src/models-main.ts). Budget takes the silo
 lease and starts one writer. The process keeps the same locked connection
 through shutdown. [Agent Gateway](apps/agent-gateway/src/main.ts) starts the reviewed
-binary after the writer and both private HTTP listeners are ready.
+binary after the writer and private HTTP listeners are ready.
 For tool calls, [startup](libs/models/main/src/admission/gateway.ts) and
 [catalogue updates](libs/tools/catalogue/src/gateway/gateway-renderer.ts)
 keep the permission and delivery addresses separate. Approver can issue
@@ -78,12 +80,12 @@ opens a loopback port and uses the budget actor in the same Node process. The [p
 runs the models container beside Server in one Pod. The
 [five independent deployments](#application-responsibilities) are the target.
 
-The existing listener combines several jobs. These are the paths to separate.
+The private listeners have separate jobs. They still share a process and writer lease.
 
 | Caller today | What happens today |
 | --- | --- |
-| [Server](apps/server/src/main.ts) | Sends budget changes, provider verification, personal plan commands and child starts directly to the private listener. |
-| [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation still uses the Approver listener. |
+| [Server](apps/server/src/main.ts) | Sends signed budget, provider, personal plan and child start commands to [Agent Gateway](apps/agent-gateway/src/commands/README.md). Approver rejects these routes. |
+| [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation uses the [private Agent Gateway listener](apps/agent-gateway/src/maintenance-listener.ts). |
 | [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
 | [Catalogue installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) | Agent Gateway checks new registrations and refreshes catalogues under the budget lease. The private services still share a process. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
 
@@ -203,6 +205,22 @@ support the domains. Keep existing event names and payloads. Each event in the
 [event catalogue](docs/architecture/events.md) has one owner even when several
 libraries consume it.
 
+The [event registry](libs/events/main/src/registry.ts) brings the checks together
+for storage and replay. Callers that already know the record use its owning
+package. For example, [conversation membership](libs/events/conversations/membership/README.md)
+reads who joined and [Computer turns](libs/events/computers/turns/README.md) checks
+the saved task and provider choice. Neither check starts a Computer or grants access.
+
+The [Computer](apps/computer/src/files/files.ts) and [Auth](libs/auth/main/src/command-capability.ts)
+use [Digests](libs/events/digest/README.md) in Node. Files use the supplied bytes.
+Signed commands keep their original JSON field order. Tool calls use the
+[lossless reader](libs/events/json/README.md) to sort keys and preserve number text
+before hashing. None of these calculations needs the registry or a live service.
+[Tool revisions](libs/events/tools/revisions/README.md) uses the same reader to compare
+the definitions saved at discovery with each review.
+[File events](libs/events/files/README.md) distinguish a stored upload from its
+later delivery. Server and Computer import the transfer messages directly.
+
 ### Who answers a question
 
 This example from the [domain map](docs/architecture/dependencies.md#domain-dependencies)
@@ -275,6 +293,8 @@ flowchart TB
   client["Admin client"] --> ingress
   ingress -->|admin traffic| admin["Admin API replicas"]
   admin -.->|permission request| gateway["Agent Gateway"]
+  admin -->|consented provider test| verification["Verification agent"]
+  verification -->|fixed model request| gateway
   server <-->|turns, files and progress| agent["Agent and bridge on a computer"]
   dispatcher["Dispatcher"] -->|authorised start or pause| agent
   server -.->|permission request| gateway
@@ -283,7 +303,8 @@ flowchart TB
   gateway ---|permission check and answer| approver["Approver replicas"]
   agent -->|model and tool requests| gateway
   gateway -->|permitted model request| providers["Model providers"]
-  gateway -->|permitted tool call| mcp["MCP servers"]
+  gateway -->|permitted tool call| adapter["Adapter for the selected MCP"]
+  adapter -->|approved request| mcp["MCP servers"]
 ```
 
 Dotted arrows show permission requests. The plain line shows where Approver
@@ -291,6 +312,81 @@ plugs into Agent Gateway. Only agents initiate model and MCP calls. Gateway
 checks permission before forwarding an agent's request. Requesting permission
 never grants Web Server, a worker or Routines a way to call a model or tool.
 Web Server keeps its WebSocket to the bridge on the agent's computer.
+
+### Who sets a personal MCP key and who uses it
+
+The member sets a key on **Server**. An administrator separately decides which
+tools members may use through **Admin API**. Neither action allows an agent to
+send the key to an arbitrary destination.
+
+```mermaid
+flowchart TB
+  subgraph settings["Configure a personal connection"]
+    member["Member"] -->|save or rotate a key| server["Server"]
+    server -->|stage only after the account is verified| custody[("Secret store")]
+    server -->|after staging and a fresh access check| events[("Events · reference and account only")]
+  end
+  subgraph use["Use the connection"]
+    agent["Agent on a Computer"] -->|tool request without the key| gateway["Agent Gateway"]
+    verifier["Verification agent"] -->|fixed identity check| gateway
+    gateway ---|Decisions plugin · permission only| approver["Approver"]
+    gateway -->|one allowed request| adapter["Adapter for this MCP"]
+    adapter -->|HTTPS with the key| mcp["Reviewed MCP endpoint"]
+  end
+  custody -->|ordinary use · release for this member and destination| adapter
+  events -.->|current grants and connection revision| approver
+  server -->|setup only · candidate and revision over mutual TLS| gateway
+  gateway -.->|reviewed tool name only| verifier
+  gateway -.->|checked account identity| server
+```
+
+Server owns the session, organisation, profile lock, key
+rotation and conditional append. The verification agent can request only the
+reviewed, read-only identity tool, which costs nothing to run. The adapter can
+use the unsaved key once, for that check. Authenticate both services and encrypt
+every hop carrying the key. Keep the key out of signed plain HTTP commands.
+Reject an invalid identity or a reply that echoes even part of the key before
+writing to the secret store. A refusal, stale revision or failed verification
+must leave the previous connection active.
+
+During use, the Decisions plugin checks permission through Approver. The adapter
+checks the connection and destination again, attaches the key to the outgoing
+HTTPS request and checks the reply for leaked credentials. Keep the key out of
+agent inputs, decisions, events and logs. This responsibility can sit beside an
+MCP as a sidecar. It does not require another independently deployed service.
+
+Today [Server](libs/tools/credentials/personal/src/personal-key-save.ts)
+passes the unsaved candidate to a [private Gateway listener](apps/agent-gateway/src/credentials/listener.ts).
+[Approver](apps/approver/src/personal-key.ts) receives identifiers and a revision.
+The [verification agent](libs/agents/personal/verification/src/check.ts) runs as
+a function inside Gateway. It can only ask for the approved tool with empty
+arguments. [Gateway](apps/agent-gateway/src/credentials/identity.ts) confirms
+the grant again after resolving the destination. The adapter runs in the same
+process. Approver and Gateway still share the budget leader's process.
+
+For ordinary agent requests the
+[credential broker](libs/models/main/src/credential-broker.ts) already checks
+release and the [MCP adapter](libs/tools/remote/src/exchange.ts) sends the request.
+
+### How an administrator tests a provider
+
+The target design gives the paid test to a dedicated verification agent.
+An administrator chooses a configured provider and a priced model, then consents
+to the charge. The agent can only ask the model to reply with OK. Its request
+allows 16 output tokens and disables streaming and storage. The administrator
+cannot supply a prompt, tools or a destination URL.
+
+Agent Gateway checks the exact request against the saved attempt. Approver
+checks current membership, provider permission and the selected revision.
+Budget must grant a reservation within the payer's limits before a send.
+Keep the dispatch record tied to that reservation so a retry can recover the
+outcome without sending twice. A reachability check reads the model list and
+cannot stand in for a paid model answer.
+
+Today [provider verification](libs/models/main/src/admission/providers/provider-verification.ts)
+still coordinates the request inside the private service. The [verification agent](libs/agents/verification/README.md)
+owns the paid send through Agent Gateway. Moving the admin command off the shared
+listener remains part of the [deployment plan](docs/architecture/migration-plan.md#6-five-service-deployments).
 
 ### How a policy change reaches Approver
 
@@ -414,7 +510,7 @@ apps/
     models/                 Model access and spending endpoints
     computers/              Desktop and screenshot endpoints
     memory/                 Memory endpoints and computer messages
-    routine-routes.ts       Existing read endpoints
+    routines/reads/         Existing routine read endpoints
   admin-api/src/
     main.ts                 Start the service for authenticated admin commands
     permission-setter/      Check and record policy changes
@@ -448,7 +544,7 @@ while their business operations move. The Server process no longer imports Ops.
 The original seven imports and the old path from turn starts to upload routes
 appear in the [backend dependency graphs](docs/architecture/dependencies.md#backend-imports).
 
-[Server tests](apps/server/test/README.md) use [Computers](libs/computers/main/README.md)
+[Server tests](apps/server/test/README.md) use [Computers](libs/computers/lifecycle/README.md)
 for lifecycle operations and [Isolation](libs/isolation/main/README.md) for the
 Kubernetes client. Some tests still use the [Ops routine helpers](apps/ops/test/support/README.md)
 to hold the clock, claim due work and exercise scheduler handover.
@@ -464,7 +560,7 @@ business operation before moving it. Pass the checked inputs it actually uses.
 | `members/` and `assistants/commands.ts` | People owns invitations, roles, ownership and departure. `agents/shared` owns shared agent creation. Keep group membership checks distinct. |
 | `onboarding/` | `agents/personal/onboarding` owns survey history, persona revisions, approvals, script choice and saved answers. [Assistant messages](libs/protocol/agents/README.md) define browser requests and replies. |
 | `chat/commands.ts`, `turns.ts`, `reports.ts` and `child-*.ts` | Conversations owns messages, turns, child requests and report facts. Computers owns the computer lifecycle. Keep socket work in Server. |
-| `chat/approvals/approvals.ts`, `turn-tools.ts` and `integrations/` | Tools owns catalogue discovery, account selection, tool policy and approval outcomes. The public install route and the private catalogue refresh use the same discovery operation. |
+| `chat/approvals.ts`, `turn-tools.ts` and `integrations/` | Tools owns catalogue discovery, account selection, tool policy and approval outcomes. The public install route and the private catalogue refresh use the same discovery operation. |
 | `computers/` and `files/` | Computers owns desktop viewing and control. Files owns submission, inspection, storage and delivery decisions. Keep HTTP and WebSocket transfer in Server. |
 | `memory/` and `chat/recall-*.ts` | Memory owns recall preparation, fact changes, history and maintenance. Keep the request and computer message handlers in Server. |
 | `models/`, `providers/` and `effects/` | Models owns provider choice, spending pages, budgets and settlement. Ingress sends admin commands directly to Admin API. Web Server handles member requests. |
@@ -615,6 +711,8 @@ flowchart TB
   web -->|validate reply| protocol["Protocol · welcome"]
   server["Server · welcome route"] -->|check and save answer| agents["Agents · welcome"]
   dispatcher["Ops · dispatcher"] -->|confirm or recover| agents
+  agents -.-> records["Events · onboarding"]
+  records -.-> personalText["Events · Memory text"]
   agents -->|append one event per command| log["Record · event store"]
   projector["Ops · projector"] -->|read saved events| log
   projector -->|update read tables| tables["Record · projections"]
@@ -630,6 +728,11 @@ libs/agents/personal/onboarding/src/
     welcome.ts                Start, answer and original receipt
     welcome-completion.ts     Confirm a saved answer
     welcome-recovery.ts       Find answers still waiting for a worker
+libs/events/agents/onboarding/src/
+  survey.ts                   Saved personal events and the writer for each
+  ciphertext.ts               Encrypted answer format
+libs/events/memory/text/src/
+  memory-text.ts              Shared byte and character limits
 libs/protocol/agents/survey/src/
   survey.ts                   Saved answers for the four survey steps
   survey-commands.ts          Save, skip, restart, revise or approve
@@ -785,6 +888,13 @@ flowchart TB
 | Protocol | Define requests, replies, receipts and validators by domain. Check which command or revision a reply describes. Remain independent of Angular and HTTP clients. |
 | Browser configuration | Use the page origin. Defer a settings package until needed. Keep deployment credentials and server settings out of the browser. |
 | Business library | Decide what the person may do next using the saved facts. Each API enforces this on the requests it serves. |
+
+[Conversation list sections](libs/protocol/conversations/list/README.md)
+let Web choose the same view from a saved link or a request for the next page.
+Web reads [transcript event names](libs/protocol/conversations/transcript/README.md)
+from Protocol. A store checks the original command and the matching saved change
+before confirming a reply. The display code uses these names to distinguish a
+message from a file, a tool result or an interrupted turn.
 
 Use standalone Angular components, `OnPush`, `inject()`, signals and built-in template control
 flow. Keep the `Component` class suffix and `.component.*` filenames. Use `MembersStore` in

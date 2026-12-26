@@ -6,8 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ChatGptCommand } from '@opencrane/protocol/chatgpt';
 import type { UsageAccount } from '../src/admission/chatgpt/usage.ts';
 import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
-import { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptLink } from '../src/index.ts';
-import { MemberAccessRefused } from '@opencrane/people';
+import { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptLink } from '../src/admission/chatgpt/link.ts';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 
 const issuer = 'https://auth.openai.com';
 const discovery = { issuer, authorization_endpoint: issuer + '/api/accounts/authorize',

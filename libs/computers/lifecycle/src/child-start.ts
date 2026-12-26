@@ -3,16 +3,15 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { sharedOnly, TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
-import { childRequestedEventSchema } from '@opencrane/events/child-request';
-import {
-  computerTurnStartedDataSchema,
-  conversationCreatedDataSchema,
-} from '@opencrane/events/data';
+import { childRequestedEventSchema } from '@opencrane/events-conversations-children/request';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { providerTurnAdmission, requireRootStartCapacity,
-  type BudgetActor } from '@opencrane/models';
-import { currentAuthority } from '@opencrane/authz';
+import { providerTurnAdmission } from '@opencrane/models/provider-turns';
+import { requireRootStartCapacity } from '@opencrane/models/root-budget';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
+import { currentAuthority } from '@opencrane/authz/checks/authority';
 import type { TurnInput } from '@opencrane/conversations/admission/types';
 import { checkedChildActivation } from '@opencrane/conversations/children/activation';
 import type { ChildRequestInput } from '@opencrane/conversations/children/requests/types';

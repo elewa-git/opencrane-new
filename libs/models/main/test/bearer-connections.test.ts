@@ -4,19 +4,22 @@ import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { type Db, pgDb } from '@opencrane/projections';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
+import type { Db } from '@opencrane/projections/db';
+import { pgDb } from '@opencrane/projections/postgres';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { saveBearerConnection, foldConnection, changePersonalConnection }
   from '../src/bearer-connections.ts';
-import { withConnectionStage } from '@opencrane/secrets';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { reconcileConnectionStage } from '@opencrane/tools-accounts/testing/maintenance';
-import type { ConnectionStage, connectionCustody } from '@opencrane/secrets';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

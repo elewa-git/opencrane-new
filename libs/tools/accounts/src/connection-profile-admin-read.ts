@@ -1,16 +1,18 @@
 /** @file Read the saved profile for member and administrator checks within this package. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { connectionAccount } from '@opencrane/models';
+import { connectionAccount } from '@opencrane/models/connection-account';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionCreatedDataSchema, connectionRevokedDataSchema,
-  personalConnectionCreation } from '@opencrane/events/connections';
-import { foldConnection } from '@opencrane/models';
+import {
+  connectionCreatedDataSchema, personalConnectionCreation,
+} from '@opencrane/events-connections/accounts';
+import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
+import { foldConnection } from '@opencrane/models/bearer-connections';
 import {
   personalProfileMetadataSchema as metadataSchema,
 } from '@opencrane/protocol/personal-connections';
-import { connectionServer } from '@opencrane/models';
+import { connectionServer } from '@opencrane/models/connection-server';
 import { history } from '@opencrane/event-store/event-history';
 
 const id = recordIdSchema;

@@ -7,7 +7,7 @@ import { Readable } from 'node:stream';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store/model-event';
 import * as replay from '../../apps/ops/src/replay.ts';
-import { restoreStorage } from '../../apps/server/test/support/restore-storage.ts';
+import { restoreStorage } from '../../apps/server/test/support/recovery/restore-storage.ts';
 import { recoveryEffectProbes } from './upgrade-recovery-files-effects.ts';
 import { collectBackupCapture } from './backup-capture.ts';
 import { natsFixture } from '@opencrane/event-store/testing';

@@ -3,7 +3,7 @@
 import type { ServerResponse } from 'node:http';
 import { z } from 'zod';
 
-import { CommandAccessRefused } from '@opencrane/auth';
+import { CommandAccessRefused } from '@opencrane/auth/command-capability';
 import { BudgetChoiceRefusal } from '@opencrane/protocol-models-budgets/choices';
 
 /** Report an unavailable payer or assistant without revealing which access check failed. */

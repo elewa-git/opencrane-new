@@ -16,6 +16,7 @@ under supervision until they stop.
 - [qualification-checks.ts](qualification-checks.ts) lists all required checks.
 - [service-protection.ts](service-protection.ts) checks native protection before giving
   the app a local address and a function to answer valid challenges.
+- [Process roles](service-protection.types.ts) give the apps and collector the same socket names.
 - [runner-protection.ts](runner-protection.ts) loads the [native helper](runner-protection.c).
 - [protection-failure.ts](protection-failure.ts) lists safe failure messages.
 
@@ -25,7 +26,7 @@ under supervision until they stop.
 [Computer](../../../../../apps/computer/src/supervisor/service-protection.ts) own their listeners.
 Both ask Isolation to check each challenge. Server also supplies the
 [supervised container check](../../../../../apps/server/src/qualification/README.md).
-Isolation selects the event stream fields that the reply must contain. The
+Isolation supplies a validator for each host, container, image and event stream reply. The
 [collector](../../../../../scripts/private-memory-qualification/README.md)
 checks the identity of the process that answers.
 

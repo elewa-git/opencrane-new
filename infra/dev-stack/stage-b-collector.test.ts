@@ -7,10 +7,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createDemoServer } from '../../tests/fixtures/demo-mcp/src/server.ts';
 import { catalogue } from '../../tests/fixtures/demo-mcp/src/tools.ts';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
+import { losslessJson } from '@opencrane/events-json';
 
 async function retainsFirstReadbackAfterTermination() {
   const output = await mkdtemp(join(tmpdir(), 'stage-b-collector-'));

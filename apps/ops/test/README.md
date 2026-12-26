@@ -20,9 +20,10 @@ have additional prerequisites in the [operations guide](../README.md).
 - [People](people/README.md) checks which permissions change when a member leaves.
 - [Projector startup](projector/README.md) checks table order, locking and setup failures.
 - [Replay](replay/README.md) checks the read boundary, interrupted workers and rebuilt projections.
-- [routine-leadership.test.ts](routines/dispatch/routine-leadership.test.ts) checks who runs the routine scan.
+- [routine-leadership.test.ts](routine-leadership.test.ts) checks who runs the routine scan.
 - [Dispatcher tests](workers/dispatch/README.md) check how workers respond to saved changes.
-- [kubernetes.test.ts](kubernetes.test.ts) checks which Pod can receive a computer credential.
+- [Kubernetes tests](computers/kubernetes/README.md) check which Pod can receive a computer credential.
+- [Live tool checks](tools/cluster/README.md) cover hosted admission and stopping a personal tool.
 - [mcp-kubernetes.test.ts](tools/mcp-kubernetes.test.ts) checks that a personal tool server
   with a running Pod can stop only when the Pod belongs to the expected workload.
 - [wake.test.ts](computers/wake.test.ts) checks that a resumed computer waits for its old Pod to go.
@@ -35,7 +36,7 @@ have additional prerequisites in the [operations guide](../README.md).
 
 The tests call the [worker implementation](../src/README.md).
 [Server tests](../../server/test/README.md) cover the requests that start
-work. Both sets of tests call [Computers](../../../libs/computers/main/README.md)
+work. Both sets of tests call [Computers](../../../libs/computers/lifecycle/README.md)
 and [Isolation](../../../libs/isolation/main/README.md) directly.
 [Routine helpers](support/README.md) let the server tests exercise the worker's
 scheduling decisions.
@@ -45,5 +46,5 @@ scheduling decisions.
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/ops/test/routines/dispatch/routine-leadership.test.ts
+nice -n 10 npm test -- apps/ops/test/routine-leadership.test.ts
 ```

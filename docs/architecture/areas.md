@@ -70,18 +70,21 @@ Manage participants, messages and turn order. Own the capabilities of a session.
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Participation | Who may read or post here? | `libs/conversations/main/src/participation/` | [`chatAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/access.ts#L45) |
+| Participation | Who may read or post here? | `libs/conversations/main/src/participation/` and [membership records](../../libs/events/conversations/membership/README.md) | [`chatAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/access.ts#L45) |
 | Session capabilities | What can this kind of conversation do? | `libs/conversations/main/src/sessions/` | [`sessionConfiguration`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/events/src/session-configuration.ts#L31) |
-| Turns | Can this turn start and what happened during it? | `libs/conversations/main/src/turns/` and [turn endings](../../libs/conversations/turns/README.md) | [`turnCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/turns.ts#L84) |
+| Turns | Can this turn start and what happened during it? | `libs/conversations/main/src/turns/`, [turn endings](../../libs/conversations/turns/README.md) and [Computer records](../../libs/events/computers/turns/README.md) | [`turnCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/chat/turns.ts#L84) |
 
 ### Agents
 
 Own the identity, settings and onboarding of personal and shared agents. Make those facts available to other domains.
+[Personal verification](../../libs/agents/personal/verification/README.md) runs inside Agent Gateway.
+It asks the reviewed identity tool for the connected account after Gateway authorises the check.
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Personal Agent | Which agent belongs to this member? | `libs/agents/personal/` | [`personalAssistantId`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/personal-assistant-id.ts#L3) |
+| Personal Agent | Which agent belongs to this member? | `libs/agents/personal/` and [personal onboarding records](../../libs/events/agents/onboarding/README.md) | [`personalAssistantId`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/personal-assistant-id.ts#L3) |
 | Shared Agent | Which group owns the agent and who may use it? | `libs/agents/shared/src/` | [`createSharedAssistant`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/assistants/commands.ts#L38) |
+| Provider verification agent | Which model request may an administrator authorise for a test? | `libs/agents/verification/src/` | [`testBody`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/provider-verification.ts#L56) |
 
 ### Computers
 
@@ -99,9 +102,9 @@ Review tools, select an account, ask for consent and consume an approval once. D
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
-| Tool catalogue | Which reviewed tools can people discover? | `libs/tools/catalogue/src/`, [add-on commands](../../libs/tools/addons/src/addon-requests.ts), the [startup credential review](../../libs/tools/credentials/startup/src/hosted-registration-review.ts) and the [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts) | [`readToolPolicy`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/tool-policy.ts#L31) |
+| Tool catalogue | Which reviewed tools can people discover? | `libs/tools/catalogue/src/`, [add-on commands](../../libs/tools/addons/src/addon-requests.ts), [request records](../../libs/events/tools/requests/README.md), [server runs](../../libs/events/tools/instances/README.md), [scan records](../../libs/events/tools/images/README.md), the [startup credential review](../../libs/tools/credentials/startup/src/hosted-registration-review.ts) and the [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts) | [`readToolPolicy`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/tool-policy.ts#L31) |
 | Account selection | Whose account will the tool use? | `libs/tools/accounts/src/` | [`requirePersonalConnectionAccess`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/connection-selection.ts#L480) |
-| Approval | Who may approve this particular call? | `libs/tools/approvals/src/` | [`decideApproval`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/approvals.ts#L281) |
+| Approval | Who may approve this particular call? | `libs/tools/approvals/src/` and [saved requests](../../libs/events/tools/approval-requests/README.md) | [`decideApproval`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/approvals.ts#L281) |
 
 ### Models and spending
 
@@ -131,7 +134,7 @@ Attach, scan, make available and serve a file. Keep visibility, scan status and 
 | --- | --- | --- | --- |
 | Submission | May this member submit the file here? | `libs/files/submission/src/` | [`fileCommand`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/commands.ts#L122) |
 | Storage | Where is the content held? | `libs/files/storage/src/` | [`storageClient`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/storage.ts#L117) |
-| Delivery | How are authorised bytes delivered? | `libs/files/main/src/delivery/` | [`sendFile`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/delivery.ts#L5) |
+| Delivery | Which uploads can the member see and open? | `libs/files/delivery/src/` | [`sendFile`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/apps/server/src/files/delivery.ts#L5) |
 
 ### Routines
 
@@ -178,6 +181,10 @@ Append conditionally, preserve ordering and support replay. Keep identity stable
 
 | Subdomain | Question | Proposed home | Starting example |
 | --- | --- | --- | --- |
+| Request identity | Which bytes identify this command or file? | `libs/events/digest/src/` | [Computer file checks](../../apps/computer/src/files/files.ts) |
+| File records | Did the Computer receive an upload or keep its existing copy? | `libs/events/files/src/` | [File delivery](../../apps/server/src/files/delivery.ts) |
+| Tool arguments | Which JSON values did the member review? | `libs/events/json/src/` | [Remote replies](../../libs/tools/remote/src/reply.ts) |
+| Tool revisions | Does a saved list match the reviewed definitions? | `libs/events/tools/revisions/src/` | [Tool policy](../../libs/projections/main/src/tool-policy.ts) |
 | Append outcome | Was the conditional write accepted, refused or uncertain? | `libs/event-store/main/src/` and `libs/events/main/src/` | [`unavailableAppend`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/event-store/src/append-result.ts#L10) |
 | Projection and replay | How is a read table rebuilt from saved events? | `libs/projections/main/src/` and `libs/handlers/main/src/` | [`ProjectionRunner`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/projections/src/runner.ts#L178) |
 

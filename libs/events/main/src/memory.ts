@@ -197,6 +197,59 @@ function validCleanup(event: z.infer<typeof cleanupEnvelope>): boolean {
 export const memoryCleanupRecordedEventSchema = cleanupEnvelope
   .extend({ type: z.literal('memory.cleanup_recorded') }).refine(validCleanup);
 
+/** Identify the two records that describe a scope's nightly review and who agreed to it. */
+export const MaintenanceEventType = {
+  /** Claim the night or save its preparation result. */
+  Recorded: 'memory.maintenance_recorded',
+  /** Record the assistant, payer and limit the member accepted. */
+  Bound: 'memory.maintenance_bound',
+} as const;
+
+/** Accept preparation requests only from the scheduler, never from a recorded result. */
+export const nightlySource = 'opencrane-nightly';
+
+/** Tell a scheduler request apart from a completed review or refusal. */
+export const MaintenanceAction = {
+  /** An earlier scheduler left this night for the dispatcher. */
+  Due: 'due',
+  /** The worker secured the allowance and selected a provider. */
+  Prepared: 'prepared',
+  /** The review could not proceed with the recorded inputs. */
+  Refused: 'refused',
+  /** The time window closed or a previous night still owns the scope. */
+  Missed: 'missed',
+  /** The review reached every recorded change and needs no more work. */
+  NoChanges: 'no_changes',
+} as const;
+
+/** Explain why the scheduler or preparation worker could not complete a review. */
+export const MaintenanceReason = {
+  /** Retain the scheduler's request until the installation can prepare it. */
+  QualificationBlocked: 'qualification_blocked',
+  /** The selection arrived too late to claim this night. */
+  WindowMissed: 'window_missed',
+  /** Another night still holds this scope. */
+  Overlap: 'overlap',
+  /** The member changed the assistant, payer or access settings. */
+  BindingChanged: 'binding_changed',
+  /** The saved input no longer matches the selected revisions. */
+  InputChanged: 'input_changed',
+  /** No eligible provider could handle the review. */
+  ProviderUnavailable: 'provider_unavailable',
+  /** Other work already holds this scope. */
+  ScopeOccupied: 'scope_occupied',
+  /** Current permission could not be checked. */
+  AccessUnavailable: 'access_unavailable',
+  /** The member or assistant lacks the required access. */
+  AccessDenied: 'access_denied',
+  /** The writer could not grant the allowance. */
+  BudgetUnavailable: 'budget_unavailable',
+  /** No price was available for the selected model. */
+  PriceUnavailable: 'price_unavailable',
+} as const;
+
+const reasons = z.enum(MaintenanceReason);
+
 const maintenanceReference = z.strictObject({
   memoryId: identifier, revision, expiresAt: z.iso.datetime().nullable(),
   position: z.int().positive(),
@@ -208,16 +261,20 @@ const maintenanceRecord = z.strictObject({
   acceptedCapCents: acceptedNightlyCap, intendedAt: z.iso.datetime(), selectedAt: z.iso.datetime(),
   inputRefs: z.array(maintenanceReference).max(32),
   reviewedPosition: z.int().nonnegative().optional(),
-  action: z.enum(['due', 'prepared', 'refused', 'missed', 'no_changes']),
-  reason: z.enum(['qualification_blocked', 'window_missed', 'overlap',
-    'binding_changed', 'input_changed', 'provider_unavailable', 'scope_occupied',
-    'access_unavailable', 'access_denied', 'budget_unavailable',
-    'price_unavailable']).nullable(),
+  action: z.enum(MaintenanceAction),
+  reason: reasons.nullable(),
   rootId: digest.optional(),
   model: identifier.optional(),
   providerId: identifier.optional(),
 });
 type MaintenanceRecord = z.infer<typeof maintenanceRecord>;
+
+/** Include earlier due records and scheduler requests waiting for qualification. */
+export function needsNightlyPreparation(run: MaintenanceRecord): boolean
+{
+  return run.action === MaintenanceAction.Due ||
+    run.reason === MaintenanceReason.QualificationBlocked;
+}
 
 /** Confirm a prepared run has its budget root, provider and model. */
 function hasPreparedFields(data: MaintenanceRecord) {
@@ -249,26 +306,26 @@ function validRun(data: MaintenanceRecord) {
   if (data.intendedAt !== `${data.date}T02:00:00.000Z`) {
     return false;
   }
-  if (data.action !== 'prepared' && hasAnyPreparedField(data)) {
+  if (data.action !== MaintenanceAction.Prepared && hasAnyPreparedField(data)) {
     return false;
   }
-  if (data.action !== 'no_changes' && data.reviewedPosition !== undefined) {
+  if (data.action !== MaintenanceAction.NoChanges && data.reviewedPosition !== undefined) {
     return false;
   }
-  if (data.action === 'due') {
+  if (data.action === MaintenanceAction.Due) {
     return data.reason === null;
   }
-  if (data.action === 'prepared') {
+  if (data.action === MaintenanceAction.Prepared) {
     return data.reason === null && hasPreparedFields(data);
   }
-  if (data.action === 'no_changes') {
+  if (data.action === MaintenanceAction.NoChanges) {
     return validNoChanges(data);
   }
-  if (data.action === 'refused') {
-    return data.reason !== null && data.reason !== 'window_missed' &&
-      data.reason !== 'overlap';
+  if (data.action === MaintenanceAction.Refused) {
+    return data.reason !== null && data.reason !== MaintenanceReason.WindowMissed &&
+      data.reason !== MaintenanceReason.Overlap;
   }
-  return data.reason === 'window_missed' || data.reason === 'overlap';
+  return data.reason === MaintenanceReason.WindowMissed || data.reason === MaintenanceReason.Overlap;
 }
 /** Validate a nightly maintenance record before updating the history of a scope. */
 export const memoryMaintenanceRecordedDataSchema = maintenanceRecord.refine(validRun);

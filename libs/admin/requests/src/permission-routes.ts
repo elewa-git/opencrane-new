@@ -2,10 +2,12 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { ChangeUnknown, ProviderConflict, ProviderRefused, TargetConflict } from '@opencrane/models';
-import { MemberAccessRefused, type GroupOptions as ModelAccessOptions } from '@opencrane/people';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
+import { ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import type { PermissionOperation, PermissionOperations } from './permission-routes.types.ts';
 
 /** Apply the same session and organisation checks to model, tool and network settings. */

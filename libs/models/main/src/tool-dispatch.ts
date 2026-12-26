@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
@@ -14,7 +14,7 @@ import {
   ToolDispatchEvidence,
   toolDispatchRecordedDataSchema,
   toolDispatchStartedDataSchema,
-} from '@opencrane/events/tool-dispatch';
+} from '@opencrane/events-tools-calls/dispatch';
 import { toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 
 import type { BudgetActor } from './budgets/actor.ts';

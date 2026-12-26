@@ -2,13 +2,14 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
-import type { LiveViewOptions } from '@opencrane/computers';
+import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { computerClaimed, computerReady } from '@opencrane/events-computers/lifecycle';
@@ -19,8 +20,11 @@ import { MemberRole } from '@opencrane/events-people-membership';
 import { MemberEvent } from '@opencrane/events-people-membership/records';
 import { createLogger } from '@opencrane/observability';
 import type { LogDestination } from '@opencrane/observability/logger.types';
-import { pgDb, connectMemberFeed, members, conversations, computers, ProjectionRunner }
-  from '@opencrane/projections';
+import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections/members';
+import { conversations } from '@opencrane/projections/conversations';
+import { computers } from '@opencrane/projections/computers';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../src/server.ts';
 
 type ViewKind = (typeof AssistantKind)[keyof typeof AssistantKind];

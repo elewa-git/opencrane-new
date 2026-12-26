@@ -1,5 +1,5 @@
 /** @file Identify the requested read table and the resources needed to select it. */
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Projection } from '@opencrane/projections/runner';
 
 import type { ProjectionMode } from './startup.types.ts';

@@ -37,6 +37,11 @@ The [listener](../../../../../apps/approver/src/main.ts) binds to `127.0.0.1`. P
 URL before sending requests. Call `close` on shutdown to disconnect active
 requests and wait for the server to stop.
 
+[Gateway commands](gateway-commands.ts) handle the four signed operations on a
+[separate listener](../../../../../apps/agent-gateway/README.robot.md#signed-service-commands).
+[Approver](decision-internal.ts) serves public keys and final provider permissions.
+It returns `404` for the signed command paths.
+
 The [handler](../decision.ts) can ask the local gateway to issue permits.
 It cannot use them. For a new request, `verifyTurn`
 checks credentials, loads history and verifies any recorded routine allocation.
@@ -227,7 +232,7 @@ or the lifetime of a signed Memory pass. Legacy model calls keep their earlier w
 `test/decision-fence.test.ts` keeps its refusal and money assertions unchanged.
 It checks history plus access exceeding two seconds, and a late decision after the
 gateway has timed out. The latter must record a refusal and leave no reservation or
-uncertain hold. `apps/server/test/integration-access-gateway.test.ts` also advances
+uncertain hold. `apps/server/test/tools/integrations/integration-access-gateway.test.ts` also advances
 the monotonic clock by 2,100 ms after history, or by 1,900 ms after history and
 200 ms during access. Both must return 503 with no remote call. Its ordinary call
 still requires 200, one remote call and the same request bytes. All cases require
@@ -274,8 +279,8 @@ reproduced; its cause remains unresolved until a live run captures the diagnosti
 ## Egress socket checks
 
 The relay uses [`connectEgressDestination`](../../../../isolation/main/README.robot.md#egress-socket-checks)
-from `@opencrane/isolation`. Isolation checks the TLS ClientHello and all DNS answers
-before opening a socket. The relay forwards the buffered bytes and owns both sockets.
+from `@opencrane/isolation/network/egress-guard`. Isolation checks the TLS ClientHello and
+all DNS answers before opening a socket. The relay forwards the buffered bytes and owns both sockets.
 Remote MCP discovery uses the same [address checks](../../../../isolation/main/README.robot.md#address-checks).
 The existing gateway assertions remain. Additional cases use these socket checks
 behind real gateway/NATS fixtures and check exact bytes without outer credentials.
@@ -767,7 +772,7 @@ and `grants-backfill.test.ts`; settlement history remains covered by `reconcile.
 `providerDependencies` receives the read database from the provider route.
 It shares [the routine presence check](../../../../projections/main/README.robot.md#routine-presence-for-member-and-provider-reviews)
 with `providerRetirementPreview` and member inventory. Both Models callers import
-`providerRoutinePresence` from `@opencrane/projections`. Provider replies expose
+`providerRoutinePresence` from `@opencrane/projections/provider-routine-presence`. Provider replies expose
 only the status and category position, even when duplicate outcomes leave a row's
 position unchanged. The reader saves the requested provider's creation record
 separately for its permission check. Failed or expired provider inventory and
@@ -775,7 +780,7 @@ dependency preparation still reach current member and
 provider permission checks before a fixed unavailable error. Invalid saved provider
 history follows the same order. Routine execution and destructive-operation blockers
 are unchanged.
-Tests: `apps/server/test/provider-routine-presence.test.ts` and the existing provider suites.
+Tests: `apps/server/test/models/admission/provider-routine-presence.test.ts` and the existing provider suites.
 
 The chat-default command takes the silo from the checked installation. It uses
 position zero for the first choice and the saved position for a replacement.
@@ -1037,8 +1042,8 @@ added. Complete loaded-reference checks on every dispatch remain separate work.
 
 Use the same `LoadedMemoryRefused` error as
 [Isolation](../../../../isolation/main/README.robot.md#unavailable-personal-context).
-Models exports that constructor for callers. Decisions recognises the error by
-its class and keeps the cause private.
+Import the class from `@opencrane/isolation/loaded-memory-refused`. Approver
+recognises the error by its class and keeps the cause private.
 
 `prepareLoadedMemory` uses the shared `memory-context-fold` on the turn's saved evidence.
 It checks the saved identity and reads each loaded scope before the short access check.
@@ -1269,24 +1274,26 @@ for pending private reply removal only. Later loads remain refused; replay creat
 execution permission. The server invalidation writer verifies the saved cause and permits
 one invalidation per context. Other terminal transitions retain their existing refusals.
 
-## Routine dispatch prohibition (P4-24 PR 11a)
+## Permission to use a scheduled turn
 
-Part of #106. `routine-dispatch.ts` reads the trusted conversation creation marker,
-validates the exact claim and frozen run, and matches its activation to the allocated
-budget root and recorded computer turn. Routine history has a separate ten-second
+[Authz](../../../../authz/main/src/checks/turn-origin.ts) verifies the trusted
+conversation creation marker and the exact claim and frozen run.
+[Turn allocation](turn-allocation.ts) matches that admission to the allocated
+budget root and recorded computer turn. Approver has no scheduler or delivery
+operation. Both checks read existing records. Routine history has a separate ten-second
 limit before access starts. `authorityFence` watches no routine or conversation
 stream. Later routine checks read only new events and compare exact
 positions separately before model admission and final MCP send, including free calls.
 Saved Stop, Pause or Retire refuses without `applyRoutineStop`. Missing or mismatched
 evidence refuses too. Event-store outages and expired routine read limits return 503
 without a refusal header or permit. Ordinary chats keep their existing deadlines.
-`RoutineDispatchRefused` preserves HTTP 403, the `x-opencrane-decision: refused`
+`TurnOriginRefused` preserves HTTP 403, the `x-opencrane-decision: refused`
 header and fixed `Routine dispatch refused` message if a later deny-audit append fails
 or an earlier audit was already attempted. Other audit failures keep their existing handling.
 Model retry handling retains this refusal too, without repeating an uncertain send.
 Repeated older completions use `foldRoutineHistory`; they cannot replace the active run.
 The guard saves nothing and grants no replay effect. Settlement and uncertain holds
-retain their existing rules. No event or public API field or dependency was added.
+retain their existing rules. The event and public API fields are unchanged.
 Company calls, Ask enablement, scheduling and automatic execution remain disabled.
 
 Tests extend the real internal routine admissions in `routine-session.test.ts`, then
@@ -1413,8 +1420,9 @@ permission to run. No allowance or uncertain call is closed by this check.
 
 ## Nightly preparation
 
-The [private listener](decision-maintenance.ts) accepts only `scopeId` and `nightId`
-on `POST /maintenance/prepare`. The [worker](../../../../handlers/main/src/memory-prepare.ts)
+Approver returns 404 for this path. The
+[Agent Gateway listener](../../../../../apps/agent-gateway/src/maintenance-listener.ts) accepts only `scopeId` and `nightId`
+on `POST /maintenance/prepare`. The [worker](../../../../memory/preparation/src/handler.ts)
 takes both ids from a saved maintenance event. Keep the response body empty of
 private data. Return `503` when the outcome is uncertain, the request is
 invalid or preparation is unavailable. Both this route and the child start route
@@ -1426,7 +1434,7 @@ so the worker can stop retrying that night.
 The internal [child start route](decision-child-start.ts) accepts a signed computer pass
 and three ids on `POST /child-start`. These identify the conversation, turn and thread.
 It takes the assistant, computer and generation from the pass.
-Use `ChildStartRequest` from `@opencrane/models` for the callback in Server.
+Use `ChildStartRequest` from `@opencrane/models/decision-operations.types` for the callback in Server.
 The [private route settings](decision-operations.types.ts) pair the silo from the
 budget actor with the configured issuer. The request cannot override either.
 The models process runs `startRecordedChild` with its single budget actor. That

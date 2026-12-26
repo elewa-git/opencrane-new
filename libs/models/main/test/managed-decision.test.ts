@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, onTestFinished, vi } from 'vitest';
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -47,7 +48,7 @@ async function admitsAndSettles() {
   const reads = vi.spyOn(setup.secrets, 'read');
   const recovered = new BudgetActor(setup.nats.store, 'test');
   await recovered.start();
-  const options = { secrets: setup.secrets, gatewayUrl: 'http://unused.test' };
+  const options = { secrets: setup.secrets, sendProviderTest, gatewayUrl: 'http://unused.test' };
   const restarted = await startTestDecision(recovered, setup.identity, setup.binding,
     { providers: options });
   onTestFinished(restarted.close);

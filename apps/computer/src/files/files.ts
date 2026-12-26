@@ -2,8 +2,8 @@
 
 import { connect } from 'node:net';
 import { createInterface } from 'node:readline';
-import { sha256Hex } from '@opencrane/events/digest';
-import { FileDeliveryOutcome, FileFrame } from '@opencrane/events/file-delivery';
+import { sha256Hex } from '@opencrane/events-digest';
+import { FileDeliveryOutcome, FileFrame } from '@opencrane/events-files/delivery';
 import { ExecutorMethod, workspaceUrl, type WorkspaceRequests } from '../executor/requests.types.ts';
 import { jsonObject } from '../json/message.ts';
 import type { JsonObject, JsonValue } from '../json/message.types.ts';

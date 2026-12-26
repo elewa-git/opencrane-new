@@ -28,7 +28,7 @@ export function classify(path) {
   if (path.startsWith('docs/process/')) {
     return 'evidence';
   }
-  if (!/^(apps|libs)\/[^/]+\//u.test(path)) {
+  if (!/^(apps|libs|tests\/events)\/[^/]+\//u.test(path)) {
     return 'other';
   }
   if (/\.(test|spec)\.ts$/u.test(path)) {
@@ -128,7 +128,7 @@ function owningPackage(path, packages) {
 function packageCounts(paths) {
   const packages = new Map();
   for (const path of paths) {
-    if (!/^(apps\/[^/]+|libs\/.+)\/package\.json$/u.test(path)) {
+    if (!/^(apps\/[^/]+|libs\/.+|tests\/events\/[^/]+)\/package\.json$/u.test(path)) {
       continue;
     }
     const name = dirname(path);

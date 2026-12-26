@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { expect, onTestFinished, vi, type MockInstance } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { recoveryHomes } from '../../apps/server/test/support/recovery-homes.ts';
+import { recoveryHomes } from '../../apps/server/test/support/recovery/recovery-homes.ts';
 import { collectBackupCapture } from './backup-capture.ts';
 import { descriptorSchema } from './event-backup.ts';
 import { volumeExportDescriptorSchema } from './computer-volume-export.ts';

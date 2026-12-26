@@ -1,4 +1,5 @@
-import type { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events/connections';
+import type { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { z } from 'zod';
 
 type Activation = NonNullable<z.infer<typeof connectionCreatedDataSchema>['activation']>;

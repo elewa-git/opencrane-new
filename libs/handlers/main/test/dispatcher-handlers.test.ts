@@ -1,6 +1,6 @@
 /** @file Check how the dispatcher selects jobs for the services available to this installation. */
 import { assert, expect, it } from 'vitest';
-import { dispatcherHandlerNames } from '@opencrane/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 
 function selectsConfiguredHandlers() {
   const settings = {
@@ -8,7 +8,7 @@ function selectsConfiguredHandlers() {
     MEMORY_KEY_DIRECTORY: 'memory',
     CONNECTION_CUSTODY_FILE: 'connections',
     BUDGET_SETTLEMENT_URL: 'http://budget',
-    MODEL_DECISION_URL: 'http://localhost',
+    GATEWAY_MAINTENANCE_URL: 'http://gateway',
     MCP_KUBE_NAMESPACE: 'tools',
   };
   const defaults = dispatcherHandlerNames({});
@@ -33,7 +33,7 @@ const jobs = { Settle: 'settle-budget', Prepare: 'dream-memory' } as const;
 function selectsSettlementIndependently()
 {
   const budget = { BUDGET_SETTLEMENT_URL: 'http://budget' };
-  const maintenance = { MODEL_DECISION_URL: 'http://decision' };
+  const maintenance = { GATEWAY_MAINTENANCE_URL: 'http://gateway' };
   const budgetJobs = dispatcherHandlerNames(budget);
   const maintenanceJobs = dispatcherHandlerNames(maintenance);
   assert.include(budgetJobs, jobs.Settle);
@@ -43,3 +43,14 @@ function selectsSettlementIndependently()
 }
 
 it('routes saved charges independently of Memory preparation', selectsSettlementIndependently);
+
+function refusesDirectMaintenance()
+{
+  const approver = { MODEL_DECISION_URL: 'http://decision' };
+  const missing = { GATEWAY_MAINTENANCE_URL: '   ' };
+  assert.notInclude(dispatcherHandlerNames(approver), jobs.Prepare);
+  assert.notInclude(dispatcherHandlerNames(missing), jobs.Prepare);
+}
+
+it('never starts Memory preparation from an Approver address or a blank gateway address',
+  refusesDirectMaintenance);

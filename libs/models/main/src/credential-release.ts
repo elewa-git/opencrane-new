@@ -1,10 +1,10 @@
 /** @file Match the saved decision to current access and record each credential release. */
 
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { CompanyCredentialRelease, CredentialRelease as Release }
@@ -16,7 +16,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from './bearer-connections.ts';
 import { foldConnectionSelection } from './connection-selection.ts';
 import { connectionServer } from './connection-server.ts';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { selectedPersonalAccount } from './personal-account.ts';
 import { assistantMayUsePersonalKey } from './personal-key-consent.ts';
 import { connectionAccount } from './connection-account.ts';
@@ -24,7 +24,7 @@ import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { routineCompanyAskFacts, routineCompanyReleaseFacts }
   from './routine-company-release.ts';
 import type { CompanyProfileReader } from './company-selection.ts';
-import { requireTrackedPosition } from '@opencrane/authz';
+import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
 type Access = { deadline: number; checkAccess: () => Promise<void> };
 type Activation = NonNullable<ReturnType<typeof foldConnection>['data']>['activation'];

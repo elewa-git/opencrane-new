@@ -1,9 +1,9 @@
 /** @file Check the agent's tool call before a decision can use the request or turn details. */
 import { z } from 'zod';
 
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
-import { isToolCallText } from '@opencrane/events/tool-call';
+import { losslessJson } from '@opencrane/events-json';
+import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
+import { isToolCallText } from '@opencrane/events-tools-calls/text';
 
 import { jsonRpcVersion, requestIdSchema, toolProtocolVersion } from './request.ts';
 

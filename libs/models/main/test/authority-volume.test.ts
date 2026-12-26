@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { grantStream, currentAuthority } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
+import { currentAuthority } from '@opencrane/authz/checks/authority';
 import { reviewCatalogue, catalogueEvidence, fixture, toolEvidence } from './fixture.ts';
 
 function unrelated(index: number): EventEnvelope {

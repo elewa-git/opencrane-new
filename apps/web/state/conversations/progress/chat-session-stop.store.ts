@@ -2,7 +2,7 @@
 
 import { signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol/chat';
-import { ConversationEvent } from '../conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { TurnState } from '../turns/chat-state.types';
 import { chatError } from '../requests/chat-session-http';
 import type { StopScreen } from './chat-session-stop.types';

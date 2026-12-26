@@ -31,7 +31,7 @@ asking [Catalogue](../../tools/catalogue/README.robot.md) to verify a registrati
 Editing these settings does not call a tool or a model provider.
 
 Use `@opencrane/admin-permissions/tool-changes` only in the
-[personal credential fixture](../../../apps/server/test/support/personal-key.ts).
+[personal credential fixture](../../../apps/server/test/support/connections/personal-key.ts).
 The dependency checks restrict the handler to that fixture and the settings route.
 
 ## Web settings
@@ -44,9 +44,9 @@ the organisation's restriction on domain names.
 ## Verification
 
 Run the [package commands](README.md#how-to-run-or-test-it).
-The [route tests](../../../apps/server/test/permission-routes.test.ts) use Fastify
-in memory. The [model](../../../apps/server/test/model-access.test.ts),
-[tool](../../../apps/server/test/integration-access.test.ts) and
-[web domain](../../../apps/server/test/egress-domains.test.ts) tests use the saved
+The [route tests](../../../apps/server/test/tools/access/permission-routes.test.ts) use Fastify
+in memory. The [model](../../../apps/server/test/models/access/model-access.test.ts),
+[tool](../../../apps/server/test/tools/integrations/integration-access.test.ts) and
+[web domain](../../../apps/server/test/tools/access/egress-domains.test.ts) tests use the saved
 event history. Check the read and event writer inventories with
 `nice -n 10 npm run lint:reads` and `nice -n 10 npm run lint:event-writers`.

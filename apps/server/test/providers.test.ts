@@ -1,9 +1,11 @@
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { freePort } from '@opencrane/event-store/testing';
 import { z } from 'zod';
-import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import { budgetCallDispatchAdmittedDataSchema }
+  from '@opencrane/events-budgets-records/reservations';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createEventStore } from '@opencrane/event-store/jetstream';
@@ -14,22 +16,27 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { resolve } from 'node:path';
 import { exportPKCS8, generateKeyPair } from 'jose';
-import { tokenIssuer } from '@opencrane/auth';
-import { BudgetActor } from '@opencrane/models';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { startTestGateway } from '@opencrane/models/testing/gateway-process';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { createLogger } from '@opencrane/observability';
 import { mkdtemp, rm, writeFile, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { providerSecrets } from '@opencrane/secrets';
-import { providerSecretRef, ingestUsage } from '@opencrane/models';
+import { providerSecrets } from '@opencrane/secrets/provider-secrets';
+import { providerSecretRef } from '@opencrane/models/providers';
+import { ingestUsage } from '@opencrane/models/gateway';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { pgDb, providers, readProviders, ProjectionRunner,
-  rebuildProviderProjection } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
+import { providers, readProviders } from '@opencrane/projections/providers';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildProviderProjection } from '@opencrane/projections/provider-rebuild';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
@@ -103,6 +110,7 @@ async function initialise() {
   await actor.start(100, 100, 'installation-default');
   secrets = providerSecrets(secretDirectory);
   const verificationOptions = { secrets,
+    sendProviderTest,
     gatewayUrl: `http://127.0.0.1:${port}` };
   const conversationHistory = conversationHistoryFixture(nats.store, 'acme');
   decision = await startTestDecision(actor, { issuer, jwks: tokens.jwks, conversationHistory }, binding,
@@ -132,7 +140,7 @@ async function initialise() {
   database = pgDb(dbs.queue);
   app = buildServer(config, { providers: {
     silo: 'acme', store: nats.store, binding, db: database, feed: { memberId }, secrets,
-    verification: { decisionUrl: decision.url, tokens },
+    verification: { gatewayCommandUrl: decision.commandUrl, tokens },
   } });
 }
 beforeAll(initialise, 120_000);

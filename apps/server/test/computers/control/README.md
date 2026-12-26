@@ -1,0 +1,28 @@
+# Computer control
+
+Exercise the handover from an assistant to a human operator.
+
+## What it is responsible for
+
+Check the grant needed to take control of a Computer and the lease that keeps one writer
+active.
+
+## Main files
+
+- [takeover-desktop-access.test.ts](takeover-desktop-access.test.ts)
+- [takeover-http.test.ts](takeover-http.test.ts)
+- [takeover.test.ts](takeover.test.ts)
+- [writer-lease.test.ts](writer-lease.test.ts)
+
+## How it connects
+
+[Viewing fixtures](../../support/viewing/README.md) supply a known desktop, permissions and
+client messages.
+
+## How to run or test it
+
+Use the [Server test services](../../README.md) and run from the repository root.
+
+```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/computers/control
+```

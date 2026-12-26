@@ -14,7 +14,7 @@ the real request identifier or a deliberately different one.
 
 ## How it connects
 
-The tests replace HTTPS with a local reply. The [Server tests](../../../../apps/server/test/mcp-discovery.test.ts)
+The tests replace HTTPS with a local reply. The [Server tests](../../../../apps/server/test/tools/catalogue/mcp-discovery.test.ts)
 exercise the same [reader](../src/remote.ts) during installation.
 
 ## How to run or test it

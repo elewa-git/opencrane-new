@@ -16,7 +16,7 @@ to send the same request again.
 
 ## Main files
 
-[Saved conversation changes](conversation-event.types.ts) identify the event
+[Saved conversation changes](../../../../libs/protocol/conversations/transcript/README.md) identify the event
 that confirms a submitted command. They keep a message receipt distinct from
 the creation of a new conversation.
 

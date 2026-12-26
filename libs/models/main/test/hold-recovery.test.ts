@@ -1,32 +1,46 @@
 import { expect, it, vi } from 'vitest';
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { parseEventByType } from '@opencrane/events/parse';
+import { BudgetActor } from '../src/budgets/actor.ts';
 import {
-  BudgetActor, providerCommand, providerHistory, providerSecretRef, ProviderRefused,
-  requestProviderVerification,
-} from '../src/index.ts';
+  providerCommand,
+  providerHistory,
+  providerSecretRef,
+  ProviderRefused,
+} from '../src/selection/providers/providers.ts';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
-import { admitProviderVerification, runProviderVerification } from '../src/admission/providers/provider-verification.ts';
+import {
+  admitProviderVerification, requestProviderVerification, runProviderVerification,
+} from '../src/admission/providers/provider-verification.ts';
 import { fixture } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;
-type Failure = 'read_after_allow' | 'audit_and_result' | 'audit_and_budget';
-const failures: Failure[] = ['read_after_allow', 'audit_and_result', 'audit_and_budget'];
+const Failure = {
+  ReadAfterAllow: 'read_after_allow',
+  AuditAndResult: 'audit_and_result',
+  AuditAndBudget: 'audit_and_budget',
+} as const;
+type Failure = typeof Failure[keyof typeof Failure];
+const failures = Object.values(Failure);
 
-function storeOutage(): AppendResult {
+function storeOutage(): AppendResult
+{
   return { status: 'unavailable', cause: new Error('Scripted store outage') };
 }
 
-function interruptStore(current: Fixture, failure: Failure, provider: boolean) {
+function interruptStore(current: Fixture, failure: Failure, provider: boolean)
+{
   const append = current.nats.store.append.bind(current.nats.store);
   const read = current.nats.store.readStream.bind(current.nats.store);
   const head = current.nats.store.head.bind(current.nats.store);
   let decisionAttempted = false;
 
-  async function interruptedAppend(command: AppendCommand): Promise<AppendResult> {
+  async function interruptedAppend(command: AppendCommand): Promise<AppendResult>
+  {
     const parsed = parseEventByType(command.event);
     if (!parsed.success) {
       return append(command);
@@ -39,14 +53,14 @@ function interruptStore(current: Fixture, failure: Failure, provider: boolean) {
       }
     }
     if (decisionAttempted && type === 'provider.verification_recorded' &&
-        failure === 'audit_and_result') {
+        failure === Failure.AuditAndResult) {
       return storeOutage();
     }
     if (decisionAttempted && type === 'budget.settled') {
-      if (failure === 'audit_and_budget' || failure === 'read_after_allow') {
+      if (failure === Failure.AuditAndBudget || failure === Failure.ReadAfterAllow) {
         return storeOutage();
       }
-      if (!provider && failure === 'audit_and_result') {
+      if (!provider && failure === Failure.AuditAndResult) {
         // Use the release reply here: ordinary calls have no provider result.
         // Lose that reply after saving the settlement.
         await append(command);
@@ -56,16 +70,18 @@ function interruptStore(current: Fixture, failure: Failure, provider: boolean) {
     return append(command);
   }
 
-  function interruptedRead(...args: Parameters<typeof read>) {
-    if (decisionAttempted && failure === 'read_after_allow' &&
+  function interruptedRead(...args: Parameters<typeof read>)
+  {
+    if (decisionAttempted && failure === Failure.ReadAfterAllow &&
         args[0] === 'provider-recovery') {
       throw new Error('Scripted read outage before dispatch and during cleanup');
     }
     return read(...args);
   }
 
-  function interruptedHead(...args: Parameters<typeof head>) {
-    if (!provider && decisionAttempted && failure === 'read_after_allow' &&
+  function interruptedHead(...args: Parameters<typeof head>)
+  {
+    if (!provider && decisionAttempted && failure === Failure.ReadAfterAllow &&
         args[0] === 'member-alice') {
       return Promise.reject(new Error('Scripted final authority read outage'));
     }
@@ -78,7 +94,8 @@ function interruptStore(current: Fixture, failure: Failure, provider: boolean) {
   readSpy.mockImplementation(interruptedRead);
   const headSpy = vi.spyOn(current.nats.store, 'head');
   headSpy.mockImplementation(interruptedHead);
-  function restore() {
+  function restore()
+  {
     appendSpy.mockRestore();
     readSpy.mockRestore();
     headSpy.mockRestore();
@@ -86,7 +103,8 @@ function interruptStore(current: Fixture, failure: Failure, provider: boolean) {
   return restore;
 }
 
-async function createProvider(current: Fixture) {
+async function createProvider(current: Fixture)
+{
   const create = {
     action: 'create', commandId: 'create-recovery', providerId: 'recovery',
     provider: 'openai', name: 'Recovery', expectedRevision: 0,
@@ -101,7 +119,8 @@ async function createProvider(current: Fixture) {
   await providerCommand(current.nats.store, current.binding, 'alice', key);
 }
 
-async function recoverActor(current: Fixture) {
+async function recoverActor(current: Fixture)
+{
   current.advance();
   const recovered = new BudgetActor(current.nats.store, 'test', current.actor.now);
   await recovered.start();
@@ -110,7 +129,8 @@ async function recoverActor(current: Fixture) {
   return recovered;
 }
 
-async function recoversOrdinaryCall(failure: Failure) {
+async function recoversOrdinaryCall(failure: Failure)
+{
   const current = await fixture();
   await current.stopDispatch();
   const restore = interruptStore(current, failure, false);
@@ -135,7 +155,8 @@ async function recoversOrdinaryCall(failure: Failure) {
 
 it.each(failures)('recovers an ordinary call after %s', recoversOrdinaryCall, 60_000);
 
-async function recoversProviderCheck(failure: Failure) {
+async function recoversProviderCheck(failure: Failure)
+{
   const current = await fixture();
   await current.stopDispatch();
   await createProvider(current);
@@ -143,49 +164,53 @@ async function recoversProviderCheck(failure: Failure) {
     providerId: 'recovery', commandId: 'check-recovery', expectedRevision: 2,
     action: 'test', model: 'gpt-6-luna', priceTableId, consent: true,
   };
-  function unusedSecret(): never {
+  function unusedSecret(): never
+  {
     throw new Error('No key should be released');
   }
   const secrets = { save: unusedSecret, read: unusedSecret, remove: unusedSecret };
-  const options = { secrets, gatewayUrl: `http://127.0.0.1:${current.options.port}` };
+  const options = { secrets, sendProviderTest, gatewayUrl: `http://127.0.0.1:${current.options.port}` };
+  const command = { memberId: 'alice', raw: input };
   const restore = interruptStore(current, failure, true);
   try {
     try {
-      const attempt = runProviderVerification(current.actor, current.binding, 'alice',
-        input, 'fixture-token', options);
+      const attempt = runProviderVerification(current.actor, current.binding, command,
+        'fixture-token', options);
       await expect(attempt).rejects.toThrow();
     } finally {
       restore();
     }
     let recovered = current.actor;
-    if (failure === 'audit_and_budget') {
+    if (failure === Failure.AuditAndBudget) {
       recovered = await recoverActor(current);
     }
     current.advance(20_001);
-    await runProviderVerification(recovered, current.binding, 'alice', input,
+    await runProviderVerification(recovered, current.binding, command,
       'fixture-token', options);
-    await runProviderVerification(recovered, current.binding, 'alice', input,
+    await runProviderVerification(recovered, current.binding, command,
       'fixture-token', options);
     current.advance();
     await recovered.expire();
     const reservation = recovered.state.reservations[0]!;
     const body = JSON.stringify({ model: input.model, input: 'Reply with OK.',
       max_output_tokens: 16, stream: false, store: false, service_tier: 'default' });
-    const admission = admitProviderVerification(recovered, current.binding, 'alice',
-      input, options, '/authorize/providers/openai/test', body, reservation.id);
+    const request = { path: '/authorize/providers/openai/test', body, reservationId: reservation.id };
+    const admission = admitProviderVerification(recovered, current.binding, command, options, request);
     await expect(admission).rejects.toBeInstanceOf(ProviderRefused);
     const provider = await providerHistory(current.nats.store, 'test', 'recovery');
     expect(provider.state?.modelAnswer?.outcome).toBe('unknown');
-    function isResult(row: (typeof provider.rows)[number]) {
+    function isResult(row: (typeof provider.rows)[number])
+    {
       return row.event.type === 'provider.verification_recorded';
     }
-    function isDispatch(row: (typeof provider.rows)[number]) {
+    function isDispatch(row: (typeof provider.rows)[number])
+    {
       return row.event.type === 'provider.verification_dispatched';
     }
     expect(provider.rows.filter(isResult)).toHaveLength(1);
     expect(provider.rows.filter(isDispatch)).toEqual([]);
     expect(current.received()).toBe(0);
-    if (failure === 'read_after_allow') {
+    if (failure === Failure.ReadAfterAllow) {
       expect(provider.state?.modelAnswer?.settledCents).toBeUndefined();
     } else {
       expect(provider.state?.modelAnswer?.settledCents).toBe(0);
@@ -201,13 +226,15 @@ async function recoversProviderCheck(failure: Failure) {
 
 it.each(failures)('finishes an undispatched provider check after %s', recoversProviderCheck, 60_000);
 
-async function refusesOrdinaryCallAfterExpiry() {
+async function refusesOrdinaryCallAfterExpiry()
+{
   const current = await fixture();
   await current.stopDispatch();
   const append = current.nats.store.append.bind(current.nats.store);
   let expired = false;
 
-  async function expireBeforeAllow(command: AppendCommand): Promise<AppendResult> {
+  async function expireBeforeAllow(command: AppendCommand): Promise<AppendResult>
+  {
     const parsed = parseEventByType(command.event);
     if (!expired && parsed.success && parsed.event.type === 'decision.recorded') {
       const decision = decisionRecordedDataSchema.parse(parsed.event.data);
@@ -242,7 +269,8 @@ it('refuses an ordinary call when expiry released the hold before its allow deci
 
 const lastAccessFailures = ['read_outage', 'time_limit'] as const;
 
-async function recoversAfterLastAccessCheckFails(failure: (typeof lastAccessFailures)[number]) {
+async function recoversAfterLastAccessCheckFails(failure: (typeof lastAccessFailures)[number])
+{
   const current = await fixture();
   await current.stopDispatch();
   const append = current.nats.store.append.bind(current.nats.store);
@@ -252,11 +280,13 @@ async function recoversAfterLastAccessCheckFails(failure: (typeof lastAccessFail
   const realNow = performance.now.bind(performance);
   let timeShift = 0;
 
-  function shiftedTime() {
+  function shiftedTime()
+  {
     return realNow() + timeShift;
   }
 
-  async function saveAllow(command: AppendCommand): Promise<AppendResult> {
+  async function saveAllow(command: AppendCommand): Promise<AppendResult>
+  {
     const result = await append(command);
     const parsed = parseEventByType(command.event);
     if (parsed.success && parsed.event.type === 'decision.recorded') {
@@ -265,7 +295,8 @@ async function recoversAfterLastAccessCheckFails(failure: (typeof lastAccessFail
     return result;
   }
 
-  function failLastAccessCheck(...args: Parameters<typeof head>) {
+  function failLastAccessCheck(...args: Parameters<typeof head>)
+  {
     if (allowed && args[0] === 'member-alice') {
       checksAfterAllow += 1;
       if (checksAfterAllow === 1) {
@@ -317,7 +348,8 @@ it.each(lastAccessFailures)(
   'recovers an unsent hold after the access check inside the budget queue fails (%s)',
   recoversAfterLastAccessCheckFails, 60_000);
 
-async function waitsForRequestWithoutReservationToAge() {
+async function waitsForRequestWithoutReservationToAge()
+{
   const current = await fixture();
   await current.stopDispatch();
   try {
@@ -326,26 +358,28 @@ async function waitsForRequestWithoutReservationToAge() {
       providerId: 'recovery', commandId: 'request-without-reservation', expectedRevision: 2,
       action: 'test', model: 'gpt-6-luna', priceTableId, consent: true,
     };
+    const command = { memberId: 'alice', raw: input };
     const requested = await requestProviderVerification(current.nats.store,
       current.binding, 'alice', input);
     const rows = await history(current.nats.store, 'provider-recovery', 'test');
     const requestedAt = Date.parse(rows.at(-1)!.event.time);
-    function unusedSecret(): never {
+    function unusedSecret(): never
+    {
       throw new Error('No key should be released');
     }
     const secrets = { save: unusedSecret, read: unusedSecret, remove: unusedSecret };
-    const options = { secrets, gatewayUrl: `http://127.0.0.1:${current.options.port}` };
+    const options = { secrets, sendProviderTest, gatewayUrl: `http://127.0.0.1:${current.options.port}` };
     const clock = vi.spyOn(current.actor, 'now');
     try {
       clock.mockReturnValue(new Date(requestedAt + 20_000));
       const beforeRetry = await current.nats.store.head();
-      const retryReceipt = await runProviderVerification(current.actor, current.binding,
-        'alice', input, 'fixture-token', options);
+      const retryReceipt = await runProviderVerification(current.actor, current.binding, command,
+        'fixture-token', options);
       expect(retryReceipt).toEqual(requested.receipt);
       expect(await current.nats.store.head()).toBe(beforeRetry);
 
       clock.mockReturnValue(new Date(requestedAt + 20_001));
-      await runProviderVerification(current.actor, current.binding, 'alice', input,
+      await runProviderVerification(current.actor, current.binding, command,
         'fixture-token', options);
       const provider = await providerHistory(current.nats.store, 'test', 'recovery');
       expect(provider.state?.modelAnswer?.outcome).toBe('unknown');

@@ -16,7 +16,7 @@ and the member’s access before supplying the approved text to a personal chat.
 ## How it connects
 
 [Survey commands](../survey/commands.ts) save revisions and approvals. The
-[Server chat bridge](../../../../../../apps/server/src/chat/turns/bridge-conversation.ts)
+[Server chat bridge](../../../../../../apps/server/src/chat/bridge-conversation.ts)
 uses the approved version for eligible personal turns. An edit or a survey
 restart leaves the last approval in effect.
 
@@ -25,5 +25,5 @@ restart leaves the last approval in effect.
 Run from the repository root with NATS and a disposable PostgreSQL database.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/approved-persona.test.ts apps/server/test/package-memory-turn.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/welcome/approved-persona.test.ts apps/server/test/memory/startup/package-memory-turn.test.ts
 ```

@@ -11,31 +11,27 @@ the computer can pause until the next request.
 ## Where it fits
 
 [Computers](../../docs/architecture/areas.md#computers) links chat activity
-to the life of an assistant's computer. The [chat bridge](../../apps/server/src/chat/turns/bridge-conversation.ts)
+to the life of an assistant's computer. The [chat bridge](../../apps/server/src/chat/bridge-conversation.ts)
 can request a wake-up. The [worker](../../apps/ops/src/worker.ts) checks the
 actual computer against the saved history in NATS JetStream. Isolation supplies
 the client that talks to Kubernetes.
 
-The packages run in Server and Ops. The assistant itself runs on its own
+Server and Ops both use Lifecycle. Server also uses Viewing. The assistant runs on its own
 computer. The [desktop route](../../apps/server/src/computers/view.ts) asks Viewing
 to check the member’s chat access and open a stream to the expected Pod.
 Server owns the connection to the browser. Temporary control stays switched off.
 
 | Package | When to use it |
 | --- | --- |
-| [Main](main/README.md) | Import lifecycle or viewing operations in Server or Ops. |
 | [Destinations](destinations/README.md) | Check and save the list of websites assistants may visit. |
 | [Lifecycle](lifecycle/README.md) | Assign a computer, record turns and decide when it can pause or resume. |
 | [Viewing](viewing/README.md) | Check desktop access, capture pictures and verify that a computer has paused. |
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat, viewing and settings"] -.-> main["libs/computers/main<br/>public computer operations"]
-  ops["apps/ops<br/>background worker"] -.-> main
-  main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
-  server -.->|checks access and pause receipts| viewing
-  main -.-> viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
-  server -.->|records turns| lifecycle
+  server["apps/server<br/>chat and desktop requests"] -.->|resume and record turns| lifecycle["libs/computers/lifecycle<br/>claims and activity"]
+  ops["apps/ops<br/>background worker"] -.->|claim and pause| lifecycle
+  server -.->|check access and open a stream| viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
   admin["libs/admin/permissions<br/>web settings requests"] -.-> destinations["libs/computers/destinations<br/>web access settings"]
   lifecycle -.-> store["libs/event-store<br/>computer and policy changes"]
   viewing -.-> store
@@ -72,19 +68,20 @@ requires a separate file scan and another access check before publication.
 ## How to run or test it
 
 Run from the repository root. The [wake-up tests](../../apps/ops/test/computers/wake.test.ts)
-and [desktop tests](../../apps/server/test/writer-lease.test.ts) use a local NATS
+and [desktop tests](../../apps/server/test/computers/control/writer-lease.test.ts) use a local NATS
 server. Install its binary first with [`sh scripts/fetch-nats.sh`](../../scripts/fetch-nats.sh).
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/computers
-nice -n 10 npx vitest run apps/ops/test/computers/wake.test.ts apps/server/test/writer-lease.test.ts
+nice -n 10 npm run typecheck -w @opencrane/computers-lifecycle -w @opencrane/computers-viewing
+nice -n 10 npm run typecheck -w @opencrane/computers-destinations
+nice -n 10 npx vitest run apps/ops/test/computers/wake.test.ts apps/server/test/computers/control/writer-lease.test.ts
 ```
 
 Check a computer that became ready a minute ago and has no recorded
 activity. With a five-minute idle period, the result is `false`.
 
 ```ts
-import { computerActivity } from '@opencrane/computers';
+import { computerActivity } from '@opencrane/computers-lifecycle/activity';
 
 const activity = computerActivity();
 const readyAt = '2026-10-01T12:00:00Z';
@@ -96,4 +93,6 @@ const idle = activity.isIdle('assistant', readyAt, checkedAt, 5 * 60_000);
 
 - [Why computers keep their own disk](../../docs/adr/0006-computer-disk-and-live-view.md) explains storage and live viewing.
 - [Desktop routes](../../apps/server/src/computers/README.md) explain who may watch a desktop.
-- [Computer contracts](main/README.robot.md) link the operations to their implementation packages.
+- [Lifecycle contracts](lifecycle/README.robot.md) describe how Ops claims and suspends computers.
+- [Viewing contracts](viewing/README.robot.md) give the access checks and time limits.
+- [Destination settings](destinations/README.robot.md) explain who can change web access.

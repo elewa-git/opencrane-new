@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { computerTokenAudience, tokenVerifier } from '@opencrane/auth';
+import { computerTokenAudience, tokenVerifier } from '@opencrane/auth/tokens';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readBody } from '@opencrane/models-decision-request';

@@ -1,64 +1,129 @@
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
-import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { emptyToolPolicy } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store/model-event';
-import { verifyBearerIdentity } from '../src/bearer-identity.ts';
-import * as policyReader from '../src/tool-policy.ts';
-import { remoteFixture } from './support/remote-mcp.ts';
-import type { ToolPolicy } from '@opencrane/protocol/integrations';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+/** @file Pin which published tools can verify a member's account without a network call. */
 
-function restore() { vi.restoreAllMocks(); }
+import assert from 'node:assert/strict';
+
+import { afterEach, it, vi } from 'vitest';
+
+import { envelope } from '@opencrane/event-store/model-event';
+import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
+
+import { identityEvidence, reviewedIdentity } from '../src/bearer-identity.ts';
+import * as policyReader from '../src/tool-policy.ts';
+
+const locator = 'https://mcp.example.test/mcp';
+const revision = 'a'.repeat(64);
+const identity = 'identity';
+const account = 'account-a';
+const remoteSource = 'remote';
+const allowed = 'allow';
+const personal = 'personal';
+const company = 'company';
+const registration = {
+  serverId: 'server', kind: remoteSource, locator, registeredBy: 'admin',
+};
+const registered = envelope('test', 'mcp-server', 'mcp.server_registered', registration);
+const rows = [{ event: registered, sequence: 1 }];
+
+function restore()
+{
+  vi.restoreAllMocks();
+}
 afterEach(restore);
 
-function policyFixture(): ToolPolicy {
-  return { ...emptyToolPolicy(), serverId: 'server', connectionId: 'installed',
-    accountMode: 'personal', published: true, identityTool: 'identity',
-    catalogue: mcpServerDiscoveredDataSchema.parse({ serverId: 'server',
-      connectionId: 'installed', tools: [], toolCount: 0, schemaDigest: 'a'.repeat(64) }),
-    tools: [{ name: 'identity', revision: 'a'.repeat(64), reviewed: true,
-      readOnly: true, costCents: 0, mode: 'allow', suggestion: 'allow' }] };
+function policyFixture(): ToolPolicy
+{
+  const source = {
+    serverId: 'server', connectionId: 'installed', tools: [], toolCount: 0, schemaDigest: revision,
+  };
+  const catalogue = mcpServerDiscoveredDataSchema.parse(source);
+  const tool = {
+    name: identity, revision, reviewed: true, readOnly: true, costCents: 0,
+    mode: allowed, suggestion: allowed,
+  } as const;
+  return {
+    ...emptyToolPolicy(), serverId: 'server', connectionId: 'installed', accountMode: personal,
+    published: true, identityTool: identity, catalogue, tools: [tool],
+  };
 }
 
-async function refuseInvalidIdentityPolicy(guard: string) {
+/** Isolate the verifier's own checks from the projection's refusal rules. */
+function supplyPolicy(policy: ToolPolicy)
+{
+  const reader = vi.spyOn(policyReader, 'toolPolicyFromRows');
+  reader.mockReturnValue(policy);
+}
+
+/** Return the reviewed route and revision without taking a key or making a request. */
+function readsReview()
+{
   const policy = policyFixture();
-  const tool = policy.tools[0]!;
-  if (guard === 'read-only') tool.readOnly = false;
-  if (guard === 'reviewed') tool.reviewed = false;
-  if (guard === 'zero-cost') delete tool.costCents;
-  if (guard === 'personal') policy.accountMode = 'company';
-  if (guard === 'published') policy.published = false;
-  if (guard === 'named-tool') policy.tools = [];
-  // Isolate the verifier's policy checks from the projection's own refusal checks.
-  vi.spyOn(policyReader, 'toolPolicyFromRows').mockReturnValue(policy);
-  const resolve = vi.fn();
-  const registration = envelope('test', 'mcp-server', 'mcp.server_registered', {
-    serverId: 'server', kind: 'remote', locator: 'https://mcp.example.test/mcp',
-    registeredBy: 'admin',
-  });
-  await expect(verifyBearerIdentity({ rows: [{ event: registration, sequence: 1 }],
-    material: 'synthetic-key', network: { resolve } })).rejects.toThrow('Identity not verified');
-  expect(resolve).not.toHaveBeenCalled();
+  policy.sequence = 7;
+  supplyPolicy(policy);
+  const expected = {
+    serverId: registration.serverId,
+    sequence: policy.sequence,
+    locator,
+    toolName: identity,
+    toolRevision: revision,
+    catalogueRevision: revision,
+  };
+  const review = reviewedIdentity(rows);
+  assert.deepEqual(review, expected);
+  const evidence = {
+    toolName: identity, toolRevision: revision,
+    account: { issuer: locator, subject: account, scopes: [], expiresAt: Number.MAX_SAFE_INTEGER },
+  };
+  assert.deepEqual(identityEvidence(review, account), evidence);
 }
-it.each(['read-only', 'reviewed', 'zero-cost', 'personal', 'published', 'named-tool'])(
-  'refuses an invalid identity policy: %s before contacting the server', refuseInvalidIdentityPolicy);
 
-async function refusesForeignReplyId() {
-  function handler(request: IncomingMessage, reply: ServerResponse) {
-    request.resume();
-    reply.writeHead(200, { 'content-type': 'application/json' });
-    reply.end(JSON.stringify({ jsonrpc: '2.0', id: 'another-request',
-      result: { isError: false, structuredContent: { subject: 'account-a' } } }));
+it('returns only the published identity tool and its registered destination', readsReview);
+
+const PolicyFault = {
+  Writable: 'read-only',
+  Unreviewed: 'reviewed',
+  NoPrice: 'zero-cost',
+  Company: 'personal',
+  Hidden: 'published',
+  Missing: 'named-tool',
+} as const;
+
+function refuseInvalidIdentityPolicy(guard: string)
+{
+  const policy = policyFixture();
+  const tool = policy.tools[0];
+  assert.ok(tool);
+  if (guard === PolicyFault.Writable)
+    tool.readOnly = false;
+  if (guard === PolicyFault.Unreviewed)
+    tool.reviewed = false;
+  if (guard === PolicyFault.NoPrice)
+    delete tool.costCents;
+  if (guard === PolicyFault.Company)
+    policy.accountMode = company;
+  if (guard === PolicyFault.Hidden)
+    policy.published = false;
+  if (guard === PolicyFault.Missing)
+    policy.tools = [];
+  supplyPolicy(policy);
+  function read()
+  {
+    return reviewedIdentity(rows);
   }
-  const remote = await remoteFixture(false, handler);
-  onTestFinished(remote.close);
-  vi.spyOn(policyReader, 'toolPolicyFromRows').mockReturnValue(policyFixture());
-  const registration = envelope('test', 'mcp-server', 'mcp.server_registered', {
-    serverId: 'server', kind: 'remote', locator: 'https://mcp.example.test/mcp',
-    registeredBy: 'admin',
-  });
-  await expect(verifyBearerIdentity({ rows: [{ event: registration, sequence: 1 }],
-    material: 'synthetic-key', network: remote.network })).rejects.toThrow('Identity not verified');
-  expect(remote.connections()).toBe(1);
+  assert.throws(read, /Identity check unavailable/);
 }
-it('refuses an otherwise valid identity reply for a different request', refusesForeignReplyId);
+
+const policyFaults = Object.values(PolicyFault);
+const checkPolicy = it.each(policyFaults);
+checkPolicy('refuses an invalid identity policy before DNS: %s', refuseInvalidIdentityPolicy);
+
+function leavesUnverified()
+{
+  const policy = policyFixture();
+  delete policy.identityTool;
+  supplyPolicy(policy);
+  assert.equal(reviewedIdentity(rows), undefined);
+}
+
+it('leaves an account unverified when the catalogue has no identity tool', leavesUnverified);

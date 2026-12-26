@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema as providerIdSchema } from '@opencrane/events-fields/ids';
@@ -7,11 +8,12 @@ import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { ProviderState, Query } from '@opencrane/projections';
-import { readActiveMember } from '@opencrane/people';
-import { MemberAccessRefused } from '@opencrane/people';
+import type { ProviderState } from '@opencrane/projections/providers';
+import type { Query } from '@opencrane/projections/db';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
-import { providerRoutinePresence } from '@opencrane/projections';
+import { providerRoutinePresence } from '@opencrane/projections/provider-routine-presence';
 import { isActiveModel } from '@opencrane/models-pricing';
 import { ProviderConflict, ProviderRefused, providerPermission,
   providerSecretRef } from './providers.ts';

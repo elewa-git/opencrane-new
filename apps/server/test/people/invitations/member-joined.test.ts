@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { expect, it, vi } from 'vitest';
 
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
@@ -12,7 +12,9 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { createLogger } from '@opencrane/observability';
 import type { JoinResult, JoinStore } from '@opencrane/people/join';
-import { members, pgDb, ProjectionRunner } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 
 import { buildServer } from '../../../src/server.ts';
 import { tamperCookie } from '@opencrane/auth/testing/fixtures';

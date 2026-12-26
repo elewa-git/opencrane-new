@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { databases } from '@opencrane/authz/testing';
-import { pgDb, type Db } from '@opencrane/projections';
-import { withConnectionStage } from '@opencrane/secrets';
-import { MemberAccessRefused } from '@opencrane/people';
+import { pgDb } from '@opencrane/projections/postgres';
+import type { Db } from '@opencrane/projections/db';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 
 const profile = { siloId: 'test', userId: 'person', serverId: 'server', profileId: 'personal' };
 let storage: Awaited<ReturnType<typeof databases>>;

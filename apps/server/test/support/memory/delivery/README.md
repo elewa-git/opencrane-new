@@ -12,7 +12,8 @@ facts the Server returned. The fixture cannot grant access by decoding a token.
 - [recall-backend.ts](recall-backend.ts) starts the service and pairs it with a Computer.
 - [personal-memory-client.ts](personal-memory-client.ts) simulates a personal assistant calling the approved tools.
 - [personal-memory-keys.ts](personal-memory-keys.ts) provides a temporary directory for the member's keys.
-- [Initial delivery examples](initial-delivery-example.ts) identify a private turn and a caller claim the Server must refuse.
+- [Initial delivery examples](initial-delivery-example.ts) identify a private turn, its grants and the
+  changes that must stop delivery.
 - [initial-qualification.ts](initial-qualification.ts) builds the initial delivery evidence required by the test.
 
 ## How it connects
@@ -23,4 +24,4 @@ The request still passes through the gateway and the Server's signature and righ
 ## How to run or test it
 
 With the [Server test services](../../../README.md) running, use
-`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/recall-backend-delivery.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/recall/recall-backend-delivery.test.ts`.

@@ -5,14 +5,14 @@ import type {
   AppendRefusalReason,
   CheckedRejection,
 } from '@opencrane/event-store-receipts/types';
-import { sha256HexOfJson } from '@opencrane/events/digest';
-import { HostedImageEventType } from '@opencrane/events/hosted-image';
-import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import { HostedImageEventType } from '@opencrane/events-tools-images';
+import { validateMcpCatalogue } from '@opencrane/events-tools-revisions';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { getEventDefinition } from "@opencrane/events/event-lookup";
-import { conversationEventId } from "@opencrane/events/conversation";
+import { conversationEventId } from "@opencrane/events-conversations/identity";
 import { chatIdSchema } from "@opencrane/events-conversations/ids";
-import { groupConversationCommandSchema } from "@opencrane/events-conversations/groups";
+import { groupConversationCommandSchema } from "@opencrane/events-conversations-membership/groups";
 import { memoryWrittenIdentity, memoryValueEventSchema } from "@opencrane/events/memory";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";

@@ -4,9 +4,9 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
   isOrganisationSession,
   type AuthConfig,
-} from '@opencrane/auth';
+} from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import { joinInputSchema, joinMember, type JoinResult, type JoinStore } from '@opencrane/people/join';
 
 export interface MembershipOptions {

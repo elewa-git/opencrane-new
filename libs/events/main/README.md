@@ -16,18 +16,26 @@ package checks data in memory. [Event Store](../../event-store/main/src/contract
 uses those checks when it saves and reads changes.
 
 Choose the [reader for the record](README.robot.md#choose-the-event-reader) you handle.
-For example, a worker claiming a scan uses `@opencrane/events/hosted-image`.
+For example, a worker claiming a scan uses `@opencrane/events-tools-images`.
 The event store uses the registry because it must recognise every event type.
 
 Use [Definitions](../definitions/README.md) to describe the records that this package collects.
-Use [Assistant records](../agents/README.md) to check creation, grants and settings.
-Use [Conversation checks](../conversations/main/README.md) for participants and preferences.
+Use [Digests](../digest/README.md) for signed commands and file bytes.
+Use [File events](../files/README.md) for upload checks and transfer messages.
+Use [Lossless JSON](../json/README.md) to compare a tool request with its approval.
+Use [Assistant records](../agents/main/README.md) to check creation, grants and settings.
+[Onboarding](../agents/onboarding/README.md) checks encrypted survey and welcome records.
+Use [Membership](../conversations/membership/README.md) for a conversation’s audience.
+Use [Computer turns](../computers/turns/README.md) for the saved start and outcome of a task.
+Use [Conversation checks](../conversations/main/README.md) for subjects and preferences.
 Use [Assistant turns](../conversations/turns/README.md) for messages, outcomes and stops.
 Use [Conversation text](../conversations/prose/README.md) for saved messages and summaries.
+Use [Approval requests](../tools/approval-requests/README.md) to read the call a member reviewed.
+Use [Tool revisions](../tools/revisions/README.md) to compare the saved definitions with a review.
 Use [Grants](../grants/README.md) to check who received or lost access to a resource.
 Use [Budget events](../budgets/README.md) for limits and final charges.
-The [reservation checks](src/budget-reservations.ts) use the
-[saved provider choice](src/turn-binding.ts) from the turn. Earlier turns
+The [reservation checks](../budgets/records/src/budget-reservations.ts) use the
+[saved provider choice](../models/providers/src/turn-binding.ts) from the turn. Earlier turns
 can lack that choice. A provider ID alone cannot identify the saved selection.
 
 Use [the envelope](../envelope/src/envelope.ts) to read shared metadata without loading every event.
@@ -47,7 +55,7 @@ uses the same records to build tables for readers.
 flowchart LR
   store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
   handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
-  events -.-> agents["libs/events/agents<br/>assistant records"]
+  events -.-> agents["libs/events/agents<br/>assistants and personal answers"]
   events -.-> budgets["libs/events/budgets<br/>spending records"]
   events -.-> computers["Computer records<br/>lifecycle, views and reports"]
   events -.-> fields["libs/events/fields<br/>shared value checks"]
@@ -57,30 +65,33 @@ flowchart LR
 ## What it is responsible for
 
 - Pair each event's own fields with the [shared record checks](../envelope/README.md).
-- Match [Computer reports](../conversations/reports/README.md) to their saved conversation fields.
+- Match [Computer reports](../conversations/reports/README.md) to the
+  [activity](../conversations/activity/README.md) saved in a conversation.
 - Register [outbound connection records](../egress/README.md) checked by Egress.
 - Check [Effects](../effects/README.md) for call results and decisions about uncertain charges.
 - Check [model usage](../models/usage/README.md) on reported calls and settled charges.
 - Register [membership checks](../people/membership/README.md) for organisation and team changes.
 - Define which tool list a running gateway has confirmed it loaded.
-- Check [recorded decisions](src/decision-recorded.ts) before reading the outcome of a request.
-- Check [tool dispatch evidence](src/tool-dispatch.ts) before reporting how a call ended.
-- Record which [connection](src/connections.ts) a member selected for a tool server.
+- Check [recorded decisions](../decisions/src/decision-recorded.ts) before reading the outcome of a request.
+- Check [tool dispatch evidence](../tools/calls/src/tool-dispatch.ts) before reporting how a call ended.
+- Record which [connection](../connections/main/src/profiles.ts) a member selected for a tool server.
 - Check [memory revisions](src/memory.ts) and the [references](src/memory-context.ts)
   sent to an assistant for a private turn.
+- Register [requests for tools](../tools/requests/README.md) and
+  [server runs](../tools/instances/README.md) with their checks.
 - Check [tool credential evidence](../tools/credentials/README.md) during registration and replay.
 - Share record ID checks with the apps and libraries that accept the same format.
 - Keep the original [identifier conversion](../grants/src/legacy-identifier.ts) for older access records.
 - Share the short failure reasons that computers report to the server.
 - Share the same text checks for approved personas and saved memories.
-- Share SHA-256 hex digests through a separate Node entrypoint.
 - Reject unknown event types and badly formed records.
 - Look up the right payload check for a registered event name.
 - Record when the virus list was overdue for a member's attachment.
 - Keep older records readable during [replay](../../../GLOSSARY.md#replay).
 - Name the background jobs that follow each kind of saved change.
 - Share the built-in Memory tool definitions used by installation and the server.
-- Rebuild routine definitions and preview their scheduled dates without starting work.
+- Name and check [routine events](src/routines.ts), rebuild definitions and preview
+  scheduled dates without starting work.
 - Derive session settings and tool choices from saved facts.
 - Bound conversation prose to text PostgreSQL can store, keep memory and personal answers encrypted, and exclude credentials.
 

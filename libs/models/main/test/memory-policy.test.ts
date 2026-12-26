@@ -6,7 +6,7 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { memoryPolicyLocator, memoryRecallCatalogue } from '@opencrane/events/memory-recall';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

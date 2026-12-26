@@ -3,8 +3,9 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import {
-  conversations, ProjectionRunner, readConversation, rebuildConversationsProjection,
-} from '@opencrane/projections';
+  conversations, readConversation, rebuildConversationsProjection,
+} from '@opencrane/projections/conversations';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { database } from '@opencrane/projections/testing';
 
 async function activityFixture() {

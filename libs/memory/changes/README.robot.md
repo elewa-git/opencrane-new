@@ -30,6 +30,8 @@ connection. Saved events let the reader start again after a restart.
 
 Import `rememberToolResult` from `@opencrane/memory-changes/remember-tool`
 and `checkAgentChange` from `@opencrane/memory-changes/agent-lineage`.
+Import `RememberAdmission`, `RememberLineageAccess` and `AgentChangeAdmission`
+from [`@opencrane/memory-changes/agent-admission/types`](src/agent/admission.types.ts).
 Server verifies the call and supplies the current rights, deadline and
 turn. [Recall](../recall/README.robot.md) checks the signed revisions.
 Use the private key check supplied by Server. Reject message sources
@@ -115,6 +117,8 @@ Only a person scope can cite a message. [History](../history/README.robot.md)
 checks current conversation rights and the saved message. Missing access
 refuses the write.
 
+Import `AgentChange` and `WriteAuthority` from
+[`/change-authority/types`](src/change-authority.types.ts).
 Use `/change-authority` to confirm a correction or deletion. A human change
 runs the supplied fresh check. An agent change checks saved membership before
 confirming access. A confirmed denial takes priority. On another error, check
@@ -123,6 +127,8 @@ Keep the caller's deadline throughout.
 
 ## Retrying an interrupted command
 
+Import `PrincipalKind` and `CommandLookup` from
+[`/command-history/types`](src/command-history.types.ts).
 Use `/command-history` to derive the reference from the silo, principal kind,
 requester, scope and command id. A principal is the person or agent that issued
 the command. Pass the scope, requester, command id and principal kind together
@@ -187,7 +193,7 @@ Run `nice -n 10 npm test -- libs/memory/changes/test` for the
 [command and journal tests](test/README.md). These use temporary files and
 an in-process stream reader.
 
-[Write admission tests](../../../apps/server/test/memory-write-admission.test.ts)
+[Write admission tests](../../../apps/server/test/memory/requests/memory-write-admission.test.ts)
 exercise concurrency, expiry and release. [Server tests](../../../apps/server/test/memory.test.ts)
 cover commands, source checks and recovery. [Tool tests](../../../apps/server/test/memory-mcp.test.ts)
 cover agent changes and replay. Use the [Server setup](../../../apps/server/README.md#how-to-run-or-test-it)

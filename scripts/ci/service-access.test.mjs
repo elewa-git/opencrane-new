@@ -7,8 +7,10 @@ import { inspectArchitecture } from './architecture.mjs';
 function violations(source, path = 'apps/server/src/routes.ts')
 {
   const tree = new Map([
+    ['libs/authz/main/package.json', '{}'],
     ['libs/budgets/writer/package.json', '{}'],
     ['libs/handlers/main/package.json', '{}'],
+    ['libs/memory/preparation/package.json', '{}'],
     ['libs/models/main/package.json', '{}'],
     ['libs/tools/catalogue/package.json', '{}'],
     ['libs/tools/discovery/package.json', '{}'],
@@ -89,7 +91,9 @@ function dispatch()
     'prepareRoutineDispatch(actor, claims);',
   ].join('\n');
   const path = 'libs/models/main/src/decision.ts';
-  assert.deepEqual(violations(source, path), ['mcp-dispatch', 'routine-dispatch']);
+  assert.deepEqual(violations(source, path), [
+    'approver-routines', 'mcp-dispatch', 'routine-dispatch',
+  ]);
   assert.deepEqual(violations(source, 'apps/agent-gateway/src/main.ts'), ['routine-dispatch']);
   const payload = "const body = { method: 'tools/call', params };";
   assert.deepEqual(violations(payload), ['mcp-call']);
@@ -98,6 +102,25 @@ function dispatch()
 }
 
 test('distinguish initiating a tool call from receiving one', dispatch);
+
+function importedToolMethod()
+{
+  const source = [
+    "import { toolCallMethod as invoke } from '@opencrane/protocol-tools-requests/call';",
+    "import * as request from '@opencrane/protocol-tools-requests/call';",
+    "import { toolCallMethod } from './local.ts';",
+    'const first = { method: invoke, params };',
+    'const second = { method: request.toolCallMethod, params };',
+    'const method = invoke;',
+    'const third = { method, params };',
+    'const unrelated = { method: toolCallMethod, params };',
+    'if (input.method === invoke) handle(input);',
+  ].join('\n');
+  assert.deepEqual(violations(source), ['mcp-call', 'mcp-call', 'mcp-call']);
+  assert.deepEqual(violations(source, 'apps/agent-gateway/src/main.ts'), []);
+}
+
+test('check tool requests that use the protocol method or an alias', importedToolMethod);
 
 function discoveryRequests()
 {
@@ -241,8 +264,9 @@ function privateEndpoints()
     'fetch(`${base}/authorize/mcp/abc/def`);',
   ].join('\n');
   const client = 'approver-client';
-  assert.deepEqual(violations(requests), [client, client, client, client, client]);
-  assert.deepEqual(violations(requests, 'apps/agent-gateway/src/main.ts'), []);
+  const retired = 'retired-maintenance-route';
+  assert.deepEqual(violations(requests), [client, retired, client, client, client]);
+  assert.deepEqual(violations(requests, 'apps/agent-gateway/src/main.ts'), [retired]);
   const ordinary = [
     "fetch('http://127.0.0.1:43001/health');",
     "fetch('http://127.0.0.1:43001/child-startup');",
@@ -366,3 +390,134 @@ function settlementOwners()
 }
 
 test('register the reaction in Ops and start the receiver in Budget', settlementOwners);
+
+function maintenanceSettings()
+{
+  const read = "const host = process.env['GATEWAY_MAINTENANCE_URL']?.trim();";
+  const select = 'function dispatcherHandlerNames(env) { return env.GATEWAY_MAINTENANCE_URL; }';
+  assert.deepEqual(violations(read, worker), ['maintenance-address']);
+  assert.deepEqual(violations(dispatchOnly(read), worker), []);
+  assert.deepEqual(violations(select, subscriptions), []);
+  assert.deepEqual(violations(select, gateway), ['maintenance-address']);
+  const direct = dispatchOnly(read + 'fetch(host);');
+  assert.deepEqual(violations(direct, worker), ['maintenance-client']);
+}
+
+test('only dispatcher setup and subscription checks read the Memory address', maintenanceSettings);
+
+function maintenanceClients()
+{
+  const client = 'maintenance-client';
+  const handler = [
+    'function memoryPrepareHandler(maintenanceUrl) {',
+    '  function prepare() { return fetch(maintenanceUrl + path); }',
+    '  return prepare;',
+    '}',
+  ].join('\n');
+  const path = 'libs/memory/preparation/src/handler.ts';
+  const oldPath = 'libs/handlers/main/src/memory-prepare.ts';
+  assert.deepEqual(violations(handler, oldPath), [client]);
+  assert.deepEqual(violations(handler, path), []);
+  assert.deepEqual(violations(handler, gateway), [client]);
+  assert.deepEqual(violations(handler.replace('prepare()', 'send()'), path), [client]);
+  for (const host of ['server:43007', '127.0.0.1:43007', '127.0.0.1:25117', '127.0.0.1:25217'])
+  {
+    const source = "fetch('http://" + host + "/maintenance/prepare');";
+    assert.deepEqual(violations(source, worker), [client]);
+  }
+  const wrong = "fetch('http://server:43001/maintenance/prepare');";
+  assert.deepEqual(violations(wrong, gateway), ['retired-maintenance-route']);
+}
+
+test('only the saved Memory job sends a preparation request to the gateway', maintenanceClients);
+
+function gatewayCommandOwner()
+{
+  const receiver = [
+    "import { gatewayCommands as accept } from '@opencrane/models/gateway-commands';",
+    'const receive = accept(writer, identity, binding, providers, start);',
+  ].join('\n');
+  const gatewayPath = 'apps/agent-gateway/src/commands/listener.ts';
+  assert.deepEqual(violations(receiver, gatewayPath), []);
+  assert.deepEqual(violations(receiver, 'apps/approver/src/main.ts'), ['command-receiver']);
+  const setting = "const url = process.env['GATEWAY_COMMAND_URL'];";
+  assert.deepEqual(violations(setting, 'apps/server/src/main.ts'), []);
+  assert.deepEqual(violations(setting, 'apps/computer/src/main.ts'), ['command-address']);
+  const action = "fetch(options.gatewayCommandUrl + '/personal-plan');";
+  assert.deepEqual(violations(action, worker), ['command-client']);
+  const hosts = ['127.0.0.1:43008', '127.0.0.1:25118', '127.0.0.1:25218'];
+  for (const host of hosts)
+  {
+    const call = "fetch('http://" + host + "/providers/verify');";
+    assert.deepEqual(violations(call, 'apps/approver/src/main.ts'), ['command-client']);
+  }
+}
+
+test('keep the signed command receiver in Gateway and the address out of Computers',
+  gatewayCommandOwner);
+
+/** Keep the scheduler and dispatch callbacks out of permission checks and retry handling. */
+function deniesRoutineDependencies()
+{
+  const samples = [
+    "import type { Guard } from '../routine-dispatch.ts';",
+    "import { start } from '@opencrane/routines-schedule';",
+    "import * as operations from '@opencrane/routines';",
+    "const handler = await import('@opencrane/authz/routines');",
+    "type Run = import('@opencrane/events/routine-fold').RoutineState;",
+    "require('@opencrane/events/routines');",
+  ];
+  const paths = [
+    'apps/approver/src/main.ts',
+    'libs/models/main/src/decision.ts',
+    'libs/models/main/src/decision-context.ts',
+    'libs/models/main/src/admission/turn-allocation.ts',
+    'libs/models/main/src/admission/decision-refusal.ts',
+    'libs/models/main/src/call-retry.ts',
+  ];
+  for (const path of paths) {
+    for (const source of samples)
+      assert.deepEqual(violations(source, path), ['approver-routines'], path + ' ' + source);
+    const forward = "export { wake } from '../../server/src/routines/recovery/routine-lifecycle.ts';";
+    assert.deepEqual(violations(forward, path), ['barrel', 'approver-routines']);
+    const policy = "import { readTurnOrigin } from '@opencrane/authz/checks/turn-origin';";
+    assert.deepEqual(violations(policy, path), []);
+  }
+  const history = "import { foldRoutineHistory } from '../routines.ts';";
+  assert.deepEqual(violations(history, 'libs/authz/main/src/checks/turn-origin.ts'), []);
+  const call = "import { prepareRoutineDispatch } from './admission/turn-allocation.ts';";
+  const retired = call + ' prepareRoutineDispatch(actor, claims);';
+  assert.deepEqual(violations(retired, 'libs/models/main/src/decision.ts'), ['routine-dispatch']);
+}
+
+test('Approver uses the saved turn policy without importing Routines', deniesRoutineDependencies);
+
+/** Keep a personal key in Server settings and an agent request at the authorised Gateway. */
+function personalKeyRoles()
+{
+  const settings = [
+    "import { installedKeyCheck as setup } from '@opencrane/tools-credentials-verification/client';",
+    "import * as api from '@opencrane/tools-credentials-verification/client';",
+    'await setup(env);',
+    'api.gatewayKeyCheck(address, role);',
+  ].join('\n');
+  const agent = [
+    "import { requestIdentity as verify } from '@opencrane/agents-personal-verification/check';",
+    'await verify(name, gateway);',
+  ].join('\n');
+  const direct = [
+    "import { requestIdentity } from '../../../libs/agents/personal/verification/src/check.ts';",
+    'const send = requestIdentity.bind(null, tool);',
+    'await send(gateway);',
+  ].join('\n');
+  assert.deepEqual(violations(settings, 'apps/server/src/main.ts'), []);
+  const denied = ['personal-key-client', 'personal-key-client'];
+  assert.deepEqual(violations(settings, 'apps/admin-api/src/main.ts'), denied);
+  assert.deepEqual(violations(settings, 'apps/approver/src/main.ts'), denied);
+  assert.deepEqual(violations(agent, 'apps/agent-gateway/src/credentials/identity.ts'), []);
+  assert.deepEqual(violations(agent), ['personal-verification-agent']);
+  assert.deepEqual(violations(direct), ['personal-verification-agent']);
+  assert.deepEqual(violations(agent, 'apps/server/test/identity.test.ts'), []);
+  assert.deepEqual(violations('const requestIdentity = test; requestIdentity();'), []);
+}
+test('restrict the private key client and the verification agent to their owners', personalKeyRoles);

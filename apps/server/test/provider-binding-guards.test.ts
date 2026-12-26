@@ -1,19 +1,24 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation, deleteStoreById } from '@opencrane/authz';
-import * as authorisation from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore, deleteStoreById, type Binding } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import * as authorisation from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { applyProvider, pgDb, providers, routines, ProjectionRunner,
-  rebuildProviderProjection } from '@opencrane/projections';
+import { applyProvider, providers } from '@opencrane/projections/providers';
+import { pgDb } from '@opencrane/projections/postgres';
+import { routines } from '@opencrane/projections/routines';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildProviderProjection } from '@opencrane/projections/provider-rebuild';
 import { createLogger } from '@opencrane/observability';
-import { providerDefaultHandler, providerHistory, providerSecretRef } from '@opencrane/models';
+import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
+import { providerHistory, providerSecretRef } from '@opencrane/models/providers';
 import { buildServer } from '../src/server.ts';
-import { chatDefaultCommand, chatModel, chatVerification } from './support/chat-default.ts';
+import { chatDefaultCommand, chatModel, chatVerification } from './support/conversations/chat-default.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const configOptions = { expectedOrgId: 'org-acme' };
@@ -796,7 +801,7 @@ async function finalAuthority(expired: boolean, retry = false, chooseDefault = f
   const clock = vi.spyOn(performance, 'now');
   clock.mockReturnValue(100);
   const original = authorisation.memberAuthorisation;
-  function interruptAfterManage(currentBinding: authorisation.Binding) {
+  function interruptAfterManage(currentBinding: Binding) {
     const permissions = original(currentBinding);
     async function provider(memberId: string, providerId: string, relation: 'read' | 'manage') {
       const result = await permissions.provider(memberId, providerId, relation);

@@ -10,12 +10,12 @@ and handles the HTTP request.
 ## Main files
 
 - [Effective access](effective-access/README.md) checks roles, permissions and chat participation.
-- [index.ts](index.ts) lists the public operations, types and shared errors.
 - [Membership](membership/README.md) handles invitations, access reviews, roles and departures.
 
 ## How it connects
 
-Callers import from `@opencrane/people` or a named entry point. The [package guide](../README.md)
+Callers import the checks they use from the [named modules](../package.json).
+The [package guide](../README.md)
 shows the libraries that supply events, read tables and permission receipts.
 
 ## How to run or test it

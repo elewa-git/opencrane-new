@@ -1,4 +1,4 @@
-/** @file Name the replies the spending editor can receive when choosing a payer. */
+/** @file Name the replies the spending editor can receive when setting a limit or choosing a payer. */
 
 /** Show whether the directory includes all saved changes needed for this lookup. */
 export const BudgetChoicesStatus = {
@@ -24,4 +24,12 @@ export const BudgetChoiceRefusal = {
   Refused: 'refused',
   /** The selected group or assistant is no longer available. */
   PayerUnavailable: 'spending_choice_unavailable',
+} as const;
+
+/** Name what the writer can prove about a stop at the time it issues a receipt. */
+export const CeilingStop = {
+  /** The limit change has no recorded stop request. */
+  NotRecorded: 'not_recorded',
+  /** The writer requested a stop. The affected work may still be running. */
+  Stopping: 'stopping',
 } as const;

@@ -12,6 +12,16 @@ reviewed contents of every pinned image. It refuses unknown application licences
 non-OSI application licences and operating-system packages without a matching
 Debian main or PostgreSQL apt archive review.
 
+The [Admin API deployment](chart/templates/admin-api.yaml) runs the Server image
+with `apps/admin-api/src/main.ts`. Use an image built from these sources.
+`adminApi.replicas` defaults to one. Each replica uses its Pod address and port
+8080. The private Service accepts connections from Web Pods in this namespace.
+It has no public route. Each Pod requests 50 millicores and 128 MiB and has limits
+of 500 millicores and 512 MiB. These are scheduling settings, not measured usage.
+The init container waits for the organisation binding. The listener receives
+only its session settings, silo binding, database and command credentials.
+It cannot mount the Kubernetes service account token or the login client secret.
+
 Set `organisation.name` in the Helm values to the installation's public name.
 It defaults to an empty string. The chart passes it only to the web container as
 `ORGANISATION_NAME`. `web.mjs` uses `web-page.mjs` to HTML-escape it into the
@@ -85,15 +95,15 @@ nice -n 10 node --test infra/package/chart-render.test.mjs
 
 Claim a secondary slot with `infra/dev-stack/claim.sh`. Set `DEV_STACK_ID` to the
 returned id. `infra/dev-stack/run.sh package-prepare --id "$DEV_STACK_ID"` creates
-only `opencrane-package-$DEV_STACK_ID` and records its Kubernetes UID, cluster,
-release name, worktree and heartbeat in the slot's private directory. An operator
-cannot prepare a package while that slot's Compose processes or containers run. The
-slot lock keeps these checks and the following operation together. An operator
-then runs `prepare.ts` with the private values file. It creates the standard
-Kubernetes Secrets and the separate backup encryption Secret. Public-address
-mode also creates the server’s sign-in Secret. Preparation uses the
-development sign-in app inside the OpenCrane 2 Dev organisation. Secret
-values stay in private files and Kubernetes Secrets.
+only `opencrane-package-$DEV_STACK_ID`. It records the namespace UID, cluster, release,
+worktree and heartbeat in the private slot directory. The slot lock prevents preparation
+while Compose runs. Run `prepare.ts` with the private values file to create runtime
+Secrets, separate backup encryption and public-mode sign-in Secrets. Preparation uses
+the development sign-in app in the OpenCrane 2 Dev organisation. Before Helm install
+or upgrade the [installer](key-check-secrets.ts) verifies or creates immutable Secrets
+`gateway-key-check-server` and `gateway-key-check-agent-gateway`. A retry uses the same
+pair after interruption. It removes the private staging files after verifying both writes.
+Read-only restore skips these identities. Secret values stay in private files and Secrets.
 Owner bootstrap seeds ownership and checks its permission receipts before opening
 the server, so the first owner command does not race an unapplied ownership change.
 The default owner bootstrap links the separate development sign-in account to the
@@ -253,12 +263,33 @@ The chart runs the member, catalogue, computer, conversation, file, budget,
 audit and routine read-table workers, plus the dispatcher. It starts the model gateway beside the server
 and installs the checked computer template and a zero-size warm pool. One computer
 is claimed per assistant, including shared group assistants, and starts when needed.
+
+Only Server gets `GATEWAY_COMMAND_URL` (`http://127.0.0.1:43008`) and
+`GATEWAY_KEY_CHECK_URL` (`https://127.0.0.1:43009`). Only models gets
+`GATEWAY_COMMAND_PORT` and `GATEWAY_KEY_CHECK_PORT`. Approver still checks permission
+and signing keys on `MODEL_DECISION_PORT` (43001). All three ports stay on Pod loopback.
+Each TLS role mounts only its CA, certificate and key read-only at `/run/gateway-key-check`.
+Restarts reuse the same pair. The CA lasts ten years. Replace both role Secrets together
+before their one-year certificates expire. The issuer never retains the signing key.
+Fresh installs refuse private command settings and `MODEL_DECISION_URL` in shared
+values and Secrets. Upgrades also refuse shared `GATEWAY_KEY_CHECK_*` settings.
+
 The private models container runs Budget on loopback port 43005
 (`BUDGET_SETTLEMENT_PORT`). Its TCP relay forwards that port through the
 `server` ClusterIP. Only the dispatcher gets `BUDGET_SETTLEMENT_URL`
 (`http://server:43005`) for `/settle` and `/computer-lost`. The Server ingress
 policy admits only dispatcher Pods in the same namespace on this port.
 Both settings are forbidden in shared runtime values and Secrets.
+
+The models container also runs Agent Gateway's private Memory preparation
+listener on `GATEWAY_MAINTENANCE_PORT` (43007). Only the dispatcher receives
+`GATEWAY_MAINTENANCE_URL` (`http://server:43007`). The same namespace and
+dispatcher restrictions apply to both private ports. Shared runtime
+settings and Secrets cannot override either destination.
+
+Only the models container gets `TOOL_DISPATCH_PORT`. Each installation binds
+port 43006 on its own Pod's loopback interface. The relay and Server Service
+do not forward it. Shared runtime values and Secrets cannot set it.
 
 The packaged computer keeps the development template's complete volume list and mounts.
 Its web exchange uses an 8 MiB memory volume at `/run/computer-web`. Private, Codex,
@@ -501,8 +532,9 @@ driver still checks a reply reported during close. An unreadable reply fails
 the journey.
 `journey-provider-navigation.test.ts` covers an immediate page change, a late
 request before navigation, and shutdown with a finished reply, a new chat approval
-poll, or an unreadable reply. Its invitation fixture runs the website's entry check
-and requires inspection of all six temporary refusals before the journey continues.
+poll, or an unreadable reply. Its invitation fixture uses the website's entry
+check and the public conversation section names behind workspace links. The
+journey must inspect all six temporary refusals before continuing.
 The event-disclosure command reads the saved events inside the server Pod and
 returns only the number checked. Its fixture runs the same command against a
 disposable event store and requires a matching event to be refused.
@@ -588,8 +620,11 @@ only in that bucket. The server reads an atomic, memory-backed lease file and
 expires it locally after at most 14 minutes from issuance start, or one minute
 before the upstream expiry if earlier. STS issuance has a ten-second deadline;
 shutdown cancels its socket and response body. A failed renewal leaves the previous
-file intact. Readiness reads and validates that lease with the same rule as the
-server, and refuses after expiry. Restarting the sidecar can issue a new lease.
+file intact. The [readiness probe](object-lease-ready.mjs) and Files client
+both reject expired leases through `@opencrane/auth/storage-lease`.
+[Pilot backup and restore](pilot-storage.ts) use the same check on a separate
+lease. [Auth](../../libs/auth/main/README.robot.md#storage-credentials) limits
+access to those three readers. Restarting the sidecar can issue a new lease.
 Failures keep only a fixed message and structured cause classification; upstream
 messages, response bodies and cancellation reasons are discarded.
 The server receives no provisioning credential.
@@ -744,7 +779,9 @@ are absent from every shipped layer. The final stage restores Node's entry point
 version environment variables, working directory, user and default command.
 `image-layers.test.py` reads each layer from a real Docker save archive. It checks
 removed paths, one layer with filesystem contents, runtime settings and required
-executable files. It also compares the native files with the inventory, checks the
+executable files. The build context excludes `tests/events`. No
+`@opencrane/test-events-*` link may remain in the runtime image.
+The layer check also compares the native files with the inventory, checks the
 Codex link and version from the final image without network access, imports all four
 helpers, and refuses test or fixture files. Docker may also add an empty layer for `WORKDIR`:
 
@@ -812,7 +849,12 @@ It checks out `github.sha` without persisted credentials and builds the package 
 with that source label. It inspects the immutable image, runs the saved-layer/bootstrap
 checks and scans every shipped layer using the pinned Syft downloader. The existing
 `check-licences.py` inventory and `check_package_promotion` rules must pass unchanged.
-Changed components require a reviewed inventory; CI never invents licence decisions.
+Review changed components before updating the inventory. Run
+`nice -n 10 python3 infra/package/check-application.test.py` to compare the
+names and versions of shipped OpenCrane workspaces with the Server inventory.
+The image excludes test fixtures and copies selected Computer files without
+its package manifest. The all-layer scan still checks every installed component
+and its licence before approval.
 
 `check-application.py` authenticates all three snapshot indexes named in
 `package-debian-main.json`. It reads the keyring from the pinned image and requires its
@@ -1449,6 +1491,13 @@ Preparation writes them into the runtime Secret. Updates pass the complete resul
 through `runtimeSettings` into every server, model, worker and backup container that
 reads that Secret. These values override old defaults without changing credentials
 or the completed bootstrap Job. A saved Helm revision retains its earlier environment.
+
+Update the chart and the Server and models images together. A previous
+release may have saved `MODEL_DECISION_URL=http://server:43001` in the shared
+runtime Secret and Helm values. On upgrade the chart drops that value and
+sets an empty `MODEL_DECISION_URL` for each running container that reads the
+Secret. This overrides the inherited address without editing the Secret
+needed for rollback. The completed bootstrap Job stays unchanged.
 The regression tests compare each container's full environment with actual public
 preparation output in all three model modes. They also render a future setting and
 check that bootstrap is unchanged.
@@ -2082,7 +2131,7 @@ file must still match that hash before completion, including after later files c
 An optional final callback receives each filename and original encrypted hash after
 its copy finishes. Combined capture keeps these hashes for its final comparison.
 
-`apps/server/test/object-backup.test.ts` runs in the existing CI test glob with
+`apps/server/test/recovery/objects/object-backup.test.ts` runs in the existing CI test glob with
 real disposable NATS and scoped MinIO. Selected stream faults are injected after
 opening a real object response. The [receipt](../../docs/process/p5-7-pr2/receipt.md)
 records local checks. P5-7 remains PARTIAL: CNPG/WAL, computer volumes,
@@ -2112,7 +2161,7 @@ arguments. Directory creation and every later setup failure return
 `Disposable storage provisioning refused`. Cleanup still attempts container and
 directory removal; cleanup failures cannot replace the provisioning refusal.
 Explicit `close` failures return `Disposable storage cleanup refused`.
-`apps/server/test/disposable-object-target.test.ts` observes the real Docker launch
+`apps/server/test/recovery/objects/disposable-object-target.test.ts` observes the real Docker launch
 arguments and injects directory, file and Docker failures, including simultaneous
 setup and cleanup failures. It uses disposable MinIO and removes its containers
 and volumes even when the injected cleanup fails.
@@ -2162,7 +2211,8 @@ records without a generation or Sandbox UID. Lost and retired computers still
 require their retained home. Repeated claims must advance the generation by one;
 a computer cannot change assistant or name. Empty inventory requires no archived claims.
 
-The helper uses `@opencrane/isolation` to check labels, home ownership and suspension.
+The helper uses `@opencrane/isolation/workloads/kubernetes` to check labels,
+home ownership and suspension.
 It requires exactly one matching Sandbox and `home-<computerId>` PVC, with one
 controller owner reference to that exact Sandbox UID. The PVC must have phase
 `Bound` and a `spec.volumeName`. The helper reads that named PersistentVolume
@@ -2355,7 +2405,7 @@ child termination and directory removal even if an earlier step fails. Explicit
 cleanup failures return `Recovery event target cleanup refused`; cleanup cannot
 replace a startup refusal. Only that registered connection, server identity and
 running child can be claimed, once.
-`apps/server/test/recovery-event-target.test.ts` inspects the real spawn arguments
+`apps/server/test/recovery/recovery-event-target.test.ts` inspects the real spawn arguments
 and injects setup and cleanup failures, including simultaneous failures.
 The file target must come from `provisionDisposableObjectTarget(silo)`. Host
 administrators and the operator's private archive directories remain trusted.
@@ -3045,8 +3095,11 @@ never the live `files` bucket or its volume. This local copy does not protect
 against losing the developer machine. Computer homes are excluded.
 The CNPG and three-peer previews do not emit this pilot schedule.
 
-The Job stops the server (including the model gateway) and dispatcher and waits
-for their Pods to disappear. Computers can reach only that stopped gateway. It
+The Job records the replica count of each [writer](pilot-writers.ts), stops
+Server (including the model gateway), Admin API and the dispatcher, then waits
+for their Pods to disappear. Admin API can have more than one replica. The Job
+restores the saved count for each deployment. Computers can reach only the
+stopped gateway during the backup. The Job
 lets all installed primary and secondary projections reach the recorded event sequence, then
 stops them and OpenFGA. It closes its own checkpoint connections before it checks
 for other database clients. It refuses any remaining client or restarted writer.
@@ -3168,10 +3221,10 @@ evidence. If the current source is lost and no current evidence is available,
 recovery stays closed. This command does not claim to protect against loss of
 both the source and its separate current evidence.
 
-The operator suspends scheduled backups, stops the server and dispatcher, and waits
+The operator suspends scheduled backups, stops Server, Admin API and the dispatcher, and waits
 for their Pods to disappear. The source stays stopped until recovery completes.
 An export Job uses the ordinary backup Job's image, permissions and read-only key
-mount. It verifies those two deployments are stopped. It reads at most 100,000 events
+mount. It verifies all three deployments are stopped. It reads at most 100,000 events
 and 64 MiB of Memory event metadata within 60 seconds. It checks recorded erasures
 against all revisions, historical dependent copies and their reserved next revisions.
 It authenticates surviving values and refuses incomplete deletion.
@@ -3195,8 +3248,8 @@ source_kubectl() {
     --context "${SOURCE_CONTEXT:?Set the source context}" -n "$source_namespace" "$@"
 }
 source_kubectl patch cronjob pilot-backup --type=merge -p '{"spec":{"suspend":true}}'
-source_kubectl scale deployment/server deployment/worker-dispatcher --replicas=0
-source_kubectl wait --for=delete pod -l 'app in (server,worker-dispatcher)' --timeout=60s
+source_kubectl scale deployment/server deployment/admin-api deployment/worker-dispatcher --replicas=0
+source_kubectl wait --for=delete pod -l 'app in (server,admin-api,worker-dispatcher)' --timeout=60s
 source_kubectl create job --from=cronjob/pilot-backup memory-evidence \
   --dry-run=client -o json > "$PRIVATE_DIR/memory-evidence-job.json"
 node --input-type=module - "$PRIVATE_DIR/memory-evidence-job.json" <<'JS'

@@ -1,18 +1,17 @@
 /** @file Describe the services a decision can use and the private address it exposes to Gateway. */
 
-import type { tokenIssuer } from '@opencrane/auth';
-import type { Logger } from '@opencrane/observability';
+import type { tokenIssuer } from '@opencrane/auth/tokens';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 
-import type { PersonalPlanOptions } from '../chatgpt/route.ts';
+import type { PersonalPlanOptions } from '../chatgpt/route.types.ts';
 import type { mcpDispatch } from '../mcp-dispatch.ts';
 import type { McpDispatchOptions } from '../mcp-dispatch.types.ts';
 import type { models } from '@opencrane/models-pricing';
 import type { DecisionConversationReader } from './decision-conversation.ts';
-import type { ChildStartHandler, MaintenancePrepare } from './decision-operations.types.ts';
+import type { ChildStartHandler } from './decision-operations.types.ts';
 import type { EgressServiceIdentity } from './egress-capability.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
-import type { ProviderRouteOptions } from './providers/provider-routes.types.ts';
-import type { ProviderVerificationOptions } from './providers/provider-verification.ts';
+import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
 
 /** Describe the private endpoint available after the operating system accepts the port. */
 export interface DecisionListener
@@ -46,8 +45,7 @@ export type DecisionServiceIdentity = EgressServiceIdentity & PersonalPlanOption
 };
 
 /** Keep the installed tool routes and the optional background operations together. */
-export type DispatchOptions = McpDispatchOptions & { childStart?: ChildStartHandler;
-  maintenancePrepare?: MaintenancePrepare };
+export type DispatchOptions = McpDispatchOptions & { childStart?: ChildStartHandler };
 
 /** Supply only the services available to this listener and its private diagnostic log. */
 export interface DecisionHandlerOptions
@@ -58,11 +56,4 @@ export interface DecisionHandlerOptions
   dispatchOptions?: DispatchOptions | undefined;
   egress?: EgressRelayRegistry | undefined;
   logger: Pick<Logger, 'warn'>;
-}
-
-/** Limit private operations to the installation services configured for this listener. */
-export interface InternalRouteOptions extends ProviderRouteOptions
-{
-  childStart: ChildStartHandler | undefined;
-  maintenancePrepare: MaintenancePrepare | undefined;
 }

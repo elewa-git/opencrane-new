@@ -1,10 +1,10 @@
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { revisionContract, validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
+import { revisionContract, validateMcpCatalogue } from '@opencrane/events-tools-revisions';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
 interface Options {

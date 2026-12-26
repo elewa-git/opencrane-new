@@ -71,8 +71,8 @@ that names itself as its parent and check that earlier records still replay.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-computers
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/computers/main/test libs/events/main/test/toolset.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/delegation.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/computers/main/test tests/events/tools/test/toolset.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 tests/events/computers/test/delegation.test.ts
 nice -n 10 npm run check:events
 ```
 

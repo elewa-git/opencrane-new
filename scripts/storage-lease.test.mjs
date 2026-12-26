@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { storageClient } from '@opencrane/files';
+import { storageClient } from '@opencrane/files-storage';
 
 const checked = Date.parse('2026-11-13T00:00:00Z');
 let directory;

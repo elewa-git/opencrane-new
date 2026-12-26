@@ -1,11 +1,11 @@
 /** @file Bind a tool request to the member who can approve it and record each permit use. */
 
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { approvalPersonalChoice } from './tool-permissions.ts';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { principalSchema } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
@@ -23,9 +23,8 @@ import { approvalInvalidation, invalidatesApproval } from './approval-invalidati
 import type { ApprovalConversationSnapshot, ApprovalInvalidationRead }
   from './approval-invalidation.types.ts';
 import { approvalPolicyChange } from './approval-cancellation.ts';
-export { invalidatesApproval } from './approval-invalidation.ts';
 import { approvalRecord } from './approval-record.ts';
-import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
+import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
 import type { mcpPolicy } from './mcp.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 

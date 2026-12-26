@@ -26,12 +26,12 @@ The next cursor is null on the final page. Otherwise it is a base64url
 encoding of a JSON array holding the result fingerprint, priority, event time,
 source and ID of the final displayed row.
 
-The [digest helper](../../events/main/src/digest.ts) hashes two consecutive JSON
+The [digest helper](../../events/digest/src/digest.ts) hashes two consecutive JSON
 values with no separator. The first lists source names, status values and checkpoints.
 The second lists the ordered row keys. A later check time alone leaves the cursor valid.
 An invalid cursor or a changed result produces `Invalid overview cursor`.
 Server matches `invalidOverviewCursor` and maps that error to HTTP 400. A cursor never gives access to a page.
 
 [Cursor examples](test/rows.test.ts) pin an existing encoded page and a changed checkpoint.
-[Server examples](../../../apps/server/test/org-overview.test.ts) check partial
+[Server examples](../../../apps/server/test/administration/org-overview.test.ts) check partial
 results, ordering, limits and changes between reads.

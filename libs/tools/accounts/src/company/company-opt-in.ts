@@ -1,16 +1,17 @@
 /** @file Save an admin’s company account choice for the current service installation. */
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
-import { type Binding, authorityFence } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { companyOptInSetDataSchema } from '@opencrane/events/connections';
+import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { toolPolicyFromRows } from '@opencrane/models';
+import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';
 
 /** Refuse an attempt to replace a choice that has already changed. */

@@ -15,8 +15,9 @@ check the member’s chat access and find the current computer. The
 [viewing lease](src/view-lease.ts) limits how long that permission lasts.
 The [browser contract](../../protocol/computers/viewing/src/lease-values.ts) sets the time
 limit used by both the viewing service and the desktop display.
-Viewing confirms the Pod identity and opens a stream through Kubernetes. Server uses the
-[main package](../main/README.md) to pass desktop messages to Viewing.
+[Server](../../../apps/server/src/computers/desktop/README.md) confirms the Pod identity
+and opens a stream through Kubernetes. It uses the
+[stream checks](src/rfb.ts) to keep keyboard and mouse input out of a read-only view.
 A screenshot uses a separate connection that closes when capture ends.
 
 Viewing assembles pictures in memory. The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
@@ -28,12 +29,10 @@ computer and the work the member asked to stop.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>authorised desktop connections"] -.-> main["libs/computers/main<br/>public computer operations"]
-  main -.-> viewing["libs/computers/viewing<br/>desktop messages and pictures"]
-  server -.->|checks access, expiry and pause receipts| viewing
+  server["apps/server<br/>authorised desktop connections"] -.->|check access and stream| viewing["libs/computers/viewing<br/>desktop messages and pictures"]
   viewing -.-> access["Auth, Conversations and People<br/>computer and membership checks"]
   viewing -.-> protocol["Protocol<br/>viewing permission and time limit"]
-  viewing -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
+  server -->|opens a stream| pod["Kubernetes<br/>assistant computer"]
   viewing -.-> store["libs/event-store<br/>control history"]
   store -->|reads and saves changes| log["NATS JetStream<br/>event history"]
 ```
@@ -41,7 +40,7 @@ flowchart LR
 ## What it is responsible for
 
 - Check the member’s access, conversation status and current computer on each renewal.
-- Connect to the computer identified by its saved Pod UID.
+- Give Server the saved Pod UID so it can reject a replacement computer.
 - Pause delivery if membership cannot be confirmed in time. Stop it on refusal.
 - Tell Server when viewing permission expires and which check was unavailable.
 - Check each complete desktop message before forwarding it.
@@ -52,7 +51,7 @@ flowchart LR
 
 ## Processes it handles
 
-**A member opens a live view.** Viewing checks access before opening the
+**A member opens a live view.** Viewing checks access before Server opens the
 connection. It joins partial messages and forwards display requests.
 A keyboard message is refused even if it arrives in several pieces.
 
@@ -76,26 +75,26 @@ restore permission to send input.
 ## How to run or test it
 
 Run from the repository root with the [test NATS binary](../../../scripts/fetch-nats.sh).
-The [pause tests](../../../apps/server/test/bridge-pausing.test.ts) cover
-mismatched replies and the [deadline tests](../../../apps/server/test/bridge-deadline.test.ts)
+The [pause tests](../../../apps/server/test/conversations/bridge/bridge-pausing.test.ts) cover
+mismatched replies and the [deadline tests](../../../apps/server/test/conversations/bridge/access/bridge-deadline.test.ts)
 check that a change to the system clock cannot extend a running request.
-The [writer tests](../../../apps/server/test/writer-lease.test.ts) cover input
-checks and expiry. The [timing tests](../../../apps/server/test/live-view-timings.test.ts)
-and [screenshot tests](../../../apps/server/test/screenshots.test.ts) also need
+The [writer tests](../../../apps/server/test/computers/control/writer-lease.test.ts) cover input
+checks and expiry. The [timing tests](../../../apps/server/test/computers/viewing/delivery/live-view-timings.test.ts)
+and [screenshot tests](../../../apps/server/test/computers/desktop/screenshots.test.ts) also need
 Docker and a disposable PostgreSQL server in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers-viewing
-nice -n 10 npx vitest run apps/server/test/bridge-pausing.test.ts apps/server/test/bridge-deadline.test.ts
-nice -n 10 npx vitest run apps/server/test/live-view-timings.test.ts
-nice -n 10 npx vitest run apps/server/test/writer-lease.test.ts apps/server/test/screenshots.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/bridge/bridge-pausing.test.ts apps/server/test/conversations/bridge/access/bridge-deadline.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/viewing/delivery/live-view-timings.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/control/writer-lease.test.ts apps/server/test/computers/desktop/screenshots.test.ts
 ```
 
 Given an authenticated desktop connection, read one picture. The caller
 still has to check the file before publishing it.
 
 ```ts
-import { captureDesktop } from '@opencrane/computers-viewing';
+import { captureDesktop } from '@opencrane/computers-viewing/capture';
 
 const { bytes, width, height } = await captureDesktop(desktop);
 ```

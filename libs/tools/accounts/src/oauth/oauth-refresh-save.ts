@@ -1,23 +1,27 @@
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionRefreshedDataSchema, connectionOAuthStartedDataSchema,
-  connectionRefreshStartedDataSchema } from '@opencrane/events/connections';
-import type { Db } from '@opencrane/projections';
+import { connectionRefreshedDataSchema } from '@opencrane/events-connections/accounts';
+import {
+  connectionOAuthStartedDataSchema, connectionRefreshStartedDataSchema,
+} from '@opencrane/events-connections/oauth';
+import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId, foldConnection } from '@opencrane/models';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
-import { withConnectionStage } from '@opencrane/secrets';
-import { readActiveMember } from '@opencrane/people';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { foldConnection } from '@opencrane/models/bearer-connections';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { exchangePersonalOAuthRefresh, refreshSaveEvidence } from './oauth-refresh-worker.ts';
 import { refreshAccess, refreshInput } from './oauth-refresh.ts';
 import { sessionSchema } from './oauth-start.ts';
 import { retainAccessToken } from '../release/oauth-retained-access.ts';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
 type Custody = ReturnType<typeof connectionCustody>;
 type Evidence = NonNullable<ReturnType<typeof refreshSaveEvidence>>;

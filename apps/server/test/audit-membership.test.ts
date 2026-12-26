@@ -5,15 +5,19 @@ import { Writable } from 'node:stream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
-import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
-  readAudit, rebuildAuditProjection } from '@opencrane/projections';
+import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildAuditProjection } from '@opencrane/projections/audit-rebuild';
 import { buildServer } from '../src/server.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };

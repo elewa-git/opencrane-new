@@ -6,7 +6,7 @@ import { decisionConversationReader } from '../src/admission/decision-conversati
 import { freePort } from '@opencrane/event-store/testing';
 import type { McpDispatchOptions } from '../src/mcp-dispatch.types.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { z } from 'zod';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer, type ServerResponse } from 'node:http';
@@ -17,23 +17,29 @@ import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, onTestFinished } from 'vitest';
 import { exportJWK, exportPKCS8, generateKeyPair, SignJWT } from 'jose';
-import { computerCredentials, tokenIssuer } from '@opencrane/auth';
+import { computerCredentials } from '@opencrane/auth/credentials';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import type { Clock } from '@opencrane/event-store/clock';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { createStore, memberAuthorisation, grantStream } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz/testing';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
-import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import {
-  reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage,
-} from '../src/index.ts';
+import { reviewToolPolicy, readToolPolicy } from '../src/tool-policy.ts';
+import { modelGrantHandler } from '../src/grants.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
+import { budgets } from '../src/budgets/accounting/accounting.ts';
+import { ingestUsage } from '../src/admission/gateway.ts';
 import { models } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
-import { startTestDecision } from './support/test-decision.ts';
+import { restartPorts, startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 
@@ -306,6 +312,11 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   // The stub's 1,000 input tokens must fit within the request's byte bound.
   const body = { model: allowedModel, input: real ? 'Say OK.' : 'Say OK.'.repeat(150), max_output_tokens: 128, stream: true, store: false, reasoning: { effort: 'minimal' } };
   return { databaseUrl: dbs.queue.options.connectionString, budgetUrl: decision.budgetUrl,
+    /** Use the current gateway address even after the fixture restarts the writer. */
+    get commandUrl()
+    {
+      return decision.commandUrl;
+    },
     gatewayChild: () => gatewayChild,
     dispatchOptions, mcpPrecondition, tokens, stopDispatch, refuseMcpConnection,
     upstreamBody: () => upstreamBody, get actor() { return actor; }, append, headers, t, c, sign, issue, credentials, binding, identity: { jwks: { keys: [jwk] }, issuer, conversationHistory },
@@ -394,14 +405,13 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
     async restartActor()
     {
       await gateway.stop();
-      const decisionPort = Number(new URL(decision.url).port);
-      const budgetPort = Number(new URL(decision.budgetUrl).port);
+      const ports = restartPorts(decision.url, decision.budgetUrl);
+      const settings = { ...ports, dispatchOptions };
       await decision.close();
       actor = new BudgetActor(nats.store, 'test', actor.now);
       await actor.start();
       decision = await startTestDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
-        binding,
-        { port: decisionPort, budgetPort, dispatchOptions });
+        binding, settings);
       // Callers retain the options object when they send the old permit after a restart.
       options.decisionUrl = decision.url;
       options.dispatchUrl = decision.dispatchUrl;

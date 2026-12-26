@@ -18,8 +18,12 @@ describes the behaviour.
 
 - [Gateway process](test-gateway.ts) starts a disposable gateway for the tests.
   Models checks the binary and routes. The fixture owner must stop the child.
-- [Decision requests](test-decision.ts) exercise the policy handler on a temporary loopback port.
-  The test supplies the budget actor and must close the port afterwards.
+- [Decision requests](test-decision.ts) open separate decision, command, settlement and tool
+  listeners. Use `restartPorts` to keep the decision and settlement addresses on restart.
+  The test supplies the budget actor and must close the listeners afterwards. Closing waits for
+  pending commands and reports handler failures to the test. The [in-memory helper](model-request.ts)
+  awaits the same commands directly. [Failure and shutdown tests](../decision-internal.test.ts)
+  check both paths.
 
 - [`mcp-dispatch-fixture.ts`](mcp-dispatch-fixture.ts) prepares a dispatch using a sample Codex request.
 - [chatgpt-grant.ts](chatgpt-grant.ts) checks the consent id in an encrypted test grant and

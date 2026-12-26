@@ -1,5 +1,5 @@
 /** @file Describe what the Ops launcher supplies to start a live projector. */
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db } from '@opencrane/projections/db';
 import type { EventSource } from '@opencrane/projections/runner';
 

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 // Regression probes for turn activity during reads and long agent sessions.
 import { setTimeout as delay } from 'node:timers/promises';
 import { once } from 'node:events';
@@ -13,8 +13,9 @@ import { Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { WebSocket } from 'ws';
 import { expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import {
@@ -22,9 +23,13 @@ import {
   type AppendCommand,
   type AppendResult,
 } from '@opencrane/event-store/contract';
-import {
-  auditTrail, members, computers, conversations, files, pgDb, ProjectionRunner, connectMemberFeed,
-} from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { members } from '@opencrane/projections/members';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { files } from '@opencrane/projections/files';
+import { pgDb, connectMemberFeed } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store/model-event';
 import {

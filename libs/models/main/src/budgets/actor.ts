@@ -15,7 +15,8 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import { budgetCallDispatchAdmittedDataSchema }
+  from '@opencrane/events-budgets-records/reservations';
 import { EffectEventType, effectObservedDataSchema } from '@opencrane/events-effects';
 import type { EffectObservedData, EffectUncertainData } from '@opencrane/events-effects/types';
 import { EffectReason, ObservationOutcome } from '@opencrane/events-effects/values';
@@ -38,8 +39,6 @@ import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRe
 import { readRootStopEvidence, saveRootStop, type RootStopReason } from '../root-stop-evidence.ts';
 import { checkBudget as checkBudgetRefusal, recordRefusedWork, requireBudget } from './budget-refusal.ts';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
-export { BudgetRefused } from './budget-refusal.ts';
-
 // Allow three minutes for usage reports before recording a missing result.
 const SETTLE_TIMEOUT_MS = 180_000;
 

@@ -1,4 +1,4 @@
-import type { memberAuthorisation } from '@opencrane/authz';
+import type { memberAuthorisation } from '@opencrane/authz/members';
 import { assistantSettingsChangedDataSchema } from '@opencrane/events-agents';
 import {
   departureCleanupCompletedSchema,
@@ -7,10 +7,10 @@ import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { registerHandler } from '@opencrane/handlers';
-import type { Query } from '@opencrane/projections';
-import { field } from '@opencrane/computers';
-import { suspendPersonalComputers } from '@opencrane/computers';
+import { registerHandler } from '@opencrane/handlers/registration';
+import type { Query } from '@opencrane/projections/db';
+import { field } from '@opencrane/computers-lifecycle';
+import { suspendPersonalComputers } from '@opencrane/computers-lifecycle/departure';
 import {
   actor, type Change, readHistory, savedDeparture, cleanupInputs, personalAssistants,
   grantChanges, appendChanges, cleanupId,

@@ -5,6 +5,7 @@
 Import `BudgetSummary`, `BudgetStopStatus` and `MemberBudget` from
 `@opencrane/protocol-models-budgets/types` for type-only use.
 Import the validators from `@opencrane/protocol-models-budgets`.
+Server and Agent Gateway use `budgetCommandPath` for private `POST /budgets` commands.
 `budgetCommandSchema` requires `commandId`, `expectedSequence` and a non-negative
 safe integer `ceilingCents`. A global change may set `dailyCeilingCents` and
 `defaultPayingGroupId`. Group and assistant changes require a `scopeId`.
@@ -33,7 +34,7 @@ The reply can distinguish an unreadable limit from an unconfigured one.
 
 `budgetStopStatusSchema` accepts a bare `not_stopped` reply or a `stopped`
 reply with reasons, affected work, calls and stream positions. The period and
-cause use the same [fields](../../../events/budgets/README.robot.md#limits-and-periods)
+cause use the same [fields](../../../events/budgets/main/README.robot.md#limits-and-periods)
 as the recorded stop. A charged
 call can carry `chargedCents`. A held or possibly sent call can carry
 `heldCents`. A released call carries neither. The route checks the caller

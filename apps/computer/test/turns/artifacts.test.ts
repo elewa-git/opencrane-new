@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, writeFile, symlink, rm, truncate } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { assert, expect, it } from 'vitest';
-import { artifactListSchema } from '@opencrane/events/file-events';
+import { artifactListSchema } from '@opencrane/events-files';
 
 const execute = promisify(execFile);
 const scanScript = 'apps/computer/src/files/artifacts.py';

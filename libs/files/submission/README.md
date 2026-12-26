@@ -22,13 +22,13 @@ Server supplies a [storage client](../storage/README.md) for MinIO.
 records the result through [Event Store](../../event-store/README.md).
 The event in NATS JetStream identifies the file. MinIO holds its contents.
 The [development stack](../../../infra/dev-stack/scanner-settings.ts) uses
-[Files](../main/README.md) to send a sample through the same scanner client
+[the scanner](src/scanner.ts) to send a sample through the same client
 before declaring the service ready.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>upload routes"] -.-> submission["libs/files/submission<br/>checks and uploads"]
-  files["libs/files/main<br/>shared file operations"] -.-> submission
+  setup["Development stack<br/>scanner check"] -.-> submission
   submission -.-> chat["libs/conversations<br/>chat participation"]
   submission -.-> store["libs/event-store<br/>saved upload results"]
   submission -->|checks file format| worker["Worker thread<br/>document inspection"]
@@ -63,14 +63,14 @@ records the rejection. The infected file stays out of storage.
 ## How to run or test it
 
 Run from the repository root. The scanner tests start a local HTTPS service.
-The [assistant file test](../../../apps/server/test/assistant-files.test.ts)
+The [assistant file test](../../../apps/server/test/files/publication/assistant-files.test.ts)
 also needs Docker, the [NATS binary](../../../scripts/fetch-nats.sh) and a
 disposable PostgreSQL database in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/files-submission
-nice -n 10 npx vitest run apps/server/test/assistant-files.test.ts
-nice -n 10 npx vitest run apps/server/test/office-upload.test.ts scripts/upload-scanner.test.mjs
+nice -n 10 npx vitest run apps/server/test/files/publication/assistant-files.test.ts
+nice -n 10 npx vitest run apps/server/test/files/requests/office-upload.test.ts scripts/upload-scanner.test.mjs
 ```
 
 Use the same identity when a member retries an upload after losing the reply.

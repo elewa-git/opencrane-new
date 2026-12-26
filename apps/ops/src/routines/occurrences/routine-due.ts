@@ -2,8 +2,10 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
-import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { ownershipWriteAccess } from '@opencrane/authz';
+import { foldRoutineHistory } from '@opencrane/authz/routines';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
@@ -29,10 +31,12 @@ interface Worker {
   now?: () => number;
 }
 class DueRefused extends Error {
+  /** Give every refusal the same wording so it reveals no private cause. */
   constructor() {
     super('Routine due refused');
   }
 }
+/** Accept only the six expected fields with valid ids, dates and revisions. */
 function requireInput(input: Input) {
   const names = ['routineId', 'expectedPosition', 'localDate', 'definitionRevision',
     'scheduleRevision', 'controlRevision'];
@@ -53,11 +57,13 @@ function requireInput(input: Input) {
     throw new DueRefused();
   }
 }
+/** Stop as soon as the worker has been asked to shut down. */
 function requireActive(worker: Worker) {
   if (worker.signal.aborted) {
     throw new DueRefused();
   }
 }
+/** Read the routine from its creation and refuse records from another silo. */
 async function loadHistory(store: EventStore, worker: Worker, input: Input) {
   const rows: StoredEvent[] = [];
   let state: RoutineState | undefined;
@@ -79,6 +85,7 @@ async function loadHistory(store: EventStore, worker: Worker, input: Input) {
   }
   return { rows, state };
 }
+/** Load the owner's access and require it to cover the same routine history. */
 async function loadClaimAccess(store: EventStore, worker: Worker, input: Input) {
   try {
     if (worker.binding.silo !== worker.silo) {
@@ -102,6 +109,7 @@ async function loadClaimAccess(store: EventStore, worker: Worker, input: Input) 
     throw new DueRefused();
   }
 }
+/** Confirm that this worker still leads before the deadline. */
 async function requireWorker(worker: Worker, deadline: number) {
   requireActive(worker);
   if (!(await worker.checkCurrent(deadline)) || performance.now() >= deadline) {
@@ -109,6 +117,7 @@ async function requireWorker(worker: Worker, deadline: number) {
   }
   requireActive(worker);
 }
+/** Require the routine's owner to keep permission to manage it. */
 async function requireOwner(access: Awaited<ReturnType<typeof loadClaimAccess>>['access'],
   worker: Worker) {
   if (!(await access.check('manage')).allowed) {
@@ -116,6 +125,7 @@ async function requireOwner(access: Awaited<ReturnType<typeof loadClaimAccess>>[
   }
   requireActive(worker);
 }
+/** Watch the owner's membership so a change before the write refuses it. */
 async function claimWriteAccess(store: EventStore,
   access: Awaited<ReturnType<typeof loadClaimAccess>>['access'], worker: Worker) {
   try {
@@ -127,6 +137,7 @@ async function claimWriteAccess(store: EventStore,
     throw new DueRefused();
   }
 }
+/** Freeze the run from the reviewed revisions and the next saved slot. */
 function dueData(state: RoutineState | undefined, input: Input, firedAt: string): Run {
   const saved = state?.definition;
   const slot = saved?.next;
@@ -151,6 +162,7 @@ function dueData(state: RoutineState | undefined, input: Input, firedAt: string)
     turnId: `routine-turn-${occurrenceId}`, rootId: `routine-root-${occurrenceId}`,
     source: 'scheduled', definition: saved.definition, slot, firedAt, startBy };
 }
+/** Require the saved slot to match the schedule and be at most a minute old. */
 function requireSlot(silo: string, run: Run, now: number) {
   const calculation = { silo, routineId: run.routineId, scheduleRevision: run.scheduleRevision,
     schedule: run.definition.schedule, localDate: run.slot.localDate };
@@ -163,18 +175,21 @@ function requireSlot(silo: string, run: Run, now: number) {
     throw new DueRefused();
   }
 }
+/** Derive the event id from the occurrence so a retry cannot claim it twice. */
 function envelope(silo: string, data: Run): EventEnvelope {
   const id = `routine-due-${data.occurrenceId}`;
   return serverEvent({ id, commandId: id, silo, type: 'routine.due',
     subject: `routine-${data.routineId}`, time: data.firedAt,
     principal: { kind: 'system', id: 'opencrane-server' }, data });
 }
+/** Return the saved ids without granting permission to start the work. */
 function receipt(row: StoredEvent, run: Run) {
   return { status: 'confirmed' as const, eventId: row.event.id, position: row.sequence,
     occurrenceId: run.occurrenceId, conversationId: run.conversationId,
     messageId: run.messageId, turnId: run.turnId, rootId: run.rootId,
     firedAt: run.firedAt, startBy: run.startBy, executionAvailable: false as const };
 }
+/** Rebuild the expected record and compare all of it before returning a retry. */
 function savedReceipt(row: StoredEvent, state: RoutineState | undefined, input: Input) {
   const folded = foldRoutine(state, row.event);
   const run = folded.activeRun;
@@ -192,6 +207,7 @@ function savedReceipt(row: StoredEvent, state: RoutineState | undefined, input: 
   }
   return receipt(row, run);
 }
+/** Find the record saved from this position so a retry returns the same result. */
 function previousReceipt(rows: StoredEvent[], input: Input) {
   let state: RoutineState | undefined;
   const completedRuns = new Map<string, Run>();
@@ -206,6 +222,7 @@ function previousReceipt(rows: StoredEvent[], input: Input) {
   return undefined;
 }
 
+/** Return the saved position and keep a refusal separate from a store failure. */
 function appendedPosition(result: Awaited<ReturnType<EventStore['append']>>) {
   if (result.status === 'conflict' || result.status === 'rejected') {
     throw new DueRefused();
@@ -251,6 +268,7 @@ export async function claimRoutineDue(store: EventStore, worker: Worker, input: 
     // Finish routine history before watching only the small membership access streams.
     const fresh = await claimWriteAccess(store, saved.access, worker);
     const deadline = fresh.deadline;
+    /** Repeat the worker, owner and time checks immediately before saving. */
     async function checkAccess() {
       await requireWorker(worker, deadline);
       try {

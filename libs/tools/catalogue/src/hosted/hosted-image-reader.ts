@@ -11,7 +11,7 @@ import {
   HostedImageEventType,
   hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema,
-} from '@opencrane/events/hosted-image';
+} from '@opencrane/events-tools-images';
 import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 
 import {

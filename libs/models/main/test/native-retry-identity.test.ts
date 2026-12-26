@@ -1,6 +1,7 @@
+import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor } from '../src/index.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
@@ -197,3 +198,19 @@ async function expiresDuringDecisionRead() {
 }
 it('refuses decision saving when reading its history crosses the original expiry',
   expiresDuringDecisionRead);
+
+async function keepsAccessDeadline()
+{
+  const begin = vi.spyOn(actor, 'beginCall');
+  begin.mockRejectedValue(new Error('Inspect the original access deadline'));
+  const deadline = performance.now() + 500;
+  const original = { deadline };
+  const check = Object.assign(vi.fn(fresh), original);
+  const native = nativeCall();
+  const call = grantModelCall(actor, modelCall, 'body', check, undefined, interrupted, native);
+  await assert.rejects(call, /Model call retry refused/u);
+  const access = expect(begin.mock.calls[0]?.[1]);
+  access.toHaveProperty('deadline', deadline);
+}
+
+it('keeps a shorter access deadline when checking a native call again', keepsAccessDeadline);

@@ -4,10 +4,11 @@ import { join, resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
-import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
-import type { storageClient } from '@opencrane/files';
+import type { storageClient } from '@opencrane/files-storage';
 import { captureBounds, descriptorSchema } from './event-backup.ts';
 import { claimDisposableObjectTarget } from './disposable-object-target.ts';
 import { checkHistory, readBackupKey, readBackupObject, readPrivateFile,
@@ -74,12 +75,15 @@ function readDescription(options: Options) {
   return objects;
 }
 
+/** Rebuild the expected file list from upload events before restoring the objects. */
 async function prepareObjects(bounds: Bounds, options: Options) {
   const description = readDescription(options);
   const references = new Map<string, z.infer<typeof referenceSchema> &
     { address: string; mime: string }>();
+  /** Match each upload to the requested silo and reject inconsistent file references. */
   function visit(event: EventEnvelope) {
-    if (event.type !== 'file.uploaded') return;
+    if (event.type !== FileEventType.Uploaded)
+      return;
     const file = fileUploadedDataSchema.parse(event.data);
     const address = `${options.silo}/${file.conversationId}/${file.fileId}/${file.sha256}`;
     if (event.silo !== options.silo || event.subject !== `conversation-${file.conversationId}` ||

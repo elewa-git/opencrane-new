@@ -72,11 +72,12 @@ nice -n 10 npm run typecheck -w @opencrane/conversations
 nice -n 10 npx vitest run libs/conversations/context/test/private-context.test.ts libs/conversations/turns/test/write-priority.test.ts
 ```
 
-Prepare a search for recent conversations about a launch. The default
+Use [Protocol](../protocol/conversations/list/README.md) to prepare a search for
+recent conversations about a launch. The default
 section is `recent` and the first page asks for up to 20 results.
 
 ```ts
-import { conversationListQuery } from '@opencrane/conversations/list-cursor';
+import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
 
 const search = conversationListQuery.parse({ q: 'launch' });
 ```

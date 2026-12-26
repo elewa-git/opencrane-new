@@ -14,7 +14,10 @@ This package supplies the [Models domain](../README.md) with the checks
 that decide whether an assistant can spend money or use a tool.
 [Conversations](../../conversations/main/src/turns/admission.ts) uses it
 to prepare chat turns. The [computer proxy](../../../apps/computer/src/gateway/proxy.ts)
-uses its routing rules. The welcome flow in `libs/agents` uses the same identity
+imports the [routing rules](src/selection/routing.ts) from `@opencrane/models/routing`.
+Use the [package exports](package.json) to load only the module you need. A caller
+that calculates a route does not need to load the budget writer or the gateway.
+The welcome flow in `libs/agents` uses the same identity
 for the member's personal assistant.
 
 The [private launcher](../../../infra/dev-stack/private-services.ts) runs
@@ -81,7 +84,8 @@ flowchart LR
 - Supply [Tools](../../tools/approvals/README.md) with the saved approval and turn activity
   when the member asks what happened to a call.
 - Check [operator settings](src/oauth-configuration.ts) before using a saved tool account.
-- Share [endpoint, scope and renewal checks](src/oauth-accounts.ts) with Tools.
+- Share [endpoint](src/connection-server.ts), [scope](src/oauth-configuration.ts)
+  and [renewal checks](src/oauth-refresh-fold.ts) with Tools.
 - Supply [Tools](../../tools/accounts/README.md) with checks for personal keys,
   sign-in settings and saved account events.
 - Refuse a call that relies on a memory the assistant can no longer use.

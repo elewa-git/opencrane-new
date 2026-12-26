@@ -1,20 +1,22 @@
-import { oauthConfigurationSchema } from '@opencrane/models';
-import { digestSchema, scopes } from '@opencrane/models/oauth-accounts';
+import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import { digestSchema, scopes } from '@opencrane/models/oauth-configuration';
 import type { Target } from '../options.types.ts';
 import { oauthRedirectUri } from './oauth-redirect.ts';
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { connectionCustody, ConnectionStage, CompanyConnectionStage, CustodyStage }
-  from '@opencrane/secrets';
-import { connectionOperationId } from '@opencrane/models';
-import { connectionEndpointDigest } from '@opencrane/models/oauth-accounts';
-import { connectionServer } from '@opencrane/models';
-import { remoteEndpoint } from '@opencrane/isolation';
-import { toolPolicyFromRows } from '@opencrane/models';
-import { oauthPolicyCurrent } from '@opencrane/models/oauth-accounts';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type {
+  ConnectionStage, CompanyConnectionStage, CustodyStage,
+} from '@opencrane/secrets/connection-custody-stage';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { connectionEndpointDigest } from '@opencrane/models/connection-server';
+import { connectionServer } from '@opencrane/models/connection-server';
+import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
+import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/models/tool-policy';
+import { oauthPolicyCurrent } from '@opencrane/models/oauth-policy';
 
 type Configuration = z.infer<typeof oauthConfigurationSchema>;
 const id = recordIdSchema;
@@ -121,7 +123,7 @@ export function personalOAuthConfigured(configuration: z.infer<typeof oauthConfi
   const { policy, registration } = state;
   const endpointDigest = connectionEndpointDigest(registration);
   return policy.accountMode === 'personal' && policy.published && Boolean(policy.identityTool)
-    && Date.now() < Date.parse(policy.expiresAt ?? '')
+    && Date.now() < toolPolicyExpiryMs(policy.expiresAt)
     && reviewedOAuthScopes(configuration, policy, endpointDigest, 'personal') !== undefined;
 }
 

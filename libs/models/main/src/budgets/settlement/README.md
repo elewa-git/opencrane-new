@@ -30,5 +30,5 @@ still has permission at the time of the write.
 
 Start the [Models test services](../../../README.robot.md#run-and-test), then run
 `nice -n 10 npx vitest run libs/models/main/test/reconcile.test.ts` from the repository root.
-Run `nice -n 10 npx vitest run apps/server/test/effect-change.test.ts` for the
+Run `nice -n 10 npx vitest run apps/server/test/administration/effect-change.test.ts` for the
 access checks after successful and failed loads.

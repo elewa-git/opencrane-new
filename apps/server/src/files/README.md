@@ -37,7 +37,7 @@ Screenshots and assistant publications still need an up-to-date list.
 
 File lists use the saved read tables before checking newer events. They return a waiting response while the file table catches up with a saved upload. The website checks again before showing the upload as Ready. Other chat activity does not hold up the list, and old messages do not need to be replayed.
 
-[Delivery](delivery.ts) sends the [shared transfer messages](../../../../libs/events/main/src/file-delivery.ts)
+[Delivery](delivery.ts) sends the [shared transfer messages](../../../../libs/events/files/src/file-delivery.ts)
 one 64 KiB block at a time. It waits for the computer to
 confirm the file id and digest. The computer can keep a copy the member has
 edited. If the transfer fails, a late reply cannot restart it. Reconnecting
@@ -61,7 +61,7 @@ reason the file could not be shared.
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts), [commands.ts](../../../../libs/files/submission/src/commands.ts) | Handle uploads, file access and saved records. |
-| [File lists](../../../../libs/files/main/src/delivery/list.ts) | Checks visible uploads and matches a path to the saved file. |
+| [File lists](../../../../libs/files/delivery/src/list.ts) | Checks visible uploads and matches a path to the saved file. |
 | [Submission](../../../../libs/files/submission/src/upload.ts) | Checks retries, scans the bytes and saves a clean upload. |
 | [Storage](../../../../libs/files/storage/src/README.md) | Connects to file storage with short-lived credentials. |
 | [artifacts.ts](artifacts.ts) | Retrieves assistant files and records the list and each result in the chat. |
@@ -90,5 +90,5 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/assistant-files.test.ts
+nice -n 10 npm test -- apps/server/test/files/publication/assistant-files.test.ts
 ```

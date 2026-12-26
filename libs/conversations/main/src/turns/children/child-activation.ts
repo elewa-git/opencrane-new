@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { childActivatedDataSchema } from '@opencrane/events/child-activation';
+import { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
 import { childStartState } from './child-failure.ts';
 import { checkedChildInput, ChildRequestChanged, ChildRequestClosed,
   save, stageId, verifySaved } from './child-requests.ts';

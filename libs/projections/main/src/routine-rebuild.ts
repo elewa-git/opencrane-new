@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db, Query } from './db.ts';
 import { ProjectionRunner, type EventSource } from './runner.ts';
 import { routines } from './routines.ts';

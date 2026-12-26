@@ -1,10 +1,10 @@
 /** @file Register a hosted image and match retries to the saved administrator command. */
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import { hostedImageInstallationSchema } from '@opencrane/events-tools-registration/installation';
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import {
@@ -13,7 +13,7 @@ import {
   ToolRegistrationEventType,
 } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { history } from '@opencrane/event-store/event-history';
 import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
 
@@ -39,8 +39,9 @@ export async function registerHosted(store: EventStore, binding: Binding, member
   const payload = mcpServerRegisteredDataSchema.parse(fields);
   const rows = await history(store, `mcp-${serverId}`, binding.silo, performance.now() + 10_000);
   const expected = { commandId: command.commandId, expectedSequence: 0 };
-  const result = await saveToolCommand(store, binding, memberId, serverId,
-    ToolRegistrationEventType.Registered, payload, expected, rows, rows.length === 0);
+  const change = { serverId, payload, command: expected, rows, valid: rows.length === 0 };
+  const result = await saveToolCommand(store, binding, memberId, change,
+    ToolRegistrationEventType.Registered);
   if (result.status !== 'appended' || !('sequence' in result)) return result;
   // Check the saved bytes too: a simultaneous retry can reach store deduplication.
   const saved = await store.readEvent(result.sequence);

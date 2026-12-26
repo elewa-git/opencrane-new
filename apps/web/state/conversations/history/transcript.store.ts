@@ -3,7 +3,7 @@
 import { signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol/chat';
 
-import { ConversationEvent } from '../conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import type { PendingChatMessage } from '../requests/pending-message.types';
 
 /** Display temporary messages with no saved position after the confirmed ones. */

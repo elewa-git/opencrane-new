@@ -49,7 +49,7 @@ Run from the repository root with the local NATS test binary available.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-discovery
 nice -n 10 npx vitest run --maxWorkers=1 libs/tools/discovery/test
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/mcp-discovery.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/catalogue/mcp-discovery.test.ts
 ```
 
 A reader supplies the operation that contacts the registered server.

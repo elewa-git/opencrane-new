@@ -20,16 +20,24 @@ describes the remaining work to run the gateway in a separate Pod.
 ```mermaid
 flowchart LR
   agent["Agent on a Computer"] -->|Request a connection| gateway["Agent Gateway"]
-  gateway -->|Check permission| approver["Approver"]
+  dispatcher["Ops dispatcher"] -->|Saved scope and night| gateway
+  server["Server"] -->|Signed commands| gateway
+  server -->|Separate TLS socket for a key check| gateway
+  gateway ---|Check permission| approver["Approver"]
   events["Silo event log"] -->|Registration| gateway
   gateway -->|Startup refusal, discovery or catalogue change| events
   gateway -->|Present a tool permit| tools["Private tool listener"]
-  gateway -->|Connect to the permitted port| listener["Local listener"]
-  listener -->|Hand over the socket| relay["Models relay"]
-  relay -->|Check the destination| isolation["Isolation"]
+  gateway -->|Check the relay destination| isolation["Isolation"]
 ```
 
 ## What it is responsible for
+
+Keep [personal key checks](src/credentials/README.md) on a dedicated encrypted socket.
+The listener accepts only this installation’s Server certificate and refuses
+a caller-supplied tool name or destination. Approver checks the saved grant.
+The [verification agent](../../libs/agents/personal/verification/README.md)
+requests the approved tool once. Only Gateway adds the key to the outgoing request.
+Server receives just the account identifier.
 
 Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)
 checks its executable and writes the approved routes. Send usage reports back to
@@ -37,6 +45,15 @@ the budget writer. For an outside connection, open a temporary port and hand the
 [Models](../../libs/models/main/src/admission/egress-relay.ts). Models checks
 that the permit is still valid and asks [Isolation](../../libs/isolation/README.md)
 to check the destination. Knowing a port number alone grants no access.
+
+The [command listener](src/commands/README.md) accepts signed budget changes,
+provider checks, personal plan requests and child starts from Server. Each
+owner checks the caller’s authority before acting. A paid provider test goes
+through the [verification agent](../../libs/agents/verification/README.md).
+
+The [nightly listener](src/maintenance-listener.ts) accepts only a saved scope
+and night from the dispatcher. Memory checks the original event and current
+permissions before the budget writer can set an allowance. This starts no turn.
 
 The [tool listener](src/tool-listener.ts) accepts one use of an approved MCP
 request. It gives Approver the operations for issuing a permit. Only the

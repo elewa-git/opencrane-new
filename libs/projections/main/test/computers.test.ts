@@ -3,7 +3,9 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
-import { computers, ProjectionRunner, rebuildComputersProjection } from '../src/index.ts';
+import { computers } from '../src/computers.ts';
+import { ProjectionRunner } from '../src/runner.ts';
+import { rebuildComputersProjection } from '../src/rebuild.ts';
 import { database } from './database.ts';
 
 it.skipIf(!process.env['PG_TEST_URL'])('rebuilds computer status from real NATS without Kubernetes', async () => {

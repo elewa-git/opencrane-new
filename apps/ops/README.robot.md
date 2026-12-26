@@ -10,7 +10,7 @@ projections or the `openfga` authorisation projection from the silo's complete
 `EVENTS` stream. The replay entrypoint never publishes events or runs reactions. Run it from the
 repository root on Node 22.
 
-The worker and the server use `SandboxClient` from `@opencrane/isolation`.
+The worker and the server use `SandboxClient` from `@opencrane/isolation/workloads/kubernetes`.
 The package backup inventory uses the same library to check computer labels,
 ownership of the home volume and suspension. These checks perform no writes.
 
@@ -31,10 +31,16 @@ from `@opencrane/tools-catalogue/hosted-image-check`.
 It subscribes `check-hosted-image` to saved hosted registrations and
 `mcp.image_check_requested`. It reads the exact saved event and current attempt
 before using private inputs. Check its platform against the [supported Linux images](../../libs/events/tools/registration/src/platform.ts).
+The [Ops launcher](src/dispatcher/images/checks.ts) starts Cosign, Syft, the Python
+licence checker and Grype without a shell. Each verifier selects its own arguments,
+environment, working directory and limits. The operator file cannot supply a callback.
 The [image worker](../../infra/clamav/image-worker.mjs)
-uses the [private writer](../../libs/tools/catalogue/src/hosted/image-admission-writer.ts)
-to claim one scan in the MCP stream,
-then scans the image and saves the result in that same stream. A duplicate job or
+uses [Catalogue](../../libs/tools/catalogue/src/hosted/image-scan.ts) to claim one scan
+in the MCP stream. The [Ops image walk](src/dispatcher/images/image-walk.ts)
+starts the [Python reader](src/dispatcher/images/image-walk.py) and uses the
+[malware client](../../libs/tools/images/malware/README.robot.md) on every regular file.
+The [Ops writer](src/dispatcher/images/image-admission-writer.ts) verifies the
+original clean proof both before reading and before writing to that same stream. A duplicate job or
 lost result reply reads the claim or original result; it cannot start a second
 scan. Replay only rebuilds missing jobs from event history and never scans.
 
@@ -84,8 +90,8 @@ is a fixture, and hosted execution remains closed.
 ## Test dependencies
 
 [Server tests](../server/test/README.md) import `SandboxClient` from
-`@opencrane/isolation` and the lifecycle handlers, computer history, suspend and
-resume functions from `@opencrane/computers`. They use
+`@opencrane/isolation/workloads/kubernetes` and the lifecycle handlers, computer history, suspend and
+resume functions from `@opencrane/computers-lifecycle`. They use
 [`@opencrane/memory-changes/cleanup`](../../libs/memory/changes/README.md)
 for memory cleanup.
 
@@ -183,7 +189,7 @@ Set the same directory setting on `apps/server` to enable memory reads. Without 
 while a required read table is behind, routes return HTTP 503 with
 `{status: "unavailable", reason: "memory_unavailable"}`. Invalid custody stops the worker
 and logs the failure; restore the directory and deletion markers before restarting it.
-`apps/server/test/memory-worker.test.ts` starts the real worker with disposable NATS,
+`apps/server/test/memory/startup/memory-worker.test.ts` starts the real worker with disposable NATS,
 PostgreSQL and OpenFGA, and checks fresh empty reads and missing configuration.
 
 ## Rebuild conversations offline
@@ -337,7 +343,7 @@ dispatcher NATS credentials for delivery and `COMMAND_NATS_*` credentials for th
 single conditional appends made by reactions. `KUBECONFIG`, `KUBE_NAMESPACE`,
 `TOKEN_SIGNING_KEY_FILE` and `TOKEN_ISSUER` are required; the signing key is read by
 path and token values never enter events. The worker registers `lifecycleHandlers`
-and starts `watchComputers` from `@opencrane/computers`. The watcher reads events
+and starts `watchComputers` from `@opencrane/computers-lifecycle`. The watcher reads events
 in order and checks activity before pausing a computer.
 `COMPUTER_IDLE_MS` defaults to 15 minutes.
 A new member's personal computer stays awake for up to an hour from joining.
@@ -453,7 +459,7 @@ has already finished an event).
    Failed originals are reported and retained; they do not block the upgrade.
 4. Install the new release. Set `DATABASE_URL`, `SILO_ID` and the NATS projection
    reader settings listed above. Match the dispatcher's `BUDGET_SETTLEMENT_URL`
-   for `settle-budget` and `MODEL_DECISION_URL` for `dream-memory`.
+   for `settle-budget` and `GATEWAY_MAINTENANCE_URL` for `dream-memory`.
    `update-members` is excluded
    because the separate members runner updates those tables.
 5. Apply the checked plan with writers and workers stopped:
@@ -794,8 +800,8 @@ original night. Seeing the event alone does not mean queue cleanup has finished.
 
 ## Nightly preparation
 
-With `MODEL_DECISION_URL`, `dream-memory` sends only a saved scope and night
-identifier to the loopback decision process. It ignores server results and
+With `GATEWAY_MAINTENANCE_URL`, `dream-memory` sends only a saved scope and night
+identifier to Agent Gateway's private preparation listener. It ignores server results and
 retries unavailable preparation. It sends no memory text.
 The worker registers `memoryPrepareHandler` from `libs/handlers` so the same
 HTTP preparation path is used by the server admission test.
@@ -952,9 +958,11 @@ Bridge delivery ordering is separate follow-up work.
 `MCP_KUBE_NAMESPACE` enables `stop-mcp-instance` in both the dispatcher manifest and
 the worker. The worker gives [the Tools stop handler](../../libs/tools/catalogue/src/instances/mcp-stop.ts)
 a workload client. The handler passes the saved run and stop ID to `McpKubernetes` from
-`@opencrane/isolation`. Kubectl uses `KUBECONFIG`. Changing the manifest needs the existing stopped
-handler upgrade procedure. Rebuilds never run this reaction. Wake, apply and release
-remain unavailable; namespace admission, RBAC, NetworkPolicy and quota are later work.
+`@opencrane/isolation/workloads/mcp-kubernetes`. The worker supplies the
+[command](src/worker/mcp-kubectl.ts), which runs `kubectl` with `KUBECONFIG`.
+Changing the manifest needs the existing stopped handler upgrade procedure.
+Rebuilds never run this reaction. Wake, apply and release remain unavailable.
+Namespace admission, RBAC, NetworkPolicy and quota are later work.
 
 The future wake worker must create one StatefulSet per run, with replicas 0 or 1, named
 `mcp-<first 32 hex of instanceId>-<runGeneration>`. Its labels are
@@ -976,7 +984,7 @@ untouched. The handler rereads the current run before conditionally saving absen
 Its event id is SHA-256 of the JSON pair `[silo, stopEventId]`; conflicts reread up to
 three times. Missing objects permit absence only for the saved stopping run and Pod.
 
-`test/mcp-personal-k3d.test.ts` uses real Kubernetes, NATS, PostgreSQL and OpenFGA.
+`test/tools/cluster/mcp-personal-k3d.test.ts` uses real Kubernetes, NATS, PostgreSQL and OpenFGA.
 Set `MCP_PERSONAL_K3D=1`, `DEV_STACK_ID` to a claimed secondary slot and `PG_TEST_URL`
 to a disposable test database. Run with `--maxWorkers=1`. The test checks slot ownership,
 uses a throwaway namespace and an on-node image with imagePullPolicy Never.
@@ -1061,7 +1069,7 @@ placeholder admits nothing. The operator's `mcp-approved-images` ConfigMap maps 
 64-character spec digest to the approved image digest. Workload and Pod annotations
 use `opencrane.ai/mcp-spec`. Only `mcp-lifecycle` may create or change workload specs;
 updates only change replicas between zero and one. Controller maintenance stays allowed.
-`MCP_HOSTED_K3D=1 DEV_STACK_ID=1 nice -n 10 npm test -- apps/ops/test/mcp-hosted-k3d.test.ts`
+`MCP_HOSTED_K3D=1 DEV_STACK_ID=1 nice -n 10 npm test -- apps/ops/test/tools/cluster/mcp-hosted-k3d.test.ts`
 checks admission, including hosted and computer Pod resize requests, in disposable
 namespaces on a claimed, stopped secondary slot. The device, privileged and missing-limit tests copy the relevant generated
 validation into an isolated policy. These fixtures are valid for Kubernetes; other
@@ -1178,7 +1186,7 @@ The append receives the same lease signal, so its final check immediately before
 publication refuses cancellation received during or after its access callback.
 Pending reads keep their existing deadlines; cancellation does not detach them.
 
-`test/routines/occurrences/routine-due.test.ts` uses disposable NATS and OpenFGA for claims, access
+`test/routine-due.test.ts` uses disposable NATS and OpenFGA for claims, access
 removal, missing membership, permission loss, races and recovery.
 Ticks, catch-up, manual runs, activation,
 deployment and fresh-install execution qualification remain later work.
@@ -1214,7 +1222,7 @@ Each invocation has its own cancellation state. Old callbacks cannot use a later
 session, including after a normal return or a thrown callback. Errors contain no
 database address or callback error details. No routine history enters this check.
 
-`test/routines/dispatch/routine-leadership.test.ts` uses real PostgreSQL, NATS and OpenFGA. It covers
+`test/routine-leadership.test.ts` uses real PostgreSQL, NATS and OpenFGA. It covers
 competing sessions, other silos and budgets, terminated sessions during preparation,
 replacement sessions, shutdown, callback failure, deadline expiry and draining a
 pending check. A controlled-clock test sends a real query beyond one second while
@@ -1371,7 +1379,7 @@ old-table refusal, lag, changed events after selection, unavailable history afte
 progress, slow-read continuation, cancellation, backwards clocks, Brussels/Apia
 and the sixty-second limit.
 Replay and the read-only scan append no events and call no execution service.
-`test/routines/dispatch/routine-dispatch.test.ts` adds real OpenFGA and checked writes, racing scans,
+`test/routine-dispatch.test.ts` adds real OpenFGA and checked writes, racing scans,
 restart/dedupe recovery, changed access, lease loss, shutdown and page-budget checks.
 Both paths keep execution unavailable. The read-only scan has no IAM port.
 
@@ -1403,9 +1411,9 @@ leadership cancellation and original turn id into that composition. The test run
 this callback through `runRoutineScheduler`; the worker still supplies none of its
 runtime dependencies. Public routine reads still report `executionAvailable: false`. See
 [the build record](../../docs/process/p4-24-pr10i/README.robot.md).
-`test/routines/dispatch/routine-dispatch.test.ts` checks that an enabled worker refuses a missing silo
+`test/routine-dispatch.test.ts` checks that an enabled worker refuses a missing silo
 and still makes no claim, hold or send when the silo is present.
-`test/routines/dispatch/routine-dispatch.test.ts` starts the real worker with absent, false, true
+`test/routine-dispatch.test.ts` starts the real worker with absent, false, true
 and invalid settings. It checks continued projection work when off and startup
 refusal without claims when on or invalid. It also checks the helper's exact
 missing-delivery error without the leadership wrapper.

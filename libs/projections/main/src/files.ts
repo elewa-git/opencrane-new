@@ -1,4 +1,5 @@
-import { fileUploadedDataSchema, fileDeliveredDataSchema } from '@opencrane/events/file-events';
+import { fileUploadedDataSchema, fileDeliveredDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
 import type { z } from 'zod';
 import type { Projection } from './runner.ts';
 import type { Query } from './db.ts';
@@ -24,13 +25,14 @@ export const files: Projection = {
     PRIMARY KEY (silo, conversation_id, file_id))`);
     await db.query('ALTER TABLE conversation_files ADD COLUMN IF NOT EXISTS delivery_outcome TEXT'); },
   async drop(db) { await db.query('DROP TABLE IF EXISTS conversation_files'); },
+  /** Index the uploaded file and record its delivery outcome when the receipt arrives. */
   async apply(db, event, position) {
-    if (event.type === 'file.uploaded') {
+    if (event.type === FileEventType.Uploaded) {
       const data = fileUploadedDataSchema.parse(event.data);
       await db.query('INSERT INTO conversation_files (silo, conversation_id, file_id, position, data, status) VALUES ($1,$2,$3,$4,$5,$6)',
         [event.silo, data.conversationId, data.fileId, position, JSON.stringify(data), 'uploaded']);
     }
-    if (event.type === 'file.delivered') {
+    if (event.type === FileEventType.Delivered) {
       const data = fileDeliveredDataSchema.parse(event.data);
       await db.query('UPDATE conversation_files SET status = $4, delivery_outcome = $5 WHERE silo = $1 AND conversation_id = $2 AND file_id = $3',
         [event.silo, data.conversationId, data.fileId, 'delivered', data.outcome ?? 'saved']);

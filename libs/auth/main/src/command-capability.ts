@@ -1,4 +1,6 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+/** @file Match a signed pass to the original command, its audience and its installation. */
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import type { JsonDigestInput } from '@opencrane/events-digest/types';
 import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';
 import { commandAudiences, tokenVerifier } from './tokens.ts';
@@ -17,7 +19,7 @@ export class CommandAccessRefused extends Error {}
  * Each route supplies its own audience and checks the signed member's current permissions.
  */
 export async function verifyCommand(identity: { jwks: JSONWebKeySet; issuer: string },
-  raw: unknown, silo: string, authorization: string | undefined,
+  raw: JsonDigestInput, silo: string, authorization: string | undefined,
   audience: typeof commandAudiences[number]) {
   try {
     const verifier = tokenVerifier(identity.jwks, identity.issuer);

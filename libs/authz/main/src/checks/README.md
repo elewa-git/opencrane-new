@@ -16,6 +16,8 @@ ownership confirmation when it changes the evidence for the member's role.
 - [decision-grants.ts](decision-grants.ts) reads model grants, identifies the teams that affect access
   and keeps the order of their receipts.
 - [turn-binding-check.ts](turn-binding-check.ts) matches a signed turn to its saved start.
+- [turn-origin.ts](turn-origin.ts) checks the saved claim and admission for a scheduled turn.
+  Recheck changes before spending or using a tool, including a free tool.
 - [member-state-types.ts](member-state-types.ts) lists changes to a member's recorded state.
 
 ## How it connects

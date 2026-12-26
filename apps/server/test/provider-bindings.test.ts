@@ -1,16 +1,22 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
-import { pgDb, providers, routines, ProjectionRunner, rebuildProviderProjection, readProviders } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
+import { providers, readProviders } from '@opencrane/projections/providers';
+import { routines } from '@opencrane/projections/routines';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildProviderProjection } from '@opencrane/projections/provider-rebuild';
 import { createLogger } from '@opencrane/observability';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { providerDefaultHandler, providerSecretRef,
-  providerTurnAdmission } from '@opencrane/models';
+import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
+import { providerSecretRef } from '@opencrane/models/providers';
+import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { buildServer } from '../src/server.ts';
-import { chatVerification } from './support/chat-default.ts';
+import { chatVerification } from './support/conversations/chat-default.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

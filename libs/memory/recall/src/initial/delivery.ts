@@ -1,21 +1,30 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { grantStream, type InitialMemoryReadStart, decisionAuthorityFence } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
+import {
+  type InitialMemoryReadStart, decisionAuthorityFence,
+} from '@opencrane/authz/checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events/memory-context';
 import {
-  approvalActivity, changesDecisionActivity, confirmDecisionAccess, LoadedMemoryRefused, memoryRights, parseMemoryRequest, prepareLoadedMemory,
-}
-  from '@opencrane/models';
+  approvalActivity,
+  changesDecisionActivity,
+  confirmDecisionAccess,
+} from '@opencrane/models/decision-activity';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { foldMemoryContext } from '@opencrane/memory/turn-context';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';
-import { confirmCatalogueRenewal } from '@opencrane/authz';
+import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';
-import { personalMemoryReadiness } from '@opencrane/isolation';
-import { scopeFor, type MemoryOptions } from '@opencrane/memory';
+import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
+import { scopeFor } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { initialMemoryAccess, refuseInitialMemory } from './access.ts';
 import { memorySnapshot } from '@opencrane/memory-history';
 import { turnMemoryPreview } from './preview.ts';

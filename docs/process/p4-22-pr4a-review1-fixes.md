@@ -92,8 +92,8 @@ The tests are:
 - [Provider reservation and gateway contracts](../../libs/models/main/test/provider-turn-contract.test.ts).
 - [Budget replay and non-zero duplicate settlement](../../libs/models/main/test/provider-turn-replay.test.ts).
 - [Signer validation](../../libs/auth/main/test/provider-turn-validation.test.ts) and [existing token tests](../../libs/auth/main/test/tokens.test.ts).
-- [Stored turn and reservation validation](../../libs/events/main/test/provider-turn-validation.test.ts).
-- [Computer turn repeat and closure](../../apps/server/test/computer-turns.test.ts).
+- [Stored turn and reservation validation](../../tests/events/budgets/test/provider-turn-validation.test.ts).
+- [Computer turn repeat and closure](../../apps/server/test/computers/computer-turns.test.ts).
 - [Bridge repeat and reconnect](../../apps/server/test/bridge-replay.test.ts).
 
 The non-zero settlement test records one usage event, delivers it twice, restarts

@@ -11,10 +11,11 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memoryWrittenEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import {
-  memoryKeys, memoryProjection, memoryScopeId, ProjectionRunner, readMemoryFactIds,
-} from '../src/index.ts';
-import type { Db, Projection, Query } from '../src/index.ts';
+import { memoryKeys, memoryScopeId } from '../src/memory-keys.ts';
+import { memoryProjection, readMemoryFactIds } from '../src/memory.ts';
+import { ProjectionRunner } from '../src/runner.ts';
+import type { Db, Query } from '../src/db.ts';
+import type { Projection } from '../src/runner.ts';
 import { database } from './database.ts';
 
 /** Only these columns determine whether a fact can still appear in search. */

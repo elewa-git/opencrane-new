@@ -1,10 +1,11 @@
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { creationEvent, sharedAssistantRead } from '@opencrane/conversations/private-session';
 import { history } from '@opencrane/event-store/event-history';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import { GroupRefused, PayingGroupRefused, groupMembership } from '@opencrane/people';
-import { mapComputerRows } from '@opencrane/projections';
+import { GroupRefused } from '@opencrane/people/member-authority';
+import { PayingGroupRefused, groupMembership } from '@opencrane/people/paying-group';
+import { mapComputerRows } from '@opencrane/projections/computers';
 import { z } from 'zod';
 
 const turnDetails = z.object({ turnId: z.string() });

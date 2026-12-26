@@ -6,9 +6,13 @@ import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile }
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 
+const firstCommandPort = '25118';
+const secondCommandPort = '25218';
 const slotPorts = [
-  { id: '1', expected: '25115' },
-  { id: '2', expected: '25215' },
+  { id: '1', expected: '25115', dispatch: '25116', maintenance: '25117',
+    command: firstCommandPort, keyCheck: '25119' },
+  { id: '2', expected: '25215', dispatch: '25216', maintenance: '25217',
+    command: secondCommandPort, keyCheck: '25219' },
 ];
 const keyDirectories = [
   { name: 'PERSONAL_KEY_DIRECTORY', suffix: 'personal-keys', projection: false },
@@ -66,12 +70,16 @@ async function separateSettings()
 {
   const home = await mkdtemp(`${tmpdir()}/private-settings-`);
   try {
-    for (const { id, expected } of slotPorts) {
+    for (const { id, expected, dispatch, maintenance, command, keyCheck } of slotPorts) {
       const directory = await fixture(home, id);
       const generated = generate(home, id);
       assert.equal(generated.status, 0, generated.stderr);
       const ports = await settings(directory, 'settings');
       assert.equal(ports['BUDGET_SETTLEMENT_PORT'], expected);
+      assert.equal(ports['TOOL_DISPATCH_PORT'], dispatch);
+      assert.equal(ports['GATEWAY_MAINTENANCE_PORT'], maintenance);
+      assert.equal(ports['GATEWAY_COMMAND_PORT'], command);
+      assert.equal(ports['GATEWAY_KEY_CHECK_PORT'], keyCheck);
       const server = await settings(directory, 'server');
       const dispatcher = await settings(directory, 'dispatcher');
       const projection = await settings(directory, 'projection');

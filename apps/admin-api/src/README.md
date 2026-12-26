@@ -9,7 +9,7 @@ Open and close HTTP listeners independently of Web Server and the agent connecti
 ## Main files
 
 [main.ts](main.ts) connects to the event store and projections and handles shutdown.
-[settings.ts](settings.ts) checks the organisation, silo, port and recovery setting.
+[settings.ts](settings.ts) checks the organisation, silo, listener address, port and recovery setting.
 The [permission setter](permission-setter/README.md) serves settings for models,
 tools and websites.
 

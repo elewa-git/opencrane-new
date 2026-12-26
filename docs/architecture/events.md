@@ -352,7 +352,7 @@ The computer sets `agent.command_ran.activityLabel` from fixed program names and
 simple shapes: `ls`, `rg`/`grep`/`find`, `pdfinfo`/`pdftotext`, a
 `python`/`python3` script ending in `.py`, `dot`/`mmdc`, or
 `npm`/`pip`/`pip3 install`. These produce the fixed labels in
-`libs/events/main/src/command-activity-label.ts`. Other commands get `Ran a command`.
+`libs/events/conversations/reports/src/command-activity-label.ts`. Other commands get `Ran a command`.
 Arguments, environment, output, tokens and file names never enter this field.
 The computer may send a masked `preview` beside that label. The bridge keeps it
 in memory only; a restart before delivery leaves the label alone. The server

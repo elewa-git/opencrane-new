@@ -80,7 +80,8 @@ Other-scope writes retain their existing refusal before history preparation.
 
 Personal initial loading and tool writes call
 [`personalMemoryReadiness`](../../../../libs/isolation/main/src/workloads/package-readiness.ts)
-from `@opencrane/isolation` to check the existing private Memory key directory.
+from `@opencrane/isolation/workloads/package-readiness` to check the existing
+private Memory key directory.
 Keep the original directory identity across preparation and delivery.
 They accept no caller evidence. The older isolated Recall helper still imports the
 deployment-owned collector reader.
@@ -166,7 +167,7 @@ wrong owner, missing fact, later scope position or changed generation refuses de
 The signed pass checks the loaded graph with live keys and a single timestamp per
 confirmation. It reads no scope events for this page.
 
-The joined [backend fixture](../../test/recall-backend-delivery.test.ts) uses the same
+The joined [backend fixture](../../test/memory/recall/recall-backend-delivery.test.ts) uses the same
 MCP handlers and signed gateway contexts as production. Its response observer reads the
 saved conversation evidence before the first result bytes leave the backend. Holding,
 refusing or losing the append response cannot return fact text; an unknown append can

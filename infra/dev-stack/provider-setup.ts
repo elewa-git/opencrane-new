@@ -3,8 +3,9 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { ZodType } from 'zod';
 
-import { encodeSession, loadAuthConfig } from '@opencrane/auth';
-import { modelForTask } from '@opencrane/models';
+import { encodeSession } from '@opencrane/auth/session';
+import { loadAuthConfig } from '@opencrane/auth/config';
+import { modelForTask } from '@opencrane/models/routing';
 import { priceTableId } from '@opencrane/models-pricing';
 import { memberAccessApplyingSchema } from '@opencrane/protocol-people-members';
 import {

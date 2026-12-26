@@ -8,7 +8,7 @@ import {
 } from '@opencrane/conversations/chat-summary';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import {
   memoryContextRecordedDataSchema, readRecordedContext, type MemoryContextRecord,
 } from '@opencrane/events/memory-context';

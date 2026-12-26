@@ -2,11 +2,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { currentMembership, readActiveMember, MemberAccessRefused } from '@opencrane/people';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { memberInventory, reviewedRevision } from '@opencrane/people/inventory';
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { ToolSection } from '@opencrane/protocol-people-inventory/review';

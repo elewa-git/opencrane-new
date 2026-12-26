@@ -12,7 +12,7 @@ Two people can also use the same assistant without sharing their private message
 member and ask [Conversations](../README.md) to save the message.
 Both use [the same request checks](../commands/README.md) for new chats,
 posts and requests to stop a turn.
-For an assistant turn, [Server](../../../apps/server/src/chat/turns/bridge-conversation.ts)
+For an assistant turn, [Server](../../../apps/server/src/chat/bridge-conversation.ts)
 sends the [permitted history](src/turns/history/turn-context.ts) from [Context](../context/README.md),
 [message and files](src/turns/messages/bridge-input.ts) to the [Computer](../../../apps/computer/README.md).
 [Frames](../frames/README.md) identifies each reply so Server can validate it.
@@ -126,12 +126,13 @@ reply and a change of access while the person reviews their answer.
 They use the [review checks](src/turns/children/publication.validators.ts)
 to read the signed details before testing a change of conversation or turn.
 
-Check a request to list the first ten archived conversations.
+Sort a page of chat rows by visible activity, using the second position to break ties.
+[Protocol](../../protocol/conversations/list/README.md) checks the request for the page.
 
 ```ts
-import { conversationListQuery } from '@opencrane/conversations/list-cursor';
+import { newestListMatch } from '@opencrane/conversations/list-cursor';
 
-const page = conversationListQuery.parse({ section: 'archived', limit: 10 });
+rows.sort(newestListMatch);
 ```
 
 ## Folders

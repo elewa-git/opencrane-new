@@ -1,11 +1,14 @@
+/** @file Check and restore a separate installation while its writers remain stopped. */
 import { isDeepStrictEqual } from 'node:util';
 import { Pool, type PoolClient } from 'pg';
 import type { Client } from 'minio';
 import { z } from 'zod';
 import { connectNats } from '@opencrane/event-store/nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { rebuildMembers, deleteStoreById, type Binding } from '@opencrane/authz';
-import { connectProjectionDb } from '@opencrane/projections';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
+import { deleteStoreById, type Binding } from '@opencrane/authz/client';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { eventWriters } from './pilot-writers.ts';
 import { hashBackupBytes } from './backup-bytes.ts';
 import { captureBounds, infoSchema, eventBackupMaximumBytes } from './event-backup.ts';
 import { checkHistory, restoreOfflineEventBackup } from './event-restore.ts';
@@ -28,7 +31,7 @@ const environment = z.object({ POSTGRES_ADMIN_URL: z.url(), PROJECTION_DATABASE_
 const metadata = z.object({ name: z.string(), uid: z.string().min(1) });
 const resource = z.object({ metadata });
 const inventory = z.object({ items: z.array(resource) });
-const held = ['server', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
+const held = [...eventWriters, 'worker-members', 'worker-mcp-catalogue',
   'worker-computers', 'worker-conversations', 'worker-files', 'worker-budgets',
   'worker-audit', 'worker-routines', 'backup-catalogue'];
 const claimNames = ['backups', 'pilot-restore', 'data-nats-0', 'data-postgres-0', 'data-objects-0',

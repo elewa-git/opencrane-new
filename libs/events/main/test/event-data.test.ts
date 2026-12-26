@@ -4,7 +4,10 @@ import { z } from 'zod';
 import type { EventDefinition, EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { data, readEventFields } from '@opencrane/events-envelope/fields';
-import { conversationEventId, validPreferenceIdentity } from '../src/conversation.ts';
+import {
+  conversationEventId,
+  validPreferenceIdentity,
+} from '@opencrane/events-conversations/identity';
 
 // A reader without a selected event type may still rely on named fields.
 type RegisteredPayload = z.output<EventDefinition['dataSchema']>;

@@ -18,6 +18,7 @@
         "scripts/private-memory-qualification/*.test.ts",
         "infra/package/upgrade-recovery*.test.ts",
         "infra/package/computer-volume-inventory.ts",
+        "infra/package/prepare-nats-routes.ts",
         "scripts/capture-chat-markdown.mjs",
         "scripts/capture-chat-tail-window.mjs",
         "scripts/capture-assistant-files-2.mjs",
@@ -88,6 +89,9 @@
         "test/workers/worker-faults.ts",
         "test/support/routine-effects.ts"
       ],
+      "ignoreBinaries": [
+        "kubectl"
+      ],
       "project": [
         "src/**/*.ts",
         "test/**/*.ts"
@@ -113,6 +117,10 @@
         "@fontsource/dm-mono",
         "@fontsource/dm-sans"
       ]
+    },
+    "tests/events/*": {
+      "entry": ["test/**/*.test.ts"],
+      "project": ["test/**/*.ts"]
     },
     "libs/auth/main": {
       "entry": [
@@ -171,16 +179,6 @@
     "libs/files/submission": {
       "project": [
         "src/**/*.ts"
-      ]
-    },
-    "libs/isolation/main": {
-      "ignoreBinaries": [
-        "kubectl"
-      ]
-    },
-    "libs/computers/viewing": {
-      "ignoreBinaries": [
-        "kubectl"
       ]
     },
     "libs/projections/main": {

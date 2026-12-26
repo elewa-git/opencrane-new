@@ -3,11 +3,11 @@ import { recallReferences } from './recall-references.ts';
 import { randomUUID } from 'node:crypto';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import type { MemoryContext } from '@opencrane/memory/tool-context';
-import {
-  memoryRights, prepareMemoryReads, prepareLoadedMemory, type parseMemoryRequest,
-}
-  from '@opencrane/models';
-import type { MemoryOptions } from '@opencrane/memory';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { prepareMemoryReads } from '@opencrane/models/memory-preparation';
+import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
+import type { parseMemoryRequest } from '@opencrane/models/mcp';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 
 import { listFacts } from '@opencrane/memory-history';
 import { readRecallContext } from './recall-delivery.ts';

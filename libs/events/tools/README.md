@@ -9,11 +9,17 @@ owns the decision to accept a change to a catalogue.
 
 ## Main files
 
+[Approval requests](approval-requests/README.md) checks what a member is asked to review.
 [Approvals](approvals/README.md) checks decisions and cancellation reasons.
+[Calls](calls/README.md) checks identifiers, dispatch starts and evidence of the outcome.
 [Catalogue](catalogue/README.md) checks tool descriptions and hosted runs.
+[Revisions](revisions/README.md) checks definitions and compares review evidence in Node.
 [Credentials](credentials/README.md) checks what a tool requests at startup and records for one call.
 [Permissions](permissions/README.md) checks saved personal choices and combines them with policy.
 [Gateway](gateway/README.md) checks the requested routes and delivery confirmations.
+[Requests](requests/README.md) records which tool a member wants and the answer.
+[Hosted images](images/README.md) checks claims, retries and scanner receipts.
+[Instances](instances/README.md) checks starts, observations and stops for one tool server.
 [Registration](registration/README.md) distinguishes remote services from hosted images.
 
 ## How it connects

@@ -1,12 +1,15 @@
+/** @file Describe the access checks, allowance and events for a side conversation. */
 import type { z } from 'zod';
-import type { authorityFence } from '@opencrane/authz';
+import type { authorityFence } from '@opencrane/authz/checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { ChildRequest, childRetryRequestedDataSchema } from '@opencrane/events/child-request';
-import type { childActivatedDataSchema } from '@opencrane/events/child-activation';
-import type { conversationCreatedDataSchema } from '@opencrane/events/data';
+import type { childRetryRequestedDataSchema }
+  from '@opencrane/events-conversations-children/request';
+import type { ChildRequest } from '@opencrane/events-conversations-children/request.types';
+import type { childActivatedDataSchema } from '@opencrane/events-conversations-children/activation';
+import type { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
-import type { BudgetActor } from '@opencrane/models';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { childReviewInputSchema } from '@opencrane/protocol/child-requests';
 
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';

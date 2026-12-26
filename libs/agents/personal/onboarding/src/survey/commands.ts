@@ -1,15 +1,19 @@
 import { isDeepStrictEqual } from 'node:util';
+import {
+  OnboardingEventType,
+  personaRendererVersion,
+} from '@opencrane/events-agents-onboarding/names';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
-import { personaRevisedDataSchema, personaApprovedDataSchema } from '@opencrane/events/survey';
+import { personaRevisedDataSchema, personaApprovedDataSchema } from '@opencrane/events-agents-onboarding';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { groupMembership } from '@opencrane/people';
-import { isAuthorityChanged } from '@opencrane/authz';
-import { onboardingKeyIdentity } from '@opencrane/projections';
+import { groupMembership } from '@opencrane/people/paying-group';
+import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
+import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
 import { surveyCommandSchema as commandSchema, type personaReviseCommandSchema as revise }
@@ -43,7 +47,7 @@ function eventData(options: OnboardingOptions, memberId: string, input: z.infer<
     const replacement = personaValue(options, memberId, input, history);
     const encrypted = encrypt(options, memberId, replacement);
     return { ...identity, revision: history.revisions.length + 1,
-      rendererVersion: 'persona-v1', mode: input.mode,
+      rendererVersion: personaRendererVersion, mode: input.mode,
       encrypted: encrypted.ciphertext, encryptedDigest: encrypted.ciphertextDigest,
       keyRef: encrypted.keyId };
   }
@@ -105,13 +109,13 @@ async function selectedGroupPositions(options: OnboardingOptions, memberId: stri
 }
 /** Choose the event that records the requested survey or persona change. */
 function eventType(input: z.infer<typeof commandSchema>) {
-  if (input.operation === 'save_step') return 'onboarding.survey_step_saved';
-  if (input.operation === 'revise') return 'onboarding.persona_revised';
-  if (input.operation === 'approve') return 'onboarding.persona_approved';
+  if (input.operation === 'save_step') return OnboardingEventType.SurveyStepSaved;
+  if (input.operation === 'revise') return OnboardingEventType.PersonaRevised;
+  if (input.operation === 'approve') return OnboardingEventType.PersonaApproved;
   if (input.operation === 'skip') {
-    return 'onboarding.survey_skipped';
+    return OnboardingEventType.SurveySkipped;
   }
-  return 'onboarding.survey_restarted';
+  return OnboardingEventType.SurveyRestarted;
 }
 /** Recover a matching receipt or check progress and access before saving a change. */
 export async function surveyCommand(options: OnboardingOptions, memberId: string, body: unknown,
@@ -175,7 +179,7 @@ function matchesSavedCommand(options: OnboardingOptions, memberId: string,
   input: z.infer<typeof commandSchema>, row: NonNullable<Awaited<ReturnType<typeof savedCommand>>>['row'])
 {
   if (input.operation === 'save_step') {
-    if (row.event.type !== 'onboarding.survey_step_saved')
+    if (row.event.type !== OnboardingEventType.SurveyStepSaved)
       return false;
     // An invalid saved answer cannot prove a retry matches the original command.
     const answer = checkSavedAnswer(options, memberId, row.event);
@@ -183,8 +187,9 @@ function matchesSavedCommand(options: OnboardingOptions, memberId: string,
   }
   if (input.operation === 'revise') {
     const data = personaRevisedDataSchema.safeParse(row.event.data);
-    if (row.event.type !== 'onboarding.persona_revised' || !data.success ||
-        data.data.mode !== input.mode) return false;
+    if (row.event.type !== OnboardingEventType.PersonaRevised || !data.success ||
+        data.data.mode !== input.mode)
+      return false;
     if (input.mode === 'replace') {
       return decryptPersona(options, memberId, row.event) === input.replacement;
     }
@@ -192,7 +197,7 @@ function matchesSavedCommand(options: OnboardingOptions, memberId: string,
   }
   if (input.operation === 'approve') {
     const data = personaApprovedDataSchema.safeParse(row.event.data);
-    return row.event.type === 'onboarding.persona_approved' && data.success &&
+    return row.event.type === OnboardingEventType.PersonaApproved && data.success &&
       data.data.revision === input.revision && data.data.revisionId === input.revisionId;
   }
   return row.event.type === eventType(input);
@@ -208,7 +213,8 @@ async function checkedReceipt(options: OnboardingOptions, memberId: string,
   const matches = matchesSavedCommand(options, memberId, input, row);
   if (!matches || reference.previousPosition !== input.expectedPosition ||
     reference.generation !== input.generation) throw new SurveyConflict();
-  if (row.event.type === 'onboarding.persona_revised' ||
-      row.event.type === 'onboarding.persona_approved') return personaReceipt(row);
+  if (row.event.type === OnboardingEventType.PersonaRevised ||
+      row.event.type === OnboardingEventType.PersonaApproved)
+    return personaReceipt(row);
   return surveyReceipt(row);
 }

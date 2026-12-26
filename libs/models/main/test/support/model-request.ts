@@ -1,7 +1,9 @@
 import { writeFile } from 'node:fs/promises';
 import { IncomingMessage, ServerResponse, type RequestListener } from 'node:http';
 import { Socket } from 'node:net';
-import { computerCredentials, tokenIssuer } from '@opencrane/auth';
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
+import { computerCredentials } from '@opencrane/auth/credentials';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { vi } from 'vitest';
 import { BudgetActor } from '../../src/budgets/actor.ts';
@@ -9,7 +11,7 @@ import type { ChatGptGrants } from '../../src/admission/chatgpt/link.ts';
 import type { ChatGptPlanConfirmation } from '../../src/admission/chatgpt/plan.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import type { DecisionConversationRead } from '../../src/admission/decision-conversation.ts';
-import { providerSecrets } from '@opencrane/secrets';
+import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { managedKeyReference, modelAdmissionFixture, type AdmissionScenario } from './model-admission.ts';
 
 /** Give the development provider only the serialised body and collect its events without a socket. */
@@ -78,7 +80,7 @@ export async function managedProvider(directory: string, managed: SignedRequestS
   if (managed.organisationKey !== undefined) {
     await secrets.save(managedKeyReference, managed.organisationKey);
   }
-  return { secrets, gatewayUrl: 'http://unused.test' };
+  return { secrets, sendProviderTest, gatewayUrl: 'http://unused.test' };
 }
 
 /** Issue passes for the recorded computer and turn, using only this test's signing key. */
@@ -131,8 +133,14 @@ export async function signedModelRequest(directory: string, raw: string,
   return { actor, post: post.bind(undefined, actor), restart, warnings: options.logger.warn.mock.calls };
 }
 
-/** Run the HTTP handler without opening a port or connecting to a provider. */
-export async function send(handle: RequestListener, url: string, headers: Record<string, string>, raw: string) {
+/** Both ordinary Node listeners and commands that finish asynchronously run in these fixtures. */
+type Handler = (...request: Parameters<RequestListener>) => void | Promise<void>;
+
+/** Capture a complete reply and propagate any command failure directly to the calling test. */
+export async function send(
+  handle: Handler, url: string, headers: Record<string, string>, raw: string,
+)
+{
   const request = new IncomingMessage(new Socket());
   request.method = 'POST';
   request.url = url;
@@ -148,7 +156,7 @@ export async function send(handle: RequestListener, url: string, headers: Record
     return response;
   }
   vi.spyOn(response, 'end').mockImplementation(finish);
-  handle(request, response);
+  await handle(request, response);
   const body = await finished.promise;
   return { status: response.statusCode, headers: response.getHeaders(), body };
 }

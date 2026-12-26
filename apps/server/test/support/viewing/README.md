@@ -21,8 +21,8 @@ from the permission notices that tell the browser when to hide the picture.
 ## How it connects
 
 The fixture uses NATS, PostgreSQL and OpenFGA. Each test provides its desktop
-connection and closes its session. [Reader tests](../../live-view-reader.test.ts)
-exercise changes in chat access. The [cluster checks](../../live-view-k3d.test.ts)
+connection and closes its session. [Reader tests](../../computers/viewing/live-view-reader.test.ts)
+exercise changes in chat access. The [cluster checks](../../computers/viewing/pods/live-view-k3d.test.ts)
 connect to a real [Computer](../../../../../apps/computer/README.md).
 
 ## How to run or test it
@@ -30,5 +30,5 @@ connect to a real [Computer](../../../../../apps/computer/README.md).
 Run the local reader checks with Docker, NATS and the test database available.
 
 ```sh
-nice -n 10 npm test -- apps/server/test/live-view-reader.test.ts
+nice -n 10 npm test -- apps/server/test/computers/viewing/live-view-reader.test.ts
 ```

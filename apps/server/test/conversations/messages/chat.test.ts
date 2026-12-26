@@ -9,8 +9,8 @@ import { z } from 'zod';
 
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { natsFixture } from '@opencrane/event-store/testing';
-import type { conversationCreatedDataSchema } from '@opencrane/events/data';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import type { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { principalSchema } from '@opencrane/events-envelope';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
@@ -92,7 +92,9 @@ it('creates and posts with event-id retries, rejects changed retries, and stores
 async function rebuildChatFromEvents()
 {
   const { databases } = await import('@opencrane/authz/testing');
-  const { pgDb, ProjectionRunner, conversations, readConversation } = await import('@opencrane/projections');
+  const { pgDb } = await import('@opencrane/projections/postgres');
+  const { ProjectionRunner } = await import('@opencrane/projections/runner');
+  const { conversations, readConversation } = await import('@opencrane/projections/conversations');
   const { createLogger } = await import('@opencrane/observability');
   const nats = await natsFixture(), dbs = await databases(), directory = await mkdtemp(`${tmpdir()}/chat-keys-`);
   try {
@@ -140,7 +142,8 @@ type AccessChange =
 async function checkParticipantAccess()
 {
   const { openfga } = await import('@opencrane/authz/testing');
-  const { createStore, memberAuthorisation } = await import('@opencrane/authz');
+  const { createStore } = await import('@opencrane/authz/client');
+  const { memberAuthorisation } = await import('@opencrane/authz/members');
   const fga = await openfga();
   try {
     const binding = await createStore(fga.apiUrl, 'test');
@@ -289,12 +292,14 @@ it('closes a turn permanently even if its terminal report arrives before server 
 async function bindPayingGroup()
 {
   const { turnCommand } = await import('@opencrane/computers-lifecycle/turns');
-  const { BudgetActor } = await import('@opencrane/models');
+  const { BudgetActor } = await import('@opencrane/models/budget-actor');
   const { envelope } = await import('@opencrane/event-store/model-event');
   const { history } = await import('@opencrane/event-store/event-history');
-  const { createStore, memberAuthorisation } = await import('@opencrane/authz');
+  const { createStore } = await import('@opencrane/authz/client');
+  const { memberAuthorisation } = await import('@opencrane/authz/members');
   const { openfga, databases } = await import('@opencrane/authz/testing');
-  const { pgDb, readEvents } = await import('@opencrane/projections');
+  const { pgDb } = await import('@opencrane/projections/postgres');
+  const { readEvents } = await import('@opencrane/projections/runner');
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/turn-budget-`);
   const fga = await openfga();
   const dbs = await databases();

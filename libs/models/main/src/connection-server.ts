@@ -1,7 +1,7 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { toolPolicyFromRows } from './tool-policy.ts';
+import { toolPolicyFromRows, toolPolicyExpiryMs } from './tool-policy.ts';
 
 /** Require an accepted review of the latest catalogue before saving a connection. */
 export function connectionServer(rows: StoredEvent[], connectionId: string,
@@ -23,7 +23,7 @@ export function connectionServer(rows: StoredEvent[], connectionId: string,
   return { available, endpointDigest, sequence: policy.sequence,
     policyRevision: policy.policyRevision,
     registrationRevision: registration?.sequence, connectionId: policy.connectionId,
-    expiresAt: Date.parse(policy.expiresAt ?? '') };
+    expiresAt: toolPolicyExpiryMs(policy.expiresAt) };
 }
 
 /** Bind a connection review to the registered remote address without disclosing the address. */

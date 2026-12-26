@@ -20,6 +20,9 @@ address and verifies the site name.
 
 [Ops](../../../apps/ops/src/worker.ts) uses the [Kubernetes clients](src/workloads/kubernetes/README.md)
 to manage assistant computers and stop personal tool servers.
+[Server](../../../apps/server/src/computers/sandbox.ts) checks the running computer
+before connecting. Each app starts its own commands. Isolation prepares their
+arguments and checks what comes back.
 [Server](../../../apps/server/src/memory/mcp.ts) also checks the key directory
 before writing personal Memory. [Projections](../../projections/README.md)
 supplies the checks for the key files.
@@ -35,10 +38,11 @@ flowchart LR
   models["libs/models<br/>AI access rules"] -.-> isolation["libs/isolation/main<br/>network and computer checks"]
   tools["libs/tools<br/>accounts and catalogue"] -.-> isolation
   ops["apps/ops<br/>background workers"] -.->|manages computers and tools| isolation
-  server["apps/server<br/>personal Memory requests"] -.->|checks keys and installation| isolation
+  server["apps/server<br/>chat and personal Memory"] -.->|checks Pods, keys and installation| isolation
   isolation -->|looks up addresses| dns["DNS<br/>site address lookup"]
   isolation -->|connects to checked address| site["Remote site<br/>HTTPS service"]
-  isolation -->|checks and manages workloads| kube["Kubernetes<br/>computers and tool servers"]
+  ops -->|manages workloads| kube["Kubernetes<br/>computers and tool servers"]
+  server -->|checks Pods and delivers credentials| kube
 ```
 
 ## What it is responsible for
@@ -46,6 +50,8 @@ flowchart LR
 - Read the list of permitted web domains and its position in the silo event log.
 - Check that the personal key directory and its files still belong to the service.
 - Check whether the private Memory result still applies to this installation.
+  Share [the refusal](src/workloads/loaded-memory-refused.ts) with Server and Models
+  so callers recognise the same failure when a key or saved fact is unavailable.
 - Disable process dumps and check each challenge on the local sockets that
   Server and Computer open.
 - Stop a container check and its children before another check can start.
@@ -85,7 +91,7 @@ nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts
 Check a tool address without contacting the site.
 
 ```ts
-import { remoteEndpoint } from '@opencrane/isolation';
+import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
 
 const endpoint = remoteEndpoint('https://tools.example.com/mcp');
 ```

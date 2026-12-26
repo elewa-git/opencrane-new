@@ -1,10 +1,16 @@
 import { expect, it, vi } from 'vitest';
-import { createStore, memberAuthorisation, authorityFence } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { activeMember, AuthorityApplying, MemberAccessRefused, readActiveMember } from '@opencrane/people';
+import {
+  activeMember, MemberAccessRefused, readActiveMember,
+} from '@opencrane/people/member-authority';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { history } from '@opencrane/event-store/event-history';
-import { pgDb, readEvents } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
+import { readEvents } from '@opencrane/projections/runner';
 import { roleCommand } from '@opencrane/people/roles';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 

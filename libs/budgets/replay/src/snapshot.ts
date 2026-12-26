@@ -2,7 +2,8 @@
 import { z } from 'zod';
 
 import { reservationSchema } from '@opencrane/budgets-reservations';
-import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import { budgetCallDispatchAdmittedDataSchema }
+  from '@opencrane/events-budgets-records/reservations';
 import { centsSchema } from '@opencrane/events-fields';
 import { BudgetScope } from '@opencrane/events-fields/budget';
 import { budgetStopReasonSchema } from '@opencrane/events-budgets/limits';

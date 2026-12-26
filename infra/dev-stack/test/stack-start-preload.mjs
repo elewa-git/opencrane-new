@@ -56,7 +56,10 @@ function failureAt(stage) {
   }
 }
 
+const realExec = promisify(childProcess.execFile);
 async function execute(command, args, options) {
+  if (command === 'openssl')
+    return realExec(command, args, { ...options, env: { PATH: process.env.TEST_OPENSSL_PATH } });
   record(`exec ${command} ${args.join(' ')}`);
   if (args.includes('infra/dev-stack/journey.ts')) {
     throw new Error('Automated journey reached');
@@ -115,18 +118,53 @@ function execFixture() { throw new Error('Use the asynchronous command fixture')
 execFixture[promisify.custom] = execute;
 childProcess.execFile = execFixture;
 let modelMemoryGeneration;
+function checkKeyFiles(args, env)
+{
+  const gateway = args.includes('infra/dev-stack/private-services.ts');
+  const server = args.includes('apps/server/src/main.ts');
+  if (!server)
+    assert.equal(env.GATEWAY_KEY_CHECK_URL, undefined);
+  if (!gateway)
+    assert.equal(env.GATEWAY_KEY_CHECK_PORT, undefined);
+  if (!gateway && !server) {
+    assert.equal(env.GATEWAY_KEY_CHECK_CA_FILE, undefined);
+    assert.equal(env.GATEWAY_KEY_CHECK_CERT_FILE, undefined);
+    assert.equal(env.GATEWAY_KEY_CHECK_KEY_FILE, undefined);
+    return;
+  }
+  const root = `${directory}/gateway-key-check`;
+  const name = gateway ? 'gateway' : 'server';
+  assert.equal(env.GATEWAY_KEY_CHECK_CA_FILE, `${root}/ca.crt`);
+  assert.equal(env.GATEWAY_KEY_CHECK_CERT_FILE, `${root}/${name}.crt`);
+  assert.equal(env.GATEWAY_KEY_CHECK_KEY_FILE, `${root}/${name}.key`);
+  record(`key-check ${name} ${env.GATEWAY_KEY_CHECK_URL ?? env.GATEWAY_KEY_CHECK_PORT}`);
+}
 function spawnFixture(_command, args, options) {
+  checkKeyFiles(args, options.env);
   record(`spawn ${args.join(' ')}`);
+  assert.equal(options.env.MODEL_DECISION_URL, undefined);
+  if (!args.includes('apps/server/src/main.ts'))
+    assert.equal(options.env.GATEWAY_COMMAND_URL, undefined);
   if (args.includes('dispatcher'))
+  {
+    record(`maintenance-url ${options.env.GATEWAY_MAINTENANCE_URL}`);
     record(`budget-url ${options.env.BUDGET_SETTLEMENT_URL}`);
+  }
   else
     assert.equal(options.env.BUDGET_SETTLEMENT_URL, undefined);
 
-  if (!args.includes('infra/dev-stack/private-services.ts'))
+  if (!args.includes('infra/dev-stack/private-services.ts')) {
     assert.equal(options.env.BUDGET_SETTLEMENT_PORT, undefined);
+    assert.equal(options.env.TOOL_DISPATCH_PORT, undefined);
+    assert.equal(options.env.GATEWAY_COMMAND_PORT, undefined);
+    assert.equal(options.env.GATEWAY_MAINTENANCE_PORT, undefined);
+  }
 
   if (args.includes('infra/dev-stack/private-services.ts')) {
+    record(`command-port ${options.env.GATEWAY_COMMAND_PORT}`);
+    record(`maintenance-port ${options.env.GATEWAY_MAINTENANCE_PORT}`);
     record(`budget-port ${options.env.BUDGET_SETTLEMENT_PORT}`);
+    record(`dispatch-port ${options.env.TOOL_DISPATCH_PORT}`);
     assert.equal(options.env.MEMORY_MCP_UPSTREAM, '127.0.0.1:48000');
     assert(options.env.TOKEN_SIGNING_KEY_FILE.endsWith('/token-signing-key.pem'));
     modelMemoryGeneration = options.env.MEMORY_MCP_GENERATION;
@@ -144,6 +182,7 @@ function spawnFixture(_command, args, options) {
     assert.equal(options.env.DATABASE_URL, 'postgres://fixture.invalid/dispatcher');
   }
   if (args.includes('apps/server/src/main.ts')) {
+    record(`command-url ${options.env.GATEWAY_COMMAND_URL}`);
     assert.equal(options.env.MEMORY_MCP_GENERATION, modelMemoryGeneration);
     const scannerConfigured = Boolean(options.env.SCANNER_URL && options.env.SCANNER_CA_FILE);
     record(`scanner-configured ${scannerConfigured}`);
@@ -262,8 +301,8 @@ const replacements = new Map([
 const packages = new Map([
   ['minio', 'export class Client { async bucketExists() { return true; } async setBucketLifecycle() {} }'],
   ['pg', 'export class Pool {}'],
-  ['@opencrane/auth', 'export async function tokenIssuer() { return { jwks: {} }; }'],
-  ['@opencrane/authz', 'export async function createStore() { return { silo: "fixture", apiUrl: "https://fga.invalid", storeId: "fixture", authorizationModelId: "fixture" }; }'],
+  ['@opencrane/auth/tokens', 'export async function tokenIssuer() { return { jwks: {} }; }'],
+  ['@opencrane/authz/client', 'export async function createStore() { return { silo: "fixture", apiUrl: "https://fga.invalid", storeId: "fixture", authorizationModelId: "fixture" }; }'],
   ['@opencrane/event-store/model-event', `export function envelope(silo, subject, type, data) {
       return { silo, subject, type, data };
     }`],
@@ -280,8 +319,8 @@ const packages = new Map([
       globalThis.startFixture.failureAt('memory-policy-installation');
       globalThis.startFixture.record('memory-policy-installed ' + silo);
     }`],
-  ['@opencrane/models', `export function readToolPolicy() {}
-    export async function managedProviderCallsEnabled() {
+  ['@opencrane/models/tool-policy', 'export function readToolPolicy() {}'],
+  ['@opencrane/models/provider-turns', `export async function managedProviderCallsEnabled() {
       globalThis.startFixture.record('provider-verification');
       return globalThis.startFixture.isSwitchedOn();
     }`],

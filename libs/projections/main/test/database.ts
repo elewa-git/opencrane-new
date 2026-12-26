@@ -3,7 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
-import { pgDb, pgliteDb } from "../src/index.ts";
+import { pgDb } from "../src/pg.ts";
+import { pgliteDb } from "../src/pglite.ts";
 
 export async function database(kind: "pg" | "pglite") {
   if (kind === "pg") {

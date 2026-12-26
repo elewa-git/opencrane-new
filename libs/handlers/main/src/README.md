@@ -13,6 +13,8 @@ interruptions.
 - [Dispatcher settings](dispatcher/README.md) select enabled reactions for startup and upgrades.
 - The [jobs package](../../jobs/README.md) supplies the short report for subscription upgrades.
 - [Read recovery](../../recovery/README.md) identifies interruptions that workers can retry.
+- [Registration](registration.ts) binds one reaction to its event handler.
+- [Nightly Memory](../../../memory/preparation/src/handler.ts) sends the saved night to Agent Gateway.
 - [`dispatcher.ts`](dispatcher.ts) routes incoming events to registered work.
 - [`queue.ts`](queue.ts) connects the workers to the job queue.
 - [`job-key.ts`](job-key.ts) identifies jobs so repeated deliveries can be recognised.

@@ -2,7 +2,7 @@ import { bridgeIdentity, checkLiveService, readProcessIdentity,
   sameProcessIdentity, type ProcessIdentity } from './private-processes.ts';
 import { probeContainer } from './container-probe.ts';
 import { isProtectionFailure, type ProtectionFailure } from '@opencrane/isolation/protection/failure';
-import type { ServiceRole } from '@opencrane/isolation/protection';
+import type { ServiceRole } from '@opencrane/isolation/protection/roles';
 
 type Request = { containerId: string; installationId: string;
   computerInstallationId: string; challengeId: string };

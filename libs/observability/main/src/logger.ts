@@ -27,5 +27,3 @@ export function createLogger(name: string, opts: CreateLoggerOptions = {}): Logg
     opts.destination ?? pino.destination({ fd: 1, sync: true }),
   );
 }
-
-export type { Logger } from 'pino';

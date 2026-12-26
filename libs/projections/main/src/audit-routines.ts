@@ -1,4 +1,4 @@
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

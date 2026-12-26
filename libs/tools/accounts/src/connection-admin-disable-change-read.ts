@@ -1,13 +1,14 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionDisabledDataSchema } from '@opencrane/events/connections';
-import { connectionOperationId, foldConnection } from '@opencrane/models';
+import { connectionDisabledDataSchema } from '@opencrane/events-connections/profiles';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { foldConnection } from '@opencrane/models/bearer-connections';
 import { isPersonalProfile } from './connection-profile-admin-read.ts';
 import { history } from '@opencrane/event-store/event-history';
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 
 const id = recordIdSchema;
 const referenceSchema = z.strictObject({ userId: id, serverId: id, profileId: id,

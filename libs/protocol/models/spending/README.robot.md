@@ -51,7 +51,7 @@ the budget to apply it are both unresolved.
 ## Verification
 
 Run `nice -n 10 npx vitest run libs/protocol/models/spending/test` at the root.
-The Server checks for [calls](../../../../apps/server/test/spending.test.ts),
-[changes](../../../../apps/server/test/spending-effects.test.ts) and
-[current charges](../../../../apps/server/test/current-effects.test.ts)
+The Server checks for [calls](../../../../apps/server/test/budgets/spending/spending.test.ts),
+[changes](../../../../apps/server/test/budgets/spending/spending-effects.test.ts) and
+[current charges](../../../../apps/server/test/budgets/spending/current-effects.test.ts)
 exercise the routes with disposable PostgreSQL, OpenFGA and NATS fixtures.

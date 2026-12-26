@@ -7,8 +7,8 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
-import { memberAuthorisation } from '@opencrane/authz';
-import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people/ownership/state';
 import { readEnv, readOwnerEmail, root } from './config.ts';
 
 // Create the development owner when a fresh local stack has no owner yet.

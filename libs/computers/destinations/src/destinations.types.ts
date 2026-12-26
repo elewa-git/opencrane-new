@@ -1,4 +1,4 @@
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { egressDomainsCommandSchema } from '@opencrane/protocol-computers-destinations';
 

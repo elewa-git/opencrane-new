@@ -1,15 +1,15 @@
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import {
   mcpHostedRunSchema,
   mcpHostedStartObservedSchema,
   mcpServerDiscoveredDataSchema,
 } from '@opencrane/events-tools-catalogue';
 import { foldHostedAdmission } from './hosted-image-reader.ts';
-import { toolPolicyFromRows } from '@opencrane/models';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';

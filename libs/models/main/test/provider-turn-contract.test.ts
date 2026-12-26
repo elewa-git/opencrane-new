@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { parseEventByType } from '@opencrane/events/parse';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
@@ -9,7 +9,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import { managedProviderCallsEnabled } from '../src/admission/providers/provider-turns.ts';
-import { ingestUsage } from '../src/index.ts';
+import { ingestUsage } from '../src/admission/gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
 

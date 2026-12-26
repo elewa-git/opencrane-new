@@ -1,34 +1,34 @@
+/** @file Validate personal connection changes and save references to staged credentials. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
   requireConnectionEnabled, type ConnectionAccessCheck } from './connection-append.ts';
-import { stageMaterial } from '@opencrane/secrets';
-import type { verifyBearerIdentity } from './bearer-identity.ts';
+import { stageMaterial } from '@opencrane/secrets/connection-stage-material';
+import type { identityEvidence } from './bearer-identity.ts';
 import { sameSavedAccount } from './connection-account.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { refreshedOAuth, connectionOperationId } from './oauth-refresh-fold.ts';
 import { z } from 'zod';
-import type { Db } from '@opencrane/projections';
-import { withConnectionStage } from '@opencrane/secrets';
-import { type Binding, authorityFence } from '@opencrane/authz';
+import type { Db } from '@opencrane/projections/db';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import { connectionOperationClosedDataSchema } from '@opencrane/events-connections/profiles';
 import {
-  connectionCreatedDataSchema,
-  connectionOperationClosedDataSchema,
-  connectionOAuthStartedDataSchema,
-  connectionOAuthExchangeClaimedDataSchema,
+  connectionOAuthStartedDataSchema, connectionOAuthExchangeClaimedDataSchema,
   connectionRefreshStartedDataSchema,
-} from '@opencrane/events/connections';
+} from '@opencrane/events-connections/oauth';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember, readActiveMember } from '@opencrane/people';
+import { activeMember, readActiveMember } from '@opencrane/people/member-authority';
 import { connectionServer } from './connection-server.ts';
-
-export { connectionOperationId } from './oauth-refresh-fold.ts';
 
 const id = recordIdSchema;
 const commandSchema = z.strictObject({ action: z.enum(['create', 'rotate']),
@@ -42,7 +42,7 @@ const controlSchema = z.strictObject({
 });
 type Saved = z.infer<typeof savedSchema>;
 type Command = z.infer<typeof commandSchema>;
-type Verification = Awaited<ReturnType<typeof verifyBearerIdentity>>;
+type Verification = ReturnType<typeof identityEvidence> | undefined;
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'stage'> & {
   verifyIdentity?: (rows: StoredEvent[], material: string) => Promise<Verification>;
   confirmAccess?: ConnectionAccessCheck;
@@ -265,7 +265,13 @@ function sameBindings(first: Saved, second: Saved) {
     first.activation.connectionId === second.activation.connectionId &&
     first.activation.endpointDigest === second.activation.endpointDigest;
 }
-async function eligibleServer(store: EventStore, silo: string, input: Command) {
+/** Read the published registration for a personal connection and keep its exact revision. */
+export async function eligibleConnectionServer(
+  store: EventStore,
+  silo: string,
+  input: Pick<Command, 'serverId' | 'connectionId'>,
+)
+{
   const rows = await history(store, `mcp-${input.serverId}`, silo, performance.now() + 10_000);
   const server = connectionServer(rows, input.connectionId);
   if (!server.available || server.endpointDigest === undefined) {
@@ -325,7 +331,7 @@ async function saveLocked(store: EventStore, binding: Binding, memberId: string,
     expectedState = foldConnection(precedingRows);
   }
   requireCurrent(expectedState, input);
-  const server = await eligibleServer(store, binding.silo, input);
+  const server = await eligibleConnectionServer(store, binding.silo, input);
   await readActiveMember(store, binding, memberId);
   await requireConnectionEnabled(store, memberId, input.serverId, performance.now() + 10_000);
   const stage: ConnectionStage = { siloId: binding.silo, userId: memberId,

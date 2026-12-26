@@ -2,14 +2,16 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { history } from '@opencrane/event-store/event-history';
 import { event } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole, memberInvitedDataSchema } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
-import { groups, members, pgDb } from '@opencrane/projections';
+import { groups } from '@opencrane/projections/groups';
+import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections/postgres';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { memberDirectorySchema } from '@opencrane/protocol-people-members';
 

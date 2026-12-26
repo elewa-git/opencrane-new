@@ -14,7 +14,7 @@ reference can contain a prefix that the narrower Computer record id would refuse
 ## Budget records
 
 Import `BudgetEventType` from `@opencrane/events-fields/budget`. The writer,
-[registry](../../events/main/src/budget-events.ts) and [replay](../../budgets/replay/README.md)
+[registry](../budgets/records/src/budget-events.ts) and [replay](../../budgets/replay/README.md)
 use the same event names. Use `budgetEventPrefix` when older saved types must still
 advance the replay position. A recognised prefix alone does not authorise a payment.
 
@@ -37,7 +37,7 @@ predicate with their own length checks. It does not replace the stricter JSONB c
 A valid surrogate pair passes unchanged. The schema preserves whitespace
 and allows the empty string. Each caller sets its own length and content rules.
 The [field tests](test/storage-safe-text.test.ts) check those character boundaries.
-The [registry tests](../main/test/conversation-plaintext.test.ts) cover messages,
+The [registry tests](../../../tests/events/registry/test/conversation-plaintext.test.ts) cover messages,
 command previews, approval reviews and routine instructions.
 
 ## Amounts and identifiers

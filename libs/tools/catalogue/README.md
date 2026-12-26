@@ -27,13 +27,17 @@ sends the administrator’s [registration](src/hosted/hosted-registration.ts).
 [Tool credential records](../../events/tools/credentials/README.md) describe any startup requirements.
 The [image worker](../../../infra/clamav/image-worker.mjs) checks the saved
 installation and claims a scan before preparing the image.
+The [Ops writer](../../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
+requires original proof of that scan before saving the checked result.
 
 ```mermaid
 flowchart LR
   gateway["Agent Gateway<br/>startup review and discovery"] -.-> catalogue
   server["apps/server<br/>registration and access"] -.-> catalogue["libs/tools/catalogue<br/>discovery and publication"]
   ops["apps/ops<br/>publication and image checks"] -.-> catalogue
-  worker["Image worker<br/>scan results"] -.-> catalogue
+  worker["Image worker"] -->|claims the scan| catalogue
+  worker -->|submits the original proof| ops
+  ops -->|saves a checked result| store
   catalogue -.-> store["libs/events and libs/event-store<br/>saved changes and write receipts"]
   catalogue -->|installs settings and checks the response| gateway
   catalogue -.-> isolation["libs/isolation<br/>remote sites and workloads"]
@@ -58,7 +62,7 @@ flowchart LR
 - Check the member, administrator or worker before accepting a change to a tool run.
 - Show the administrator why a hosted tool requires a different startup credential.
   Use the same [declaration check](../credentials/startup/README.md) as the installer.
-- Register a hosted image and record the result for the same installation and scan.
+- Register a hosted image and match the result to the same installation and scan.
 - Verify a hosted image and check its licence review and vulnerability report.
 - Preserve administrator choices during Memory setup.
 
@@ -118,7 +122,7 @@ PostgreSQL database in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-catalogue
-nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/ops/test/gateway/gateway-configuration.test.ts
+nice -n 10 npx vitest run apps/server/test/tools/catalogue/inventory.test.ts apps/ops/test/gateway/gateway-configuration.test.ts
 ```
 
 Identify a remote server consistently within the same silo before registration.

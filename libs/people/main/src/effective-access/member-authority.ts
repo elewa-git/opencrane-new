@@ -1,4 +1,7 @@
-import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
+/** @file Check a member’s saved role and current permissions before reading or writing. */
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
 
@@ -11,6 +14,9 @@ import type { ActiveMemberOptions, AppliedMembershipFact, RecordedMembership } f
 export class MemberAccessRefused extends Error
 {
 }
+
+/** Let group commands recognise a membership refusal by the same error constructor. */
+export { MemberAccessRefused as GroupRefused };
 
 /** Read role names from the format used to save changes. */
 const recordedRole = memberRoleChangedDataSchema.shape.newRole.enum;

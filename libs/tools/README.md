@@ -19,25 +19,25 @@ access before showing an account notice or offering a tool.
 
 | Package | When to use it |
 | --- | --- |
-| [Tools](main/README.md) | Find personal and company account operations used by Server and Ops. |
 | [Tool offers](offers/README.md) | Check the requester, assistant, account and tool policy for a chat turn. |
 | [Registry](registry/README.md) | Check public listings and suggest tool addresses for review. |
 | [Discovery](discovery/README.md) | Request descriptions and lists, then check the complete catalogue. |
 | [Add-on requests](addons/README.md) | Let members request a tool and administrators decide which reviewed tool to offer. |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
-| [Tool credentials](credentials/README.md) | Check the [startup requirements](credentials/startup/README.md) of a hosted tool before installation. |
+| [Tool credentials](credentials/README.md) | Check [startup requirements](credentials/startup/README.md) and verify [personal keys](credentials/personal/README.md) before storage. |
+| [Personal verification](credentials/verification/README.md) | Protect the key and check the account reply before storage. |
 | [Hosted images](images/README.md) | Connect the dispatcher to an image worker using the [scan contract](images/contracts/README.md). |
 | [Image inputs](images/inputs/README.md) | Open operator settings and assemble scanner evidence for a saved attempt. |
 | [Publisher verification](images/verification/README.md) | Check a publisher signature against the requested tool image. |
 | [Image licences](images/licences/README.md) | Check the signed image against the operator’s package and notice review. |
-| [Image malware](images/malware/README.md) | Send every file in every layer to the private scanner and keep the resulting proof in memory. |
+| [Image malware](images/malware/README.md) | Send one regular file to the private scanner and verify the reply for Ops. |
 | [Image vulnerabilities](images/vulnerabilities/README.md) | Check a verified package inventory against a local database. |
 | [Dispatch](dispatch/README.md) | Check the destination and interpret evidence of delivery. |
 | [Remote tool replies](remote/README.md) | Check revision support and keep credentials out of responses. |
 | [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |
 | [Approvals](approvals/README.md) | Check whether a call reached the tool and whether a waiting call matches. |
 
-The package runs inside Server, Agent Gateway and [Ops](../../apps/ops/src/worker.ts).
+These packages run inside Server, Agent Gateway and [Ops](../../apps/ops/src/worker.ts).
 A publication is an event in NATS JetStream. A PostgreSQL lock keeps the
 worker preparing new settings and the worker delivering them in order.
 [Models](../models/README.md) checks permission for each actual call.
@@ -85,7 +85,7 @@ flowchart LR
 2. **An administrator publishes the list.** The worker checks the saved
    publication and prepares the corresponding gateway settings. The
    assistant can only use tools that pass the member's permission checks.
-3. **One personal account needs attention.** The [chat bridge](../../apps/server/src/chat/turns/bridge-conversation.ts)
+3. **One personal account needs attention.** The [chat bridge](../../apps/server/src/chat/bridge-conversation.ts)
    leaves out that service when renewal fails. The assistant can still use
    other approved services in the same reply.
 
@@ -95,7 +95,7 @@ Run from the repository root. The [chat tests](../../apps/server/test/bridge-tur
 cover a failed renewal and a repeated request for the same tool list.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/tools
+nice -n 10 npm run typecheck -w @opencrane/tools-discovery -w @opencrane/tools-accounts
 nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts
 ```
 
@@ -103,15 +103,18 @@ Ask a tool server about its capabilities. The caller supplies the stored
 address, a network client and a signal to cancel the request.
 
 ```ts
-import { remoteRequest, type RemoteNetwork } from '@opencrane/tools';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import { remoteRequest } from '@opencrane/tools-discovery/remote';
 
-function discover(address: string, network: RemoteNetwork, signal: AbortSignal) {
-  return remoteRequest(address, 'server/discover', undefined, network, signal);
+function discover(address: string, network: RemoteNetwork, signal: AbortSignal)
+{
+  return remoteRequest(address, InventoryMethod.Discover, undefined, network, signal);
 }
 ```
 
 ## Where to read more
 
 - [Why calls pass through a gateway](../../docs/adr/0002-gateway-agentgateway.md) explains routing.
-- [Public imports](main/README.robot.md) link each operation to its contract.
+- [Public imports](README.robot.md) link each operation to its contract.
 - [Secrets](../secrets/README.md) explains where private account details live.

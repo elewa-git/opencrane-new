@@ -8,7 +8,7 @@ expires, the other services can still be available for the turn.
 
 ## Where it fits
 
-The [Server chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
+The [Server chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
 asks the [account helper](src/prepare-oauth-tool-servers.ts) to prepare a turn.
 [Ops](../../../apps/ops/src/worker.ts) checks which private credentials are safe to remove.
 Server and its [models process](../../../apps/server/src/models-main.ts)
@@ -17,13 +17,13 @@ The bridge checks permission separately for each tool.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal-oauth-routes.ts)
 checks the browser session. Tools defines the [saved consent fields](src/oauth/personal-oauth-handoff.validator.ts),
 [records the request](src/oauth/personal-oauth-actions.ts), checks the service’s
-reply and verifies the returned identity. [Models](../../models/main/src/oauth-accounts.ts)
-supplies the endpoint and renewal checks.
+reply and verifies the identity. Models checks the [endpoint](../../models/main/src/connection-server.ts)
+and [token renewal](../../models/main/src/oauth-refresh-fold.ts).
 [Isolation](../../isolation/main/src/network/remote-https.ts) sends the HTTPS request to
 the checked address. Tools checks the return address
 and asks only for the permissions needed by the reviewed tools and the sign-in service.
 The [personal key route](../../../apps/server/src/integrations/personal-key-routes.ts)
-asks Tools to check the member’s access and verify the key with the service.
+uses [Personal keys](../credentials/personal/README.md) to check access and verify the account.
 [Secrets](../../secrets/README.md) holds the key. Only its reference and the
 result of the check go into the saved profile.
 The [profile list route](../../../apps/server/src/integrations/profile-list-route.ts)
@@ -53,7 +53,6 @@ flowchart LR
 
 - Record the sign-in request before returning a link to the member.
 - Confirm the identity returned by the service before saving a connected account.
-- Verify a personal key before saving it. Keep the choice of account separate.
 - Record when a tool’s sign-in settings are changing and when the new settings are ready.
 - Show members their own profiles, including the selected account.
 - Tell a member when an eligible tool needs sign-in, setup or consent.
@@ -122,7 +121,7 @@ Run from the repository root with the [Server test services](../../../apps/serve
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-accounts
-nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts apps/server/test/connection-profile-read.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 bridge-turn-tools.test.ts connection-profile-read.test.ts
 nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts
 ```
 
@@ -143,8 +142,8 @@ export function prepareForChat(memberId: string, renew: RenewAccount)
 ## Where to read more
 
 - [Tools and accounts](../README.md) explains how the packages fit together.
-- [Key tests](../../../apps/server/test/personal-key-turn.test.ts) cover a revoked grant during a save.
-- [Personal profile tests](../../../apps/server/test/connection-profile-list.test.ts) cover paging and removal.
+- [Key tests](../../../apps/server/test/connections/credentials/personal-key-turn.test.ts) cover a revoked grant during a save.
+- [Personal profile tests](../../../apps/server/test/connections/profiles/connection-profile-list.test.ts) cover paging and removal.
 - [Source guide](src/README.md) links the bridge and renewal operation.
 - [Renewal rules](README.robot.md) explain ordering and errors.
 - [Secrets](../../secrets/README.md) explains who holds credentials.

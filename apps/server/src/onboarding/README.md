@@ -27,7 +27,7 @@ It uses the [directory diagnostics](../members/directory/read-failure.ts) and
 The [personal onboarding package](../../../../libs/agents/personal/onboarding/README.md)
 checks the saved order, encrypts private answers and records each change.
 The member can reload while the final answer awaits confirmation from Ops.
-The [chat bridge](../chat/turns/bridge-conversation.ts) uses the approved persona
+The [chat bridge](../chat/bridge-conversation.ts) uses the approved persona
 for eligible personal turns.
 
 ```mermaid
@@ -47,6 +47,6 @@ Browse [all Server entry points and request handlers](../README.md).
 Run from the repository root with NATS and a disposable PostgreSQL database.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/account-http.test.ts apps/server/test/survey-http.test.ts
-nice -n 10 npx vitest run apps/server/test/approved-persona.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/account/account-http.test.ts apps/server/test/survey-http.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/welcome/approved-persona.test.ts
 ```

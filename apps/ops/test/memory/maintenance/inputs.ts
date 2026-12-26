@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 
 import { memoryWrittenDataSchema, memoryWrittenExample } from '@opencrane/events/memory';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 
 /** Use the same personal scope as the facts in the saved history. */
 export const personalScope = memoryWrittenDataSchema.shape.scopeKind.enum.person;
@@ -24,6 +24,8 @@ export const oneSecond = 1_000;
 
 /** Keep the expected nightly actions independent of the worker that selects them. */
 export const Review = {
+  /** A saved night is waiting for the dispatcher to request its allowance. */
+  Due: 'due',
   /** The worker could not run a review for the selected records. */
   Refused: 'refused',
   /** The member has no changes to apply for these records. */

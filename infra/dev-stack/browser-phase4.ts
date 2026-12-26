@@ -7,11 +7,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { Locator, Page, Request as BrowserRequest, Response as BrowserResponse }
   from 'playwright';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { models } from '@opencrane/models-pricing';
-import { ownershipSubject } from '@opencrane/people';
+import { ownershipSubject } from '@opencrane/people/ownership/state';
 import { modelForTask } from '@opencrane/models/routing';
-import { readEvents } from '@opencrane/projections';
+import { readEvents } from '@opencrane/projections/runner';
 import { chatContextSchema } from '@opencrane/protocol/chat';
 import { openFormerOwnerChat, type DirectExchange } from './browser-former-owner.ts';
 import { readConversations } from './browser-group-chat.ts';

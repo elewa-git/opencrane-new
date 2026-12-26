@@ -1,11 +1,14 @@
-import { sha256Hex } from '@opencrane/events/digest';
+/** @file Connect organisation settings to the services that manage tools and spending. */
+import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { readToolModeChange } from '@opencrane/models';
+import { readToolModeChange } from '@opencrane/models/tool-policy';
 import { readIntegrationFacts } from './facts.ts';
 import { readCompanyOptIn } from './company-opt-in-read.ts';
 import { writeCompanyOptIn } from './company-opt-in-write.ts';
+import { BudgetChoiceRefusal } from '@opencrane/protocol-models-budgets/choices';
+import { budgetReply } from '@opencrane/budgets-commands';
 import { budgetChange } from '@opencrane/budgets-ceilings/change';
-import { readPublication, publicationChange } from '@opencrane/projections';
+import { readPublication, publicationChange } from '@opencrane/projections/publication-status';
 import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import {
@@ -14,25 +17,31 @@ import {
 import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import { registerHosted, hostedRegistrationChange }
   from '@opencrane/tools-catalogue/hosted-registration';
-import { AuthorityApplying } from '@opencrane/people';
-import { activeMember, readActiveMember, GroupRefused } from '@opencrane/people';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
+import { activeMember, readActiveMember, GroupRefused } from '@opencrane/people/member-authority';
 import { searchRegistry } from './registry-search.ts';
 import { registerRemote, discoveryStatus, remoteReference }
   from '@opencrane/tools-catalogue/registration';
-import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
+import { budgetCommandPath, budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
-  readToolPolicy, setToolPolicy, reviewToolPolicy, publishToolPolicy, taskRouting,
-} from '@opencrane/models';
+  readToolPolicy,
+  setToolPolicy,
+  reviewToolPolicy,
+  publishToolPolicy,
+} from '@opencrane/models/tool-policy';
+import { taskRouting } from '@opencrane/models/routing';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals, budgetSummary } from '@opencrane/budgets-replay/totals';
 import { models, priceTableId, shortContextTokens } from '@opencrane/models-pricing';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { isOrganisationSession, type AuthConfig, type tokenIssuer } from '@opencrane/auth';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import type { tokenIssuer } from '@opencrane/auth/tokens';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections/postgres';
 import type { IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
 import { sessionFor } from '@opencrane/auth/request-session';
 
@@ -44,7 +53,13 @@ export interface IntegrationOptions {
   binding: Binding;
   now?: () => Date;
   modelDb?: Query;
-  budget?: { decisionUrl: string; tokens: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'budget'> };
+  /** Leave budget changes disabled when the command port or signer is unavailable. */
+  budget?: {
+    /** Address the gateway that checks the signed change for this installation. */
+    gatewayCommandUrl: string;
+    /** Limit the signer to the budget operation. */
+    tokens: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'budget'>;
+  };
 }
 
 const registryPath = '/api/org/integrations/registry';
@@ -335,20 +350,40 @@ function routeError(request: FastifyRequest, reply: FastifyReply, error: unknown
       return reply.code(503).send({ status: 'unavailable' });
 }
 
-async function setBudget(request: FastifyRequest, reply: FastifyReply, config: AuthConfig, options: IntegrationOptions, memberId: string) {
-  if (request.headers.origin !== new URL(config.redirectUri).origin) return reply.code(403).send({ status: 'refused' });
+const budgetTimeoutMs = 5_000;
+
+/** Send a signed budget change to Agent Gateway using the active member identity. */
+async function setBudget(
+  request: FastifyRequest, reply: FastifyReply, config: AuthConfig,
+  options: IntegrationOptions, memberId: string,
+)
+{
+  if (request.headers.origin !== new URL(config.redirectUri).origin)
+  {
+    reply.code(403);
+    return reply.send({ status: BudgetChoiceRefusal.Refused });
+  }
   const command = budgetCommandSchema.parse(request.body);
-  if (!options.budget) return reply.code(503).send({ status: 'unavailable' });
+  if (!options.budget)
+  {
+    reply.code(503);
+    return reply.send({ status: AppendStatus.Unavailable });
+  }
   const body = JSON.stringify(command);
   const commandDigest = sha256Hex(body);
-  const token = await options.budget.tokens.budget({ silo: options.silo, memberId, commandDigest });
+  const claims = { silo: options.silo, memberId, commandDigest };
+  const token = await options.budget.tokens.budget(claims);
   const headers = { authorization: `Bearer ${token.value}`, 'content-type': 'application/json' };
-  // Never follow a redirect: it would send the budget token and the change to another server.
-  const budgetRequest: RequestInit = { method: 'POST', headers, body, redirect: 'manual',
-    signal: AbortSignal.timeout(5000) };
-  const response = await fetch(`${options.budget.decisionUrl}/budgets`, budgetRequest);
-  const raw: unknown = await response.json();
-  return reply.code(response.status).send(raw);
+  // Never let a redirect take the budget token and the change to another server.
+  const budgetRequest: RequestInit = {
+    method: 'POST', headers, body, redirect: 'manual',
+    signal: AbortSignal.timeout(budgetTimeoutMs),
+  };
+  const target = options.budget.gatewayCommandUrl + budgetCommandPath;
+  const response = await fetch(target, budgetRequest);
+  const result = await budgetReply(response, command, memberId);
+  reply.code(response.status);
+  return reply.send(result);
 }
 
 /**

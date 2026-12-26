@@ -1,7 +1,7 @@
 /** @file Mark a conversation as read only after the newest message becomes visible. */
 
 import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
-import { ConversationEvent } from '../conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { changeRead, checkDirectChange } from '../direct/requests/chat-api';
 import {
   DirectAction, DirectResult, type DirectFailure, type ReadCommand as ReadBody,

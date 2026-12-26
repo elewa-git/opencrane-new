@@ -26,20 +26,20 @@ function partitionsTests() {
     'apps/computer/test/output/terminal-native.test.ts',
     'apps/computer/test/web/web-command-users.test.ts',
     'apps/computer/test/output/workspace-native-output.test.ts',
-    'apps/server/test/bridge-credentials.test.ts',
-    'apps/server/test/screenshot-browser.test.ts',
-    'apps/server/test/upload.test.ts',
+    'apps/server/test/conversations/bridge/reports/bridge-credentials.test.ts',
+    'apps/server/test/computers/desktop/screenshot-browser.test.ts',
+    'apps/server/test/files/delivery/upload.test.ts',
     'scripts/stage-b-read.test.mjs',
   ]);
   assert.deepEqual(browserFiles, [
-    'apps/server/test/approval-history-fixture.test.ts',
+    'apps/server/test/tools/approvals/approval-history-fixture.test.ts',
     'apps/server/test/approvals.test.ts',
-    'apps/server/test/audit-browser.test.ts',
-    'apps/server/test/bootstrap-browser.test.ts',
+    'apps/server/test/audit/audit-browser.test.ts',
+    'apps/server/test/identity/bootstrap/bootstrap-browser.test.ts',
     'apps/server/test/integrations.test.ts',
-    'apps/server/test/journey-integration-fixture.test.ts',
-    'apps/server/test/live-view-k3d.test.ts',
-    'apps/server/test/provider-login.test.ts',
+    'apps/server/test/tools/catalogue/installation/journey-integration-fixture.test.ts',
+    'apps/server/test/computers/viewing/pods/live-view-k3d.test.ts',
+    'apps/server/test/connections/provider/provider-login.test.ts',
     'apps/web/test/conversations/chat-browser.test.ts',
     'apps/web/test/conversations/private-reply-browser.test.ts',
   ]);
@@ -243,7 +243,7 @@ test('detects Chromium through the real chat browser scripts', detectsRealChatBr
 test('accepts the real chat browser suite in the fixture list', verifiesRealChatBrowserAssignment);
 
 function verifiesApprovalHistoryAssignment() {
-  const file = 'apps/server/test/approval-history-fixture.test.ts';
+  const file = 'apps/server/test/tools/approvals/approval-history-fixture.test.ts';
   const source = readFileSync(file, 'utf8');
   assert.equal(needsFixtures(source, file), true);
   assert.ok(fixtureFiles.includes(file), 'Keep imported browser helpers in the fixture job');

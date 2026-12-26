@@ -15,9 +15,9 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import { personalRevokeReceiptSchema } from '@opencrane/protocol/personal-connections';
-import { withConnectionStage } from '@opencrane/secrets';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 
 import { refreshInput } from './oauth-refresh.ts';
 import { prepareRevoke } from './oauth-revoke.ts';

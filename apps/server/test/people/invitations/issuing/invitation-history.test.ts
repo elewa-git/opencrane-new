@@ -2,17 +2,21 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 
-import { encodeSession } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { event } from '@opencrane/event-store/testing';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { createLogger } from '@opencrane/observability';
-import { refusalDigest } from '@opencrane/people';
+import { refusalDigest } from '@opencrane/people/refusals';
 import type { joinInputSchema } from '@opencrane/people/join';
-import type { Query } from '@opencrane/projections';
-import { groups, pgDb, ProjectionRunner, auditTrail, rebuildAuditProjection } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
+import { groups } from '@opencrane/projections/groups';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { auditTrail } from '@opencrane/projections/audit';
+import { rebuildAuditProjection } from '@opencrane/projections/audit-rebuild';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';

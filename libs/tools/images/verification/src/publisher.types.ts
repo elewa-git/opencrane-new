@@ -1,7 +1,7 @@
 /** @file Describe the worker's publisher request and the evidence that can be rechecked. */
 import type { z } from 'zod';
 
-import type { HostedImageVerdict } from '@opencrane/events/hosted-image';
+import type { HostedImageVerdict } from '@opencrane/events-tools-images';
 
 import type { requestSchema, trustSchema } from './schemas.ts';
 

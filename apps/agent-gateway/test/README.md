@@ -10,6 +10,10 @@ single use, loss of access, expiry and failed startup.
 
 ## Main files
 
+[Personal verification](credentials/README.md) checks the private listener with real service certificates.
+
+[Private HTTP](private-http.test.ts) checks that shutdown waits for a saved night to finish.
+A failed handler must send an empty error reply or interrupt a partial response.
 [Installation](discovery/README.md) checks that the listener also owns discovery and stops polling.
 [Launch checks](launch.test.ts) prevent an unreviewed binary from receiving
 a configuration file. [Startup checks](gateway-start.test.ts) exercise both
@@ -18,6 +22,7 @@ ports and ensure that provider details stay out of error messages.
 checks where the listener accepted it and tries again after shutdown.
 [The tool test](tool-listener.test.ts) checks that the gateway refuses a call
 without a permit and keeps the signing keys and approval routes off this port.
+It also checks that a second listener cannot use that port until the first one closes.
 
 ## How it connects
 

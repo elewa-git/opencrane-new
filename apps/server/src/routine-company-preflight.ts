@@ -1,19 +1,22 @@
 /** @file Check access to the company tool before a routine can use the saved connection. */
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { snapshotPositions } from '@opencrane/event-store/snapshot-positions';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { mcpOAuthConfigurationDataSchema } from '@opencrane/events/mcp-events';
+import { mcpOAuthConfigurationDataSchema } from '@opencrane/events-connections/oauth';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
-import { companySelectionFacts, foldCompanyConnection, foldConnectionSelection,
-  type CompanyProfileReader, toolPolicyFromRows, type OAuthConfigurationLoader }
-  from '@opencrane/models';
-import { groupMembership } from '@opencrane/people';
+import { companySelectionFacts, type CompanyProfileReader } from '@opencrane/models/company-selection';
+import { foldCompanyConnection } from '@opencrane/models/company-bearer';
+import { foldConnectionSelection } from '@opencrane/models/connection-selection';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+import { groupMembership } from '@opencrane/people/paying-group';
 import { history } from '@opencrane/event-store/event-history';
 
 type Run = NonNullable<RoutineState['activeRun']>;

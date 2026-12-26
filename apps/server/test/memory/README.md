@@ -9,6 +9,17 @@ Check that the server sets a deadline on every lookup during a maintenance read.
 
 ## Main files
 
+- [Memory during a turn](context/README.md)
+- [Changes made through Memory tools](delivery/README.md)
+- [Exact recall](recall/README.md)
+- [Private turn reports](reports/README.md)
+- [Memory requests](requests/README.md)
+- [Memory startup](startup/README.md)
+- [Private Memory tools](tools/README.md)
+- [Withdrawing a fact](withdrawal/README.md)
+
+[Examples](examples.ts) supply the expected chat mode, member role and maintenance
+spending limit independently of the production schemas.
 [Source outage](source-outage.ts) interrupts the message lookup for one request.
 [Maintenance queries](maintenance-queries.ts) records the membership and Computer
 lookups. Both fixtures leave the server's access decisions intact.

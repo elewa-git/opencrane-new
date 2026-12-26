@@ -1,5 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { EventReadTimeoutError, readEvents, type EventSource, type Query } from '@opencrane/projections';
+import { EventReadTimeoutError, readEvents, type EventSource } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { HandlerRuntime } from './queue.ts';
 export interface SubscriptionChange {

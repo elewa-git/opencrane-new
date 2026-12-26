@@ -1,12 +1,11 @@
 /** @file Verify the publisher signature offline with the checked copy of Cosign. */
-import { execFile } from 'node:child_process';
 import { copyFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 
-import { sha256Hex } from '@opencrane/events/digest';
-import { HostedImageVerdict } from '@opencrane/events/hosted-image';
+import { sha256Hex } from '@opencrane/events-digest';
+import type { RunImageTool } from '@opencrane/tools-images-contracts/scan';
+import { HostedImageVerdict } from '@opencrane/events-tools-images';
 
 import type { Verification } from './publisher.types.ts';
 
@@ -16,7 +15,6 @@ const verificationTimeoutMs = 10_000;
 const unavailable = 'Verifier unavailable';
 const rejectedSignatureExit = 1;
 const cleanup = { recursive: true, force: true };
-const execute = promisify(execFile);
 const pinnedCosignDigest = '064954c5d8c7e3b28188eee5b1727b31c411550bc5fefd41aa672d3c761d103a';
 
 /** Copy the expected Cosign release before running it in a private directory. */
@@ -68,8 +66,8 @@ function signatureWasRejected(error: Error): boolean
 
 /** Check the supplied signature against the operator’s publisher key. */
 export async function verifyPublisherSignature(binary: string, publicKey: string,
-  payload: string, signature: string): Promise<Verification['verdict']>
-  {
+  payload: string, signature: string, execute: RunImageTool): Promise<Verification['verdict']>
+{
   let directory: string | undefined;
   try
   {

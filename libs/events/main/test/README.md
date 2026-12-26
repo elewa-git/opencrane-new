@@ -10,24 +10,30 @@ that saved conversation data keeps private text out of records that must omit it
 
 ## Main files
 
-- [Budget receipts](budget-receipts.test.ts) compare the registered reservation and
-  settlement checks with their direct imports. [Stop examples](../../budgets/test/README.md)
+- [Child conversation tests](../../../../tests/events/children/README.md) compare the
+  registry with the direct checks on a request, retry and activation.
+- [Budget receipts](../../../../tests/events/budgets/README.md) compare the registered reservation and
+  settlement checks with their direct imports. [Stop examples](../../budgets/main/test/README.md)
   check refused turns and the event that stopped a root.
 
-- [Computer profiles](toolset.test.ts) check complete settings and reject repeated tools,
-  invalid image references and extra command arguments.
+- [Tool registry tests](../../../../tests/events/tools/README.md) compare requests,
+  Computer profiles, service starts, credential releases and dispatches with their checks.
 
-- [MCP revisions](mcp-revision.test.ts) check the recorded revision without rounding it.
+- [MCP revisions](../../tools/revisions/test/mcp-revision.test.ts) check the recorded revision without rounding it.
 
 - [recorded-context.test.ts](recorded-context.test.ts) checks the saved writer,
   conversation and turn identity before a reader can use a record.
 
 - [`event-data.test.ts`](event-data.test.ts) checks the record keys and nested values during replay.
 - [Envelope tests](../../envelope/test/README.md) check the common fields separately.
-- [`generated-examples.test.ts`](generated-examples.test.ts) checks examples of registered events.
-- [Group sizes](group-mode.test.ts) checks both the creation limit and the earlier replay limit.
-- [`conversation-plaintext.test.ts`](conversation-plaintext.test.ts) covers restrictions on plain text in chat events.
-- [`digest.test.ts`](digest.test.ts) checks digest calculation.
+- [`generated-examples.test.ts`](../../../../tests/events/registry/test/generated-examples.test.ts) checks examples of registered events.
+- [Computers](../../../../tests/events/computers/README.md) checks delegated turns
+  and refusals to take control of a Computer.
+- [People](../../../../tests/events/people/README.md) checks group membership,
+  assistant choices, survey records and references to earlier grants.
+- [`conversation-plaintext.test.ts`](../../../../tests/events/registry/test/conversation-plaintext.test.ts) covers restrictions on plain text in chat events.
+- [Digest tests](../../digest/test/digest.test.ts) check byte ranges and saved identifiers.
+- [JSON tests](../../json/test/lossless-json.test.ts) check tool arguments without rounding.
 
 ## How it connects
 

@@ -1,4 +1,4 @@
-import { LoadedMemoryRefused } from '@opencrane/models';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import type { AdmittedTurnInput, InitialReplyTurn } from './initial-reply.types.ts';
 
 /** Separate saved facts and permitted history from the new message in the computer's input. */

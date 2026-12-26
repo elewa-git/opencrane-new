@@ -1,11 +1,12 @@
 /** @file Check member access to add-on requests and restrict decisions to administrators. */
 
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { requestAddon, decideAddon } from '@opencrane/tools-addons';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { isToolReviewCurrent, readAddonRequests } from '@opencrane/projections';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import { isToolReviewCurrent } from '@opencrane/projections/tool-policy';
+import { readAddonRequests } from '@opencrane/projections/addon-requests';
 import {
   AddonRefusal,
   AddonRequestStatus,

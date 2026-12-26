@@ -1,5 +1,5 @@
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { memoryRights } from '@opencrane/models';
+import type { memoryRights } from '@opencrane/models/memory-context';
 import type { AgentChange, WriteAuthority } from './change-authority.types.ts';
 
 type MemoryRights = Awaited<ReturnType<typeof memoryRights>>;

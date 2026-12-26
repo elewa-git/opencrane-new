@@ -1,17 +1,22 @@
 import { parseEventByType } from '@opencrane/events/parse';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
-import { ownershipConfirmationHandler } from '@opencrane/people';
-import { currentMembership, seedOwnership } from '@opencrane/people';
+import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confirmation';
+import { currentMembership, seedOwnership } from '@opencrane/people/ownership/state';
 import { createLogger } from '@opencrane/observability';
-import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
-  readEvents, rebuildMemberProjection } from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
+import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { refusalDigest } from '@opencrane/people';
+import { refusalDigest } from '@opencrane/people/refusals';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

@@ -25,6 +25,6 @@ after it sees the saved withdrawal.
 
 ## How to run or test it
 
-Run the [withdrawal tests](../../../../../apps/server/test/memory-invalidation.test.ts)
+Run the [withdrawal tests](../../../../../apps/server/test/memory/requests/memory-invalidation.test.ts)
 and the [access tests](../../../../../apps/server/test/memory-delivery.test.ts)
 with the [Server services](../../../../../apps/server/README.md#how-to-run-or-test-it).

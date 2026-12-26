@@ -5,7 +5,8 @@
 Import from `@opencrane/memory`. [access.ts](src/access.ts) exports
 `scopeFor`, `resolveScope`, `scopeAccess`, `requireForgetAccess`,
 `readAssistant`, `memoryAccessChecks` and the shared `MemoryRefused` class.
-[access.types.ts](src/access.types.ts) defines `Scope` and `MemoryOptions`.
+Import `Scope` and `MemoryOptions` from
+[`@opencrane/memory/access/types`](src/access.types.ts).
 A scope id must match the current silo, scope kind and owner. Matching an id
 alone does not authorise a read. Pass the resolved scope and requester to
 `scopeAccess`. Use `describeRights` to check removal rights. A write-only
@@ -107,9 +108,9 @@ with PostgreSQL, NATS JetStream and OpenFGA. Run from the repository root.
 nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm run typecheck -w @opencrane/server
 nice -n 10 npm run lint:reads
-nice -n 10 npm test -- libs/memory/main/test/memory-history.test.ts apps/server/test/recall-references.test.ts
-nice -n 10 npm test -- apps/server/test/initial-memory-refusal.test.ts
-nice -n 10 npm test -- apps/server/test/onboarding-memory-access.test.ts apps/server/test/memory.test.ts
+nice -n 10 npm test -- libs/memory/main/test/memory-history.test.ts apps/server/test/memory/recall/recall-references.test.ts
+nice -n 10 npm test -- apps/server/test/memory/requests/initial-memory-refusal.test.ts
+nice -n 10 npm test -- apps/server/test/identity/welcome/onboarding-memory-access.test.ts apps/server/test/memory.test.ts
 ```
 
 The onboarding cases cover personal access. The Memory suite covers group

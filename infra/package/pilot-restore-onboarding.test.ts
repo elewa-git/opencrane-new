@@ -6,8 +6,9 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { sha256Hex } from '@opencrane/events/digest';
-import { conversationKeys, onboardingKeyIdentity, readSurvey } from '@opencrane/projections';
+import { sha256Hex } from '@opencrane/events-digest';
+import { conversationKeys, onboardingKeyIdentity } from '@opencrane/projections/keys';
+import { readSurvey } from '@opencrane/projections/personal-settings';
 import { database } from '@opencrane/projections/testing';
 import { openMemberKeyArchive, restoreMemberKeys }
   from './pilot-member-keys.ts';

@@ -1,9 +1,10 @@
 import { Pool } from 'pg';
 import { databases } from '@opencrane/authz/testing';
-import { pgDb, type Query } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
+import type { Query } from '@opencrane/projections/db';
 import { expect, it, onTestFinished } from 'vitest';
 import { withinAttempt } from '../src/attempt.ts';
-import { registerHandler, type HandlerAttempt } from '../src/index.ts';
+import { registerHandler, type HandlerAttempt } from '../src/registration.ts';
 import { fixture, until } from './helpers.ts';
 
 async function releasesExpiredLock() {

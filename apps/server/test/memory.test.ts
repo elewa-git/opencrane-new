@@ -5,27 +5,36 @@ import { z } from 'zod';
 import { Pool } from 'pg';
 import { assert, afterAll, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
 import { until } from '@opencrane/handlers/testing';
-import { computers, groups, memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner, conversations, type Db } from '@opencrane/projections';
-import * as projections from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { groups } from '@opencrane/projections/groups';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { conversations } from '@opencrane/projections/conversations';
+import type { Db } from '@opencrane/projections/db';
+import * as projections from '@opencrane/projections/memory-keys';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema, type MemoryIdentity,
   type memoryWrittenDataSchema } from '@opencrane/events/memory';
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { readToolPolicy, reviewToolPolicy } from '@opencrane/models';
-import type { MemoryOptions } from '@opencrane/memory';
+import { losslessJson } from '@opencrane/events-json';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { commandReference } from '@opencrane/memory-changes/command-history';
 import { reconcileCommands } from '@opencrane/memory-changes/commands';
 import * as memoryAdmission from '@opencrane/memory-changes';
 import { buildServer } from '../src/server.ts';
 import { checkInvoicePages, readBoundedFactPage } from './support/memory/facts/memory-search.ts';
+import { bindingInput, directChatExample, ordinaryMemberExample } from './memory/examples.ts';
 import { holdMaintenanceRead, trackMaintenanceQueries } from './memory/maintenance-queries.ts';
 import { interruptMessageReads } from './memory/source-outage.ts';
 import { memoryKeyFiles } from './support/memory/facts/memory-key-files.ts';
@@ -33,9 +42,6 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 vi.mock('node:fs', { spy: true });
 
-// Keep these saved values independent of the schemas for a direct chat and an ordinary member.
-const directChatExample = 'direct';
-const ordinaryMemberExample = 'member';
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -2416,8 +2422,8 @@ it('accepts accessible personal chat messages and refuses missing or private mes
     const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(bounded);
     const lock = memory.db.lock!.bind(memory.db);
     let locked = false;
-    async function trackedLock<T>(name: string, work: (db: import('@opencrane/projections').Db) => Promise<T>) {
-      async function tracked(db: import('@opencrane/projections').Db) {
+    async function trackedLock<T>(name: string, work: (db: import('@opencrane/projections/db').Db) => Promise<T>) {
+      async function tracked(db: import('@opencrane/projections/db').Db) {
         locked = true;
         try { return await work(db); }
         finally { locked = false; }
@@ -3617,8 +3623,6 @@ async function fairQueueAcrossScopesAndSessions() {
 it('lets another member save with four occupied slots and a flood across scopes and sessions',
   fairQueueAcrossScopesAndSessions);
 
-const bindingInput = { commandId: 'bind-own', expectedRevision: 0,
-  assistantId: 'dream-personal', payingGroupId: 'dream-sales', enabled: true, acceptedCapCents: 100 };
 function bind(scopePath: string, payload: object, memberId = 'dreamer') {
   const session = { sub: `idp-${memberId}`, orgId: 'org-acme', roles: ['owner'],
     authTime: 1790856000, exp: 2000000000 };

@@ -3,7 +3,7 @@
 Import the check from `@opencrane/protocol-tools-call-status`.
 Import `OriginalCallStatus` from `@opencrane/protocol-tools-call-status/types`.
 Import `CallRetry` from `@opencrane/protocol-tools-call-status/retry`.
-The [approval route](../../../../apps/server/src/chat/approvals/approvals.ts) checks access
+The [approval route](../../../../apps/server/src/chat/approvals.ts) checks access
 after loading the result. The [reader](../../../tools/approvals/README.robot.md)
 owns the decision about a retry.
 
@@ -30,7 +30,7 @@ appear only when saved. The strict shape has no tool arguments, results or crede
 Server proceeds with a retry request only for `CallRetry.Eligible`.
 The status read has its own route.
 
-[Dispatch fields](../../../events/main/src/tool-dispatch.ts) supply the saved
+[Dispatch fields](../../../events/tools/calls/src/tool-dispatch.ts) supply the saved
 outcome, evidence and logical request identifier checks. The reader requires
 the approval identifier to match the logical request identifier. Both are required
 in this reply even though the dispatch record can omit the approval identifier.

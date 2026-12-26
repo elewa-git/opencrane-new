@@ -4,10 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Queue and run background reactions to events.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
     "./dispatcher": "./src/dispatcher.ts",
     "./dispatcher/handlers": "./src/dispatcher/dispatcher-handlers.ts",
     "./registration": "./src/registration.ts",
@@ -20,6 +17,7 @@
   },
   "dependencies": {
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/handlers-jobs": "0.1.0",

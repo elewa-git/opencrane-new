@@ -30,4 +30,4 @@ handle human requests and the signed requests for tools separately.
 ## How to run or test it
 
 With [Server test services](../../../test/README.md) available, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory-stop.test.ts apps/server/test/memory-bridge-loss.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/memory/context`.

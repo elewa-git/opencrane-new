@@ -6,6 +6,8 @@ the start and answer checks. `SavedWelcome` and the [command types](src/commands
 are available from `@opencrane/protocol-agents-welcome/types`.
 
 Read `WelcomeEvent` and `WelcomeVariant` from `@opencrane/protocol-agents-welcome/choices`.
+The [event names](../../../events/agents/onboarding/src/onboarding.ts) identify the saved
+start, answer or archive change that confirms a request.
 [Onboarding](../onboarding/src/entry.ts) names the saved welcome states and
 [Survey](../survey/src/choices.ts) names a confirmed save and the number of steps to complete.
 

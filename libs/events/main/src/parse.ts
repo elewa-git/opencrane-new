@@ -1,20 +1,18 @@
 /** @file Validate saved event metadata and payloads against the registered event type. */
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { validAddonEvent } from './addon-requests.ts';
+import { validAddonEvent } from '@opencrane/events-tools-requests';
 import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
-import { childActivatedEventSchema } from './child-activation.ts';
 import { validEgressObservation } from '@opencrane/events-egress/observations';
-import { childRequestedEventSchema, childStartFailedEventSchema,
-  childRetryRequestedEventSchema } from './child-request.ts';
+import { validChildRequest } from '@opencrane/events-conversations-children/request';
 import { memoryContextRecordedEventSchema } from './memory-context.ts';
-import { validSurveyEvent } from './survey.ts';
+import { validSurveyEvent } from '@opencrane/events-agents-onboarding';
 import { validEgressRuleEvent } from '@opencrane/events-egress';
-import { validPreferenceIdentity } from './conversation.ts';
+import { validPreferenceIdentity } from '@opencrane/events-conversations/identity';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema,
   memoryCleanupRecordedEventSchema } from './memory.ts';
 import { checkDelegationEvent } from '@opencrane/events-computers/delegation';
 import { checkRoutineEvent } from './routines.ts';
-import { validMcpInstanceEvent } from './mcp-instance.ts';
+import { validMcpInstanceEvent } from '@opencrane/events-tools-instances';
 // Select the registered schema before handing saved fields to a reader.
 // For example, message.posted must carry ciphertext. Refuse a record
 // that contains plain text even if its shared metadata passes.
@@ -177,21 +175,6 @@ function matchingMaintenanceScope(event: EventEnvelope) {
   const fields = z.object({ scopeId: z.string() });
   const data = fields.parse(event.data);
   return event.subject === `scope-${data.scopeId}`;
-}
-
-/** Check that a side conversation request and its later results identify the right turn. */
-function validChildRequest(event: EventEnvelope) {
-  if (event.type === 'conversation.child_activated') {
-    return childActivatedEventSchema.safeParse(event).success;
-  }
-  if (event.type === 'conversation.child_retry_requested') {
-    return childRetryRequestedEventSchema.safeParse(event).success;
-  }
-  if (event.type === 'conversation.child_start_failed') {
-    return childStartFailedEventSchema.safeParse(event).success;
-  }
-  return event.type !== 'conversation.child_requested' ||
-    childRequestedEventSchema.safeParse(event).success;
 }
 
 /** Bind a domain policy change to its silo and the member who made it. */

@@ -11,6 +11,8 @@ and reported usage. The request handlers stay grouped by the work people do.
 
 ## Main files
 
+- [Telemetry](telemetry/README.md) starts optional tracing and flushes it on shutdown.
+
 - [main.ts](main.ts) starts the service and [server.ts](server.ts) registers HTTP routes.
 - [Private Memory checks](qualification/README.md) run a supervised check inside
   the selected container before Isolation accepts the saved installation result.
@@ -24,7 +26,7 @@ and reported usage. The request handlers stay grouped by the work people do.
   The [gateway listener](../../agent-gateway/src/README.md) opens one private port per permitted
   connection to an outside site.
 - [models-route.ts](models-route.ts) keeps personal account setup separate from organisation payment.
-- [routine-routes.ts](routine-routes.ts) registers routine reads.
+- [Routines](routines/README.md) exposes read routes and checks changes to saved work.
 
 | If the request concerns… | Follow these handlers |
 | --- | --- |

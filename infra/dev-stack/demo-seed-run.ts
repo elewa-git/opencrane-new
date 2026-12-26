@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { encodeSession, loadAuthConfig } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { demoStackId, seedDemo } from './demo-seed.ts';
 import { requireOwnerRun } from './owner-run.ts';
 

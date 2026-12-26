@@ -8,17 +8,16 @@ bytes. The conversation history records where the file was saved.
 
 ## Where it fits
 
-[Server](../../../apps/server/src/main.ts) creates a client through
-[Files](../main/README.md). The [upload route](../../../apps/server/src/files/routes.ts)
+[Server](../../../apps/server/src/main.ts) creates a [client](src/storage.ts).
+The [upload route](../../../apps/server/src/files/routes.ts)
 uses it to store accepted files. [Backup](../../../infra/package/object-backup.ts)
 and [restore](../../../infra/package/object-restore.ts) use the same client
 to transfer the bytes separately from the event history.
 
 ```mermaid
 flowchart LR
-  server["Server"] -.-> main["Files · main"]
-  recovery["Backup and restore"] -.-> main
-  main -.-> storage["Storage"]
+  server["Server"] -.-> storage["Storage"]
+  recovery["Backup and restore"] -.-> storage
   storage -.->|reads current credentials| auth["Auth"]
   storage -.->|shares the outage error| submission["Submission"]
   storage -->|transfers bytes| minio["MinIO"]

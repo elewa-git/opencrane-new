@@ -9,12 +9,13 @@ Leave the scanner and network outside these tests.
 
 ## Main files
 
-The [upload suite](file-upload-receipt.test.ts) covers fresh saves and older virus lists.
+The [upload suite](file-upload-receipt.test.ts) covers the upload size limit,
+fresh saves and older virus lists.
 
 ## How it connects
 
 Compare the [receipt fields](../src/append-receipt.ts) with the
-[file event](../../../../events/main/src/file-events.ts).
+[file event](../../../../events/files/src/file-events.ts).
 
 ## How to run or test it
 

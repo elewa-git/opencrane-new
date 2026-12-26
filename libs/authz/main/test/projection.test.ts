@@ -9,16 +9,12 @@ import { event, natsFixture } from "@opencrane/event-store/testing";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { createLogger } from "@opencrane/observability";
-import { pgDb } from "@opencrane/projections";
-import { HandlerRuntime } from "@opencrane/handlers";
+import { pgDb } from "@opencrane/projections/postgres";
+import { HandlerRuntime } from "@opencrane/handlers/queue";
 import { dispatch, provisionDispatcher } from "@opencrane/handlers/dispatcher";
-import {
-  createStore,
-  grantStream,
-  memberAuthorisation,
-  rebuildMembers,
-  type Binding,
-} from "../src/index.ts";
+import { createStore, type Binding } from "../src/client.ts";
+import { grantStream, memberAuthorisation } from "../src/members.ts";
+import { rebuildMembers } from "../src/rebuild.ts";
 import { objectId } from "../src/client.ts";
 import model from "../model/v1.json" with { type: "json" };
 import { databases, openfga, until } from "./services.ts";

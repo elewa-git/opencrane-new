@@ -9,8 +9,8 @@ import * as handlers from '@opencrane/handlers/queue';
 import * as dispatcher from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import * as projections from '@opencrane/projections/postgres';
-import { connectionCustody } from '@opencrane/secrets';
-import * as models from '@opencrane/secrets';
+import { connectionCustody } from '@opencrane/secrets/connection-custody';
+import * as models from '@opencrane/secrets/connection-custody-file';
 
 import { scanNightlyMemory } from '../../src/nightly-memory.ts';
 import { WorkerSignal } from './worker-controls.ts';
@@ -132,7 +132,7 @@ export async function reactionWorker(pauseHandlers = false)
     }
   }
   /** Keep the simulated computer watcher alive until the real worker cancels it. */
-  async function watch(...args: Parameters<typeof import('@opencrane/computers').watchComputers>)
+  async function watch(...args: Parameters<typeof import('@opencrane/computers-lifecycle').watchComputers>)
   {
     const { signal } = args[4];
     await new Promise<void>(wait);
@@ -184,22 +184,22 @@ export async function reactionWorker(pauseHandlers = false)
   /** Replace only the long-running watcher during worker startup. */
   async function lifecycleModule()
   {
-    const original = await vi.importActual<typeof import('@opencrane/computers')>(
-      '@opencrane/computers');
+    const original = await vi.importActual<typeof import('@opencrane/computers-lifecycle')>(
+      '@opencrane/computers-lifecycle');
     return { ...original, watchComputers: watch };
   }
   /** Keep authentication checks and substitute the test token issuer. */
   async function authModule()
   {
-    const original = await vi.importActual<typeof import('@opencrane/auth')>('@opencrane/auth');
+    const original = await vi.importActual<typeof import('@opencrane/auth/tokens')>('@opencrane/auth/tokens');
     return { ...original, tokenIssuer: issuer };
   }
   vi.doMock('@opencrane/projections/postgres', projectionModule);
   vi.doMock('@opencrane/handlers/queue', handlerModule);
-  vi.doMock('@opencrane/secrets', modelModule);
+  vi.doMock('@opencrane/secrets/connection-custody-file', modelModule);
   vi.doMock('../../src/nightly-memory.ts', nightlyModule);
-  vi.doMock('@opencrane/computers', lifecycleModule);
-  vi.doMock('@opencrane/auth', authModule);
+  vi.doMock('@opencrane/computers-lifecycle', lifecycleModule);
+  vi.doMock('@opencrane/auth/tokens', authModule);
   for (const [name, value] of Object.entries(nats.env('dispatcher'))) {
     vi.stubEnv(name, value);
   }
@@ -212,7 +212,7 @@ export async function reactionWorker(pauseHandlers = false)
     KUBECONFIG: '/unused', KUBE_NAMESPACE: 'test', TOKEN_SIGNING_KEY_FILE: '/unused',
     TOKEN_ISSUER: 'https://test.example', CONNECTION_CUSTODY_FILE: '/synthetic',
     PERSONAL_KEY_DIRECTORY: '', MEMORY_KEY_DIRECTORY: '', BUDGET_SETTLEMENT_URL: '',
-    MODEL_DECISION_URL: '',
+    GATEWAY_MAINTENANCE_URL: '',
     MCP_KUBE_NAMESPACE: '' };
   for (const [name, value] of Object.entries(settings)) {
     vi.stubEnv(name, value);
@@ -255,10 +255,10 @@ export async function reactionWorker(pauseHandlers = false)
     await stop();
     vi.doUnmock('@opencrane/projections/postgres');
     vi.doUnmock('@opencrane/handlers/queue');
-    vi.doUnmock('@opencrane/secrets');
+    vi.doUnmock('@opencrane/secrets/connection-custody-file');
     vi.doUnmock('../../src/nightly-memory.ts');
-    vi.doUnmock('@opencrane/computers');
-    vi.doUnmock('@opencrane/auth');
+    vi.doUnmock('@opencrane/computers-lifecycle');
+    vi.doUnmock('@opencrane/auth/tokens');
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     process.argv = previousArguments;

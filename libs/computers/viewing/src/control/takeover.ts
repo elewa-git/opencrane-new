@@ -1,9 +1,10 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+/** @file Check who requested the work before allowing temporary control of the desktop. */
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -17,11 +18,11 @@ import type { ParticipationOptions as ChatOptions } from '@opencrane/people/grou
 import { privateSessionCreation, writePrivateSession } from '@opencrane/conversations/private-session';
 import { controlDesktopAccess } from '../takeover-desktop-access.ts';
 import { viewAccess } from '../view-access.ts';
-import { RequesterOnly, ControlConflict, savedControlRefusal, recordControlRefusal,
+import { RequesterOnly, ControlConflict } from './takeover-errors.ts';
+import { savedControlRefusal, recordControlRefusal,
   throwControlRefusal, type ControlWriteCheck } from './takeover-refusals.ts';
 import { grantWriter, renewWriter, returnWriter, WriterSlot } from './writer-lease.ts';
 
-export { RequesterOnly, ControlConflict } from './takeover-refusals.ts';
 class ControlUnavailable extends Error {}
 class ControlBindingConflict extends ControlConflict {}
 

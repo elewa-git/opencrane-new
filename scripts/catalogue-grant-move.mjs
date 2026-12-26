@@ -18,28 +18,28 @@ const routeImports = `import { serverEvent } from '@opencrane/event-store/server
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerAuthority, ProviderConflict }
-  from '@opencrane/models';
-import { readActiveMember } from '@opencrane/people';
+  from '@opencrane/models/providers';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
   from '@opencrane/protocol-models-access';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
-import { TargetConflict } from '@opencrane/models';`;
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
+import { TargetConflict } from '@opencrane/models/access-change-errors';`;
 const operationImports = `import { z } from 'zod';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ProviderConflict, ProviderRefused }
-  from '@opencrane/models';
+  from '@opencrane/models/providers';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema }
   from '@opencrane/protocol-models-access';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
-import { ChangeUnknown, TargetConflict } from '@opencrane/models';`;
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';`;
 const link = `import { checkOriginal, appendGrant, prepareTargets }
   from '@opencrane/tools-catalogue/access-changes';`;
 const publish = 'export { checkOriginal, appendGrant, prepareTargets };';

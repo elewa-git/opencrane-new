@@ -1,15 +1,18 @@
 /** @file Check that the signed tool image and its reviewed inventory reach the scanners intact. */
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { beforeAll, it, vi } from 'vitest';
 import { z } from 'zod';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { scanPinnedHostedSbom } from '@opencrane/tools-images-vulnerabilities';
+
+const execute = promisify(execFile);
 
 // Keep independent examples of the registry, Syft and Grype wire formats.
 const publicKeyEncoding = 'spki';
@@ -148,7 +151,7 @@ async function inspect<Extra = never>(
     syft = join(directory, 'must-not-scan');
     await writeFile(syft, '#!/bin/sh\ntouch "$0.called"\nexit 1\n', { mode: 0o700 });
   }
-  const options = { cosign: resolve('.tools/cosign'), syft,
+  const options = { run: execute, cosign: resolve('.tools/cosign'), syft,
     osiPath: resolve('.tools/osi.json'), reviewPath };
   try {
     const result = await inspectHostedLicences(request, trust, read, options, onSbom);

@@ -21,6 +21,17 @@ check the source and closure before reading the signed fields. The computer must
 `computer.ready` position. A delegation starts with the requester. Only native
 descendants carry more than one identity. Shared turns cannot use tools.
 
+[Turn origin](src/checks/turn-origin.ts) checks the original conversation creation,
+its exact due claim, owner, assistant, paying group and admitted run. The reader
+accepts only the same silo and subject, advances by the last applied position
+and refuses a gap at the captured end. It folds repeated older completions
+without replacing the current run. A saved Stop, Pause or Retire takes effect
+before cleanup. The reader can inspect events but cannot start or stop work.
+[Models](../../models/main/src/admission/turn-allocation.ts) checks the allowance
+against this admission and calls the reader again under the original deadline.
+Exercise both the model and free-tool cases with
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/session/routine-root.test.ts -t 'routine dispatch'`.
+
 `readDecisionGrants` captures the log position before reading the model grant stream.
 The Grants domain owns the event fields. The reader reconstructs a subset of a saved
 record and has no append operation. Both readers pass their own schemas to
@@ -57,7 +68,7 @@ access. Check the current policy through the original deadline on renewal.
 For people, read [README.md](README.md) first.
 
 `@opencrane/authz` projects member events into OpenFGA. Hosts register the
-`update-openfga` handler from [the package entry point](src/index.ts) with
+`update-openfga` handler from [the membership module](src/members.ts) with
 [`HandlerRuntime`](../../handlers/README.md). Commands only append events.
 The [catalogue](../../../docs/architecture/events.md) owns the subscriptions and
 [plan](../../../plan.md) owns the architecture. The server and models process use its
@@ -70,7 +81,8 @@ It removes and then restores the receipt for a saved conversation. A request
 must stay queued while the receipt is missing.
 
 ```ts
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 
 const binding = await createStore('http://127.0.0.1:8080', 'acme');
 const authz = memberAuthorisation(binding, eventStore);
@@ -338,14 +350,14 @@ history failed and the permission service confirmed access. It never adds that
 reason for refused or unavailable permission checks. Retirement uses it to report
 broken history to permitted readers while still refusing permission-service outages.
 The simpler `routine(...)` result keeps only its existing `allowed` and `status` fields.
-The HTTP regressions in `apps/server/test/routine-reads.test.ts` cover ordinary
+The HTTP regressions in `apps/server/test/routines/availability/routine-reads.test.ts` cover ordinary
 non-readers and former owners before and after partial history arrives.
 
 Access history keeps each completed run's original binding while loading the stream.
 A later `routine.run_finished` for that run must pass the existing event, stream and
 run-binding checks before it is ignored. The first outcome and the current routine
 state stay unchanged, even after other runs finish. No permission rule changes.
-`apps/server/test/routine-runs.test.ts` completes two runs, repeats only the older
+`apps/server/test/routines/results/routine-runs.test.ts` completes two runs, repeats only the older
 run's terminal record with a different outcome, and requires the same two rows before
 and after a verified projection rebuild. Changed run links and revisions remain
 unavailable to a permitted reader and refused to a non-reader.

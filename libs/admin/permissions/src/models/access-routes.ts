@@ -4,24 +4,31 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { BadReadInput, registerPermissionRoutes } from '@opencrane/admin-requests';
 import type { PermissionOperations } from '@opencrane/admin-requests/operations';
-import type { AuthConfig } from '@opencrane/auth';
-import { grantStream } from '@opencrane/authz';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { grantStream } from '@opencrane/authz/members';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import {
-  modelGrantRow as publicGrantRow, modelAccessCheckpoint as projectionCheckpoint,
-  modelAccessProjectionStatus as projectionStatus,
-} from '@opencrane/models';
+  publicGrantRow,
+  projectionCheckpoint,
+  projectionStatus,
+} from '@opencrane/models/access-projection';
 import { models } from '@opencrane/models-pricing';
-import { readActiveMember, type GroupOptions as ModelAccessOptions } from '@opencrane/people';
-import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections';
-import { modelAccessCandidatesQuerySchema,
-  modelAccessCandidatesResponseSchema, modelAccessResponseSchema } from '@opencrane/protocol-models-access';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
+import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections/model-access';
+import {
+  modelAccessCandidatesQuerySchema,
+  modelAccessCandidatesResponseSchema,
+  modelAccessResponseSchema,
+  notAvailableYet,
+} from '@opencrane/protocol-models-access';
 import { getDomains, saveDomains } from '../egress/domains.ts';
 import { readToolAccess, readToolCandidates } from '../integrations/access-reads.ts';
 import { writeToolAccess, readToolAccessChange } from '../integrations/access-changes.ts';
 import { writeAccess, readChange } from './access-changes.ts';
 
-const parameters = z.object({ modelId: providerModelIdSchema }).strict();
+const modelParameter = z.object({ modelId: providerModelIdSchema });
+const parameters = modelParameter.strict();
 
 /** Connect the settings routes to the operations that check permission and save changes. */
 export function registerModelAccessRoutes(
@@ -47,7 +54,8 @@ export function registerModelAccessRoutes(
 
 /** Show current grants only after checking the member can manage model access. */
 async function readAccess(request: FastifyRequest, reply: FastifyReply,
-  options: ModelAccessOptions, memberId: string) {
+  options: ModelAccessOptions, memberId: string)
+{
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   const { modelId } = parseInput(parameters.safeParse(request.params));
   const subject = grantStream('model', modelId);
@@ -61,7 +69,8 @@ async function readAccess(request: FastifyRequest, reply: FastifyReply,
     grantRows.push(publicGrantRow(row, checkpoint));
   }
   /** Exclude retired models even if their grants are still visible. */
-  function supportsModel(model: (typeof models)[number]) {
+  function supportsModel(model: (typeof models)[number])
+  {
     return model.id === modelId && !model.retired;
   }
   const supported = models.some(supportsModel);
@@ -73,14 +82,14 @@ async function readAccess(request: FastifyRequest, reply: FastifyReply,
     canManage: true,
     grants: grantRows,
     grantTotal: grants.total,
-    explanations: { configuredUses: { status: 'not_available_yet' } },
+    explanations: { configuredUses: { status: notAvailableYet } },
     availability: {
       registrySupported: supported,
-      selectedConnection: { status: 'not_available_yet' },
-      enabledModel: { status: 'not_available_yet' },
-      connection: { status: 'not_available_yet' },
-      key: { status: 'not_available_yet' },
-      verification: { status: 'not_available_yet' },
+      selectedConnection: { status: notAvailableYet },
+      enabledModel: { status: notAvailableYet },
+      connection: { status: notAvailableYet },
+      key: { status: notAvailableYet },
+      verification: { status: notAvailableYet },
     },
     projection,
   });
@@ -89,7 +98,8 @@ async function readAccess(request: FastifyRequest, reply: FastifyReply,
 
 /** Check admin access before listing people, groups or assistants for a grant. */
 async function readCandidates(request: FastifyRequest, reply: FastifyReply,
-  options: ModelAccessOptions, memberId: string) {
+  options: ModelAccessOptions, memberId: string)
+{
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   parseInput(parameters.safeParse(request.params));
   const query = parseInput(modelAccessCandidatesQuerySchema.safeParse(request.query));

@@ -1,8 +1,8 @@
 /** @file Define the built-in Memory tools for discovery, policy review and access checks. */
 import type { z } from 'zod';
 import { MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId } from './memory-server-id.ts';
-import { catalogueDigest } from './mcp-catalogue.ts';
-import { losslessJson } from './lossless-json.ts';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
+import { losslessJson } from '@opencrane/events-json';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 /** Describe the read-only tool that the Memory server advertises on discovery. */

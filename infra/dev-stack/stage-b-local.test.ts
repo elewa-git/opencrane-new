@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
-import { exchangeRemote, prepareRemote } from '@opencrane/isolation';
+import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remote-https';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
 import { demoRemoteFixture, demoLocator } from './test/demo-remote.ts';

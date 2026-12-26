@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { Query } from './db.ts';
 import { isToolPolicyAvailable, isToolReviewCurrent } from './tool-policy.ts';

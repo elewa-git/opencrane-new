@@ -49,7 +49,7 @@ Run from the repository root. The registry tests include both forms of registrat
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-registration
-nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts
+nice -n 10 npx vitest run tests/events/registry/test/security-rules.test.ts
 ```
 
 ```ts

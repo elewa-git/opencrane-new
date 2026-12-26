@@ -34,5 +34,5 @@ The [calling tests](../README.md) own the scenarios and expected results.
 With the local test image selected in `COMPUTER_TEST_IMAGE`, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/bridge-credentials.test.ts
+nice -n 10 npm test -- apps/server/test/conversations/bridge/reports/bridge-credentials.test.ts
 ```

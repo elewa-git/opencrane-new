@@ -62,7 +62,7 @@ nice -n 10 npx vitest run libs/handlers/main/test/dispatcher-handlers.test.ts
 Find out whether the default worker configuration includes computer claims.
 
 ```ts
-import { dispatcherHandlerNames } from '@opencrane/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 
 const enabled = dispatcherHandlerNames({});
 const claimsComputers = enabled.includes('claim-computer');

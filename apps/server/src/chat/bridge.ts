@@ -1,21 +1,21 @@
 /** @file Connect Server to assistant computers and resume delivery after a disconnection. */
 
-import { pendingRoutineStarts } from './routines/routine-start.ts';
+import { pendingRoutineStarts } from './routine-start.ts';
 import { createRoutineWake } from './routines/routine-wake.ts';
-import { openBridge, openBridgeSocket, requireWakeLive,
-  type BridgeInput, type WakeControl } from './bridge/bridge-opening.ts';
+import { openBridge, openBridgeSocket, requireWakeLive } from './bridge/bridge-opening.ts';
 import { recallBridge } from './recall-bridge.ts';
-import { privateOutput } from './live/private-output.ts';
+import { privateOutput } from './private-output.ts';
 import { pullArtifact } from '../files/artifacts.ts';
-import { routineBridge } from '../routine-bridge.ts';
+import { routineBridge } from '../routines/delivery/routine-bridge.ts';
 import { memoryBridge } from '../memory/turns/bridge.ts';
 import type { ReportAcknowledgement } from './credentials/turn-credentials.types.ts';
 import { releaseTurnCredentials, sendAcknowledgement } from './credentials/turn-credentials.ts';
 import { prepareRoutineThread } from './routines/routine-thread.ts';
 import { admitBridgeTurn, checkedReportStage } from './turns/bridge-turn-admission.ts';
-import { sha256Hex } from '@opencrane/events/digest';
-import { FileFrame } from '@opencrane/events/file-delivery';
-import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { sha256Hex } from '@opencrane/events-digest';
+import { FileFrame } from '@opencrane/events-files/delivery';
+import { FileEventType } from '@opencrane/events-files/names';
+import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events-files';
 import { sendFile } from '../files/delivery.ts';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -23,15 +23,16 @@ import { WebSocket, type RawData } from 'ws';
 import type { tokenIssuer } from '@opencrane/auth/tokens';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { readBeforeDeadline } from '@opencrane/event-store/jetstream';
-import type { WatchOptions } from './turns/bridge-conversation.ts';
+import type { WatchOptions } from './bridge-conversation.ts';
 import type { AgentSession, ChatRows } from '@opencrane/conversations/bridge-input/types';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { assistantProcessor, groupSessions } from './turns/bridge-poll.ts';
-import { listOpenConversations } from '@opencrane/projections';
-import { createLogger, type Logger } from '@opencrane/observability';
+import { listOpenConversations } from '@opencrane/projections/conversations';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { z } from 'zod';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { bridgeControl } from './bridge/bridge-control.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
@@ -39,20 +40,19 @@ import { recordBridgeReports, canCombineReports, turnStatus } from './reports.ts
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { acknowledgementFrame } from '@opencrane/conversations-frames';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
-import { bridgeApprovals } from './approvals/bridge-approvals.ts';
+import { bridgeApprovals } from './bridge-approvals.ts';
 import { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
 import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations/bridge-report-kind';
 import { resumeBridgeReports } from './bridge/bridge-resume.ts';
 import type { ChatOptions } from './options.ts';
-import type { BridgeOptions, ReportBatch, ReportQueue } from './reports.types.ts';
+import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
+import {
+  ReportResult, type BridgeInput, type BridgeOptions, type ReportBatch,
+  type ReportQueue, type WakeControl, type ReportDelivery,
+} from './reports.types.ts';
 
 type RoutineStart = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
-type ReportOptions = BridgeOptions & { routineStart: RoutineStart;
-  starts: ReturnType<typeof pendingRoutineStarts>;
-  recall: ReturnType<typeof recallBridge>;
-  output: ReturnType<typeof privateOutput>; memory: ReturnType<typeof memoryBridge>;
-  routines: ReturnType<typeof routineBridge>;
-  retained: ReturnType<typeof bridgeRetainedCalls> };
+type ReportOptions = BridgeOptions & ReportDelivery & { routineStart: RoutineStart };
 const receiptData = z.object({ type: z.enum(['artifact_chunk', FileFrame.Received, 'routine_prepared',
   'routine_prepare_refused']) });
 const reportDetails = z.object({
@@ -92,7 +92,7 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
     readArtifact: pullArtifact.bind(undefined, socket), routineStart: options.routineStart };
   const childStage = await checkedReportStage(options, report);
   const result = await recordBridgeReports(options.store, context, batch.values);
-  await options.output.release(report.sequence, result === 'recorded');
+  await options.output.release(report.sequence, result === ReportResult.Recorded);
   // Keep computer suspend protection until the private process is confirmed gone.
   const waitForPrivateExit = await needsPrivateExit(options.store, options.silo, report);
   const acknowledgement: ReportAcknowledgement = {
@@ -106,14 +106,15 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   }
   if (report.type.startsWith('agent.turn_') && !waitForPrivateExit) {
     const status = turnStatus(report.type);
-    const binding = await admitBridgeTurn(options, input, context, report, status,
-      result === 'duplicate', childStage, tokens, acknowledgement);
-    if (status === 'started' && binding) {
-      if (result !== 'duplicate') {
+    const replay = result === ReportResult.Duplicate;
+    const attempt = { context, report, status, replay, stage: childStage };
+    const binding = await admitBridgeTurn(options, input, attempt, tokens, acknowledgement);
+    if (status === TurnStatus.Started && binding) {
+      if (!replay) {
         await options.routines.accept(binding);
         await options.memory.accept(report, binding);
       }
-      const delivery = { ...report, replay: result === 'duplicate' };
+      const delivery = { ...report, replay };
       const credentialDelivery = {
         report: delivery, binding,
         acknowledgement, deliverInitial: releaseInitial,
@@ -125,7 +126,7 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   }
   if (waitForPrivateExit) options.routines.ended(report.turnId);
   if (isRoutineStartReport(report)) {
-    await routineDelivery(acknowledgement, result === 'duplicate', batch.sequences);
+    await routineDelivery(acknowledgement, result === ReportResult.Duplicate, batch.sequences);
   } else if (!initialReleased) {
     sendAcknowledgement(socket, batch.sequences, acknowledgement);
   }
@@ -138,7 +139,7 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
   const rows = await chatHistory(options.store, options.silo, file.conversationId);
   /** Skip a file already delivered to this computer, including after a restart. */
   function wasDelivered(row: ChatRows[number]) {
-    if (row.event.type !== 'file.delivered') return false;
+    if (row.event.type !== FileEventType.Delivered) return false;
     const delivery = fileDeliveredDataSchema.parse(row.event.data);
     return delivery.fileId === file.fileId && delivery.computerId === input.computerId;
   }
@@ -165,7 +166,7 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
     computerId: input.computerId, sha256: file.sha256, outcome };
   const id = `file-delivered-${file.fileId}-${input.computerId}`;
   const command = { silo: options.silo, memberId: file.uploadedBy, eventId: id,
-    type: 'file.delivered' as const, value: data };
+    type: FileEventType.Delivered, value: data };
   const result = await fileCommand(options.store, command);
   if (result.status !== 'appended') throw new Error('File acknowledgement unavailable');
   delivered.add(file.fileId);
@@ -398,8 +399,9 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
         function finishOpening() {
           opening.delete(computerId);
         }
-        const opened = openBridge(options, tokens, kube, proxyUrl, computer, refused, logger,
-          connectBridge, wakeControl);
+        const target = { options, tokens, kube, proxyUrl, computer, refused, logger,
+          connect: connectBridge };
+        const opened = openBridge(target, wakeControl);
         connecting = opened.finally(finishOpening);
         opening.set(computerId, connecting);
       }

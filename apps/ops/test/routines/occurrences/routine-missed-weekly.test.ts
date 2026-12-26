@@ -1,6 +1,7 @@
 /** @file Keep weekly local times stable across daylight saving changes and skipped days. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
+import { createStore, type Binding } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { event } from '@opencrane/event-store/testing';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
@@ -9,7 +10,7 @@ import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../../server/test/support/duplicate-window.ts';
+  from '../../../../server/test/support/process/events/duplicate-window.ts';
 import { claimRoutineDue } from '../../../src/routines/occurrences/routine-due.ts';
 import { recordRoutineMissed } from '../../../src/routines/occurrences/routine-missed.ts';
 

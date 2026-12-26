@@ -3,7 +3,7 @@ import './journey-entry.ts';
 import assert from 'node:assert/strict';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { chromium, type Page } from 'playwright';
-import { loadAuthConfig } from '@opencrane/auth';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { chatContextSchema } from '@opencrane/protocol/chat';
 import { readJourneyApi } from './browser-api.ts';
 import { authEnv } from './config.ts';

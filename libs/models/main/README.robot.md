@@ -12,12 +12,12 @@ append cannot produce a permit or a second denial record.
 
 ## Checking grant results
 
-For lists, use `modelAccessCheckpoint`, `modelAccessProjectionStatus` and `modelGrantRow`
-from `@opencrane/models`. [Grant progress](src/admission/access-projection.ts)
+For lists, use `projectionCheckpoint`, `projectionStatus` and `publicGrantRow`
+from `@opencrane/models/access-projection`. [Grant progress](src/admission/access-projection.ts)
 compares table updates with a saved event position. Server checks access first.
 
 Use the [shared errors](src/admission/access-change-errors.ts) through
-`@opencrane/models`. The [grant routes](../../admin/requests/src/permission-routes.ts)
+`@opencrane/models/access-change-errors`. The [grant routes](../../admin/requests/src/permission-routes.ts)
 match the same classes for both models and tools, so an uncertain write
 does not look like a refused change. See the [error contract](src/admission/README.robot.md#grant-changes).
 
@@ -75,9 +75,9 @@ the read settles, including on a failed continuation. An authorised reader
 receives 409 to restart on an invalid continuation. A missing projection
 can instead mean 503.
 
-Run the [call](../../../apps/server/test/spending.test.ts),
-[recorded change](../../../apps/server/test/spending-effects.test.ts) and
-[current charge](../../../apps/server/test/current-effects.test.ts) tests
+Run the [call](../../../apps/server/test/budgets/spending/spending.test.ts),
+[recorded change](../../../apps/server/test/budgets/spending/spending-effects.test.ts) and
+[current charge](../../../apps/server/test/budgets/spending/current-effects.test.ts) tests
 with PostgreSQL, NATS and OpenFGA.
 
 ## Private listener
@@ -85,10 +85,10 @@ with PostgreSQL, NATS and OpenFGA.
 [Approver](../../../apps/approver/README.md) uses `@opencrane/models/decision`
 to create a request handler. `@opencrane/models/decision-types` describes the
 inputs and lifetime of that listener. The pricing table comes from
-`@opencrane/models/pricing`. The application opens and closes the socket.
+`@opencrane/models-pricing`. The application opens and closes the socket.
 
 The [Ops preparation test](../../../apps/ops/test/memory/maintenance/memory-prepare.test.ts)
-uses `@opencrane/models/decision-maintenance` to check the handler for
+uses `@opencrane/memory-preparation/receiver` to check the handler for
 `POST /maintenance/prepare`. A malformed request or uncertain result returns
 HTTP 503 so the worker can retry. The test owns the temporary listener.
 
@@ -112,13 +112,14 @@ nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts --maxWorkers=
 The [private launcher](../../../infra/dev-stack/private-services.ts) supplies
 Approver and [Budget](../../../apps/budget/src/main.ts) to the
 [models process](../../../apps/server/src/models-main.ts). The development stack supplies its NATS command credentials, projection database, silo/OpenFGA
-binding, lifecycle public JWKS file, `TOKEN_ISSUER`, state directory and three ports. On a fresh stream, the model process explicitly
+binding, lifecycle public JWKS file, `TOKEN_ISSUER`, state directory and private ports. On a fresh stream, the model process explicitly
 records `installation-default` as the personal paying group; installation may
 override it with `DEFAULT_PAYING_GROUP_ID`. Replay never replaces a stored default.
-`MODEL_DECISION_URL` and the existing `TOKEN_SIGNING_KEY_FILE`/`TOKEN_ISSUER`
-enable the server configuration route. In development this route calls the
-[private listener](../../../apps/approver/src/main.ts) at `http://127.0.0.1:43001`
-by default. The [handler](src/decision.ts) uses the public keys to check the signature.
+Server uses `GATEWAY_COMMAND_URL` and the existing `TOKEN_SIGNING_KEY_FILE` and
+`TOKEN_ISSUER` to send signed commands. Only the
+[command listener](../../../apps/agent-gateway/src/commands/README.md)
+accepts them. The [handler](src/admission/gateway-commands.ts) selects the operation
+that verifies the signature and checks the caller’s current authority.
 `MODEL_UPSTREAM` and `MODEL_KEY_FILE` select the dev-stack stub; the default
 production upstream remains OpenAI. Dev-stack startup always selects the stub. Only the public JWKS
 is read by this process. The issuer's private signing key stays with the issuer.
@@ -319,7 +320,9 @@ Tools & access screen, using the authenticated GET/POST
 `/api/org/integrations/:serverId/tools` interface with Origin checks on writes.
 
 `startGateway` adds fixed, operator-reviewed `/mcp/:serverId/:connectionId` routes.
-The gateway sends installed tool calls to the models process at `/dispatch/mcp/...`.
+The gateway sends installed tool calls to its private listener at `/dispatch/mcp/...`.
+Models checks the saved permit and access. The [remote tool adapter](../../tools/remote/src/exchange.ts)
+attaches any released credential and reports the outcome before sending the reply.
 Only explicitly credential-free, reviewed tools priced at zero can run. Discovery
 and descriptions cannot declare a transport safe. The original JSON bytes stay intact.
 
@@ -667,9 +670,13 @@ Fresh-install qualification: NOT RUN.
 ## Hosted image admission receipts
 
 The [hosted registration and check commands](../../tools/catalogue/README.robot.md#hosted-image-admission-receipts)
-call `@opencrane/models/hosted-tool-command`. Only those two modules can import
-[saveToolCommand](src/hosted-tool-command.ts) through that entry point.
-It uses the [tool policy](src/tool-policy.ts) to check access and save the change.
+call `@opencrane/models/hosted-tool-command`. Those are the only callers outside Models.
+[Tool reviews, publication and mode changes](src/tool-policy.ts) use the same
+[writer](src/hosted-tool-command.ts). Pass the [checked change](src/hosted-tool-command.types.ts)
+with its original command ID, expected sequence and loaded history. Keep the event
+type visible at the call site for the [event writer check](../../../scripts/check-event-writers.mjs).
+The writer checks administrator access, confirms retries against saved events and
+checks access again before appending a new change.
 The image worker and Tools own the claim and result. They keep the original event
 identity `system/models`.
 
@@ -823,8 +830,10 @@ retry delivery and fresh-install qualification remain outside this change.
 
 ## Hosted image check requests
 
-`@opencrane/models` exports the existing signature,
-licence and vulnerability check functions for the private ops image worker.
+The [private image worker](../../../infra/clamav/image-worker.mjs) uses
+`@opencrane/tools-catalogue/hosted-image-reader` to load the current attempt.
+It sends the signature, licence and vulnerability results to the
+[admission writer](../../../apps/ops/src/dispatcher/images/image-admission-writer.ts).
 
 `readHostedImageScanAttempt` reads the current `mcp` stream through the existing
 admission fold. It returns the exact silo, server, attempt, platform and image
@@ -931,7 +940,7 @@ applied event receipts. It reuses the conversation history loaded before admissi
 and the original two-second deadline; it reads only the small access streams.
 The existing activity check still catches later turn stops and access changes.
 
-`apps/server/test/integration-access-gateway.test.ts` proves the published HTTPS
+`apps/server/test/tools/integrations/integration-access-gateway.test.ts` proves the published HTTPS
 path. Pausing OpenFGA after a saved start previously returned 200 and sent the call.
 The regression requires refusal with no new upstream connection or bytes, alongside
 a successful control, separate admission evidence and fresh-call refusal. The same
@@ -1176,16 +1185,15 @@ and company selection. `oauthConfigurationDigest` covers the entire checked
 configuration, including the identity verifier. A mismatch prevents reuse
 of the earlier sign-in request.
 
-`@opencrane/models/oauth-accounts` exports the [sign-in checks](src/oauth-accounts.ts)
-shared with [Tools](../../tools/accounts/README.robot.md#oauth-callback).
-The shared checks cover the endpoint digest, scope format, saved tool policy
-and renewal time. [Tools](../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request)
+[Tools](../../tools/accounts/README.robot.md#oauth-callback) imports the
+[endpoint digest](src/connection-server.ts), [scope format](src/oauth-configuration.ts),
+[saved tool policy](src/oauth-policy.ts) and [renewal time](src/oauth-refresh-fold.ts)
+from the matching Models subpaths. [Tools](../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request)
 checks which permissions to request and where to return the browser.
 It also owns the request and session schemas, transport and identity verification.
-This entry point cannot start a session or read a saved token.
+The shared checks cannot start a session or read a saved token.
 
-The shared entry point supplies checks for renewal time and tool policy.
-It supplies no token reader. [Tools](../../tools/accounts/src/release/oauth-access-expiry.ts)
+[Tools](../../tools/accounts/src/release/oauth-access-expiry.ts)
 uses the saved generation and expiry to identify a private access copy.
 [Connection maintenance](../../tools/accounts/src/connection-reconciliation.ts)
 checks and removes expired copies.
@@ -1193,8 +1201,11 @@ checks and removes expired copies.
 ### Account commands
 
 [Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access
-during a personal key save. Models supplies `verifyBearerIdentity` and
-`saveBearerConnection`, plus `oauthConfigurationDigest` for settings editors.
+during a personal key save. [Connection checks](src/bearer-connections.ts)
+read the published registration for the requested connection. The
+[identity review](src/bearer-identity.ts) identifies its free, read-only tool
+and catalogue revision without accepting a key. Bind a checked subject to that
+review before saving a connection. Settings editors use `oauthConfigurationDigest`.
 
 ### Admin personal profile metadata
 

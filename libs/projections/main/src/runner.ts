@@ -2,7 +2,7 @@ import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import type { EventStore } from "@opencrane/event-store/jetstream";
 import type { StoredEvent } from "@opencrane/event-store/contract";
 import { runHandler } from '@opencrane/observability/handler-log';
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db, Query } from "./db.ts";
 
 export interface Projection {

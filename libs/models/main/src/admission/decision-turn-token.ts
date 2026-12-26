@@ -1,7 +1,7 @@
 /** @file Match a private request to its route and check the signed turn claims. */
 import { z } from 'zod';
 
-import { providerTurnBindingSchema } from '@opencrane/events/turn-binding';
+import { providerTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
 import type { CheckedDecisionCredentials } from '../decision-context.types.ts';
@@ -85,8 +85,6 @@ export function requireModelRoute(turnToken: z.infer<typeof legacyTurnSchema>,
 
 /** Name the routes the private listener must recognise before checking a request. */
 export const DecisionPath = {
-  /** Handle a personal subscription command separately from an agent request. */
-  PersonalPlan: '/personal-plan',
   /** Check a model request made before managed providers were enabled. */
   Model: '/authorize',
   /** Require a managed provider binding for this model request. */

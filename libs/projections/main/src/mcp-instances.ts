@@ -1,7 +1,7 @@
 /** @file Rebuild the status of each personal tool run from the silo event log. */
 import type { z } from 'zod';
 
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import {
   McpInstanceEventType,
   McpObservation,
@@ -10,7 +10,7 @@ import {
   mcpInstanceStartSchema,
   mcpInstanceStopSchema,
   mcpInstanceObservedSchema,
-} from '@opencrane/events/mcp-instance';
+} from '@opencrane/events-tools-instances';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Projection } from './runner.ts';
 

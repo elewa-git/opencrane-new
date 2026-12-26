@@ -6,19 +6,28 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import {
   beginPrivateCall, checkSpendingEditor, checkSpendingEffects, observedCall,
-} from './support/spending-journey.ts';
-import { integrationSessionHeaders } from './support/integration-session.ts';
+} from './support/budgets/spending-journey.ts';
+import { budgetEditor } from './support/budgets/limit-edits.ts';
+import { checkBudgetAccess } from './support/budgets/command-access.ts';
+import { AccessRole, AssistantKind } from './conversations/examples.ts';
+import { catalogueExamples } from './support/tools/catalogue-examples.ts';
+import { integrationSessionHeaders } from './support/tools/integration-session.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { Writable } from 'node:stream';
-import { prepareGatewayConfiguration, gatewayConfigurationCurrent, publicationEntry } from '@opencrane/models';
+import {
+  prepareGatewayConfiguration,
+  gatewayConfigurationCurrent,
+} from '@opencrane/models/gateway-generation';
+import { publicationEntry } from '@opencrane/models/publication';
 import { envelope } from '@opencrane/event-store/model-event';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { losslessJson } from '@opencrane/events-json';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { budgets, BudgetActor } from '@opencrane/models';
+import { budgets } from '@opencrane/models/accounting';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { readBudget } from '@opencrane/budgets-pages';
 import { priceTableId } from '@opencrane/models-pricing';
 import { startTestDecision } from '@opencrane/models/testing/decision';
@@ -32,8 +41,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { chromium, type Page, type Response } from 'playwright';
-import { encodeSession, tokenIssuer } from '@opencrane/auth';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
@@ -42,9 +53,16 @@ import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/r
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
-import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMemberFeed,
-  isToolPolicyAvailable, mcpCatalogue, members, pgDb, ProjectionRunner, type Query
-} from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { computers } from '@opencrane/projections/computers';
+import {
+  connectComputers, connectMcpCatalogue, connectMemberFeed, pgDb,
+} from '@opencrane/projections/postgres';
+import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import { toolPolicySchema } from '@opencrane/protocol/integrations';
 import { integrationsResponseSchema } from '@opencrane/protocol-tools-register';
 import {
@@ -111,7 +129,8 @@ async function mcp(serverId: string, type: string, data: Record<string, unknown>
 
 const headers = integrationSessionHeaders(config);
 
-beforeEach(async () => {
+async function startIntegrationServices()
+{
   dbs = await databases();
   nats = await natsFixture();
   id = 0;
@@ -130,36 +149,15 @@ beforeEach(async () => {
   await member('bob', 'member');
   await runner.run(members);
 
-  await mcp('odoo', 'mcp.server_registered', { kind: 'remote', locator: 'https://odoo.example.test/mcp',
-    catalogueRef: 'catalogue:odoo' });
-  await mcp('odoo', 'mcp.server_discovered', { toolCount: 14, schemaDigest: 'a'.repeat(64),
-    serverInfo: { name: 'Odoo Accounting', version: '1.4.2' }, connectionId: 'installed-odoo', accountMode: 'none',
-    tools: [{ name: 'read', revision: 'a'.repeat(64), reviewed: true, readOnly: true, costCents: 0 },
-      { name: 'write', revision: 'b'.repeat(64), reviewed: true, costCents: 0 }, { name: 'new', revision: 'c'.repeat(64), reviewed: false }] });
-  await mcp('odoo', 'mcp.tool_mode_set', { toolName: 'read', mode: 'allow', setBy: 'alice' });
-  await mcp('odoo', 'mcp.tool_mode_set', { toolName: 'write', mode: 'ask', setBy: 'alice' });
-  await mcp('odoo', 'mcp.tool_mode_set', { toolName: 'delete', mode: 'block', setBy: 'alice' });
-  await mcp('odoo', 'mcp.server_published', { publishedBy: 'alice' });
-  await mcp('warehouse', 'mcp.server_registered', { kind: 'hosted',
-    locator: `ghcr.io/kijani/warehouse@sha256:${'b'.repeat(64)}` });
-  await mcp('broken', 'mcp.server_registered', { kind: 'remote', locator: 'https://broken.example.test/mcp' });
-  await mcp('broken', 'mcp.server_rejected', { reason: 'ssrf_guard_failed' });
-  await mcp('pricing', 'mcp.server_registered', { kind: 'remote', locator: 'https://pricing.example.test/mcp' });
-  await mcp('pricing', 'mcp.server_discovered', { toolCount: 3, schemaDigest: 'c'.repeat(64) });
-  await mcp('pricing', 'mcp.tools_changed', { previousSchemaDigest: 'c'.repeat(64), newSchemaDigest: 'd'.repeat(64) });
-  await mcp('review', 'mcp.server_registered', { kind: 'remote', locator: 'https://review.example.test/mcp' });
-  await mcp('review', 'mcp.server_discovered', { toolCount: 4, schemaDigest: 'e'.repeat(64) });
-  await mcp('retired', 'mcp.server_registered', { kind: 'remote', locator: 'https://retired.example.test/mcp' });
-  await mcp('retired', 'mcp.server_published', { publishedBy: 'alice' });
-  await mcp('retired', 'mcp.server_unpublished', { unpublishedBy: 'alice' });
-  await mcp('foreign', 'mcp.server_registered', { kind: 'remote', locator: 'https://foreign.example.test/mcp' }, 'other');
+  await catalogueExamples(mcp);
   await runner.run(mcpCatalogue);
   const assistant = fixture('assistant.created', 'assistant-personal-alice', {
-    assistantId: 'personal-alice', ownerId: 'alice', kind: 'personal',
+    assistantId: 'personal-alice', ownerId: 'alice', kind: AssistantKind.Personal,
   });
   await append(assistant);
   await authorisation.handler.handle(assistant, pgDb(dbs.queue));
-  expect(await authorisation.actsFor('alice', 'personal-alice')).toMatchObject({ allowed: true });
+  const permission = await authorisation.actsFor('alice', 'personal-alice');
+  assert.equal(permission.allowed, true);
   await append(fixture('computer.claimed', 'computer-personal-alice', { assistantId: 'personal-alice',
     computerId: 'computer-alice', sandboxUid: 'sandbox-alice', generation: 1, tokenId: 'token:alice' }));
   await append(fixture('computer.ready', 'computer-personal-alice', { assistantId: 'personal-alice', computerId: 'computer-alice' }));
@@ -170,16 +168,25 @@ beforeEach(async () => {
   catalogue = connectMcpCatalogue(connectionString);
   computerRows = connectComputers(connectionString);
   keyDirectory = await mkdtemp(`${tmpdir()}/budget-config-`);
-  const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+  const privateFormat = 'pkcs8';
+  const publicFormat = 'spki';
+  const keyOptions = {
+    namedCurve: 'P-256',
+    privateKeyEncoding: { type: privateFormat, format: 'pem' },
+    publicKeyEncoding: { type: publicFormat, format: 'pem' },
+  } as const;
+  const key = generateKeyPairSync('ec', keyOptions);
   await writeFile(`${keyDirectory}/key.pem`, key.privateKey, { mode: 0o600 });
   tokens = await tokenIssuer({ privateKeyPath: `${keyDirectory}/key.pem`, issuer: 'https://lifecycle.test/' });
   const conversationHistory = conversationHistoryFixture(nats.store, 'test');
   decision = await startTestDecision(actor, { jwks: tokens.jwks,
     issuer: 'https://lifecycle.test/', conversationHistory }, authorisation.binding);
-  app = buildServer(config, { audit: { silo: 'test', store: nats.store, db: pgDb(dbs.queue), feed, binding: authorisation.binding }, integrations: { silo: 'test', store: nats.store, feed, catalogue, budget: { decisionUrl: decision.url, tokens }, modelDb: pgDb(dbs.queue), binding: authorisation.binding,
+  app = buildServer(config, { audit: { silo: 'test', store: nats.store, db: pgDb(dbs.queue), feed, binding: authorisation.binding }, integrations: { silo: 'test', store: nats.store, feed, catalogue, budget: { gatewayCommandUrl: decision.commandUrl, tokens }, modelDb: pgDb(dbs.queue), binding: authorisation.binding,
     now: () => new Date('2026-10-01T09:40:00Z') }, computers: { silo: 'test', store: nats.store, feed,
     computers: computerRows, binding: authorisation.binding, now: () => new Date('2026-10-01T09:40:00Z') } });
-}, 30_000);
+}
+
+beforeEach(startIntegrationServices, 30_000);
 
 afterEach(async () => {
   const results: PromiseSettledResult<void>[] = await Promise.allSettled([app?.close(), decision?.close()]);
@@ -606,50 +613,34 @@ async function retriesBudgetDuringIamLag() {
 it('budget commands are retryable while a current role waits for its IAM receipt',
   retriesBudgetDuringIamLag);
 
-it('lets Owner and Admin configure the one budget actor, refuses others and replays every ceiling', async () => {
+async function checkBudgetChanges()
+{
   const group = fixture('team.created', 'team-sales', {
     teamId: 'sales', name: 'Sales', createdBy: 'alice',
   });
   await append(group);
   const shared = fixture('assistant.created', 'assistant-shared-sales', {
-    assistantId: 'shared-sales', ownerId: 'sales', kind: 'team', payingGroupId: 'sales',
+    assistantId: 'shared-sales', ownerId: 'sales', kind: AssistantKind.Team, payingGroupId: 'sales',
   });
   await append(shared);
-  const url = '/api/org/models';
-  const payload = { commandId: 'budget-global', expectedSequence: actor.state.sequence, scope: 'global', ceilingCents: 30000, dailyCeilingCents: 2000, defaultPayingGroupId: 'installation-default' };
-  for (const sub of ['oidc-bob', 'oidc-mallory']) expect((await app.inject({ method: 'POST', url, headers: { ...headers(sub), origin: new URL(config.redirectUri).origin }, payload })).statusCode).toBe(403);
-  expect((await app.inject({ method: 'POST', url, headers: headers('oidc-alice'), payload })).statusCode).toBe(403);
-  for (const bad of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) expect((await app.inject({ method: 'POST', url, headers: { ...headers('oidc-alice'), origin: new URL(config.redirectUri).origin }, payload: { ...payload, ceilingCents: bad } })).statusCode).toBe(400);
-  const save = (sub: string, body: unknown) => app.inject({ method: 'POST', url, payload: JSON.stringify(body), headers: { ...headers(sub), origin: new URL(config.redirectUri).origin, 'content-type': 'application/json' } });
-  expect((await save('oidc-alice', payload)).statusCode).toBe(200);
-  expect((await save('oidc-alice', payload)).statusCode).toBe(200);
-  for (const scope of ['paying_group', 'assistant'] as const) {
-    const scopeId = scope === 'assistant' ? 'shared-sales' : 'sales';
-    const command = { commandId: `budget-${scope}`, expectedSequence: actor.state.sequence,
-      scope, scopeId, ceilingCents: 1000 };
-    expect((await save('oidc-amina', command)).statusCode).toBe(200);
-  }
+  const budget = budgetEditor(app, config, actor);
+  const payload = await budget.checkLimits();
   const before = actor.state;
-  await runner.rebuild(budgets); expect(await readBudget(pgDb(dbs.queue), 'test')).toEqual(before);
-  const reply = await app.inject({ url, headers: headers('oidc-amina') });
-  const ceilings = [
-    { scope: 'paying_group', scopeId: 'sales', ceilingCents: 1000 },
-    { scope: 'assistant', scopeId: 'shared-sales', ceilingCents: 1000 },
-  ];
-  expect(reply.json()).toMatchObject({ budget: { defaultPayingGroupId: 'installation-default',
-    ceilings } });
-  const race = await Promise.all(['first', 'second'].map(commandId => save('oidc-alice', { ...payload, commandId, expectedSequence: actor.state.sequence, ceilingCents: 40000 })));
-  expect(race.map(r => r.statusCode).sort()).toEqual([200, 409]);
-  expect((await fetch(`${decision.url}/budgets`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })).status).toBe(403);
-  const token = await tokens.budget({ silo: 'test', memberId: 'alice', commandDigest: createHash('sha256').update(JSON.stringify(payload)).digest('hex') });
-  expect((await fetch(`${decision.url}/budgets`, { method: 'POST', headers: { authorization: `Bearer ${token.value}`, 'content-type': 'application/json' }, body: JSON.stringify({ ...payload, ceilingCents: 1 }) })).status).toBe(403);
+  await runner.rebuild(budgets);
+  const replayed = await readBudget(pgDb(dbs.queue), 'test');
+  assert.deepEqual(replayed, before);
+  await budget.checkReplayAndRace(payload);
+  await checkBudgetAccess(decision.commandUrl, tokens, payload);
   const eventHead = await nats.store.head();
-  await append(fixture('member.role_changed', 'member-alice', { memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'amina' }));
-  expect((await save('oidc-alice', { ...payload, commandId: 'stale-admin', expectedSequence: actor.state.sequence })).statusCode).toBe(403);
-  expect(await nats.store.head()).toBe(eventHead + 1);
-
-});
-
+  const revocation = fixture('member.role_changed', 'member-alice', {
+    memberId: 'alice', previousRole: AccessRole.Owner, newRole: AccessRole.Member, changedBy: 'amina',
+  });
+  await append(revocation);
+  await budget.checkRevocation(payload);
+  assert.equal(await nats.store.head(), eventHead + 1);
+}
+it('lets Owner and Admin configure the one budget actor, refuses others and replays every ceiling',
+  checkBudgetChanges);
 
 async function checksAccessAfterBudgetHistory(change: string) {
   const read = nats.store.readStream.bind(nats.store);

@@ -7,7 +7,7 @@ import {
   hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema,
-} from '@opencrane/events/hosted-image';
+} from '@opencrane/events-tools-images';
 
 // These examples intentionally use the values written by a deployed worker.
 const imageRecord = {

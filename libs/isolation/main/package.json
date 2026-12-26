@@ -6,14 +6,21 @@
   "description": "Check network destinations, manage assistant computers and stop personal tool servers.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/index.ts",
+    "./loaded-memory-refused": "./src/workloads/loaded-memory-refused.ts",
     "./network/address-policy": "./src/network/address-policy.ts",
-    "./protection/qualification-checks": "./src/protection/qualification-checks.ts",
-    "./protection/deployment": "./src/protection/deployment.ts",
+    "./network/egress-domains": "./src/network/egress-domains.ts",
+    "./network/egress-guard": "./src/network/egress-guard.ts",
+    "./network/remote-https": "./src/network/remote-https.ts",
+    "./network/remote-https.types": "./src/network/remote-https.types.ts",
     "./protection": "./src/protection/service-protection.ts",
+    "./protection/deployment": "./src/protection/deployment.ts",
+    "./protection/failure": "./src/protection/protection-failure.ts",
+    "./protection/qualification-checks": "./src/protection/qualification-checks.ts",
     "./protection/roles": "./src/protection/service-protection.types.ts",
     "./protection/runner": "./src/protection/runner-protection.ts",
-    "./protection/failure": "./src/protection/protection-failure.ts"
+    "./workloads/kubernetes": "./src/workloads/kubernetes/kubernetes.ts",
+    "./workloads/mcp-kubernetes": "./src/workloads/kubernetes/mcp-kubernetes.ts",
+    "./workloads/package-readiness": "./src/workloads/package-readiness.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -21,7 +28,7 @@
   "dependencies": {
     "@opencrane/auth": "0.1.0",
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/events": "0.1.0",
+    "@opencrane/events-digest": "0.1.0",
     "@opencrane/events-egress": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "zod": "4.6.6"

@@ -1,6 +1,6 @@
 import { mkdir, open } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
-import { modelForTask } from '@opencrane/models';
+import { modelForTask } from '@opencrane/models/routing';
 
 type Options = { origin: string; cookie: string; directory: string; signal?: AbortSignal };
 type Command = { path: string; receipt: string; data: Record<string, unknown> };

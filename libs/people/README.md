@@ -56,19 +56,19 @@ flowchart LR
 
 ## How to run or test it
 
-Run from the repository root. The [sign-in tests](../../apps/server/test/email-admission.test.ts)
+Run from the repository root. The [sign-in tests](../../apps/server/test/identity/email-admission.test.ts)
 simulate a member table that has fallen behind the saved events.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/people
-nice -n 10 npx vitest run apps/server/test/email-admission.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/email-admission.test.ts
 ```
 
 Two sign-in services can issue the same identifier. This comparison returns
 `false` because each service identifies a different account.
 
 ```ts
-import { sameAccount } from '@opencrane/people';
+import { sameAccount } from '@opencrane/people/admission';
 
 const invited = { issuer: 'https://one.example', sub: '42' };
 const signedIn = { issuer: 'https://two.example', sub: '42' };

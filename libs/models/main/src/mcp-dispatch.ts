@@ -5,11 +5,11 @@ import {
   remoteDispatchAdapter,
   ToolDispatchEvidence,
   ToolDispatchOutcome,
-} from '@opencrane/events/tool-dispatch';
+} from '@opencrane/events-tools-calls/dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
   BudgetBinding, McpAccessCheck, McpDispatchOptions, MemorySend, Permit,
-  PersonalDispatchRequest, RemoteTarget, Route,
+  PersonalDispatchRequest, Route,
 }
   from './mcp-dispatch.types.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
@@ -17,28 +17,31 @@ import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
   from './mcp-dispatch-request.ts';
 import { toolGenerationHeader, toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
-import { requireRemoteReply } from '@opencrane/tools-remote/reply';
+import { forwardRemote } from '@opencrane/tools-remote/exchange';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { ApprovedTool, RemoteExchange, RemoteObserver, RemoteTarget }
+  from '@opencrane/tools-remote/exchange.types';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
 import { createLogger } from '@opencrane/observability';
+import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
+import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
-import { exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { recordAdapterObservation, recordToolObservation } from './tool-dispatch.ts';
 import { requireGatewayAcknowledgement, requireGatewayPosition } from './admission/gateway-admission.ts';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
-import { requireOnlyAdmissions } from '@opencrane/authz';
+import { requireOnlyAdmissions } from '@opencrane/authz/checks/mcp-position';
 import { preparePersonalCredential }
   from './personal-mcp-dispatch.ts';
 import type { mcpPolicy } from './mcp.ts';
 import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 
+const personalUnavailable = 'Personal tool unavailable';
+
 type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
-/** Allow one outcome for the start saved by this dispatch. */
-type RemoteObserver = (outcome: Parameters<typeof remoteEvidence>[0],
-  deadline?: number) => Promise<void>;
 function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) {
   if (policy.policy.accountMode === 'none') return true;
   return policy.policy.accountMode === 'personal' && Boolean(policy.personal) &&
@@ -52,7 +55,7 @@ function requirePersonalRelease(policy: Policy,
   if (!release || release.profileId !== policy.personal.profileId ||
       release.generation !== policy.personal.generation ||
       release.selectionRevision !== policy.personal.selectionRevision) {
-    throw new Error('Personal tool unavailable');
+    throw new Error(personalUnavailable);
   }
 }
 
@@ -226,7 +229,8 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
       return;
     }
     if (target) {
-      await forwardRemote(target, permit, body, res, options?.remoteNetwork ?? {}, observe!);
+      const call = remoteExchange(target, permit, body, personalRequest.network);
+      await forwardRemote(call, res, observe!);
       return;
     }
     forward(route, permit, body, res, memoryContext);
@@ -272,7 +276,7 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
         await permit.confirmAccess();
       }
       await requirePublishedPositions(permit, admittedPosition, deadline);
-      await permit.budget.confirmRoutine();
+      await permit.budget.confirmTurnOrigin();
       // Allow this acknowledged generation if a replacement was saved after the last
       // gateway-position read: that replacement is not live yet. Refuse changes visible
       // at that read, then check local state and send without another read or a lock.
@@ -454,10 +458,10 @@ function requireFreshDispatch(req: IncomingMessage, res: ServerResponse,
 function forward(route: Route, permit: Permit, body: string, res: ServerResponse,
   memoryContext?: string) {
   const destination = new URL(`http://${route.upstream}`);
-  const method = permit.memory?.method ?? 'tools/call';
-  const toolName = method === 'tools/call' ? permit.toolName : '';
+  const method = permit.memory?.method ?? toolCallMethod;
+  const toolName = method === toolCallMethod ? permit.toolName : '';
   const headers = { 'content-type': 'application/json', accept: 'application/json',
-    'mcp-protocol-version': '2026-07-28', 'mcp-method': method,
+    'mcp-protocol-version': toolProtocolVersion, 'mcp-method': method,
     'mcp-name': toolName, 'x-request-id': permit.requestId,
     [toolRevisionHeader]: permit.schemaDigest,
     [toolGenerationHeader]: route.generation!,
@@ -490,67 +494,56 @@ function forward(route: Route, permit: Permit, body: string, res: ServerResponse
   upstream.end(body);
 }
 
-/** Forward the authorised bytes once and save evidence before replying to the gateway. */
-async function forwardRemote(target: RemoteTarget, permit: Permit,
-  raw: string, res: ServerResponse, network: RemoteNetwork, observe: RemoteObserver,
-  material?: string)
+/** Pass only the checked destination, request bytes and approved tool fields to the adapter. */
+function remoteExchange(target: RemoteTarget, permit: ApprovedTool, raw: string,
+  network: RemoteNetwork): RemoteExchange
 {
-  if (material !== undefined && !/^[\x21-\x7e]+$/u.test(material)) {
-    throw new Error('MCP credential refused');
-  }
-  const controller = new AbortController();
-  function timedOut() { controller.abort(); }
-  const timer = setTimeout(timedOut, 30_000);
-  const headers = { host: target.endpoint.host, 'content-type': 'application/json',
-    accept: 'application/json', 'content-length': String(Buffer.byteLength(raw)),
-    'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/call',
-    'mcp-name': permit.toolName, [toolRevisionHeader]: permit.schemaDigest,
-    ...(material === undefined ? {} : { authorization: `Bearer ${material}` }) };
-  let reply: Awaited<ReturnType<typeof exchangeRemote>> | undefined;
-  try {
-    const received = await exchangeRemote(target, raw, headers, network,
-      controller.signal, 1024 * 1024);
-    const safeData = requireRemoteReply(received.data, received.contentType, raw, material);
-    reply = { ...received, data: safeData };
-  } catch {
-    // Keep every failed exchange unknown, including refusal before confirmed receipt.
-  } finally { clearTimeout(timer); }
-  try {
-    const outcome = reply ? ToolDispatchOutcome.Responded : ToolDispatchOutcome.OutcomeUnknown;
-    await observe(outcome);
-  } catch {
-    res.writeHead(503);
-    res.end();
-    return;
-  }
-  if (reply) {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(reply.data);
-    return;
-  }
-  res.writeHead(controller.signal.aborted ? 504 : 502);
-  res.end();
+  const { toolName, schemaDigest } = permit;
+  return { target, raw, network, toolName, schemaDigest };
 }
 
+/** Let the broker release one key only after the matching request has been admitted. */
 function personalDispatch(store: BudgetActor['store'], silo: string,
-  request: PersonalDispatchRequest) {
+  request: PersonalDispatchRequest)
+{
   const { permit, target, dispatch, body, res, deadline, network } = request;
   const release = permit.release;
-  if (!target || !release) return undefined;
-  if (!dispatch) throw new Error('Personal tool unavailable');
+  if (!target || !release)
+    return undefined;
+  if (!dispatch)
+    throw new Error(personalUnavailable);
+  const call = remoteExchange(target, permit, body, network);
+  const credentialDispatch = dispatch;
+  const credentialRelease = release;
   let observer: RemoteObserver | undefined;
   let sendCredential: (() => Promise<void>) | undefined;
-  async function sendAccess(material: string) {
-    if (!observer) throw new Error('Personal tool unavailable');
-    await forwardRemote(target!, permit, body, res, network, observer, material);
+
+  /** Keep the released value out of the request object and all evidence callbacks. */
+  async function sendAccess(material: string)
+  {
+    if (!observer)
+      throw new Error(personalUnavailable);
+    await forwardRemote(call, res, observer, material);
   }
-  async function prepare() {
-    const credentialRequest = { decisionId: permit.budget.decisionId, release: release!,
-      deadline, confirmAccess: permit.confirmAccess, sendAccess };
-    sendCredential = await preparePersonalCredential(store, silo, dispatch!, credentialRequest);
+
+  /** Prepare the release evidence before entering the shared budget queue. */
+  async function prepare()
+  {
+    const credentialRequest = {
+      decisionId: permit.budget.decisionId,
+      release: credentialRelease,
+      deadline,
+      confirmAccess: permit.confirmAccess,
+      sendAccess,
+    };
+    sendCredential = await preparePersonalCredential(store, silo, credentialDispatch, credentialRequest);
   }
-  async function send(observe: RemoteObserver) {
-    if (!sendCredential) throw new Error('Personal tool unavailable');
+
+  /** Bind the outcome recorder before the broker rechecks access and releases the credential. */
+  async function send(observe: RemoteObserver)
+  {
+    if (!sendCredential)
+      throw new Error(personalUnavailable);
     observer = observe;
     await sendCredential();
   }

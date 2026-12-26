@@ -1,13 +1,17 @@
 import { settlementHandler } from '@opencrane/budgets-writer/settlement-handler';
 import { scanConnections } from '@opencrane/tools-accounts/scan';
 import { connectionCleanupHandler } from '@opencrane/tools-accounts/cleanup';
-import { budgets, modelGrantHandler,
-  providerDefaultHandler, initialiseBudgetProjection, budgetStopHandler } from '@opencrane/models';
-import { ownershipSeedHandler, ownershipConfirmationHandler } from '@opencrane/people';
+import { budgets } from '@opencrane/models/accounting';
+import { modelGrantHandler } from '@opencrane/models/model-grants';
+import { providerDefaultHandler } from '@opencrane/models/provider-bindings';
+import { initialiseBudgetProjection } from '@opencrane/models/budget-projection';
+import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
+import { ownershipSeedHandler } from '@opencrane/people/ownership/state';
+import { ownershipConfirmationHandler } from '@opencrane/people/ownership/confirmation';
 import {
   welcomeCompletionHandler,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
-import { connectionCustodyFromFile } from '@opencrane/secrets';
+import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
 import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { connectNats } from '@opencrane/event-store/nats-connection';
@@ -18,20 +22,20 @@ import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch } from '@opencrane/handlers/dispatcher';
-import { memberAuthorisation } from '@opencrane/authz';
-import { tokenIssuer } from '@opencrane/auth';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import { scanNightlyMemory } from './nightly-memory.ts';
-import { memoryPrepareHandler } from '@opencrane/handlers';
-import { SandboxClient } from '@opencrane/isolation';
-import { lifecycleHandlers, watchComputers } from '@opencrane/computers';
+import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
+import { SandboxClient } from './worker/sandbox.ts';
+import { lifecycleHandlers, watchComputers } from '@opencrane/computers-lifecycle';
 import { personalKeyHandler } from '@opencrane/secrets/personal';
 import { departureCleanupHandler } from './departure-cleanup.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
 import {
   recoverWelcomeCompletion,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-recovery';
-import { McpKubernetes } from '@opencrane/isolation';
+import { McpKubernetes } from '@opencrane/isolation/workloads/mcp-kubernetes';
 import { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue/gateway/prepare';
 import { stopMcpInstanceHandler } from '@opencrane/tools-catalogue/instances/stop';
 import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
@@ -42,6 +46,7 @@ import { trustedHostedImageInputs } from './dispatcher/hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routines/dispatch/routine-production.ts';
 import { workerMode, WorkerMode } from './worker/modes.ts';
+import { kubectl } from './worker/mcp-kubectl.ts';
 import { workerProjection } from './projector/selection.ts';
 import type { ProjectionSelection } from './projector/selection.types.ts';
 import type { ProjectionStartup } from './projector/startup.types.ts';
@@ -179,7 +184,7 @@ try {
       welcomeCompletionHandler(commands.store)];
     const mcpNamespace = process.env['MCP_KUBE_NAMESPACE']?.trim();
     if (mcpNamespace) {
-      const mcpKube = new McpKubernetes(mcpNamespace);
+      const mcpKube = new McpKubernetes(mcpNamespace, kubectl);
       available.push(stopMcpInstanceHandler(commands.store, silo, mcpKube));
     }
     const personalDirectory = process.env['PERSONAL_KEY_DIRECTORY']?.trim();
@@ -214,9 +219,9 @@ try {
     const budgetUrl = process.env['BUDGET_SETTLEMENT_URL']?.trim();
     if (budgetUrl)
       available.push(settlementHandler(budgetUrl));
-    const decisionUrl = process.env['MODEL_DECISION_URL'];
-    if (decisionUrl)
-      available.push(memoryPrepareHandler(decisionUrl));
+    const maintenanceUrl = process.env['GATEWAY_MAINTENANCE_URL']?.trim();
+    if (maintenanceUrl)
+      available.push(memoryPrepareHandler(maintenanceUrl));
     const names = dispatcherHandlerNames(process.env, connectionCleanupAvailable);
     function findHandler(name: HandlerName): Handler {
       function matches(handler: Handler) {
@@ -235,7 +240,9 @@ try {
     if (!Number.isSafeInteger(idleMs) || idleMs < 1) throw new Error('COMPUTER_IDLE_MS must be positive');
     const dispatcherRuntime = runtime;
     const commandStore = commands.store;
-    async function startWorkers() {
+    /** Recover unfinished jobs and start dispatch before marking the worker ready. */
+    async function startWorkers()
+    {
       if (custody) {
         function scanFailed() {
           logger.error('Connection custody scan failed');
@@ -264,7 +271,9 @@ try {
         await scanNightlyMemory(memoryReadTables, commandStore, silo, occurrence);
       }
       await dispatcherRuntime.startNightly(scanNightly);
-      function deliverCredentials(id: string, token: import('@opencrane/auth').IssuedToken) {
+      /** Give this Computer its short-lived token and the public key used to verify it. */
+      function deliverCredentials(id: string, token: IssuedToken)
+      {
         return kube.credentials(id, token, tokens.jwks.keys[0]);
       }
       const watchOptions = { silo, idleMs, signal: stop.signal, reportRecovery };

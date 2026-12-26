@@ -1,8 +1,8 @@
 /** @file Follow saved Computer changes and reconcile each assistant with its Kubernetes Pod. */
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { IssuedToken, tokenIssuer } from '@opencrane/auth';
+import type { IssuedToken, tokenIssuer } from '@opencrane/auth/tokens';
 import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
@@ -12,13 +12,14 @@ import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { computerActivity } from './computer-activity.ts';
-import { readEvents } from '@opencrane/projections';
+import { readEvents } from '@opencrane/projections/runner';
 import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-input';
 import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
 import type { JetStreamRecoveryReporter } from '@opencrane/handlers-recovery/types';
 import { registerHandler } from '@opencrane/handlers/registration';
-import { createLogger, type Logger } from '@opencrane/observability';
-import type { SandboxClient, SandboxState } from '@opencrane/isolation';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
+import type { SandboxClient, SandboxState } from '@opencrane/isolation/workloads/kubernetes';
 
 type Store = Pick<EventStore, 'readStream' | 'append'>;
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;

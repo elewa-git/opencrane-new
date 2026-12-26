@@ -21,6 +21,8 @@ lifetime of signed tokens.
 - [`return-to.ts`](return-to.ts) checks where the browser may go after signing in.
 - [`session.ts`](session.ts) reads and protects the signed-in session.
 - [request-session.ts](request-session.ts) selects a session from the request cookies.
+- [`storage-lease.ts`](storage-lease.ts) checks the short-lived keys for object storage.
+  Only the [three storage readers](../README.robot.md#storage-credentials) can request them.
 - [`tokens.ts`](tokens.ts) issues and verifies short-lived access tokens.
 
 ## How it connects

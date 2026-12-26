@@ -4,11 +4,14 @@ Readers and writers must agree on which rows describe a decision or a dispatch.
 
 ## What it is responsible for
 
-Identify each kind of record. The registry checks the fields.
+Identify each kind of record and check the decision fields before the
+registry accepts a saved change.
 
 ## Main files
 
-[decision-event.ts](decision-event.ts) owns the names, routes and outcomes used in saved records.
+- [Decision names](decision-event.ts) lists routes, outcomes and the reason to ask for approval.
+- [Recorded decisions](decision-recorded.ts) checks the outcome, call ID and credential release.
+- [Event definitions](decision-events.ts) links these checks to registry examples.
 
 ## How it connects
 

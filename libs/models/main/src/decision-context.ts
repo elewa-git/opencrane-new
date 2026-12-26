@@ -1,12 +1,17 @@
+/** @file Check the current requester, payer and model choice before allowing a turn. */
+
 import { personalStepId, recordRequestedTools } from './admission/chatgpt/steps.ts';
 import { randomUUID } from 'node:crypto';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
-import { memberAuthorisation, type Binding, type DecisionGrants } from '@opencrane/authz';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import { isScheduledTurn } from '@opencrane/authz/checks/turn-origin';
+import type { DecisionGrants } from '@opencrane/authz/checks/decision-grants';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
-import { conversationEventId } from '@opencrane/events/conversation';
+import { conversationEventId } from '@opencrane/events-conversations/identity';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { readFirstEvent } from '@opencrane/event-store/first-event';
@@ -18,12 +23,13 @@ import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { queuedMessage, queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
 import { requireOrganisationTurn, turnRootBinding } from './budgets/root-budget.ts';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
-  type authorityFence } from '@opencrane/authz';
+  type authorityFence } from '@opencrane/authz/checks/authority';
 import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './admission/decision-turn-token.ts';
 import type { decisionActivity } from './decision-activity.ts';
-import { modelForTask } from './selection/routing.ts';
+import { chatTask, modelForTask } from './selection/routing.ts';
 import { requestSchema } from './admission/model-request.ts';
-import { activeMember, groupMembership } from '@opencrane/people';
+import { activeMember } from '@opencrane/people/member-authority';
+import { groupMembership } from '@opencrane/people/paying-group';
 import { ModelRequestRefused as RequestRefused } from '@opencrane/budgets-replay';
 import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
@@ -114,9 +120,9 @@ function privatePlanTurn(turn: DecisionIdentity['turnToken'], request: ModelAdmi
 }
 
 /** Only the owner's private chat may use a personal subscription. */
-function privateChatToken(turn: DecisionIdentity['turnToken']) {
-  return !turn.sharingClass && turn.task === 'chat_turn' &&
-    !turn.conversation.startsWith('routine-session-');
+function privateChatToken(turn: DecisionIdentity['turnToken'])
+{
+  return !turn.sharingClass && turn.task === chatTask && !isScheduledTurn(turn.conversation);
 }
 
 const savedPlan = messageEvidence.pick({ chatGptPlanRef: true });

@@ -5,8 +5,8 @@ import { PgBoss, type Queue, type JobWithMetadata } from "pg-boss";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 import { runHandler } from '@opencrane/observability/handler-log';
-import type { Logger } from '@opencrane/observability';
-import type { Db, Query } from "@opencrane/projections";
+import type { Logger } from '@opencrane/observability/service-logger.types';
+import type { Db, Query } from "@opencrane/projections/db";
 import { withinAttempt } from "./attempt.ts";
 import { checkHandlers, type Handler, type HandlerAttempt } from "./registration.ts";
 

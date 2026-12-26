@@ -1,15 +1,18 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { auditFilterSchema, auditDetailFilterSchema } from '@opencrane/protocol-record-history';
 import type { AuditDetailFilter, AuditRow, AuditRecord } from '@opencrane/protocol-record-history/types';
-import { readAudit, readAuditDetail, type Query, type connectMemberFeed } from '@opencrane/projections';
-import { currentMembership } from '@opencrane/people';
-import { readAccountingProgress } from '@opencrane/models';
-import { readMembershipProgress } from '@opencrane/people';
+import { readAudit, readAuditDetail } from '@opencrane/projections/audit';
+import type { Query } from '@opencrane/projections/db';
+import type { connectMemberFeed } from '@opencrane/projections/postgres';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { readAccountingProgress } from '@opencrane/models/accounting-progress';
+import { readMembershipProgress } from '@opencrane/people/membership-progress';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
 

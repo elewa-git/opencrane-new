@@ -1,14 +1,17 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
-import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';
-import { memoryRights, parseMemoryRequest } from '@opencrane/models';
-import { memoryKeys } from '@opencrane/projections';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { creationEvent } from '@opencrane/conversations/private-session';
-import { MemoryRefused, scopeFor, type MemoryOptions, type Scope } from '@opencrane/memory';
+import { MemoryRefused, scopeFor } from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { memorySnapshot } from '@opencrane/memory-history';
 
 const identifier = recordIdSchema;

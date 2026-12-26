@@ -1,15 +1,16 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { type Binding, ownershipWriteAccess } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { connectionCustody } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { history } from '@opencrane/event-store/event-history';
-import { foldCompanyOptIn } from '@opencrane/models';
-import { connectionServer } from '@opencrane/models';
-import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
-import { toolPolicyFromRows } from '@opencrane/models';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
+import { foldCompanyOptIn } from '@opencrane/models/company-opt-in';
+import { connectionServer } from '@opencrane/models/connection-server';
+import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
 import { prepareOAuthAttempt } from '../oauth/oauth-attempt.ts';
 
 const id = recordIdSchema;

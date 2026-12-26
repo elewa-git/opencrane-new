@@ -9,27 +9,28 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type { JSONWebKeySet } from 'jose';
 
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
-import {
-  decisionConversationReader,
-  ingestUsage,
-  managedProviderCallsEnabled,
-  type ChildStartRequest,
-} from '@opencrane/models';
+import { decisionConversationReader } from '@opencrane/models/decision-conversation';
+import { ingestUsage } from '@opencrane/models/gateway';
+import { managedProviderCallsEnabled } from '@opencrane/models/provider-turns';
+import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { startEgress } from '@opencrane/models/egress';
 import type { RelayHost } from '@opencrane/models/egress-types';
 import type { RunningGateway } from '@opencrane/models/gateway-types';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb, type Db } from '@opencrane/projections';
-import { connectionCustodyFromFile, providerSecrets } from '@opencrane/secrets';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import type { Db } from '@opencrane/projections/db';
+import { connectionCustodyFromFile } from '@opencrane/secrets/connection-custody-file';
+import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
 import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
@@ -41,8 +42,8 @@ import type {
 import { memoryModelRoute } from './models-memory.ts';
 import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
 import { readDeploymentQualification } from './qualification/reader.ts';
-import { bindRoutineBudgetOwner } from './routine-delivery-owner.ts';
-import { routineLifecycle } from './routine-lifecycle.ts';
+import { bindRoutineBudgetOwner } from './routines/delivery/routine-delivery-owner.ts';
+import { routineLifecycle } from './routines/recovery/routine-lifecycle.ts';
 
 const catalogueCheck = 'models.catalogue_watch';
 const budgetCheck = 'models.budget_tick';
@@ -191,6 +192,7 @@ async function runAsLeader(
   if (providerSecretDirectory) {
     verification = {
       secrets: providerSecrets(providerSecretDirectory),
+      sendProviderTest,
       gatewayUrl: `http://127.0.0.1:${required('MODEL_GATEWAY_PORT')}`,
     };
   }
@@ -254,7 +256,6 @@ async function runAsLeader(
   const dispatchOptions = { acknowledged, routes: mcpRoutes, requireLeader: requireDispatchLeader,
     requireCatalogue: watch.requireCurrent, childStart };
   Object.assign(dispatchOptions, credentialOptions);
-  const maintenanceDispatchOptions = { ...dispatchOptions, maintenancePrepare };
   /** Report a refused network receipt without disclosing its destination. */
   function egressReceiptRefused()
   {
@@ -306,7 +307,7 @@ async function runAsLeader(
     const decisionPort = Number(required('MODEL_DECISION_PORT'));
     const services = {
       actor, identity, binding, port: decisionPort, providers: verification,
-      dispatchOptions: maintenanceDispatchOptions, egress: egress.registry,
+      dispatchOptions, maintenancePrepare, egress: egress.registry,
     };
     decision = await startListeners(services);
     /** Identify a failed gateway update without logging credentials. */

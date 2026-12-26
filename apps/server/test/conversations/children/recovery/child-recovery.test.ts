@@ -2,7 +2,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import * as authz from '@opencrane/authz';
+import * as authz from '@opencrane/authz/members';
 import { objectId, TupleClient } from '@opencrane/authz/client';
 import { recoverChildRequest, type ChildRecoveryRow } from '@opencrane/conversations/child-recovery';
 import { recordChildStartFailure } from '@opencrane/conversations/children/failure';
@@ -10,21 +10,23 @@ import { retryChildRequest } from '@opencrane/conversations/children/requests';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { failingPublishStore } from '@opencrane/event-store/testing';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { createLogger } from '@opencrane/observability';
-import { childRequests, conversations, members } from '@opencrane/projections';
-import type { Db } from '@opencrane/projections';
+import { childRequests } from '@opencrane/projections/child-requests';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
+import type { Db } from '@opencrane/projections/db';
 import {
   childRequestStatusSchema,
   childReviewResponseSchema,
 } from '@opencrane/protocol/child-requests';
 import { watchChildRequests } from '../../../../src/chat/children/child-recovery.ts';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import { startServer, parseJsonLines } from '../../../support/process/process.ts';
 import {
   ChatEvent, Person, Reply, ChildEvent, ChatAccess, MessageField, ChildFailure,
@@ -245,6 +247,10 @@ async function retriesUntilWorkerBuildsTable()
   }
   try {
     await vi.waitFor(expectRetries, { timeout: 5_000, interval: 50 });
+    const warningDetails = z.object({ err: z.instanceof(Error) });
+    const warning = warningDetails.safeParse(warnings.mock.calls[0]?.[0]);
+    const causeRecorded = expect(warning.success);
+    causeRecorded.toBe(true);
     const logPositionCheck = expect(await context.nats.store.head());
     logPositionCheck.toBe(before);
     const childHistoryCheck = expect(await chatHistory(context.nats.store,

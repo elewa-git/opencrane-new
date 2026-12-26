@@ -4,7 +4,8 @@ import { createEventStore } from '@opencrane/event-store/jetstream';
 import { wireSubject } from '@opencrane/event-store/contract';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { provisionRecoveryEventTarget } from './recovery-event-target.ts';
-import { HandlerRuntime, upgradeHandlers } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { upgradeHandlers } from '@opencrane/handlers/upgrade';
 import type { fixture } from '@opencrane/handlers/testing';
 
 type SourceFixture = Awaited<ReturnType<typeof fixture>>;

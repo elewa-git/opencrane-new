@@ -14,7 +14,7 @@ an unreadable request and the result of checking an event.
 ## How it connects
 
 The [validators](../src/checks.ts) run in memory. The
-[Server tests](../../../../../apps/server/test/server.test.ts) check actual socket replies.
+[Server tests](../../../../../apps/server/test/process/startup/server.test.ts) check actual socket replies.
 
 ## How to run or test it
 

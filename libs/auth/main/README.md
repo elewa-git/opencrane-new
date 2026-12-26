@@ -9,7 +9,9 @@ in a protected browser cookie. It also makes passes for each assistant's compute
 and for each reply in a chat, so those requests can be checked.
 It signs a separate short-lived pass for linking a member’s ChatGPT account.
 It can also make scanner passes tied to a trusted service and its silo, and check
-short-lived storage credentials shared by the package and upload server.
+short-lived storage credentials. The [Files client](../../files/storage/README.md)
+checks them for each request. The packaged readiness probe and the pilot backup
+and restore tools run the same check.
 
 ## Where it fits
 
@@ -31,10 +33,10 @@ flowchart LR
   server["apps/server<br/>member requests"] -.->|checks sessions| auth["libs/auth/main<br/>identity and passes"]
   ops["apps/ops<br/>background workers"] -.->|issues computer passes| auth
   models["libs/models<br/>AI access checks"] -.->|reads computer status| auth
-  setup["infra/package<br/>installation tools"] -.->|checks storage credentials| auth
+  files["libs/files/storage<br/>file transfers"] -.->|checks storage credentials| auth
+  setup["infra/package<br/>readiness and recovery"] -.->|checks storage credentials| auth
   auth -->|verifies sign-in| zitadel["Zitadel<br/>sign-in service"]
-  auth -.-> store["libs/event-store<br/>saved computer history"]
-  auth -.-> events["libs/events<br/>chat session rules"]
+  auth -.-> records["Event Store and Events<br/>computer history and chat session rules"]
 ```
 
 ## What it is responsible for
@@ -93,7 +95,7 @@ nice -n 10 npm run typecheck -w libs/auth/main
 A small example checks that a return link stays on this website:
 
 ```ts
-import { sanitizeReturnTo } from '@opencrane/auth';
+import { sanitizeReturnTo } from '@opencrane/auth/return-to';
 
 const returnPath = sanitizeReturnTo('https://outside.example/');
 ```

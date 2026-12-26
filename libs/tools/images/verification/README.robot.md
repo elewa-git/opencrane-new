@@ -4,7 +4,8 @@
 
 The [input reader](../inputs/src/checks.ts) calls the
 [image verifier](src/hosted-verification.ts) with the current image.
-It has no event writer.
+The fifth argument supplies the local command from [Ops](../../../../apps/ops/src/dispatcher/images/checks.ts).
+The verifier still selects the checked binary, arguments and limits. It has no event writer.
 Use `@opencrane/tools-images-verification/types` for the request, publisher record,
 receipt evidence and reader. A partial publisher record can enter the verifier.
 The strict check must accept the entire record before a file can be requested.

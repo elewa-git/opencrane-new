@@ -1,19 +1,19 @@
 /** @file Verify which approval replies the bridge can accept and replay. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { readApproval, decideApproval } from '@opencrane/models';
+import { readApproval, decideApproval } from '@opencrane/models/approvals';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/duplicate-window.ts';
-import { bridgeApprovals } from '../src/chat/approvals/bridge-approvals.ts';
+  from './support/process/events/duplicate-window.ts';
+import { bridgeApprovals } from '../src/chat/bridge-approvals.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 const approvalId = 'a'.repeat(64);

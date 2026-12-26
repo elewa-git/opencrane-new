@@ -5,29 +5,31 @@ import {
   requirePersonalWelcome,
   WelcomeRequired,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-required';
-import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models';
+import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models/chatgpt-plan-client';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
 import { chatHistoryReply } from './live/history.ts';
 import { parameters, validatePublicCommandIds } from './commands/public-ids.ts';
 import { chatDisplayData } from '@opencrane/conversations/display';
 import { participantCommand, participantList } from '@opencrane/conversations/participants';
-import { MemberAccessRefused } from '@opencrane/people';
-import { PayingGroupRefused } from '@opencrane/people';
-import { isAuthorityChanged, memberAuthorisation } from '@opencrane/authz';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { PayingGroupRefused } from '@opencrane/people/paying-group';
+import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { privateSessionReader, sharedAssistantAuthority,
   writePrivateSession } from '@opencrane/conversations/private-session';
 import { summary } from '@opencrane/conversations/list-summary';
 import { childOrigin } from '@opencrane/conversations/children/origin';
-import { conversationListQuery, conversationListCursor, newestListMatch,
+import { conversationListQuery, matchesSection } from '@opencrane/protocol-conversations-list/query';
+import { conversationListCursor, newestListMatch,
   ConversationListChanged,
   ConversationListIncomplete }
   from '@opencrane/conversations/list-cursor';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import {
   conversationListCandidates, conversationListRevision,
-} from '@opencrane/projections';
+} from '@opencrane/projections/conversation-list';
 import {
   chatAccess,
   writeChatAccess,
@@ -268,8 +270,8 @@ async function visibleListMatches(options: ChatOptions, memberId: string,
       }
       visibleCandidates.push(candidate);
       const preference = listPreference(access.joinEventId, candidate.state);
-      const archived = preference.archived;
-      if (archived !== (query.section === 'archived')) return undefined;
+      if (!matchesSection(query.section, preference.archived))
+        return undefined;
       const display = await summary(options, row.conversationId, row.mode, access.historyPosition);
       const canClose = await listCanClose(options, memberId, candidate, access, display.status);
       const details = { ...display, ...preference, canClose,
@@ -348,7 +350,7 @@ async function conversationList(options: ChatOptions, memberId: string,
   }
   await chatAccess(options, { memberId });
   const allMatches: { row: unknown; position: [number, number] }[] = [...matches];
-  if (welcome && welcome.archived === (query.section === 'archived')) {
+  if (welcome && matchesSection(query.section, welcome.archived)) {
     const title = welcome.row.title.toLowerCase();
     const search = query.q.normalize('NFC').toLowerCase();
     if (title.includes(search)) allMatches.push({ row: welcome.row,

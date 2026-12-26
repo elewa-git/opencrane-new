@@ -1,6 +1,8 @@
 # File inspection and scanning
 
-Use `@opencrane/files-submission` from [Files](../main/README.robot.md).
+Use `@opencrane/files-submission/scanner` for the ClamAV request and verdict,
+`@opencrane/files-submission/inspection-refusal` for the reason a file failed
+inspection and `@opencrane/files-submission/refusals` for shared failures.
 [Storage](../storage/README.robot.md) imports the same `FileUnavailable`
 constructor from this package. Neither operation starts when the package loads.
 
@@ -17,10 +19,15 @@ signals readiness. The worker limits old and young generations to 64 and 16 MiB
 and the stack to 4 MiB. An Office archive and any embedded workbook share the
 80 MiB expanded size and 2,000 part limits.
 
+For a plain text upload the parser checks each decoded character in turn.
+Building an array of every character can exhaust the worker on a 20 MiB
+report. The [large text tests](../../../apps/server/test/inspection/plain-text.test.ts)
+exercise that limit with valid Unicode and a control character in the last byte.
+
 The worker sends a fixed reason in the error cause. [inspectionReason](src/inspection-refusal.ts)
 checks the code and falls back to `invalid_file`. See the
 [upload API](../../../docs/architecture/upload-api.md) for the public codes and
-[server checks](../../../apps/server/test/file-reasons.test.ts) for examples.
+[server checks](../../../apps/server/test/files/requests/file-reasons.test.ts) for examples.
 
 ## Scanner
 
@@ -35,10 +42,14 @@ binding identifies the silo and file. See [Server's scanner settings](../../../a
 
 The client sends up to 20 MiB after the service accepts the headers. The
 attempt has a 60-second limit. The complete JSON reply must fit in 4 KiB.
-The result must match the upload and the approved virus list.
+The result must match the upload and the approved virus list. Only clean
+and infected verdicts are valid in the reply. The upload service alone
+decides whether the approved list is out of date.
 
 Await `scanFile` to obtain a validation function. After rechecking access,
-await that function to get a `ScanVerdict`. A clean result changes from
+await that function to get a `ScanVerdict`. Import this type from
+`@opencrane/files-submission/options`. It follows the [recorded scan
+results](../../events/files/src/file-event-type.ts). A clean result changes from
 `clean` to `outdated` when the list reaches 24 hours old. Malware still gives
 `infected`. [Scanner tests](../../../scripts/upload-scanner.test.mjs) exercise
 mismatched replies and changes to the approved digests.
@@ -46,6 +57,7 @@ mismatched replies and changes to the approved digests.
 ## Refusals
 
 [refusals.ts](src/refusals.ts) defines `FileRefusal` and `FileUnavailable`.
+Use `conversationRefused` for a request that cannot reveal whether a file exists.
 `parseFileInput` converts a Zod validation error to an invalid request.
 `isDependencyOutage` recognises transport failures and unavailable services.
 [Server](../../../apps/server/src/files/README.robot.md) supplies the identity
@@ -63,8 +75,9 @@ storage client for authenticated routes and downloads.
 ## Upload workflow
 
 `@opencrane/files-submission/upload` exposes `uploadFile`, `findPreviousUpload`,
-`uploadIdentity` and `uploadLimit`. The same 20 MiB limit applies to Fastify's
-body parser and every upload. A repeated key must identify the same bytes
+and `uploadIdentity`. The [file contract](../../events/files/src/file-events.ts)
+supplies `maximumFileBytes`. The same 20 MiB limit applies to Fastify's body
+parser, the scanner and each upload. A repeated key must identify the same bytes
 and source. A saved receipt takes precedence over a newer scan result.
 
 For a new upload, inspect the bytes, ask for a scan and run the supplied
@@ -88,8 +101,8 @@ operation calls `uploadFile` with the turn ID. An infection or a known refusal
 returns the fixed reason. Other failures reach Server so the publication can
 resume. Server records the result in the conversation.
 
-Run [assistant publication](../../../apps/server/test/assistant-files.test.ts)
-and [receipt checks](../../../apps/server/test/file-upload-failures.test.ts)
+Run [assistant publication](../../../apps/server/test/files/publication/assistant-files.test.ts)
+and [receipt checks](../../../apps/server/test/files/delivery/file-upload-failures.test.ts)
 with Docker, the test NATS binary and a disposable PostgreSQL database in `PG_TEST_URL`.
 
 ## Conversation records
@@ -105,6 +118,6 @@ When a caller supplies an access check, bind it to the append with a two-second
 deadline. A retry must match the earlier command. Return the saved warning
 even when a later scan would give a different verdict.
 
-Run [command refusals](../../../apps/server/test/file-command-refusals.test.ts)
-and [upload retries](../../../apps/server/test/upload.test.ts) with the test
+Run [command refusals](../../../apps/server/test/files/requests/file-command-refusals.test.ts)
+and [upload retries](../../../apps/server/test/files/delivery/upload.test.ts) with the test
 NATS server, Docker and a disposable PostgreSQL database in `PG_TEST_URL`.

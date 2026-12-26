@@ -52,7 +52,7 @@ The admin who disabled a profile can check the original change reference. The re
 
 Members can read their private instance and request its stop. Owners and admins can stop another member's instance and recover only their own stop confirmations. Reads never start an instance or release credentials; missing results stay unknown. Worker reports name one exact run. Only a fixed-length digest of the worker pass is kept, and it is removed at expiry. Expiry or replacement ends observation retries. Instance startup and wake remain unavailable.
 
-**Spending settings.** The organisation models requests live here alongside tool settings. Owners and admins see saved budget-stop reasons and UTC resets. Every amount is an integer number of euro cents. The server sends changes to the models process and checks selected groups and shared assistants before saving. Personal assistants cannot receive a new cap. The installation's saved payer needs no group record. An unavailable choice asks the admin to correct it; lost admin rights still clear the page.
+**Spending settings.** The organisation models requests live here alongside tool settings. Owners and admins see saved budget-stop reasons and UTC resets. Every amount is an integer number of euro cents. Server sends signed changes to Agent Gateway. The budget writer checks selected groups and shared assistants before saving. Server checks the [receipt](../../../../libs/budgets/commands/README.md) against the signed change before confirming it. Personal assistants cannot receive a new cap. The installation's saved payer needs no group record. An unavailable choice asks the admin to correct it; lost admin rights still clear the page.
 
 A zero limit or one lowered to the amount already spent stops affected work
 as soon as the change is saved. Calls already sent can still report usage.
@@ -79,13 +79,13 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [hosted-capture.ts](../../../../libs/tools/catalogue/src/hosted/hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
 | [Tool grants](../../../../libs/admin/permissions/src/integrations/README.md) | Admin checks membership and asks Tools to validate targets and save a change. |
 | [Personal sign-in routes](personal-oauth-routes.ts) | Check the session and origin, then ask [Tools](../../../../libs/tools/accounts/src/oauth/personal-oauth-actions.ts) to finish sign-in. |
-| [Personal key route](personal-key-routes.ts) | Ask [Tools](../../../../libs/tools/accounts/src/personal/README.md) to verify and save a member’s key. |
+| [Personal key route](personal-key-routes.ts) | Ask [Tools](../../../../libs/tools/credentials/personal/README.md) to verify and save a member’s key. |
 | [Profile list route](profile-list-route.ts), [account checks](../../../../libs/tools/accounts/src/README.md) | List the member’s own accounts and offer a supported sign-in method. |
 | [Access checks](../../../../libs/tools/catalogue/src/policy/README.md), [Explanations](explanation-routes.ts) | Check the session and request before [Tools](../../../../libs/tools/catalogue/src/policy/tool-explanation.ts) checks the viewer and explains saved rights. No tool runs. |
 | [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [profile-routes.ts](profile-routes.ts) | Asks [Tools](../../../../libs/tools/accounts/README.md) for profile status and the result of an earlier change. |
 | [Failure checks](integration-failure.ts) | Distinguish recognised errors from a failed lookup with no reliable reason. |
-| [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Worker passes](instance.types.ts), [Startup requirements](../../../../libs/tools/credentials/startup/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
+| [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Route options and worker passes](instance.types.ts), [Startup requirements](../../../../libs/tools/credentials/startup/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
 ## How it connects
 

@@ -6,18 +6,21 @@ See the [Models contracts](../../../README.robot.md) for related topics and [tes
 ## Provider check routes
 
 [Gateway routes](provider-gateway.ts) are for administrator checks. A connection
-check reads the provider’s model list. A test request uses POST. Each route
+check reads the provider’s model list. A test request uses POST.
+The launcher supplies [the verification agent](../../../../../agents/verification/README.robot.md).
+Build and check its body with the [verification contract](../../../../../protocol/models/verification/README.robot.md). Each route
 requires a signed token for `provider-verification` and forwards the command
 and reservation details to Decisions. A failed authorisation service returns
 503. The request to the provider uses only the headers selected for that provider.
 
-[Decisions](provider-routes.ts) checks the signature against the original command.
+[The provider handler](provider-routes.ts) checks the signature against the original command.
 The [signed value check](../../../../decision-request/src/signed-value.validator.ts) leaves the key order and
 all extra fields intact until that check has run.
 [The listener settings](provider-routes.types.ts) supply the token issuer, membership
-checks and key service together. The `/providers/verify` route receives a command
-in the request body. The gateway
-forwards the same command in `x-provider-command`. Refuse an invalid signature
+checks and key service together. Only the [command listener](../../../../../../apps/agent-gateway/src/commands/README.md)
+receives `/providers/verify` with a command in the request body. For a provider
+call the gateway forwards the same command in `x-provider-command` to Approver
+at `/authorize/providers/`. Refuse an invalid signature
 with HTTP 403 before validating command fields or a reservation. A malformed
 signed command returns HTTP 400. Neither response includes a provider key.
 [The route test](../../../test/provider-routes.test.ts) checks both paths and
@@ -105,7 +108,7 @@ configuration changes do not invalidate unrelated calls. Provider-bound model
 calls still refuse on the deployment-key route, so they cannot spend on its key.
 The managed-only gateway, startup fallback-key refusal and safe switch-on command
 are not built in this slice. This marker has no production command or reaction.
-`apps/server/test/provider-turn-admission.test.ts` checks selection, pause precedence,
+`apps/server/test/models/admission/provider-turn-admission.test.ts` checks selection, pause precedence,
 missing choices and original choices on replay and closure. The provider contract
 test checks old-token refusal through the real gateway before any hold or send.
 Fresh-install migration and managed dispatch remain NOT RUN.
@@ -217,7 +220,7 @@ including sends without a reservation. Expired holds and unknown settlements sta
 A released hold and a settled paid send each allow the command to complete.
 
 PR 4f adds command-specific settlement, release, duplicate usage, redelivery and
-restart/replay proofs in `apps/server/test/provider-switch-on.test.ts`. Controlled
+restart/replay proofs in `apps/server/test/models/access/provider-switch-on.test.ts`. Controlled
 barriers place completion after the captured history position and conflicting
 settlement immediately before append. Both refuse with 409. A retry after unchanged
 settlement or release returns the original receipt, including after a lost reply.

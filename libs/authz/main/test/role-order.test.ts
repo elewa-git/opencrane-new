@@ -2,7 +2,9 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { createStore, memberAuthorisation, rebuildMembers } from '../src/index.ts';
+import { createStore } from '../src/client.ts';
+import { memberAuthorisation } from '../src/members.ts';
+import { rebuildMembers } from '../src/rebuild.ts';
 import { openfga } from './services.ts';
 
 let fga: Awaited<ReturnType<typeof openfga>>;

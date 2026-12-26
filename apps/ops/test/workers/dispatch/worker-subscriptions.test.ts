@@ -9,7 +9,7 @@ import { expect, it } from 'vitest';
 
 import { until, databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { connectionOperationClosedDataSchema } from '@opencrane/events/connections';
+import { connectionOperationClosedDataSchema } from '@opencrane/events-connections/profiles';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 
 import { WorkerFault, WorkerSignal } from '../worker-controls.ts';

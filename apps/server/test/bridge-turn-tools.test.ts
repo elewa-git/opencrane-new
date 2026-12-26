@@ -1,6 +1,6 @@
 import { personalMemoryKeysFixture } from './support/memory/delivery/personal-memory-keys.ts';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { losslessJson } from '@opencrane/events-json';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { Client } from 'minio';
@@ -12,7 +12,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { processConversation, assistantSnapshot,
-  type WatchOptions } from '../src/chat/turns/bridge-conversation.ts';
+  type WatchOptions } from '../src/chat/bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { systemClock } from '@opencrane/event-store/clock';
 import type { EventStore } from '@opencrane/event-store/jetstream';

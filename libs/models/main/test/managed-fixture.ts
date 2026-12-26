@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import { onTestFinished } from 'vitest';
 import { fixture } from './fixture.ts';
-import { providerSecrets } from '@opencrane/secrets';
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
+import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { providerSecretRef } from '../src/selection/providers/providers.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { providerSwitchOn } from '../src/admission/providers/provider-switch-on.ts';
@@ -86,7 +87,7 @@ export async function managedFixture(problem = '') {
       ...turn, status: 'completed',
     });
   }
-  const options = { secrets, gatewayUrl: 'http://unused.test' };
+  const options = { secrets, sendProviderTest, gatewayUrl: 'http://unused.test' };
   const decision = await startTestDecision(setup.actor, setup.identity, setup.binding,
     { providers: options });
   onTestFinished(decision.close);

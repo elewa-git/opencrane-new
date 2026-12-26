@@ -1,11 +1,11 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { computerTurnClosedDataSchema } from '@opencrane/events/data';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { computerTurnClosedDataSchema } from '@opencrane/events-computers-turns';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import { readChatFacts } from './history/chat-summary.ts';

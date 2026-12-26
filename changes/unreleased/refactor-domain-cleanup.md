@@ -1,3 +1,18 @@
+- Save and rotate personal MCP keys on Server. A verification agent requests
+  the approved identity tool through Agent Gateway. Check access before sending
+  the key and again before recording the account. Keep the key out of events
+  and logs. Give each installation a private, mutually authenticated connection.
+- Send signed budget, provider, personal plan and child start commands to
+  Agent Gateway on a private port for each installation. Approver returns
+  404 for those commands. Keep tool permits, settlement and Memory on
+  their own listeners.
+- Use a dedicated verification agent for a paid model test. It sends the fixed
+  question through Agent Gateway with the signed command and budget reservation.
+  A connection check still only lists models.
+- Inspect large text uploads without holding a second copy of every character.
+  The size limit and the checks for unsafe characters stay the same.
+- Route nightly Memory preparation through a private Agent Gateway port.
+  Only the dispatcher receives its address. Approver refuses this request.
 - Run the catalogue installation agent inside Agent Gateway. Server records
   registrations and shows their status. The private route for reading tool
   descriptions no longer listens on the web server.
@@ -5,7 +20,8 @@
   and the source of every application.
 - Block new HTTP requests in Angular component files. Stores own new calls.
 - Check event writers against the domain map and prevent new exceptions.
-- Run Admin API as an independent local process for permission settings. Verify that
+- Give Admin API its own private Service and replica count. Pause every replica
+  during backup and leave writes stopped throughout recovery. Verify that
   a retry returns the same saved change and a demotion takes effect before
   the role lookup catches up. Installed traffic still goes to Server.
 - Read full event histories through Event Store. Preserve the original order,

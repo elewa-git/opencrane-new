@@ -23,7 +23,7 @@ let the test decide when to submit a decision.
 ## How it connects
 
 The [approval suite](../../approvals.test.ts) runs the built Web app against
-the live Server routes. The [history checks](../../approval-history.test.ts)
+the live Server routes. The [history checks](../../tools/approvals/approval-history.test.ts)
 compare stored requests with the earlier conversation messages in NATS
 and PostgreSQL.
 

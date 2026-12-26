@@ -3,7 +3,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { pipeline } from 'node:stream';
 import { z } from 'zod';
-import { BridgeFailure } from '@opencrane/events/bridge-failure-reason';
+import { BridgeFailure } from '@opencrane/events-conversations-reports/failure-reasons';
 
 const maximumRefusalBytes = 4096;
 const decisionHeader = 'x-opencrane-decision';

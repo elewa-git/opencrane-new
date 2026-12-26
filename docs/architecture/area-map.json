@@ -120,6 +120,12 @@
           "paths": [
             "libs/agents/shared/src/"
           ]
+        },
+        {
+          "name": "Provider verification agent",
+          "paths": [
+            "libs/agents/verification/src/"
+          ]
         }
       ],
       "events": [
@@ -210,7 +216,8 @@
         {
           "name": "Approval",
           "paths": [
-            "libs/tools/main/src/approvals/"
+            "libs/tools/main/src/approvals/",
+            "apps/server/src/routines/restrictions/routine-approval-expiry.ts"
           ]
         }
       ],
@@ -371,7 +378,7 @@
         {
           "name": "Delivery",
           "paths": [
-            "libs/files/main/src/delivery/"
+            "libs/files/delivery/src/"
           ]
         }
       ],
@@ -391,19 +398,41 @@
             "libs/routines/schedule/src/",
             "apps/ops/src/routines/occurrences/routine-due.ts",
             "apps/ops/src/routines/occurrences/routine-missed.ts",
-            "apps/ops/src/routines/occurrences/routine-skip.ts"
+            "apps/ops/src/routines/occurrences/routine-skip.ts",
+            "apps/server/src/routines/restrictions/routine-access-pause.ts",
+            "apps/server/src/routines/management/routine-admin-pause.ts",
+            "apps/server/src/routines/restrictions/routine-approval-stop.ts",
+            "apps/server/src/routines/restrictions/routine-assistant-pause.ts",
+            "apps/server/src/routines/management/routine-pause.ts",
+            "apps/server/src/routines/management/routine-reassign.ts",
+            "apps/server/src/routines/management/routine-retire.ts",
+            "apps/server/src/routines/management/routine-stop.ts",
+            "apps/server/src/routines/preparation/routine-activation.ts",
+            "apps/server/src/routines/delivery/routine-bridge.ts",
+            "apps/server/src/routines/delivery/routine-composition.ts",
+            "apps/server/src/routines/preparation/routine-computer.ts",
+            "apps/server/src/routines/delivery/routine-delivery-stop.ts",
+            "apps/server/src/routines/preparation/routine-input.ts",
+            "apps/server/src/routines/preparation/routine-root.ts",
+            "apps/server/src/routines/delivery/routine-sender.ts",
+            "apps/server/src/routines/recovery/routine-stop-budget.ts"
           ]
         },
         {
           "name": "Routine Agent",
           "paths": [
-            "libs/routines/routine-agent/src/"
+            "libs/routines/routine-agent/src/",
+            "apps/server/src/routines/preparation/routine-session.ts"
           ]
         },
         {
           "name": "Run history",
           "paths": [
-            "libs/routines/run-history/src/"
+            "libs/routines/run-history/src/",
+            "apps/server/src/routines/reads/routine-list.ts",
+            "apps/server/src/routines/reads/routine-read.ts",
+            "apps/server/src/routines/reads/routine-runs.ts",
+            "apps/server/src/routines/recovery/routine-finish.ts"
           ]
         }
       ],

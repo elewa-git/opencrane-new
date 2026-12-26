@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
-import { tokenVerifier } from '@opencrane/auth';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
+import { tokenVerifier } from '@opencrane/auth/tokens';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { admitDescendant, descendantId, readDescendantAgreement } from '../src/index.ts';
+import { admitDescendant, descendantId, readDescendantAgreement } from '../src/admission/descendant-admission.ts';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from './fixture.ts';
 import { saveNativeAllowance } from './native-allowance.ts';

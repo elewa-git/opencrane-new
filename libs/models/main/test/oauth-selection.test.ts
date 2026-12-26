@@ -1,16 +1,17 @@
 import { personalToolContext } from '../src/personal-tool-context.ts';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { connectionCreatedDataSchema } from '@opencrane/events/connections';
-import { pgDb } from '@opencrane/projections';
+import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import { pgDb } from '@opencrane/projections/postgres';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '../src/bearer-connections.ts';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { oauthSelectionFixture, refreshPersonalFixture as refresh } from './support/oauth-selection.ts';
 

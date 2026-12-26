@@ -19,4 +19,4 @@ Both the confirmation worker and the member projection use the same
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/events/main/test/generated-examples.test.ts` at the root.
+Run `nice -n 10 npx vitest run tests/events/registry/test/generated-examples.test.ts` at the root.

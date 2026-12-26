@@ -306,8 +306,10 @@ The [Admin API](../../apps/admin-api/README.md) serves model grants, tool grants
 and website permissions on a local listener. The [replica check](../../apps/admin-api/test/permission-setter.test.ts)
 repeats the same command on another port and checks a demotion before OpenFGA
 catches up. A second test starts a separate Node process, saves a setting and
-reopens it read-only after shutdown. Ingress, gateway permission checks and
-independently deployed replicas still need verification.
+reopens it read-only after shutdown. The [chart](../../infra/package/chart/templates/admin-api.yaml)
+now defines an independent replica count, a private Service and a policy allowing only
+Web to connect. Backup and restore check every writer. Ingress, gateway permission
+checks and independently deployed replicas still need live verification.
 
 The [private launcher](../../infra/dev-stack/private-services.ts) connects
 [Budget](../../apps/budget/README.md), [Agent Gateway](../../apps/agent-gateway/README.md)
@@ -331,14 +333,31 @@ share a process until a permit can be checked safely across replicas.
    Approver directly. Reuse the silo event log without adding another database.
 2. **Separate permission from execution.** Require a permission check through
    Agent Gateway before a protected action. The owner performs that action.
-   Server currently sends `/budgets`, `/providers/verify`, `/personal-plan` and
-   `/child-start` to the old listener. The worker sends `/maintenance/prepare`.
-   Migrate each to its responsible service and keep those routes off Approver.
+   Server sends `/budgets`, `/providers/verify`, `/personal-plan` and
+   `/child-start` to [Agent Gateway](../../apps/agent-gateway/src/commands/README.md).
+   Approver rejects all four paths. The gateway still invokes each owner in the
+   same process. Preserve the admission and retry checks across Pods when the
+   writer and the permission checks run independently. The worker sends
+   `/maintenance/prepare` to [Agent Gateway](../../apps/agent-gateway/src/maintenance-listener.ts).
+   Approver rejects this request.
    Routines can ask for permission when reopened. Approver must never depend on
    the scheduler, routine callbacks or Routines code.
+   Keep the paid provider test. Admin API may request a test with explicit
+   consent. A [dedicated verification agent](../../ARCHITECTURE.md#how-an-administrator-tests-a-provider)
+   owns the fixed request. Agent Gateway must reject a changed prompt, a stale
+   provider revision, an invalid permission or a missing budget reservation
+   before sending. Check that a retry cannot produce a second send or charge.
+   Keep reachability and skipping the test separate from a successful answer.
 3. **Keep traffic with the gateway.** Preserve the separation between permission
-   and dispatch during startup and catalogue changes. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts)
-   behind the agent-only MCP path. Agent Gateway now owns both
+   and dispatch during startup and catalogue changes. [Server](../../libs/tools/credentials/personal/README.md)
+   owns key settings and rotation. It now sends an unsaved candidate to
+   [Gateway](../../apps/agent-gateway/src/credentials/README.md) over mutual TLS.
+   Keep the [agent-only MCP path](../../ARCHITECTURE.md#who-sets-a-personal-mcp-key-and-who-uses-it)
+   when separating Pods. The agent receives the name of the reviewed identity
+   tool. Approver receives the member and connection reference. Only the adapter
+   attaches a key. Check revocation during verification and before saving,
+   refusal of a different endpoint and absence of raw keys in logs and events.
+   Agent Gateway now owns both
    [catalogue refresh](../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) and the
    [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts).
    It reads registrations from the event log and opens no public port. Preserve reviewed destinations, credential

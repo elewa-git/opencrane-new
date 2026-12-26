@@ -1,7 +1,7 @@
 /** @file Run the permission setter as a process with its own connections and shutdown signals. */
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
-import { connectMemberFeed, connectProjectionDb } from '@opencrane/projections';
+import { connectMemberFeed, connectProjectionDb } from '@opencrane/projections/postgres';
 
 import { startAdminApi } from './permission-setter/listener.ts';
 import type { AdminListener } from './permission-setter/listener.types.ts';
@@ -48,7 +48,7 @@ async function serve(listener: AdminListener): Promise<void>
 /** Keep the event log available through the last write and release it even if startup fails. */
 async function run(): Promise<void>
 {
-  const { auth, binding, database, port, readOnly } = adminSettings(process.env);
+  const { auth, binding, database, address, port, readOnly } = adminSettings(process.env);
   const events = await connectEventStore();
   try
   {
@@ -59,7 +59,7 @@ async function run(): Promise<void>
       const permissions = {
         silo: binding.silo, binding, store: events.store, db: projection.db, feed,
       };
-      const settings = { auth, permissions, port, readOnly };
+      const settings = { auth, permissions, address, port, readOnly };
       const listener = await startAdminApi(settings);
       await serve(listener);
     }

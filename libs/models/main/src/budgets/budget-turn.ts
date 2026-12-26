@@ -5,7 +5,7 @@ import { applyBudget, budgetStopId, matchesScope } from '@opencrane/budgets-repl
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
-import type { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import type { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 
 type Descendant = Extract<ReturnType<typeof computerTurnStartedDataSchema.parse>,
   { task: 'native_descendant' }>;

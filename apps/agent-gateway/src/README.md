@@ -13,7 +13,13 @@ permitted connection and stays reserved until the permit expires.
 
 ## Main files
 
+[Personal verification](credentials/README.md) accepts one member key over a dedicated TLS connection.
+
 [main.ts](main.ts) starts the process after Models verifies the executable.
+[Commands](commands/README.md) accepts signed requests from Server on a separate port.
+[private-http.ts](private-http.ts) opens a loopback socket and waits for accepted work at shutdown.
+[maintenance-listener.ts](maintenance-listener.ts) accepts saved night references
+from the dispatcher. It waits for active writes before releasing the writer lease.
 [tool-listener.ts](tool-listener.ts) accepts tool permits on a private HTTP port.
 [Discovery](discovery/README.md) checks registered tool descriptions on a separate,
 in-memory route that no browser or Computer can reach.

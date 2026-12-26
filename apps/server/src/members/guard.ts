@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { requireMemberSession } from '@opencrane/conversations/member-session';
 import type { MemberOptions, MemberChecks } from '@opencrane/conversations/member-session';
 import { sessionFor } from '@opencrane/auth/request-session';

@@ -1,16 +1,17 @@
 /** @file Check saved company connections against the current member and server. */
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { companyConnectionCreatedDataSchema } from '@opencrane/events/connections';
+import { companyConnectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { data } from '@opencrane/events-envelope/fields';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId } from '../src/bearer-connections.ts';
+import { connectionOperationId } from '../src/oauth-refresh-fold.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';

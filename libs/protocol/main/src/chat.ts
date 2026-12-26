@@ -5,15 +5,16 @@ import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
   agentNativeConsentRefusedDataSchema,
   agentToolCallFinishedDataSchema,
-  conversationCreatedDataSchema,
-} from '@opencrane/events/data';
-import { commandActivityLabelSchema } from '@opencrane/events/command-activity';
+} from '@opencrane/events-conversations-activity/tool-activity';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
+import { commandActivityLabelSchema }
+  from '@opencrane/events-conversations-activity/command-activity';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { chatConversationSchema } from '@opencrane/protocol-conversations/rows';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 

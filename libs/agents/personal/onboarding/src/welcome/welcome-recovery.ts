@@ -1,8 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
+import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { Handler, HandlerRuntime } from '@opencrane/handlers';
-import { readEvents, type EventSource, type Query } from '@opencrane/projections';
+import type { Handler } from '@opencrane/handlers/registration';
+import type { HandlerRuntime } from '@opencrane/handlers/queue';
+import { readEvents, type EventSource } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 
 /** Skip recovery when the dispatcher has no welcome handler. */
 function isWelcomeHandler(handler: HandlerRuntime['options']['handlers'][number]) {
@@ -11,15 +14,15 @@ function isWelcomeHandler(handler: HandlerRuntime['options']['handlers'][number]
 
 /** Keep only an answer that still needs a completion check. */
 function updatePending(pending: Map<string, EventEnvelope>, event: EventEnvelope) {
-  if (event.type === 'onboarding.welcome_answer_recorded') {
+  if (event.type === OnboardingEventType.WelcomeAnswerRecorded) {
     if (!parseEventByType(event).success) throw new Error('Invalid saved welcome answer');
     pending.set(event.subject, event);
     return;
   }
-  if (event.type === 'onboarding.welcome_started' ||
-      event.type === 'onboarding.completed' ||
-      event.type === 'onboarding.survey_restarted' ||
-      event.type === 'onboarding.survey_step_saved') {
+  if (event.type === OnboardingEventType.WelcomeStarted ||
+      event.type === OnboardingEventType.Completed ||
+      event.type === OnboardingEventType.SurveyRestarted ||
+      event.type === OnboardingEventType.SurveyStepSaved) {
     pending.delete(event.subject);
   }
 }

@@ -12,7 +12,7 @@ Verify that a reader sees a complete file and a retry preserves the first publis
 
 ## How it connects
 
-The tests use temporary directories and synthetic values through the [public entry point](../src/index.ts).
+The tests use temporary directories and synthetic values through the [provider key store](../src/custody/provider-secrets.ts).
 
 ## How to run or test it
 

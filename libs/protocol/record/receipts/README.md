@@ -22,12 +22,13 @@ flowchart LR
   web["Web<br/>chat and uploads"] -.-> receipts["Record receipts<br/>saved change"]
   groups["People<br/>group and ownership changes"] -.-> receipts
   commands["Protocol<br/>command replies"] -.-> receipts
-  receipts -.-> events["Events<br/>file id and scan warning"]
+  receipts -.-> events["Events<br/>file size, id and scan warning"]
   receipts -.-> zod["Zod<br/>reply checks"]
 ```
 
 ## What it is responsible for
 
+- Check whether a file is too large before Web starts uploading it.
 - Check the save status and the event's position in its stream.
 - Check a file id and any warning about the age of the virus list.
 - Leave access checks and the write itself to the command handler.

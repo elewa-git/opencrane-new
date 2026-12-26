@@ -885,7 +885,7 @@ function scheduledPilotBackup() {
   function deploymentRead(rule) { return rule.resources.includes('deployments'); }
   const readiness = role.rules.find(deploymentRead);
   assert.deepEqual(readiness.verbs, ['get', 'list', 'watch']);
-  assert.deepEqual(readiness.resourceNames, ['server', 'openfga', 'worker-dispatcher',
+  assert.deepEqual(readiness.resourceNames, ['server', 'admin-api', 'openfga', 'worker-dispatcher',
     'worker-members', 'worker-mcp-catalogue', 'worker-computers', 'worker-conversations',
     'worker-files', 'worker-budgets', 'worker-audit', 'worker-routines']);
   for (const rule of role.rules) assert.ok(!rule.resources.includes('secrets'));
@@ -975,6 +975,8 @@ for (const [name, field, value] of [
 const keyVolumes = ['personal-secrets', 'memory-secrets'];
 const keySettings = ['PERSONAL_KEY_DIRECTORY', 'MEMORY_KEY_DIRECTORY', 'MEMORY_PROJECTION_SCHEMA'];
 const changedResources = [
+  // The separate permission service has its own deployment, network and credential checks.
+  'Deployment/admin-api', 'Service/admin-api', 'NetworkPolicy/admin-api',
   'Deployment/worker-routines',
   'PersistentVolumeClaim/personal-secrets', 'PersistentVolumeClaim/memory-secrets',
   'ServiceAccount/package-worker', 'Role/package-worker', 'RoleBinding/package-worker',
@@ -1105,6 +1107,27 @@ function withoutBackupKeyChanges(pod) {
   }
 }
 
+/** Allow backup to pause all setters and restore to verify they remain stopped. */
+function addExpectedSetterPermissions(resources)
+{
+  const backup = resources.get('Role/package-backup');
+  const restore = resources.get('Role/package-restore');
+  for (const role of [backup, restore])
+  {
+    for (const rule of role.rules)
+    {
+      const reads = rule.resources.includes('deployments');
+      const pauses = role === backup && rule.resources.includes('deployments/scale');
+      if (reads || pauses)
+      {
+        const server = rule.resourceNames.indexOf('server');
+        assert.ok(server >= 0);
+        rule.resourceNames.splice(server + 1, 0, 'admin-api');
+      }
+    }
+  }
+}
+
 function addExpectedWebStorage(resources) {
   const computer = resources.get('SandboxTemplate/computer');
   const pod = computer.spec.podTemplate.spec;
@@ -1147,21 +1170,52 @@ function addExpectedMemoryGeneration(resources) {
   }
 }
 
-/** Compare every field added for the new private listener against the approved chart. */
+function isApproverAddress(setting)
+{
+  return setting.name === 'MODEL_DECISION_URL';
+}
+
+/** Compare the exact changes to private listeners and worker settings against the approved chart. */
 function addExpectedBudgetSettlement(resources)
 {
   const service = resources.get('Service/server');
+  const decision = service.spec.ports.pop();
+  assert.deepEqual(decision, { name: 'decision', port: 43001, targetPort: 43001 });
   const route = { name: 'budget-settle', port: 43005, targetPort: 43005 };
   service.spec.ports.push(route);
+  service.spec.ports.push({ name: 'prepare-night', port: 43007, targetPort: 43007 });
   const models = resources.get('Deployment/server').spec.template.spec.containers;
   for (const container of models) {
+    if (container.name === 'server') {
+      const command = { name: 'GATEWAY_COMMAND_URL', value: 'http://127.0.0.1:43008' };
+      container.env.unshift(command);
+    }
     if (container.name !== 'models')
       continue;
 
+    const oldPort = container.ports.pop();
+    assert.deepEqual(oldPort, { containerPort: 43001, name: 'model-decision' });
     container.env.unshift({ name: 'BUDGET_SETTLEMENT_PORT', value: '43005' });
+    container.env.unshift({ name: 'TOOL_DISPATCH_PORT', value: '43006' });
+    container.env.unshift({ name: 'GATEWAY_MAINTENANCE_PORT', value: '43007' });
+    container.env.unshift({ name: 'GATEWAY_COMMAND_PORT', value: '43008' });
     container.ports.push({ containerPort: 43005, name: 'budget-settle' });
+    container.ports.push({ containerPort: 43007, name: 'prepare-night' });
   }
 
+  for (const [key, resource] of resources)
+  {
+    if (!key.startsWith('Deployment/worker-'))
+      continue;
+    for (const container of resource.spec.template.spec.containers)
+    {
+      if (container.name !== 'worker')
+        continue;
+      const oldAddress = container.env.findIndex(isApproverAddress);
+      assert.notEqual(oldAddress, -1);
+      container.env.splice(oldAddress, 1);
+    }
+  }
   const pod = resources.get('Deployment/worker-dispatcher').spec.template.spec;
   function beforeClusterAccess(setting)
   {
@@ -1175,7 +1229,8 @@ function addExpectedBudgetSettlement(resources)
     const index = container.env.findIndex(beforeClusterAccess);
     assert.notEqual(index, -1);
     const setting = { name: 'BUDGET_SETTLEMENT_URL', value: 'http://server:43005' };
-    container.env.splice(index, 0, setting);
+    const memory = { name: 'GATEWAY_MAINTENANCE_URL', value: 'http://server:43007' };
+    container.env.splice(index, 0, memory, setting);
   }
 
   const policy = {
@@ -1186,17 +1241,52 @@ function addExpectedBudgetSettlement(resources)
       ingress: [
         { ports: [
           { protocol: 'TCP', port: 8080 }, { protocol: 'TCP', port: 43000 },
-          { protocol: 'TCP', port: 43001 }, { protocol: 'TCP', port: 43002 },
+          { protocol: 'TCP', port: 43002 },
           { protocol: 'TCP', port: 43003 },
         ] },
         {
           from: [{ podSelector: { matchLabels: { app: 'worker-dispatcher' } } }],
-          ports: [{ protocol: 'TCP', port: 43005 }],
+          ports: [{ protocol: 'TCP', port: 43005 }, { protocol: 'TCP', port: 43007 }],
         },
       ],
     },
   };
   resources.set('NetworkPolicy/server', policy);
+}
+
+/** Require two role-only mounts and private listener settings in the chart comparison. */
+function addExpectedKeyChecks(resources)
+{
+  const pod = resources.get('Deployment/server').spec.template.spec;
+  const client = 'gateway-key-check-server';
+  const endpoint = 'gateway-key-check-agent-gateway';
+  const files = [
+    { name: 'GATEWAY_KEY_CHECK_CA_FILE', value: '/run/gateway-key-check/ca.crt' },
+    { name: 'GATEWAY_KEY_CHECK_CERT_FILE', value: '/run/gateway-key-check/tls.crt' },
+    { name: 'GATEWAY_KEY_CHECK_KEY_FILE', value: '/run/gateway-key-check/tls.key' },
+  ];
+  const items = [
+    { key: 'ca.crt', path: 'ca.crt' },
+    { key: 'tls.crt', path: 'tls.crt' },
+    { key: 'tls.key', path: 'tls.key' },
+  ];
+  const volumes = [];
+  for (const name of [client, endpoint]) {
+    const secret = { secretName: name, defaultMode: 288, items };
+    volumes.push({ name, secret });
+  }
+  pod.volumes.unshift(...volumes);
+  for (const container of pod.containers) {
+    if (container.name !== 'server' && container.name !== 'models')
+      continue;
+    const gateway = container.name === 'models';
+    const name = gateway ? endpoint : client;
+    const mount = { name, mountPath: '/run/gateway-key-check', readOnly: true };
+    container.volumeMounts.splice(2, 0, mount);
+    const port = { name: 'GATEWAY_KEY_CHECK_PORT', value: '43009' };
+    const url = { name: 'GATEWAY_KEY_CHECK_URL', value: 'https://127.0.0.1:43009' };
+    container.env.unshift(gateway ? port : url, ...files);
+  }
 }
 
 async function keepsApprovedStubResources() {
@@ -1207,10 +1297,12 @@ async function keepsApprovedStubResources() {
   const baseline = await originalChartRender(values);
   const originalResources = unchangedResources(original.stdout, values.secrets.scanner);
   const baselineResources = unchangedResources(baseline, values.secrets.scanner);
+  addExpectedSetterPermissions(baselineResources);
   addExpectedWebStorage(baselineResources);
   addExpectedDatabaseReplacement(baselineResources);
   addExpectedMemoryGeneration(baselineResources);
   addExpectedBudgetSettlement(baselineResources);
+  addExpectedKeyChecks(baselineResources);
   assert.deepEqual(originalResources, baselineResources);
   values.models = { mode: 'stub' };
   assert.equal(renderChart(values).stdout, original.stdout);

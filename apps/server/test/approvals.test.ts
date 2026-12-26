@@ -1,6 +1,6 @@
 /** @file Verify who can issue, use and cancel approvals and what the audit history retains. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { approvalFixture } from './support/approvals/approval-fixture.ts';
 import { substituteStoredContent } from '@opencrane/event-store/testing';
 /* eslint max-lines: ["error", { max: 1686, skipBlankLines: true, skipComments: true }] */
@@ -9,19 +9,21 @@ import { once } from 'node:events';
 import { checkBrowserApprovals } from './support/approvals/approval-browser.ts';
 import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 
 
 import { chatFeedSchema } from '@opencrane/protocol/chat';
 import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
-import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
-import { readApproval, readToolPolicy, decideApproval,
-  ingestUsage } from '@opencrane/models';
+import { auditTrail, readAudit } from '@opencrane/projections/audit';
+import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { readApproval, decideApproval } from '@opencrane/models/approvals';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { ingestUsage } from '@opencrane/models/gateway';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 
 import { expect, it, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 async function exactReviewFixture() {
   const setup = await approvalFixture();

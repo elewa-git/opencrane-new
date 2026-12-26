@@ -10,7 +10,7 @@ import {
 } from '@opencrane/protocol/chat';
 import type { ServerMessage } from '@opencrane/protocol/messages';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
-import { ConversationEvent } from '../../../state/conversations/conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { DraftPayment } from '../../../state/conversations/drafts/session-drafts.types';
 import {
   AssistantKind, ConversationMode, ConversationStatus,

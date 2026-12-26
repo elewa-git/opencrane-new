@@ -6,7 +6,8 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import type { FastifyRequest } from 'fastify';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
@@ -15,9 +16,14 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
-import { auditTrail, connectMemberFeed, conversations, members, pgDb, ProjectionRunner,
-  readAudit, readAuditDetail, rebuildAuditProjection, memoryScopeId,
-  memoryProjection } from '@opencrane/projections';
+import { auditTrail, readAudit, readAuditDetail } from '@opencrane/projections/audit';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildAuditProjection } from '@opencrane/projections/audit-rebuild';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
 import { buildServer } from '../src/server.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-test' };

@@ -3,12 +3,13 @@ import { once } from 'node:events';
 import { expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { OpenFgaClient } from '@openfga/sdk';
-import { rebuildMembers } from '@opencrane/authz';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { until } from '@opencrane/authz/testing';
-import { conversations, members } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
 import { chatMessageSchema, chatParticipantsSchema } from '@opencrane/protocol/chat';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
-import { childFixture, childSession } from '../../../support/child-fixture.ts';
+import { childFixture, childSession } from '../../../support/conversations/sessions/child-fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof childFixture>>;
 

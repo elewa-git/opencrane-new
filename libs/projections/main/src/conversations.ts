@@ -1,17 +1,18 @@
 import {
   conversationParticipantIds,
   conversationCreatedDataSchema,
-} from '@opencrane/events/data';
+} from '@opencrane/events-conversations-membership';
+import { FileEventType } from '@opencrane/events-files/names';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
-import { conversationEventId } from '@opencrane/events/conversation';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { conversationEventId } from '@opencrane/events-conversations/identity';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ProjectionRunner, type EventSource, type Projection } from './runner.ts';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db, Query } from './db.ts';
 import { createConversationListState, applyConversationPreference }
   from './conversation-list-state.ts';
@@ -163,10 +164,11 @@ export async function rebuildConversationsProjection(db: Db, source: EventSource
   return db.lock(conversations.name, rebuild);
 }
 
+/** Build a public feed entry only for events whose contents may appear in chat. */
 function conversationFeedEntry(event: EventEnvelope) {
   // Keep private memory evidence and audit records away from public chat replies.
   const auditTypes = ['agent.memory_context_recorded', 'agent.private_exited',
-    'agent.native_request_refused', 'agent.file_publication_started',
+    'agent.native_request_refused', FileEventType.PublicationStarted,
     'conversation.child_requested', 'conversation.child_start_failed',
     'conversation.child_retry_requested', 'conversation.child_activated'];
   if (auditTypes.includes(event.type)) return;
@@ -281,10 +283,11 @@ async function collectWindowRows(db: Query, silo: string, conversationId: string
   return { rows, before: hasOlder ? rows[0]?.position ?? null : null };
 }
 
+/** Hide internal records and freeze automated output after the conversation closes. */
 export function isHiddenConversationRow(type: string, data: unknown, position: number,
   closedPosition: number) {
   // Skip internal rows saved by older workers so history stays readable before a rebuild.
-  if (type === 'agent.file_publication_started') return true;
+  if (type === FileEventType.PublicationStarted) return true;
   if (closedPosition === 0 || position <= closedPosition) return false;
   // Keep human posts that were saved after close, but freeze all other displayed output.
   if (type !== 'message.posted') return true;

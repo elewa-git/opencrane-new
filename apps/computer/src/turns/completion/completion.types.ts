@@ -1,6 +1,6 @@
 /** @file Limit the turn details and callbacks available while handling Codex notifications. */
 
-import type { BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
+import type { BridgeFailureReason } from '@opencrane/events-conversations-reports/types';
 import type { privateRecall } from '../../private/private-recall.ts';
 import type { TurnRunnerState } from '../active/runner.types.ts';
 import type { Turn } from '../input/turn-frame.types.ts';

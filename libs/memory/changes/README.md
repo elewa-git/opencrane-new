@@ -81,14 +81,14 @@ how much could be spent. It does not show what was charged.
 
 ## How to run or test it
 
-Run from the repository root. The [write limit tests](../../../apps/server/test/memory-write-admission.test.ts)
+Run from the repository root. The [write limit tests](../../../apps/server/test/memory/requests/memory-write-admission.test.ts)
 use an in-process clock.
 The wider [Server tests](../../../apps/server/README.md#how-to-run-or-test-it)
 need local services.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
-nice -n 10 npx vitest run apps/server/test/memory-write-admission.test.ts
+nice -n 10 npx vitest run apps/server/test/memory/requests/memory-write-admission.test.ts
 nice -n 10 npm test -- apps/server/test/memory.test.ts
 ```
 

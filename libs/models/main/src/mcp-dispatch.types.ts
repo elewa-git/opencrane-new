@@ -5,8 +5,9 @@ import type { z } from 'zod';
 
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
-import type { prepareRemote, RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import type { MemoryDispatch } from '@opencrane/memory/tool-context';
+import type { ApprovedTool, RemoteTarget } from '@opencrane/tools-remote/exchange.types';
 import type { mcpDispatchRouteSchema } from '@opencrane/tools-dispatch/route';
 
 import type { ModelCall } from '@opencrane/budgets-replay/types';
@@ -37,8 +38,8 @@ export interface MemorySend {
 
 /** Associate the tool call with the decision that allowed the spend. */
 export interface BudgetBinding {
-  /** Refuse the call if a routine that supplied the budget can no longer run. */
-  confirmRoutine: () => Promise<void>;
+  /** Refuse the call if the recorded turn no longer has the same admission. */
+  confirmTurnOrigin: () => Promise<void>;
   /** Identify the root call when several actions share a budget. */
   rootId?: string;
   /** Carry the model call responsible for the spend. */
@@ -50,7 +51,7 @@ export interface BudgetBinding {
 }
 
 /** Allow one attempt to send the approved bytes while access is still valid. */
-export interface Permit {
+export interface Permit extends ApprovedTool {
   /** Require the gateway to have acknowledged this published configuration. */
   gatewayBinding?: NonNullable<Awaited<ReturnType<typeof mcpPolicy>>['gatewayBinding']>;
   /** Identify the approved spend and the check that must precede it. */
@@ -71,12 +72,8 @@ export interface Permit {
   reviewRevision: number | undefined;
   /** Detect a new publication between approval and dispatch. */
   catalogueSequence: number;
-  /** Match the approved tool input schema. */
-  schemaDigest: string;
   /** Require the receiving service to run the reviewed version. */
   toolRevision: string;
-  /** Identify the approved operation at the destination. */
-  toolName: string;
   /** Refuse a changed request body even when its identifier matches. */
   bodyDigest: string;
   /** Refuse the permit at or after this time in Unix milliseconds. */
@@ -106,9 +103,6 @@ export interface McpDispatchOptions {
   /** Release personal credentials through the configured account handler. */
   credentialDispatch?: PersonalCredentialDispatch;
 }
-
-/** Use the destination checked by Isolation for this specific request. */
-export type RemoteTarget = Awaited<ReturnType<typeof prepareRemote>>;
 
 /** Keep the outstanding permits for one silo together. */
 export interface PermitConsumer {

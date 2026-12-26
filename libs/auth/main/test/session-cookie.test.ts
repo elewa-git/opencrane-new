@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { decodeSession } from '@opencrane/auth';
+import { decodeSession } from '@opencrane/auth/session';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 function signedInHeaders() {

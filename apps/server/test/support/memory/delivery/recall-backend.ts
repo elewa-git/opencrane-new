@@ -11,7 +11,7 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { grantStream } from '@opencrane/authz/members';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { history } from '@opencrane/event-store/event-history';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import {
   memoryRecallTool as recallTool, rememberTool, correctTool, forgetTool,
 } from '@opencrane/events/memory-recall';
@@ -31,7 +31,7 @@ import { fixture as bridgeFixture } from '../../../../../computer/test/bridge/br
 import { recallProxy } from '../../../../../computer/test/memory/recall-proxy-fixture.ts';
 import { preflightFixture } from '../../../../../computer/test/recall/private-recall-preflight-fixture.ts';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
-import { assistantSnapshot, processConversation } from '../../../../src/chat/turns/bridge-conversation.ts';
+import { assistantSnapshot, processConversation } from '../../../../src/chat/bridge-conversation.ts';
 import { registerMemoryMcp } from '../../../../src/memory/mcp.ts';
 import { initialQualificationFixture } from './initial-qualification.ts';
 import { personalMemoryClient } from './personal-memory-client.ts';

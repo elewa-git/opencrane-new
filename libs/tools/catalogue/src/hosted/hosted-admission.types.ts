@@ -1,7 +1,7 @@
 /** @file Describe the saved worker result and the current decision shown to an administrator. */
 import type { z } from 'zod';
 
-import type { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import type { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import type { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import type { AuthenticatedImageEvidence } from '@opencrane/tools-images-contracts/scan';
 import type { MalwareVerdict } from '@opencrane/tools-images-contracts/settings';

@@ -1,7 +1,7 @@
 /** @file Identify private turns and the computer connection responsible for clearing their output. */
 import type { WebSocket } from 'ws';
 
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { MemoryContextRecord } from '@opencrane/events/memory-context';

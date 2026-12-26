@@ -4,7 +4,7 @@
 // Adapted from OpenCrane 1 commit 10abd0ef6 (AGPL-3.0-or-later).
 // See infra/clamav/upstream for the unchanged scanner and licence.
 import { connect, type Socket } from 'node:net';
-import { FileUnavailable, isDependencyOutage } from '@opencrane/files';
+import { FileUnavailable, isDependencyOutage } from '@opencrane/files-submission/refusals';
 
 const scanTimeoutMs = 60_000;
 const maximumResponseLength = 4096;

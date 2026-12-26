@@ -8,7 +8,7 @@ import { WorkspaceAddress } from '../../../../state/navigation/workspace/workspa
 import { entryPaths } from '../../../../state/onboarding/entry';
 import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';
 import { ConversationListStore } from '../../../../state/conversations/list/conversation-list.store';
-import { ConversationSection } from '../../../../state/conversations/list/conversation-section.types';
+import { ConversationSection } from '@opencrane/protocol-conversations-list/sections';
 import {
   AssistantKind, ConversationMode, welcomeRowKind, type ConversationListRow,
 } from '../../../../state/conversations/list/conversation-list.types';

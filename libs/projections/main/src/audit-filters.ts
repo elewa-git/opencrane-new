@@ -1,5 +1,6 @@
 /** @file Select events for the audit history and filter saved entries by event family. */
 import { egressDestinationAllowed, egressDestinationRevoked } from '@opencrane/events-egress';
+import { FileEventType } from '@opencrane/events-files/names';
 import { egressDomainsEvent } from '@opencrane/events-egress/domains';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AuditFilter } from '@opencrane/protocol-record-history/types';
@@ -37,7 +38,7 @@ const auditTypes = new Set([
   'gateway.observation_recorded',
   // These exact types are the safe computer and membership summaries.
   'agent.command_ran',
-  'agent.file_changed',
+  FileEventType.Changed,
   'member.invited',
   'member.command_refused',
   'member.joined',

@@ -1,11 +1,12 @@
 /** @file Match the tool request and current turn to the silo's saved tool policy. */
+import { approvalRequired, DecisionOutcome } from '@opencrane/events-decisions';
 import {
   callSchema, decodedJson, metadataSchema, parseMcpCall, toolCallMethod,
 } from '@opencrane/protocol-tools-requests/call';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { effectiveToolMode } from '@opencrane/events-tools-permissions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { isToolPolicyAvailable } from '@opencrane/projections';
+import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { gatewayAdmission } from './admission/gateway-admission.ts';
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import { z } from 'zod';
@@ -13,10 +14,10 @@ import type { IncomingHttpHeaders } from 'node:http';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
-import { memoryTextSchema } from '@opencrane/events/memory-text';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { history } from '@opencrane/event-store/event-history';
-import { losslessJson } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events-json';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
@@ -95,6 +96,8 @@ function matchesPersonalPolicy(policy: ReturnType<typeof toolPolicyFromRows>,
   return personal.serverId === server && personal.connectionId === connection &&
     personal.policyRevision === policy.policyRevision && personal.requesterId.length > 0;
 }
+
+/** Combine the reviewed tool policy and the member's choice, refusing any unpriced or paid call. */
 export function toolDecision(
   tool: ReturnType<typeof toolPolicyFromRows>['tools'][number] | undefined,
   personalMode?: 'allow' | 'ask' | 'block' | null,
@@ -108,7 +111,7 @@ export function toolDecision(
     return { outcome: 'deny', reason: 'unknown_cost' } as const;
   }
   if (mode === 'ask') {
-    return { outcome: 'ask', reason: 'approval_required' } as const;
+    return { outcome: DecisionOutcome.Ask, reason: approvalRequired } as const;
   }
   return { outcome: 'allow', reason: 'policy_allow' } as const;
 }

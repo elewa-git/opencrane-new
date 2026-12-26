@@ -1,16 +1,16 @@
+/** @file Recheck the turn and the facts an assistant used before changing Memory. */
 import { z } from 'zod';
 import { correctTool, forgetTool } from '@opencrane/events/memory-recall';
 import { memoryReferences } from '@opencrane/memory/references';
 import { type MemoryContext } from '@opencrane/memory/tool-context';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
-import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
+import { MemoryRefused } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 
 import { checkEvidence } from './evidence.ts';
 import type {
   AgentChangeAdmission, ConfirmRights, Evidence, Input, Reference, RememberLineageAccess,
 } from './admission.types.ts';
-
-export type { AgentChangeAdmission, RememberLineageAccess } from './admission.types.ts';
 
 const turnData = z.object({ turnId: z.string() });
 

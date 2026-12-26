@@ -1,13 +1,27 @@
+import assert from 'node:assert/strict';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { budgets } from '@opencrane/models';
-import { members, mcpCatalogue, computers, conversations, files, auditTrail,
-  personalSettings, groups, providers, modelAccess, egressPolicy, connectionProfiles,
-  childRequests, routines, addonRequests, personalToolPermissions } from '@opencrane/projections';
+import { budgets } from '@opencrane/models/accounting';
+import { members } from '@opencrane/projections/members';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { files } from '@opencrane/projections/files';
+import { auditTrail } from '@opencrane/projections/audit';
+import { personalSettings } from '@opencrane/projections/personal-settings';
+import { groups } from '@opencrane/projections/groups';
+import { providers } from '@opencrane/projections/providers';
+import { modelAccess } from '@opencrane/projections/model-access';
+import { egressPolicy } from '@opencrane/projections/egress-policy';
+import { connectionProfiles } from '@opencrane/projections/connection-profiles';
+import { childRequests } from '@opencrane/projections/child-requests';
+import { routines } from '@opencrane/projections/routines';
+import { addonRequests } from '@opencrane/projections/addon-requests';
+import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
 import { packageBackupSource } from './scheduled-backup-source.ts';
 import { captureScheduledBackup, listBackups, showBackup } from './scheduled-backup.ts';
 import { checkPilotBackup } from './pilot-backup-contract.ts';
@@ -121,7 +135,7 @@ const projectionNames = [members.name, mcpCatalogue.name, computers.name, conver
   files.name, budgets.name, auditTrail.name, personalSettings.name, groups.name, providers.name,
   modelAccess.name, egressPolicy.name, connectionProfiles.name, childRequests.name,
   addonRequests.name, personalToolPermissions.name, routines.name, 'memory'];
-const services = ['server', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
+const services = ['server', 'admin-api', 'worker-dispatcher', 'worker-members', 'worker-mcp-catalogue',
   'worker-computers', 'worker-conversations', 'worker-files', 'worker-budgets', 'worker-audit',
   'worker-routines', 'openfga'];
 
@@ -284,6 +298,30 @@ async function capturesAndRestarts() {
   }
 }
 it('captures through the real pause, verify, event and restart adapter', capturesAndRestarts);
+
+async function restoresPermissionReplicas()
+{
+  const test = await backupFixture();
+  const settings = 'admin-api';
+  const responseFormat = 'json';
+  const target = 'deployment/admin-api';
+  const scale = ['scale', target, '--replicas=0', '--current-replicas=3'];
+  async function readDeployment(args: string[])
+  {
+    if (args[2] === settings && args[4] === responseFormat)
+      return JSON.stringify({ spec: { replicas: 3 } });
+    return test.kube(args);
+  }
+  const probe = vi.spyOn(test.source, 'kube');
+  probe.mockImplementation(readDeployment);
+  await captureScheduledBackup(test.options, test.source);
+  const queries = expect(probe);
+  queries.toHaveBeenCalledWith(scale);
+  const calls = await readFile(test.calls, 'utf8');
+  assert.ok(calls.includes('scale deployment/admin-api --replicas=3'));
+  assert.ok(calls.includes('rollout status deployment/admin-api --timeout=60s'));
+}
+it('pauses every setter and restores the Admin API replica count', restoresPermissionReplicas);
 
 for (const reader of ['projection', 'handler'] as const) {
   async function waitsForReader() {

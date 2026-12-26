@@ -1,0 +1,22 @@
+# Reading a budget reply
+
+Decide what a private reply proves about a change.
+
+## What it is responsible for
+
+Validate the writer’s receipt and its recorded stop without assuming the
+current spending summary still describes the original amount.
+
+## Main files
+
+[Command replies](command-reply.ts) check the HTTP status and the fields
+returned to an administrator.
+
+## How it connects
+
+The [reply package](../README.md) reads [spending contracts](../../../protocol/models/budgets/README.md)
+and [replay records](../../replay/README.md). It opens no connection.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run libs/budgets/commands/test` at the root.

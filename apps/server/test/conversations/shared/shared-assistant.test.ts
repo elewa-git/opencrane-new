@@ -12,22 +12,24 @@ import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { tokenIssuer } from '@opencrane/auth';
-import * as modelAuthority from '@opencrane/authz';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import * as modelAuthority from '@opencrane/authz/checks/authority';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { SandboxClient } from '@opencrane/isolation';
+import { SandboxClient } from '../../../src/computers/sandbox.ts';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import { sessionCookie } from '@opencrane/auth/testing/fixtures';
-import { rebuildMembers } from '@opencrane/authz';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { until } from '@opencrane/authz/testing';
-import { modelGrantHandler } from '@opencrane/models';
+import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import {
-  computers, conversations, groups, connectMemberFeed, pgDb, ProjectionRunner, readEvents, readGroups,
-} from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { groups, readGroups } from '@opencrane/projections/groups';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { lifecycleHandlers } from '@opencrane/computers';
+import { lifecycleHandlers } from '@opencrane/computers-lifecycle';
 import * as privateHistory from '@opencrane/conversations-context/private';
 import { turnMessage } from '@opencrane/conversations/bridge-input';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
@@ -42,8 +44,8 @@ import { socketInbox } from '../../support/sockets/socket-inbox.ts';
 import { socketClose } from '../../support/sockets/socket-close.ts';
 import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { buildServer } from '../../../src/server.ts';
-import { assistantSnapshot } from '../../../src/chat/turns/bridge-conversation.ts';
-import { cleanClosedConversation } from '../../../src/chat/commands/close-cleanup.ts';
+import { assistantSnapshot } from '../../../src/chat/bridge-conversation.ts';
+import { cleanClosedConversation } from '../../../src/chat/close-cleanup.ts';
 import {
   config, nats, fga, dbs, app, auth, runner, directory, chat, grants, creation, append, request,
   initialise, close, keepsOneRequestDeadline,

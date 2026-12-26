@@ -5,7 +5,7 @@ import { chatUpdateKind, type ChatRow, type ChatConversation } from '@opencrane/
 import type { ServerMessage } from '@opencrane/protocol/messages';
 import { privateOutputClearedSchema } from '@opencrane/protocol/chat';
 
-import { ConversationEvent } from '../conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { AssistantKind, ConversationMode } from '../list/conversation-list.types';
 import type { PrivateFrame, PrivateReply } from '../../connection/websocket.types';
 import { WebSocketStore } from '../../connection/websocket.store';

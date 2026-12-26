@@ -1,11 +1,11 @@
 /** @file Start the sender's worker, budget actor, private Computer and real access checks. */
 
-import { routineEvent as record } from '../routine-event.ts';
+import { routineEvent as record } from './history/routine-event.ts';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { generateKeyPairSync } from 'node:crypto';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { until } from '@opencrane/authz/testing';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
@@ -13,16 +13,17 @@ import { connectBridge } from '../../../src/chat/bridge.ts';
 import {
   conversationId, input, messageId, selection, SenderIdentity, SenderTurn, turnId,
 } from './sender-identity.ts';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { BudgetActor } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import * as routineSession from '../../../src/routine-session.ts';
-import { prepareRoutineComputer } from '../../../src/routine-computer.ts';
+import * as routineSession from '../../../src/routines/preparation/routine-session.ts';
+import { prepareRoutineComputer } from '../../../src/routines/preparation/routine-computer.ts';
 
 /** Simulate a fresh private Computer session for each preparation. */
 const NativeCall = {
@@ -231,7 +232,8 @@ async function prepareSenderFixture()
   projection.mockImplementation(projectSession);
   try {
     const link = await preparedComputer.wake();
-    return await prepareRoutineComputer(nats.store, worker(), input, actor, link, 1);
+    const computer = { link, generation: 1 };
+    return await prepareRoutineComputer(nats.store, worker(), input, actor, computer);
   } catch (cause) {
     throw new Error(`Sender fixture stage: ${stage}`, { cause });
   } finally {

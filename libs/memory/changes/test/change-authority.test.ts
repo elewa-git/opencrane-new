@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { AuthorityRefused } from '@opencrane/authz';
+import { AuthorityRefused } from '@opencrane/authz/checks/authority';
 import { MemoryRefused } from '@opencrane/memory';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { changeRefused } from '../src/change-authority.ts';
 
 /** All four denials must survive an unavailable dependency during a write. */

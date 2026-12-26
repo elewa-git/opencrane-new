@@ -25,7 +25,7 @@ let checkedRollout = false;
 function mentionsLogin(argument) {
   return argument.includes('http://127.0.0.1:8080/auth/login');
 }
-function kubernetes(args) {
+function kubernetes(args, options) {
   const context = fixture.cluster ? 'k3d-opencrane-target-1' : 'k3d-ocn';
   assert(args.includes(`--context=${context}`) || args[args.indexOf('--context') + 1] === context);
   if (args.includes('infra/package/scheduled-backup-checkpoints.ts')) {
@@ -91,6 +91,17 @@ function kubernetes(args) {
     if (args.includes('service')) {
       return { spec: { type: 'ClusterIP', clusterIP: '10.43.0.27' } };
     }
+  }
+  if (args.includes('create') && args.includes('secret.json')) {
+    assert(!installed);
+    const file = readFileSync(`${options.cwd}/secret.json`, 'utf8');
+    const secret = JSON.parse(file);
+    const name = secret.metadata.name;
+    assert.match(name, /^gateway-key-check-(server|agent-gateway)$/u);
+    assert.equal(secret.immutable, true);
+    assert.equal(fixture.secrets[name], undefined);
+    fixture.secrets[name] = secret;
+    return '';
   }
   const name = args[args.indexOf('secret') + 1];
   if (name.startsWith('sh.helm.')) {
@@ -191,7 +202,7 @@ function execute(program, args, options, callback) {
   }
   assert.equal(program, 'kubectl');
   try {
-    const result = kubernetes(args);
+    const result = kubernetes(args, options);
     let stdout = result;
     if (typeof result !== 'string') stdout = JSON.stringify(result);
     callback(null, stdout, '');

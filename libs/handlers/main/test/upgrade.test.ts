@@ -5,7 +5,9 @@ import { Client } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HandlerName } from "@opencrane/events/handlers";
 import { event } from "@opencrane/event-store/testing";
-import { HandlerRuntime, registerHandler, upgradeHandlers } from "../src/index.ts";
+import { HandlerRuntime } from "../src/queue.ts";
+import { registerHandler } from "../src/registration.ts";
+import { upgradeHandlers } from "../src/upgrade.ts";
 import { dispatch } from "../src/dispatcher.ts";
 import { scanUpgrade } from "../src/upgrade-scan.ts";
 import { checkHandlers } from "../src/registration.ts";
@@ -121,7 +123,7 @@ function upgradeTests() {
   async function runCommand(...args: string[]) {
     const env = { ...process.env, ...current.nats.env("projection"),
       DATABASE_URL: current.connectionString, SILO_ID: "test", BUDGET_SETTLEMENT_URL: 'http://127.0.0.1:1',
-    MODEL_DECISION_URL: "http://unused" };
+    GATEWAY_MAINTENANCE_URL: "http://unused" };
     return execute("npm", ["run", "ops", "--", "upgrade-handlers", ...args], { env });
   }
 

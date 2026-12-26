@@ -25,7 +25,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- List libraries and app folders above five files, largest first. Run
+- List libraries, registry test packages and app folders above five files, largest first. Run
   `nice -n 10 npm run lint:architecture` to see which ones grew.
   Find re-exports and service
   listeners in libraries. Check which process starts each child and handles
@@ -33,7 +33,13 @@ flowchart LR
   every path that needs attention.
 - Check [which service can call another](service-access.mjs). For example, the
   dispatcher sends saved event references to Budget. Other workers must never
-  read the address or send settlement requests.
+  read the address or send settlement requests. Only Agent Gateway starts
+  the signed command receiver. Check the four approved clients and flag a new
+  consumer of the private command address. Keep Approver on Authz's read-only
+  turn check. Reject Routines imports in its listener, handler and retry checks,
+  including callbacks imported under other names. Only Server may create
+  the private personal key client. Only Agent Gateway may run the verification
+  agent's fixed account check.
 - Resolve names in the [supplied source files](bindings.mjs) for architecture checks
   and the [event writer check](../event-writers.mjs). A local variable can hide an
   imported name, so both checks look at the declaration visible at the point of use.

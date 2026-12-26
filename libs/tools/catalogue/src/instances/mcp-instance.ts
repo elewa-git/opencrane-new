@@ -1,7 +1,7 @@
 /** @file Check the saved tool instance against the caller’s silo, profile and server. */
 import type { z } from 'zod';
 
-import { mcpInstanceStartSchema } from '@opencrane/events/mcp-instance';
+import { mcpInstanceStartSchema } from '@opencrane/events-tools-instances';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections/mcp-instances';

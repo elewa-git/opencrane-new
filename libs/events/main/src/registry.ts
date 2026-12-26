@@ -1,22 +1,24 @@
 /** @file Collect the event definitions used for validation, replay and catalogue checks. */
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { DecisionEventType } from '@opencrane/events-decisions';
-import { ConversationEventType } from './chat-event-type.ts';
-import { addonRequestEvents } from './addon-requests.ts';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
+import { addonRequestEvents } from '@opencrane/events-tools-requests';
 import { egressDomainsEvent } from '@opencrane/events-egress/domains';
-import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
-import { agentCommandRanDataSchema } from './command-activity.ts';
+import { agentNativeRequestRefusedDataSchema }
+  from '@opencrane/events-conversations-activity/native-request';
+import { agentCommandRanDataSchema }
+  from '@opencrane/events-conversations-activity/command-activity';
 import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
-import { childPublicationEvent } from './child-publication.ts';
-import { childRequestEvents } from './child-request.ts';
+import { childPublicationEvent } from '@opencrane/events-conversations-children/publication';
+import { childRequestEvents } from '@opencrane/events-conversations-children/request';
 import {
   gatewayConfigurationEvent,
   gatewayObservationEvent,
   mcpConfigurationObservationEvent,
 } from '@opencrane/events-tools-gateway';
 import { memoryContextEvent } from './memory-context.ts';
-import { privateReportEvents } from '@opencrane/events-conversations-reports/private';
-import { surveyEvents } from './survey.ts';
+import { privateReportEvents } from '@opencrane/events-conversations-activity/private';
+import { surveyEvents } from '@opencrane/events-agents-onboarding';
 import { routineEvents, modernRoutineExamples } from './routine-events.ts';
 import * as routines from './routines.ts';
 import { egressEvents } from '@opencrane/events-egress';
@@ -25,6 +27,8 @@ import { takeoverEvents } from '@opencrane/events-computers-control/control';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
   from '@opencrane/events-conversations/preferences';
 import {
+  MaintenanceAction,
+  MaintenanceEventType,
   memoryWrittenExample,
   memoryWrittenDataSchema,
   memoryCorrectedDataSchema,
@@ -44,10 +48,11 @@ import { ownershipEvents } from '@opencrane/events-people-ownership';
 import { providerEvents } from '@opencrane/events-models-providers';
 import { auditEvents } from './audit-events.ts';
 import { mcpEvents } from './mcp-events.ts';
-import { mcpInstanceEvents } from './mcp-instance.ts';
-import { decisionEvents } from './decision-events.ts';
-import { fileEvents } from './file-events.ts';
-import { budgetEvents } from './budget-events.ts';
+import { mcpInstanceEvents } from '@opencrane/events-tools-instances';
+import { decisionEvents } from '@opencrane/events-decisions/definitions';
+import { fileEvents } from '@opencrane/events-files';
+import { FileChangeType, FileEventType } from '@opencrane/events-files/names';
+import { budgetEvents } from '@opencrane/events-budgets-records/definitions';
 // The event-type registry: every event type named in
 // docs/architecture/events.md, in code. This is the contract CI checks:
 // scripts/check-event-catalogue.mjs fails the build if this list and the
@@ -58,7 +63,7 @@ import { budgetEvents } from './budget-events.ts';
 //   e.g. `member-<user>`);
 // - a strict zod schema for its `data`;
 // - `example`: one valid `data` value, used by the generated tests in
-//   test/generated-examples.test.ts.
+//   tests/events/registry/test/generated-examples.test.ts.
 import { event } from '@opencrane/events-definitions';
 import type { EventDefinition } from '@opencrane/events-definitions/types';
 import { bridgeEvents, computerEvents } from './bridge-events.ts';
@@ -76,21 +81,25 @@ import {
   effectUncertainDataSchema,
 } from '@opencrane/events-effects';
 import { BuiltInTool, toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
+import { agentFileChangedDataSchema } from '@opencrane/events-files/changes';
 import {
-  agentFileChangedDataSchema,
-  agentNativeConsentRefusedDataSchema,
-  agentToolCallFinishedDataSchema,
-  agentToolCallStartedDataSchema,
-  conversationClosedDataSchema,
-  conversationCreatedDataSchema,
   memoryConsolidatedDataSchema,
-  participantAddedDataSchema,
-  participantRemovedDataSchema,
   scopePromotedDataSchema,
   scopePromotionRequestedDataSchema,
   securityAlertRaisedDataSchema,
-  toolApprovalRequestedDataSchema,
 } from './data.ts';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
+import {
+  agentNativeConsentRefusedDataSchema,
+  agentToolCallFinishedDataSchema,
+  agentToolCallStartedDataSchema,
+} from '@opencrane/events-conversations-activity/tool-activity';
+import {
+  conversationClosedDataSchema,
+  conversationCreatedDataSchema,
+  participantAddedDataSchema,
+  participantRemovedDataSchema,
+} from '@opencrane/events-conversations-membership';
 import {
   agentReasoningSummarisedDataSchema,
   messagePostedDataSchema,
@@ -105,7 +114,7 @@ import {
   assistantCreatedDataSchema,
   assistantSettingsChangedDataSchema,
 } from '@opencrane/events-agents';
-import { toolDispatchRecordedDataSchema } from './tool-dispatch.ts';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 
@@ -123,7 +132,7 @@ const maintenanceRecordedExample: MaintenanceRecord = {
   selectedAt: '2026-10-12T02:00:00.000Z',
   inputRefs: [],
   reviewedPosition: 0,
-  action: 'no_changes', reason: null,
+  action: MaintenanceAction.NoChanges, reason: null,
 };
 
 /** Keep one definition and one valid example for each event in the published catalogue. */
@@ -131,10 +140,10 @@ export const eventRegistry: readonly EventDefinition[] = [
   memoryContextEvent,
   ...childRequestEvents,
   childPublicationEvent,
-  event('memory.maintenance_recorded', 'scope',
+  event(MaintenanceEventType.Recorded, 'scope',
     'One scope night was claimed or refused without dispatch.', memoryMaintenanceRecordedDataSchema,
     maintenanceRecordedExample),
-  event('memory.maintenance_bound', 'scope',
+  event(MaintenanceEventType.Bound, 'scope',
     'A member accepted the nightly cap and chose a memory maintenance binding.',
     memoryMaintenanceBoundDataSchema,
     { scopeId: memoryWrittenExample.scopeId, scopeKind: 'person', ownerId: 'alice',
@@ -190,10 +199,16 @@ export const eventRegistry: readonly EventDefinition[] = [
   ),
 
   // Conversations and agent activity
-  event('conversation.archive_set', 'chat-state', 'A person set their archive choice.',
+  event(
+    ConversationEventType.ArchiveSet,
+    'chat-state',
+    'A person set their archive choice.',
     conversationArchiveSetDataSchema,
     { conversationId: 'conv_1', memberId: 'mem_1', joinEventId: 'join_1', archived: true }),
-  event('conversation.read_advanced', 'chat-state', 'A person advanced their read position.',
+  event(
+    ConversationEventType.ReadAdvanced,
+    'chat-state',
+    'A person advanced their read position.',
     conversationReadAdvancedDataSchema, { conversationId: 'conv_1', memberId: 'mem_1',
       joinEventId: 'join_1', throughPosition: 1, throughEventId: 'event_1' }),
   event(
@@ -283,11 +298,16 @@ export const eventRegistry: readonly EventDefinition[] = [
       serverId: 'mcp_1', toolName: 'write', status: 'completed', durationMs: 75 },
   ),
   event(
-    'agent.file_changed',
+    FileEventType.Changed,
     'conversation',
     'The bridge reported a file the agent changed in its workspace.',
     agentFileChangedDataSchema,
-    { conversationId: 'conv_1', turnId: 'turn_1', path: 'notes/summary.md', changeType: 'created' },
+    {
+      conversationId: 'conv_1',
+      turnId: 'turn_1',
+      path: 'notes/summary.md',
+      changeType: FileChangeType.Created,
+    },
   ),
   event(
     ConversationEventType.Closed,

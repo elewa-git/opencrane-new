@@ -293,7 +293,7 @@ async function checkComputerReadability(tag) {
     for (const directory of ['/app/src', '/app/libs', '/scripts/private-memory-qualification']) {
       check(directory);
     }
-    await import('/app/libs/events/src/tool-call.ts');
+    await import('@opencrane/events-tools-calls/text');
     await import('@opencrane/isolation/protection');
     await import('/app/libs/models/src/selection/routing.ts');`;
   await run('docker', ['run', '--rm', '--network', 'none', '--read-only', '--user', '1000:1000',

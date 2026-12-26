@@ -1,18 +1,20 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { readFirstEvent } from '@opencrane/event-store/first-event';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { memoryScopeId, readEvents } from '@opencrane/projections';
-import { currentMembership } from '@opencrane/people';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
+import { readEvents } from '@opencrane/projections/runner';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import { onboardingCompletedDataSchema } from '@opencrane/events/survey';
+import { onboardingCompletedDataSchema } from '@opencrane/events-agents-onboarding';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { grantStream } from '@opencrane/authz';
-import { registerHandler } from '@opencrane/handlers';
+import { grantStream } from '@opencrane/authz/members';
+import { registerHandler } from '@opencrane/handlers/registration';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { models } from '@opencrane/models-pricing';
@@ -57,7 +59,7 @@ async function seedGrant(store: EventStore, trigger: EventEnvelope, resourceId: 
 
 export function modelGrantHandler(store: EventStore) {
   async function seedSelection(event: EventEnvelope) {
-    if (event.type === 'onboarding.completed') {
+    if (event.type === OnboardingEventType.Completed) {
       await seedPersonalMemory(store, event);
       return;
     }
@@ -142,7 +144,7 @@ function emptyMemoryOnboarding(): MemoryOnboarding {
 }
 
 function addMemoryOnboarding(state: MemoryOnboarding, row: StoredEvent) {
-  if (row.event.type !== 'onboarding.completed') {
+  if (row.event.type !== OnboardingEventType.Completed) {
     return;
   }
   if (!parseEventByType(row.event).success) {
@@ -168,7 +170,7 @@ const memoryOnboarding: SummaryKind<MemoryOnboarding> = {
 // Give the member access after welcome, then grant their assistant access once it exists.
 async function seedPersonalMemory(store: EventStore, trigger: EventEnvelope) {
   let memberId: string;
-  if (trigger.type === 'onboarding.completed') {
+  if (trigger.type === OnboardingEventType.Completed) {
     if (!parseEventByType(trigger).success) {
       throw new Error('Invalid onboarding completion');
     }

@@ -13,14 +13,14 @@ import {
 } from './quality-files.mjs';
 
 const fileLimit = 5;
-const roots = ['apps', 'libs', 'tests/fixtures', 'package.json'];
+const roots = ['apps', 'libs', 'tests/events', 'tests/fixtures', 'package.json'];
 const runners = new Set(['node', 'nodejs', 'tsx', 'ts-node', 'ts-node-esm', 'python3', 'bash', 'sh']);
 const runnerOptionsWithValue = new Set([
   '-r', '-C', '--require', '--conditions', '--import', '--loader', '--experimental-loader',
   '--env-file', '--env-file-if-exists', '--inspect-port', '--title', '--tsconfig', '--project',
 ]);
 const source = /\.(?:[cm]?[jt]sx?|html|s?css|less|py|sh|go|rs|c|cc|cpp|h|sql)$/u;
-const manifests = /^(?:(?:apps|tests\/fixtures)\/[^/]+\/|libs\/(?:[^/]+\/)+)?package\.json$/u;
+const manifests = /^(?:(?:apps|tests\/(?:events|fixtures))\/[^/]+\/|libs\/(?:[^/]+\/)+)?package\.json$/u;
 const runtime = /\.[cm]?[jt]sx?$/u;
 const tests = /\/(?:tests?|__tests__|fixtures)\/|\.(?:spec|test)\./u;
 
@@ -29,7 +29,7 @@ function selected(path)
 {
   if (manifests.test(path))
     return !path.startsWith('libs/') || (!tests.test(path) && !path.includes('/src/'));
-  if (path.startsWith('tests/'))
+  if (path.startsWith('tests/fixtures/'))
     return false;
   return source.test(path) && !/\/(?:vite|vitest|eslint|postcss|tailwind)\.config\./u.test(path);
 }
@@ -325,13 +325,13 @@ export function inspectArchitecture(tree)
   {
     if (count <= fileLimit)
       continue;
-    const rule = path.startsWith('libs/') ? 'library-review' : 'app-folder';
+    const rule = path.startsWith('apps/') ? 'app-folder' : 'library-review';
     findings.push({ rule, path, count });
   }
   return findings;
 }
 
-const reviewPath = /^(?:apps|libs)\//u;
+const reviewPath = /^(?:apps|libs|tests\/events)\//u;
 const sizeActions = new Map([
   ['app-folder', 'Split folder'],
   ['library-review', 'Review library'],

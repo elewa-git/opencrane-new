@@ -8,7 +8,7 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 
-import { cleanClosedConversation } from '../../../src/chat/commands/close-cleanup.ts';
+import { cleanClosedConversation } from '../../../src/chat/close-cleanup.ts';
 
 const person = 'human';
 const assistant = 'agent';

@@ -5,21 +5,18 @@ import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { EventSource } from '@opencrane/events-envelope';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import {
   ToolDispatchEvidence,
   ToolDispatchOutcome,
   toolDispatchRecordedDataSchema,
-} from '@opencrane/events/tool-dispatch';
-import {
-  activityReadOptions,
-  approvalActivity,
-  invalidatesApproval,
-  readApproval,
-  utcInstant,
-} from '@opencrane/models';
+} from '@opencrane/events-tools-calls/dispatch';
+import { activityReadOptions, approvalActivity } from '@opencrane/models/decision-activity';
+import { invalidatesApproval } from '@opencrane/models/approval-invalidation';
+import { readApproval } from '@opencrane/models/approvals';
+import { utcInstant } from '@opencrane/models/approval-record';
 import { approvalCardsSchema } from '@opencrane/protocol-tools-approvals';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
 import type { OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';

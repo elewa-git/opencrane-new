@@ -8,7 +8,7 @@ import type { tokenIssuer } from '@opencrane/auth/tokens';
 import {
   ComputerControlPhase, computerSummary, readComputerControl, type ComputerControl,
 } from '@opencrane/auth/computer-summary';
-import type { StopExecution } from '@opencrane/computers';
+import type { StopExecution } from '@opencrane/computers-viewing/control-options';
 import { pauseTimeRemaining } from '@opencrane/computers-viewing/pause-time';
 import { savePausing, savePaused, saveFailed } from '@opencrane/computers-viewing/pausing';
 import { requireTurnMember } from '@opencrane/conversations/turn-authority';

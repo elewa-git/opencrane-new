@@ -1,9 +1,10 @@
-import { currentMembership, MemberAccessRefused } from '@opencrane/people';
-import { isAuthorityChanged, AuthorityRefused } from '@opencrane/authz';
-import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
+/** @file Confirm access to a saved fact before correcting or hiding it. */
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { isAuthorityChanged, AuthorityRefused } from '@opencrane/authz/checks/authority';
+import { MemoryRefused } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import type { AgentChange, WriteAuthority } from './change-authority.types.ts';
-
-export type { AgentChange, WriteAuthority } from './change-authority.types.ts';
 
 /** Keep a confirmed denial distinct from a failure to complete the check. */
 export function changeRefused(error: Error): boolean

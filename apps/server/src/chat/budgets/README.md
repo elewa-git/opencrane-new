@@ -9,7 +9,7 @@ Send the saved stop to the computer before it accepts more work.
 
 ## Main files
 
-[The status route](budget-stops.ts) checks membership after loading the
+[The status route](../budget-stops.ts) checks membership after loading the
 turn and its spending record. [The bridge](bridge-budget-stops.ts) sends
 a stop for each affected turn.
 
@@ -25,5 +25,5 @@ shows when to send a stop.
 With the [Server test services](../../../test/README.md) available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budget-stop-status.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budgets/stops/budget-stop-status.test.ts
 ```

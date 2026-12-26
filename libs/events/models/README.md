@@ -11,14 +11,14 @@ whether the saved charge agrees with those prices.
 ## Main files
 
 [Providers](providers/README.md) checks model choices, key references,
-verification attempts and retirement records.
+verification attempts, the provider selected for a turn and retirement records.
 [Usage](usage/README.md) checks the numbers of tokens read and written and
 the identifier of the price table.
 
 ## How it connects
 
 The [reported call](../effects/src/effects.ts) and the
-[final charge](../budgets/src/settlements.ts) use the same fields. The
+[final charge](../budgets/main/src/settlements.ts) use the same fields. The
 [budget reader](../../models/main/src/budgets/README.md) checks those
 fields again when it rebuilds spending from the event log.
 

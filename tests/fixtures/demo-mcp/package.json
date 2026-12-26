@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/events": "0.1.0",
+    "@opencrane/events-json": "0.1.0",
+    "@opencrane/events-tools-calls": "0.1.0",
+    "@opencrane/events-tools-revisions": "0.1.0",
     "fastify": "5.12.6",
     "zod": "4.6.6"
   },

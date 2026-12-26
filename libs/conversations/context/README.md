@@ -8,7 +8,7 @@ A turn without a usable answer contributes a time and an outcome instead.
 
 ## Where it fits
 
-[Server](../../../apps/server/src/chat/turns/bridge-conversation.ts) starts a turn
+[Server](../../../apps/server/src/chat/bridge-conversation.ts) starts a turn
 after checking access. [Turn history](../main/src/turns/history/turn-context.ts)
 chooses the private or shared reader. The reader works from the events it
 receives in order. It never opens a database or connects to the event store.

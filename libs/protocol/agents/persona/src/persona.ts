@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 
+import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { recordIdSchema as revisionIdSchema } from '@opencrane/events-fields/ids';
 import { surveySummarySchema } from '@opencrane/protocol-agents-onboarding/progress';
 import { SurveySaveStatus } from '@opencrane/protocol-agents-survey/choices';
@@ -9,11 +10,11 @@ import { SurveySaveStatus } from '@opencrane/protocol-agents-survey/choices';
 /** Identify which saved change a persona receipt confirms. */
 const PersonaOperation = {
   /** Record the member’s approval of the selected version. */
-  Approved: 'onboarding.persona_approved',
+  Approved: OnboardingEventType.PersonaApproved,
   /** Save a new draft or replacement. */
-  Revised: 'onboarding.persona_revised',
+  Revised: OnboardingEventType.PersonaRevised,
   /** Set aside the old answers and begin a new survey. */
-  Restarted: 'onboarding.survey_restarted',
+  Restarted: OnboardingEventType.SurveyRestarted,
 } as const;
 
 const number = z.number();

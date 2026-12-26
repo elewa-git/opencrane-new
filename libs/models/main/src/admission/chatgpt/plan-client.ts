@@ -1,98 +1,168 @@
-import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
-import { sha256HexOfJson } from '@opencrane/events/digest';
-import { modelForTask } from '../../selection/routing.ts';
-import type { ChatGptPlanCommand } from './plan.ts';
-import { MemberAccessRefused } from '@opencrane/people';
-import { chatGptAccountSchema, chatGptResultSchema, chatGptUsageSchema,
-  currentChatGptUsage,
-  type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol/chatgpt';
-import { chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol/chat';
+/** @file Sign a member’s personal plan commands and validate Agent Gateway replies for Server. */
+
 import { z } from 'zod';
-import { MemberRefusal } from '@opencrane/people/member-refusal';
+
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
+import { chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol/chat';
+import {
+  chatGptAccountSchema, chatGptResultSchema, chatGptUsageSchema, currentChatGptUsage,
+  type ChatGptCommand, type ChatGptResult,
+} from '@opencrane/protocol/chatgpt';
+
+import { chatTask, modelForTask } from '../../selection/routing.ts';
+import { personalPlanPath } from './personal-plan-path.ts';
+import type { ChatGptPlanCommand, ChatGptPlanConfirmation } from './plan.ts';
 import type { PersonalPlanClientOptions } from './verification-options.types.ts';
 
-type Member = { silo: string; memberId: string };
+type Member = Pick<ChatGptPlanConfirmation, 'silo' | 'memberId'>;
+type PlanMessage = { conversationId: string; id: string };
+type Verification = PersonalPlanClientOptions['verification'];
+
+/** Keep each request inside the time allowed for account checks and signing in. */
+const commandTimeoutMs = 15_000;
+const millisecondsPerSecond = 1_000;
+const forbiddenStatus = 403;
+const unavailableStatus = 503;
+
+/** Only a sign-in request may return a redirect. Offers and confirmations have separate replies. */
+const PlanAction = {
+  /** Ask for the provider's sign-in link. */
+  SignIn: 'start',
+  /** Read the current offer without charging the member. */
+  Availability: 'availability',
+  /** Bind the selected offer to a single message before saving it. */
+  Confirm: 'confirm',
+} as const satisfies Record<string, ChatGptCommand['action'] | ChatGptPlanCommand['action']>;
+/** A response with a link to the provider must match the original sign-in action. */
+const signInRedirect = 'redirect' satisfies ChatGptResult['status'];
+
+/** Distinguish lost permission from temporary failures without exposing provider details. */
+const PlanFailure = {
+  /** Access changed before the member's plan could be confirmed. */
+  Refused: 'personal_plan_refused',
+  /** The selected offer could not be checked. Do not send the message. */
+  Unavailable: 'personal_plan_unavailable',
+} as const;
+
 const confirmation = z.strictObject({
   chatGptPlanRef: messagePostedDataSchema.shape.chatGptPlanRef.unwrap(),
 });
 
-/** Sign the exact command for the authenticated member, without sending a browser cookie. */
-async function postCommand(service: PersonalPlanClientOptions['verification'], member: Member,
-  command: ChatGptCommand | ChatGptPlanCommand): Promise<unknown> {
+// A missing or invalid usage reading can never invalidate an otherwise verified offer.
+const optionalUsage = chatGptUsageSchema.optional();
+const account = chatGptAccountSchema.extend({
+  offerId: chatGptPlanOfferIdSchema,
+  tested: z.boolean(),
+  refusal: chatGptPlanRefusalSchema.optional(),
+  usage: optionalUsage.catch(undefined),
+});
+const availability = z.strictObject({ plan: account.nullable() });
+type PlanReply = ChatGptResult | z.infer<typeof availability> | z.infer<typeof confirmation>;
+
+/** Sign the member’s exact command and check the reply without sending a browser cookie. */
+async function postCommand<Reply extends PlanReply>(
+  service: Verification, member: Member, command: ChatGptCommand | ChatGptPlanCommand,
+  schema: z.ZodType<Reply>,
+): Promise<z.ZodSafeParseResult<Reply>>
+{
   if (!service?.tokens.chatGptLink) {
-    return { status: 'unavailable' };
+    const unavailable = { status: MemberAccessStatus.Unavailable };
+    return schema.safeParse(unavailable);
   }
   const { silo, memberId } = member;
   const capability = { silo, memberId, commandDigest: sha256HexOfJson(command) };
   const token = await service.tokens.chatGptLink(capability);
   const headers = { authorization: 'Bearer ' + token.value, 'content-type': 'application/json' };
-  const response = await fetch(service.decisionUrl + '/personal-plan', {
-    method: 'POST', headers, body: JSON.stringify(command), redirect: 'error',
-    signal: AbortSignal.timeout(15_000),
-  });
+  const request: RequestInit = {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(command),
+    redirect: 'error',
+    signal: AbortSignal.timeout(commandTimeoutMs),
+  };
+  const response = await fetch(service.gatewayCommandUrl + personalPlanPath, request);
   if (!response.ok) {
     await response.body?.cancel();
-    if (response.status === 403) throw new MemberAccessRefused();
-    throw new MemberRefusal(503, 'unavailable');
+    if (response.status === forbiddenStatus)
+      throw new MemberAccessRefused();
+    throw new MemberRefusal(unavailableStatus, MemberAccessStatus.Unavailable);
   }
-  return response.json();
+  return schema.safeParse(await response.json());
 }
 
-const account = chatGptAccountSchema.extend({
-  offerId: chatGptPlanOfferIdSchema, tested: z.boolean(), refusal: chatGptPlanRefusalSchema.optional(),
-  usage: z.unknown().optional(),
-});
-const availability = z.strictObject({ plan: account.nullable() });
-
-/** Ask Models whether the current account needs a test or has already completed one. */
-export async function availableChatGptPlan(service: PersonalPlanClientOptions['verification'], member: Member) {
-  if (!service?.tokens.chatGptLink) return null;
-  const command: ChatGptPlanCommand = { action: 'availability', model: modelForTask('chat_turn') };
-  const result = await postCommand(service, member, command);
-  const plan = availability.parse(result).plan;
-  if (!plan) return null;
-  const { usage: raw, ...offer } = plan;
-  const parsed = chatGptUsageSchema.safeParse(raw);
-  const usage = currentChatGptUsage(parsed.data, Math.floor(Date.now() / 1000));
+/** Ask Agent Gateway whether the current account still needs a test reply. */
+export async function availableChatGptPlan(service: Verification, member: Member)
+{
+  if (!service?.tokens.chatGptLink)
+    return null;
+  const command: ChatGptPlanCommand = {
+    action: PlanAction.Availability, model: modelForTask(chatTask),
+  };
+  const reply = await postCommand(service, member, command, availability);
+  if (!reply.success)
+    throw reply.error;
+  const plan = reply.data.plan;
+  if (!plan)
+    return null;
+  const { usage: reading, ...offer } = plan;
+  const nowSeconds = Math.floor(Date.now() / millisecondsPerSecond);
+  const usage = currentChatGptUsage(reading, nowSeconds);
   const personalOffer = { ...offer, personalModel: command.model };
   return usage ? { ...personalOffer, usage } : personalOffer;
 }
 
-/** Refuse the send before saving anything if Models cannot confirm the chosen plan. */
-export class PersonalPlanFailure extends Error {
-  readonly reason: 'personal_plan_refused' | 'personal_plan_unavailable';
+/** Block the send before saving the message when the selected plan cannot be confirmed. */
+export class PersonalPlanFailure extends Error
+{
+  /** Let Server distinguish a permission refusal from an unavailable plan. */
+  readonly reason: typeof PlanFailure[keyof typeof PlanFailure];
 
-  /** Keep the cause private and distinguish lost access from a temporary failure. */
-  constructor(cause: unknown) {
-    super('Personal plan confirmation failed', { cause });
-    this.reason = cause instanceof MemberAccessRefused
-      ? 'personal_plan_refused' : 'personal_plan_unavailable';
+  /** Keep the original cause private even when a failed request rejects with a non-error value. */
+  constructor(failure: Error | ErrorOptions)
+  {
+    const options = failure instanceof Error ? { cause: failure } : failure;
+    super('Personal plan confirmation failed', options);
+    this.reason = this.cause instanceof MemberAccessRefused
+      ? PlanFailure.Refused
+      : PlanFailure.Unavailable;
   }
 }
 
-/** Request a reference for this one message. An account status cannot authorise a send. */
-export async function confirmChatGptPlan(service: PersonalPlanClientOptions['verification'], member: Member,
-  message: { conversationId: string; id: string }, offerId: string) {
-  const command: ChatGptPlanCommand = { action: 'confirm', conversationId: message.conversationId,
-    turnId: message.id, model: modelForTask('chat_turn'), offerId };
+/** Request a reference for one message. An account status alone cannot authorise a send. */
+export async function confirmChatGptPlan(
+  service: Verification, member: Member, message: PlanMessage, offerId: string,
+): Promise<string>
+{
+  const command: ChatGptPlanCommand = {
+    action: PlanAction.Confirm,
+    conversationId: message.conversationId,
+    turnId: message.id,
+    model: modelForTask(chatTask),
+    offerId,
+  };
   try {
-    const result = await postCommand(service, member, command);
-    return confirmation.parse(result).chatGptPlanRef;
+    const reply = await postCommand(service, member, command, confirmation);
+    if (!reply.success)
+      throw reply.error;
+    return reply.data.chatGptPlanRef;
   } catch (cause) {
-    throw new PersonalPlanFailure(cause);
+    const options: ErrorOptions = { cause };
+    throw new PersonalPlanFailure(options);
   }
 }
 
-/** Accept a redirect only when starting sign-in. */
-async function sendCommand(options: PersonalPlanClientOptions, memberId: string,
-  command: ChatGptCommand): Promise<ChatGptResult> {
+/** Return only a validated account result and accept a redirect only when starting sign-in. */
+export async function sendCommand(
+  options: PersonalPlanClientOptions, memberId: string, command: ChatGptCommand,
+): Promise<ChatGptResult>
+{
   const member = { silo: options.silo, memberId };
-  const response = await postCommand(options.verification, member, command);
-  const result = chatGptResultSchema.safeParse(response);
-  if (!result.success || (result.data.status === 'redirect' && command.action !== 'start')) {
-    throw new MemberRefusal(503, 'unavailable');
-  }
-  return result.data;
+  const reply = await postCommand(options.verification, member, command, chatGptResultSchema);
+  if (!reply.success ||
+    (reply.data.status === signInRedirect && command.action !== PlanAction.SignIn))
+    throw new MemberRefusal(unavailableStatus, MemberAccessStatus.Unavailable);
+  return reply.data;
 }
-
-export { sendCommand };

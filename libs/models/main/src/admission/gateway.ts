@@ -1,5 +1,5 @@
 /** @file Configure Agent Gateway and record accepted usage for the budget writer. */
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 import { recordToolObservation } from '../tool-dispatch.ts';

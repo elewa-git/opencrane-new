@@ -50,13 +50,13 @@ including emoji, passes through unchanged.
 
 ## How to run or test it
 
-Run from the repository root. The [money tests](../main/test/money.test.ts)
+Run from the repository root. The [money tests](../../../tests/events/registry/test/money.test.ts)
 also check every amount field in the registry.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-fields
-nice -n 10 npx vitest run libs/events/fields/test libs/events/main/test/money.test.ts
-nice -n 10 npx vitest run libs/events/main/test/conversation-plaintext.test.ts
+nice -n 10 npx vitest run libs/events/fields/test tests/events/registry/test/money.test.ts
+nice -n 10 npx vitest run tests/events/registry/test/conversation-plaintext.test.ts
 ```
 
 ```ts
@@ -69,4 +69,4 @@ const priceCents = centsSchema.parse(150);
 
 - [Field limits](README.robot.md) explains the exact formats.
 - [Provider events](../models/providers/src/providers.ts) check reserved and settled amounts.
-- [Command activity](../main/src/command-activity.ts) records a digest of a command.
+- [Command activity](../conversations/activity/src/command-activity.ts) records a digest of a command.

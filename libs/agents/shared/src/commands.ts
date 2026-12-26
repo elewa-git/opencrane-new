@@ -3,12 +3,14 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { type Binding, authorityFence } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { assistantGrantSchema } from '@opencrane/events-agents/grants';
 import { models } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember, GroupConflict, GroupRefused } from '@opencrane/people';
+import { activeMember, GroupRefused } from '@opencrane/people/member-authority';
+import { GroupConflict } from '@opencrane/people/groups';
 
 const id = recordIdSchema;
 const inputSchema = z.object({

@@ -8,18 +8,18 @@ import { legacyMemberRole } from "@opencrane/events-people-membership/records";
 import {
   conversationParticipantIds,
   conversationCreatedDataSchema,
-} from "@opencrane/events/data";
+} from "@opencrane/events-conversations-membership";
 import {
   ownershipSeededSchema,
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
 } from "@opencrane/events-people-ownership";
-import { conversationEventId } from "@opencrane/events/conversation";
+import { conversationEventId } from "@opencrane/events-conversations/identity";
 import { grantRevokedDataSchema } from "@opencrane/events-grants";
 import { handlerSubscriptions } from "@opencrane/events/handlers";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
-import { registerHandler } from "@opencrane/handlers";
+import { registerHandler } from "@opencrane/handlers/registration";
 import { objectId, TupleClient, type Binding, type Tuple } from "./client.ts";
 import { z } from 'zod';
 

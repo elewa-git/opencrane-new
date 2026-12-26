@@ -1,4 +1,4 @@
-import { sha256Hex as digest } from '@opencrane/events/digest';
+import { sha256Hex as digest } from '@opencrane/events-digest';
 import { randomBytes } from 'node:crypto';
 
 interface Binding {

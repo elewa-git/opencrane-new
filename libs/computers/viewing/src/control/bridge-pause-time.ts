@@ -1,9 +1,12 @@
+/** @file Share the first observed deadline between the pause writer and bridge checks. */
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { PausePhase, type Control, type ObservedDeadline } from './pause.types.ts';
 
 /** A clock rollback must never keep the request alive beyond this first observation. */
 const pauseLimitMs = 30_000;
-const deadlines = new WeakMap<EventStore, Map<string, ObservedDeadline>>();
+
+/** Retain the first deadline across bridge reconnects until the saved request finishes. */
+export const deadlines = new WeakMap<EventStore, Map<string, ObservedDeadline>>();
 
 /** Keep the earliest deadline observed for the same request across polls and reconnects. */
 export function pauseDeadline(store: EventStore, silo: string, control: Control)
@@ -31,19 +34,4 @@ export function pauseDeadline(store: EventStore, silo: string, control: Control)
   const observation = { takeoverId: control.takeoverId, deadline };
   observed.set(key, observation);
   return deadline;
-}
-
-/** Use the same clock for the bridge wait and the conditional append. */
-export function pauseTimeRemaining(store: EventStore, silo: string, control: Control)
-{
-  const deadline = pauseDeadline(store, silo, control);
-  return Math.max(0, deadline - performance.now());
-}
-
-/** Release only the completed observation for this store, silo and assistant. */
-export function forgetPauseDeadline(store: EventStore, silo: string, assistantId: string)
-{
-  const key = JSON.stringify([silo, assistantId]);
-  const observed = deadlines.get(store);
-  observed?.delete(key);
 }

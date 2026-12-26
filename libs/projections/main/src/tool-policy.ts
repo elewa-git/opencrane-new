@@ -1,11 +1,11 @@
 /** @file Rebuild tool policy from saved registrations, reviews and publication records. */
 import { isMemoryInstallationReview } from './memory-policy-review.ts';
-import { validateMcpCatalogue, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { validateMcpCatalogue, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import {
   hostedCredentialContractSchema, startupRefusalSchema,
 } from '@opencrane/events-tools-credentials/startup';
 import { CredentialMode } from '@opencrane/events-tools-credentials/values';
-import { HostedImageEventType } from '@opencrane/events/hosted-image';
+import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import {
   ToolAccountMode,

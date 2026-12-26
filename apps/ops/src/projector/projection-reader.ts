@@ -4,7 +4,7 @@ import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-inpu
 import {
   RecoveryOperation, RecoveryPhase, type JetStreamRecoveryStatus,
 } from '@opencrane/handlers-recovery/types';
-import type { Logger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import type { Db } from '@opencrane/projections/db';
 import {
   ProjectionRunner, type EventSource, type Projection, type RecoverProjectionRead,

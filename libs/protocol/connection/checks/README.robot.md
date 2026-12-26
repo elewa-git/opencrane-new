@@ -24,5 +24,5 @@ string `reason`. This check never appends an event.
 
 [Message examples](test/checks.test.ts) cover both directions.
 [JSON field checks](../../main/test/message-fields.test.ts) confirm that the
-registry sees nested data. The [proxy tests](../../../../apps/server/test/live-view-proxy.test.ts)
+registry sees nested data. The [proxy tests](../../../../apps/server/test/computers/viewing/delivery/live-view-proxy.test.ts)
 send a greeting through both development proxies.

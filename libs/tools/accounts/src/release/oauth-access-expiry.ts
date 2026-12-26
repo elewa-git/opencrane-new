@@ -1,7 +1,9 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionOperationId, foldConnection } from '@opencrane/models';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { foldConnection } from '@opencrane/models/bearer-connections';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
 
 type Custody = ReturnType<typeof connectionCustody>;
 

@@ -16,8 +16,9 @@ For catalogue discovery, recheck the approved run before saving its list.
 - [Image decisions](hosted-image-reader.ts) rebuild the outcome from the saved registration and checks.
 - [Retry requests](hosted-request.ts) check the member and the saved revision before asking for another scan.
 - [Private history](hosted-admission.ts) reads the stream and checks the dates, claims and saved fields.
-- [The worker entry point](image-admission-writer.ts) lets the scanner claim and finish a check.
-- [The malware scan](../../../images/malware/README.md) verifies the proof it issued.
+- [Image checks](image-scan.ts) let the scanner claim a check and prepare its result.
+- [The Ops writer](../../../../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
+  verifies the original proof before it saves a result.
 - [Publisher verification](../../../images/verification/README.md) checks the image, platform and signature.
 - [The licence checker](../../../images/licences/README.md)
   compares the installed files and packages with the operator’s review.
@@ -32,12 +33,12 @@ registration and any request for a new check. The
 proof for the saved scan. A missing proof leaves the image without a decision.
 [Ops](../../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts) supplies the [image files](../../../images/inputs/README.md) and
 operator settings. The checker uses the [Computer licence policy](../../../../../apps/computer/check-licences.py).
-These checks do not launch the image. The [capture tests](../../../../../apps/server/test/hosted-capture.test.ts)
+These checks do not launch the image. The [capture tests](../../../../../apps/server/test/tools/catalogue/review/hosted-capture.test.ts)
 supply a trusted transport to the [inventory reader](../../../discovery/src/inventory.ts).
 Production hosted discovery remains unavailable.
 
 ## How to run or test it
 
 See the [test guide](../../test/README.md) for the image checks.
-Run `nice -n 10 npx vitest run apps/server/test/hosted-capture.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/tools/catalogue/review/hosted-capture.test.ts`
 from the repository root with the disposable NATS fixture available.

@@ -1,9 +1,10 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JSONWebKeySet } from 'jose';
-import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth/tokens';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import {
   assistantSettingsChangedDataSchema, sessionAssistantSchema,
 } from '@opencrane/events-agents';
@@ -11,16 +12,17 @@ import type { SessionAssistant } from '@opencrane/events-agents/types';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { egressPolicySubject } from '@opencrane/events-egress/domains';
 import { egressObservationId } from '@opencrane/events-egress/observations';
-import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import { budgetCallDispatchAdmittedDataSchema }
+  from '@opencrane/events-budgets-records/reservations';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readEgressDomains } from '@opencrane/isolation';
+import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
 import { egressHistory } from './egress-history.ts';
 import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';
 import { BudgetActor } from '../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { takeRefusedAdmission } from '@opencrane/budgets-writer';
-import { authorityFence, isAuthorityChanged } from '@opencrane/authz';
+import { authorityFence, isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { approvalActivity, requireActiveConversationTurn } from '../decision-activity.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { z } from 'zod';

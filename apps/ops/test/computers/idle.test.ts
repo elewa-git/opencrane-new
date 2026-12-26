@@ -7,9 +7,9 @@ import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { envelope } from '@opencrane/event-store/model-event';
 import { event } from '@opencrane/event-store/testing';
 import { expect, it, vi } from 'vitest';
-import { fakeKubectl } from '../fake-kubectl.ts';
-import { SandboxClient } from '@opencrane/isolation';
-import { history, suspendComputer, watchComputers } from '@opencrane/computers';
+import { fakeKubectl } from '../../../../tests/fixtures/computer/fake-kubectl.ts';
+import { SandboxClient } from '../../src/worker/sandbox.ts';
+import { history, suspendComputer, watchComputers } from '@opencrane/computers-lifecycle';
 
 async function leavesIdleComputerAlone() {
   const fixture = await computerFixture();

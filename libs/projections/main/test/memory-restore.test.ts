@@ -6,7 +6,8 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryIdentity } from '@opencrane/events/memory';
-import { memoryKeys, memoryScopeId, readMemoryFactIds } from '../src/index.ts';
+import { memoryKeys, memoryScopeId } from '../src/memory-keys.ts';
+import { readMemoryFactIds } from '../src/memory.ts';
 import { collectEventBackup } from '../../../../infra/package/event-backup.ts';
 import { restoreEventBackup } from '../../../../infra/package/event-restore.ts';
 import { database } from './database.ts';
@@ -105,10 +106,11 @@ async function writeGuard() {
 import { EventStore } from '@opencrane/event-store/jetstream';
 import * as eventStore from '@opencrane/event-store/nats-connection';
 import { writeFileSync } from 'node:fs';
-import { HandlerRuntime } from '@opencrane/handlers';
-import { SandboxClient } from '@opencrane/isolation';
-import * as auth from '@opencrane/auth';
-import * as projections from '@opencrane/projections';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import * as auth from '@opencrane/auth/tokens';
+import * as projections from '@opencrane/projections/memory-keys';
+import * as postgres from '@opencrane/projections/postgres';
 let effects = 0;
 let injected = 0;
 function forbidden() { effects++; throw new Error('Forbidden recovery effect'); }
@@ -117,7 +119,7 @@ mock.method(HandlerRuntime.prototype, 'start', forbidden);
 mock.method(SandboxClient.prototype, 'mode', forbidden);
 mock.method(SandboxClient.prototype, 'credentials', forbidden);
 mock.method(globalThis, 'fetch', forbidden);
-mock.module('@opencrane/auth', { namedExports: { ...auth, tokenIssuer: forbidden } });
+mock.module('@opencrane/auth/tokens', { namedExports: { ...auth, tokenIssuer: forbidden } });
 function guardedKeys(path) {
   const keys = projections.memoryKeys(path);
   function status(identity) {
@@ -166,8 +168,11 @@ async function guardedConnection(settings) {
 const eventStoreExports = { ...eventStore, connectNats: guardedConnection };
 mock.module('@opencrane/event-store/nats-connection', { namedExports: eventStoreExports });
 const namedExports = { ...projections, memoryKeys: guardedKeys };
-if (process.env.EXPECT_REFUSAL) namedExports.connectProjectionDb = forbidden;
-mock.module('@opencrane/projections', { namedExports });
+mock.module('@opencrane/projections/memory-keys', { namedExports });
+if (process.env.EXPECT_REFUSAL) {
+  const postgresExports = { ...postgres, connectProjectionDb: forbidden };
+  mock.module('@opencrane/projections/postgres', { namedExports: postgresExports });
+}
 process.on('exit', function report() {
   if ((process.env.CHANGE_HISTORY || process.env.CHANGE_INVENTORY || process.env.CHANGE_IDENTITY)
       && injected === 0) effects++;

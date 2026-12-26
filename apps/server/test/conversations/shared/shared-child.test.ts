@@ -4,9 +4,15 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { computers, conversations, pgDb, ProjectionRunner, readConversation, listConversations }
-  from '@opencrane/projections';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { computers } from '@opencrane/projections/computers';
+import {
+  conversations, readConversation, listConversations,
+} from '@opencrane/projections/conversations';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { participation } from '@opencrane/conversations/participation';
 

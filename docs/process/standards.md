@@ -602,15 +602,15 @@ export XDG_CACHE_HOME="$PWD/.tools/clean-code/cache"
 nice -n 10 npx vitest run libs/events --maxWorkers=2
 nice -n 10 npx vitest run libs/events --maxWorkers=2 --coverage \
   --coverage.reporter=lcov --coverage.reporter=text \
-  --coverage.include='libs/events/main/src/**'
+  --coverage.include='libs/events/main/src/**' --coverage.include='libs/events/models/providers/src/**'
 nice -n 10 .tools/clean-code/venv/bin/crapper --use-existing-coverage libs/events
 nice -n 10 .tools/clean-code/venv/bin/dryer --threshold 0.8 libs/events
 shopt -s globstar
 nice -n 10 .tools/clean-code/venv/bin/dryer --threshold 0.8 apps/*/src libs/**/src
 nice -n 10 .tools/clean-code/venv/bin/mutator --use-existing-coverage \
   --mutate-all --max-workers 2 \
-  --test-command 'npx vitest run libs/events/main/test/provider-turn-validation.test.ts --maxWorkers=2' \
-  libs/events/main/src/turn-binding.ts
+  --test-command 'npx vitest run tests/events/budgets/test/provider-turn-validation.test.ts --maxWorkers=2' \
+  libs/events/models/providers/src/turn-binding.ts
 ```
 
 Crapper reads the v8-generated `coverage/lcov.info`, using branch hits when present,

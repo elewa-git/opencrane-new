@@ -2,11 +2,11 @@
 /* eslint max-lines: ["error", { max: 2073, skipBlankLines: true, skipComments: true }] */
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
-import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { z } from 'zod';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { BudgetActor } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { assistantReply, type AssistantReply } from './support/shared-assistant-messages.ts';
@@ -20,10 +20,12 @@ import { legacyChannel } from './support/bridge/legacy-journal.ts';
 import { expiryChannel, publishReadyComputer } from './support/bridge/expiry.ts';
 import { expectReplacement, finishHeldTurn } from './support/bridge/credential-checks.ts';
 import { BridgeExample } from '../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
-import { tokenIssuer, turnTokenAudience } from '@opencrane/auth';
+import { tokenIssuer, turnTokenAudience } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
-import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
-import { SandboxClient } from '@opencrane/isolation';
+import { conversations } from '@opencrane/projections/conversations';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { SandboxClient } from '../src/computers/sandbox.ts';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -40,7 +42,7 @@ import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { reportPosition } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { history, suspendComputer } from '@opencrane/computers';
+import { history, suspendComputer } from '@opencrane/computers-lifecycle';
 
 async function bridgeTokens(fixture: { directory: string }) {
   const keyOptions = {

@@ -1,18 +1,18 @@
 /** @file Stop one running routine and observe which private thread the Computer interrupts. */
 
-import { routineEvent as record } from '../routine-event.ts';
+import { routineEvent as record } from './history/routine-event.ts';
 import { expect, vi } from 'vitest';
 import { assistantProcessor } from '../../../src/chat/turns/bridge-poll.ts';
 import { createLogger } from '@opencrane/observability';
 import { conversationId, selection, SenderIdentity, SenderTurn } from './sender-identity.ts';
 import { routineAsk } from '../routine-ask.ts';
-import { stopRoutineAfterApproval } from '../../../src/routine-approval-stop.ts';
-import { pauseRoutineAfterRemoval } from '../../../src/routine-access-pause.ts';
-import { pauseRoutineAsAdmin } from '../../../src/routine-admin-pause.ts';
-import { pauseRoutine } from '../../../src/routine-pause.ts';
-import { retireRoutine } from '../../../src/routine-retire.ts';
-import { requestRoutineStop } from '../../../src/routine-stop.ts';
-import { memberAuthorisation } from '@opencrane/authz';
+import { stopRoutineAfterApproval } from '../../../src/routines/restrictions/routine-approval-stop.ts';
+import { pauseRoutineAfterRemoval } from '../../../src/routines/restrictions/routine-access-pause.ts';
+import { pauseRoutineAsAdmin } from '../../../src/routines/management/routine-admin-pause.ts';
+import { pauseRoutine } from '../../../src/routines/management/routine-pause.ts';
+import { retireRoutine } from '../../../src/routines/management/routine-retire.ts';
+import { requestRoutineStop } from '../../../src/routines/management/routine-stop.ts';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { event } from '@opencrane/event-store/testing';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { history } from '@opencrane/event-store/event-history';

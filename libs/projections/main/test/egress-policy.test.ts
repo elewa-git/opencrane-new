@@ -3,8 +3,9 @@ import { egressDestinationSchema } from '@opencrane/events-egress';
 import { parseEventByType } from '@opencrane/events/parse';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { egressPolicy, readEgressRule, egressGrantStream, ProjectionRunner,
-  auditTrail, readAudit } from '../src/index.ts';
+import { egressPolicy, readEgressRule, egressGrantStream } from '../src/egress-policy.ts';
+import { ProjectionRunner } from '../src/runner.ts';
+import { auditTrail, readAudit } from '../src/audit.ts';
 import { database } from './database.ts';
 
 const destination = { host: 'registry.npmjs.org', port: 443 };

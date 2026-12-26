@@ -2,8 +2,8 @@ import { rm } from 'node:fs/promises';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
 import { expect, it, vi } from 'vitest';
-import { SandboxClient } from '@opencrane/isolation';
-import { watchComputers } from '@opencrane/computers';
+import { SandboxClient } from '../../../src/worker/sandbox.ts';
+import { watchComputers } from '@opencrane/computers-lifecycle';
 import { computerFixture } from '../computer-fixture.ts';
 
 function lostComputer(sequence: number, computerId: string): StoredEvent {

@@ -2,7 +2,9 @@ import { expect, it } from 'vitest';
 import { event as memberEvent, natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
-import { conversations, decisionConversationPositions, ProjectionRunner, rebuildConversationsProjection } from '../src/index.ts';
+import { conversations, rebuildConversationsProjection } from '../src/conversations.ts';
+import { decisionConversationPositions } from '../src/decision-conversation-index.ts';
+import { ProjectionRunner } from '../src/runner.ts';
 import { database } from './database.ts';
 
 async function setupIndex() {

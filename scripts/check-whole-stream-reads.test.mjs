@@ -351,16 +351,18 @@ test('a verbatim list move cannot carry a changed read', refusesChangedReadWithL
 
 /** Check both package layouts even before each new workspace gets its manifest. */
 function scansNestedSources() {
-  const main = 'libs/files/main/src/submission/files.ts';
+  const main = 'libs/conversations/main/src/turns/admission.ts';
   const personal = 'libs/agents/personal/onboarding/src/welcome.ts';
   const shared = 'libs/agents/shared/src/commands.ts';
-  for (const file of [main, personal, shared]) writeFile(file, original);
-  writeFile('libs/files/main/test/src/fixture.ts', original);
+  const delivery = 'libs/files/delivery/src/list.ts';
+  const readers = [main, personal, shared, delivery];
+  for (const file of readers) writeFile(file, original);
+  writeFile('libs/files/delivery/test/src/fixture.ts', original);
   writeFile('libs/agents/shared/src/example.spec.ts', original);
   writeFile('libs/agents/personal/onboarding/src/example.test.ts', original);
   const result = runCheck();
   expect(result.status).toBe(1);
-  for (const file of [main, personal, shared]) expect(result.stderr).toContain(file);
+  for (const file of readers) expect(result.stderr).toContain(file);
   expect(result.stderr).not.toContain('fixture.ts');
   expect(result.stderr).not.toContain('example.');
 }
@@ -891,24 +893,25 @@ const optInFold = 'libs/models/main/src/company-opt-in-fold.ts';
 const optInManifest = 'libs/models/main/package.json';
 const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
 /** Keep each import path, alias and type binding explicit in the account split. */
-const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { companyOptInSetDataSchema } from '@opencrane/events/connections';
+import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';`;
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
-import { type Binding, authorityFence } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { companyOptInSetDataSchema } from '@opencrane/events/connections';
+import { companyOptInSetDataSchema } from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { toolPolicyFromRows } from '@opencrane/models';
+import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
 const previousImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
@@ -997,11 +1000,28 @@ const optInErrors = [
     fold: nextFold.replace(optInExport, 'export { id, type Choice, subjectFor, validIdentity };'),
   }],
   ['history import', { command: nextCommand.replace('{ history }', '{ read as history }') }],
+  ['retired authorisation check', {
+    command: nextCommand.replace('authz/checks/authority', 'authz'),
+  }],
+  ['retired membership check', {
+    command: nextCommand.replace('people/member-authority', 'people'),
+  }],
+  ['retired client type', { command: nextCommand.replace('authz/client', 'authz') }],
   ['access check', { command: nextCommand.replace('await authorityFence(store);', '') }],
   ['read argument', { command: nextCommand.replace("'receipt'", "'other'") }],
   ['type binding', { fold: nextFold.replace('import type { EventEnvelope', 'import { EventEnvelope') }],
-  ['fold connection schema', { fold: nextFold.replace('events/connections', 'events') }],
-  ['command connection schema', { command: nextCommand.replace('events/connections', 'events') }],
+  ['fold connection schema', {
+    fold: nextFold.replace('events-connections/profiles', 'events/connections'),
+  }],
+  ['command connection schema', {
+    command: nextCommand.replace('events-connections/profiles', 'events/connections'),
+  }],
+  ['indirect profile schema', {
+    command: nextCommand.replace('events-connections/profiles', 'events'),
+  }],
+  ['unrelated connection schema', {
+    fold: nextFold.replace('events-connections/profiles', 'events-connections/secret-reference'),
+  }],
   ['envelope source', { fold: nextFold.replace('events-envelope/types', 'events/other') }],
   ['command envelope', { command: nextCommand.replace('events-envelope/types', 'events/other') }],
   ['export', { fold: nextFold.replace(optInExport, '') }],
@@ -1035,15 +1055,16 @@ import type { GroupOptions } from '../members/group-routes.ts';
 import { loadToolAccess } from './access-reads.ts';`,
   routeImports: `import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { readActiveMember } from '@opencrane/people';
-import type { GroupOptions } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';`,
   readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { readToolPolicy } from '@opencrane/models';
-import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections/tool-policy';
+import { readPublication } from '@opencrane/projections/publication-status';
 import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions } from '@opencrane/people/group-options';
 import { loadToolAccess } from './policy/access-reads.ts';`,
   readerExport: 'export { parameters, loadFacts };',
   operations: `const parameters = z.strictObject({ serverId: recordIdSchema });
@@ -1128,6 +1149,9 @@ const catalogueChanges = [
   ['old Protocol path', factsExample, {
     readerImports: factsExample.readerImports.replace('protocol/integrations', 'protocol'),
   }],
+  ['retired publication reader', factsExample, {
+    readerImports: factsExample.readerImports.replace('projections/publication-status', 'projections'),
+  }],
   ['retired access query', accessExample, {
     routeImports: accessExample.routeImports.replace('protocol-models-access', 'protocol'),
   }],
@@ -1189,7 +1213,7 @@ const currentHandlerImport = oldHandlerImport.replace('HandlerRuntime', 'Handler
 const newImageImports = imageImports.replace(oldHandlerImport, currentHandlerImport);
 const newImageEvents = [
   "import { getEventDefinition } from '@opencrane/events/event-lookup';",
-  "import { hostedImageCheckRequestedSchema } from '@opencrane/events/hosted-image';",
+  "import { hostedImageCheckRequestedSchema } from '@opencrane/events-tools-images';",
   "import type { EventEnvelope } from '@opencrane/events-envelope/types';",
 ].join('\n');
 const directImageImports = newImageImports.replace(originalImageEvents, newImageEvents);
@@ -1260,8 +1284,11 @@ const changedImageChecks = [
   ['a runtime scanner import', { imports: catalogueImageImports.replace('type Scan', 'Scan') }],
   ['another handler package', { imports: catalogueImageImports.replace('handlers', 'other') }],
   ['another lookup', { imports: catalogueImageImports.replace('events/event-lookup', 'events') }],
+  ['the former registry module', {
+    imports: catalogueImageImports.replace('events-tools-images', 'events/hosted-image'),
+  }],
   ['the old image import', {
-    imports: catalogueImageImports.replace('events/hosted-image', 'events'),
+    imports: catalogueImageImports.replace('events-tools-images', 'events'),
   }],
   ['another envelope', { imports: catalogueImageImports.replace('events-envelope/types', 'events') }],
   ['a different reader', { imports: catalogueImageImports.replace('index.ts', 'other.ts') }],
@@ -1405,8 +1432,8 @@ function moveMemoryAccess(change = {}) {
 }
 
 const memoryOptions = `import type { MemoryIdentity } from '@opencrane/events/memory';
-import type { GroupOptions, ParticipationOptions } from '@opencrane/people';
-import type { Db } from '@opencrane/projections';
+import type { GroupOptions, ParticipationOptions } from '@opencrane/people/group-options';
+import type { Db } from '@opencrane/projections/db';
 import type { JSONWebKeySet } from 'jose';
 
 /** Check the source conversation with the same saved membership used by chat. */
@@ -1501,12 +1528,14 @@ const priorMemoryOptions = priorParticipationImport +
 const rejectedMemoryMoves = [
   ['the former split between Conversations and People', { options: priorMemoryOptions }],
   ['participation from another package', {
-    options: memoryOptions.replace('@opencrane/people', '@opencrane/conversations'),
+    options: memoryOptions.replace('@opencrane/people/group-options', '@opencrane/conversations'),
   }],
   ['runtime participation import', {
     options: memoryOptions.replace('import type { GroupOptions,', 'import { GroupOptions,'),
   }],
   ['changed type import', { options: memoryOptions.replace('@opencrane/people', 'unrelated') }],
+  ['old People import', { options: memoryOptions.replace('people/group-options', 'people') }],
+  ['old database import', { options: memoryOptions.replace('projections/db', 'projections') }],
   ['old Memory barrel', { options: memoryOptions.replace('events/memory', 'events') }],
   ['another Memory module', { options: memoryOptions.replace('events/memory', 'events/other') }],
   ['runtime Memory import', { options: memoryOptions.replace('import type', 'import') }],
@@ -1617,7 +1646,8 @@ const changedCommands = [
     ids: "import { chatIdSchema as idSchema } from '@opencrane/events';",
   }],
   ['an unrelated conversation module', {
-    ids: "import { chatIdSchema as idSchema } from '@opencrane/events-conversations/groups';",
+    ids:
+      "import { chatIdSchema as idSchema } from '@opencrane/events-conversations-membership/groups';",
   }],
   ['a type-only export', { publish: welcomeTransfer.publish.replace('export', 'export type') }],
   ['a missing export', { publish: '' }],

@@ -1,12 +1,13 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex as digest } from '@opencrane/events/digest';
+import { sha256Hex as digest } from '@opencrane/events-digest';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { childResultPublishedDataSchema } from '@opencrane/events/child-publication';
+import { childResultPublishedDataSchema }
+  from '@opencrane/events-conversations-children/publication';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { chatAccess, conversationParticipation, ChatRefused } from '../../participation/access.ts';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { inheritedChildSubjects } from '../child-access.ts';

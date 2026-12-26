@@ -1,13 +1,14 @@
 /** @file Check the same image against its publisher, licence policy and vulnerability database. */
 import { join } from 'node:path';
 
-import { sha256HexOfJson } from '@opencrane/events/digest';
-import { HostedImageVerdict } from '@opencrane/events/hosted-image';
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import { HostedImageVerdict } from '@opencrane/events-tools-images';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { inspectHostedVulnerabilities } from '@opencrane/tools-images-vulnerabilities';
 import {
   blobPrefix, HostedImageRefusal, maximumSignatureBytes, signatureResource, syftVersion,
 } from '@opencrane/tools-images-contracts/settings';
+import type { RunImageTool } from '@opencrane/tools-images-contracts/scan';
 import type { Attempt, Configuration } from '@opencrane/tools-images-contracts/settings/types';
 import { verifyHostedImage } from '@opencrane/tools-images-verification';
 
@@ -68,7 +69,9 @@ function licenceRefused(evidence: PublisherEvidence, failure: FailedCheck)
 }
 
 /** Run publisher, licence and vulnerability checks in order on the same image. */
-export async function independentChecks(config: Configuration, attempt: Attempt, repository: string)
+export async function independentChecks(
+  config: Configuration, attempt: Attempt, repository: string, run: RunImageTool,
+)
 {
   const directory = bundlePath(config, attempt);
   /** Limit each request to the registered repository and local image files. */
@@ -86,19 +89,20 @@ export async function independentChecks(config: Configuration, attempt: Attempt,
   }
 
   const request = { repository, imageDigest: attempt.imageDigest, platform: attempt.platform };
-  const signature = await verifyHostedImage(request, config.trust, read, config.tools.cosign);
+  const tools = { ...config.tools, run };
+  const signature = await verifyHostedImage(request, config.trust, read, tools.cosign, run);
   if (signature.verdict === HostedImageVerdict.Fail)
     return publisherRefused(signature);
   if (signature.verdict !== HostedImageVerdict.Pass)
     return;
 
-  const licence = await inspectHostedLicences(request, config.trust, read, config.tools);
+  const licence = await inspectHostedLicences(request, config.trust, read, tools);
   if (licence.verdict === HostedImageVerdict.Fail)
     return licenceRefused(signature.evidence, licence);
   if (licence.verdict !== HostedImageVerdict.Pass)
     return;
 
-  const vulnerability = await inspectHostedVulnerabilities(request, config.trust, read, config.tools);
+  const vulnerability = await inspectHostedVulnerabilities(request, config.trust, read, tools);
   if (vulnerability.verdict === HostedImageVerdict.Fail && !('receipt' in vulnerability))
   {
     // The vulnerability scan repeats the earlier checks. Keep their original reason and digest.

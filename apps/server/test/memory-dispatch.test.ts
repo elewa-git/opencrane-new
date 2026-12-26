@@ -13,15 +13,18 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { ingestUsage, parseMemoryRequest, readToolPolicy, BudgetActor }
-  from '@opencrane/models';
+import { ingestUsage } from '@opencrane/models/gateway';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { history } from '@opencrane/event-store/event-history';
-import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
 import { buildServer } from '../src/server.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
@@ -173,7 +176,7 @@ function dispatchMemory(permit: string, body: unknown) {
   const requestHeaders = { 'content-type': 'application/json',
     'x-opencrane-mcp-permit': permit };
   const request = { method: 'POST', headers: requestHeaders, body: JSON.stringify(body) };
-  return fetch(`${setup.options.decisionUrl}/dispatch${route}`, request);
+  return fetch(`${setup.options.dispatchUrl}/dispatch${route}`, request);
 }
 
 const dispatchChanges = ['block', 'hold', 'generation', 'catalogue'] as const;
@@ -922,7 +925,7 @@ async function refusesAfterColdReplay() {
     const dispatchHeaders = { 'x-opencrane-mcp-permit': pending };
     const dispatchRequest = { method: 'POST', headers: dispatchHeaders,
       body: JSON.stringify(recallCall('pending')) };
-    const replay = await fetch(`${decision.url}/dispatch${route}`, dispatchRequest);
+    const replay = await fetch(`${decision.dispatchUrl}/dispatch${route}`, dispatchRequest);
     expect(replay.status).toBe(403);
     expect(setup.actor.state.reservations).toHaveLength(0);
     expect(setup.received()).toBe(0);

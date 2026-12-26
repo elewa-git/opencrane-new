@@ -5,12 +5,28 @@ Import the [provider definitions](src/providers.ts) from
 definitions in catalogue order. Only `provider.managed_calls_enabled` belongs
 to the budget stream. The other nine use the provider stream.
 
+## Chat task
+
+Import `chatTask` from `@opencrane/events-models-providers/turn-binding` to match
+the task on a saved model choice with an ordinary Computer turn. Its wire value
+is `chat_turn`. Delegated turns have their own task name and checks.
+
 ## Shared choices
 
 Use [the saved choices](src/choices.ts) through
 `@opencrane/events-models-providers/choices`. `ProviderEventType` also names
 the two records that trigger the first default selection. The service name,
 binding target and state schemas expose lower-case keys for Protocol.
+
+## Saved provider choice
+
+Import `providerTurnBindingSchema` and `optionalProviderTurnBindingSchema`
+from [`@opencrane/events-models-providers/turn-binding`](src/turn-binding.ts).
+Require the provider ID and the positive integer `bindingSequence` together
+when signing a choice. The optional check also accepts older turn and budget
+records with both fields absent. It rejects a record with only one field.
+The [replay tests](../../../../tests/events/budgets/test/provider-turn-validation.test.ts) exercise
+the event definitions that use this pair.
 
 ## Provider settings
 

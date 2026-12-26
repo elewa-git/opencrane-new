@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 REMOVED_PATHS = (
     "app/node_modules/@opencrane/computer",
     "app/node_modules/@opencrane/demo-mcp",
+    "app/tests/events",
     "app/tests/fixtures",
     "app/node_modules/secure-json-parse/benchmarks",
     "app/node_modules/pino/test",
@@ -57,6 +58,15 @@ class SourceReviewTests(unittest.TestCase):
             self.assertTrue(rule.startswith("!infra/dev-stack/"), rule)
             checker.paths.add("app/" + rule.removeprefix("!"))
         checker.test_development_files_stay_within_the_narrow_allowlist()
+
+    def test_registry_tests_and_npm_links_are_refused_in_runtime_layers(self):
+        checker = ImageLayerTests("test_registry_test_packages_are_not_installed")
+        checker.paths = {"app/node_modules/@opencrane/test-events-example"}
+        with self.assertRaisesRegex(AssertionError, "test-events-example"):
+            checker.test_registry_test_packages_are_not_installed()
+        checker.paths = {"app/tests/events/example/test/record.test.ts"}
+        with self.assertRaisesRegex(AssertionError, "app/tests/events"):
+            checker.test_removed_files_are_absent_from_every_shipped_layer()
 
     def test_docker_context_development_files_use_the_image_allowlist(self):
         self.check_development_context(Path(".dockerignore").read_text())
@@ -211,7 +221,8 @@ class ImageLayerTests(unittest.TestCase):
 
     def test_missing_transitive_import_refuses_even_with_bootstrap_present(self):
         required = ("infra/dev-stack/config.ts", "infra/dev-stack/identity.ts",
-                    "infra/dev-stack/private-directories.ts", "libs/event-store/main/src/certificates.ts")
+                    "infra/dev-stack/private-directories.ts", "libs/event-store/main/src/certificates.ts",
+                    "apps/ops/src/provisioning/openssl.ts")
         for module in required:
             with self.subTest(module=module):
                 sources = dict(self.sources)
@@ -237,7 +248,7 @@ class ImageLayerTests(unittest.TestCase):
                     "infra/dev-stack/chat-links-model.ts", "infra/dev-stack/file-sharing-model.ts",
                     "infra/dev-stack/exec-tool-call.ts", "infra/dev-stack/terminal-masking-example.ts",
                     "infra/dev-stack/private-services.ts", "infra/dev-stack/private-gateway.ts",
-                    "apps/approver/src/main.ts",
+                    "apps/admin-api/src/main.ts", "apps/approver/src/main.ts",
                     "apps/agent-gateway/src/main.ts", "apps/agent-gateway/src/relay-listener.ts",
                     "apps/budget/src/main.ts", "apps/server/src/models-main.ts")
         for module in required:
@@ -389,6 +400,10 @@ class ImageLayerTests(unittest.TestCase):
                     if path == removed or path.startswith(removed + "/"):
                         matches.append(path)
                 self.assertEqual(len(matches), 0, f"Shipped files remain under {removed}")
+
+    def test_registry_test_packages_are_not_installed(self):
+        for path in self.paths:
+            self.assertFalse(path.startswith("app/node_modules/@opencrane/test-events-"), path)
 
     def test_cleaned_filesystem_has_one_nonempty_layer(self):
         # Allow the empty layer that Docker may add when restoring WORKDIR.

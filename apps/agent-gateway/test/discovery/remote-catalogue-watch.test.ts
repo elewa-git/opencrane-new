@@ -8,11 +8,12 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { mcpCatalogue, pgDb } from '@opencrane/projections';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { pgDb } from '@opencrane/projections/postgres';
 import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { remoteCatalogueWatch } from '../../src/discovery/remote-catalogue-watch.ts';
 

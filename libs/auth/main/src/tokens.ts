@@ -4,7 +4,7 @@ import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { egressDestinationSchema } from '@opencrane/events-egress';
-import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
+import { optionalProviderTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { readFile } from 'node:fs/promises';
 import { createPublicKey, randomUUID } from 'node:crypto';
@@ -13,12 +13,17 @@ import { createLocalJWKSet, exportJWK, importPKCS8, importSPKI, jwtVerify, SignJ
 /** Limit the account selections signed into one turn pass. */
 export const maximumPersonalSelections = 20;
 
+const selectionRevision = z.int();
+const personalSelectionSchema = z.object({ serverId: recordIdSchema,
+  profileId: recordIdSchema,
+  selectionRevision: selectionRevision.positive() });
+const selectionList = z.array(personalSelectionSchema);
+const personalSelectionsSchema = selectionList.max(maximumPersonalSelections);
+
 const turnClaimsSchema = optionalProviderTurnBindingSchema.safeExtend({
   useChatGptPlan: z.literal(true).optional(),
   sharingClass: z.literal('shared_only').optional(),
-  personalSelections: z.array(z.object({ serverId: recordIdSchema,
-    profileId: recordIdSchema,
-    selectionRevision: z.int().positive() })).max(maximumPersonalSelections).optional(),
+  personalSelections: personalSelectionsSchema.optional(),
 });
 export type PersonalTurnSelection = NonNullable<z.infer<typeof turnClaimsSchema>['personalSelections']>[number];
 

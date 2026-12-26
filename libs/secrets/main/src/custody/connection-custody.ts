@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (c) 2026 Jente Rosseel
 // Adapt the OC1 Secret and HMAC checks. Keep their notice in connection-custody.NOTICE.
-import { sha256Hex } from '@opencrane/events/digest';
+/** @file Save and recover a connection credential in its versioned Kubernetes Secret. */
+import { sha256Hex } from '@opencrane/events-digest';
 import { createHash } from 'node:crypto';
 import { digest, equalDigest } from './connection-custody-digest.ts';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
@@ -11,8 +12,6 @@ import { connectionStageJournal } from './connection-stage-journal.ts';
 
 import { custodyStageSchema, connectionIdentifierSchema as identifier,
   type ConnectionStage, type CompanyConnectionStage, type CustodyStage } from './connection-custody-stage.ts';
-export type { ConnectionStage, CompanyConnectionStage, CustodyStage }
-  from './connection-custody-stage.ts';
 interface ConnectionIdentity { reference: string; uid: string; resourceVersion: string }
 interface Result {
   status: 'staged' | 'recovered' | 'conflict' | 'unknown' | 'not_found' | 'deleted';

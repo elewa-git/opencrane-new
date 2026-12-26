@@ -1,6 +1,6 @@
 import { createLogger } from '@opencrane/observability';
-import { MemberAccessRefused } from '@opencrane/people';
-import { CommandAccessRefused } from '@opencrane/auth';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { CommandAccessRefused } from '@opencrane/auth/command-capability';
 
 export const linkLogger = createLogger('chatgpt-link');
 type Operation = 'membership' | 'authorization' | 'exchange' | 'persist' | 'read' | 'remove' |

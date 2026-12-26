@@ -1,8 +1,10 @@
 /** @file Match a tool request to a single-use permit before choosing its destination. */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import { sha256Hex } from '@opencrane/events/digest';
-import { LoadedMemoryRefused, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
+import { sha256Hex } from '@opencrane/events-digest';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { prepareRemote } from '@opencrane/isolation/network/remote-https';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { readBody } from '@opencrane/models-decision-request';
 
 import type { PermitConsumer, Route } from './mcp-dispatch.types.ts';

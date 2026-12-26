@@ -2,10 +2,10 @@ import { expect, it, vi } from 'vitest';
 import * as observability from '@opencrane/observability/handler-log';
 import { createLogger } from '@opencrane/observability';
 import { event } from '@opencrane/event-store/testing';
-import {
-  ProjectionRunner, memoryProjection, memoryKeys, memoryScopeId,
-} from '../src/index.ts';
-import type { EventSource } from '../src/index.ts';
+import { ProjectionRunner } from '../src/runner.ts';
+import { memoryProjection } from '../src/memory.ts';
+import { memoryKeys, memoryScopeId } from '../src/memory-keys.ts';
+import type { EventSource } from '../src/runner.ts';
 import { mkdtemp, readFile, rename, rm } from 'node:fs/promises';
 import { database } from './database.ts';
 

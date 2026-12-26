@@ -1,6 +1,6 @@
 /** @file Recheck saved tool grants and membership before selecting a connection for a turn. */
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
@@ -10,18 +10,21 @@ import {
   connectionSelectionCommandSchema as inputSchema,
   personalProfileMetadataSchema,
 } from '@opencrane/protocol/personal-connections';
-import { grantStream, memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionSelectedDataSchema } from '@opencrane/events/connections';
+import { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from './bearer-connections.ts';
-import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people';
+import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { connectionServer } from './connection-server.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
-import { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
+import { companySelectionFacts } from './company-selection.ts';
+import type { PersonalSelectionRead, SelectionDependencies } from './connection-selection.types.ts';
 import { data } from '@opencrane/events-envelope/fields';
 import { selectedPersonalAccount } from './personal-account.ts';
 import { savedAssistantConsent } from './personal-key-consent.ts';
@@ -114,6 +117,7 @@ async function facts(store: EventStore, silo: string, selection: Selection,
   return { available, positions, connectionId: server.connectionId, expiresAt,
     oauth, currentServerExpiry };
 }
+/** Require the saved account to match every part of the selection. */
 function profileMatchesSelection(profile: ReturnType<typeof foldConnection>,
   selection: Extract<Selection, { action: 'select' }>) {
   const saved = profile.data;
@@ -427,6 +431,7 @@ async function prepareSelection(store: EventStore, silo: string, userId: string,
   }
 }
 
+/** Read a member's chosen account and whether it can be used now. */
 export async function readConnectionSelection(store: EventStore, binding: Binding,
   userId: string, serverId: string, options: PersonalSelectionRead = {}) {
   const { loadConfiguration, toolName } = options;
@@ -516,11 +521,6 @@ export async function requirePersonalConnectionAccess(store: EventStore, binding
   return access(store, binding, userId, serverId, writing);
 }
 
-export interface SelectionDependencies {
-  loadConfiguration?: OAuthConfigurationLoader | undefined;
-  readCompanyProfile?: CompanyProfileReader | undefined;
-}
-
 function preservedConsent(command: z.infer<typeof inputSchema>, rows: StoredEvent[],
   original: StoredEvent | undefined) {
   if (command.action !== 'select' || command.ownerKind === 'company') return {};
@@ -531,11 +531,4 @@ function preservedConsent(command: z.infer<typeof inputSchema>, rows: StoredEven
   let choice: Selection | null = foldConnectionSelection(rows).selected;
   if (original) choice = connectionSelectedDataSchema.parse(original.event.data);
   return savedAssistantConsent(choice);
-}
-
-export interface PersonalSelectionRead {
-  includeExpiredOAuth?: boolean;
-  requireGrant?: boolean;
-  loadConfiguration?: OAuthConfigurationLoader | undefined;
-  toolName?: string | undefined;
 }

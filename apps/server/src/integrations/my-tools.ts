@@ -1,16 +1,24 @@
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readConnectionSelection, SelectionConfigurationUnavailable,
-  requirePersonalConnectionAccess } from '@opencrane/models';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { isToolPolicyAvailable } from '@opencrane/projections';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import {
+  readConnectionSelection,
+  requirePersonalConnectionAccess,
+} from '@opencrane/models/connection-selection';
+import { SelectionConfigurationUnavailable } from '@opencrane/models/oauth-selection';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { myToolsSchema, type MyTool } from '@opencrane/protocol/personal-connections';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { logPersonalConnectionFailure, personalConnectionRefusal }
-  from './personal-connection-failure.ts';
+import {
+  ConnectionOperation,
+  logPersonalConnectionFailure,
+  PersonalConnectionReason,
+  personalConnectionRefusal,
+} from './personal-connection-failure.ts';
+import { integrationFailureSchema } from './integration-failure.ts';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod }
   from '@opencrane/tools-accounts/personal/setup';
 import { readOwnConnectionServers } from '@opencrane/tools-accounts/profile-list';
@@ -30,19 +38,19 @@ export function registerMyTools(app: FastifyInstance, config: AuthConfig,
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
     if (!session) {
-      return reply.code(401).send(personalConnectionRefusal('no_session'));
+      return reply.code(401).send(personalConnectionRefusal(PersonalConnectionReason.NoSession));
     }
     if (!isOrganisationSession(config, session)) {
-      return reply.code(403).send(personalConnectionRefusal('wrong_organisation'));
+      return reply.code(403).send(personalConnectionRefusal(PersonalConnectionReason.WrongOrganisation));
     }
     if (options && options.silo !== options.binding.silo) {
-      return reply.code(403).send(personalConnectionRefusal('wrong_silo'));
+      return reply.code(403).send(personalConnectionRefusal(PersonalConnectionReason.WrongSilo));
     }
     if (!options || !catalogue) {
-      return reply.code(503).send(personalConnectionRefusal('unavailable', 'unavailable'));
+      return reply.code(503).send(personalConnectionRefusal(PersonalConnectionReason.Unavailable));
     }
     if (!emptyQuery.safeParse(request.query).success) {
-      return reply.code(400).send(personalConnectionRefusal('invalid_input'));
+      return reply.code(400).send(personalConnectionRefusal(PersonalConnectionReason.InvalidInput));
     }
 
     try {
@@ -53,10 +61,11 @@ export function registerMyTools(app: FastifyInstance, config: AuthConfig,
       return reply.send(myToolsSchema.parse({ rows }));
     } catch (error) {
       if (error instanceof MemberAccessRefused) {
-        return reply.code(403).send(personalConnectionRefusal('access_required'));
+        return reply.code(403).send(personalConnectionRefusal(PersonalConnectionReason.AccessRequired));
       }
-      logPersonalConnectionFailure(request, error, 'connection.list');
-      return reply.code(503).send(personalConnectionRefusal('unavailable', 'unavailable'));
+      const failure = integrationFailureSchema.parse(error);
+      logPersonalConnectionFailure(request, failure, ConnectionOperation.List);
+      return reply.code(503).send(personalConnectionRefusal(PersonalConnectionReason.Unavailable));
     }
   }
 }

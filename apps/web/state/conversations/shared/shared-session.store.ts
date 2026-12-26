@@ -9,7 +9,7 @@ import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 import { RequestProblem } from '../../connection/reads/request-problem.types';
 import { bothProjectionsCurrent } from '../../projections';
-import { ConversationEvent } from '../conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { ConversationMode } from '../list/conversation-list.types';
 import { assistantListPath, eligibleSessionAssistant } from './session-assistants';
 import { SessionStage, type PendingSession, type SharedSessionControls } from './shared-session.types';

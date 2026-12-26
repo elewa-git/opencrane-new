@@ -3,12 +3,8 @@ import { Pool } from "pg";
 import { event, natsFixture } from "@opencrane/event-store/testing";
 import { createLogger } from "@opencrane/observability";
 import { parseEventByType } from "@opencrane/events/parse";
-import {
-  ProjectionRunner,
-  members,
-  type Projection,
-  type EventSource,
-} from "../src/index.ts";
+import { ProjectionRunner, type Projection, type EventSource } from "../src/runner.ts";
+import { members } from "../src/members.ts";
 import { database } from "./database.ts";
 
 it.each(

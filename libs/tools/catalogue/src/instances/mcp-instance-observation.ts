@@ -11,7 +11,7 @@ import {
   mcpInstanceObservedSchema,
   mcpInstanceStartSchema,
   mcpInstanceStopSchema,
-} from '@opencrane/events/mcp-instance';
+} from '@opencrane/events-tools-instances';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';

@@ -14,10 +14,10 @@ import {
   ToolRegistrationEventType,
 } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { envelope } from '@opencrane/event-store/model-event';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy, toolPolicyExpiryMs } from '@opencrane/models/tool-policy';
 
 /** Save one installation step against the last known policy version. */
 async function appendMemoryPolicy(store: EventStore, silo: string, type: string,
@@ -73,7 +73,7 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
       catalogue, policy.sequence);
   }
   if (policy.reviewRevision === undefined) {
-    if (Date.parse(policy.expiresAt ?? '') <= Date.now()) {
+    if (toolPolicyExpiryMs(policy.expiresAt) <= Date.now()) {
       const renewal = { serverId: memoryPolicyServerId, outcome: 'unchanged',
         schemaDigest: catalogue.schemaDigest, checkedAt: catalogue.checkedAt,
         expiresAt: catalogue.expiresAt };

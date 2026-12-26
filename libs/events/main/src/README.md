@@ -10,12 +10,14 @@ producers and readers.
 
 ## Main files
 
+- [Routines](routines.ts) names the changes a routine can record and checks their fields.
 - [Ownership](../../people/ownership/src/ownership.ts) checks the initial owners, transfers and confirmations.
-- [Conversation subjects](conversation.ts) match a saved record to its conversation or member.
-  [Conversation checks](../../conversations/main/README.md) validate the fields.
+- [Membership](../../conversations/membership/README.md) identifies who joined and left.
+- [Conversation checks](../../conversations/main/README.md) match a record to its chat or member.
+- [Child work](../../conversations/children/README.md) checks requests, activation and publication.
 - [Recall receipts](recall-receipt.ts) identify the private thread waiting for its tools.
-- [File delivery](file-delivery.ts) names each message used to transfer a scanned upload.
-- [File events](file-events.ts) check scanned files and the delivery receipts from a Computer.
+- [File delivery](../../files/src/file-delivery.ts) names each message used to transfer a scanned upload.
+- [File events](../../files/src/file-events.ts) check scanned files and the delivery receipts from a Computer.
 - [Registry](registry.ts) collects entries built with [Definitions](../../definitions/README.md).
 - [Tool records](mcp-events.ts) register [shared resource grants](../../grants/src/grants.ts)
   for models, integrations and other resources.
@@ -23,12 +25,16 @@ producers and readers.
   views and changes of control. [Computer checks](../../computers/README.md)
   validate their fields and the profile of built-in tools.
 
-- [Budget events](budget-events.ts) register the [spending checks](../../budgets/README.md).
-  [Reservations](budget-reservations.ts) bind each model request to its
-  [provider choice](turn-binding.ts).
+- [Budget events](../../budgets/records/src/budget-events.ts) register the [spending checks](../../budgets/README.md).
+  [Reservations](../../budgets/records/src/budget-reservations.ts) bind each model request to its
+  [provider choice](../../models/providers/src/turn-binding.ts).
 
 - [Tool catalogue](../../tools/catalogue/README.md) checks tool discovery and hosted runs.
-- [Hosted images](hosted-image.ts) identify requests, claims and the four receipts for a tool image.
+- [Tool revisions](../../tools/revisions/README.md) checks the saved definitions in Node.
+- [Hosted images](../../tools/images/src/hosted-image.ts) identify requests, claims and the four receipts for a tool image.
+- [Tool requests](../../tools/requests/README.md) link a member's suggestion to the answer.
+- [Tool instances](../../tools/instances/README.md) check a worker's account of a server run.
+- [Approval requests](../../tools/approval-requests/README.md) check the tool and account under review.
 - [Tool registration](../../tools/registration/README.md) checks tool addresses and image digests.
 - [Tool credentials](../../tools/credentials/README.md) checks installation requirements and releases.
 - [Fields](../../fields/README.md) checks values shared by unrelated events.
@@ -39,27 +45,31 @@ producers and readers.
 - [`registry.ts`](registry.ts) associates each event type with its definition.
 - [Event lookup](event-lookup.ts) finds a definition by name and lists events in catalogue order.
 - [Computer report names](../../conversations/reports/README.md) are shared by the registry and the bridge.
-- [Chat event names](chat-event-type.ts) identify conversation creation, decisions
-  and tool results in the registry and in the messages sent to a browser.
-- [Memory text](memory-text.ts) applies the same text limits to personas and saved facts.
+- [Chat event names](../../conversations/main/src/chat-event-type.ts) identify saved changes.
+- [Memory text](../../memory/text/README.md) applies the same text limits to personas and saved facts.
 - [Memory server id](memory-server-id.ts) lets Computer recognise its built-in tool server.
 - [Memory](memory.ts) checks saved revisions, removals and maintenance runs.
 - [Memory context](memory-context.ts) records which revisions the server sent for a turn.
   It checks the writer and conversation before a reader can use those saved facts.
-- [Connections](connections.ts) checks personal and company profiles and their selection.
-- [Recorded decisions](decision-recorded.ts) checks the outcome of a permission request.
+- [Connections](../../connections/main/README.md) checks personal and company profiles and their selection.
+- [Recorded decisions](../../decisions/src/decision-recorded.ts) checks the outcome of a permission request.
 - [Gateway routes](../../tools/gateway/README.md) track which reviewed tools the process loaded.
-- [Tool dispatch](tool-dispatch.ts) names the outcomes and evidence a gateway may record.
-- [Command labels](command-activity-label.ts) list the activities a Computer can report.
-- [Assistant records](../../agents/README.md) provide the session owner and optional paying group.
+- [Tool dispatch](../../tools/calls/src/tool-dispatch.ts) checks admission and the evidence
+  a gateway may record. [Tool activity](../../conversations/activity/src/tool-activity.ts)
+  checks the separate report from a Computer.
+- [Command labels](../../conversations/reports/src/command-activity-label.ts)
+  list the activities a Computer can report. [Activity checks](../../conversations/activity/README.md)
+  describe the saved record.
+- [Onboarding](../../agents/onboarding/README.md) checks the personal stream and encrypted answers.
+- [Assistant records](../../agents/main/README.md) provide the session owner and optional paying group.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
 - [Messages](../../conversations/turns/src/messages.ts) check the plan reference on a post.
-  [Turn records](data.ts) check the corresponding reference when work starts.
+  [Computer turns](../../computers/turns/src/turns.ts) check the corresponding reference when work starts.
 - [Effects](../../effects/README.md) checks the outcome of a call and any later resolution.
 - [Model usage](../../models/usage/README.md) checks the counts and price table on a receipt.
-- [`budget-events.ts`](budget-events.ts) defines the data recorded for spending changes.
-- [`digest.ts`](digest.ts) provides the shared digest calculation.
+- [Digests](../../digest/src/digest.ts) identify file bytes and signed commands.
+- [Lossless JSON](../../json/src/lossless-json.ts) preserves the numbers in tool requests.
 
 ## How it connects
 

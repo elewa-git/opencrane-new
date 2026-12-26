@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { onTestFinished } from 'vitest';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import { startTestGateway } from './support/test-gateway.ts';
 
 export async function acquireGatewayTestLock(session: Pick<Db, 'query'>, lockName: string) {

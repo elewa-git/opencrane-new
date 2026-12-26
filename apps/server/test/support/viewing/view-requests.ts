@@ -1,11 +1,12 @@
 /** @file Prepare signed viewing requests and the memberships used by shared desktop tests. */
 
-import { encodeSession, type AuthConfig } from '@opencrane/auth';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { encodeSession } from '@opencrane/auth/session';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { computerClaimed, computerReady } from '@opencrane/events-computers/lifecycle';
-import { sharedChildContext } from '@opencrane/events-conversations/children';
+import { sharedChildContext } from '@opencrane/events-conversations-membership/children';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
 import { PrincipalKind } from '@opencrane/events-envelope';

@@ -1,6 +1,10 @@
-import { expect, expectTypeOf, it } from 'vitest';
-import { fileUploadedDataSchema } from '@opencrane/events/file-events';
-import { appendReceiptSchema, fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
+import { assert, expect, expectTypeOf, it } from 'vitest';
+import { fileUploadedDataSchema } from '@opencrane/events-files';
+import {
+  appendReceiptSchema,
+  exceedsUploadLimit,
+  fileUploadReceiptSchema,
+} from '@opencrane/protocol-record-receipts';
 
 const saved = { status: 'appended', sequence: 7, fileId: 'saved-file' };
 
@@ -39,3 +43,14 @@ function refusesInvalidReceipt(reply: (typeof invalid)[number])
 }
 
 it.each(invalid)('refuses an invalid saved file receipt %j', refusesInvalidReceipt);
+
+/** Check the inclusive boundary without taking the expected size from the contract. */
+function uploadSizeBoundary()
+{
+  const atLimit = 20 * 1024 * 1024;
+  const fits = exceedsUploadLimit(atLimit);
+  const oversized = exceedsUploadLimit(atLimit + 1);
+  assert.isFalse(fits);
+  assert.isTrue(oversized);
+}
+it('allows exactly 20 MiB and refuses one byte more', uploadSizeBoundary);

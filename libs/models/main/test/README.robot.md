@@ -3,6 +3,10 @@
 For people, read [README.md](README.md) first.
 See the [Models contracts](../README.robot.md) for related topics and [test setup](../README.robot.md#run-and-test).
 
+Run [the follow-up test](gateway-follow-up.test.ts) with the gateway fixture and PostgreSQL.
+Its [captured request](fixtures/codex-0.159.2-follow-up.json) must reach the provider once.
+All four malformed variants must return 403 and leave the reservation count at one.
+
 Start with [test dependencies](#test-dependencies) and [shared ports](#shared-test-ports).
 For failures under load, check [OAuth recovery](#oauth-recovery-tests-under-load)
 or [connection locks](#connection-lock-acquisition-checks).
@@ -49,6 +53,9 @@ disconnect that request and allow the caller to close the service again.
 and the real listener. Only the calls to apply computer loss and settle an effect
 are replaced in the event reference test. Check actual replay separately in the
 [budget actor](actor.test.ts) and [computer loss](loss-backfill.test.ts) tests.
+A rejected command propagates to the in-memory caller. The disposable socket returns
+an empty 500 response when it can still reply, then reports the failure on close.
+Close waits for all pending commands, including work that continues after a reply.
 [Provider checks](provider-routes.test.ts) compare the command sent to the gateway
 with the signed body before a provider can spend money.
 
@@ -399,7 +406,7 @@ Each repeated run starts these commands together, with `nice -n 10` and
 
 ```sh
 npx vitest run libs/models/main/test/connection-selection.test.ts \
-  apps/server/test/connection-selection-change-read.test.ts \
+  apps/server/test/connections/profiles/connection-selection-change-read.test.ts \
   libs/models/main/test/connection-stage-lock.test.ts --maxWorkers=2
 npx vitest run libs/projections/main/test/streaming.test.ts \
   libs/projections/main/test/runner.test.ts --maxWorkers=2

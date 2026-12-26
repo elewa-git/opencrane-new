@@ -1,10 +1,10 @@
 /** @file Check whether the inviter may use an address before the recipient signs in. */
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import {
   invitationActor, InvitationAccessUnavailable, type InvitationEmailOptions,
 } from '@opencrane/people/invitation-access';

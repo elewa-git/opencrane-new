@@ -26,7 +26,7 @@ first saved Memory record.
 
 Server calls `requireAdmission` again before release. It still owns the live
 reader check, scope history, deadline for checking access, reply bytes and
-WebSocket. Run the [private output tests](../../../apps/server/test/private-output.test.ts)
+WebSocket. Run the [private output tests](../../../apps/server/test/conversations/realtime/private-output.test.ts)
 with the [Server test services](../../../apps/server/README.md#how-to-run-or-test-it).
 
 ## Turn admission
@@ -37,7 +37,8 @@ child waiting until its request is active. `@opencrane/conversations/budget-refu
 checks a saved budget refusal before trying to record it again.
 
 Use `binding` from `@opencrane/conversations/admission/schema` to validate
-the saved request. `@opencrane/conversations/admission` supplies `requiredExecutionMode`,
+the saved request. Check its [provider choice](../../events/models/providers/src/turn-binding.ts)
+against the turn. `@opencrane/conversations/admission` supplies `requiredExecutionMode`,
 `requestedTurn`, `decideTurn`, `startAuthority` and `isFinalAdmissionRefusal`.
 Import the checked input, history options, execution mode and authority types
 from `@opencrane/conversations/admission/types`.
@@ -57,8 +58,8 @@ the conditional append to the computer stream.
 `requiredExecutionMode` checks the private key directory via Isolation for
 personal work. Missing or insecure keys leave Memory off. Verify access,
 replay and charging with [turn costs](../../../apps/server/test/conversations/turns/admission/turn-admission-cost.test.ts),
-[personal payers](../../../apps/server/test/personal-payer.test.ts) and
-[computer turns](../../../apps/server/test/computer-turns.test.ts).
+[personal payers](../../../apps/server/test/conversations/turns/admission/personal-payer.test.ts) and
+[computer turns](../../../apps/server/test/computers/computer-turns.test.ts).
 
 ## Assistant sessions
 
@@ -78,7 +79,7 @@ read or post permission and the caller’s choice about pending updates. Both us
 update still in progress 425 and an unavailable check 503.
 
 Run `nice -n 10 npx vitest run apps/server/test/people/members/member-guard-http.test.ts`
-for the HTTP checks. The [organisation audit](../../../apps/server/test/organisation-check.test.ts)
+for the HTTP checks. The [organisation audit](../../../apps/server/test/identity/sessions/organisation-check.test.ts)
 also follows the calls through both packages.
 
 `MemberOptions` in `@opencrane/conversations/member-session` adds the member
@@ -113,7 +114,7 @@ Desktop control checks the saved join within the caller's deadline.
 Run the Account and group tests from the repository root with NATS and PostgreSQL.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/account-http.test.ts apps/server/test/direct-chat-http.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/account/account-http.test.ts apps/server/test/direct-chat-http.test.ts
 ```
 
 ## Posting a chat command
@@ -166,14 +167,14 @@ the member's own plan. An untested account gives a trial choice only.
 [`@opencrane/conversations/plan-access`](src/sessions/plan-access.ts) to
 check the selected model and grants again before confirming the offer.
 Server retains the verification service, final message check and logging.
-See [setup order](../../../apps/server/test/personal-chat-setup.test.ts) and
-[plan selection](../../../apps/server/test/personal-plan-turn.test.ts).
+See [setup order](../../../apps/server/test/models/plans/personal-chat-setup.test.ts) and
+[plan selection](../../../apps/server/test/models/plans/personal-plan-turn.test.ts).
 
 The chat response includes the disabled
 [Memory status](src/sessions/memory-admission.ts). It does not load facts.
 [Assignment tests](../../../apps/server/test/conversations/access/chat-context-live.test.ts) cover
 permission changes and silo boundaries. The
-[status test](../../../apps/server/test/memory-admission.test.ts) checks
+[status test](../../../apps/server/test/memory/startup/memory-admission.test.ts) checks
 the message against both private Memory qualification records.
 
 The [bridge](../../../apps/server/src/chat/credentials/turn-credentials.ts) calls
@@ -221,9 +222,10 @@ cursor bound to a different list raises `ConversationListChanged`.
 
 ## Chat lists and personal choices
 
-Use [`@opencrane/conversations/list-cursor`](src/turns/history/list-cursor.ts)
-to check a query and bind a continuation to the original filters. Reject a
-continuation for a different viewer, query or list revision.
+Server checks each [list query](../../protocol/conversations/list/src/conversation-list-query.ts)
+before asking for a page. Use [`@opencrane/conversations/list-cursor`](src/turns/history/list-cursor.ts)
+to bind a continuation to the original filters. Reject a continuation for a
+different viewer, query or list revision.
 
 The [Server routes](../../../apps/server/src/chat/routes.ts) check the member
 before requesting a list or command result. Use
@@ -346,7 +348,7 @@ group after its creator leaves the installation. Read the creator's position
 before checking membership and verify it again within the two-second write
 check. This exception grants no permission to read the conversation.
 
-After a chat closes, [Server](../../../apps/server/src/chat/commands/close-cleanup.ts)
+After a chat closes, [Server](../../../apps/server/src/chat/close-cleanup.ts)
 passes its saved rows to
 [`@opencrane/conversations/closure-history`](src/turns/history/closure-history.ts).
 Import [Assistant and SavedTurns](src/turns/history/closure-history.types.ts)
@@ -365,7 +367,7 @@ started. The conditional append still uses the latest conversation position,
 excluding membership rows. See [closure and recovery tests](../../../apps/server/test/bridge-control.test.ts).
 
 See [changes to a side chat](../../../apps/server/test/conversations/children/requests/child-participants.test.ts)
-and [closure after departure](../../../apps/server/test/orphan-close.test.ts).
+and [closure after departure](../../../apps/server/test/conversations/bridge/access/orphan-close.test.ts).
 
 ## Message commands
 
@@ -384,7 +386,7 @@ checks access before returning any history to a caller.
 
 ### Selecting the next message for a computer
 
-[Server](../../../apps/server/src/chat/turns/bridge-conversation.ts) calls
+[Server](../../../apps/server/src/chat/bridge-conversation.ts) calls
 [`@opencrane/conversations/bridge-input`](src/turns/messages/bridge-input.ts)
 on the saved chat rows. Skip completed, failed and budget-stopped messages.
 A normal Stop skips a waiting message but still needs to reach a started
@@ -400,7 +402,7 @@ and recognise file delivery only for the current computer. A turn can use
 only permitted uploads from before the message, narrowed to its selected
 file IDs when present. Send at most the last 100 and report how many were
 omitted. Server handles sockets, object reads, current control checks
-and signing. See [the upload restrictions](../../../apps/server/test/saved-upload-guards.test.ts)
+and signing. See [the upload restrictions](../../../apps/server/test/conversations/bridge/access/saved-upload-guards.test.ts)
 and [budget stops](../../../apps/server/test/bridge-budget-stop.test.ts).
 
 ## Showing messages
@@ -447,7 +449,7 @@ See [source visibility tests](../../../apps/server/test/conversations/children/r
 
 ## Starting a side conversation
 
-[Server](../../../apps/server/src/chat/children/child-routes.ts) takes requests from
+[Server](../../../apps/server/src/chat/child-routes.ts) takes requests from
 [`@opencrane/conversations/children/requests`](src/turns/children/child-requests.ts).
 Review checks the
 requester's own human message, the paying group and each participant's join
@@ -516,6 +518,8 @@ parent or a different audience can stop a new write. See
 ### Recovering an unfinished request
 
 Use [`@opencrane/conversations/child-recovery`](src/turns/children/recover-child-requests.ts).
+Import `ChildRequestOptions` from
+[`@opencrane/conversations/children/requests/types`](src/turns/children/child-requests.types.ts).
 `recoverPage` reads up to 32 rows from `child_requests_v4` in PostgreSQL.
 It returns the last position for a full page and zero after a shorter page.
 An abort stops the scan before the next request. The projection only tells
@@ -586,7 +590,7 @@ Preserve the parsed field order because replay checks digests saved before an up
 Check the complete Computer report before reading its payload. Each report
 kind has a fixed set of fields for the saved event. Server checks the
 requester, turn, Memory policy and report sequence. It also decides whether
-to publish files and whether a replay needs a new event. The [tool tests](../../../apps/server/test/tool-reports.test.ts)
+to publish files and whether a replay needs a new event. The [tool tests](../../../apps/server/test/conversations/bridge/reports/tool-reports.test.ts)
 cover forged reports and [shared chat tests](../../../apps/server/test/conversations/shared/shared-child-reports.test.ts)
 check the admitted turn.
 
@@ -606,7 +610,7 @@ The [server bridge](../../../apps/server/src/chat/bridge.ts)
 uses `instanceof` to distinguish a permanent refusal from a temporary failure to save a report.
 The report reader and turn checks must share this constructor.
 
-`childRequestHeld` keeps a new child waiting for activation and a start URL.
+`childRequestHeld` keeps a new child waiting for activation and the private gateway command URL.
 Older records without a matching intent retain their legacy behaviour.
 [`chatWrite`](../turns/src/write-priority.ts) waits for active reports before Stop.
 Later reports wait for
@@ -628,6 +632,6 @@ server where the fixtures can create and remove disposable databases.
 - [Stop](../turns/test/write-priority.test.ts) checks independent conversations.
 - [Group assistant test](../../../apps/server/test/conversations/shared/shared-assistant.test.ts) checks private access and payer removal.
 - [Side conversation test](../../../apps/server/test/conversations/children/requests/child-summon.test.ts) covers recovery and activation.
-- [Budget refusal test](../../../apps/server/test/budget-refusal-restart.test.ts) covers a lost decision.
+- [Budget refusal test](../../../apps/server/test/budgets/stops/budget-refusal-restart.test.ts) covers a lost decision.
 
 See the [chat contracts](../../../apps/server/src/chat/README.robot.md) for delivery.

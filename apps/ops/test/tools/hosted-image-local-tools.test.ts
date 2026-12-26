@@ -1,17 +1,18 @@
 /** @file Check the real signing and inventory tools against an inert local test image. */
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { states as jobStates } from 'pg-boss';
 import { it } from 'vitest';
 import { z } from 'zod';
 
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { databases, until } from '@opencrane/authz/testing';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
 import { AppendStatus } from '@opencrane/event-store-receipts';
@@ -34,6 +35,7 @@ import { runAndWriteHostedImageCheck } from '../../../../infra/clamav/image-work
 import { sharedCertificates } from '../../../../libs/event-store/main/test/certificates.ts';
 import { trustedHostedImageInputs } from '../../src/dispatcher/hosted-image-inputs.ts';
 
+const execute = promisify(execFile);
 const silo = 'test';
 const serverId = 'local-tools-image';
 const repository = 'registry.example/team/image';
@@ -201,14 +203,15 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
       }
       return readFile(join(bundleDirectory, 'blobs', resource.slice(7)));
     }
-    const signature = await verifyHostedImage(request, custody.trust, read, cosignPath);
+    const signature = await verifyHostedImage(request, custody.trust, read, cosignPath, execute);
     if (badSignature) {
       assert.deepEqual(signature, signatureRefused);
     } else if (brokenBinary) {
       assert.deepEqual(signature, { verdict: 'unavailable', reasonCode: 'verifier_unavailable' });
     } else {
       assert.equal(signature.verdict, 'pass');
-      const licence = await inspectHostedLicences(request, custody.trust, read, custody.tools);
+      const licenceTools = { ...custody.tools, run: execute };
+      const licence = await inspectHostedLicences(request, custody.trust, read, licenceTools);
       assert.equal(licence.verdict, 'pass');
     }
 
@@ -238,7 +241,9 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
       await assert.rejects(canceledInputs.readIndependentChecks(wrongAttempt), unavailableInputs);
     }
     const wrongRepository = { ...request, repository: 'registry.example/other' };
-    const wrongSource = await verifyHostedImage(wrongRepository, custody.trust, read, tools.cosign);
+    const wrongSource = await verifyHostedImage(
+      wrongRepository, custody.trust, read, tools.cosign, execute,
+    );
     assert.deepEqual(wrongSource, signatureRefused);
     const savedManifest = await readFile(join(bundleDirectory, 'manifest.json'), 'utf8');
     const manifest = manifestSchema.parse(JSON.parse(savedManifest));

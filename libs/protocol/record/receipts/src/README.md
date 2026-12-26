@@ -8,6 +8,7 @@ Require a position for every save. Check the file fields when an attachment is i
 
 ## Main files
 
+Web calls `exceedsUploadLimit` before creating a conversation for an attachment.
 The [receipt module](append-receipt.ts) defines both checks for the
 [receipt package](../README.md). The [progress module](progress.ts) checks
 the directory and permissions independently, without loading file checks.
@@ -15,7 +16,7 @@ the directory and permissions independently, without loading file checks.
 ## How it connects
 
 The [upload store](../../../../../apps/web/state/files/uploads/upload.ts)
-checks the reply using the same file id as the [event](../../../../events/main/src/file-events.ts).
+checks the reply using the same file id as the [event](../../../../events/files/src/file-events.ts).
 The checks never write an event.
 
 ## How to run or test it

@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { countReads, expectNoWholeReads } from '@opencrane/event-store/testing';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
@@ -13,7 +13,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { startTestDecision } from './support/test-decision.ts';
 import { decisionActivity } from '../src/decision-activity.ts';
-import { readDecisionGrants } from '@opencrane/authz';
+import { readDecisionGrants } from '@opencrane/authz/checks/decision-grants';
 import { fixture } from './fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof fixture>>;

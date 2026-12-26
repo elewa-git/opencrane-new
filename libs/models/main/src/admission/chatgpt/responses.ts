@@ -1,10 +1,10 @@
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import type { ChatGptPlanRefusal } from '@opencrane/protocol/chat';
 import { z } from 'zod';
-import { readResponse, readResponseText } from '@opencrane/secrets';
+import { readResponse, readResponseText } from '@opencrane/secrets/connection-custody-response';
 import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
 import { maxRequestBodyBytes } from '@opencrane/models-decision-request';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { chatGptRequestBody, localCall, requestSchema, type LocalCall, type ModelRequest }
   from '../model-request.ts';
 import type { credentialStore } from '@opencrane/secrets/chatgpt';

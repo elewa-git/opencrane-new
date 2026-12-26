@@ -5,12 +5,8 @@ import { URL } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
 import { parseEventByType } from '@opencrane/events/parse';
-import {
-  isOrganisationSession,
-  readSessionCookie,
-  type AuthConfig,
-  type SessionCookie,
-} from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { readSessionCookie, type SessionCookie } from '@opencrane/auth/session';
 import { chatSubscribeSchema } from '@opencrane/protocol/chat';
 import { chatContextSubscribeSchema } from '@opencrane/protocol/chat-context';
 import {

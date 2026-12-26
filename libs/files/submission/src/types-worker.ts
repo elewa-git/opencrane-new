@@ -1,6 +1,6 @@
 /** @file Check file contents inside the bounded worker that Server supplies. */
 
-import { AttachmentMime } from '@opencrane/events/file-delivery';
+import { AttachmentMime } from '@opencrane/events-files/delivery';
 import { InspectionRefusal, inspectionReason } from './inspection-refusal.ts';
 import { z } from 'zod';
 import * as cfb from 'cfb';
@@ -184,14 +184,21 @@ function inspectSvg(bytes: Buffer): string {
   return 'image/svg+xml';
 }
 
-/** Reject binary content presented as a plain text upload. */
-function inspectPlainText(bytes: Buffer): string {
-  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  /** Find control characters outside the set allowed in text. */
-  function isControlCharacter(character: string): boolean {
-    return character.charCodeAt(0) < 32 && !'\t\n\r'.includes(character);
+/** Scan one character at a time so a full-size report fits in the inspection worker. */
+function hasControlCharacter(text: string): boolean
+{
+  for (const character of text) {
+    if (character.charCodeAt(0) < 32 && !'\t\n\r'.includes(character))
+      return true;
   }
-  const hasControlCharacters = [...text].some(isControlCharacter);
+  return false;
+}
+
+/** Reject binary content presented as a plain text upload. */
+function inspectPlainText(bytes: Buffer): string
+{
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  const hasControlCharacters = hasControlCharacter(text);
   const hasActiveContent = /^\s*(?:#!|<svg|<!doctype html|<html)/iu.test(text);
   if (hasControlCharacters || hasActiveContent) {
     throw new InspectionRefusal('content_mismatch', 'Unsupported file type');

@@ -4,7 +4,7 @@ import type { Socket } from 'node:net';
 import type { z } from 'zod';
 
 import type { egressCloseSchema } from '@opencrane/events-egress/observations';
-import type { EgressTransport } from '@opencrane/isolation';
+import type { EgressTransport } from '@opencrane/isolation/network/egress-guard';
 
 /** Reserve one private port until the registry releases the permit. */
 export interface RelayListener

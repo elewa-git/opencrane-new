@@ -1,12 +1,12 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
-import { memorySearchTerms } from '@opencrane/projections';
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import { memorySearchTerms } from '@opencrane/projections/memory';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { MemoryRefused } from '@opencrane/memory';
 import { sourceStatuses } from './detail-sources.ts';
 import type { FactRow, PageRow, DetailRow } from './facts.types.ts';
-import type { MemoryOptions, Scope } from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 
 export class MemoryConflict extends Error {}
 const identifier = recordIdSchema;

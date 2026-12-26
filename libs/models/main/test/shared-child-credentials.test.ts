@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { turnTokenAudience } from '@opencrane/auth';
-import { grantStream } from '@opencrane/authz';
-import { memoryScopeId } from '@opencrane/projections';
+import { turnTokenAudience } from '@opencrane/auth/tokens';
+import { grantStream } from '@opencrane/authz/members';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { parseMemoryRequest } from '../src/mcp.ts';
 import { verifyMemoryContext } from '@opencrane/memory/tool-context';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from './fixture.ts';
@@ -189,7 +189,7 @@ async function admitPrivateToolControl(setup: ToolFixture, route: ToolRoute) {
   const dispatchHeaders = { 'content-type': 'application/json',
     'x-opencrane-mcp-permit': permit! };
   const dispatchRequest = { method: 'POST', headers: dispatchHeaders, body };
-  const dispatched = await fetch(`${setup.options.decisionUrl}${dispatchPath}`, dispatchRequest);
+  const dispatched = await fetch(`${setup.options.dispatchUrl}${dispatchPath}`, dispatchRequest);
   expect(dispatched.status, await dispatched.text()).toBe(200);
   expect(setup.received()).toBe(1);
 }

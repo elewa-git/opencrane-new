@@ -1,15 +1,15 @@
 /** @file Admit a run and change its access while the worker waits for its Computer. */
 
-import { routineEvent as record } from '../routine-event.ts';
+import { routineEvent as record } from './history/routine-event.ts';
 import { expect } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { input, selection, SenderIdentity, SenderTurn } from './sender-identity.ts';
-import { advanceRoutineFixtureClock, sendWithFixtureTime } from '../routine-sender-clock.ts';
-import { createRoutineSender, inspectRoutineSender } from '../../../src/routine-sender.ts';
-import { grantStream } from '@opencrane/authz';
+import { advanceRoutineFixtureClock, sendWithFixtureTime } from './delivery/routine-sender-clock.ts';
+import { createRoutineSender, inspectRoutineSender } from '../../../src/routines/delivery/routine-sender.ts';
+import { grantStream } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
-import { admitRoutineActivation, readRoutineActivation } from '../../../src/routine-activation.ts';
+import { admitRoutineActivation, readRoutineActivation } from '../../../src/routines/preparation/routine-activation.ts';
 import { nats, preparedComputer, advanceWorkerTime, loseWorker, worker } from './sender-fixture.ts';
 
 /** Keep the same attempt across admission, inspection and retries. */

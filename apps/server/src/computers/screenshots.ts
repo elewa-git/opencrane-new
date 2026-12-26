@@ -1,21 +1,22 @@
 /** @file Check viewing permission before saving a desktop screenshot as a file. */
-import { fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events/file-events';
+import { fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events-files';
+import { FileEventType } from '@opencrane/events-files/names';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { viewRequestHeader, viewRequestMarker } from '@opencrane/protocol-computers-viewing/values';
 import { sameOrigin } from '../members/guard.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { FileRefusal } from '@opencrane/files';
+import { FileRefusal } from '@opencrane/files-submission/refusals';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import { uploadFile } from '../files/inspection/upload.ts';
 import type { FileOptions } from '../files/routes.ts';
 import { sameViewComputer, viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
-import type { LiveViewOptions } from '@opencrane/computers';
-import { captureDesktop } from '@opencrane/computers';
+import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
+import { captureDesktop } from '@opencrane/computers-viewing/capture';
 
 type Result = { status: 'appended' | 'infected' | 'conflict'; fileId: string;
   sequence?: number; error?: string };
@@ -61,10 +62,12 @@ export function registerScreenshots(app: FastifyInstance, config: AuthConfig,
 function savedScreenshot(previous: StoredEvent, fileId: string): Result {
   const sequence = previous.sequence;
   const event = previous.event;
-  if (event.type === 'file.uploaded' && fileUploadedDataSchema.parse(event.data).screenshot) {
+  if (event.type === FileEventType.Uploaded &&
+      fileUploadedDataSchema.parse(event.data).screenshot) {
     return { status: 'appended', fileId, sequence };
   }
-  if (event.type === 'file.rejected' && fileRejectedDataSchema.parse(event.data).screenshot) {
+  if (event.type === FileEventType.Rejected &&
+      fileRejectedDataSchema.parse(event.data).screenshot) {
     return { status: 'infected', fileId, sequence, error: 'File rejected: malware detected' };
   }
   throw new FileRefusal('id_reused');

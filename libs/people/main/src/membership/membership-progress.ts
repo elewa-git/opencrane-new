@@ -1,6 +1,8 @@
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
-import { readAuditOwnershipConfirmation, type Query } from '@opencrane/projections';
+import { readAuditOwnershipConfirmation } from '@opencrane/projections/audit-outcomes';
+import type { Query } from '@opencrane/projections/db';
 
 const operations = new Set(['join', 'remove', 'role_change', 'transfer_intent', 'appointment',
   'ownership_confirmation', 'step_down']);

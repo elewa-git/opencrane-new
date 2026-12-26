@@ -67,7 +67,7 @@ Check a reply for an accidental copy using harmless sample text. The result
 is `true`, so the caller should withhold the reply.
 
 ```ts
-import { containsCredentialText, credentialPatterns } from '@opencrane/secrets';
+import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
 
 const patterns = credentialPatterns('example only');
 const copied = containsCredentialText('Account: example only', patterns);

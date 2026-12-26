@@ -1,4 +1,4 @@
-import type { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import type { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { JSONWebKeySet } from 'jose';
 import type { z } from 'zod';
 
@@ -31,7 +31,3 @@ type ChildStartBinding = Omit<ChatStart, 'assistantId' | 'computerId' | 'executi
 
 /** Check the request against the saved report and original child intent before admitting it. */
 export type ChildStartHandler = (request: ChildStartRequest) => Promise<ChildStartBinding>;
-
-/** Ask the budget holder to prepare the saved night and report whether a retry is needed. */
-export type MaintenancePrepare = (scopeId: string, nightId: string) =>
-  Promise<{ outcome: string }>;

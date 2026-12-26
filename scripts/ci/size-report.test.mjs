@@ -23,6 +23,8 @@ function classifiesTrackedPaths() {
 test('classify applies the shared counting rule', classifiesTrackedPaths);
 
 function classifiesNestedPackages() {
+  assert.equal(classify('tests/events/children/test/request.test.ts'), 'tests');
+  assert.equal(classify('tests/events/children/test/examples/request.ts'), 'tests');
   assert.equal(classify('libs/auth/main/src/session.ts'), 'source');
   assert.equal(classify('libs/agents/personal/onboarding/src/page.html'), 'source');
   assert.equal(classify('libs/agents/personal/onboarding/src/style.css'), 'source');
@@ -103,10 +105,10 @@ function reportsWithoutGate() {
   try {
     git(repository, 'init', '--quiet');
     mkdirSync(join(repository, 'apps/server/src'), { recursive: true });
-    mkdirSync(join(repository, 'apps/server/test'), { recursive: true });
+    mkdirSync(join(repository, 'apps/server/test/process/startup'), { recursive: true });
     writeFileSync(join(repository, 'apps/server/package.json'), '{}\n');
     writeFileSync(join(repository, 'apps/server/src/main.ts'), 'source\n');
-    writeFileSync(join(repository, 'apps/server/test/main.test.ts'), 'test\n'.repeat(10));
+    writeFileSync(join(repository, 'apps/server/test/process/startup/main.test.ts'), 'test\n'.repeat(10));
     git(repository, 'add', '.');
     git(repository, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
       'commit', '--quiet', '-m', 'Fixture');
@@ -115,6 +117,7 @@ function reportsWithoutGate() {
     writeFileSync(join(repository, 'apps/server/src/main.ts'), 'changed\nsource\n');
     writePackage(repository, 'apps/server/feature', 5, 8);
     writePackage(repository, 'libs/standalone', 3, 2);
+    writePackage(repository, 'tests/events/children', 0, 2);
     writePackage(repository, 'libs/agents/main', 2, 1);
     writePackage(repository, 'libs/agents/personal/onboarding', 4, 3);
     writeFileSync(join(repository, 'libs/agents/main/check.test.ts'), 'test\n');
@@ -138,10 +141,11 @@ function reportsWithoutGate() {
       { name: 'libs/agents/main', source: 2, tests: 2 },
       { name: 'libs/agents/personal/onboarding', source: 4, tests: 3 },
       { name: 'libs/standalone', source: 3, tests: 2 },
+      { name: 'tests/events/children', source: 0, tests: 2 },
     ]);
-    assert.deepEqual(report.total, { source: 11, tests: 17 });
+    assert.deepEqual(report.total, { source: 11, tests: 19 });
     assert.deepEqual(report.pullRequest.source, { added: 10, deleted: 0 });
-    assert.deepEqual(report.pullRequest.tests, { added: 7, deleted: 0 });
+    assert.deepEqual(report.pullRequest.tests, { added: 9, deleted: 0 });
     const localEnv = { ...env, BASE_SHA: '', HEAD_SHA: '' };
     const local = spawnSync(process.execPath, [script], {
       cwd: repository, env: localEnv, encoding: 'utf8',

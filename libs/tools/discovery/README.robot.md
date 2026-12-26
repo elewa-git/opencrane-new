@@ -3,7 +3,8 @@
 ## Requests
 
 Import `remoteRequest` from `@opencrane/tools-discovery/remote` and
-`RemoteNetwork` from `@opencrane/isolation`. Issue only `server/discover`
+`RemoteNetwork` from `@opencrane/isolation/network/remote-https.types`.
+Issue only `server/discover`
 and `tools/list`. Pass an undefined cursor for the first page.
 Use `InventoryMethod` from `@opencrane/protocol-tools-requests/inventory`.
 `InventoryFailure` from `@opencrane/tools-discovery/types` lists the failures
@@ -34,16 +35,17 @@ The discovery reply is limited to 64 KiB. Count accepted and rejected
 definitions towards the 512 KiB total and limit each to 32 KiB. The full
 snapshot must fit within 900 KiB. Keep the exact definition and its digest
 for each accepted tool. A refusal carries the revision, the reason and a
-name only if the name itself passed validation. A supplied cost must be
-exactly zero, even when decoding a small exponent would round it to zero.
+name only if it passed `toolNameSchema` from `@opencrane/protocol-tools-requests/name`.
+A supplied cost must be exactly zero, even when decoding a small exponent
+would round it to zero.
 
 ## Verification
 
 The [reply examples](test/remote.test.ts) check the original identifier,
 exact amounts, duplicate keys and invalid UTF-8.
 
-Run the [client tests](../../../apps/server/test/mcp-discovery.test.ts),
-[declaration checks](../../../apps/server/test/tool-declarations.test.ts)
-and [inventory tests](../../../apps/server/test/inventory.test.ts). The
+Run the [client tests](../../../apps/server/test/tools/catalogue/mcp-discovery.test.ts),
+[declaration checks](../../../apps/server/test/tools/catalogue/review/tool-declarations.test.ts)
+and [inventory tests](../../../apps/server/test/tools/catalogue/inventory.test.ts). The
 [fixture](../../../tests/fixtures/demo-mcp/README.md) also calls the reader
 against a locally served catalogue.

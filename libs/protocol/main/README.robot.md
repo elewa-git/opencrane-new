@@ -22,9 +22,10 @@ the [membership choices](../../events/people/membership/README.robot.md).
 
 [Chat replies](src/chat.ts) use `ComputerReportType` from
 `@opencrane/events-conversations-reports` to check command, consent and tool rows.
+[Activity](../../events/conversations/activity/README.robot.md) checks the command label.
 The chat list uses [`chatConversationSchema`](../conversations/main/src/rows.ts) from
 `@opencrane/protocol-conversations/rows` for ordinary conversations.
-Use `@opencrane/events/chat-event-type` for conversation creation and
+Use `@opencrane/events-conversations/names` for conversation creation and
 `@opencrane/events-decisions` for permission and dispatch records.
 `chatStateCommandSchema` strictly checks archive/read command ids and join ids.
 `chatListWithWelcomeSchema` accepts a strict welcome row beside ordinary
@@ -117,7 +118,7 @@ sequence. Chat and personal tool choices use `appendReceiptSchema` from
 that a publication has taken effect.
 
 For uploads and screenshots, `fileUploadReceiptSchema` also checks `fileId` and
-the optional `scanWarning` against the [file event](../../events/main/src/file-events.ts).
+the optional `scanWarning` against the [file event](../../events/files/src/file-events.ts).
 Both a new save and a retry return the original file id and stream position.
 [Receipt tests](../record/receipts/test/file-upload-receipt.test.ts) cover incomplete replies,
 invalid positions and damaged warnings.
@@ -691,7 +692,7 @@ Web and Server use `addonSubmission.path` for the signed-in member’s own reque
 Administrators list requests at `addonReview.queue`. Server registers `addonReview.route`
 and Web calls `addonReview.path(requestId)` to encode one request ID.
 `addonSubmission.input` and `addonReview.input` use the same validators as
-[the saved events](../../events/main/src/addon-requests.ts). `addonRequestsSchema` returns rows with the requester name and time,
+[the saved events](../../events/tools/requests/src/addon-requests.ts). `addonRequestsSchema` returns rows with the requester name and time,
 a nullable added or declined decision, and the admin's reviewed tool choices.
 The member list has no tool choices. Neither input accepts a caller-supplied
 member id. The server binds the actor to the signed-in session.

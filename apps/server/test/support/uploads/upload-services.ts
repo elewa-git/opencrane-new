@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import { Client } from 'minio';
 import { AssumeRoleProvider } from 'minio/dist/esm/AssumeRoleProvider.mjs';
 import { until } from '@opencrane/authz/testing';
-import { storageClient } from '@opencrane/files';
+import { storageClient } from '@opencrane/files-storage';
 import { scanFile, ScanResult } from './clamd.ts';
 
 const exec = promisify(execFile);

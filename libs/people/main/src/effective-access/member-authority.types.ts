@@ -1,4 +1,5 @@
-import type { authorityFence, memberAuthorisation } from '@opencrane/authz';
+import type { authorityFence } from '@opencrane/authz/checks/authority';
+import type { memberAuthorisation } from '@opencrane/authz/members';
 
 import type { currentMembership } from '../membership/ownership/ownership.ts';
 

@@ -27,7 +27,7 @@ can retrieve it for the provider. That worker runs only in tests.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/personal-connection-setup.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/connections/profiles/personal-connection-setup.test.ts`
 from the repository root.
 Run `nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts -t 'retained access'`
 to check expiry of the retained copies.

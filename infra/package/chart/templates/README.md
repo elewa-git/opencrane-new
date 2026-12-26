@@ -30,7 +30,9 @@ an exact log position. It keeps the existing database users and emits no backup 
 | File | What it does |
 | --- | --- |
 | `files.yaml` | Runs MinIO and the scanner, and supplies the checked list of scanner hashes. |
-| `apps.yaml` | Runs the website, server, AI access process and permissions service. |
+| `admin-api.yaml` | Runs the permission setter with its own replica count and accepts traffic only from Web. |
+| `apps.yaml` | Runs the website, Server, Agent Gateway and permissions service. |
+| `_runtime.tpl` | Sets private command ports and TLS mounts. Hides the old Approver address on upgrade. |
 | `workers.yaml` | Runs background jobs and connects gateway preparation to content storage. |
 | `model-qualification.yaml` | Runs the separate free provider for restricted package checks. |
 | `provider-secrets.yaml` | Keeps provider keys on private persistent storage when selected. |
@@ -41,7 +43,7 @@ an exact log position. It keeps the existing database users and emits no backup 
 | `_backup.tpl` | Checks local storage addresses and existing private-setting references. |
 | `_recovery.tpl` | Requires one exact recovery source, backup and log position. |
 | `nats-cluster.yaml` | Renders three private event-log peers with separate storage and certificates. |
-| `services.yaml` | Gives the programs private network addresses. |
+| `services.yaml` | Gives programs private addresses. Keeps commands and approvals inside the Server Pod. |
 | `bootstrap.yaml` | Sets up initial data and the access needed by setup and workers. |
 | `computer.yaml` | Describes assistant computers, their settings and network limits. |
 | `computer-image-pull.yaml` | Pulls the approved computer image onto the planned nodes before Helm installs or updates the apps. |

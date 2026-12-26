@@ -374,16 +374,18 @@ and append that event locally, keeping their fixture-specific checks there.
 
 Root `npm test` fetches the pinned test server automatically after `npm ci`.
 OpenSSL must be on PATH to generate a fresh test CA and one-day certificates.
-The issuer lives in `src/certificates.ts` so image setup can use it. Only the
-test helper in `test/certificates.ts` caches credentials between fixtures.
+The [issuer](src/certificates.ts) defines identities and file arguments.
+[Ops](../../../apps/ops/src/provisioning/openssl.ts) starts OpenSSL for setup. The
+[test helper](test/certificates.ts) runs it separately and caches credentials between fixtures.
 The issuer gives OpenSSL absolute paths inside the supplied private directory.
 `natsFixture()` shares one pending certificate generation in its loaded test module.
 It keeps the generated files in memory and copies them into each fixture's private
 directory with mode `0600`. Changing or removing those copies cannot change later
 fixtures. Each fixture still has its own NATS server, port and JetStream storage.
 `natsFixture({ freshCertificates: true })` generates a separate CA and credentials
-for trust refusal tests. Direct `certificates(directory, days)` calls still generate
-fresh credentials, including the development stack's 30-day certificates.
+for trust refusal tests. The test helper generates fresh credentials for each
+direct `certificates(directory, days)` call. The development stack supplies
+the Ops launcher and requests 30-day certificates.
 Test stream creation uses the production provisioning timeout without a fixture retry
 or sleep. A failed creation closes the fixture before throwing.
 `test/provision.test.ts` holds real stream lookup and creation replies past 250 ms

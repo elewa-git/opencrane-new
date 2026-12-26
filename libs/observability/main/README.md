@@ -25,7 +25,7 @@ flowchart LR
   handlers["libs/handlers<br/>background jobs"] -.-> obs
   projections["libs/projections<br/>read tables"] -.-> obs
   obs -->|writes logs| output["Console output<br/>collected by hosting"]
-  obs -->|sends timing records| collector["Trace collector<br/>optional service"]
+  server -->|sends timing records| collector["Trace collector<br/>optional service"]
 ```
 
 ## What it is responsible for
@@ -37,13 +37,13 @@ flowchart LR
 - Carry safe request ids into later work so related log lines can be found together.
 - Record when an event handler starts, finishes or fails, and how long it takes.
   A [handler](../../../GLOSSARY.md#reaction-handler) runs work after a saved change.
-- Start optional timing records using OpenTelemetry, a standard tracing toolkit.
-- Send any waiting timing records before shutting down, and say if that fails.
+- Check failures from the [Server tracing adapter](../../../apps/server/src/telemetry/README.md)
+  before Server records them in its log.
 
 ## Processes it handles
 
 1. **A service starts.** It creates a logger. The server also starts tracing when
-   a collector address is configured; the background workers do not start it yet.
+   a collector address is configured.
 2. **A request or job runs.** Log lines carry safe identifiers for the work. The
    handler helper records its duration and result, then passes failures back to the
    caller to decide what happens next.

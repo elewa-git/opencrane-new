@@ -4,11 +4,12 @@ import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 
 import { z } from 'zod';
-import { sessionSchema } from '@opencrane/auth';
+import { sessionSchema } from '@opencrane/auth/session';
 
 import { stackId, secondary, ports, localOrigin } from './identity.ts';
 import { preparePrivateDirectories } from './private-directories.ts';
 import { certificates } from '../../libs/event-store/main/src/certificates.ts';
+import { runOpenSsl } from '../../apps/ops/src/provisioning/openssl.ts';
 
 process.umask(0o077);
 export const root = resolve(import.meta.dirname, '../..');
@@ -102,7 +103,7 @@ export async function generate(origin: string) {
   }
   if (secondary) await preparePrivateDirectories(directory, true, process.env);
   // Give local certificates 30 days so a short-lived test issuer cannot expire during development.
-  await certificates(directory, 30);
+  await certificates(runOpenSsl, directory, 30);
   const secret = () => randomBytes(32).toString('hex');
   const passwords = { postgres: secret(), projection: secret(), server: secret(), dispatcher: secret(), openfga: secret() };
   await save('passwords.json', JSON.stringify(passwords));

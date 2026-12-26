@@ -1,7 +1,9 @@
 /** @file Keep the active worker’s database lease separate from routine claims. */
 import { setTimeout as delay } from 'node:timers/promises';
-import { connectProjectionDb, QueryDeadlineExceeded, type Db } from '@opencrane/projections';
-import { createLogger, type Logger } from '@opencrane/observability';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { QueryDeadlineExceeded, type Db } from '@opencrane/projections/db';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 
 interface Options {
   databaseUrl: string;
@@ -22,6 +24,7 @@ const safeMessages = new Set([
 ]);
 const safeCodes = new Set(['55P03', '57014', '57P01', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT']);
 
+/** Log only recognised messages and codes, never a query or an address. */
 function logFailure(logger: Logger, error: unknown, phase: string) {
   let message = 'Unclassified error';
   let code: string | undefined;
@@ -39,6 +42,7 @@ function logFailure(logger: Logger, error: unknown, phase: string) {
   logger.error(fields, 'Routine leadership failed');
 }
 
+/** Tell a slow query apart from a lost database session. */
 function isReadTimeout(error: unknown) {
   if (error instanceof QueryDeadlineExceeded) {
     return true;
@@ -46,6 +50,7 @@ function isReadTimeout(error: unknown) {
   return error instanceof Error && error.message === 'Query read timeout';
 }
 
+/** Check the lease repeatedly and cancel the work when a check throws. */
 async function monitorLeadership(signal: AbortSignal,
   checkCurrent: Leadership['checkCurrent'], cancel: () => void): Promise<void> {
   try {
@@ -60,6 +65,7 @@ async function monitorLeadership(signal: AbortSignal,
   }
 }
 
+/** Record the private cause and give the caller a fixed error. */
 function leadershipRefused(logger: Logger, error: unknown, phase: string) {
   logFailure(logger, error, phase);
   return new Error('Routine leadership unavailable');
@@ -72,6 +78,7 @@ export async function withRoutineLeadership(options: Options,
   const logger = options.logger ?? createLogger('routine-leadership');
   let phase = 'acquire';
   let database: ReturnType<typeof connectProjectionDb> | undefined;
+  /** Stop the protected work and any wait for the lock. */
   function cancel() {
     stop.abort();
   }
@@ -80,13 +87,16 @@ export async function withRoutineLeadership(options: Options,
   if (options.signal.aborted) {
     cancel();
   }
+  /** Cancel the work when its database session is lost. */
   function sessionFailed(error: Error) {
     logFailure(logger, error, 'session');
     cancel();
   }
+  /** Run the work while this session holds the lock, then drain its checks. */
   async function held(locked: Db) {
     phase = 'work';
     const checks = new Set<Promise<boolean>>();
+    /** Query the locked session to prove that this worker still owns the lease. */
     async function verify(deadline: number) {
       if (stop.signal.aborted || performance.now() >= deadline) {
         return false;
@@ -106,6 +116,7 @@ export async function withRoutineLeadership(options: Options,
         return false;
       }
     }
+    /** Track each check so the session is not returned while one is running. */
     async function checkCurrent(deadline: number) {
       const pending = verify(deadline);
       checks.add(pending);

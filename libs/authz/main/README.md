@@ -38,6 +38,7 @@ flowchart LR
 ## What it is responsible for
 
 - Match a signed turn to the recorded request and the computer that started it.
+- Check that a scheduled turn still has the same owner, payer and permission to run.
 - Check the latest model grants for a person, assistant or team. Read earlier
   references using the [original conversion](../../events/grants/src/legacy-identifier.ts).
 - Recheck catalogue renewals before a pending tool request can proceed.
@@ -109,7 +110,7 @@ This example checks whether a person is an admin. The store and model ids
 come from the existing OpenFGA setup:
 
 ```ts
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 
 const storeId = 'existing-store-id';
 const authorizationModelId = 'existing-model-id';

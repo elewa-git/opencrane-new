@@ -1,14 +1,15 @@
 import { z } from 'zod';
-import { budgetReservedDataSchema } from '@opencrane/events/budget-reservations';
+import { budgetReservedDataSchema } from '@opencrane/events-budgets-records/reservations';
 import { parseEventByType } from '@opencrane/events/parse';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { Projection, Query } from '@opencrane/projections';
+import type { Projection } from '@opencrane/projections/runner';
+import type { Query } from '@opencrane/projections/db';
 import { applyBudget } from '@opencrane/budgets-replay';
 import { emptyBudget, stateSchema } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { createBudgetCalls, createBudgetEffects, createCurrentEffects }
-  from '@opencrane/projections/budgets';
+  from '@opencrane/projections/budgets/tables';
 import { currentEffectFields, currentEffectSchema, type CurrentEffect,
   currentEffectBudget, effectEvidence, effectOutcome, reportedCharge, updateCurrentEffectEvidence,
 } from './current-effects.ts';

@@ -55,19 +55,19 @@ flowchart LR
 
 ## How to run or test it
 
-Run from the repository root. The [computer tests](../../apps/ops/test/kubernetes.test.ts)
+Run from the repository root. The [computer tests](../../apps/ops/test/computers/kubernetes/kubernetes.test.ts)
 use a stand-in for the Kubernetes command, so no live cluster is needed.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/isolation
-nice -n 10 npx vitest run apps/ops/test/kubernetes.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/computers/kubernetes/kubernetes.test.ts
 ```
 
 Check a single address without creating a connection. This returns `false`
 because the address refers to the local machine.
 
 ```ts
-import { isPublicAddress } from '@opencrane/isolation';
+import { isPublicAddress } from '@opencrane/isolation/network/address-policy';
 
 const allowed = isPublicAddress({ address: '127.0.0.1', family: 4 });
 ```

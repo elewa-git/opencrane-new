@@ -12,6 +12,9 @@ The same rules on both sides give each reply a clear meaning.
 [Conversation messages](conversations/README.md) include the
 [chat list checks](conversations/main/README.md) and
 [composer defaults](conversations/main/src/session-defaults.ts) for assistant sessions.
+[List sections](conversations/list/README.md) distinguish archived and recent conversations.
+[Transcript names](conversations/transcript/README.md) identify the saved changes
+Web uses to confirm commands or display a reply.
 Protocol supports the [business and platform domains](../../docs/architecture/areas.md).
 [Connection checks](connection/checks/README.md) cover socket greetings,
 error replies and requests to validate an event. The
@@ -43,7 +46,9 @@ checks a viewing ticket and how long Web may keep showing the picture.
 recognise a saved change before all permissions have updated.
 [Chat setup](models/chat-default/README.md) checks the default before managed calls start.
 [Model access](models/access/README.md) checks who can use a model and how its grants change.
+[Provider checks](models/provider-checks/README.md) verify the saved connection and revision.
 [Provider replies](models/providers/README.md) explain model usage and refused choices.
+[Model verification](models/verification/README.md) defines the paid request that tests a connection.
 [Model reports](models/README.md) use [spending contracts](models/spending/README.md)
 to separate public charges from the private work behind each call.
 [Budget contracts](models/budgets/README.md) check saved limits and explain stopped turns.

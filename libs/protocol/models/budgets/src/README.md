@@ -17,7 +17,7 @@ decides whether a requested change may proceed.
 ## How it connects
 
 Use [payer names](../../../../events/fields/src/budget.types.ts) and
-[stop causes](../../../../events/budgets/src/limits.ts) with the
+[stop causes](../../../../events/budgets/main/src/limits.ts) with the
 [stop states](../../spending/src/spending.types.ts) that
 [Web](../../../../../apps/web/state/models/spending/README.md) displays.
 

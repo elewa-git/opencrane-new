@@ -4,7 +4,7 @@ import { chatListWithWelcomeSchema, type WelcomeListRow } from '@opencrane/proto
 import { welcomeArchiveReceiptSchema } from '@opencrane/protocol-agents-welcome';
 import type { WelcomeArchiveCommand } from '@opencrane/protocol-agents-welcome/types';
 import { postOnboardingCommand } from '../requests/onboarding-command';
-import { ConversationSection } from '../../conversations/list/conversation-section.types';
+import { ConversationSection } from '@opencrane/protocol-conversations-list/sections';
 import { welcomeRowKind } from '../../conversations/list/conversation-list.types';
 import { ArchiveState } from './welcome-chat.types';
 

@@ -6,6 +6,7 @@ import { resolve, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { issueCertificate } from '../../libs/event-store/main/src/certificates.ts';
+import { runOpenSsl } from '../../apps/ops/src/provisioning/openssl.ts';
 import { directory, root } from '../dev-stack/config.ts';
 import { packageConnectionArgs, verifyPackageOwner } from '../dev-stack/packaged.ts';
 
@@ -82,6 +83,7 @@ function peerDns(index: number, owner: Owner) {
   return `nats-${index}-0.nats-routes.${owner.namespace}.svc.cluster.local`;
 }
 
+/** Issue the private certificates used by NATS peers to recognise each other. */
 async function generate(owner: Owner) {
   // Refuse an existing directory, including an interrupted attempt, before issuing anything.
   await mkdir(routesDirectory, { mode: 0o700 });
@@ -93,7 +95,9 @@ async function generate(owner: Owner) {
   for (let index = 0; index < 3; index++) {
     const extensions = `subjectAltName=DNS:${peerDns(index, owner)}\n` +
       'basicConstraints=critical,CA:FALSE\nextendedKeyUsage=serverAuth,clientAuth\n';
-    await issueCertificate(routesDirectory, `peer-${index}`, '/CN=nats-route', extensions, 30);
+    const certificateSettings = { extensions, days: 30 };
+    await issueCertificate(runOpenSsl, routesDirectory, `peer-${index}`, '/CN=nats-route',
+      certificateSettings);
   }
 }
 

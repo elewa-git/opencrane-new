@@ -27,3 +27,14 @@ function refusesInvalidReports() {
 
 test('rebuilds sorted per-file medians in milliseconds across reports', rebuildsMedianMilliseconds);
 test('refuses paths outside the original checkout', refusesInvalidReports);
+
+function registryReports()
+{
+  const name = '/checkout/tests/events/children/test/request.test.ts';
+  const file = { name, startTime: 0, endTime: 55 };
+  const report = { testResults: [file] };
+  const durations = rebuildTimings([report], '/checkout');
+  assert.deepEqual(durations, { 'tests/events/children/test/request.test.ts': 55 });
+}
+
+test('keep registry suite timings when sharing tests across jobs', registryReports);

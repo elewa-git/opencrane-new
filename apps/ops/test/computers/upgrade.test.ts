@@ -4,8 +4,8 @@ import { expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import * as observability from '@opencrane/observability';
-import { SandboxClient } from '@opencrane/isolation';
-import { watchComputers } from '@opencrane/computers';
+import { SandboxClient } from '../../src/worker/sandbox.ts';
+import { watchComputers } from '@opencrane/computers-lifecycle';
 import { computerFixture } from './computer-fixture.ts';
 
 const turn = { conversationId: 'chat', turnId: 'turn', threadId: 'thread',

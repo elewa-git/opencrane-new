@@ -16,7 +16,13 @@ const qualification = process.env['PACKAGE_PROVIDER_QUALIFICATION'] === '1';
 requirePackageProviderDestination(process.env);
 requireFleetStandInProvider(realProvider || (packagedProvider && !qualification));
 const localStandIn = !realProvider && !packagedProvider;
-const forwardedPorts = ['MODEL_DECISION_PORT', 'BUDGET_SETTLEMENT_PORT', 'MODEL_READINESS_PORT'];
+const forwardedPorts = [
+  'BUDGET_SETTLEMENT_PORT', 'MODEL_READINESS_PORT', 'GATEWAY_MAINTENANCE_PORT',
+];
+// Only Compose needs to reach Server across network namespaces. The packaged
+// containers already share loopback. Never relay the Approver listener.
+if (process.argv.includes('--forward-gateway-commands'))
+  forwardedPorts.push('GATEWAY_COMMAND_PORT', 'GATEWAY_KEY_CHECK_PORT');
 if (localStandIn) {
   forwardedPorts.push('MODEL_STUB_PORT');
 }

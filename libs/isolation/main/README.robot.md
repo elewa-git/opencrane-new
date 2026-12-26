@@ -7,7 +7,8 @@ For people, read [README.md](README.md) first.
 
 ## Saved web domains
 
-[readEgressDomains](src/network/egress-domains.ts) reads the latest position
+Import [readEgressDomains](src/network/egress-domains.ts) from
+`@opencrane/isolation/network/egress-domains`. It reads the latest position
 on the silo's policy stream and then reads that exact event. Both operations
 share the caller's deadline. Position zero returns an empty list. A missing
 event at a non-zero position, a different silo or the wrong event type fails.
@@ -21,17 +22,22 @@ The collector alone runs the journeys and saves the result.
 
 ## Computer lifecycle
 
-Import `SandboxClient` from `@opencrane/isolation`. Pass the kubeconfig path and
-namespace. The pool defaults to `computer` and storage to `10Gi`. The client
-calls `kubectl`. It checks labels before credential delivery and home volume
+Extend `SandboxClient` from `@opencrane/isolation/workloads/kubernetes` in
+[Server](../../../apps/server/src/computers/sandbox.ts) and
+[Ops](../../../apps/ops/src/worker/sandbox.ts). Pass the kubeconfig path and
+namespace. The pool defaults to `computer` and storage to `10Gi`.
+Both apps run `kubectl` with the command arguments and limits supplied by Isolation.
+Queries allow 30 seconds and 2 MB of output. Writes pass JSON on standard input,
+support cancellation and stop after 30 seconds. Isolation checks labels and home volume
 ownership before replacing a suspended computer's template. The caller owns
 the decision to start or pause. See the [client](src/workloads/kubernetes/README.md).
 
 ## Personal tool servers
 
-`McpKubernetes` accepts the namespace chosen by Ops and an optional command runner.
-The default `kubectl` runner limits each command to ten seconds and 2 MB of output.
-`stop` checks the saved `McpInstanceState` from `@opencrane/projections`. It checks
+Import `McpKubernetes` from `@opencrane/isolation/workloads/mcp-kubernetes`.
+Ops supplies the namespace and [command](../../../apps/ops/src/worker/mcp-kubectl.ts).
+The worker limits each command to ten seconds and 2 MB of output.
+`stop` checks the saved `McpInstanceState` from `@opencrane/projections/mcp-instances`. It checks
 the workload and Pod identity before scaling down and deleting that run.
 Ops chooses when to stop and saves the result. See the
 [stop contract](../../../apps/ops/README.robot.md#personal-mcp-stop) for the required
@@ -40,8 +46,9 @@ labels, conditions for retry and live Kubernetes tests.
 ## Process protection
 
 Import `prepareServiceProtection(role, ready)` from `@opencrane/isolation/protection`.
-The collector imports `ProtectionRole` from `@opencrane/isolation/protection/roles`.
-This gives the collector the same process names without loading the native helper.
+Server, Computer and the collector import `ProtectionRole` and the `ServiceRole` type
+as needed from `@opencrane/isolation/protection/roles`. This gives the collector the
+same process names without loading the native helper.
 The helper disables process dumps once, then checks identity, core limits and
 dumpability again. A later identity change cannot reset protection. Missing or
 failed protection returns `undefined`. Only successful preparation returns
@@ -65,8 +72,10 @@ include local socket tests and restricted Docker tests of the native helper.
 ## Container checks
 
 The [Server adapter](../../../apps/server/src/qualification/reader.ts) supplies
-`runProbe` to `readDeploymentQualification`, `assertFresh` and `assertInstallation`.
-Isolation supplies the command and the strict schema for the event stream response.
+`deploymentReader` to the collector and the live result check. Each local inspection
+uses the Docker socket at `/var/run/docker.sock` and allows 120 seconds and 64 KiB
+of output. Isolation supplies the container, image and host schemas. It chooses
+the command and the strict schema for the event stream response.
 Server runs the [supervisor](../../../apps/server/src/qualification/supervisor.mjs)
 in the selected container. A failed probe or malformed response refuses the check.
 
@@ -81,7 +90,8 @@ with the collector's Vitest configuration on a machine with local Docker access.
 
 ## Address checks
 
-Import from `@opencrane/isolation`. The library has no environment settings.
+Import both checks from `@opencrane/isolation/network/address-policy`.
+Neither reads environment settings.
 `remoteEndpoint(value)` returns a parsed HTTPS URL or throws `invalid_endpoint`.
 It checks the address format without contacting DNS. The transport must check the
 answers at connection time. `isPublicAddress({ address, family })` checks a single
@@ -90,8 +100,9 @@ The address rules retain the source credit in [address-policy.ts](src/network/ad
 
 ## Remote HTTPS requests
 
-Import `prepareRemote`, `exchangeRemote` and the `RemoteNetwork` type from
-`@opencrane/isolation`. Pass the approved URL, network settings and cancellation
+Import `prepareRemote` and `exchangeRemote` from `@opencrane/isolation/network/remote-https`.
+Import the `RemoteNetwork` type from `@opencrane/isolation/network/remote-https.types`.
+Pass the approved URL, network settings and cancellation
 signal to `prepareRemote`. It checks every address and selects the first only
 when all are public. Pass that result to `exchangeRemote` together with the
 body, headers, network settings, signal, response byte limit and optional
@@ -102,12 +113,13 @@ The caller chooses the endpoint, checks permission and sets the deadline.
 Keep network overrides out of request data. Reject redirects, session headers,
 non-200 responses and replies beyond the caller's limit. Require JSON except
 for a revocation reply. Only discovery distinguishes 401 from 403.
-The [discovery tests](../../../apps/server/test/mcp-discovery.test.ts) and
+The [discovery tests](../../../apps/server/test/tools/catalogue/mcp-discovery.test.ts) and
 [sign-in tests](../../tools/accounts/test/oauth-exchange.test.ts) exercise
 the address, certificate, size and cancellation checks with local services.
 
 ## Egress socket checks
 
+Use `@opencrane/isolation/network/egress-guard` for the connection and transport.
 `connectEgressDestination(incoming, destination, transport)` checks host and port
 with `egressDestinationSchema`, reads the TLS ClientHello, resolves every address
 and checks all answers before connecting to the first checked IP.
@@ -138,11 +150,12 @@ nice -n 10 npx vitest run libs/models/main/test/egress-guard.test.ts libs/models
 ## Unavailable personal context
 
 `LoadedMemoryRefused` carries the public message `memory_context_unavailable`
-and an optional cause. Models exports the same constructor so that checks
-of the saved context and the computer's key directory agree on the refusal.
+and an optional cause. Import the class from `@opencrane/isolation/loaded-memory-refused`
+so checks of the saved context and the computer's key directory use the same constructor.
 Keep the cause within the service.
 
-`personalMemoryReadiness` checks a supplied path or `MEMORY_KEY_DIRECTORY`.
+Import `personalMemoryReadiness` from `@opencrane/isolation/workloads/package-readiness`.
+It checks a supplied path or `MEMORY_KEY_DIRECTORY`.
 It returns the device and inode as `directoryId` and a `confirm` function.
 Confirm the same directory, owner and key files again before use. The check
 never creates a key or changes permissions. The [Server fixture](../../../apps/server/test/support/memory/delivery/personal-memory-keys.ts)

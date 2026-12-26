@@ -3,7 +3,11 @@
 For people, read [README.md](README.md) first.
 
 Use `@opencrane/isolation/protection/deployment` for the shared target, measurement
-and protected result reader. The collector writes the result in `deployment.ts`.
+and protected result reader. [Server](../../apps/server/src/qualification/reader.ts)
+runs the same bounded Docker inspections during collection and admission. The
+[command tests](inspection.test.ts) check the local socket, argument list, time
+and output limits and rejection of malformed replies. The collector writes the
+result in `deployment.ts`.
 
 ## Local qualification image build
 
@@ -80,6 +84,7 @@ limit of 64 KiB.
 
 [The service check](bridge-proof.ts) selects a fixed inspector using
 [Isolation's role names](../../libs/isolation/main/src/protection/service-protection.types.ts).
+Import both `ProtectionRole` and `ServiceRole` from `@opencrane/isolation/protection/roles`.
 It reads the running container before and after each challenge. A proxy check
 also requires the expected image digest. The [shared proof check](process-reply.ts) compares each of the four request fields
 before accepting a process ID and start time or a fixed refusal. The supervisor

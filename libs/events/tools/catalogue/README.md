@@ -36,7 +36,7 @@ flowchart LR
 ## Processes it handles
 
 A server reports its tools. The writer checks the fields and then
-[compares the recorded revisions](../../main/src/mcp-catalogue.ts) before
+[compares the recorded revisions](../revisions/src/mcp-catalogue.ts) before
 accepting the record. A missing expiry on a dated record fails validation.
 A retry cannot make those dates valid. Older records without either date
 remain readable.

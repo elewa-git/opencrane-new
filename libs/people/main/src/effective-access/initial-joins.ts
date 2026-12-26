@@ -1,4 +1,5 @@
-import { conversationCreatedDataSchema, conversationParticipantIds } from '@opencrane/events/data';
+import { conversationCreatedDataSchema, conversationParticipantIds }
+  from '@opencrane/events-conversations-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
 /** Start each original participant's join at the saved creation event. */

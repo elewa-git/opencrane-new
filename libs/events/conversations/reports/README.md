@@ -12,17 +12,16 @@ This [Events](../../README.md) package is a list of values used in the
 browser and in the customer installation. [Protocol](../../../protocol/main/src/chat.ts)
 uses them to recognise tool updates in chat. Importing the names
 loads no validators and grants no right to write. The [registry](../../main/src/registry.ts)
-also imports two private reports. They use the [turn checks](../turns/README.md)
-and [event definitions](../../definitions/README.md).
+uses [Conversation activity](../activity/README.md) to match the report names
+to their stored records.
 
 ```mermaid
 flowchart LR
-  server["Server<br/>turn checks"] -.-> reports["Computer reports<br/>saved names"]
+  computer["Computer<br/>saved reports"] -.-> reports["Computer reports<br/>names and fields"]
+  server["Server<br/>turn checks"] -.-> reports
   conversations["Conversations<br/>incoming reports"] -.-> reports
-  events["Events<br/>conversation records"] -.-> private["Private reports<br/>loss and exit"]
-  private -.-> reports
-  private -.-> turns["Turns<br/>report fields"]
-  private -.-> definitions["Definitions<br/>typed examples"]
+  events["Events<br/>conversation records"] -.-> reports
+  activity["Activity<br/>saved commands and replies"] -.-> reports
   protocol["Protocol<br/>chat replies"] -.-> reports
 ```
 
@@ -30,8 +29,11 @@ flowchart LR
 
 - Record the [kind and outcome](src/native.ts) of a refused Codex request without
   storing the arguments or treating refusal as permission.
+- Give the Computer journal [types](src/report.types.ts) derived from the accepted values.
+- Share [failure reasons](src/bridge-failure-reason.ts) that leave out provider error text.
+- Describe [command activity](src/command-activity-label.ts) without storing arguments.
 - Give each reported change one name that survives replay.
-- Describe the reports that tell Server when a private process exits or loses part of its reply.
+- Distinguish losing part of a reply from a private process exiting.
 - Distinguish a report about the agent's work from Server admitting a turn.
 - Let a browser recognise a tool update without loading the event registry.
 
@@ -44,7 +46,7 @@ The Computer cannot report a turn admission on Server's behalf.
 
 If the Computer restarts before Server saves the complete reply, it can report
 the loss against the original conversation and turn. The
-[private reports](src/private-reports.ts) record the identifiers without the missing text.
+[private reports](../activity/src/private-reports.ts) record the identifiers without the missing text.
 
 ## How to run or test it
 

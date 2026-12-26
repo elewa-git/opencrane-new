@@ -1,11 +1,11 @@
 import { databases } from '@opencrane/authz/testing';
-import { pgDb } from '@opencrane/projections';
+import { pgDb } from '@opencrane/projections/postgres';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { publicationEntry, readToolPolicy }
-  from '@opencrane/models';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { losslessJson } from '@opencrane/events-json';
+import { publicationEntry } from '@opencrane/models/publication';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue/gateway/prepare';

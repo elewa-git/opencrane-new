@@ -1,15 +1,16 @@
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Db } from '@opencrane/projections';
-import { foldConnection } from '@opencrane/models';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
-import { withConnectionStage } from '@opencrane/secrets';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
+import type { Db } from '@opencrane/projections/db';
+import { foldConnection } from '@opencrane/models/bearer-connections';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
 import { oauthProviderTransport } from './oauth-exchange.ts';
 import { refreshInput } from './oauth-refresh.ts';
 import { prepareRevoke } from './oauth-revoke.ts';
 import { resolveRevocationTokens } from '../release/oauth-revoke-material.ts';
-import type { RemoteNetwork } from '@opencrane/isolation';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 
 type Custody = ReturnType<typeof connectionCustody>;
 

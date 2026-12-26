@@ -1,4 +1,4 @@
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { chatModel, modelAccess } from './personal-chat.ts';
 import type { PersonalPlanAccess } from './personal-chat.types.ts';
 

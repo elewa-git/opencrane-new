@@ -215,7 +215,7 @@ Only a derived `failed` turn gets that activity. Old feed rows need no migration
 or replay change. `agent.output_lost` without text keeps “Didn't complete · nothing
 was repeated”. Human group chats use the separate direct-chat view and start no
 agent turn. The [transcript tests](state/conversations/turns/chat-state.spec.ts) cover these cases.
-`apps/server/test/recovery-stop.test.ts` uses the real journal, runner and report writer to
+`apps/server/test/conversations/turns/recovery-stop.test.ts` uses the real journal, runner and report writer to
 check a saved Stop that never reaches the runner before restart. It checks the
 transcript both as the failure arrives and after loading the saved rows again.
 The Node test configuration includes the Node 22 promise types used by the report writer.

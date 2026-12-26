@@ -42,5 +42,5 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/effect-change.test.ts
+nice -n 10 npm test -- apps/server/test/administration/effect-change.test.ts
 ```

@@ -1,9 +1,10 @@
 /** @file Read a tool description or list through the isolated HTTPS client. */
 import { randomUUID } from 'node:crypto';
 
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { JsonKind } from '@opencrane/events/lossless-json.types';
-import { prepareRemote, exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
+import { losslessJson } from '@opencrane/events-json';
+import { JsonKind } from '@opencrane/events-json/types';
+import { prepareRemote, exchangeRemote } from '@opencrane/isolation/network/remote-https';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { jsonRpcVersion, toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 
 import type { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';

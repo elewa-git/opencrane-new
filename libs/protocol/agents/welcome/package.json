@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/events-agents-onboarding": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
     "@opencrane/protocol-agents-onboarding": "0.1.0",
     "@opencrane/protocol-agents-survey": "0.1.0",

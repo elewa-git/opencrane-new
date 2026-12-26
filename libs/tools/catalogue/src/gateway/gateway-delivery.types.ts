@@ -3,7 +3,7 @@ import type { ChildProcess } from 'node:child_process';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { GatewayEndpoints, McpRoute } from '@opencrane/models/gateway-types';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 
 /** Decide whether this worker may change the running gateway. */
 export const GatewayDeliveryMode = {

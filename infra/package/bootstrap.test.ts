@@ -14,7 +14,7 @@ import { expect, it, vi } from 'vitest';
 import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
-import { readToolPolicy } from '@opencrane/models';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { openfga, permissionStore, until } from '@opencrane/authz/testing';
 import { clusterFixture, waitForClusterStream }
@@ -22,8 +22,8 @@ import { clusterFixture, waitForClusterStream }
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
-import { memberAuthorisation } from '@opencrane/authz';
-import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people/ownership/state';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { packageDatabaseRoles, grantPackageReads } from './package-database.ts';
 
@@ -183,7 +183,7 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
     '@opencrane/event-store/nats-connection': { connectNats: connection, isEventStoreUnavailable },
     '@opencrane/event-store/jetstream': { createEventStore },
     '@opencrane/handlers/dispatcher': { provisionDispatcher },
-    '@opencrane/authz': {}, pg: { Pool },
+    '@opencrane/authz/client': {}, pg: { Pool },
     'node:timers/promises': { setTimeout: readiness ? advanceClock : delay },
   };
   const file = 'infra/package/bootstrap.ts';
@@ -757,8 +757,8 @@ async function waitsForOwnershipPermission(): Promise<void> {
       '@opencrane/events/event-lookup': { getEventDefinition },
       '@opencrane/events-people-membership': { memberInvitedDataSchema, memberJoinedDataSchema },
       '@opencrane/events/parse': { parseEventByType },
-      '@opencrane/authz': { memberAuthorisation },
-      '@opencrane/people': { currentMembership, seedDevelopmentOwnership },
+      '@opencrane/authz/members': { memberAuthorisation },
+      '@opencrane/people/ownership/state': { currentMembership, seedDevelopmentOwnership },
     };
     const fixtureRequire = fixtureLoader(replacements);
     let completed = false;

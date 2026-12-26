@@ -54,7 +54,7 @@ PostgreSQL and OpenFGA services. OpenFGA checks the caller’s permissions.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/addons
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/addon-requests.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/access/addon-requests.test.ts
 ```
 
 ## Where to read more

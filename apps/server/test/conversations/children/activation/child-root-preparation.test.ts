@@ -1,12 +1,12 @@
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { failingPublishStore } from '@opencrane/event-store/testing';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import {
   childRequestedDataSchema,
   childStartFailedEventSchema,
-} from '@opencrane/events/child-request';
-import { BudgetActor } from '@opencrane/models';
+} from '@opencrane/events-conversations-children/request';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';
 import type {
@@ -16,7 +16,7 @@ import type {
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
   from '@opencrane/conversations/children/requests';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 let actor: BudgetActor;

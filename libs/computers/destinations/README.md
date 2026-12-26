@@ -46,12 +46,12 @@ Server reports a conflict so they can reload before deciding what to change.
 
 Run from the repository root with Docker and the
 [NATS test server](../../../scripts/fetch-nats.sh) available. The
-[route tests](../../../apps/server/test/egress-domains.test.ts) use OpenFGA
+[route tests](../../../apps/server/test/tools/access/egress-domains.test.ts) use OpenFGA
 and a temporary PostgreSQL database to check access.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers-destinations
-nice -n 10 npx vitest run apps/server/test/egress-domains.test.ts
+nice -n 10 npx vitest run apps/server/test/tools/access/egress-domains.test.ts
 ```
 
 The route supplies the installation, event store and permission settings

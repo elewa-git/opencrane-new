@@ -56,7 +56,7 @@ replies and need no network access.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/registry
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/registry-search.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/catalogue/registry-search.test.ts
 ```
 
 ## Where to read more

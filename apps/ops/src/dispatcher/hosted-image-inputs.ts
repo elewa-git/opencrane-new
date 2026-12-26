@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { HostedImageEventType } from '@opencrane/events/hosted-image';
+import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { data as eventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
@@ -12,10 +12,11 @@ import type { Inputs } from '@opencrane/tools-images-contracts/scan';
 import { attemptSchema, blobPrefix, digest } from '@opencrane/tools-images-contracts/settings';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
 import { prepareImage } from '@opencrane/tools-images-inputs/bundle';
-import { independentChecks } from '@opencrane/tools-images-inputs/checks';
 import {
   refusal, requireInput, configuration, scannerReady,
 } from '@opencrane/tools-images-inputs/operator';
+
+import { independentChecks } from './images/checks.ts';
 
 const streamPrefix = 'mcp-';
 const digestSeparator = '@' + blobPrefix;

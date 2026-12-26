@@ -1,6 +1,6 @@
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { loadPage } from '@opencrane/budgets-choices';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import {
   budgetChoicesQuerySchema, budgetChoicesResponseSchema,
 } from '@opencrane/protocol-models-budgets';

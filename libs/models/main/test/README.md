@@ -10,6 +10,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
 
 ## Main files
 
+- [Tool follow-ups](gateway-follow-up.test.ts) send a captured Codex request through the gateway.
+  Invalid tool results must stop before a second upstream call or budget reservation.
 - [Approval checks](approval-turn.test.ts) distinguish an ended turn from a new
   message that makes an earlier tool approval stale.
 - [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
@@ -17,6 +19,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [Spending positions](../../spending/cursors/test/spending-position.test.ts) reject saved pages from a different report and invalid positions.
 - [`current-admission.test.ts`](current-admission.test.ts) compares roles across long and short histories.
 - [`post-event.test.ts`](post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
+- [Personal plan commands](personal-plan-route.test.ts) check the signed member and saved
+  membership. Invalid replies block a send. Bad usage alone leaves an offer available.
 - [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks account linking and keeps usage private to the linked member.
 - [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
   confirmation and the requester's model access. It checks Stop and competing payment decisions.
@@ -46,6 +50,10 @@ concurrent calls can finish and that the next paid call stops at the limit.
   and usage reporting at startup and after a catalogue change.
 - [Failed decisions](decision-error.test.ts) check private reasons against safe gateway replies.
 - [Internal routes](decision-internal.test.ts) check saved event references and safe refusals.
+  They also check rejected commands and draining pending replies before shutdown.
+- [Personal key verification](bearer-identity.test.ts) checks the tool review
+  and the account metadata. [Gateway tests](../../../../apps/agent-gateway/test/credentials/README.md)
+  check the request and reply.
 - [Private requests](../../decision-request/test/README.md) check the byte limit, encoding and ambiguous keys.
 - [Dispatch evidence](../../../tools/dispatch/test/observation.test.ts) distinguishes an unsent request from an uncertain reply.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.

@@ -6,22 +6,24 @@ import type {
 import { readChangeTarget, readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { memoryReferences } from '@opencrane/memory/references';
-import { readActiveMember } from '@opencrane/people';
-import { authorityFence } from '@opencrane/authz';
-import { memoryErasureHistory, memoryIdentity, memoryKeys } from '@opencrane/projections';
+import { readActiveMember } from '@opencrane/people/member-authority';
+import { authorityFence } from '@opencrane/authz/checks/authority';
+import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
+import { memoryIdentity, memoryKeys } from '@opencrane/projections/memory-keys';
 import { memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
   memoryValueEventSchema, memoryCorrectedEventSchema, memoryWrittenEventSchema } from '@opencrane/events/memory';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused,
-  type MemoryOptions, type Scope } from '@opencrane/memory';
+import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused }
+  from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { MemoryConflict } from '@opencrane/memory-history';
 import { commandJournal, JournalStage } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';
 import { acquireMemoryWrite } from './admission.ts';
-import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
-  from './change-authority.ts';
+import { confirmChange, changeRefused } from './change-authority.ts';
+import type { AgentChange, WriteAuthority } from './change-authority.types.ts';
 
 /** Read the saved change and refuse revisions without the required identity fields. */
 function changeEvent(row: StoredEvent) {

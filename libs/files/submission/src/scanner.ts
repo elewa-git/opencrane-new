@@ -1,9 +1,13 @@
-import { sha256Hex as hash } from '@opencrane/events/digest';
+/** @file Bind every upload to a verified scan of the same bytes in the same silo. */
+import { maximumFileBytes } from '@opencrane/events-files';
+import { FileScanResult } from '@opencrane/events-files/names';
+import { sha256Hex as hash } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { z } from 'zod';
+import type { ScanVerdict } from './options.types.ts';
 import { FileUnavailable } from './refusals.ts';
 
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
@@ -15,9 +19,12 @@ const database = z.strictObject({
   file: z.string().regex(/^(main|daily|bytecode)\.(cvd|cld)$/u),
   sha256, version: z.int().positive(), builtAt: date,
 });
+// Only this client decides when the approved list is out of date.
+const scannerVerdicts = [FileScanResult.Clean, FileScanResult.Infected] as const;
+const maximumListAgeMs = 24 * 60 * 60 * 1_000;
 const resultSchema = z.strictObject({
   purpose: z.literal('upload'), silo: z.string(), requestId: z.uuid(), fileId: z.string(),
-  sha256, byteCount: z.int().nonnegative(), verdict: z.enum(['clean', 'infected']),
+  sha256, byteCount: z.int().nonnegative(), verdict: z.enum(scannerVerdicts),
   imageDigest: digest, manifestDigest: digest, databases: z.array(database).length(3),
   databaseUpdatedAt: date, checkedAt: date, expiresAt: date,
 });
@@ -33,19 +40,20 @@ interface ScannerSettings {
 interface UploadBinding { silo: string; fileId: string }
 
 /** Stop the upload when a required scanner check fails. */
-function requireScan(condition: unknown): asserts condition {
+function requireScan(condition: boolean | string | undefined): asserts condition {
   if (!condition) {
     throw new FileUnavailable('scanner');
   }
 }
 
-export type ScanVerdict = 'clean' | 'infected' | 'outdated';
-
 /** Warn about an overdue list only when a verified scan found no malware. */
-function uploadVerdict(verdict: z.infer<typeof resultSchema>['verdict'], age: number): ScanVerdict {
-  if (verdict === 'infected') return 'infected';
-  if (age >= 24 * 60 * 60 * 1000) return 'outdated';
-  return 'clean';
+function uploadVerdict(verdict: z.infer<typeof resultSchema>['verdict'], ageMs: number): ScanVerdict
+{
+  if (verdict === FileScanResult.Infected)
+    return FileScanResult.Infected;
+  if (ageMs >= maximumListAgeMs)
+    return FileScanResult.Outdated;
+  return FileScanResult.Clean;
 }
 
 /** Check which lists the installation currently approves for scanning. */
@@ -80,7 +88,7 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
   async function prepare() {
     requireScan(settings.url && settings.caFile && settings.privateKeyPath && settings.issuer);
     await approvedManifests(settings);
-    requireScan(binding.silo === settings.silo && bytes.length <= 20 * 1024 * 1024);
+    requireScan(binding.silo === settings.silo && bytes.length <= maximumFileBytes);
     const url = new URL(settings.url);
     requireScan(url.protocol === 'https:' && !url.username && !url.password &&
       !url.search && !url.hash && url.pathname === '/scan/upload');
@@ -133,7 +141,11 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
     return validate;
   }
   /** Reject the waiting operation when the scan is cancelled. */
-  function aborted(_resolve: unknown, reject: (error: Error) => void) {
+  function aborted(
+    _resolve: (value: never | PromiseLike<never>) => void,
+    reject: (error: Error) => void,
+  )
+  {
     /** Expose the same fixed failure for a cancelled scan. */
     function fail() {
       reject(new FileUnavailable('scanner'));

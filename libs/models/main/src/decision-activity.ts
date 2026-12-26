@@ -1,4 +1,7 @@
+/** @file Check changes to the signed turn's computer, grants and conversation before admission. */
+
 import { memoryContextRecordedDataSchema } from '@opencrane/events/memory-context';
+import { FileEventType } from '@opencrane/events-files/names';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
@@ -7,7 +10,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';
 import { invalidatesApproval } from './approval-invalidation.ts';
-import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz';
+import { outputReportTypes, type decisionAuthorityFence } from '@opencrane/authz/checks/authority';
 import { managedProviderCallsEnabled } from './admission/providers/provider-turns.ts';
 import { chatModelPolicy, decisionProvider } from './admission/providers/decision-provider.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
@@ -25,7 +28,11 @@ export function activityReadOptions(value: number | ActivityReadOptions): Activi
 }
 
 const harmlessConversationTypes = [
-  'file.uploaded', 'file.rejected', 'file.delivered', 'message.posted', 'agent.turn_started',
+  FileEventType.Uploaded,
+  FileEventType.Rejected,
+  FileEventType.Delivered,
+  'message.posted',
+  'agent.turn_started',
   ...outputReportTypes,
 ];
 
@@ -196,11 +203,15 @@ export function changesDecisionActivity(event: EventEnvelope, turnId: string, ne
   return !olderTurnEnded;
 }
 
-export function decisionHistoryDeadline(managedRoute: boolean, decisionDeadline: number,
-  routineSession = false) {
-  if (managedRoute || routineSession) {
-    return performance.now() + 10_000;
-  }
+const historyWindowMs = 10_000;
+
+/** Load managed or scheduled history before starting the short access deadline. */
+export function decisionHistoryDeadline(
+  managedRoute: boolean, decisionDeadline: number, scheduled = false,
+)
+{
+  if (managedRoute || scheduled)
+    return performance.now() + historyWindowMs;
   return decisionDeadline;
 }
 

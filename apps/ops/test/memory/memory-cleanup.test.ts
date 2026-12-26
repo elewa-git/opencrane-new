@@ -2,9 +2,10 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { HandlerRuntime } from '@opencrane/handlers';
-import { memoryKeys, memoryProjection, memoryScopeId,
-  ProjectionRunner, readMemoryFactIds } from '@opencrane/projections';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection, readMemoryFactIds } from '@opencrane/projections/memory';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import {
   memoryForgottenDataSchema,
   memoryCleanupRecordedEventSchema,
@@ -13,7 +14,7 @@ import {
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { database } from '../../../../libs/projections/main/test/database.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
-import { dispatcherHandlerNames } from '@opencrane/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 import { until } from '@opencrane/handlers/testing';
 
 describe.each(['person', 'group', 'assistant_notes'] as const)(

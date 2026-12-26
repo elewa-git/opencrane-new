@@ -2,7 +2,7 @@
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { readActiveMember } from '@opencrane/people/groups';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import type { GroupOptions as MembershipOptions } from '@opencrane/people/group-options';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';

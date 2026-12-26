@@ -3,16 +3,17 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 
-import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import type { SessionData } from '@opencrane/auth/session';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberRole, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { MemberEvent } from '@opencrane/events-people-membership/records';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
-import {
-  currentMembership, readActiveIdentity, readActiveMember, MemberAccessRefused, type MemberAccount,
-} from '@opencrane/people';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { readActiveIdentity, type MemberAccount } from '@opencrane/people/admission';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { memberCounts } from '@opencrane/people/read-counts';
 import {
   MemberChangeResult, MemberProgress, memberAccessApplyingSchema, memberDetailSchema,

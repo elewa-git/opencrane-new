@@ -32,6 +32,9 @@ keeping their existing read and authority deadlines. Browser fixtures keep one
 worker; image fixtures use two workers so native agents retain CPU time too.
 
 `run-tests.mjs` calls `npm test`, preserving its pretest tool downloads.
+The root configuration includes registry tests in `tests/events/*/test` on the ordinary
+shards. Keep these packages within five files including any helpers. Import public Events
+contracts directly. The dependency check rejects imports from apps and other domains.
 Before fixture tests, it builds apps/web in development mode to warm Angular's
 compiler cache, which apps/web enables in CI as well as locally.
 A failed build stops the job.
@@ -95,13 +98,13 @@ for database creation and cleanup. Run test commands under `nice -n 10`.
 ## Test image downloads
 
 `pull-test-images.sh` runs once before Vitest in each shard and both fixture jobs.
-It pulls the existing MinIO, ClamAV base, Node base and OpenFGA digest pins from
+It pulls the MinIO, ClamAV base and OpenFGA digest pins from
 exactly the registries used by the test helpers. Each pin selects the linux/amd64
 image manifest rather than its multi-platform index. The adjacent comments keep
 the original index digests. The manifests came from each exact index using
 `docker buildx imagetools inspect --raw <registry/image:tag@index-digest>` and
 selecting the entry with `platform.os: linux` and `platform.architecture: amd64`.
-The helper-pin test checks all four selected digests against the pull commands,
+The helper-pin test checks all three selected digests against the pull commands,
 test helpers and ClamAV Dockerfile. Docker then reuses those images
 for container starts and local builds. The locally built computer and ClamAV
 images keep their existing build steps. PostgreSQL still uses the workflow's
@@ -362,8 +365,10 @@ of workers or WebSocket servers and replies or subscriptions on Node's
 `parentPort`. Keep both ends of a worker in its app.
 [Process ownership](process-ownership.mjs) checks Node forks, standard input
 listeners and process messages, termination signals and exit subscriptions.
-A call to `spawn` gets its own `child-process` finding. Check the command and
-its lifetime. The app owns starting and stopping a long-running service.
+Calls to Node's `spawn`, `exec`, `execFile` and their synchronous forms get a
+`child-process` finding. The check also recognises Node's `promisify` and counts
+a prepared command once at its definition, even when another module runs it.
+The app owns the process launch and lifetime. Check its arguments, input and limits.
 The manifest check follows common static npm launch commands and executable
 paths into library source. It never runs
 the commands. A reviewer still needs to trace wrappers,
@@ -387,7 +392,9 @@ the packaged service and all three development stacks. It flags both paths
 on the former Approver addresses even when the caller is Agent Gateway.
 
 Outside the gateway and agent computer, it flags construction of `tools/call`, `tools/list` and
-`server/discover` messages. Receiving or validating a method is allowed.
+`server/discover` messages. The check follows `toolCallMethod` imported from
+`@opencrane/protocol-tools-requests/call`, including aliases and namespace imports.
+Receiving or validating a method is allowed.
 The separate `mcp-discovery-client` rule tracks calls to the
 [remote catalogue client](../../libs/tools/discovery/src/remote.ts) outside
 Agent Gateway, even when a saved command supplies the method.

@@ -1,4 +1,4 @@
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import {
   closeSync, existsSync, fsyncSync, linkSync, openSync, readFileSync, renameSync,
@@ -6,7 +6,7 @@ import {
 } from 'node:fs';
 import { memoryWrittenIdentity, memoryRevisionIdentitySchema, type MemoryIdentity }
   from '@opencrane/events/memory';
-import { memoryTextSchema } from '@opencrane/events/memory-text';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
 
 const scopeOwnership = memoryRevisionIdentitySchema.pick({
   silo: true, scopeKind: true, ownerId: true,

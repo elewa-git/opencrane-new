@@ -1,114 +1,73 @@
-/** @file Check a personal tool credential against the identity lookup reviewed by an administrator. */
-import { randomUUID } from 'node:crypto';
+/** @file Identify the published tool for a personal key and bind its subject to the review. */
 
 import { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { exchangeRemote, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
-import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
-import { toolRevisionHeader } from '@opencrane/tools-dispatch/route';
+import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
+import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 
 import { toolPolicyFromRows } from './tool-policy.ts';
 
-export interface BearerIdentityInput {
-  rows: StoredEvent[];
-  material: string;
-  network?: RemoteNetwork;
-}
-export class BearerIdentityRefused extends Error {}
+type ReviewedTool = ReturnType<typeof toolPolicyFromRows>['tools'][number];
 
-const registrationFields = { kind: z.literal('remote'), locator: z.url() };
+/** Report an unverified identity to the account route without returning the underlying failure. */
+export class BearerIdentityRefused extends Error
+{
+}
+
+const unavailable = 'Identity check unavailable';
+
+const registrationFields = { kind: z.literal(ToolServerSource.Remote), locator: z.url() };
 const registrationSchema = z.object(registrationFields);
-const subjectTextSchema = z.string();
-const subjectSchema = subjectTextSchema.regex(/^[\x21-\x7e]{1,255}$/u);
-const identityFields = { subject: subjectSchema };
-const identityResultFields = {
-  isError: z.literal(false),
-  structuredContent: z.object(identityFields),
-};
-const identityReplyFields = {
-  jsonrpc: z.literal('2.0'),
-  id: z.string(),
-  result: z.object(identityResultFields),
-};
-const identitySchema = z.object(identityReplyFields);
 
-/** Check only the admin's reviewed read-only tool; never accept a tool name from a member. */
-export async function verifyBearerIdentity(input: BearerIdentityInput) {
-  try {
-    return await checkIdentity(input);
-  } catch (error) {
-    throw new BearerIdentityRefused('Identity not verified', { cause: error });
-  }
+/** Find the registered address independently of any URL supplied by the member. */
+function isRegistration(row: StoredEvent)
+{
+  return row.event.type === ToolRegistrationEventType.Registered;
 }
 
-async function checkIdentity(input: BearerIdentityInput) {
-  const policy = toolPolicyFromRows(input.rows);
-  if (!policy.identityTool) {
+/** Resolve one free, read-only identity tool from the administrator's published review. */
+export function reviewedIdentity(rows: StoredEvent[])
+{
+  const policy = toolPolicyFromRows(rows);
+  if (!policy.identityTool)
     return undefined;
-  }
-  function namedIdentity(tool: { name: string }) {
+
+  /** Resolve the tool from the current catalogue and return its reviewed revision. */
+  function namedIdentity(tool: ReviewedTool)
+  {
     return tool.name === policy.identityTool;
   }
+
   const tool = policy.tools.find(namedIdentity);
-  if (!tool?.readOnly || !tool.reviewed || tool.costCents !== 0 ||
-      policy.accountMode !== 'personal' || !policy.published) {
-    throw new Error('Identity check unavailable');
-  }
-  function isRegistration(row: StoredEvent) {
-    return row.event.type === 'mcp.server_registered';
-  }
-  const registration = input.rows.findLast(isRegistration);
+  if (!policy.serverId || !policy.catalogue || !tool?.readOnly || !tool.reviewed || tool.costCents !== 0 ||
+      policy.accountMode !== ToolAccountMode.Personal || !policy.published)
+    throw new Error(unavailable);
+
+  const registration = rows.findLast(isRegistration);
   const source = registrationSchema.parse(registration?.event.data);
-  const network = input.network ?? {};
-  const signal = AbortSignal.timeout(network.deadlineMs ?? 10_000);
-  const request = identityRequest(policy.identityTool, policy.catalogue?.schemaDigest, input.material);
-  const target = await prepareRemote(source.locator, network, signal);
-  const reply = await exchangeRemote(target, request.raw, request.headers, network, signal, 16_384);
-  const decoderOptions = { fatal: true };
-  const decoder = new TextDecoder('utf-8', decoderOptions);
-  const text = decoder.decode(reply.data);
-  losslessJson(text);
-  const replyBody: unknown = JSON.parse(text);
-  const parsed = identitySchema.parse(replyBody);
-  const subject = parsed.result.structuredContent.subject;
-  const patterns = credentialPatterns(input.material);
-  if (parsed.id !== request.id || containsCredentialText(subject, patterns)) {
-    throw new Error('Identity check unavailable');
-  }
+  return {
+    serverId: policy.serverId,
+    sequence: policy.sequence,
+    locator: source.locator,
+    toolName: tool.name,
+    toolRevision: tool.revision,
+    catalogueRevision: policy.catalogue.schemaDigest,
+  };
+}
+
+type IdentityReview = NonNullable<ReturnType<typeof reviewedIdentity>>;
+
+/** Bind a verified subject to the saved registration and the reviewed tool revision. */
+export function identityEvidence(review: IdentityReview, subject: string)
+{
   const account = {
-    issuer: source.locator,
+    issuer: review.locator,
     subject,
     scopes: [],
     expiresAt: Number.MAX_SAFE_INTEGER,
   };
-  return { toolName: tool.name, toolRevision: tool.revision, account };
-}
-
-/** Build a request for the reviewed identity tool. Keep its bearer value out of logs and events. */
-function identityRequest(toolName: string, revision: string | undefined, material: string) {
-  const id = randomUUID();
-  const version = '2026-07-28';
-  const request = {
-    jsonrpc: '2.0',
-    id,
-    method: 'tools/call',
-    params: {
-      name: toolName,
-      arguments: {},
-      _meta: { 'io.modelcontextprotocol/protocolVersion': version },
-    },
-  };
-  const raw = JSON.stringify(request);
-  const headers = {
-    'content-type': 'application/json',
-    accept: 'application/json',
-    authorization: `Bearer ${material}`,
-    'mcp-protocol-version': version,
-    'mcp-method': 'tools/call',
-    'mcp-name': toolName,
-    [toolRevisionHeader]: revision,
-  };
-  return { id, raw, headers };
+  const { toolName, toolRevision } = review;
+  return { toolName, toolRevision, account };
 }

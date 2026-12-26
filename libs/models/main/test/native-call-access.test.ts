@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { tokenVerifier } from '@opencrane/auth';
-import { grantStream } from '@opencrane/authz';
-import { admitDescendant, descendantId } from '../src/index.ts';
+import { tokenVerifier } from '@opencrane/auth/tokens';
+import { grantStream } from '@opencrane/authz/members';
+import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';
 import { history } from '@opencrane/event-store/event-history';
 import { checkNativeCall } from '../src/native-call-check.ts';
 import { parseTurnToken } from '../src/admission/decision-turn-token.ts';

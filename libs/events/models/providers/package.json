@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/providers.ts",
     "./choices": "./src/choices.ts",
-    "./ids": "./src/ids.ts"
+    "./ids": "./src/ids.ts",
+    "./turn-binding": "./src/turn-binding.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

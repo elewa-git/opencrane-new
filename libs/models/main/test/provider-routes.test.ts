@@ -1,7 +1,8 @@
 import { dirname } from 'node:path';
 import { expect, it } from 'vitest';
-import { sha256HexOfJson } from '@opencrane/events/digest';
-import { providerSecrets } from '@opencrane/secrets';
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
+import { sha256HexOfJson } from '@opencrane/events-digest';
+import { providerSecrets } from '@opencrane/secrets/provider-secrets';
 import { startTestDecision } from './support/test-decision.ts';
 import { fixture } from './fixture.ts';
 
@@ -22,10 +23,10 @@ async function checksSignedCommand()
 {
   const setup = await fixture();
   const secrets = providerSecrets(dirname(setup.options.keyFile) + '/custody');
-  const options = { secrets, gatewayUrl: 'http://127.0.0.1:0' };
+  const options = { secrets, sendProviderTest, gatewayUrl: 'http://127.0.0.1:0' };
   const listener = await startTestDecision(setup.actor, setup.identity, setup.binding,
     { providers: options });
-  const verify = listener.url + '/providers/verify';
+  const verify = listener.commandUrl + '/providers/verify';
   const gateway = listener.url + '/authorize/providers/primary';
   const member = { silo: 'test', memberId: 'alice' };
   const method = 'POST';

@@ -1,9 +1,10 @@
 /** @file Verify a Memory citation against the saved message and the reader's current access. */
 import { chatAccess } from '@opencrane/conversations/access';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
+import { MemoryRefused } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 
 const sourceLookupMs = 1_000;
 

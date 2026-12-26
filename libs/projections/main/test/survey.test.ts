@@ -2,8 +2,9 @@ import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { conversationKeys, personalSettings, readSurvey, ProjectionRunner }
-  from '../src/index.ts';
+import { conversationKeys } from '../src/keys.ts';
+import { personalSettings, readSurvey } from '../src/personal-settings.ts';
+import { ProjectionRunner } from '../src/runner.ts';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { database } from './database.ts';

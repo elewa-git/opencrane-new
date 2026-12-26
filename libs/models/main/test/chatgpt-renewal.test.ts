@@ -6,17 +6,17 @@ import { FirstEventRefused } from '@opencrane/event-store/first-event';
 import { manualClock } from '@opencrane/event-store/testing';
 import type { ChatGptCommand } from '@opencrane/protocol/chatgpt';
 import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
-import {
-  BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, type ChatGptGrants,
-} from '../src/index.ts';
+import { BudgetActor } from '../src/budgets/actor.ts';
+import { createChatGptGrantsFromFile, type ChatGptGrants } from '../src/admission/chatgpt/link.ts';
+import { memberBudgetSummary } from '../src/budgets/member-budget.ts';
 import { totals } from '@opencrane/budgets-replay/totals';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import { envelope } from '@opencrane/event-store/model-event';
-import { AuthorityRefused, ModelAccessRefused } from '@opencrane/authz';
+import { AuthorityRefused, ModelAccessRefused } from '@opencrane/authz/checks/authority';
 import { modelAdmission } from '../src/decision-context.ts';
 import * as loadedMemory from '../src/loaded-memory.ts';
-import { MemberAccessRefused } from '@opencrane/people';
-import * as storage from '@opencrane/secrets';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import * as storage from '@opencrane/secrets/provider-secrets';
 import { CallRetryRefused } from '../src/budgets/root-budget.ts';
 import { inspectTestConsent } from './support/chatgpt-grant.ts';
 import { modelAdmissionFixture, type AdmissionScenario } from './support/model-admission.ts';

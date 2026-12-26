@@ -13,9 +13,9 @@ See the [Models contracts](../README.robot.md) for related topics and [test setu
 ## Sign-in checks shared with Tools
 
 [Tools](../../../tools/accounts/README.robot.md#oauth-callback) checks the callback,
-exchanges the code and confirms a personal account. The
-[OAuth account entry point](oauth-accounts.ts) supplies the endpoint digest,
-permitted scope format and renewal checks. Tools
+exchanges the code and confirms a personal account. Models supplies
+the [endpoint digest](connection-server.ts), [permitted scope format](oauth-configuration.ts)
+and [renewal checks](oauth-refresh-fold.ts). Tools
 [prepares the request](../../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request),
 checks the return address and verifies the identity returned by the provider. The
 [expiry check](../../../tools/accounts/src/release/oauth-access-expiry.ts) calculates the same private reference
@@ -365,8 +365,12 @@ orchestrator after the draft pull request is opened.
 
 The [personal-key API](../../../../docs/api/personal-keys.md) describes the product flow.
 [Tools](../../../tools/accounts/README.robot.md#saving-a-personal-key) supplies the checks for
-`saveBearerConnection`. Models keeps `verifyBearerIdentity` with the identity policy,
-and `oauthConfigurationDigest` with the OAuth settings that it checks.
+`saveBearerConnection`. [The identity review](bearer-identity.ts) binds the
+registered address to a free, read-only tool and a published catalogue digest.
+[Agent Gateway](../../../../apps/agent-gateway/README.robot.md#personal-key-verification)
+owns the network call. `identityEvidence` binds the verified subject to the original
+review. Keep failed identity checks ahead of staging the key.
+Models keeps `oauthConfigurationDigest` with the OAuth settings it checks.
 Tools uses that same digest to [record settings edits](../../../tools/accounts/README.robot.md#recording-oauth-settings-edits).
 `connection.created` or `connection.refreshed` holds safe verification metadata beside
 its existing activation references. The stored key stays in the existing custody adapter.

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, it, vi } from 'vitest';
 import * as fileSystem from 'node:fs';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { conversationKeys } from '../src/keys.ts';
 
 vi.mock('node:fs', async function mockSync(importOriginal) {

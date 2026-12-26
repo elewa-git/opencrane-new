@@ -6,10 +6,15 @@ Import `Scan` from `@opencrane/tools-images-contracts/scan`. It accepts the
 Event Store, silo, server ID, attempt number, image loader, scanner settings
 loader, independent checks and an optional cancellation signal, in that order.
 
+`RunImageTool` gives each verifier a way to ask [Ops](../../../../apps/ops/src/dispatcher/images/checks.ts) to run a local tool.
+`ImageToolOptions` requires a restricted environment, a timeout in milliseconds
+and a byte limit for output. Inventory checks also set the working directory.
+The launcher returns standard output and rejects a failed command.
+
 The same module supplies `Inputs` to [Ops](../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
 and the Catalogue handler. Its three methods are the callbacks above.
 
-The three [independent checks](../../../events/main/src/hosted-image.ts)
+The three [independent checks](../../../events/tools/images/src/hosted-image.ts)
 supply signature, licence and vulnerability receipts. The worker decides
 whether to write a result using those receipts and its own malware verdict.
 `ScanResult.status` is `appended` or `unavailable`.
@@ -18,9 +23,9 @@ whether to write a result using those receipts and its own malware verdict.
 
 `AuthenticatedImageEvidence` identifies the installation, tool, attempt,
 platform, manifest digest and malware receipt. Matching fields alone do not
-establish origin. The [private image walk](../malware/README.md) records
-the exact object in its own process only after a clean scan. Catalogue
-checks that identity before consulting any field.
+establish origin. The [private image walk](../../../../apps/ops/src/dispatcher/images/image-walk.ts)
+records the exact object in its own process only after a clean scan.
+The Ops writer checks that identity before consulting any field and before it appends.
 
 ## Scanner processes
 
@@ -69,4 +74,4 @@ uses the same function type as the handler.
 ## Verification
 
 Run the [package checks](README.md#how-to-run-or-test-it) and the
-[queue cases](../../../../apps/ops/test/tools/hosted-image-check.test.ts).
+[queue cases](../../../../apps/ops/test/hosted-image-check.test.ts).

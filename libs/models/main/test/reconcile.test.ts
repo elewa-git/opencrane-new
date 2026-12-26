@@ -65,9 +65,10 @@ const replayExample = {
 /** Preserve a single authorised resolution when two administrators attempt to settle a hold. */
 async function checksResolutionReplay()
 {
-  const { budgets } = await import('../src/index.ts');
+  const { budgets } = await import('../src/budgets/accounting/accounting.ts');
   const { databases } = await import('@opencrane/authz/testing');
-  const { ProjectionRunner, pgDb } = await import('@opencrane/projections');
+  const { ProjectionRunner } = await import('@opencrane/projections/runner');
+  const { pgDb } = await import('@opencrane/projections/postgres');
   const { createLogger } = await import('@opencrane/observability');
   const silo = 'test';
   const administrators = ['owner', 'admin'];

@@ -39,14 +39,9 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/turns/bridge-conversation.ts": {
+  "apps/server/src/chat/bridge-conversation.ts": {
     "max-params": {
       "count": 2
-    }
-  },
-  "apps/server/src/chat/bridge/bridge-opening.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "apps/server/src/chat/turns/bridge-poll.ts": {
@@ -58,11 +53,6 @@
     }
   },
   "apps/server/src/chat/bridge/bridge-resume.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/server/src/chat/turns/bridge-turn-admission.ts": {
     "max-params": {
       "count": 1
     }
@@ -95,7 +85,7 @@
       "count": 2
     }
   },
-  "apps/server/src/chat/live/private-output.ts": {
+  "apps/server/src/chat/private-output.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -282,15 +272,12 @@
       "count": 1
     }
   },
-  "apps/server/src/routine-activation.ts": {
+  "apps/server/src/routines/preparation/routine-activation.ts": {
     "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
       "count": 1
     }
   },
-  "apps/server/src/routine-bridge.ts": {
+  "apps/server/src/routines/delivery/routine-bridge.ts": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -300,35 +287,17 @@
       "count": 2
     }
   },
-  "apps/server/src/routine-composition.ts": {
-    "max-params": {
-      "count": 3
-    }
-  },
-  "apps/server/src/routine-computer.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "apps/server/src/routine-finish.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
-  "apps/server/src/routine-root.ts": {
+  "apps/server/src/routines/preparation/routine-root.ts": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "max-params": {
-      "count": 3
     }
   },
-  "apps/server/src/routine-sender.ts": {
+  "apps/server/src/routines/delivery/routine-sender.ts": {
     "max-params": {
       "count": 2
     }
   },
-  "apps/server/src/routine-session.ts": {
+  "apps/server/src/routines/preparation/routine-session.ts": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -514,7 +483,7 @@
       "count": 1
     },
     "max-params": {
-      "count": 6
+      "count": 5
     }
   },
   "libs/authz/main/src/checks/mcp-position.ts": {
@@ -600,11 +569,6 @@
       "count": 8
     }
   },
-  "libs/models/main/src/admission/providers/provider-verification.ts": {
-    "max-params": {
-      "count": 5
-    }
-  },
   "libs/models/main/src/selection/providers/providers.ts": {
     "max-params": {
       "count": 1
@@ -652,7 +616,7 @@
   },
   "libs/models/main/src/tool-policy.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     }
   },
   "libs/agents/personal/onboarding/src/welcome/welcome-completion.ts": {

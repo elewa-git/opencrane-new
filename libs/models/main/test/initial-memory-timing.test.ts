@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { decisionAuthorityFence } from '@opencrane/authz';
+import { decisionAuthorityFence } from '@opencrane/authz/checks/authority';
 
 async function initialReadLimit() {
   const nats = await natsFixture();

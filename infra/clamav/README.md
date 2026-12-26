@@ -4,14 +4,13 @@
 
 This package runs [ClamAV](../../GLOSSARY.md#clamav-virus-scanner), a virus scanner,
 for files uploaded to OpenCrane and bounded parts of container images. The server
-accepts an upload only after an explicit clean result. A private image walk checks
+accepts an upload only after an explicit clean result. The private [Ops image walk](../../apps/ops/src/dispatcher/images/image-walk.ts) checks
 every regular file in every supplied layer, including files removed by later layers.
 It ties the scan to one saved installation attempt and checks that no part is skipped
 or repeated. It does not admit the image for use.
 
 ## Where it fits
 
-This is infrastructure beside the development stack and event log settings.
 The Helm package runs the authenticated service with an approved signature set.
 It verifies the database files and keeps scanning with the last approved virus list
 if an update is late. The development adapter remains separate.
@@ -24,9 +23,11 @@ flowchart LR
   stack["infra/dev-stack<br/>local OpenCrane"] -->|fetches the approved package| clamav
   package["infra/package<br/>packaged installation"] -->|starts and refreshes the private service| clamav
   server["apps/server<br/>file uploads"] <-->|file bytes, verdict and list date over HTTPS| launcher
-  worker["Private image worker"] -->|supplies the saved attempt| walk["Image malware check"]
+  worker["Private image worker"] -->|supplies the saved attempt| walk["Ops image walk"]
   walk -->|checks bounded files through HTTPS| launcher
-  worker -->|claims the scan, then sends proof and checks| catalogue["Tool catalogue<br/>image result writer"]
+  worker -->|claims the scan| catalogue["Tool catalogue"]
+  worker -->|submits proof| writer["Ops image writer"]
+  writer -->|checks the current attempt| catalogue
   launcher["separate HTTPS service"] -->|limits requests and checks caller passes| clamav
 ```
 
@@ -75,7 +76,7 @@ flowchart LR
 9. **The private worker saves a complete result.** It claims the saved attempt
    in the event log before preparing image bytes. It checks the saved attempt,
    scanner list and every part again before asking the
-   [Tool catalogue](../../libs/tools/catalogue/README.md) to save one
+   [Ops writer](../../apps/ops/src/dispatcher/images/image-admission-writer.ts) to save one
    image result. The result also needs separate signature, vulnerability and licence
    checks. A second worker reads the saved claim and cannot scan that attempt.
    After a lost reply, a restarted worker reads the claim or saved result before
@@ -131,7 +132,7 @@ before removing the lock, as described in [README.robot.md](README.robot.md).
 
 ```sh
 infra/dev-stack/up.sh
-nice -n 10 npm test -- apps/server/test/upload.test.ts
+nice -n 10 npm test -- apps/server/test/files/delivery/upload.test.ts
 infra/clamav/refresh.sh /absolute/scratch/candidate-signatures
 ```
 

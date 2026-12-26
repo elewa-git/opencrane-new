@@ -10,13 +10,14 @@ belong to it.
 
 [Ops](../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts) supplies a
 path to an operator-owned file and the repository in the registration.
+It also [starts the tools](../../../../apps/ops/src/dispatcher/images/checks.ts) for these checks.
 [Settings](../contracts/src/settings.ts) describe one silo and the local
 tools available to check its images. The [image worker](../../../../infra/clamav/image-worker.mjs)
 obtains the files through callbacks. Only that worker records a claim and result.
 
 ```mermaid
 flowchart LR
-  ops["Ops"] -->|selects the saved attempt| inputs["Local inputs"]
+  ops["Ops"] -->|selects the attempt and starts tools| inputs["Local inputs"]
   inputs -->|checks the signature| publisher["Publisher verification"]
   inputs -->|checks notices and packages| licences["Licence review"]
   inputs -->|checks vulnerabilities| grype["Vulnerability review"]
@@ -57,7 +58,7 @@ disposable database and the scanner tools described in the [Ops guide](../../../
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/images/inputs
 nice -n 10 npx vitest run --maxWorkers=1 libs/tools/images/inputs/test
-nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/tools/hosted-image-check.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/hosted-image-check.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/tools/hosted-image-local-tools.test.ts
 ```
 

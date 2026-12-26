@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { ChatRow } from '@opencrane/protocol/chat';
 import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
 
-import { ConversationEvent } from '../../conversations/conversation-event.types.ts';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { previewMedia } from './preview-media.types.ts';
 
 /** Check the saved file id and optional scan warning without requiring an HTTP response. */

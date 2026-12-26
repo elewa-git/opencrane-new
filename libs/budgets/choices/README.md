@@ -13,7 +13,7 @@ list and saving the limit. Check it at both points.
 Within [Budgets](../README.md), the [Server route](../../../apps/server/src/models/budget-choices.ts)
 asks for one page at a time. PostgreSQL supplies candidates. Saved events
 show which ones still qualify. The [budget page reader](../pages/README.md) supplies
-the spending limits. [Assistant records](../../events/agents/README.md) identify
+the spending limits. [Assistant records](../../events/agents/main/README.md) identify
 the owner and saved settings. [Computer records](../../events/computers/README.md)
 show when a Computer was retired. The [signed command handler](../../models/main/src/budgets/budget-config.ts)
 checks the choice again before asking the writer to save a change.
@@ -51,7 +51,7 @@ PostgreSQL and OpenFGA in Docker.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/budgets-choices
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budget-choices.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budgets/admission/budget-choices.test.ts
 ```
 
 Use the authenticated silo's page options and the validated query. Check

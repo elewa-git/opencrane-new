@@ -1,7 +1,7 @@
 /** @file Name the inputs, process choices and tool settings for one Computer session. */
 
 import type { z } from 'zod';
-import type { conversationCreatedDataSchema } from './data.ts';
+import type { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 
 /** Decide whether the next reply may reuse a live Codex process. */
 export const SessionProcess = {

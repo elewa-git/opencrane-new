@@ -7,12 +7,13 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { envelope } from '@opencrane/event-store/model-event';
-import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
+import { sharedChildConversationSchema } from '@opencrane/events-conversations-membership/children';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { conversations, members } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import { members } from '@opencrane/projections/members';
 import { chatListSchema, chatOriginSchema } from '@opencrane/protocol/chat';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import { childFixture, childSession } from '../../../support/child-fixture.ts';
+import { childFixture, childSession } from '../../../support/conversations/sessions/child-fixture.ts';
 import {
   ChatEvent, ChatStream, Conversation, Person, Mode, Join, Content, Reply, Method,
   ChatAccess,

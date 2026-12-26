@@ -1,6 +1,7 @@
 /** @file Translate native completion and failure signals into safe turn outcomes. */
 
-import { BridgeFailure, type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
+import { BridgeFailure } from '@opencrane/events-conversations-reports/failure-reasons';
+import type { BridgeFailureReason } from '@opencrane/events-conversations-reports/types';
 import { nativeTurnCompleted } from '@opencrane/events-conversations-turns/fields';
 import { CodexTurnStatus } from '../codex/notifications/methods.ts';
 import type { JsonObject } from '../json/message.types.ts';

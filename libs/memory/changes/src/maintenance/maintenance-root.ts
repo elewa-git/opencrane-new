@@ -1,22 +1,25 @@
-import { sha256HexOfJson as digestIdentity } from '@opencrane/events/digest';
+import { sha256HexOfJson as digestIdentity } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { memberAuthorisation, grantStream, authorityFence } from '@opencrane/authz';
+import { memberAuthorisation, grantStream } from '@opencrane/authz/members';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { computerSummary } from '@opencrane/auth/computer-summary';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema }
   from '@opencrane/events/memory';
-import {
-  modelForTask, providerTurnAdmission, readToolPolicy, decisionProvider, RootBudgetRefused,
-  type BudgetActor,
-} from '@opencrane/models';
+import { modelForTask } from '@opencrane/models/routing';
+import { providerTurnAdmission } from '@opencrane/models/provider-turns';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
+import { decisionProvider } from '@opencrane/models/decision-provider';
+import { RootBudgetRefused } from '@opencrane/models/root-budget';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { isActiveModel, priceTableId } from '@opencrane/models-pricing';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
-import { groupMembership, PayingGroupRefused } from '@opencrane/people';
-import { type ProviderSecrets } from '@opencrane/secrets';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';
+import { type ProviderSecrets } from '@opencrane/secrets/provider-secrets';
 import { history } from '@opencrane/event-store/event-history';
-import type { MemoryOptions } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { readAssistant, MemoryRefused } from '@opencrane/memory';
 
 type Binding = z.infer<typeof memoryMaintenanceBoundDataSchema>;

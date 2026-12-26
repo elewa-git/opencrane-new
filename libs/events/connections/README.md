@@ -10,8 +10,10 @@ checks whether a caller may use it.
 
 ## Main files
 
-[Connection fields](main/README.md) checks how records refer to a secret.
-[Account changes](../main/src/connections.ts) describe personal and company connections.
+- [Account changes](main/src/accounts.ts) describe who owns each account and its revision.
+- [Profile choices](main/src/profiles.ts) identify the account a member wants to use.
+- [OAuth records](main/src/oauth.ts) track sign-in settings and attempts to renew access.
+- [Secret references](main/src/secret-reference.ts) check the names of stored credentials.
 
 ## How it connects
 
@@ -20,4 +22,4 @@ saves or reads a change. The checks run without a connection to the secret store
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts` at the root.
+Run `nice -n 10 npx vitest run tests/events/registry/test/security-rules.test.ts` at the root.

@@ -1,8 +1,8 @@
 # Kubernetes clients
 
-The clients use `kubectl` to manage computers and stop personal tool servers in a
-named Kubernetes namespace. The computer client checks that the Pod belongs to the
-expected computer before sending a short-lived credential.
+Prepare the commands for a named Kubernetes namespace and check the replies.
+The computer client checks that the Pod belongs to the expected computer before
+a caller delivers a short-lived credential.
 
 ## What it is responsible for
 
@@ -23,9 +23,14 @@ that its Pod belongs to the expected run.
 
 ## How it connects
 
-The [workload callers](../README.md) import these operations through
-[Isolation](../../index.ts). The workers decide when a computer should run.
-For a tool server, the worker supplies the saved run and stop request. The client
+[Server](../../../../../../apps/server/src/computers/sandbox.ts) and
+[Ops](../../../../../../apps/ops/src/worker/sandbox.ts) run `kubectl` for each
+computer request. They use the command arguments, deadlines and cancellation
+signal that the client supplies. The [workload callers](../README.md) import [computer operations](kubernetes.ts) from
+`@opencrane/isolation/workloads/kubernetes` and [tool operations](mcp-kubernetes.ts) from
+`@opencrane/isolation/workloads/mcp-kubernetes`. The workers decide when a computer should run.
+For a tool server, the worker supplies the saved run and stop request. It starts
+[each command](../../../../../../apps/ops/src/worker/mcp-kubectl.ts). The client
 checks the workload identity before making a change.
 
 ## How to run or test it
@@ -33,7 +38,7 @@ checks the workload identity before making a change.
 Run the worker tests with a local stand-in for `kubectl` from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/kubernetes.test.ts apps/ops/test/tools/mcp-kubernetes.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/computers/kubernetes/kubernetes.test.ts apps/ops/test/tools/mcp-kubernetes.test.ts
 ```
 
 See [personal tool server checks](../../../../../../apps/ops/README.robot.md#personal-mcp-stop)

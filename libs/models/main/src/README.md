@@ -25,9 +25,16 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
 - [Key verification](bearer-identity.ts) and [sign-in settings](oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).
+  Bind the [verified account](../../../events/connections/main/src/accounts.ts)
+  returned by Gateway to the administrator's reviewed tool and registered address.
 - [Account identity](connection-account.ts), [server status](connection-server.ts)
   and [selection history](connection-selection.ts) support saved account checks in Tools.
+  The [selection options](connection-selection.types.ts) describe when to check a tool grant,
+  provider settings or a company account.
 - [mcp.ts](mcp.ts) checks which tools an assistant may call.
+- [Tool policy](tool-policy.ts) checks reviews and mode changes. The
+  [writer](hosted-tool-command.ts) checks current administrator access before
+  saving a policy change, a hosted registration or an image check request.
 - [Memory](../../../memory/main/src/memory-lineage.ts) checks whether a saved fact
   and its sources are still usable.
 - [ChatGPT sign-in](chatgpt/README.md) explains account linking and simulated personal replies.

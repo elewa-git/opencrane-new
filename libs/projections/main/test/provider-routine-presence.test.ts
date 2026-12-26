@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { providerRoutinePresence } from '../src/index.ts';
-import { ProjectionRunner, routines } from '../src/index.ts';
+import { providerRoutinePresence } from '../src/provider-routine-presence.ts';
+import { ProjectionRunner } from '../src/runner.ts';
+import { routines } from '../src/routines.ts';
 import { database } from './database.ts';
 
 const logger = createLogger('routine-presence', { level: 'silent' });

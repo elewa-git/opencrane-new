@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Locator, Page, Response as BrowserResponse } from 'playwright';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { readEvents } from '@opencrane/projections';
+import { readEvents } from '@opencrane/projections/runner';
 import type { Phase4Assertion } from './browser-phase4.ts';
 import { checkGroupRemoval } from './browser-group-removal.ts';
 

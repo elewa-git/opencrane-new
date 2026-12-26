@@ -1,4 +1,5 @@
-import type { routineBridge } from '../../routine-bridge.ts';
+/** @file Find the chats that need work and keep slow checks from blocking others. */
+import type { routineBridge } from '../../routines/delivery/routine-bridge.ts';
 import type { memoryBridge } from '../../memory/turns/bridge.ts';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -6,19 +7,19 @@ import { readComputerControl } from '@opencrane/auth/computer-summary';
 import type { bridgeControl } from '../bridge/bridge-control.ts';
 import { watchTakeoverDeadline } from '../bridge/bridge-deadline.ts';
 import { forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';
-import type { Logger } from '@opencrane/observability';
-import { history } from '@opencrane/computers';
+import type { Logger } from '@opencrane/observability/service-logger.types';
+import { history } from '@opencrane/computers-lifecycle';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import type { chatHistory } from '@opencrane/conversations/commands';
 import { readChatStopRows } from '@opencrane/conversations/chat-summary';
 import { agentSession } from '../reports.ts';
-import { pendingBudgetStops } from '@opencrane/models';
+import { pendingBudgetStops } from '@opencrane/models/pending-budget-stops';
 import { sendBudgetStops } from '../budgets/bridge-budget-stops.ts';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import {
   assistantSnapshot, processConversation, type ConversationProgress,
   type WatchOptions,
-} from './bridge-conversation.ts';
+} from '../bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 
 type Tokens = Parameters<typeof processConversation>[1];
@@ -35,6 +36,7 @@ type Connection = (computerId: string, assistantId: string) =>
 const computerData = z.object({ computerId: z.string() });
 const assistantKindData = z.object({ kind: z.enum(['personal', 'team']) });
 
+/** Skip a chat when neither it nor its Computer has changed. */
 function canReuseProgress(previous: Progress, head: number, assistant: Snapshot,
   currentConnectionId: number | undefined, computerHistoryUnavailable: boolean) {
   if (computerHistoryUnavailable || previous.retry) return false;
@@ -49,6 +51,7 @@ function canReuseProgress(previous: Progress, head: number, assistant: Snapshot,
   return previous.computerEventId === assistant.current?.id && !linkClosed;
 }
 
+/** Find the stops a member requested for turns that are still open. */
 function pendingManualStops(rows: Awaited<ReturnType<typeof chatHistory>>,
   closed: Set<string>) {
   const requested = [];
@@ -60,6 +63,7 @@ function pendingManualStops(rows: Awaited<ReturnType<typeof chatHistory>>,
   return requested;
 }
 
+/** Share one assistant's saved state between its chats. */
 export function assistantProcessor(options: WatchOptions, tokens: Tokens, refused: Set<string>,
   connection: Connection,
   connectionId: (assistantId: string) => number | undefined, logger: Logger,
@@ -74,6 +78,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
   const creationReadFailures = new Set<string>();
   const computerHistoryReadFailures = new Set<string>();
 
+  /** Log a failure once until the same read succeeds again. */
   function recordReadFailure(failures: Set<string>, assistantId: string, error: unknown,
     message: string) {
     if (failures.has(assistantId)) return;
@@ -82,6 +87,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     logger.error(details, message);
   }
 
+  /** Replay the Computer history only when it has moved on. */
   async function readSnapshot(assistantId: string) {
     let kind = kinds.get(assistantId);
     if (!kind) {
@@ -117,9 +123,11 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     return assistant;
   }
 
+  /** Let checks running at the same time share a single read. */
   function snapshot(assistantId: string) {
     const reading = readingSnapshots.get(assistantId);
     if (reading) return reading;
+    /** Allow the next read after this one ends. */
     function finished() {
       readingSnapshots.delete(assistantId);
     }
@@ -129,6 +137,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     return pending;
   }
 
+  /** Send waiting work and remember the position it was checked at. */
   async function process(conversation: AgentSession, assistant: Snapshot,
     computerHistoryUnavailable = false, checkControl?: () => Promise<boolean>) {
     try {
@@ -155,6 +164,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     }
   }
 
+  /** Process all chats for one assistant against the same saved state. */
   async function processAssistant(sessions: AgentSession[]) {
     const assistantId = sessions[0]!.assistantId;
     let assistant: Snapshot;
@@ -168,11 +178,13 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
       // Read the chats to find waiting messages, without sending to an unknown computer.
       assistant = assistantSnapshot([], kinds.get(assistantId), options.silo);
     }
+    /** Read whether a person took control while work was being prepared. */
     async function checkControl() {
       // Check the position again after slow reads; reuse history until the computer changes.
       const current = await snapshot(assistantId);
       return current.controlPending;
     }
+    /** Wait for an unfinished stop check before delivering to this chat. */
     async function processSession(conversation: AgentSession) {
       // Retry this chat next poll so delivery cannot overlap its unfinished Stop read.
       if (checkingStops.has(conversation.conversationId)) {
@@ -185,6 +197,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     return results.includes(true);
   }
 
+  /** Deliver the current control request and start its deadline. */
   async function processControl(assistantId: string, startDeadline: (id: string) => void) {
     const assistant = await snapshot(assistantId);
     if (!assistant.controlPending) return;
@@ -203,6 +216,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     }
   }
 
+  /** Send new stops without waiting for ordinary delivery. */
   async function checkStops(conversation: AgentSession) {
     try {
       const assistantId = conversation.assistantId;
@@ -216,6 +230,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
       if (previous?.head === head && !previous.retry) return;
       const rows = await readChatStopRows(options.store, options.silo, conversation.conversationId);
       agentSession(rows);
+      /** Recognise a conversation that a member has closed. */
       function isClosed(row: typeof rows[number]) {
         return row.event.type === 'conversation.closed';
       }
@@ -234,6 +249,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     }
   }
 
+  /** Check Memory requests for the chats on a connected Computer. */
   function pollMemory(sessions: AgentSession[]) {
     const pending: Promise<void>[] = [];
     for (const session of sessions) {
@@ -244,6 +260,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     return pending;
   }
 
+  /** Check waiting routine work on a connected Computer. */
   function pollRoutines(sessions: AgentSession[]) {
     const pending: Promise<void>[] = [];
     for (const session of sessions) {
@@ -255,10 +272,12 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     return pending;
   }
 
+  /** Start a stop check for each chat that is not already being checked. */
   function pollStops(sessions: AgentSession[]) {
     for (const conversation of sessions) {
       const conversationId = conversation.conversationId;
       if (checkingStops.has(conversationId)) continue;
+      /** Allow the next stop check for this chat. */
       function finished() {
         checkingStops.delete(conversationId);
       }
@@ -268,18 +287,23 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     }
   }
 
+  /** Wait for the running stop checks to finish. */
   async function settledStops() {
     await Promise.all(checkingStops.values());
   }
 
+  /** Check control requests on their own timer until the watcher stops. */
   async function watchControls(signal: AbortSignal) {
     const checking = new Map<string, Promise<void>>();
     const deadlines = new Map<string, Promise<void>>();
+    /** Log that a control check will be tried again. */
     function failed() {
       logger.warn('Bridge control check unavailable; retrying next poll');
     }
+    /** Watch one pause deadline for each assistant. */
     function startDeadline(assistantId: string) {
       if (deadlines.has(assistantId) || signal.aborted) return;
+      /** Allow a later deadline watcher for this assistant. */
       function finished() {
         deadlines.delete(assistantId);
       }
@@ -287,8 +311,10 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
         assistantId, signal, logger);
       deadlines.set(assistantId, deadline.finally(finished));
     }
+    /** Run one control check at a time for each assistant. */
     function start(assistantId: string) {
       if (checking.has(assistantId)) return;
+      /** Allow the next control check for this assistant. */
       function finished() {
         checking.delete(assistantId);
       }
@@ -308,6 +334,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     }
   }
 
+  /** Release saved progress for chats that are no longer listed. */
   function forgetMissing(sessions: AgentSession[]) {
     const conversationIds = new Set<string>();
     const assistantIds = new Set<string>();
@@ -328,6 +355,7 @@ export function assistantProcessor(options: WatchOptions, tokens: Tokens, refuse
     watchControls, forgetMissing };
 }
 
+/** Group chats by assistant so they share one Computer. */
 export function groupSessions(sessions: AgentSession[]) {
   const groups = new Map<string, AgentSession[]>();
   for (const session of sessions) {

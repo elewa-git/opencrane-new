@@ -1,12 +1,14 @@
 /** @file Handle invitation commands and let an inviter recover the result of a request. */
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
-import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import type { SessionData } from '@opencrane/auth/session';
 import { sessionFor } from '@opencrane/auth/request-session';
 import {
   MemberEvent, MemberOperation, MemberRefusal,
 } from '@opencrane/events-people-membership/records';
-import { MemberAccessRefused, recordMemberRefusal } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { recordMemberRefusal } from '@opencrane/people/refusals';
 import {
   invitationActor, InvitationAccessUnavailable, type InvitationAccount, type InvitationEmailOptions,
 } from '@opencrane/people/invitation-access';

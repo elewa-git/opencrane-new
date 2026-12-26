@@ -1,8 +1,21 @@
-import { budgets } from '@opencrane/models';
-import { members, mcpCatalogue, computers, conversations, files, auditTrail,
-  personalSettings, groups, providers, modelAccess, egressPolicy, connectionProfiles,
-  childRequests, addonRequests, personalToolPermissions, routines, type Projection }
-  from '@opencrane/projections';
+import { budgets } from '@opencrane/models/accounting';
+import { members } from '@opencrane/projections/members';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { files } from '@opencrane/projections/files';
+import { auditTrail } from '@opencrane/projections/audit';
+import { personalSettings } from '@opencrane/projections/personal-settings';
+import { groups } from '@opencrane/projections/groups';
+import { providers } from '@opencrane/projections/providers';
+import { modelAccess } from '@opencrane/projections/model-access';
+import { egressPolicy } from '@opencrane/projections/egress-policy';
+import { connectionProfiles } from '@opencrane/projections/connection-profiles';
+import { childRequests } from '@opencrane/projections/child-requests';
+import { addonRequests } from '@opencrane/projections/addon-requests';
+import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
+import { routines } from '@opencrane/projections/routines';
+import type { Projection } from '@opencrane/projections/runner';
 
 const pilotProjections: readonly Projection[] = [members, mcpCatalogue, computers,
   conversations, files, budgets, auditTrail, personalSettings, groups, providers,

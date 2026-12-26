@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import {
   computerTurnStartedDataSchema as startDetails, computerTurnClosedDataSchema as closeDetails,
-} from '@opencrane/events/data';
+} from '@opencrane/events-computers-turns';
 import {
   ComputerTurnEventType, nativeDelegationTask,
 } from '@opencrane/events-computers/delegation';

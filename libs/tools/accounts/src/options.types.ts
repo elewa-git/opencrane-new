@@ -1,12 +1,12 @@
 /** @file Describe the services and account references used to set up tool access. */
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
-import type { RemoteNetwork } from '@opencrane/isolation';
-import type { connectionCustody } from '@opencrane/secrets';
-import type { Db } from '@opencrane/projections';
-import type { GroupOptions as MembershipOptions } from '@opencrane/people';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { Db } from '@opencrane/projections/db';
+import type { GroupOptions as MembershipOptions } from '@opencrane/people/group-options';
 
-import type { PersonalKeyDependencies } from './personal/personal-key-save.ts';
+import type { PersonalKeyDependencies } from '@opencrane/tools-credentials-personal/save.types';
 
 /** Keep private credentials and the profile lock with the sign-in operation. */
 export interface PersonalOAuthDependencies {
@@ -32,4 +32,9 @@ export interface GroupOptions extends MembershipOptions {
 export type Candidate = Pick<TurnToolServerState, 'serverId' | 'connectionId' | 'serverInfo'>;
 
 /** Match the configured service with the requested tool connection. */
-export type Target = { serverId: string; connectionId: string };
+export type Target = {
+  /** Tool server the member wants to use. */
+  serverId: string;
+  /** Installed connection that must still belong to the server. */
+  connectionId: string;
+};

@@ -1,7 +1,7 @@
 /** @file Identify the organisation and services that one Admin API listener can use. */
 
-import type { AuthConfig } from '@opencrane/auth';
-import type { GroupOptions } from '@opencrane/people';
+import type { AuthConfig } from '@opencrane/auth/config';
+import type { GroupOptions } from '@opencrane/people/group-options';
 
 /** Supply the session checks and current permission history for a single installation. */
 export interface AdminSettings
@@ -12,6 +12,8 @@ export interface AdminSettings
   permissions: GroupOptions;
   /** Keep settings readable while a restored installation is closed to writes. */
   readOnly: boolean;
+  /** Use the installation's Pod IP or leave this out for a loopback listener. */
+  address?: string;
   /** Use zero to ask the operating system for a free local port. */
   port: number;
 }

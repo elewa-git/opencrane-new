@@ -3,28 +3,31 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { type Binding, authorityFence } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
   connectionRefreshStartedDataSchema,
   connectionOAuthExchangeClaimedDataSchema,
-} from '@opencrane/events/connections';
+} from '@opencrane/events-connections/oauth';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { Db } from '@opencrane/projections';
+import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { connectionOperationId, foldConnection } from '@opencrane/models';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
-import { connectionServer } from '@opencrane/models';
-import { withConnectionStage } from '@opencrane/secrets';
-import { activeMember } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
-import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { foldConnection } from '@opencrane/models/bearer-connections';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import { connectionServer } from '@opencrane/models/connection-server';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { activeMember } from '@opencrane/people/member-authority';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
 import { inputSchema, sessionSchema } from './oauth-start.ts';
-import { toolPolicyFromRows } from '@opencrane/models';
-import { oauthRefreshDue } from '@opencrane/models/oauth-accounts';
-import { oauthPolicyCurrent } from '@opencrane/models/oauth-accounts';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import { oauthRefreshDue } from '@opencrane/models/oauth-refresh-fold';
+import { oauthPolicyCurrent } from '@opencrane/models/oauth-policy';
 
 export const refreshInput = inputSchema.extend({ expectedSequence: z.int().positive(),
   expectedGeneration: z.int().positive() });

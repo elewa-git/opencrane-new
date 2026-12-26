@@ -33,5 +33,5 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/auth-flow.test.ts
+nice -n 10 npm test -- apps/server/test/identity/auth-flow.test.ts
 ```

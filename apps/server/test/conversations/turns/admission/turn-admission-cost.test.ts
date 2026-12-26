@@ -7,9 +7,10 @@ import { dirname } from 'node:path';
 import { expect, it } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { computerCredentials, tokenIssuer } from '@opencrane/auth';
+import { computerCredentials } from '@opencrane/auth/credentials';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { countReads, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
-import { BudgetActor } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

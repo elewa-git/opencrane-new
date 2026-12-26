@@ -89,7 +89,7 @@ command id and returns its position with `projection.content: applying`.
 [child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts),
 [tool delivery](../../../../libs/conversations/main/src/turns/tool-delivery.ts),
 [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts),
-`turns/bridge-conversation.ts` and `credentials/turn-credentials.ts` read `sessionConfiguration`
+`bridge-conversation.ts` and `credentials/turn-credentials.ts` read `sessionConfiguration`
 from the events library. Server retains the socket, object reads and delivery.
 Conversations selects a pending message and assembles the text and permitted
 files before Server signs the pass.
@@ -105,7 +105,7 @@ Personal Memory replies, command results and checked files use the ordinary save
 checks the report. The [report mapper](../../../../libs/conversations/reports/src/computer-report.ts)
 selects the event fields. Server checks authority
 and handles replay, file publication and the conditional append.
-`turns/bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
+`bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
 from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary
 tool-list size limit with other reviewed tools. Memory-free, shared and routine turns
 keep their existing offers. Personal Memory tool preparation reuses saved grant and assistant events and reads
@@ -166,7 +166,7 @@ Admins can submit a known group id without learning its content; no administrati
 conversation catalogue is added.
 
 Closing keeps history and authorised saved files readable. The
-[bridge](commands/close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
+[bridge](close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
 which turns ended and which private processes exited. Server reads the computer
 history, records missing endings and sends Stop to the original ready computer. Desktop view checks end access for the closed
 conversation while other conversations keep their own leases.
@@ -182,14 +182,14 @@ once every input and terminal is settled, including chats with more than 32 inpu
 ## Spending stops on the computer connection
 
 Use the same [saved stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
-for [new work](turns/bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
-[approval replies](approvals/bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
+for [new work](bridge-conversation.ts), [polls](turns/bridge-poll.ts) and
+[approval replies](bridge-approvals.ts). Only [the bridge](budgets/bridge-budget-stops.ts)
 tracks sends on this connection. Wait at least one second between attempts for a turn.
 A successful send cannot prove the computer stopped.
 
 ## Approval cards
 
-[The route](approvals/approvals.ts) checks membership and passes the first visible position
+[The route](approvals.ts) checks membership and passes the first visible position
 to [Tools](../../../../libs/tools/approvals/src/requests.ts). The listing and the
 card reads share one ten-second deadline. Server sets `requesterOnly` for a
 shared child conversation and keeps the origin and CSRF checks on POST.
@@ -296,7 +296,7 @@ reply before adding another. Released text is never retained.
 
 One close listener covers every reply on the computer connection. Clear the
 delivered identities first, then wipe both pending buffers. Each pending reply
-also expires if its recipient disconnects. The [disconnect test](../../test/private-output-cleanup.test.ts)
+also expires if its recipient disconnects. The [disconnect test](../../test/conversations/bridge/reports/private-output-cleanup.test.ts)
 checks that a late release cannot read history after the computer disconnects.
 
 The checked memoryBridge withdrawal sends a strict id-only clearance to that original
@@ -385,7 +385,7 @@ discovery. That fixture does not call a model or recall facts. The backend fixtu
 now checks delivery through the real gateway. Those isolated-thread helpers keep their
 deployment checks. Fixtures do not qualify deployment.
 
-`test/personal-correct-forget-native.test.ts` loads the four reviewed definitions on
+`test/memory/tools/personal-correct-forget-native.test.ts` loads the four reviewed definitions on
 one personal native thread. It corrects a loaded fact, starts a new native thread to
 recall the replacement, then forgets that revision. It loses the append reply and
 reads the accepted original command status. The existing Correct and Forget backend
@@ -393,7 +393,7 @@ files check late replies, refused identities, Stop and later recall after forget
 
 ## Real backend recall fixture
 
-`test/recall-backend-delivery.test.ts` sends a saved personal turn through the production
+`test/memory/recall/recall-backend-delivery.test.ts` sends a saved personal turn through the production
 sender, catalogue assembler, authenticated bridge, private loader and local MCP proxy.
 A scripted native peer calls the real gateway and memory backend. NATS, PostgreSQL and
 OpenFGA are disposable services. Saved admission and deployment observations are fixtures;
@@ -424,7 +424,7 @@ credential command and closes its socket. An opening shared with another caller
 can continue for that caller, but the cancelled wake cannot use it.
 Bridge report recovery carries the same wake signal and deadline through budget
 refusal reads and the decision append. A delayed read cannot save a decision
-after the wake ends. The held read test is in `test/bridge-opening.test.ts`.
+after the wake ends. The held read test is in `test/conversations/bridge/bridge-opening.test.ts`.
 
 The bridge completes a routine sender's one-use wait only after the matching start
 is saved and its existing credential acknowledgement path finishes without refusal.
@@ -463,13 +463,13 @@ the computer completed before receiving cancellation. The first closure remains 
 ## Saved first child turn
 
 `childRequestHeld` in `@opencrane/conversations/children/hold` waits for the matching activation and checks that
-the internal models decision URL is configured. The bridge saves the computer's restricted
-start report before asking the models process for admission. The request carries only the
+Server has a private `GATEWAY_COMMAND_URL`. The bridge saves the computer's restricted
+start report before asking Agent Gateway for admission. The request carries only the
 child, input and prepared thread ids. The computer pass supplies its assistant, computer
 and generation. The actor loads the original intent, current attempt and saved report,
 then checks access, remaining root cents and current spending ceilings before the existing
 computer start command. A lower ceiling can refuse an already allocated root.
-It returns the stored root and turn binding. If capacity is busy, the decision service is
+It returns the stored root and turn binding. If capacity is busy, the gateway is
 unavailable or its reply is lost, the bridge asks the computer to retry the same saved
 report after a short wait. The socket stays open and no native turn starts before a pass
 arrives. A saved computer start is returned on retry without saving another start.

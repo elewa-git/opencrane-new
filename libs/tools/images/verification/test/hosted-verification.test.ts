@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { beforeAll, it, vi } from 'vitest';
 import { z } from 'zod';
-import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import { verifyHostedImage, currentHostedVerification } from '../src/hosted-verification.ts';
 import { verifyPublisherSignature } from '../src/hosted-cosign.ts';
 
@@ -125,7 +125,7 @@ function fixture(architecture = defaultArchitecture)
   }
   function verify(binary = cosign)
   {
-    return verifyHostedImage(request, trust, read, binary);
+    return verifyHostedImage(request, trust, read, binary, execute);
   }
   return {
     blobs, reads, request, trust, signed, verify, manifestFields, manifest, config, layer, lastLayer,
@@ -370,7 +370,7 @@ async function unreadablePublisherKeyIsUnavailable()
   const image = fixture();
   const signed = savedSignature(image);
   const verdict = await verifyPublisherSignature(cosign, 'not a public key',
-    signed.payload, signed.signature);
+    signed.payload, signed.signature, execute);
   assert.equal(verdict, 'unavailable');
 }
 it('keeps a real Cosign key-file error separate from signature failure',
@@ -386,7 +386,9 @@ async function refusesChangedTrustDuringRead()
     }
     return Promise.resolve(image.blobs.get(resource)!);
   }
-  assert.deepEqual(await verifyHostedImage(image.request, image.trust, read, cosign), { verdict: 'fail', reasonCode: 'signature_refused' });
+  const result = await verifyHostedImage(image.request, image.trust, read, cosign, execute);
+  const expected = { verdict: 'fail', reasonCode: 'signature_refused' };
+  assert.deepEqual(result, expected);
 }
 it('refuses trust revoked while reading the image', refusesChangedTrustDuringRead);
 
@@ -401,7 +403,9 @@ async function unavailableStalledRegistry()
   {
     // Model a registry that ignores cancellation.
   }
-  assert.deepEqual(await verifyHostedImage(image.request, image.trust, neverCompletes, cosign), { verdict: 'unavailable', reasonCode: 'registry_unavailable' });
+  const result = await verifyHostedImage(image.request, image.trust, neverCompletes, cosign, execute);
+  const expected = { verdict: 'unavailable', reasonCode: 'registry_unavailable' };
+  assert.deepEqual(result, expected);
 }
 it('bounds a stalled registry read', unavailableStalledRegistry);
 

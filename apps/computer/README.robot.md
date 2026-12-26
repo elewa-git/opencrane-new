@@ -77,7 +77,9 @@ Codex 0.159.2 reports an incomplete response caused by `max_output_tokens`
 in the failed turn’s `error.message`. The runner recognises that exact message
 and reports `model_output_limit`. It records a structured log with the turn id
 and the short reason. The journal and server share the allowed reason checks
-from `@opencrane/events/bridge-failure-reason`. Raw error text is never reported
+from `@opencrane/events-conversations-reports/failure-reasons`. Import journal types
+from `@opencrane/events-conversations-reports/types`. They disappear when Node
+strips types and add no dependency to the image. Raw error text is never reported
 or logged. The proxy keeps `model_access_refused` only from a marked gateway
 HTTP 403 response. It reads at most 4,096 bytes to recognise the reason and
 forwards the original response unchanged. A marked response that cannot be parsed
@@ -131,8 +133,9 @@ process refuses. The packaged-image test uses the production entrypoint.
 `test/supervision/supervisor-restart.test.ts` restarts a real container with its runtime files
 kept, checks readiness and the new identity, and checks a concurrent launch refusal.
 
-The supervisor and bridge use `@opencrane/isolation/protection`. The image
-copies the three [protection modules](../../libs/isolation/main/src/protection/README.md)
+The supervisor, bridge and proxy prepare protection with `@opencrane/isolation/protection`.
+They read process names from `@opencrane/isolation/protection/roles`. The image
+copies the four [protection modules](../../libs/isolation/main/src/protection/README.md)
 and the repository licence. The application and collector probes load the
 same native file at `/app/libs/isolation/src/protection/runner-protection.node`.
 The image omits the rest of Isolation, including Kubernetes and network checks.
@@ -195,7 +198,7 @@ Successful native completion also retains `nativeTermination: turn_completed` wh
 the native turn id matches. Both direct replies and replies with files retain this
 evidence in the journal. The server can finish an already stopped routine as interrupted
 when completion reaches it before Stop polling. Unmatched replies carry no such evidence.
-`apps/server/test/routine-sender.test.ts` exercises these paths through the recording bridge.
+`apps/server/test/routines/sender/routine-sender.test.ts` exercises these paths through the recording bridge.
 
 ## Test dependencies
 
@@ -214,7 +217,7 @@ their existing terminal checks; they do not create a person-requested Stop.
 These values use the existing `reason` field. The journal retains them on replay.
 Restart recovery saves `bridge_restarted`, even if Stop was saved but not delivered.
 An execution-mode mismatch saves `model_error` before any work runs.
-`apps/server/test/recovery-stop.test.ts` drives the real journal, runner, report writer
+`apps/server/test/conversations/turns/recovery-stop.test.ts` drives the real journal, runner, report writer
 and transcript to check both orders of Stop and model failure, plus an undelivered Stop
 followed by a restart. It checks the saved reason, kept text and label live and after
 reload. Removing access triggers the fixture's model failure before `turn/interrupt`.
@@ -798,6 +801,9 @@ licence. The Computer reads only the required source files from each package.
 
 - `@opencrane/events` and `@opencrane/events-fields` supply identifiers, session rules,
   private Recall receipts and other checks used by the bridge.
+- `@opencrane/events-digest` supplies the shared digest functions.
+  `@opencrane/events-files` names attachment types and file delivery outcomes.
+  `@opencrane/events-memory-text` checks the size and characters of a personal note.
 - `@opencrane/events-agents/kinds`, `@opencrane/events-conversations-turns/fields`
   and `@opencrane/events-tools-catalogue/modes` identify assistant kinds, execution modes
   and tool permissions. The reports package supplies only Computer report names.
@@ -1216,7 +1222,7 @@ Node must not receive the native vendor executable as a script. The model and MC
 supervisor also starts native executors and Python stop helpers; those are not Node
 processes. No launch copies `process.execArgv` or accepts extra Node flags.
 
-`apps/server/test/bridge-credentials.test.ts` uses the existing disposable computer
+`apps/server/test/conversations/bridge/reports/bridge-credentials.test.ts` uses the existing disposable computer
 fixture, exact template capabilities, UIDs 1000–1003, signed fixture credentials and
 the stub provider. It covers public-key and identity storage, private/wrong-curve/
 mismatched key refusal, legacy delivery, unauthorised replacement, file changes, issuer expiry,
@@ -1269,8 +1275,19 @@ unknown fields. IDs use `recordIdPattern` from `@opencrane/events-fields/ids`, m
 `^[\w-]{1,200}$`; keys match `^oc_[a-f0-9]{10}$`. The image includes that module
 alongside its other selected event modules. The isolated runtime test reads the
 Dockerfile copy list and checks upload IDs and SHA-256 hex digests without the rest
-of the event library. `@opencrane/events/digest` hashes strings or bytes with Node
-crypto. The image includes that separate entrypoint for file and caller checks.
+of the event library. `@opencrane/events-digest` hashes strings or bytes with Node
+crypto. The image copies the [digest module](../../libs/events/digest/src/digest.ts),
+its licence and its package manifest to `/app/libs/events-digest`. The lossless
+JSON reader is a test dependency here and stays outside the image.
+
+The [Memory text check](../../libs/events/memory/text/README.robot.md) runs when
+the Computer reads an approved persona. The image uses `@opencrane/events-memory-text`
+and compares the installed validator with its source file during the build.
+
+The [delivery module](../../libs/events/files/src/file-delivery.ts) is the only
+source file copied from `@opencrane/events-files`. Server and Computer import it
+through `@opencrane/events-files/delivery`. The image checks compare the installed
+module with its source and keep upload validation outside the image.
 The list allows 20 servers and 48 KiB of JSON encoded as UTF-8. Each server
 allows 1,000 definitions of at most 32,768 characters each. Server name and
 version allow 200 characters each. No entry carries `discoverResult`. The server fills
@@ -1282,7 +1299,7 @@ name. Finished reports add completed/failed status and optional duration in whol
 milliseconds. Call ids and tool names accept 1–200 UTF-16 code units and
 exclude Unicode control, format, surrogate, private-use and unassigned characters.
 Provider punctuation such as `functions.write:0` is accepted. The computer and
-event schemas share `isToolCallText` from `@opencrane/events/tool-call`.
+event schemas share `isToolCallText` from `@opencrane/events-tools-calls/text`.
 Invalid values and unknown server keys produce no report and use no sequence
 number. Later notifications continue normally. Notifications for a completed
 turn produce no report. Arguments, results and
@@ -2059,7 +2076,7 @@ The caller registry comes from `@opencrane/models/private-callers`.
 The Dockerfile copies [the caller checks](../../libs/models/main/src/admission/private-callers.ts)
 and [model routing](../../libs/models/main/src/selection/routing.ts) into their
 respective folders under `/app/libs/models/src`. It includes the caller registry's
-`@opencrane/events/digest` dependency. The separate package entry point avoids
+`@opencrane/events-digest` dependency. The separate package entry point avoids
 loading the models library's server dependencies in the computer image.
 The disabled server recall assembler uses the same checks before preparing a tool list.
 The bridge connects private launches to these checks; see the launch contract below.
@@ -2183,7 +2200,7 @@ or, after completion, the saved turn-start report before clearing reply buffers 
 removing access. A mismatch has no effect, including when an old Stop arrives after
 thread replacement. Ordinary Stop frames still clear private replies without
 requiring a thread ID. The server confirms saved memory invalidation before sending this
-frame. `apps/server/test/memory-stop.test.ts` exercises the real bridge and proxy path.
+frame. `apps/server/test/memory/context/memory-stop.test.ts` exercises the real bridge and proxy path.
 The existing cancellation, grant/catalogue removal, late-output refusal and disconnect
 clearance remain shared. Native admission stays off; disk isolation is unqualified.
 

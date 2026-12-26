@@ -2,20 +2,21 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Db } from '@opencrane/projections';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import type { Db } from '@opencrane/projections/db';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { CredentialOwner, maximumReleaseLifetimeMs }
   from '@opencrane/events-tools-credentials/values';
 import { history } from '@opencrane/event-store/event-history';
-import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
-import { withConnectionStage } from '@opencrane/secrets';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stage';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence,
   type PreparedCredentialRelease } from './credential-release.ts';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
-import { requireTrackedPosition } from '@opencrane/authz';
+import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
 const contextSchema = toolCredentialReleaseSchema.pick({ requestId: true, permitId: true,
   userId: true, assistantId: true, computerId: true, computerGeneration: true,

@@ -1,6 +1,6 @@
 # Remote tool checks
 
-Check what a remote tool promises and what it returns to an assistant.
+Send an approved call to a remote tool and check what it returns to the assistant.
 
 ## What it is responsible for
 
@@ -10,14 +10,16 @@ belongs to the request and can be shown without exposing a private credential.
 ## Main files
 
 - [Request](../../../protocol/tools/requests/src/request.ts) defines the JSON-RPC version and supported request identifiers.
+- [Exchange](exchange.ts) attaches the released key to one HTTPS request.
+- [Exchange types](exchange.types.ts) name the approved tool, checked address and outcome callback.
 - [Revision](revision.ts) checks the server's declared capability.
 - [Reply](reply.ts) compares the identifiers and checks the response.
 
 ## How it connects
 
 [The dispatcher](../../../models/main/src/mcp-dispatch.ts) passes in the saved
-discovery data, request and reply. The [credential checks](../../../secrets/main/src/custody/credential-patterns.ts)
-help keep copied tokens private. These checks never open a connection or record a dispatch.
+discovery data, checked destination and approved request. The [credential checks](../../../secrets/main/src/custody/credential-patterns.ts)
+keep copied tokens private. The caller records the outcome before the reply reaches the agent.
 
 ## How to run or test it
 

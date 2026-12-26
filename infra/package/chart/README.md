@@ -12,6 +12,9 @@ saved data on a spare test stack. It is part of the work towards a customer inst
 - Can preview recovery from an exact backup and log position; installation refuses.
 - Lists the required program images and names of private settings.
 - Keeps public network access switched off in the default settings.
+- Runs Admin API in its own Pods. Only Web can reach its private Service.
+- Keeps Server commands, personal key checks and approvals on Pod loopback.
+  Server and Agent Gateway use separate TLS credentials for key checks.
 - Pulls the approved assistant computer image before a fresh install of the apps.
 - Schedules one nightly pilot backup on a separate volume with a read-only catalogue.
 - Includes persistent file storage and a private virus scanner for chat attachments.

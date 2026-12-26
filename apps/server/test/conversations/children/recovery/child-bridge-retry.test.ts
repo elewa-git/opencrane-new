@@ -2,14 +2,15 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { afterEach, assert, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
-import { grantStream } from '@opencrane/authz';
-import { BudgetActor, type ChildStartRequest } from '@opencrane/models';
+import { grantStream } from '@opencrane/authz/members';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { childRequestedDataSchema } from '@opencrane/events/child-request';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { computerChannel } from '../../../../../computer/test/support/bridge/channel.ts';
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';
@@ -18,7 +19,7 @@ import { addChildFirstInput, createRequestedChild, requestChild }
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { startTestDecision } from '@opencrane/models/testing/decision';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import {
   AccessCase, BridgeCommand, Execution, GrantResource, MessageField, SessionFrame, SharedEvent,
 } from '../../examples.ts';
@@ -166,7 +167,7 @@ async function preservesPreparedChild(failure: Failure)
     const connection = { url: `ws://127.0.0.1:${address.port}/bridge`,
       computerId: selected.computerId, assistantId: 'helper', generation: 1,
       bearer: 'computer-pass' };
-    link = await connectBridge({ ...context.options, childStartUrl: decision.url },
+    link = await connectBridge({ ...context.options, gatewayCommandUrl: decision.commandUrl },
       connection, context.tokens);
     const turn = { type: SessionFrame.Turn, id: saved.firstInputId,
       conversationId: saved.childConversationId, assistantId: 'helper', requesterId: 'alice',

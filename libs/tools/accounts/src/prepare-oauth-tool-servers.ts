@@ -1,4 +1,4 @@
-import type { PreparePersonalOAuth } from '@opencrane/models';
+import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
 import { createLogger } from '@opencrane/observability';
 
 const logger = createLogger('bridge');

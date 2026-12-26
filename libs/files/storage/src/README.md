@@ -9,7 +9,7 @@ An operator can cancel a backup without interrupting another reader.
 
 ## Main files
 
-[index.ts](index.ts) exports `storageClient` from [storage.ts](storage.ts).
+[storage.ts](storage.ts) creates a MinIO client that reads the lease for each request.
 Start with the client if a credential renewal fails or the storage service
 returns an unexpected response.
 

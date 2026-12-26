@@ -1,7 +1,7 @@
 import { event } from '@opencrane/event-store/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { objectId, TupleClient } from '../src/client.ts';
-import { grantStream, memberAuthorisation } from '../src/index.ts';
+import { grantStream, memberAuthorisation } from '../src/members.ts';
 
 const silo = 'test';
 const binding = {

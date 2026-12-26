@@ -4,7 +4,7 @@ import { registerHooks, type RegisterHooksOptions } from 'node:module';
 import { natsHookTargets } from './nats-hooks.ts';
 
 const adapter = '/libs/event-store/main/src/jetstream.ts';
-const telemetry = '/libs/observability/main/src/telemetry.ts';
+const telemetry = '/apps/server/src/telemetry/telemetry.ts';
 
 const processHooks: RegisterHooksOptions = {
   /** Apply the requested failure to the matching module and load other modules unchanged. */

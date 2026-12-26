@@ -2,8 +2,7 @@
 
 ## What this is
 
-This package installs OpenCrane on a developer's local Kubernetes system.
-It uses [Helm](../../GLOSSARY.md#helm) to install the apps and services together.
+Install OpenCrane on local Kubernetes with [Helm](../../GLOSSARY.md#helm).
 
 ## Where it fits
 
@@ -19,7 +18,8 @@ flowchart LR
   package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
   package -->|starts services and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
-  apps --> models["Model gateway<br/>model and personal Memory calls"]
+  apps --> models["Agent Gateway<br/>Commands, personal key checks, model and Memory calls"]
+  package -->|independent replicas| admin["Admin API<br/>permission settings"]
   package -.-> isolation["libs/isolation<br/>computer and volume checks"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
@@ -28,10 +28,10 @@ flowchart LR
 
 - Install approved apps, computers, core services, file storage and upload scanning.
 - Check image licences, host protection, production sign-in and cluster ownership.
-- Keep listeners private and check the pilot route before switching HTTPS.
+- Run [Admin API](../../apps/admin-api/README.md) privately. Pause every replica for backup.
+- Keep approvals in the Server Pod and check the pilot route before switching HTTPS.
 - Prepare databases, events, personal Memory calls and first-owner claims.
-- Wait for events, run a backup and check sign-in before reporting ready.
-- Keep services within the shared database limit during startup and updates.
+- Check event delivery, backup, sign-in and the shared database connection limit.
 - Keep provider and [optional personal ChatGPT credentials](README.robot.md#optional-hosted-chatgpt-link) private.
 - Give computers short-lived access, writable storage and read-only system files.
 - Refresh the scanner and update an owned pilot without losing data or sign-in.
@@ -39,12 +39,12 @@ flowchart LR
 - Restore into empty storage, applying later Memory deletions before opening reading.
 - Remove only the install owned by the claimed stack, including after interruption.
 
-Not built yet:
+The following work remains outside the local trial.
 
-- Install on a customer's system.
-- Enable the optional PostgreSQL standby, database backup and recovery previews.
-- Admit the three-peer event-log option with the shipped image review.
-- Restore retained computer homes onto live mounted volumes or prove full recovery.
+- Installation on a customer’s system.
+- A live PostgreSQL standby, database backup and recovery.
+- Approval of the images for a three-peer event log.
+- Full recovery of computer homes onto live mounted volumes.
 
 ## Processes it handles
 
@@ -56,7 +56,7 @@ Not built yet:
    Workers start computers on demand. Routines stay off but removal reviews can read them.
    Setup waits for tables filled from events to catch up. After backup restarts Server,
    it opens sign-in once and checks that each eligible node has the Computer image.
-   Survey, persona and Memory keys survive restarts on private storage.
+   Member keys survive restarts. Personal tool checks use [mutual TLS](key-check-secrets.ts).
    Installation publishes the built-in Memory tools. Completing onboarding gives only
    the member and their own personal assistant permission to read and change their Memory.
 3. **An owner connects a model provider.** In provider mode, welcome guides the owner

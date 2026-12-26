@@ -95,14 +95,14 @@ use [local NATS, PostgreSQL and OpenFGA](README.robot.md#checks).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/people
-nice -n 10 npx vitest run apps/server/test/email-admission.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/email-admission.test.ts
 nice -n 10 npx vitest run apps/server/test/people/members/member-removal.test.ts
 ```
 
 Find the event stream that records who owns the installation called `acme`.
 
 ```ts
-import { ownershipSubject } from '@opencrane/people';
+import { ownershipSubject } from '@opencrane/people/ownership/state';
 
 const subject = ownershipSubject('acme');
 ```

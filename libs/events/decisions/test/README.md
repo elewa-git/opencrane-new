@@ -8,7 +8,8 @@ Detect a changed name even when a reader and writer agree on the new spelling.
 
 ## Main files
 
-[decision-event.test.ts](decision-event.test.ts) compares the exported names with saved examples.
+- [Decision names](decision-event.test.ts) compares exported names with saved examples.
+- [Call IDs](decision-call-id.test.ts) checks old records, control characters, routes and outcomes.
 
 ## How it connects
 

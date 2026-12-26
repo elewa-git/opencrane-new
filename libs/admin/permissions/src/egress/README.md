@@ -34,5 +34,5 @@ Browse [the permission handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/egress-domains.test.ts
+nice -n 10 npm test -- apps/server/test/tools/access/egress-domains.test.ts
 ```

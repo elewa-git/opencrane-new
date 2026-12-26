@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { type Query } from '@opencrane/projections';
-import { HandlerRuntime, registerHandler } from '../src/index.ts';
+import { type Query } from '@opencrane/projections/db';
+import { HandlerRuntime } from '../src/queue.ts';
+import { registerHandler } from '../src/registration.ts';
 import { fixture, logger } from './helpers.ts';
 
 async function failedSettingsReloadStopsStartup() {

@@ -1,14 +1,17 @@
 # Storage client contract
 
 [storageClient(url, leaseFile)](src/storage.ts) is the sole export of
-`@opencrane/files-storage`. [Files](../main/README.robot.md) makes the same
-function available to Server and the backup and restore tools.
+`@opencrane/files-storage`. Server and the backup and restore tools import
+the client directly. It shares `FileUnavailable` with upload routes through
+`@opencrane/files-submission/refusals`.
 
 ## Configuration
 
 Use an HTTP or HTTPS endpoint with no credentials and a root path.
-The client reads the current storage lease through [Auth](../../auth/main/README.md)
-on every request. Keep credential renewal with the
+The client uses `@opencrane/auth/storage-lease` to read the current credentials
+on every request. Other Files modules use this client so they never receive
+the [storage keys](../../auth/main/README.robot.md#storage-credentials).
+Keep credential renewal with the
 [issuer](../../../infra/package/object-credentials.mjs).
 
 ## Transfers
@@ -27,7 +30,7 @@ the storage package never depends on its caller in Files.
 ## Verification
 
 [Lease tests](../../../scripts/storage-lease.test.mjs) use a local HTTP server.
-[Failure tests](../../../apps/server/test/file-storage-failures.test.ts) cover
+[Failure tests](../../../apps/server/test/files/delivery/file-storage-failures.test.ts) cover
 HTTP 503 and unexpected response bodies. [Package tests](../../../scripts/package-storage.test.mjs)
 require Docker and run the packaged MinIO binary with temporary credentials.
 The [runtime licences](../../../apps/server/README.robot.md#file-upload-runtime-licences)

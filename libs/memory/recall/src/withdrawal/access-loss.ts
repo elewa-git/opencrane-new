@@ -1,12 +1,14 @@
-import { type Binding, AuthorityRefused, ownershipWriteAccess } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { AuthorityRefused, ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { MemoryContextRecord } from '@opencrane/events/memory-context';
-import { loadedMemoryRights, prepareMemoryReceipts } from '@opencrane/models';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { PayingGroupRefused } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
-import { authorityFence } from '@opencrane/authz';
+import { loadedMemoryRights } from '@opencrane/models/memory-context';
+import { prepareMemoryReceipts } from '@opencrane/models/memory-preparation';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
+import { PayingGroupRefused } from '@opencrane/people/paying-group';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
 
 type Options = { silo: string; store: EventStore; binding?: Binding };

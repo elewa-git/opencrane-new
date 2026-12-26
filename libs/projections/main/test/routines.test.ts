@@ -10,7 +10,10 @@ import { routineDefinitionSchema } from '@opencrane/events/routines';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { ProjectionRunner, rebuildRoutineProjection, routines, type Query } from '../src/index.ts';
+import { ProjectionRunner } from '../src/runner.ts';
+import { rebuildRoutineProjection } from '../src/routine-rebuild.ts';
+import { routines } from '../src/routines.ts';
+import type { Query } from '../src/db.ts';
 import { database } from './database.ts';
 
 const exec = promisify(execFile);

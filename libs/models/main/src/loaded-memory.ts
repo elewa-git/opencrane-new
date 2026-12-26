@@ -1,23 +1,21 @@
-import { LoadedMemoryRefused } from '@opencrane/isolation';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { measureMemoryStep } from '@opencrane/memory/timing';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
-import type { AuthorityPermissions, authorityFence } from '@opencrane/authz';
+import type { AuthorityPermissions, authorityFence } from '@opencrane/authz/checks/authority';
 import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
 import type { ThreadIdentity } from '@opencrane/memory/tool-context';
 import { loadedMemoryRights } from './memory-context.ts';
 import { prepareMemoryReceipts } from './memory-preparation.ts';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';
 
 type Scope = { scopeId: string; position: number; rows: StoredEvent[] };
 
 // Keep a single error class for Decisions and the deployment checks.
-export { LoadedMemoryRefused };
-
 /** Refuse changed turn details before relying on any facts already loaded into the conversation. */
 function loadedContext(conversation: StoredEvent[], claims: ThreadIdentity) {
   let state: MemoryContextState | undefined;

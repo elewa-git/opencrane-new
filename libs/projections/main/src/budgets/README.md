@@ -17,8 +17,9 @@ different database scan order cannot cause a false difference.
 ## How it connects
 
 [Models](../../../../models/main/src/budgets/README.md) calculates costs and
-applies each saved event. Its rebuild uses these helpers through
-`@opencrane/projections/budgets` for the live and temporary PostgreSQL tables.
+applies each saved event. It imports `@opencrane/projections/budgets/tables` to set up
+the live and temporary PostgreSQL tables. It uses `@opencrane/projections/budgets/compare`
+to check that both sets of rows agree.
 Only the event log can restore the original data. Comparing the tables sends no calls.
 
 ## How to run or test it

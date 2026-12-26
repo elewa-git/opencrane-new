@@ -2,7 +2,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { readHostedInstallation } from '@opencrane/events-tools-registration/server';
-import { HostedImageEventType, hostedImageCheckRequestedSchema } from '@opencrane/events/hosted-image';
+import { HostedImageEventType, hostedImageCheckRequestedSchema } from '@opencrane/events-tools-images';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import type { EventStore } from '@opencrane/event-store/jetstream';

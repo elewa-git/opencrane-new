@@ -4,43 +4,43 @@ import { existsSync, readFileSync } from 'node:fs';
 import { readAtBase } from './ci/baseline.mjs';
 import { sameToolChanges } from './catalogue-grant-move.mjs';
 import { eventWriters } from './event-writers.mjs';
-import { hasExactImports, hasStatement, sameDeclarations, sameToolReads } from './whole-stream-moves.mjs';
+import { hasExactImports, sameDeclarations, sameToolReads } from './whole-stream-moves.mjs';
 
 const modelErrors = 'libs/models/main/src/admission/access-change-errors.ts';
 const modelsManifest = 'libs/models/main/package.json';
-const modelsIndex = 'libs/models/main/src/index.ts';
-const publishErrors = "export { ChangeUnknown, TargetConflict } from './admission/access-change-errors.ts';";
 const errorNames = new Set(['ChangeUnknown', 'TargetReason', 'TargetConflict']);
-const importErrors = "import { ChangeUnknown, TargetConflict } from '@opencrane/models';";
+const importErrors = "import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';";
 const modelImports = `import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
+import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
 import { models } from '@opencrane/models-pricing';
 ${importErrors}
-import { readActiveMember } from '@opencrane/people';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
   modelAccessChangeSchema } from '@opencrane/protocol-models-access';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';`;
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';`;
 
 /** Keep all checks in the handler and follow only the three extracted error declarations. */
 function sameModelChanges(original, handler)
 {
   if (!existsSync(modelErrors) || readAtBase(modelErrors) !== undefined)
     return false;
-  if (!existsSync(modelsManifest) || !hasStatement(modelsIndex, publishErrors))
+  if (!existsSync(modelsManifest))
     return false;
   const manifest = JSON.parse(readFileSync(modelsManifest, 'utf8'));
-  if (manifest.name !== '@opencrane/models' || manifest.exports?.['.'] !== './src/index.ts')
+  if (manifest.name !== '@opencrane/models' ||
+      manifest.exports?.['./access-change-errors'] !== './src/admission/access-change-errors.ts' ||
+      manifest.exports?.['./providers'] !== './src/selection/providers/providers.ts')
     return false;
 
   const errors = readFileSync(modelErrors, 'utf8');

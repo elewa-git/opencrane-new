@@ -1,13 +1,14 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionCreatedDataSchema } from '@opencrane/events/connections';
-import type { Db } from '@opencrane/projections';
+import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { foldConnection } from '@opencrane/models';
-import type { connectionCustody, ConnectionStage, CustodyStage } from '@opencrane/secrets';
-import { withConnectionStage } from '@opencrane/secrets';
+import { foldConnection } from '@opencrane/models/bearer-connections';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import type { ConnectionStage, CustodyStage } from '@opencrane/secrets/connection-custody-stage';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { retireExpiredAccess } from './release/oauth-access-expiry.ts';
 
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'recover' | 'remove' | 'retire'>;

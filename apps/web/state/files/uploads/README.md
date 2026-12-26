@@ -20,6 +20,9 @@ Only the store writes progress or decides when the next file can start.
 
 ## How it connects
 
+[Protocol](../../../../../libs/protocol/record/receipts/README.md) checks the
+size against the same limit as Server before Web opens a new chat for a file.
+
 The [chat session](../../conversations/session/chat-session.store.ts) supplies conversation
 history and sends each file. The [composer](../../../src/app/features/conversations/elements/chat-composer.component.ts)
 offers removal, retry and Send according to the batch status.

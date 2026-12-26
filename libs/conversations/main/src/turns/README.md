@@ -45,9 +45,9 @@ missing refusal. A conflicting record stops recovery.
 
 ## How to run or test it
 
-Run [the budget refusal restart test](../../../../../apps/server/test/budget-refusal-restart.test.ts)
+Run [the budget refusal restart test](../../../../../apps/server/test/budgets/stops/budget-refusal-restart.test.ts)
 from the repository root with the [test services](../../README.robot.md#tests).
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/budget-refusal-restart.test.ts
+nice -n 10 npx vitest run apps/server/test/budgets/stops/budget-refusal-restart.test.ts
 ```

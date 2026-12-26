@@ -1,4 +1,4 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { link, lstat, open, unlink } from 'node:fs/promises';
 import { isIP } from 'node:net';
@@ -14,7 +14,7 @@ import { egressDestinationSchema } from '@opencrane/events-egress';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
-import { isPublicAddress } from '@opencrane/isolation';
+import { isPublicAddress } from '@opencrane/isolation/network/address-policy';
 
 type Binding = { requestId: string; permitId: string; channel: 'command' | 'desktop';
   host: string; port: number };

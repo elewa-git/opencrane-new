@@ -7,7 +7,7 @@ import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/m
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
 import { PrincipalKind } from '@opencrane/events-envelope';
-import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationEventType } from '@opencrane/events-conversations/names';
 import type { ApprovalFixture } from './approval-fixture.types.ts';
 
 const defaultMessageCount = 5_000;

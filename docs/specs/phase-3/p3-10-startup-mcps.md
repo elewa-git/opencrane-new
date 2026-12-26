@@ -347,7 +347,7 @@ Write failing tests per row; unfinished paths stay refused. Server precedes scre
 | 9 / 560 | My tools runtime status/detail/capacity using A/B. Wait for server rows, #49 My tools and owner's A/B handoff; backend does not wait. | Reading never wakes, sleeping stays connected, explicit wake/stop/capacity status, original-ref recovery, secret-free mobile details and obsolete-response rejection. |
 | 10 / 550 | Chat waking/unavailable/replacement details using B/C/D. Wait for server rows and owner's B/C/D handoff. | Typed pre-send/unknown distinction, Stop, no redispatch, participant privacy, local startup timeout, keyboard-safe 390px composer and static reduced motion. |
 
-Real cluster proof belongs in proposed `apps/ops/test/mcp-personal-k3d.test.ts`, using
+Use `apps/ops/test/tools/cluster/mcp-personal-k3d.test.ts` for live checks with
 the existing lifecycle-k3d slot ownership check, real gVisor/k3s, NATS/Postgres/OpenFGA,
 actual agentgateway/checked relay and signed/scanned AGPL-3.0-or-later fixture. Name cases:
 “isolates two users and refuses foreign and old-generation routes”; “allows only the
@@ -363,7 +363,13 @@ Existing `lifecycle-k3d.test.ts` cases “admits the checked computer template a
 forged Pod identity source” and “qualifies the event-driven lifecycle on k3d gVisor” are
 computer regressions, not personal MCP proof. Reuse idle/wake/kubernetes/credentials tests'
 race, old-Pod, ambiguous-patch and gateway-refusal patterns; mock kubectl is insufficient.
-Future runner: `nice -n 10 env MCP_PERSONAL_K3D=1 DEV_STACK_ID=1 PG_TEST_URL=… npx vitest run apps/ops/test/mcp-personal-k3d.test.ts` after claiming its secondary slot.
+After claiming a secondary slot, set `DEV_STACK_ID` to its number and `PG_TEST_URL`
+to a disposable test database. Run the cluster checks with one worker.
+
+```sh
+MCP_PERSONAL_K3D=1 nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/tools/cluster/mcp-personal-k3d.test.ts
+```
+
 Run required lint/typecheck/test/check:events and web checks before landing/on main under
 nice; never overlap root/fleet batches with live-view qualification. #63 owns twice-fresh
 desktop/390px journeys. Receipts: date/SHA/digests/freshness, expected/observed results,

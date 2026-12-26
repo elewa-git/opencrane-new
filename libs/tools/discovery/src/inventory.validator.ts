@@ -8,6 +8,7 @@ import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue
 import { messageJsonSchema } from '@opencrane/protocol-json';
 
 import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
+import { toolNameSchema } from '@opencrane/protocol-tools-requests/name';
 import { InputKind } from './inventory.types.ts';
 
 /** Reuse the event's declaration rules when checking new definitions. */
@@ -92,27 +93,14 @@ const list = z.object({
 /** Accept a bounded page and check each definition separately. */
 export const page = list.catchall(messageJsonSchema);
 
-const unsafeNames = new Set(['constructor', '__proto__']);
-
-/** Prevent a tool name from replacing a built-in property on a JavaScript object. */
-function _safeName(name: string)
-{
-  return !unsafeNames.has(name);
-}
-
 /** The caller supplies one object of named arguments. */
 function _acceptsObject(schema: Record<string, z.core.util.JSONType>)
 {
   return schema['type'] === InputKind.Object;
 }
 
-const nameFormat = text.regex(/^[a-zA-Z0-9_.-]{1,128}$/u);
-
-/** Reuse the same rule to decide whether to name a rejected tool. */
-const toolName = nameFormat.refine(_safeName);
-
 /** Keep a refused tool's name only when it meets the same rules as an accepted name. */
-export const rejectedIdentity = z.object({ name: toolName });
+export const rejectedIdentity = z.object({ name: toolNameSchema });
 
 /** Accept optional MCP metadata prefixes and their local names. */
 const metaKey = text.regex(/^(?:[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\/)?(?:[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9])?)?$/u);
@@ -152,7 +140,7 @@ const toolDescription = text.max(maxDescriptionLength);
 
 /** Leave JSON Schema validation to the compiler for the requested draft. */
 const declaration = z.object({
-  name: toolName,
+  name: toolNameSchema,
   title: text.optional(),
   inputSchema: jsonFields.refine(_acceptsObject),
   outputSchema: jsonFields.optional(),

@@ -3,7 +3,7 @@ import {
   accountResponseSchema, memberGroupLimit,
 } from '@opencrane/protocol-people-members';
 import type { AccountResponse } from '@opencrane/protocol-people-members/types';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import {

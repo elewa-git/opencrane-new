@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
-import { oauthConfigurationSchema } from '@opencrane/models';
+import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
 
 const identifier = recordIdSchema;
 

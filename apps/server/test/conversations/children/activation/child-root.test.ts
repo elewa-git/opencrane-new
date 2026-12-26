@@ -1,6 +1,6 @@
 /** @file Check that a side chat can reserve only the reviewed spending allowance. */
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { readBudget } from '@opencrane/budgets-pages';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';
 import type { ChildBudget } from '@opencrane/conversations/children/requests/types';
@@ -11,13 +11,15 @@ import { history } from '@opencrane/event-store/event-history';
 import {
   childRequestedDataSchema,
   childStartFailedEventSchema,
-} from '@opencrane/events/child-request';
+} from '@opencrane/events-conversations-children/request';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import { BudgetActor, budgets, rootTotals } from '@opencrane/models';
-import { conversations } from '@opencrane/projections';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { budgets } from '@opencrane/models/accounting';
+import { rootTotals } from '@opencrane/models/root-budget';
+import { conversations } from '@opencrane/projections/conversations';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import {
   ChatEvent, Reply, ChildEvent, ChatAccess, MessageField, ChildFailure,
 } from '../wire-examples.ts';

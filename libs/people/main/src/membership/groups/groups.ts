@@ -1,7 +1,8 @@
 /** @file Check each group change against current membership and saved group history. */
 import { z } from 'zod';
 
-import { type Binding, authorityFence } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -12,11 +13,9 @@ import { groupCommandSchema } from '@opencrane/protocol-people-groups/commands';
 import type { GroupCommand } from '@opencrane/protocol-people-groups/types';
 
 import {
-  activeMember, readActiveMember, MemberAccessRefused as GroupRefused,
+  activeMember, MemberAccessRefused as GroupRefused,
 } from '../../effective-access/member-authority.ts';
 import { RequiredMemberPermission } from '../../effective-access/member-authority.types.ts';
-
-export { GroupRefused, activeMember, readActiveMember };
 
 /** Refuse an edit that no longer matches the saved group or original command. */
 export class GroupConflict extends Error

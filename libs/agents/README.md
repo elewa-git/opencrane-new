@@ -10,7 +10,8 @@ The assistant keeps its identity when its computer goes to sleep.
 ## Where it fits
 
 [Agents](../../docs/architecture/areas.md#agents) is a business domain. Its code
-runs inside [Server](../../apps/server/README.md) and [Ops](../../apps/ops/README.md).
+runs inside [Server](../../apps/server/README.md), [Ops](../../apps/ops/README.md)
+and [Agent Gateway](../../apps/agent-gateway/README.md).
 Server handles the signed-in request. Ops reacts to saved events and resumes
 unfinished work after a restart. Both use [Event Store](../event-store/README.md)
 to read the silo’s log in NATS JetStream.
@@ -23,13 +24,17 @@ individual calls and spending. Creating an assistant does not call a model.
 | Package | When to use it |
 | --- | --- |
 | [Personal onboarding](personal/onboarding/README.md) | Resume a survey, approve a persona or finish a welcome. |
+| [Personal verification](personal/verification/README.md) | Ask the reviewed tool which account a member has connected. |
 | [Shared assistants](shared/README.md) | Check a group’s choices and create its assistant. |
+| [Provider verification agent](verification/README.md) | Send the fixed model test after an administrator consents and Budget reserves the cost. |
 
 ```mermaid
 flowchart LR
   server["Server"] -.->|checks answers| welcome["Personal onboarding"]
   ops["Ops"] -.->|recovers unfinished welcomes| welcome
   server -.->|creates an assistant| shared["Shared assistants"]
+  personal["Personal verification"] -->|identity request| gateway
+  verification["Provider verification"] -->|paid connection test| gateway["Agent Gateway"]
   welcome -.->|checks membership and assistant ID| people["People"]
   shared -.->|checks access| people
   welcome -.->|confirms answers| store["Event Store"]
@@ -38,6 +43,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Ask the reviewed identity tool for a member’s account through Gateway.
 - Check which assistants a member can see and use.
 - Record the group, payer and access choices for a new shared assistant.
 - Record survey answers and the version of a persona a member approves.

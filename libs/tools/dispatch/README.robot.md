@@ -17,6 +17,7 @@ including a remote locator. The dispatcher obtains that from the checked policy.
 
 ## Observations
 
+Use the [recorded outcomes](../../events/tools/calls/README.robot.md) to interpret the result.
 Import `toolObservation`, `toolObservationSchema` and `remoteEvidence` from
 `@opencrane/tools-dispatch/observation`. A gateway log must name a tool route,
 a request id, an instant and a duration. Round a fraction of a millisecond up.
@@ -31,5 +32,5 @@ decision and dispatch start before it appends an observation.
 ## Verification
 
 Run the [package tests](README.md#how-to-run-or-test-it) and the
-[Memory startup tests](../../../apps/server/test/models-memory.test.ts).
+[Memory startup tests](../../../apps/server/test/models/models-memory.test.ts).
 These use independent configuration examples. Neither requires a running gateway.

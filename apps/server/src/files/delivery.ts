@@ -1,7 +1,7 @@
-import { fileDeliveredDataSchema } from '@opencrane/events/file-events';
+import { fileDeliveredDataSchema } from '@opencrane/events-files';
 import type { RawData, WebSocket } from 'ws';
 import { z } from 'zod';
-import { FileDeliveryOutcome, FileFrame } from '@opencrane/events/file-delivery';
+import { FileDeliveryOutcome, FileFrame } from '@opencrane/events-files/delivery';
 import type { DeliveryFile, DeliveryOutcome, OutgoingFileFrame } from './delivery.types.ts';
 
 /** Limit the whole transfer, including time spent waiting for a receipt. */

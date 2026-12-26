@@ -2,8 +2,9 @@ import { expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { applyToolPolicy, emptyToolPolicy, mcpCatalogue, ProjectionRunner }
-  from '../src/index.ts';
+import { applyToolPolicy, emptyToolPolicy } from '../src/tool-policy.ts';
+import { mcpCatalogue } from '../src/mcp-catalogue.ts';
+import { ProjectionRunner } from '../src/runner.ts';
 import { mapMcpCatalogueRows } from '../src/mcp-catalogue.ts';
 import { database } from './database.ts';
 

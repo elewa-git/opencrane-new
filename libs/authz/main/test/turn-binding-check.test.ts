@@ -3,7 +3,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { requireRecordedActiveTurn } from '../src/index.ts';
+import { requireRecordedActiveTurn } from '../src/checks/turn-binding-check.ts';
 
 const server = 'opencrane-server';
 const refusal = 'Turn is not active';

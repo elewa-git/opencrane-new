@@ -1,22 +1,22 @@
 import { randomUUID } from 'node:crypto';
-import { connectionRefreshStartedDataSchema } from '@opencrane/events/connections';
-import { sha256Hex } from '@opencrane/events/digest';
+import { connectionRefreshStartedDataSchema } from '@opencrane/events-connections/oauth';
+import { sha256Hex } from '@opencrane/events-digest';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { Binding } from '@opencrane/authz';
-import type { Db } from '@opencrane/projections';
-import type { connectionCustody } from '@opencrane/secrets';
-import { foldConnection } from '@opencrane/models';
+import type { Binding } from '@opencrane/authz/client';
+import type { Db } from '@opencrane/projections/db';
+import type { connectionCustody } from '@opencrane/secrets/connection-custody';
+import { foldConnection } from '@opencrane/models/bearer-connections';
 import { foldConnectionSelection, requirePersonalConnectionAccess }
-  from '@opencrane/models';
-import { withConnectionStage } from '@opencrane/secrets';
-import { currentMembership } from '@opencrane/people';
+  from '@opencrane/models/connection-selection';
+import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
-import type { RemoteNetwork } from '@opencrane/isolation';
-import { oauthRefreshDue } from '@opencrane/models/oauth-accounts';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import { oauthRefreshDue } from '@opencrane/models/oauth-refresh-fold';
 
 export interface PersonalOAuthRefreshOptions {
   store: EventStore;

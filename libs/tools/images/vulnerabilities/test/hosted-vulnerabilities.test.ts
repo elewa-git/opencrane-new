@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { beforeAll, it } from 'vitest';
-import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
 import { inspectHostedVulnerabilities, scanPinnedHostedSbom }
   from '../src/hosted-vulnerabilities.ts';
 
@@ -282,7 +282,7 @@ it('does not reach the scanner when publisher verification fails', async functio
   }
   const request = { repository: 'registry.example/tool', imageDigest,
     platform: 'linux/amd64' };
-  const options = { cosign: resolve('.tools/cosign'), syft: resolve('.tools/syft'),
+  const options = { run: execute, cosign: resolve('.tools/cosign'), syft: resolve('.tools/syft'),
     osiPath: resolve('.tools/osi.json'), reviewPath: '/missing/review',
     binaryPath: resolve('.tools/grype'), databasePath: '/missing/database',
     databaseDigest: digest(database) };

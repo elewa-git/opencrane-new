@@ -1,7 +1,7 @@
 /** @file Match saved command and tool reports to the assistant turn that produced them. */
 
 import type { ChatRow } from '@opencrane/protocol/chat';
-import { ConversationEvent } from '../../conversation-event.types.ts';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import {
   ToolStatus, TurnState, unnamedTool, type FinishedToolStatus, type ToolActivityRecord, type Turn,
 } from '../chat-state.types.ts';

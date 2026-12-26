@@ -8,8 +8,8 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events/parse';
-import { memoryTextSchema } from '@opencrane/events/memory-text';
-import { memoryKeys, memoryScopeId, memoryIdentity } from '../src/index.ts';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
+import { memoryKeys, memoryScopeId, memoryIdentity } from '../src/memory-keys.ts';
 
 const identity = {
   silo: 'test', scopeKind: 'person' as const, ownerId: 'alice', memoryId: 'fact', revision: 1,
@@ -171,7 +171,7 @@ function destruction() {
       reopened.provision(current);
     }
     expect(resurrect).toThrow('destroyed');
-    const script = `import { memoryKeys } from './libs/projections/main/src/index.ts';
+    const script = `import { memoryKeys } from '@opencrane/projections/memory-keys';
       memoryKeys(process.argv[1]).provision(JSON.parse(process.argv[2]));`;
     const restarted = spawnSync(process.execPath, [
       '--experimental-strip-types', '--input-type=module', '-e', script,

@@ -15,7 +15,7 @@ Pin the fields a caller may supply and reject addresses that mix a host with a U
 ## How it connects
 
 The examples call the [route validator](../src/route.ts) with plain objects.
-The [Server tests](../../../../apps/server/test/models-memory.test.ts) exercise the environment.
+The [Server tests](../../../../apps/server/test/models/models-memory.test.ts) exercise the environment.
 
 ## How to run or test it
 

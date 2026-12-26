@@ -1,135 +1,219 @@
-import { conversationHistoryFixture } from '@opencrane/models/testing';
+/** @file Check when a side conversation may start its first turn and how retries recover. */
+
+import assert from 'node:assert/strict';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { z } from 'zod';
-import { grantStream } from '@opencrane/authz';
-import { BudgetActor, budgets, rootTotals, type ChildStartRequest }
-  from '@opencrane/models';
+
+import { conversationHistoryFixture } from '@opencrane/models/testing';
+import { grantStream } from '@opencrane/authz/members';
+import { BudgetActor } from '@opencrane/models/budget-actor';
+import { budgets } from '@opencrane/models/accounting';
+import { rootTotals } from '@opencrane/models/root-budget';
+import type { ChildStartRequest } from '@opencrane/models/decision-operations.types';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store/model-event';
-import { conversations } from '@opencrane/projections';
-import { childRequestedDataSchema } from '@opencrane/events/child-request';
+import { conversations } from '@opencrane/projections/conversations';
+import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import { history } from '@opencrane/event-store/event-history';
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';
-import { addChildFirstInput, createRequestedChild, requestChild }
-  from '@opencrane/conversations/children/requests';
-import { startActivatedChild, startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
-import { summonFixture } from '../../../support/child-summon.ts';
+import {
+  addChildFirstInput, createRequestedChild, requestChild,
+} from '@opencrane/conversations/children/requests';
+import {
+  startActivatedChild, startRecordedChild,
+} from '@opencrane/computers-lifecycle/child-start';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
+import { ActorId, GrantResource, SharedEvent, Execution } from '../../examples.ts';
+
+type StartBinding = Parameters<Parameters<typeof startActivatedChild>[6]>[0];
+
+const rootIdentifier = z.string();
+const startIdentity = z.object({ turnId: z.string() });
+const setupTimeoutMs = 60_000;
+const ceilingCents = 10_000;
+const allowanceCents = 1000;
+const workerSucceeded = 'fulfilled';
+const globalLimit = 'global';
+const groupLimit = 'paying_group';
+const assistantResource = 'assistant';
+const installation = 'test';
+const computerStream = 'computer-helper';
+const payingGroup = 'payer';
+const helperAssistant = 'helper';
+const authorisedModel = 'gpt-6.1-sol';
+const participantRemoved = 'participant.removed';
+const conversationClosed = 'conversation.closed';
+const turnEnded = 'turn_ended';
+const agentPrincipal = 'agent';
+const sharedOnly = 'shared_only';
+const computerLost = 'computer.lost';
+const chatTask = 'chat_turn';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 let actor: BudgetActor;
 const selected = { computerId: 'child-computer', generation: 1, threadId: 'child-thread' };
 
-async function initialise() {
+/** Grant model access and prepare the Computer and payer for the child turn. */
+async function initialise()
+{
   context = await summonFixture();
-  for (const [granteeKind, granteeId] of [['member', 'alice'], ['assistant', 'helper']]) {
-    await context.append(grantStream('model', 'gpt-6.1-sol'), 'grant.given',
-      { resourceType: 'model', resourceId: 'gpt-6.1-sol', granteeKind, granteeId,
-        grantedBy: 'alice' });
+  for (const [granteeKind, granteeId] of [['member', ActorId.Alice], [assistantResource, helperAssistant]]) {
+    await context.append(grantStream(GrantResource.Model, authorisedModel), SharedEvent.GrantGiven,
+      { resourceType: GrantResource.Model, resourceId: authorisedModel, granteeKind, granteeId,
+        grantedBy: ActorId.Alice });
   }
-  await context.append('computer-helper', 'computer.ready',
-    { assistantId: 'helper', computerId: selected.computerId, generation: 1 }, false);
-  actor = new BudgetActor(context.nats.store, 'test');
-  await actor.start(10_000, 10_000, 'payer');
+  await context.append(computerStream, SharedEvent.ComputerReady,
+    { assistantId: helperAssistant, computerId: selected.computerId, generation: 1 }, false);
+  actor = new BudgetActor(context.nats.store, installation);
+  await actor.start(ceilingCents, ceilingCents, payingGroup);
 }
 
-beforeAll(initialise, 60_000);
-afterAll(async () => context?.close());
+beforeAll(initialise, setupTimeoutMs);
+afterAll(close);
 
-async function savedChild(allowanceBoundCents = 1000) {
-  const input = { ...await context.parent(), payingGroupId: 'payer', allowanceBoundCents };
-  const intent = await requestChild(context.options, 'alice', input);
+/** Release the shared conversation fixture after the last case. */
+async function close()
+{
+  await context?.close();
+}
+
+/** Save the request and first message before activating the side conversation. */
+async function savedChild(allowanceBoundCents = allowanceCents)
+{
+  const input = { ...await context.parent(), payingGroupId: payingGroup, allowanceBoundCents };
+  const intent = await requestChild(context.options, ActorId.Alice, input);
   const data = childRequestedDataSchema.parse(intent.event.data);
-  const created = await createRequestedChild(context.options, 'alice', input);
+  const created = await createRequestedChild(context.options, ActorId.Alice, input);
   await context.auth.handler.handle(created.event, context.db);
-  await addChildFirstInput(context.options, 'alice', input);
-  await activateRequestedChild(context.options, 'alice', input, 1);
+  await addChildFirstInput(context.options, ActorId.Alice, input);
+  await activateRequestedChild(context.options, ActorId.Alice, input, 1);
   return { input, data, selected: { ...selected, threadId: data.firstInputId } };
 }
 
-function recordingBridge() {
+/** Keep the turn identifiers actually sent to the Computer. */
+function recordingBridge()
+{
   const sent: string[] = [];
-  function send(binding: { turnId: string }) {
+
+  /** Record the send independently of the saved start. */
+  function send(binding: StartBinding)
+  {
     sent.push(binding.turnId);
     return Promise.resolve();
   }
   return { sent, send };
 }
 
-async function startsOnlyOnce() {
+/** Match a Computer start to this child’s original first input. */
+function startsTurn(turnId: string, row: StoredEvent)
+{
+  if (row.event.type !== SharedEvent.ComputerStarted)
+    return false;
+  const data = startIdentity.safeParse(row.event.data);
+  return data.success && data.data.turnId === turnId;
+}
+
+/** Keep the same spending allowance and Computer start across retries. */
+async function startsOnlyOnce()
+{
   const saved = await savedChild();
   const bridge = recordingBridge();
-  const first = await startActivatedChild(context.options, actor, 'alice', saved.input,
+  const first = await startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send);
-  const repeated = await startActivatedChild(context.options, actor, 'alice', saved.input,
+  const repeated = await startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send);
-  expect(first.rootId).toBe(repeated.rootId);
-  expect(first.turnId).toBe(saved.data.firstInputId);
-  expect(bridge.sent).toEqual([saved.data.firstInputId]);
-  const computer = await history(context.nats.store, 'computer-helper', 'test');
-  function startedThisTurn(row: typeof computer[number]) {
-    if (row.event.type !== 'computer.turn_started') return false;
-    const data = z.object({ turnId: z.string() }).safeParse(row.event.data);
-    return data.success && data.data.turnId === saved.data.firstInputId;
-  }
-  const starts = computer.filter(startedThisTurn);
-  expect(starts).toHaveLength(1);
-  expect(rootTotals(actor.state, z.string().parse(first.rootId))).toEqual({
-    settledCents: 0, heldCents: 0, availableCents: 1000 });
+  assert.equal(first.rootId, repeated.rootId);
+  assert.equal(first.turnId, saved.data.firstInputId);
+  const sentCheck = expect(bridge.sent);
+  sentCheck.toEqual([saved.data.firstInputId]);
+  const computer = await history(context.nats.store, computerStream, installation);
+  const matchesStart = startsTurn.bind(undefined, saved.data.firstInputId);
+  const starts = computer.filter(matchesStart);
+  assert.equal(starts.length, 1);
+  const funds = expect(rootTotals(actor.state, rootIdentifier.parse(first.rootId)));
+  funds.toEqual({
+    settledCents: 0, heldCents: 0, availableCents: allowanceCents });
 }
 it('starts the saved first input with one root and one computer start', startsOnlyOnce);
 
-async function lostSendReply() {
+/** Restart the budget writer after losing the acknowledgement for a saved start. */
+async function lostSendReply()
+{
   const saved = await savedChild();
   const bridge = recordingBridge();
-  async function loseReply(binding: { turnId: string }) {
+
+  /** Deliver the turn before simulating the lost reply. */
+  async function loseReply(binding: StartBinding)
+  {
     await bridge.send(binding);
     throw new Error('Lost start reply');
   }
-  await expect(startActivatedChild(context.options, actor, 'alice', saved.input,
-    1, saved.selected, loseReply)).rejects.toThrow('Lost start reply');
-  const second = new BudgetActor(context.nats.store, 'test');
+  await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
+    1, saved.selected, loseReply), /Lost start reply/u);
+  const second = new BudgetActor(context.nats.store, installation);
   await second.start();
   actor = second;
-  const recovered = await startActivatedChild(context.options, second, 'alice', saved.input,
+  const recovered = await startActivatedChild(context.options, second, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send);
-  expect(recovered.turnId).toBe(saved.data.firstInputId);
-  expect(bridge.sent).toEqual([saved.data.firstInputId]);
+  assert.equal(recovered.turnId, saved.data.firstInputId);
+  const sentCheck = expect(bridge.sent);
+  sentCheck.toEqual([saved.data.firstInputId]);
 }
 it('uses the same start after a lost send reply and actor restart', lostSendReply);
 
-async function revokedBeforeStart() {
+/** Remove access to the parent before the Computer receives the request. */
+async function revokedBeforeStart()
+{
   const saved = await savedChild();
   const bridge = recordingBridge();
-  await context.append(`participation-${saved.input.conversationId}`, 'participant.removed',
-    { conversationId: saved.input.conversationId, participantId: 'alice', removedBy: 'bob' });
-  await expect(startActivatedChild(context.options, actor, 'alice', saved.input,
-    1, saved.selected, bridge.send)).rejects.toThrow();
-  expect(bridge.sent).toEqual([]);
+  await context.append(`participation-${saved.input.conversationId}`, participantRemoved,
+    { conversationId: saved.input.conversationId, participantId: ActorId.Alice, removedBy: ActorId.Bob });
+  await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
+    1, saved.selected, bridge.send), Error);
+  const sentCheck = expect(bridge.sent);
+  sentCheck.toEqual([]);
 }
 it('does not start after parent access is removed', revokedBeforeStart);
 
-async function twoWorkers() {
+/** Race two workers and replay the projections without sending again. */
+async function twoWorkers()
+{
   const saved = await savedChild();
   const bridge = recordingBridge();
-  function start() {
-    return startActivatedChild(context.options, actor, 'alice', saved.input,
+
+  /** Use the same saved input and Computer selection for both workers. */
+  function start()
+  {
+    return startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
       1, saved.selected, bridge.send);
   }
   const results = await Promise.allSettled([start(), start()]);
-  expect(results.some(result => result.status === 'fulfilled')).toBe(true);
+
+  /** Require at least one worker to confirm the start. */
+  function succeeded(result: typeof results[number])
+  {
+    return result.status === workerSucceeded;
+  }
+  assert.ok(results.some(succeeded));
   await start();
-  expect(bridge.sent).toEqual([saved.data.firstInputId]);
+  const sentCheck = expect(bridge.sent);
+  sentCheck.toEqual([saved.data.firstInputId]);
   const before = await context.nats.store.head();
   await context.runner.rebuild(conversations);
   await context.runner.initialise(budgets);
   await context.runner.rebuild(budgets);
-  expect(await context.nats.store.head()).toBe(before);
-  expect(bridge.sent).toEqual([saved.data.firstInputId]);
+  assert.equal(await context.nats.store.head(), before);
+  const afterReplay = expect(bridge.sent);
+  afterReplay.toEqual([saved.data.firstInputId]);
 }
 it('admits one start across concurrent workers and projection replay', twoWorkers);
 
-async function refusesChangedRequest() {
+/** Keep a caller from substituting a source, parent or payer. */
+async function refusesChangedRequest()
+{
   const saved = await savedChild();
   const bridge = recordingBridge();
   for (const changed of [
@@ -137,60 +221,69 @@ async function refusesChangedRequest() {
     { ...saved.input, conversationId: 'other-parent' },
     { ...saved.input, payingGroupId: 'other-payer' },
   ]) {
-    await expect(startActivatedChild(context.options, actor, 'alice', changed,
-      1, saved.selected, bridge.send)).rejects.toThrow();
+    await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, changed,
+      1, saved.selected, bridge.send), Error);
   }
-  expect(bridge.sent).toEqual([]);
+  const sentCheck = expect(bridge.sent);
+  sentCheck.toEqual([]);
 }
 it('refuses changed source, parent and payer without sending', refusesChangedRequest);
 
-async function closedBeforeStart() {
+/** Refuse work in a side conversation after its parent closes. */
+async function closedBeforeStart()
+{
   const saved = await savedChild();
   const bridge = recordingBridge();
-  await context.append(`participation-${saved.input.conversationId}`, 'conversation.closed',
-    { conversationId: saved.input.conversationId, closedBy: 'alice' }, false);
-  await expect(startActivatedChild(context.options, actor, 'alice', saved.input,
-    1, saved.selected, bridge.send)).rejects.toThrow();
-  expect(bridge.sent).toEqual([]);
+  await context.append(`participation-${saved.input.conversationId}`, conversationClosed,
+    { conversationId: saved.input.conversationId, closedBy: ActorId.Alice }, false);
+  await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
+    1, saved.selected, bridge.send), Error);
+  const sentCheck = expect(bridge.sent);
+  sentCheck.toEqual([]);
 }
 it('does not start after the parent closes', closedBeforeStart);
 
-async function stoppedBeforeStart() {
+/** Do not send a turn whose spending allowance has already stopped. */
+async function stoppedBeforeStart()
+{
   const saved = await savedChild();
   const bridge = recordingBridge();
-  const root = await allocateChildRoot(context.options, actor, 'alice', saved.input,
+  const root = await allocateChildRoot(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected);
   const terminal = { conversationId: saved.data.childConversationId,
     turnId: saved.data.firstInputId };
   const ended = await context.append(`conversation-${saved.data.childConversationId}`,
-    'agent.turn_completed', terminal, false);
+    SharedEvent.TurnCompleted, terminal, false);
   const position = await context.nats.store.head(ended.subject);
-  await actor.stopRoot(root.rootId, 'turn_ended', ended.subject, position);
-  await expect(startActivatedChild(context.options, actor, 'alice', saved.input,
-    1, saved.selected, bridge.send)).rejects.toThrow();
-  expect(bridge.sent).toEqual([]);
+  await actor.stopRoot(root.rootId, turnEnded, ended.subject, position);
+  await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
+    1, saved.selected, bridge.send), Error);
+  const sentCheck = expect(bridge.sent);
+  sentCheck.toEqual([]);
 }
 it('does not send from a stopped root', stoppedBeforeStart);
 
-async function savedReportStart() {
+/** Recover the original spending allowance from a saved Computer report. */
+async function savedReportStart()
+{
   const saved = await savedChild();
   const subject = `conversation-${saved.data.childConversationId}`;
-  const report = envelope('test', subject, 'agent.turn_started', {
+  const report = envelope(installation, subject, SharedEvent.TurnStarted, {
     conversationId: saved.data.childConversationId, turnId: saved.data.firstInputId,
-    threadId: saved.selected.threadId, assistantId: 'helper',
-    executionMode: 'restricted', sharingClass: 'shared_only',
+    threadId: saved.selected.threadId, assistantId: helperAssistant,
+    executionMode: Execution.Restricted, sharingClass: sharedOnly,
   });
   report.source = 'computer-bridge';
-  report.principal = { kind: 'agent', id: 'helper' };
+  report.principal = { kind: agentPrincipal, id: helperAssistant };
   report.report = { computerId: saved.selected.computerId,
     sequence: 1, digest: 'a'.repeat(64) };
   await context.nats.seed([report]);
   const request = { conversationId: saved.data.childConversationId,
-    turnId: saved.data.firstInputId, assistantId: 'helper', ...saved.selected };
+    turnId: saved.data.firstInputId, assistantId: helperAssistant, ...saved.selected };
   const admitted = await startRecordedChild(context.options, actor, request);
-  expect(admitted.rootId).toBeDefined();
+  assert.notEqual(admitted.rootId, undefined);
   const repeated = await startRecordedChild(context.options, actor, request);
-  expect(repeated.rootId).toBe(admitted.rootId);
+  assert.equal(repeated.rootId, admitted.rootId);
 }
 it('recovers the start from a saved computer report', savedReportStart);
 
@@ -198,17 +291,22 @@ it('recovers the start from a saved computer report', savedReportStart);
 async function signedDecisionRoute()
 {
   const seen: ChildStartRequest[] = [];
-  function requireLeader() { return Promise.resolve(); }
+
+  /** Keep leadership stable while checking the signed Computer identity. */
+  function requireLeader()
+  {
+    return Promise.resolve();
+  }
   const admitted = {
     conversationId: 'child',
     turnId: 'input',
     threadId: 'thread',
-    task: 'chat_turn',
-    requesterId: 'alice',
-    payingGroupId: 'payer',
+    task: chatTask,
+    requesterId: ActorId.Alice,
+    payingGroupId: payingGroup,
     rootId: 'root',
-    executionMode: 'restricted',
-    sharingClass: 'shared_only',
+    executionMode: Execution.Restricted,
+    sharingClass: sharedOnly,
   } as const;
   /** Keep the admitted reply separate from the signed fields the callback receives. */
   function childStart(value: ChildStartRequest)
@@ -218,26 +316,28 @@ async function signedDecisionRoute()
   }
   const dispatch = { routes: [], requireLeader, childStart };
   const conversationHistory = conversationHistoryFixture(
-      context.options.store, context.options.silo);
-    const identity = { issuer: 'https://child.test/', jwks: context.tokens.jwks,
-      conversationHistory };
+    context.options.store, context.options.silo,
+  );
+  const identity = { issuer: 'https://child.test/', jwks: context.tokens.jwks,
+    conversationHistory };
   const decision = await startTestDecision(actor, identity, context.options.binding,
     { dispatchOptions: dispatch });
   try {
-    const pass = await context.tokens.computer({ silo: 'test', computerId: selected.computerId,
-      assistantId: 'helper', generation: 1 });
+    const pass = await context.tokens.computer({ silo: installation, computerId: selected.computerId,
+      assistantId: helperAssistant, generation: 1 });
     const start = { conversationId: 'child', turnId: 'input', threadId: 'thread' };
     const body = JSON.stringify(start);
-    const url = `${decision.url}/child-start`;
+    const url = `${decision.commandUrl}/child-start`;
     const headers = { authorization: `Bearer ${pass.value}` };
     const response = await fetch(url, { method: 'POST', headers, body });
-    expect(response.status).toBe(200);
-    expect(await response.text()).toBe(JSON.stringify(admitted));
-    expect(seen).toEqual([{ conversationId: 'child', turnId: 'input', threadId: 'thread',
-      assistantId: 'helper', computerId: selected.computerId, generation: 1 }]);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), JSON.stringify(admitted));
+    const seenCheck = expect(seen);
+    seenCheck.toEqual([{ conversationId: 'child', turnId: 'input', threadId: 'thread',
+      assistantId: helperAssistant, computerId: selected.computerId, generation: 1 }]);
     const refused = await fetch(url, { method: 'POST', body });
-    expect(refused.status).toBe(503);
-    expect(await refused.text()).toBe('{"error":"unavailable"}');
+    assert.equal(refused.status, 503);
+    assert.equal(await refused.text(), '{"error":"unavailable"}');
     const invalid = [
       { ...start, computerId: 'other' },
       { ...start, generation: 2 },
@@ -245,97 +345,102 @@ async function signedDecisionRoute()
       { ...start, turnId: 'a.b' },
       { ...start, threadId: 'x'.repeat(201) },
     ];
-    for (const request of invalid)
-    {
+    for (const request of invalid) {
       const extra = await fetch(url, { method: 'POST', headers, body: JSON.stringify(request) });
-      expect(extra.status).toBe(503);
-      expect(await extra.text()).toBe('{"error":"unavailable"}');
+      assert.equal(extra.status, 503);
+      assert.equal(await extra.text(), '{"error":"unavailable"}');
     }
-    expect(seen).toHaveLength(1);
+    assert.equal(seen.length, 1);
 
     const longest = { ...start, threadId: '_-'.repeat(100) };
     const accepted = await fetch(url, { method: 'POST', headers, body: JSON.stringify(longest) });
-    expect(accepted.status).toBe(200);
-    expect(seen).toHaveLength(2);
-    expect(seen[1]).toMatchObject(longest);
+    assert.equal(accepted.status, 200);
+    assert.equal(seen.length, 2);
+    const responseCheck = expect(seen[1]);
+    responseCheck.toMatchObject(longest);
   } finally {
     await decision.close();
   }
 }
 it('takes the computer identity from a signed pass', signedDecisionRoute);
 
-async function queuedForCapacity() {
+/** Retain the original input until the payer has capacity again. */
+async function queuedForCapacity()
+{
   const saved = await savedChild();
   const bridge = recordingBridge();
-  await actor.configure({ scope: 'global', dailyCeilingCents: 0,
-    ceilingCents: 0, setBy: 'alice' });
+  await actor.configure({ scope: globalLimit, dailyCeilingCents: 0,
+    ceilingCents: 0, setBy: ActorId.Alice });
   try {
-    await expect(startActivatedChild(context.options, actor, 'alice', saved.input,
-      1, saved.selected, bridge.send)).rejects.toThrow();
-    expect(bridge.sent).toEqual([]);
-    const pending = await history(context.nats.store, 'computer-helper', 'test');
-    function startedThisTurn(row: typeof pending[number]) {
-      if (row.event.type !== 'computer.turn_started') return false;
-      const data = z.object({ turnId: z.string() }).safeParse(row.event.data);
-      return data.success && data.data.turnId === saved.data.firstInputId;
-    }
-    expect(pending.some(startedThisTurn)).toBe(false);
+    await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
+      1, saved.selected, bridge.send), Error);
+    const sentCheck = expect(bridge.sent);
+    sentCheck.toEqual([]);
+    const pending = await history(context.nats.store, computerStream, installation);
+    const matchesStart = startsTurn.bind(undefined, saved.data.firstInputId);
+    assert.equal(pending.some(matchesStart), false);
   } finally {
-    await actor.configure({ scope: 'global', dailyCeilingCents: 10_000,
-      ceilingCents: 10_000, setBy: 'alice' });
+    await actor.configure({ scope: globalLimit, dailyCeilingCents: ceilingCents,
+      ceilingCents, setBy: ActorId.Alice });
   }
-  const admitted = await startActivatedChild(context.options, actor, 'alice', saved.input,
+  const admitted = await startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send);
-  expect(admitted.turnId).toBe(saved.data.firstInputId);
-  expect(bridge.sent).toEqual([saved.data.firstInputId]);
+  assert.equal(admitted.turnId, saved.data.firstInputId);
+  const sentCheck = expect(bridge.sent);
+  sentCheck.toEqual([saved.data.firstInputId]);
 }
 it('keeps the original ids queued while the ceiling is zero', queuedForCapacity);
 
 const ceilingScopes = [
-  { scope: 'global' },
-  { scope: 'paying_group', scopeId: 'payer' },
-  { scope: 'assistant', scopeId: 'helper' },
+  { scope: globalLimit },
+  { scope: groupLimit, scopeId: payingGroup },
+  { scope: assistantResource, scopeId: helperAssistant },
 ] as const;
 
-async function refusesCeilingLoweredAfterAllocation(scope: typeof ceilingScopes[number]) {
+/** Recheck each spending limit before a saved allocation is used. */
+async function refusesCeilingLoweredAfterAllocation(scope: typeof ceilingScopes[number])
+{
   const saved = await savedChild();
   const bridge = recordingBridge();
-  await allocateChildRoot(context.options, actor, 'alice', saved.input, 1, saved.selected);
-  await actor.configure({ ...scope, ceilingCents: 0, setBy: 'alice' });
+  await allocateChildRoot(context.options, actor, ActorId.Alice, saved.input, 1, saved.selected);
+  await actor.configure({ ...scope, ceilingCents: 0, setBy: ActorId.Alice });
   try {
-    await expect(startActivatedChild(context.options, actor, 'alice', saved.input,
-      1, saved.selected, bridge.send)).rejects.toThrow();
-    expect(bridge.sent).toEqual([]);
-    const computer = await history(context.nats.store, 'computer-helper', 'test');
-    function startsThisChild(row: typeof computer[number]) {
-      if (row.event.type !== 'computer.turn_started') return false;
-      const data = z.object({ turnId: z.string() }).safeParse(row.event.data);
-      return data.success && data.data.turnId === saved.data.firstInputId;
-    }
-    expect(computer.some(startsThisChild)).toBe(false);
+    await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
+      1, saved.selected, bridge.send), Error);
+    const sentCheck = expect(bridge.sent);
+    sentCheck.toEqual([]);
+    const computer = await history(context.nats.store, computerStream, installation);
+    const matchesStart = startsTurn.bind(undefined, saved.data.firstInputId);
+    assert.equal(computer.some(matchesStart), false);
   } finally {
-    await actor.configure({ ...scope, ceilingCents: 10_000, setBy: 'alice' });
+    await actor.configure({ ...scope, ceilingCents, setBy: ActorId.Alice });
   }
 }
 it.each(ceilingScopes)('refuses a saved root after the $scope ceiling falls to zero',
   refusesCeilingLoweredAfterAllocation);
 
-async function startsWithOneCent() {
+/** Allow work under the smallest positive allowance. */
+async function startsWithOneCent()
+{
   const saved = await savedChild(1);
   const bridge = recordingBridge();
-  await startActivatedChild(context.options, actor, 'alice', saved.input,
+  await startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
     1, saved.selected, bridge.send);
-  expect(bridge.sent).toEqual([saved.data.firstInputId]);
+  const sentCheck = expect(bridge.sent);
+  sentCheck.toEqual([saved.data.firstInputId]);
 }
 it('starts a child with a one-cent allowance', startsWithOneCent);
 
-async function lostGeneration() {
+/** Refuse to send to a Computer generation that has been lost. */
+async function lostGeneration()
+{
   const saved = await savedChild();
   const bridge = recordingBridge();
-  await context.append('computer-helper', 'computer.lost',
-    { assistantId: 'helper', computerId: selected.computerId }, false);
-  await expect(startActivatedChild(context.options, actor, 'alice', saved.input,
-    1, saved.selected, bridge.send)).rejects.toThrow();
-  expect(bridge.sent).toEqual([]);
+  await context.append(computerStream, computerLost,
+    { assistantId: helperAssistant, computerId: selected.computerId }, false);
+  await assert.rejects(startActivatedChild(context.options, actor, ActorId.Alice, saved.input,
+    1, saved.selected, bridge.send), Error);
+  const sentCheck = expect(bridge.sent);
+  sentCheck.toEqual([]);
 }
 it('does not send after the computer generation is lost', lostGeneration);

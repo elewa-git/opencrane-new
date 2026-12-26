@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
@@ -14,8 +16,12 @@ import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { priceTableId } from '@opencrane/models-pricing';
 import { createLogger } from '@opencrane/observability';
-import { deriveAdmission } from '@opencrane/people';
-import { groups, members, pgDb, ProjectionRunner, rebuildGroupProjection } from '@opencrane/projections';
+import { deriveAdmission } from '@opencrane/people/admission';
+import { groups } from '@opencrane/projections/groups';
+import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { rebuildGroupProjection } from '@opencrane/projections/group-rebuild';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   GroupAction, groupsResponseSchema, type createGroupCommandSchema,
@@ -373,8 +379,8 @@ const refusesUnavailableOrForeignAuthority = async () =>
 it('fails closed when IAM is unavailable and when the same group id belongs to a foreign silo', refusesUnavailableOrForeignAuthority);
 const usesExistingPayingGroupCeiling = async () =>
 {
-  const { BudgetActor } = await import('@opencrane/models');
-  const { payingGroupAuthority } = await import('@opencrane/people');
+  const { BudgetActor } = await import('@opencrane/models/budget-actor');
+  const { payingGroupAuthority } = await import('@opencrane/people/paying-group');
   const created = expect((await request('POST', '/api/groups', { commandId: 'create-finance', groupId: 'finance', name: 'Finance' })).statusCode);
   created.toBe(200);
   const added = expect((await request('POST', '/api/groups/finance', { action: GroupAction.Add, commandId: 'join-finance', memberId: 'owner' })).statusCode);
@@ -423,7 +429,7 @@ const refusesUntrustedOrAlteredRequests = async () =>
 it('requires the verified session and Origin and refuses altered command bodies', refusesUntrustedOrAlteredRequests);
 const replaysDistinctGroupGrants = async () =>
 {
-  const { grantStream } = await import('@opencrane/authz');
+  const { grantStream } = await import('@opencrane/authz/members');
   await appendAndAuthorise({
     subject: 'assistant-shared', type: AssistantEventType.Created,
     data: { assistantId: 'shared', ownerId: 'finance', kind: AssistantKind.Team },

@@ -1,13 +1,26 @@
+/** @file Record refused membership changes without keeping the rejected input. */
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { memberCommandRefusedSchema } from '@opencrane/events-people-membership/records';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 type RefusalStore = Pick<EventStore, 'readStream' | 'append' | 'head'>;
 
+/** Keep the submitted command and member together when recording a refusal. */
+type RefusedMemberCommand = {
+  /** Identify the person whose membership was involved. */
+  memberId: string;
+  /** Match retries of the same command. */
+  commandId: string;
+  /** Identify the invitation when the command concerns one. */
+  invitationId?: string;
+};
+
 /** Identify a refused input without saving its private contents. */
-export function refusalDigest(value: unknown): string {
+export function refusalDigest(
+  value: string | readonly (string | number)[] | RefusedMemberCommand,
+): string {
   return sha256HexOfJson(value);
 }
 
@@ -44,8 +57,8 @@ async function refusalAuditHistory(store: RefusalStore, silo: string,
 
 /** Record a refusal once per actor, operation, member, reason and UTC day. */
 export async function recordMemberRefusal(store: RefusalStore, silo: string, actor: string,
-  operation: 'invite' | 'join', input: { memberId: string; commandId: string;
-    invitationId?: string }, reason: string, time: Date): Promise<boolean> {
+  operation: 'invite' | 'join', input: RefusedMemberCommand,
+  reason: string, time: Date): Promise<boolean> {
   if (!recordIdPattern.test(input.commandId)) {
     return false;
   }

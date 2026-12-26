@@ -1,16 +1,15 @@
-import { sha256Hex as sha256Digest } from '@opencrane/events/digest';
-import type { fileUploadedDataSchema } from '@opencrane/events/file-events';
+/** @file Check one upload and confirm the saved result before reporting it to Server. */
+import { sha256Hex as sha256Digest } from '@opencrane/events-digest';
+import { maximumFileBytes, type fileUploadedDataSchema } from '@opencrane/events-files';
+import { FileEventType, FileScanResult } from '@opencrane/events-files/names';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatHistory } from '@opencrane/conversations/commands';
 import type { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import { FileRefusal, FileUnavailable, isDependencyOutage } from './refusals.ts';
 import { inspectionReason } from './inspection-refusal.ts';
-import type { ScanVerdict } from './scanner.ts';
-import type { FileOptions, InspectedFileOptions } from './options.types.ts';
+import type { FileOptions, InspectedFileOptions, ScanVerdict } from './options.types.ts';
 
-const limit = 20 * 1024 * 1024;
-export { limit as uploadLimit };
 type UploadedFile = z.infer<typeof fileUploadedDataSchema>;
 
 /** Report a fixed refusal reason without disclosing parser details. */
@@ -36,7 +35,7 @@ export function findPreviousUpload(rows: StoredEvent[], fileId: string) {
 
 /** Keep the same public response for a new or repeated malware refusal. */
 function infectedUpload(fileId: string) {
-  return { status: 'infected' as const, error: 'File rejected: malware detected', fileId };
+  return { status: FileScanResult.Infected, error: 'File rejected: malware detected', fileId };
 }
 
 /** Bind a retry key to the same member, conversation and silo. */
@@ -69,7 +68,7 @@ export async function uploadFile(
   if (screenshot && !checkAccess) {
     throw new FileRefusal('conversation_refused');
   }
-  if (bytes.length > limit) {
+  if (bytes.length > maximumFileBytes) {
     throw new FileRefusal('file_too_large');
   }
   const mime = await inspectUpload(options, name, bytes);
@@ -98,7 +97,7 @@ export async function uploadFile(
   const objectKey = `${options.silo}/${conversationId}/${fileId}/${sha256}`;
   const verdict = await scanUpload(options, bytes, { fileId, sha256 }, checkAccess);
   // Only a member attaching their own file can proceed with an overdue virus list.
-  if (verdict === 'outdated' && (turnId !== undefined || screenshot !== undefined)) {
+  if (verdict === FileScanResult.Outdated && (turnId !== undefined || screenshot !== undefined)) {
     throw new FileUnavailable('scanner');
   }
   const scanned = await storeScannedFile(options, { verdict, objectKey, bytes, mime });
@@ -125,7 +124,8 @@ async function scanUpload(options: FileOptions, bytes: Buffer,
 
 /** Carry the same warning into the event and the upload receipt. */
 function scanNotice(verdict: ScanVerdict | undefined) {
-  if (verdict === 'outdated') return { scanWarning: verdict };
+  if (verdict === FileScanResult.Outdated)
+    return { scanWarning: verdict };
   return {};
 }
 
@@ -133,8 +133,8 @@ function scanNotice(verdict: ScanVerdict | undefined) {
 async function storeScannedFile(options: FileOptions,
   input: { verdict: ScanVerdict; objectKey: string; bytes: Buffer; mime: string }) {
   const { verdict, objectKey, bytes, mime } = input;
-  if (verdict === 'infected') {
-    return { type: 'file.rejected' as const, details: { reason: 'infected' } };
+  if (verdict === FileScanResult.Infected) {
+    return { type: FileEventType.Rejected, details: { reason: FileScanResult.Infected } };
   }
   const metadata = { 'Content-Type': mime };
   try {
@@ -147,7 +147,7 @@ async function storeScannedFile(options: FileOptions,
     throw error;
   }
   const details = { mime, objectKey, ...scanNotice(verdict) };
-  return { type: 'file.uploaded' as const, details };
+  return { type: FileEventType.Uploaded, details };
 }
 
 /** Report a warning only after the file event was saved. */
@@ -159,7 +159,7 @@ function uploadedResult(result: Awaited<ReturnType<typeof fileCommand>>, fileId:
   if (result.status === 'rejected') {
     throw new Error('File event rejected');
   }
-  if (result.status === 'appended' && verdict === 'infected') {
+  if (result.status === 'appended' && verdict === FileScanResult.Infected) {
     return infectedUpload(fileId);
   }
   return { ...result, fileId };

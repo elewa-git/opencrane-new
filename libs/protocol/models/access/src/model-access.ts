@@ -16,7 +16,7 @@ const maximumGrantRows = 100;
 const maximumPageSize = 100;
 const defaultPageSize = 50;
 /** Keep a missing provider check distinct from an explicit refusal. */
-const notAvailableYet = 'not_available_yet';
+export const notAvailableYet = 'not_available_yet';
 const unavailable = z.strictObject({ status: z.literal(notAvailableYet) });
 const text = z.string();
 const nonEmptyText = text.min(1);

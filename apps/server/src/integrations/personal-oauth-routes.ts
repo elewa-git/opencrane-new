@@ -1,18 +1,22 @@
 import {
   personalOAuthConsentCommandSchema as startSchema,
 } from '@opencrane/protocol/personal-connections';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readConnectionSelection, requirePersonalConnectionAccess }
-  from '@opencrane/models';
-import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
+  from '@opencrane/models/connection-selection';
+import { MemberAccessRefused, readActiveMember } from '@opencrane/people/member-authority';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { sameOrigin } from '../members/guard.ts';
 import { invalidBody } from './instance-routes.ts';
-import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
+import {
+  ConnectionOperation,
+  logPersonalConnectionFailure,
+} from './personal-connection-failure.ts';
+import { integrationFailureSchema } from './integration-failure.ts';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from '@opencrane/tools-accounts/oauth/actions';
 import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
@@ -168,6 +172,7 @@ function oauthFailure(request: FastifyRequest, reply: FastifyReply, error: unkno
   if (error instanceof z.ZodError) {
     return failedSignIn(request, reply, 400, refusedReply);
   }
-  logPersonalConnectionFailure(request, error, 'connection.oauth');
+  const failure = integrationFailureSchema.parse(error);
+  logPersonalConnectionFailure(request, failure, ConnectionOperation.OAuth);
   return failedSignIn(request, reply, 409, unknownReply);
 }

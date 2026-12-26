@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { memberStateTypes } from '../src/index.ts';
+import { memberStateTypes } from '../src/checks/member-state-types.ts';
 
 function preservesMembershipChanges() {
   expect(memberStateTypes).toEqual([

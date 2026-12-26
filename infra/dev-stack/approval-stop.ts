@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import type { Page, Response } from 'playwright';
 import type { z } from 'zod';
-import { computerCredentials, type tokenIssuer } from '@opencrane/auth';
+import { computerCredentials } from '@opencrane/auth/credentials';
+import type { tokenIssuer } from '@opencrane/auth/tokens';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import { history } from '@opencrane/event-store/event-history';
 import { approvalToolBody, issueApprovalComputer, waitForApprovalSetup,
   type ApprovalJourneyIdentity, type ApprovalToolRequest } from './approval-tool.ts';

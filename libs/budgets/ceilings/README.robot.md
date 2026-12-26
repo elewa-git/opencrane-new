@@ -4,7 +4,7 @@
 
 `@opencrane/budgets-ceilings` exposes [command preparation](src/ceiling-command.ts).
 `prepareCeilingChange` parses the command against
-[the event schema](../../events/budgets/src/limits.ts). It reads `budget-<silo>`
+[the event schema](../../events/budgets/main/src/limits.ts). It reads `budget-<silo>`
 with a ten-second default deadline. Only a matching command ID, subject, event
 type and payload can return the previous receipt. The access callback receives
 `true` for a new command. The writer checks the expected revision before saving.

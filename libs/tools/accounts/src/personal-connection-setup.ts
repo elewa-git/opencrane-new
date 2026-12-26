@@ -1,7 +1,8 @@
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { createLogger } from '@opencrane/observability';
-import { oauthConfigurationSchema, readCatalogueState } from '@opencrane/models';
+import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import { readCatalogueState } from '@opencrane/models/catalogue-authority';
 import { matchesOAuthSetup, personalOAuthConfigured } from './oauth/oauth-attempt.ts';
 import type { GroupOptions, Target } from './options.types.ts';
 import { personalOAuthCallbackPath } from './oauth/callback-path.ts';

@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 import type { OverviewSourceName } from '@opencrane/protocol-organisation-overview/values';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 

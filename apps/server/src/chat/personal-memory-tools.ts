@@ -1,19 +1,20 @@
 import { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
 import { z } from 'zod';
-import { memoryScopeId } from '@opencrane/projections';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { readDeploymentQualification } from '../qualification/reader.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import {
-  approvalActivity, confirmDecisionAccess, LoadedMemoryRefused, prepareLoadedMemory, readToolPolicy,
-}
-  from '@opencrane/models';
+import { approvalActivity, confirmDecisionAccess } from '@opencrane/models/decision-activity';
+import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
+import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { memoryHistory } from '@opencrane/memory/access-history';
-import { MemberAccessRefused } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
-import { decisionAuthorityFence } from '@opencrane/authz';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { currentMembership } from '@opencrane/people/ownership/state';
+import { decisionAuthorityFence } from '@opencrane/authz/checks/authority';
 import { buildPrivateTurnCorrectTools, buildPrivateTurnForgetTools,
   buildPrivateTurnMemoryTools, buildPrivateTurnRecallTools, buildPrivateTurnRememberTools,
   checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';

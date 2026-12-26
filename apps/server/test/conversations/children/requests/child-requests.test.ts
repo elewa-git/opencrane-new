@@ -4,22 +4,26 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { reviewChildRequest, requestChild, createRequestedChild }
   from '@opencrane/conversations/children/requests';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { natsFixture, event } from '@opencrane/event-store/testing';
-import { childRequestedDataSchema } from '@opencrane/events/child-request';
+import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
-import { computers, conversations, connectMemberFeed, pgDb, ProjectionRunner, readConversation }
-  from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { buildServer } from '../../../../src/server.ts';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import {
   ChatEvent, Person, Mode, Reply, Method, SocketCommand, ChatAccess,

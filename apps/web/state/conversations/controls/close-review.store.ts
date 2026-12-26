@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { Colleague } from '../direct/recipients/recipient-picker.types';
 import { ConversationStatus } from '../list/conversation-list.types';
 import type { PendingClose } from './close-review.types';
-import { ConversationEvent } from '../conversation-event.types';
+import { ConversationEvent } from '@opencrane/protocol-conversations-transcript';
 import { checkDirectChange, closeConversation } from '../direct/requests/chat-api';
 import { DirectResult } from '../direct/requests/chat-api.types';
 import { directColleagueById } from '../direct/participants/colleague-lookup';

@@ -11,6 +11,8 @@ cannot silently bypass a test.
 
 ## Main files
 
+- [Event store timing fixture](events/README.md)
+
 The [process helper](process.ts) uses loopback and test-only sign-in settings.
 It waits for the health endpoint and exposes the listening port, captured
 output, [exit result and shutdown method](process.types.ts).
@@ -23,7 +25,7 @@ missing and duplicate operations.
 
 The [test hook](process-faults.ts) adds faults to the loaded
 [JetStream adapter](../../../../../libs/event-store/main/src/jetstream.ts)
-only in the spawned Server. [Shutdown tests](../../shutdown.test.ts) check
+only in the spawned Server. [Shutdown tests](../../process/shutdown.test.ts) check
 the exit status, close calls and pending requests.
 
 ## How to run or test it
@@ -31,5 +33,5 @@ the exit status, close calls and pending requests.
 From the repository root with NATS available, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/support/process apps/server/test/shutdown.test.ts
+nice -n 10 npm test -- apps/server/test/support/process apps/server/test/process/shutdown.test.ts
 ```

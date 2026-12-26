@@ -9,22 +9,23 @@ import type {
 } from 'fastify';
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { z } from 'zod';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import type { ChatOptions } from '../chat/options.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { ownConversation } from '@opencrane/files-submission/commands';
-import { uploadLimit as limit } from '@opencrane/files-submission/upload';
+import { DocumentRefusal, FileScanResult } from '@opencrane/events-files/names';
+import { maximumFileBytes } from '@opencrane/events-files';
 import { uploadFile } from './inspection/upload.ts';
 import {
   FileRefusal,
   FileUnavailable,
   isDependencyOutage,
   parseFileInput,
-} from '@opencrane/files';
+} from '@opencrane/files-submission/refusals';
 import type { FileOptions as SubmissionOptions } from '@opencrane/files-submission/options';
-import { fileListApplying, findFileAtPath, visibleFiles } from '@opencrane/files/delivery';
+import { fileListApplying, findFileAtPath, visibleFiles } from '@opencrane/files-delivery';
 
 export interface FileOptions extends Omit<ChatOptions, 'keys'>, SubmissionOptions {
   objects: Client;
@@ -62,12 +63,12 @@ export function registerFileRoutes(
     }
     scope.setErrorHandler(handleParserError);
     // One raw file per request bounds memory without multipart or presigned credentials.
-    const parserOptions = { parseAs: 'buffer' as const, bodyLimit: limit };
+    const parserOptions = { parseAs: 'buffer' as const, bodyLimit: maximumFileBytes };
     scope.addContentTypeParser('application/octet-stream', parserOptions, parseFileBody);
     const route = {
       method: ['GET', 'POST'] as ('GET' | 'POST')[],
       url: '/api/conversations/:conversationId/files',
-      bodyLimit: limit,
+      bodyLimit: maximumFileBytes,
       onRequest: authenticateUpload,
       handler: fileHandler,
     };
@@ -201,11 +202,11 @@ async function authorise(options: FileOptions, config: AuthConfig,
   return { memberId, conversationId, joinPosition, createdBy };
 }
 
-type UploadStatus = 'appended' | 'infected' | 'unavailable' | 'conflict';
+type UploadStatus = 'appended' | typeof FileScanResult.Infected | 'unavailable' | 'conflict';
 
 function uploadStatus(status: UploadStatus) {
   switch (status) {
-    case 'infected':
+    case FileScanResult.Infected:
       return 422;
     case 'appended':
       return 201;
@@ -252,7 +253,7 @@ function refuse(reply: FastifyReply, error: unknown) {
 function parseUploadName(value: unknown) {
   const parsed = filename.safeParse(value);
   if (!parsed.success) {
-    const details = { reason: 'unsafe_name' as const };
+    const details = { reason: DocumentRefusal.UnsafeName };
     throw new FileRefusal('invalid_request', details);
   }
   return parsed.data;

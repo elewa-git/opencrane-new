@@ -5,10 +5,10 @@ import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { sharedCertificates } from '../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
-import { scanFile } from '@opencrane/files';
+import { scanFile } from '@opencrane/files-submission/scanner';
 import { uploadFile } from '../apps/server/src/files/inspection/upload.ts';
 import { uploadFile as submitFile } from '@opencrane/files-submission/upload';
 import { chatHistory } from '@opencrane/conversations/commands';
@@ -254,6 +254,8 @@ const invalid = [
   ['purpose', { purpose: 'image' }], ['file', { fileId: randomUUID() }],
   ['hash', { sha256: 'f'.repeat(64) }], ['count', { byteCount: 1 }],
   ['verdict', { verdict: 'CLEAN' }], ['image', { imageDigest: 'latest' }],
+  ['age warning supplied by scanner', { verdict: 'outdated' }],
+  ['extra scanner detail', { detail: 'unrequested' }],
   ['manifest', { manifestDigest: 'unknown' }], ['databases', { databases: [] }],
   ['database built after update', { databaseUpdatedAt: '2020-01-01T00:00:00.000Z' }],
   ['future', { databaseUpdatedAt: '2099-01-01T00:00:00.000Z' }],

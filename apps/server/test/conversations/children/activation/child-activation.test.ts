@@ -2,7 +2,7 @@
 import { once } from 'node:events';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import * as authz from '@opencrane/authz';
+import * as authz from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
@@ -11,13 +11,13 @@ import { recordChildStartFailure } from '@opencrane/conversations/children/failu
 import { chatHistory } from '@opencrane/conversations/commands';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { childRequestedDataSchema } from '@opencrane/events/child-request';
+import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import { conversations } from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import {
   ChatEvent, Content, Reply, SocketCommand, ChildEvent, ChatAccess, ChildFailure,
 } from '../wire-examples.ts';

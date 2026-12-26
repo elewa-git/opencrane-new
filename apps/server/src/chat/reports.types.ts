@@ -2,14 +2,74 @@
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 
+import type { memoryBridge } from '../memory/turns/bridge.ts';
+import type { routineBridge } from '../routines/delivery/routine-bridge.ts';
+import type { bridgeRetainedCalls } from './approvals/bridge-retained-call.ts';
 import type { bridgeControl } from './bridge/bridge-control.ts';
 import type { ChatOptions } from './options.ts';
+import type { privateOutput } from './private-output.ts';
+import type { recallBridge } from './recall-bridge.ts';
+import type { pendingRoutineStarts } from './routine-start.ts';
+
+/** Keep the handlers for one Computer connection together while acknowledging reports. */
+export interface ReportDelivery
+{
+  /** Find the pending start that must receive this acknowledgement. */
+  starts: ReturnType<typeof pendingRoutineStarts>;
+  /** Match a recall reply to its original request. */
+  recall: ReturnType<typeof recallBridge>;
+  /** Release private output only after recording the report. */
+  output: ReturnType<typeof privateOutput>;
+  /** Route saved Memory requests to this Computer's handler. */
+  memory: ReturnType<typeof memoryBridge>;
+  /** Match a saved routine start to its authorised turn. */
+  routines: ReturnType<typeof routineBridge>;
+  /** Keep a waiting tool call available while approval is pending. */
+  retained: ReturnType<typeof bridgeRetainedCalls>;
+}
+
+/** Distinguish a newly saved Computer report from a replay of an earlier one. */
+export const ReportResult = {
+  /** Release live output and notify waiting work after a successful write. */
+  Recorded: 'recorded',
+  /** Resume acknowledgement without starting a second turn or notifying the worker twice. */
+  Duplicate: 'duplicate',
+} as const;
+
+/** State whether handling the batch wrote at least one new report. */
+export type ReportResult = typeof ReportResult[keyof typeof ReportResult];
 
 /** Give each socket access to its silo and only the services available for this connection. */
 export type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &
-  Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & { keyDirectory?: string } &
-  { childStartUrl?: string } &
+  Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & {
+    /** Read Memory keys here when Memory is enabled. */
+    keyDirectory?: string;
+    /** Ask this private address to start the first turn of a side conversation. */
+    gatewayCommandUrl?: string;
+  } &
   Pick<Parameters<typeof bridgeControl>[0], 'stopExecution'>;
+
+/** Identify the Computer and the pass used to reach it. */
+export type BridgeInput = {
+  /** Reach the Computer through the private Kubernetes proxy. */
+  url: string;
+  /** Connect only to the Computer named in the pass. */
+  computerId: string;
+  /** Keep the connection with the assistant that owns the Computer. */
+  assistantId: string;
+  /** Present the short-lived pass installed on the Computer. */
+  bearer: string;
+  /** Refuse a Computer that has been replaced since the pass was issued. */
+  generation?: number;
+};
+
+/** Bound a wake by its deadline and by cancellation. */
+export type WakeControl = {
+  /** End the wake when its caller no longer needs it. */
+  signal: AbortSignal;
+  /** Stop at this time on the process clock. */
+  deadline: number;
+};
 
 /** Accumulate compatible report frames until the first write starts. */
 export type ReportBatch = {

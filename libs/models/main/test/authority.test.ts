@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { fixture } from './fixture.ts';
 
 it('admits a model decision using only its exact authority streams', async () => {

@@ -2,7 +2,9 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations/children/requests';
@@ -10,16 +12,18 @@ import { chatHistory, ChatConflict } from '@opencrane/conversations/commands';
 import { ParticipationApplying } from '@opencrane/conversations/participation';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { childRequestedDataSchema } from '@opencrane/events/child-request';
-import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { childRequestedDataSchema } from '@opencrane/events-conversations-children/request';
+import { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { createLogger } from '@opencrane/observability';
-import { conversations, computers, pgDb, ProjectionRunner }
-  from '@opencrane/projections';
+import { conversations } from '@opencrane/projections/conversations';
+import { computers } from '@opencrane/projections/computers';
+import { pgDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import {
   ChatEvent, Content, Reply, ChildEvent, ChatAccess, MessageField,
 } from '../wire-examples.ts';

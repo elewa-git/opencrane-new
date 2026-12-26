@@ -1,3 +1,4 @@
+/** @file Ask a Computer to prepare the private thread for a routine. */
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
 
@@ -9,20 +10,25 @@ const preparedSchema = z.object({ type: z.literal('routine_prepared'), id: z.str
 const refusedSchema = z.object({ type: z.literal('routine_prepare_refused'), id: z.string() });
 const replySchema = z.discriminatedUnion('type', [preparedSchema, refusedSchema]);
 
+/** Wait for the thread that matches this routine and its requester. */
 export function prepareRoutineThread(socket: WebSocket, input: Identity) {
   const identity = { ...input };
+  /** Listen for one reply until the time limit or a disconnection. */
   function wait(resolve: (threadId: string) => void, reject: (error: Error) => void) {
     const timer = setTimeout(refused, 10_000);
+    /** Remove the timer and listeners once the wait is over. */
     function cleanup() {
       clearTimeout(timer);
       socket.off('message', received);
       socket.off('close', refused);
     }
+    /** End the wait and cancel the preparation on the Computer. */
     function refused() {
       cleanup();
       cancelRoutineThread(socket, identity.id, identity.conversationId);
       reject(new Error('Routine thread unavailable'));
     }
+    /** Ignore other messages and refuse a reply for a different identity. */
     function received(raw: RawData) {
       try {
         let bytes: Buffer;
@@ -59,6 +65,7 @@ export function prepareRoutineThread(socket: WebSocket, input: Identity) {
   return new Promise<string>(wait);
 }
 
+/** Tell the Computer to discard the prepared thread. */
 export function cancelRoutineThread(socket: WebSocket, turnId: string, conversationId: string) {
   if (socket.readyState !== socket.OPEN) return;
   socket.send(JSON.stringify({ type: 'stop', turnId, conversationId }));

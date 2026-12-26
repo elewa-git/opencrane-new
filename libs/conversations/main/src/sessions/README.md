@@ -61,6 +61,6 @@ uses the [local test services](../../README.robot.md#tests).
 
 ```sh
 nice -n 10 npx vitest run libs/conversations/context/test/private-context.test.ts
-nice -n 10 npx vitest run apps/server/test/personal-chat-setup.test.ts
+nice -n 10 npx vitest run apps/server/test/models/plans/personal-chat-setup.test.ts
 nice -n 10 npx vitest run apps/server/test/conversations/shared/shared-assistant.test.ts
 ```

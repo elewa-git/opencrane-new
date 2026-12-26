@@ -1,6 +1,8 @@
 # Membership contracts
 
-Import the shared checks and `MemberAccount` from `@opencrane/people`.
+Import `MemberAccount` and the checks for a signed-in identity from
+[`@opencrane/people/admission`](src/membership/admission.ts). Read the current role
+and permission receipts through [`@opencrane/people/member-authority`](src/effective-access/member-authority.ts).
 Server selects the signed-in account and handles HTTP responses. The command
 checks access again before saving a change.
 
@@ -18,14 +20,17 @@ Status reads skip receipts for `ownership.stepped_down`. Appointments still
 require their permission receipts. Server keeps the HTTP response and the
 check for when an appointment has been confirmed.
 
-Use `currentMembership` for the saved role and its positions. Keep the check
+Import `currentMembership` from `@opencrane/people/ownership/state` for the saved role
+and its positions. Keep the check
 that a confirmed owner is an active member. `currentAdmission` reuses the
 member summary. `currentOwnershipMembership` also reads the complete owner set.
-`ownershipConfirmationHandler` confirms a saved request once and checks the
+The worker imports `ownershipConfirmationHandler` from `@opencrane/people/ownership/confirmation`.
+It confirms a saved request once and checks the
 member is still active. The seed handler checks the global position before appending the initial list.
 
 ## Paying groups
 
+Import both checks from `@opencrane/people/paying-group`.
 `groupMembership` checks the requester and group creation. `payingGroupAuthority`
 also checks all changes to the group. Its final check uses the earlier caller
 deadline or two seconds from the start. A change to either position refuses use.
@@ -38,6 +43,7 @@ Use the [permission names](src/effective-access/member-authority.types.ts) uncha
 when calling Authz. Reads default to `member`. For `admin`, require a saved
 `admin` or `owner` role before checking the `admin` relation in OpenFGA.
 Keep the original `MemberAccessRefused` class when a role or permission is missing.
+Group commands import the same class as `GroupRefused` from `@opencrane/people/member-authority`.
 If the permission is present, check that every saved change has been applied.
 A missing receipt raises `AuthorityApplying`. A service outage remains an error.
 
@@ -247,7 +253,7 @@ through the public package. The real service fixtures need the NATS test binary,
 PostgreSQL and OpenFGA.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/email-admission.test.ts apps/server/test/people/members/member-refusals.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/email-admission.test.ts apps/server/test/people/members/member-refusals.test.ts
 nice -n 10 npx vitest run apps/server/test/people/groups/groups.test.ts apps/server/test/audit-membership.test.ts
 nice -n 10 npx vitest run apps/server/test/people/invitations/invitations.test.ts apps/server/test/people/invitations/member-joined.test.ts
 ```

@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
-import * as authz from '@opencrane/authz';
+import * as authz from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';
@@ -12,18 +12,20 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import { BudgetActor } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models/budget-actor';
 import { createLogger } from '@opencrane/observability';
-import { childRequests, listConversations } from '@opencrane/projections';
-import { conversations } from '@opencrane/projections';
+import { childRequests } from '@opencrane/projections/child-requests';
+import { listConversations } from '@opencrane/projections/conversations';
+import { conversations } from '@opencrane/projections/conversations';
 import { childReviewResponseSchema } from '@opencrane/protocol/child-requests';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import { processConversation, assistantSnapshot } from '../../../../src/chat/turns/bridge-conversation.ts';
+import { processConversation, assistantSnapshot } from '../../../../src/chat/bridge-conversation.ts';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { watchChildRequests } from '../../../../src/chat/children/child-recovery.ts';
-import { summonFixture } from '../../../support/child-summon.ts';
+import { firstConnection } from '../../../support/sockets/first-connection.ts';
+import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../support/duplicate-window.ts';
+  from '../../../support/process/events/duplicate-window.ts';
 import {
   ChatEvent, Person, Mode, Reply, ChildEvent, ChatAccess, ChildFailure,
   StartWire,
@@ -217,28 +219,6 @@ async function recoversWithContext(stage: string)
 }
 it.each([ChildEvent.Requested, ChatEvent.Created, ChatEvent.Posted])(
   'recovers after %s across restart, expiry, changed choices and replay', recovers);
-
-/** Keep the failure listener only until the bridge accepts a peer, like Node's once helper. */
-function firstConnection(server: WebSocketServer): Promise<WebSocket>
-{
-  const peer = Promise.withResolvers<WebSocket>();
-
-  function connected(socket: WebSocket)
-  {
-    server.off('error', failed);
-    peer.resolve(socket);
-  }
-
-  function failed(error: Error)
-  {
-    server.off('connection', connected);
-    peer.reject(error);
-  }
-
-  server.once('connection', connected);
-  server.once('error', failed);
-  return peer.promise;
-}
 
 async function holdsWork(retry: boolean, allocate: boolean)
 {

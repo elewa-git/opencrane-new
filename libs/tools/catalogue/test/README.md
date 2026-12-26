@@ -9,9 +9,9 @@ Keep reports and untrusted files out of the results returned to Ops.
 
 ## Main files
 
-- [Admission](hosted-admission.test.ts) checks who can claim a scan and record the result.
-- [Private proof](hosted-admission-proof.test.ts) checks that invented evidence is refused.
-- [Entry points](hosted-admission-boundary.test.ts) keep the writer out of the application imports.
+- [Admission](../../../../apps/ops/test/tools/hosted-admission.test.ts) checks who can claim a scan and record the result.
+- [Private proof](../../../../apps/ops/test/tools/hosted-admission-proof.test.ts) checks that invented evidence is refused.
+- [Entry points](hosted-admission-boundary.test.ts) keep private worker operations out of Server.
 - [gateway-renderer.test.ts](gateway-renderer.test.ts) checks routes, headers and usage reporting.
 - [Publisher tests](../../images/verification/test/README.md) check signatures and image bytes.
 - [The licence policy test](../../images/licences/test/README.md) runs the checker in a temporary directory.

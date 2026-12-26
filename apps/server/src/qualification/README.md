@@ -11,7 +11,8 @@ the connection to the collector.
 
 ## Main files
 
-- [reader.ts](reader.ts) supplies the event stream check from Isolation.
+- [reader.ts](reader.ts) inspects the local host, container and image. It runs the
+  supervised event stream check with the validator chosen by Isolation.
 - [container-process.ts](container-process.ts) runs Docker, bounds the output
   and validates each reply with the schema the caller supplied.
 - [supervisor.mjs](supervisor.mjs) stops the child processes inside the container.

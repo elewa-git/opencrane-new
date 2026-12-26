@@ -16,15 +16,16 @@ import {
   checkFailureDetails, checkOutcome, leaseCheckDetails,
 } from '@opencrane/computers-viewing/lease';
 import { timeStage, ViewOutcome, ViewPhase, ViewStage } from '@opencrane/computers-viewing/timing';
-import { viewerStream, desktopStream } from '@opencrane/computers';
+import { viewerStream, desktopStream } from '@opencrane/computers-viewing/streams';
 import { confirmAccess, deadline, monotonicClock, ViewAccessUnconfirmed } from '@opencrane/computers-viewing/lease';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket, type RawData } from 'ws';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, readSessionCookie, type AuthConfig } from '@opencrane/auth';
-import type { LiveViewOptions } from '@opencrane/computers';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { readSessionCookie } from '@opencrane/auth/session';
+import type { LiveViewOptions } from '@opencrane/computers-viewing/options';
 import { envelope } from '@opencrane/event-store/model-event';
 import { viewAccess, ViewCheckUnavailable } from '@opencrane/computers-viewing/access';
 

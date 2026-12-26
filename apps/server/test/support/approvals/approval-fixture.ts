@@ -1,9 +1,10 @@
 /** @file Give approval tests a live conversation, a test tool and a gateway to record each call. */
 
 import { assert, expect } from 'vitest';
-import { encodeSession, type AuthConfig } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
@@ -13,7 +14,8 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import {
   catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
 } from '@opencrane/models/testing';
-import { auditTrail, conversations } from '@opencrane/projections';
+import { auditTrail } from '@opencrane/projections/audit';
+import { conversations } from '@opencrane/projections/conversations';
 import { approvalPageSchema } from '@opencrane/protocol-tools-approvals';
 import type { ApprovalDecision, ApprovalPage } from '@opencrane/protocol-tools-approvals/types';
 import type { RetainedCall } from '@opencrane/tools-approvals/types';

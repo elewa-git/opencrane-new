@@ -1,7 +1,8 @@
+/** @file Check member and admin requests to inspect or stop a hosted tool instance. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { PersonalConnectionReason } from './personal-connection-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { z } from 'zod';
 import { integrationFailureSchema } from './integration-failure.ts';
 import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-catalogue/instances/refusal';
@@ -13,13 +14,12 @@ import {
   mcpAdminInstanceStop,
   mcpAdminInstanceChange,
 } from '@opencrane/tools-catalogue/instances/commands';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import type { McpInstanceOptions } from './instance.types.ts';
 
-export type { McpInstanceOptions };
 const id = recordIdSchema;
 const instanceId = idSchema.regex(/^[a-f0-9]{64}$/u);
 const instanceParams = z.strictObject({ serverId: id, profileId: id });

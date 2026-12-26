@@ -14,12 +14,11 @@ tracing.
 - [`handler-log.ts`](handler-log.ts) links a handler's log lines to its trace and rethrows
   the original error so the worker can decide whether to try again.
 - [`logger.ts`](logger.ts) creates the shared logger.
+  [Service logger](service-logger.types.ts) describes the instance callers pass to other modules.
 - [`sanitize.ts`](sanitize.ts) checks causes before logging and removes private
   fields from complete log lines.
   [`sanitize.types.ts`](sanitize.types.ts) describes the nested data that the logger can write.
 - [`redact.ts`](redact.ts) masks private parts of web addresses.
-- [`telemetry.ts`](telemetry.ts) sets up tracing and reports failed flushes to the service.
-  [`telemetry.types.ts`](telemetry.types.ts) describes the options and failure callback.
 
 ## How it connects
 

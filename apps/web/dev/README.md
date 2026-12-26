@@ -14,7 +14,7 @@ The deployed website uses the routes provided by its own installation.
 ## How it connects
 
 The [development command](../package.json) supplies these settings to Angular.
-The [Server proxy test](../../server/test/live-view-proxy.test.ts) reads the same
+The [Server proxy test](../../server/test/computers/viewing/delivery/live-view-proxy.test.ts) reads the same
 routes and redirects them to a temporary backend.
 
 ## How to run or test it
@@ -22,5 +22,5 @@ routes and redirects them to a temporary backend.
 Run the proxy checks from the repository root.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/live-view-proxy.test.ts
+nice -n 10 npx vitest run apps/server/test/computers/viewing/delivery/live-view-proxy.test.ts
 ```

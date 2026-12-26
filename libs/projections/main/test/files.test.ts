@@ -3,7 +3,8 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
-import { files, listFiles, ProjectionRunner } from '../src/index.ts';
+import { files, listFiles } from '../src/files.ts';
+import { ProjectionRunner } from '../src/runner.ts';
 import { database } from './database.ts';
 
 const uploadedPdf = {

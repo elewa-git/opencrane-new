@@ -2,8 +2,9 @@
 
 ## Spending tables
 
-`@opencrane/projections/budgets` exposes [table setup](src/budgets/tables.ts) and
-[replay checks](src/budgets/compare.ts) to Models. Pass only the fixed table
+Models imports [table setup](src/budgets/tables.ts) from
+`@opencrane/projections/budgets/tables` and [replay checks](src/budgets/compare.ts)
+from `@opencrane/projections/budgets/compare`. Pass only the fixed table
 names chosen by the budget projection. They appear in the SQL itself.
 
 Read the live and replayed silo budgets in silo order. Compare calls, reports
@@ -110,11 +111,14 @@ and workers stopped. No online replay command or browser read route is added her
 `libs/models/main/test/delegations.test.ts` uses disposable NATS/PostgreSQL and rebuilds the existing
 budget projection alongside the hierarchy, preserving 240 settled and 110 held cents.
 
-The public entrypoint is `src/index.ts`:
+Import the runner, database adapter and the projection you want to run from their
+[own modules](package.json). For example, replay the members table with PGlite.
 
 ```ts
 import { createLogger } from '@opencrane/observability';
-import { ProjectionRunner, pgliteDb, members } from '@opencrane/projections';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { pgliteDb } from '@opencrane/projections/pglite';
+import { members } from '@opencrane/projections/members';
 import { PGlite } from '@electric-sql/pglite';
 
 const engine = new PGlite();
@@ -346,7 +350,9 @@ event log once with `npm run provision`.
 ```ts
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb, ProjectionRunner, members } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner } from '@opencrane/projections/runner';
+import { members } from '@opencrane/projections/members';
 
 const logger = createLogger('members');
 function logDatabaseError(error: Error): void {
@@ -414,7 +420,7 @@ state in TypeScript. No MCP table or new projection worker is needed.
 The members worker already retains typed and historical broad revokes in this
 index. Its ordinary rebuild restores these references. Existing installations
 need the inventory backfill described below before an empty list is complete.
-`apps/server/test/integration-access-reads.test.ts` compares HTTP results before
+`apps/server/test/tools/integrations/integration-access-reads.test.ts` compares HTTP results before
 and after member and model-access replay, including a departed person whose grant
 was never revoked. Rebuilding calls no outside service.
 `test/tool-grant-references.test.ts` checks the database limit and silo selection
@@ -448,7 +454,7 @@ editor calls the same queries without a spending deadline.
 
 Run `npm run replay -- model-access --verify` to rebuild grants and assistant names
 beside the live tables and switch them under the projection lock. Replay reads only
-events and performs no reactions or outside calls. `apps/server/test/model-access.test.ts`
+events and performs no reactions or outside calls. `apps/server/test/models/access/model-access.test.ts`
 checks grant sources, revoked history, candidate pages, access refusal and replay.
 
 ## Computer state for chat
@@ -1124,7 +1130,7 @@ Existing installations affected by the first-publication defect need an MCP cata
 rebuild. Replaying the original matching receipt repairs the saved policy without
 creating a new publication or changing grants. The bridge continues to read current
 events and refuses an unpublished, withdrawn or changed policy even while the catalogue
-projection is behind. `apps/server/test/integration-publication.test.ts` covers the
+projection is behind. `apps/server/test/tools/catalogue/integration-publication.test.ts` covers the
 fresh order, replay, withdrawal, stale generations, expired evidence and both grant sides
 with real NATS, PostgreSQL, OpenFGA, gateway and WebSocket fixtures.
 Fresh-install live qualification after this correction remains NOT RUN.

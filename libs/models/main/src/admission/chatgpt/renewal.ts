@@ -1,5 +1,5 @@
 import { reportFailure, requireFresh } from './diagnostics.ts';
-import { MemberAccessRefused } from '@opencrane/people';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import type { credentialStore } from '@opencrane/secrets/chatgpt';
 import { renewGrant, type Client, type Renewal } from './provider.ts';
 import type { Credential } from '@opencrane/secrets/chatgpt-schema';

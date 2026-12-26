@@ -1,14 +1,17 @@
 # Secrets contracts
 
-## Public entry point
+## Public modules
 
-Use `@opencrane/secrets` through [src/index.ts](src/index.ts). The server and
-background workers load private settings with `connectionCustodyFromFile`.
+Server and Ops load private settings with `connectionCustodyFromFile` from
+[`@opencrane/secrets/connection-custody-file`](src/custody/connection-custody-file.ts).
+Use `@opencrane/secrets/connection-custody` to work with the configured store.
+Import the types for pending changes from `@opencrane/secrets/connection-custody-stage`.
 [Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access when
 a member saves a key. Models checks access and chooses a credential for a call.
 The storage library neither
 authorises the caller nor writes business events. The database dependency
-supplies the lock type used by `withConnectionStage`.
+supplies the lock type used by `withConnectionStage` in
+`@opencrane/secrets/connection-stage-lock`.
 
 Import [credential checks](src/custody/credential-patterns.ts) directly from
 `@opencrane/secrets/credential-patterns`. These helpers check whether text contains
@@ -45,6 +48,7 @@ the first key in place. This worker appends no events.
 
 ## Private files
 
+Import `providerSecrets` from `@opencrane/secrets/provider-secrets`.
 `providerSecrets(directory)` accepts a reference of the form
 `secret:provider-` followed by 64 lower-case hexadecimal characters. Create
 the directory with mode `0700` and temporary files with mode `0600`.

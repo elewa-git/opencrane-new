@@ -17,17 +17,17 @@ import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { computerTurnClosedDataSchema } from '@opencrane/events/data';
+import { computerTurnClosedDataSchema } from '@opencrane/events-computers-turns';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
-import { FileRefusal } from '@opencrane/files';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';
+import { FileRefusal } from '@opencrane/files-submission/refusals';
 import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
-import { readEvents } from '@opencrane/projections';
+import { readEvents } from '@opencrane/projections/runner';
 
 import { publishArtifacts } from '../files/artifacts.ts';
-import type { ReportContext } from './reports.types.ts';
+import { ReportResult, type ReportContext } from './reports.types.ts';
 
 class MemoryReportRejected extends ReportRejected {}
 
@@ -124,10 +124,10 @@ export async function recordBridgeReports<Frame extends ComputerFrame>(store: Ev
         turnId: report.turnId, assistantId: context.assistantId };
       losses.push(loss);
     }
-    let result: 'recorded' | 'duplicate' = 'duplicate';
+    let result: ReportResult = ReportResult.Duplicate;
     for (const loss of losses) {
       const saved = await recordReport(store, context, loss);
-      if (saved === 'recorded') {
+      if (saved === ReportResult.Recorded) {
         result = saved;
       }
     }
@@ -151,7 +151,7 @@ export async function reportPosition(store: EventStore, silo: string, computerId
 /** Check who requested this turn and confirm the saved event before acknowledging it. */
 export async function recordReport<Frame extends ComputerFrame>(store: EventStore,
   context: ReportContext, value: Frame, batch?: Report[],
-  deadline = performance.now() + 10_000): Promise<'duplicate' | 'recorded'> {
+  deadline = performance.now() + 10_000): Promise<ReportResult> {
   const report = reportSchema.parse(value);
   requireCommandPreviewShape(report);
   if (report.assistantId !== context.assistantId) throw new ReportRejected('Assistant mismatch');
@@ -198,7 +198,7 @@ export async function recordReport<Frame extends ComputerFrame>(store: EventStor
     // Check every original against its saved receipt before acknowledging the batch.
     await verifyAppendedBatch(store, context, batch, committed!);
   }
-  return 'recorded' as const;
+  return ReportResult.Recorded;
 }
 
 /** Publish files for a completed turn and recheck the chat after the upload. */
@@ -293,14 +293,14 @@ async function verifyRecordedReport(store: EventStore, context: ReportContext,
   if (batch) {
     // Replay can split a previously saved batch. Check every original digest and position.
     for (const original of batch) await recordReport(store, context, original);
-    return 'duplicate' as const;
+    return ReportResult.Duplicate;
   }
   const digest = reportDigest(report);
   const subject = `conversation-${report.conversationId}`;
   const previous = await readEventAt(store, subject, position, performance.now() + 10_000);
   if (previous) verifyReportReplay(previous, report, digest);
   else verifyDigest(undefined, digest);
-  return 'duplicate' as const;
+  return ReportResult.Duplicate;
 }
 
 /** Record the Computer identity and receipts alongside the checked event data. */

@@ -15,7 +15,7 @@ starting a session.
 
 ## How it connects
 
-Use the [assistant and resource kinds](../../../../events/agents/src/kinds.ts)
+Use the [assistant and resource kinds](../../../../events/agents/main/src/kinds.ts)
 and [progress checks](../../../record/receipts/src/progress.ts).
 Reuse the [Computer status](../../../computers/inventory/src/status-schema.ts)
 and [extra JSON field](../../../json/README.md) checks in the browser.

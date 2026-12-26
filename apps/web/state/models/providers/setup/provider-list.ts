@@ -1,7 +1,7 @@
 /** @file Match provider rows and replace completed operations without changing earlier lists. */
 
+import type { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import type { ProviderRow } from '../requests/provider.types';
-import type { CheckAction } from '../requests/provider-command.types';
 import type { PendingChange } from './provider-setup.types';
 import { isSettledOutcome } from './provider-display';
 

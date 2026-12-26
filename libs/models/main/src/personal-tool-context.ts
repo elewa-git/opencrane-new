@@ -1,16 +1,15 @@
 import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import type { z } from 'zod';
 import type { legacyTurnSchema } from './admission/decision-turn-token.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from './bearer-connections.ts';
 import { readConnectionSelection } from './connection-selection.ts';
 import { selectedPersonalAccount, type PersonalToolContext } from './personal-account.ts';
-export type { PersonalToolContext } from './personal-account.ts';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from './personal-key-consent.ts';
 import { connectionAccount } from './connection-account.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';

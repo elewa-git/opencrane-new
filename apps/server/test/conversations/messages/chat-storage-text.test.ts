@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { database } from '@opencrane/projections/testing';
-import { conversations, ProjectionRunner, readConversation } from '@opencrane/projections';
+import { conversations, readConversation } from '@opencrane/projections/conversations';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { memorySink } from '@opencrane/observability/testing';
 import { chatCommand } from '@opencrane/conversations/commands';

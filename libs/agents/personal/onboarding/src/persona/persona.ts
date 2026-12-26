@@ -1,5 +1,5 @@
 import type { OnboardingOptions } from '../options.ts';
-import { memoryTextSchema } from '@opencrane/events/memory-text';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
 import { decryptAnswers, type surveyHistory } from '../survey/history.ts';
 
 /** Label and escape each answer so it stays distinct from the assistant’s instructions. */

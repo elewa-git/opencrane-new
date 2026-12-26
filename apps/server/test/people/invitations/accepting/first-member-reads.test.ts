@@ -3,15 +3,17 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { type SessionData } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
+import { type SessionData } from '@opencrane/auth/session';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { openfga, permissionStore } from '@opencrane/authz/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { connectMemberFeed, groups, members, pgDb } from '@opencrane/projections';
+import { connectMemberFeed, pgDb } from '@opencrane/projections/postgres';
+import { groups } from '@opencrane/projections/groups';
+import { members } from '@opencrane/projections/members';
 import { memberDirectorySchema } from '@opencrane/protocol-people-members';
 
 import { buildServer } from '../../../../src/server.ts';

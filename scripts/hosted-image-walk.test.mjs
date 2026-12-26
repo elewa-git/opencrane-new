@@ -11,7 +11,7 @@ import { test, vi } from 'vitest';
 import {
   scanHostedImage, scanHostedImageAttempt, checkImagePartCoverage, malwareReceipt,
   hasAuthenticatedImageEvidence,
-} from '@opencrane/tools-images-malware/walk';
+} from '../apps/ops/src/dispatcher/images/image-walk.ts';
 
 function createCleanupState() {
   return { active: false };
@@ -31,7 +31,7 @@ async function mockFileSystem(importOriginal) {
 vi.mock('node:fs/promises', mockFileSystem);
 
 const execute = promisify(execFile);
-const walker = fileURLToPath(new URL('../libs/tools/images/malware/src/image-walk.py', import.meta.url));
+const walker = fileURLToPath(new URL('../apps/ops/src/dispatcher/images/image-walk.py', import.meta.url));
 
 const eicar = Buffer.from('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*');
 const scanner = { imageDigest: `sha256:${'a'.repeat(64)}`,

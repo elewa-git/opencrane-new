@@ -1,5 +1,5 @@
 import type { HandlerAttempt } from "./registration.ts";
-import type { Query } from "@opencrane/projections";
+import type { Query } from "@opencrane/projections/db";
 
 /** Roll back on abort even when the handler ignores cancellation. */
 export async function withinAttempt<T>(

@@ -1,12 +1,16 @@
-import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
+import {
+  ConnectionOperation,
+  logPersonalConnectionFailure,
+} from './personal-connection-failure.ts';
+import { integrationFailureSchema } from './integration-failure.ts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
-import { changePersonalConnection, oauthConfigurationSchema }
-  from '@opencrane/models';
-import { MemberAccessRefused } from '@opencrane/people';
+import { changePersonalConnection } from '@opencrane/models/bearer-connections';
+import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';
+import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
@@ -18,10 +22,12 @@ const parameters = z.strictObject({ serverId: id, profileId: id });
 const emptyQuery = z.strictObject({});
 const bodySchema = z.strictObject({ changeRef: id, expectedSequence: z.int().nonnegative() });
 
+/** Register the route for a member to disconnect their own tool profile. */
 export function registerConnectionProfileRevoke(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   const postOptions = { bodyLimit: 4096, errorHandler: invalidBody };
   app.post('/api/my/tools/:serverId/profiles/:profileId/revoke', postOptions, handler);
+  /** Check the session, origin and profile revision before requesting revocation. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -52,7 +58,8 @@ export function registerConnectionProfileRevoke(app: FastifyInstance, config: Au
         if (error instanceof MemberAccessRefused) {
           throw error;
         }
-        logPersonalConnectionFailure(request, error, 'connection.revoke');
+        const failure = integrationFailureSchema.parse(error);
+        logPersonalConnectionFailure(request, failure, ConnectionOperation.Revoke);
         // Keep command failures private without repeating its permission decision.
         return reply.code(503).send({ status: 'unavailable' });
       }

@@ -1,6 +1,6 @@
 /** @file Describe the store, invitation reader and receipt checks supplied by People tests. */
 
-import type { memberAuthorisation } from '@opencrane/authz';
+import type { memberAuthorisation } from '@opencrane/authz/members';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
 

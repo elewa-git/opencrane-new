@@ -275,3 +275,17 @@ function fixtureWorkspaces()
 }
 
 test('check shared fixture packages while ignoring nested test data', fixtureWorkspaces);
+
+function integrationSuiteGuides()
+{
+  const manifest = '{"name":"@opencrane/test-events-children"}';
+  const tree = new Map([
+    ['tests/events/children/package.json', manifest],
+    ['tests/events/children/test/examples/package.json', '{}'],
+  ]);
+  const findings = inspectGuides(tree);
+  assert.ok(findings.some(issue => issue.rule === 'diagram'));
+  assert.ok(findings.every(issue => issue.path === 'tests/events/children/README.md'));
+}
+
+test('check the registry suite guide without treating examples as packages', integrationSuiteGuides);

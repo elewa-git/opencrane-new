@@ -1,14 +1,14 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex as digest } from '@opencrane/events/digest';
+import { sha256Hex as digest } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events/memory-context';
 import { type memoryReferences } from '@opencrane/memory/references';
 import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
 import type { MemoryContext } from '@opencrane/memory/tool-context';
-import { type memoryRights } from '@opencrane/models';
+import type { memoryRights } from '@opencrane/models/memory-context';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import type { MemoryOptions } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { memorySnapshot, type listFacts } from '@opencrane/memory-history';
 
 type Rights = Awaited<ReturnType<typeof memoryRights>>;

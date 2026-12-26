@@ -45,6 +45,9 @@ const assistant = z.strictObject({
   scopeId: recordIdSchema,
 });
 
+/** Accept signed spending changes on the private gateway command listener. */
+export const budgetCommandPath = '/budgets';
+
 /** Check a requested limit and require an identifier for a named payer. */
 export const budgetCommandSchema = z.discriminatedUnion('scope', [organisation, group, assistant]);
 

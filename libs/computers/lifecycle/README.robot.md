@@ -4,7 +4,9 @@ For people, read [README.md](README.md) first.
 
 ## Lifecycle
 
-Import from `@opencrane/computers-lifecycle` or the public `@opencrane/computers` entry point.
+Import [computer operations](src/lifecycle.ts) from `@opencrane/computers-lifecycle`.
+Its `CredentialSink` and `ComputerWatchOptions` types describe what the worker supplies.
+Use `@opencrane/computers-lifecycle/activity` to check when work last kept a computer awake.
 The library reads no environment settings.
 Ops registers both handlers returned by `lifecycleHandlers`. The first creates a
 personal assistant when requested and still allowed by membership. The second
@@ -18,7 +20,7 @@ Kubernetes. Ops supplies the client, token issuer, credential delivery function
 and time limits. See [the worker contract](../../../apps/ops/README.robot.md#idle-polling)
 for polling, retries and upgrades. `suspendComputer` requires the same ready state
 and no open turns. `resumeComputer` accepts an optional expected computer ID
-and generation, deadline and cancellation signal. The [chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
+and generation, deadline and cancellation signal. The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
 supplies the assistant ID. The [routine wake-up code](../../../apps/server/src/chat/routines/routine-wake.ts)
 also supplies the expected computer identity. Check the saved grant again
 before returning a pass for the requested computer.
@@ -31,7 +33,8 @@ computer history in chat polling and closure. The existing read counts follow
 ## Departure
 
 [Ops](../../../apps/ops/src/departure-cleanup.ts) calls
-[`suspendPersonalComputers`](src/departure.ts) for the personal assistants found by
+[`suspendPersonalComputers`](src/departure.ts) from `@opencrane/computers-lifecycle/departure`
+for the personal assistants found by
 [People](../../people/main/README.robot.md#departure-cleanup). Read only their
 computer streams using the job deadline and a combined limit of 10,000 events.
 
@@ -64,7 +67,7 @@ original deadline and after a conditional conflict that rules out publication.
 Check access before writing and confirm spending after the write. A saved
 refusal remains a refusal even if the original acknowledgement was lost.
 
-Run [computer turns](../../../apps/server/test/computer-turns.test.ts)
+Run [computer turns](../../../apps/server/test/computers/computer-turns.test.ts)
 and [turn admission costs](../../../apps/server/test/conversations/turns/admission/turn-admission-cost.test.ts)
 with the Server test services.
 

@@ -2,7 +2,8 @@
 // stdout, secrets redacted and URL queries removed on every line) plus a request
 // serializer that keeps a request line to the method, the path, the host
 // and the port. server.test.ts and main.test.ts check the server's own lines.
-import { createLogger, type Logger } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability';
+import type { Logger } from '@opencrane/observability/service-logger.types';
 import { redactUrl } from '@opencrane/observability/redact';
 import type { LogDestination } from '@opencrane/observability/logger.types';
 import type { FastifyRequest } from 'fastify';

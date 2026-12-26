@@ -1,17 +1,16 @@
 /** @file Check the verified local image against the operator's package and licence review. */
-import { execFile } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { z } from 'zod';
-import { sha256Hex as digest } from '@opencrane/events/digest';
-import { HostedImageVerdict } from '@opencrane/events/hosted-image';
+import { sha256Hex as digest } from '@opencrane/events-digest';
+import { HostedImageVerdict } from '@opencrane/events-tools-images';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   blob, blobPrefix, HostedImageRefusal, manifestFormat, maximumScannerOutputBytes, scannerTimeoutMs,
 } from '@opencrane/tools-images-contracts/settings';
+import type { RunImageTool } from '@opencrane/tools-images-contracts/scan';
 import { currentHostedVerification, verifyHostedImage } from '@opencrane/tools-images-verification';
 import type {
   PublisherRequest, PublisherTrust, RegistryRead,
@@ -24,7 +23,6 @@ const inventorySchema = z.object({ artifacts: items });
 const reviewEvidence = z.object({ artifacts: items.optional() });
 const reviewSchema = z.object({ evidence: reviewEvidence });
 
-const execute = promisify(execFile);
 const privateFile = { mode: 0o600 };
 const cleanupOptions = { recursive: true, force: true };
 const gatePath = fileURLToPath(new URL('./hosted-licences.py', import.meta.url));
@@ -36,7 +34,13 @@ type InventoryEvidence = {
   packageCount: number;
 };
 type ScanInventory<Reply> = (sbom: Buffer, evidence: InventoryEvidence) => Promise<Reply>;
-type Options = { cosign: string; syft: string; osiPath: string; reviewPath: string };
+type Options = {
+  cosign: string;
+  syft: string;
+  osiPath: string;
+  reviewPath: string;
+  run: RunImageTool;
+};
 
 /** Distinguish an absent licence review from an unreadable one. */
 async function readReview(path: string)
@@ -90,14 +94,8 @@ async function stagePinnedScanner(source: string, directory: string)
   return scannerPath;
 }
 
-/** Check the verified image against the operator’s review and licence policy. */
-export async function inspectHostedLicences<Extra = never>(
-  request: PublisherRequest,
-  trust: Partial<PublisherTrust>,
-  read: RegistryRead,
-  options: Options,
-  onSbom?: ScanInventory<Extra>,
-)
+/** Retain the verified image bytes so later checks do not fetch a different copy. */
+function captureImage(read: RegistryRead)
 {
   const blobs = new Map<string, Buffer>();
   /** Keep the exact image bytes that passed verification for the licence checks. */
@@ -111,7 +109,22 @@ export async function inspectHostedLicences<Extra = never>(
     }
     return bytes;
   }
-  const verification = await verifyHostedImage(request, trust, capture, options.cosign);
+  return { blobs, capture };
+}
+
+/** Check the verified image against the operator’s review and licence policy. */
+export async function inspectHostedLicences<Extra = never>(
+  request: PublisherRequest,
+  trust: Partial<PublisherTrust>,
+  read: RegistryRead,
+  options: Options,
+  onSbom?: ScanInventory<Extra>,
+)
+{
+  const { blobs, capture } = captureImage(read);
+  const verification = await verifyHostedImage(
+    request, trust, capture, options.cosign, options.run,
+  );
   if (verification.verdict !== HostedImageVerdict.Pass) {
     return verification;
   }
@@ -134,18 +147,18 @@ export async function inspectHostedLicences<Extra = never>(
       timeout: scannerTimeoutMs, maxBuffer: maximumScannerOutputBytes };
     // Read notices without extracting or executing any candidate file before invoking Syft.
     const gateArguments = [gatePath, imageDirectory, reviewPath, options.osiPath];
-    const preflight = await execute('python3', gateArguments, processOptions);
+    const preflight = await options.run('python3', gateArguments, processOptions);
     if (preflight.stdout.trim() !== HostedImageVerdict.Pass) {
       return { verdict: HostedImageVerdict.Fail, reasonCode: HostedImageRefusal.Licence } as const;
     }
     const scannerPath = await stagePinnedScanner(options.syft, directory);
     const scannerArguments = ['scan', `oci-dir:${imageDirectory}`, '--scope', 'all-layers',
       '--config', scannerConfig, '-o', 'syft-json'];
-    const scanned = await execute(scannerPath, scannerArguments, processOptions);
+    const scanned = await options.run(scannerPath, scannerArguments, processOptions);
     const sbomPath = join(directory, 'sbom.json');
     await writeFile(sbomPath, scanned.stdout, privateFile);
     const checkedArguments = [...gateArguments, sbomPath];
-    const result = await execute('python3', checkedArguments, processOptions);
+    const result = await options.run('python3', checkedArguments, processOptions);
     if (result.stdout.trim() !== HostedImageVerdict.Pass) {
       return { verdict: HostedImageVerdict.Fail, reasonCode: HostedImageRefusal.Licence } as const;
     }

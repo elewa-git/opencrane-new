@@ -1,4 +1,4 @@
-import type { Logger } from "@opencrane/observability";
+import type { Logger } from "@opencrane/observability/service-logger.types";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Db, Query } from "./db.ts";
 import {

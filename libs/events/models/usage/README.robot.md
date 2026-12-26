@@ -12,7 +12,7 @@ The schema rejects extra fields. It does not look up a price.
 ## Saved events
 
 [effect.observed](../../effects/src/effects.ts) and
-[budget.settled](../../budgets/src/settlements.ts) both accept an optional `usage` object.
+[budget.settled](../../budgets/main/src/settlements.ts) both accept an optional `usage` object.
 Only a positive settlement can carry usage. Earlier records without counts
 keep their whole-cent amounts during [replay](../../../budgets/replay/src/state.ts).
 When counts are present, Models checks that the saved price table matches

@@ -70,5 +70,5 @@ const saved = chatConversationSchema.parse(row);
 - [Checked fields](README.robot.md) describes the accepted inputs and defaults.
 - [Source guide](src/README.md) links each check with its callers.
 - [Examples](test/README.md) shows how to test earlier and current conversation rows.
-- [Assistant records](../../../events/agents/README.md) defines the two kinds of assistant.
+- [Assistant records](../../../events/agents/main/README.md) defines the two kinds of assistant.
 - [Conversation records](../../../events/conversations/main/README.md) describes the shared checks.

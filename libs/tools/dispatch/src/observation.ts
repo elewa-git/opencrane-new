@@ -7,7 +7,7 @@ import {
   ToolDispatchEvidence,
   ToolDispatchOutcome,
   toolDispatchRecordedDataSchema,
-} from '@opencrane/events/tool-dispatch';
+} from '@opencrane/events-tools-calls/dispatch';
 
 const dispatchFields = toolDispatchRecordedDataSchema.shape;
 

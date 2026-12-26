@@ -307,11 +307,12 @@ for the rehearsal; customer runtime images are unchanged.
 The PID and start time must still match before the server is stopped.
 
 `stage-b-entry.ts` checks both production entrypoint sources before loading services.
-A test-only Node load hook changes exactly three arguments: server discovery,
-models catalogue watch and models dispatch. Missing or repeated matching code refuses
-launch. Every other statement stays unchanged. Product entrypoint files are not
-edited and do not import fixtures. No production setting enables this transport.
-Dispatch receives the adapter through `McpDispatchOptions.remoteNetwork`. The launch
+A test-only Node load hook supplies the local network to OAuth consent, refresh,
+catalogue watching and Gateway dispatch. It checks that Server still uses the
+private verification client. Missing or repeated matching code refuses launch.
+Product entrypoints never import fixtures. No production setting enables this transport.
+Dispatch, discovery and the verification agent share the fixture supplied through
+`McpDispatchOptions.remoteNetwork`. The launch
 test evaluates the generated options and checks this property, so a misspelt setting
 cannot silently select ordinary DNS.
 
@@ -403,8 +404,8 @@ the existing CI Typecheck step also checks this folder.
 The MCP journey loads the local TLS fixture through
 `@opencrane/models/testing/remote-mcp`. Its import stays after the secondary-stack
 guard. The core journey and wake measurement use `suspendComputer` from
-`@opencrane/computers`. The wake measurement also uses `watchComputers` from
-that package and `SandboxClient` from `@opencrane/isolation`.
+`@opencrane/computers-lifecycle`. The wake measurement also uses `watchComputers` from
+that package and `SandboxClient` from `@opencrane/isolation/workloads/kubernetes`.
 It keeps the optional verifier and force flag in the order used by `SandboxClient.credentials`.
 
 The rehearsal refusal test keeps its 100 ms assertion timeout. The nested-main test
@@ -890,6 +891,25 @@ operation lock held after the command finishes.
 | Model gateway / decision / readiness / stub | 43000–43003 | 25107–25110 | 25207–25210 |
 | ClamAV | 43310 | 25111 | 25211 |
 | Budget settlement | 43005 | 25115 | 25215 |
+| Tool dispatch (internal only) | 43006 | 25116 | 25216 |
+| Nightly Memory preparation | 43007 | 25117 | 25217 |
+| Server commands through Agent Gateway | 43008 | 25118 | 25218 |
+| Personal MCP key checks over mutual TLS | 43009 | 25119 | 25219 |
+
+Server gets `GATEWAY_COMMAND_URL` and `GATEWAY_KEY_CHECK_URL` (HTTPS) on host loopback.
+Set `GATEWAY_COMMAND_PORT` and `GATEWAY_KEY_CHECK_PORT` before generating owner settings.
+Older stacks default to these ports. Only secondary Compose passes `--forward-gateway-commands`.
+Its TCP relay uses the NATS container's private IPv4 interfaces including k3d. Docker publishes
+only on host loopback. The gateway checks signed commands. Approver stays on private loopback.
+The [issuer](key-check-certificates.ts) gives Server and Agent Gateway separate client and
+server certificates. It destroys the signing key. Each gets only its leaf, key and public CA.
+The CA lasts ten years, each leaf one year. Restarts reuse the files in `gateway-key-check`.
+Missing or inconsistent files in an existing pair block startup.
+
+Agent Gateway binds `GATEWAY_MAINTENANCE_PORT` on loopback. The secondary
+stack publishes the same port on host loopback. Only the dispatcher receives
+`GATEWAY_MAINTENANCE_URL` at registration, upgrade and startup. It sends
+a saved scope and night to `/maintenance/prepare`. Approver rejects this path.
 
 Budget binds `BUDGET_SETTLEMENT_PORT` on loopback in the private models process.
 Only the dispatcher receives `BUDGET_SETTLEMENT_URL`. Its `dispatcher.env`
@@ -898,6 +918,12 @@ upgrade and normal operation. It sends `/settle` and
 `/computer-lost` to this listener. Secondary stacks publish the matching port
 on host loopback, then relay to the listener inside the shared NATS network.
 The Approver keeps its own port for permission decisions.
+
+[The private launcher](private-services.ts) binds `TOOL_DISPATCH_PORT` on
+loopback so it cannot take a port needed later by Approver or the gateway.
+Set this port before generating the owner settings to choose a different
+address. Each secondary stack uses its own fixed port in its own network
+namespace. Neither Compose nor the packaged service forwards this port.
 
 Relay namespaces append `-gateway`. Each stack has its own namespace-only lifecycle
 ServiceAccount and RBAC, NATS CA/certificates/NKeys, PostgreSQL passwords (including
@@ -1256,7 +1282,7 @@ It seeds discovery, saves the exact tool review through the
 Owner API, and records legacy publication. No container starts and no tool is called.
 The existing remote watcher selects only remote registrations, so it cannot invalidate
 this display fixture. This check does not qualify remote discovery or hosted installation.
-`apps/server/test/journey-integration-fixture.test.ts` records the old remote fixture's
+`apps/server/test/tools/catalogue/installation/journey-integration-fixture.test.ts` records the old remote fixture's
 publication followed by failed checks, then requires the current fixture to remain Ready
 after the real watcher runs. It uses disposable NATS and PostgreSQL services.
 Failure exits non-zero. Private logs identify a failed stage without printing
@@ -1789,8 +1815,8 @@ at most 97 people, leaving space for its creator, silo and event receipt.
 
 ## Gateway control and approval journey
 
-`MODEL_GATEWAY_CONTROL_PORT` is last in the port list: owner 43004, secondary slots
-25112 and 25212. It is never published or forwarded. The gateway admits loopback
+`MODEL_GATEWAY_CONTROL_PORT` remains 43004 on the owner stack and 25112 or
+25212 in the secondary slots. It is never published or forwarded. The gateway admits loopback
 sources only on this listener. `MODEL_MCP_ROUTES` is no longer supplied.
 The approval journey prints `SKIP approval journey: waits for #45 rows 4, 5 and 14`.
 It cannot report PASS through the former seeded startup route.

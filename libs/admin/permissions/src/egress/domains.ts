@@ -1,6 +1,7 @@
 /** @file Read and update the websites assistants may visit for this installation. */
 
-import { readDomains, setDomains, type EgressOptions } from '@opencrane/computers-destinations';
+import { readDomains, setDomains } from '@opencrane/computers-destinations';
+import type { EgressOptions } from '@opencrane/computers-destinations/types';
 import { egressDomainsCommandSchema } from '@opencrane/protocol-computers-destinations';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 

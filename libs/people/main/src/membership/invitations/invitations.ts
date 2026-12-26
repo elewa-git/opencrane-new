@@ -1,19 +1,20 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { z } from 'zod';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { legacyMemberRole, memberCommandRefusedSchema } from '@opencrane/events-people-membership/records';
 import { memberInvitedDataSchema } from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { type Binding, isAuthorityChanged, authorityFence } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { isAuthorityChanged, authorityFence } from '@opencrane/authz/checks/authority';
 import { activeMember, readActiveMember } from '../../effective-access/member-authority.ts';
 import { currentMembership } from '../ownership/ownership.ts';
 import {
   invitationCommandSchema, invitationChangeSchema,
 } from '@opencrane/protocol-people-members';
 import { refusalDigest, refusalHistory } from '../refusals.ts';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
 
 type Input = z.infer<typeof invitationCommandSchema>;
 const newInvitationId = z.uuid({ version: 'v4' });

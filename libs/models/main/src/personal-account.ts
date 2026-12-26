@@ -1,10 +1,11 @@
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events/connections';
+import type { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { z } from 'zod';
 import { foldConnection } from './bearer-connections.ts';
 import { connectionAccount, sameAccountIdentity, selectedProfileMatches } from './connection-account.ts';
 import { selectedOAuth, type OAuthConfigurationLoader } from './oauth-selection.ts';
-import { toolPolicyFromRows } from './tool-policy.ts';
+import { toolPolicyFromRows, toolPolicyExpiryMs } from './tool-policy.ts';
 
 type Selection = Extract<z.infer<typeof connectionSelectedDataSchema>, { action: 'select' }>;
 
@@ -56,7 +57,7 @@ export async function selectedPersonalAccount(rows: StoredEvent[], serverRows: S
   return {
     generation: saved.activation.generation,
     profileRevision: profile.sequence,
-    expiresAt: Math.min(verification.account.expiresAt, Date.parse(policy.expiresAt ?? '')),
+    expiresAt: Math.min(verification.account.expiresAt, toolPolicyExpiryMs(policy.expiresAt)),
     configurationCurrent,
   };
 }

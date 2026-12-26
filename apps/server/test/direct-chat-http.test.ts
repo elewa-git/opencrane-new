@@ -2,8 +2,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { tokenIssuer } from '@opencrane/auth';
-import { SandboxClient } from '@opencrane/isolation';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import { SandboxClient } from '../src/computers/sandbox.ts';
 import { watchBridges } from '../src/chat/bridge.ts';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
@@ -12,18 +12,18 @@ import { chatMessageSchema } from '@opencrane/protocol/chat';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { writeFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
-import { rebuildMembers, deleteStoreById } from '@opencrane/authz';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
+import { deleteStoreById } from '@opencrane/authz/client';
 import { wireSubject, type StoredEvent } from '@opencrane/event-store/contract';
-import {
-  groups, conversations,
-} from '@opencrane/projections';
+import { groups } from '@opencrane/projections/groups';
+import { conversations } from '@opencrane/projections/conversations';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { chatListSchema, chatFeedSchema, chatColleaguesSchema, chatChangeSchema,
   chatGroupsSchema, chatGroupSnapshotSchema } from '@opencrane/protocol/chat';
 import { buildServer } from '../src/server.ts';
 
-import { directFixture } from './support/direct-fixture.ts';
+import { directFixture } from './support/conversations/sessions/direct-fixture.ts';
 
 
 async function saveState(fixture: Awaited<ReturnType<typeof directFixture>>,

@@ -38,5 +38,5 @@ alongside other requests and replies. A valid request alone grants no access.
 
 [Directory tests](test/member-updates.test.ts) check the cursor and member fields.
 [Combined socket tests](../../main/test/realtime.test.ts) check both directions.
-[Server tests](../../../../apps/server/test/realtime-guards.test.ts) cover access
+[Server tests](../../../../apps/server/test/conversations/realtime/realtime-guards.test.ts) cover access
 during delivery.

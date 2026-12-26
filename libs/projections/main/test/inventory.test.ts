@@ -3,7 +3,8 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
-import { members, ProjectionRunner } from '../src/index.ts';
+import { members } from '../src/members.ts';
+import { ProjectionRunner } from '../src/runner.ts';
 import { database } from './database.ts';
 
 async function keepsMembersUpdatingAfterViewRefusal(): Promise<void> {

@@ -10,9 +10,10 @@ a member retries.
 
 ## Main files
 
-[Routes](child-routes.ts) verify the signed review, submit each step and
+[Routes](../child-routes.ts) verify the signed review, submit each step and
 return the current status. [Recovery](child-recovery.ts) reads incomplete
 requests in pages. It pauses between attempts when a result is uncertain.
+The service logger records the cause if the worker cannot read a page.
 
 ## How it connects
 

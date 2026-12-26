@@ -14,7 +14,6 @@ const writerCounts = 'scripts/event-writer-exceptions.json';
 const server = 'apps/server/src/models/access-changes.ts';
 const admin = 'libs/admin/permissions/src/models/access-changes.ts';
 const errors = 'libs/models/main/src/admission/access-change-errors.ts';
-const index = 'libs/models/main/src/index.ts';
 const manifest = 'libs/models/main/package.json';
 const readCounts = 'scripts/whole-stream-reads.json';
 const rebuild = {
@@ -39,21 +38,21 @@ const handlerImports = `import { serverEvent } from '@opencrane/event-store/serv
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
+import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models/providers';
 import { models } from '@opencrane/models-pricing';
-import { ChangeUnknown, TargetConflict } from '@opencrane/models';
-import { readActiveMember } from '@opencrane/people';
+import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
+import { readActiveMember } from '@opencrane/people/member-authority';
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
   modelAccessChangeSchema } from '@opencrane/protocol-models-access';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';`;
+import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';`;
 const definitions = `export class ChangeUnknown extends Error {}
 type TargetReason = 'model_unavailable' | 'target_unavailable' | 'target_changed';
 export class TargetConflict extends Error {
@@ -61,7 +60,6 @@ export class TargetConflict extends Error {
     super(reason);
   }
 }`;
-const publish = "export { ChangeUnknown, TargetConflict } from './admission/access-change-errors.ts';";
 const handlers = `export async function writeAccess(options) {
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   await history(options.store, subject, options.silo, deadline);
@@ -119,8 +117,13 @@ function moveModel()
   rmSync(join(repository, server));
   write(admin, handler);
   write(errors, '/** Report an uncertain write. */\n' + definitions);
-  write(index, publish);
-  const models = { name: '@opencrane/models', exports: { '.': './src/index.ts' } };
+  const models = {
+    name: '@opencrane/models',
+    exports: {
+      './access-change-errors': './src/admission/access-change-errors.ts',
+      './providers': './src/selection/providers/providers.ts',
+    },
+  };
   write(manifest, JSON.stringify(models));
   write(readCounts, JSON.stringify({ known: { [admin]: 6 }, rebuild }));
   return base;
@@ -136,6 +139,9 @@ function acceptModel()
 test('keeps the six model grant reads with one handler and the original Models errors', acceptModel);
 
 const modelChanges = [
+  ['the old member check', admin, handler.replace('people/member-authority', 'people')],
+  ['the old group options', admin, handler.replace('people/group-options', 'people')],
+  ['the old membership import', admin, handler.replace('authz/members', 'authz')],
   ['the old model ID barrel', admin, handler.replace('events-models-providers/ids', 'events')],
   ['the former model module', admin,
     handler.replace('events-models-providers/ids', 'events-models-providers')],
@@ -161,7 +167,17 @@ const modelChanges = [
   ['a second error definition', admin, handler + '\n' + definitions],
   ['an edited error', errors, definitions.replace('super(reason)', 'super()')],
   ['a new error import', errors, "import 'other';\n" + definitions],
-  ['a commented out export', index, '// ' + publish],
+  ['a commented out export', errors, definitions.replace('export class ChangeUnknown', '// export class ChangeUnknown')],
+  ['the old provider barrel', admin, handler.replace('models/providers', 'models')],
+  ['the old error barrel', admin, handler.replace('models/access-change-errors', 'models')],
+  ['redirected model errors', manifest, JSON.stringify({
+    name: '@opencrane/models',
+    exports: { './access-change-errors': './other.ts', './providers': './src/selection/providers/providers.ts' },
+  })],
+  ['redirected provider checks', manifest, JSON.stringify({
+    name: '@opencrane/models',
+    exports: { './access-change-errors': './src/admission/access-change-errors.ts', './providers': './other.ts' },
+  })],
   ['a different Models entry', manifest, '{"name":"@opencrane/models","exports":{".":"./other.ts"}}'],
 ];
 
@@ -262,9 +278,15 @@ function acceptToolMove(example)
 test.each([toolReads, toolChanges])('keeps the original Catalogue split for $entry', acceptToolMove);
 
 const toolEdits = [
+  [toolReads, 'an indirect membership check', 'catalogue', 'authz/members', 'authz'],
+  [toolChanges, 'an indirect membership check', 'admin', 'authz/members', 'authz'],
   [toolChanges, 'a retired grant command', 'admin', 'protocol-models-access', 'protocol'],
   [toolChanges, 'a redirected grant command', 'catalogue', 'protocol-models-access', 'protocol-other'],
   [toolReads, 'a retired candidate search', 'admin', 'protocol-models-access', 'protocol'],
+  [toolReads, 'a retired member check', 'admin', 'people/member-authority', 'people'],
+  [toolChanges, 'a retired group contract', 'catalogue', 'people/group-options', 'people'],
+  [toolReads, 'a retired inventory import', 'catalogue', 'projections/inventory-inputs', 'projections'],
+  [toolReads, 'a retired grant query', 'admin', 'projections/model-access', 'projections'],
   [toolReads, 'a redirected grant row', 'catalogue', 'protocol-models-access', 'protocol-other'],
   [toolChanges, 'a redirected role check', 'catalogue', 'events-people-membership/records', 'events'],
   [toolChanges, 'another event source', 'catalogue', 'events-envelope/types', 'events/other'],

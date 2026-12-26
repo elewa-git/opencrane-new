@@ -1,17 +1,18 @@
 /** @file Check conversation access, restrictions and budget before a Computer starts a turn. */
 import type { TurnSummary } from '@opencrane/auth/computer-summary';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import type { SessionAssistant } from '@opencrane/events-agents/types';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
-import { personalMemoryReadiness } from '@opencrane/isolation';
-import { turnBudgetStop, providerTurnAdmission } from '@opencrane/models';
-import { MemberAccessRefused, activeMember } from '@opencrane/people';
-import { groupMembership, PayingGroupRefused } from '@opencrane/people';
-import { currentMembership } from '@opencrane/people';
+import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
+import { turnBudgetStop } from '@opencrane/models/budget-turn';
+import { providerTurnAdmission } from '@opencrane/models/provider-turns';
+import { MemberAccessRefused, activeMember } from '@opencrane/people/member-authority';
+import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';
+import { currentMembership } from '@opencrane/people/ownership/state';
 import { z } from 'zod';
 import { creationEvent } from '../sessions/private-session.ts';
 import { binding } from './admission.schema.ts';

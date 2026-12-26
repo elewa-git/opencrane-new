@@ -3,9 +3,10 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { CompanyCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
-import { agentToolCallFinishedDataSchema } from '@opencrane/events/data';
-import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { agentToolCallFinishedDataSchema }
+  from '@opencrane/events-conversations-activity/tool-activity';
+import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { parseEventByType } from '@opencrane/events/parse';
 import { history } from '@opencrane/event-store/event-history';
 

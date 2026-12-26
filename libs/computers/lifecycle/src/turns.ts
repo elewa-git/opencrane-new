@@ -1,6 +1,6 @@
 /** @file Save the first Computer binding and final outcome for each admitted turn. */
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex } from '@opencrane/events-digest';
 import { computerSummary, type ComputerSummary, type TurnSummary,
   type ThreadSummary } from '@opencrane/auth/computer-summary';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';

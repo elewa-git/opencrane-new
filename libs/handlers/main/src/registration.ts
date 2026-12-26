@@ -1,6 +1,6 @@
 import { handlerSubscriptions, type HandlerName } from "@opencrane/events/handlers";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
-import type { Query } from "@opencrane/projections";
+import type { Query } from "@opencrane/projections/db";
 
 export interface HandlerAttempt {
   signal: AbortSignal;

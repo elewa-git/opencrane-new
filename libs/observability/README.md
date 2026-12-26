@@ -25,7 +25,7 @@ flowchart LR
   handlers["libs/handlers<br/>job delivery"] -.-> obs
   views["libs/projections<br/>read table updates"] -.-> obs
   obs -->|writes structured logs| output["Process output<br/>service logs"]
-  obs -->|exports configured Server traces| collector["OpenTelemetry collector<br/>request timings"]
+  server -->|exports configured traces| collector["OpenTelemetry collector<br/>request timings"]
 ```
 
 ## What it is responsible for
@@ -33,7 +33,7 @@ flowchart LR
 - Carry a request ID through related work inside one process.
 - Record how long a job took and whether it finished or failed.
 - Hide sensitive fields and remove private details from selected addresses and errors.
-- Report problems sending traces when the server shuts down.
+- Check failures before Server logs a problem sending its final traces.
 
 ## Processes it handles
 

@@ -2,7 +2,7 @@
 
 ## Listing approval requests
 
-Only the [chat route](../../../apps/server/src/chat/approvals/approvals.ts) imports
+Only the [chat route](../../../apps/server/src/chat/approvals.ts) imports
 `@opencrane/tools-approvals/requests`. After checking membership, it passes
 the first position the member may read and a ten-second deadline to
 [approvalRequestEvents](src/requests.ts). Server still asks Models for the
@@ -26,7 +26,7 @@ held on the original computer. Recheck the deadline when its reply arrives.
 ## Read order
 
 Import `readOriginalCallStatus` from `@opencrane/tools-approvals`.
-The [chat route](../../../apps/server/src/chat/approvals/approvals.ts) uses this reader directly.
+The [chat route](../../../apps/server/src/chat/approvals.ts) uses this reader directly.
 The [reader](src/original-call-status.ts) needs `ApprovalHistory` with the
 event store and silo, the request id and any live computer reply. Pass a
 deadline or `ActivityReadOptions` to share the caller’s time limit.
@@ -37,10 +37,12 @@ and dispatch. Only an allowed MCP request can establish the outcome of a
 tool call. A missing or mismatched observation leaves the outcome unconfirmed.
 Use [the participant contract](../../protocol/tools/call-status/README.robot.md)
 for the fields in `OriginalCallStatus`.
-[Models](../../models/main/src/index.ts) supplies the approval and activity reads,
-the shared invalidation rule, read options and timestamp conversion.
+Models supplies [approval reads](../../models/main/src/approvals.ts),
+[activity reads and options](../../models/main/src/decision-activity.ts),
+[the invalidation rule](../../models/main/src/approval-invalidation.ts) and
+[timestamp conversion](../../models/main/src/approval-record.ts).
 
-The [route](../../../apps/server/src/chat/approvals/approvals.ts) checks current access
+The [route](../../../apps/server/src/chat/approvals.ts) checks current access
 even after a failed history read. Only the original requester may see the
 result, in the same conversation and within their permitted history.
 Only then does Server ask the [computer](../../../apps/server/src/chat/approvals/bridge-retained-call.ts)
@@ -67,7 +69,7 @@ future and no more than five seconds away. Missing proof leaves retry `unknown`.
 
 ## Waiting calls
 
-The [bridge](../../../apps/server/src/chat/approvals/bridge-approvals.ts) uses
+The [bridge](../../../apps/server/src/chat/bridge-approvals.ts) uses
 `@opencrane/protocol-tools-call-status/waiting` to check the message and
 `@opencrane/tools-approvals/waiting` to check the recorded call.
 Import `Waiting`, `ApprovalPositions` and
@@ -95,11 +97,11 @@ and missing fields without starting a service.
 They also require a current approval and a final
 retry request from Server before checking the dispatch evidence.
 The following tests use local PostgreSQL, NATS and OpenFGA fixtures.
-[Listing tests](../../../apps/server/test/approval-listing-reads.test.ts) cover
+[Listing tests](../../../apps/server/test/tools/approvals/approval-listing-reads.test.ts) cover
 a large history and a stopped audit projection.
 [Route tests](../../../apps/server/test/approvals.test.ts) check lost access,
 a different recorded call, a missing decision and a retry across two tabs.
 [Bridge tests](../../../apps/server/test/bridge-approvals.test.ts) cover
 replacement computers and unproved dispatch outcomes.
-[Retained calls](../../../apps/server/test/bridge-retained-call.test.ts)
+[Retained calls](../../../apps/server/test/conversations/bridge/bridge-retained-call.test.ts)
 check the computer generation.

@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -6,7 +7,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { exportCurrentMemoryEvidence } from './pilot-memory-evidence.ts';
 import { envelope } from '@opencrane/event-store/model-event';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { captureMemoryHistory } from './pilot-memory-history.ts';
 import { captureMemberKeys, openMemberKeyArchive, restoreMemberKeys,
   withCurrentMemoryErasures, pilotKeyDirectories,
@@ -186,9 +187,11 @@ let writerPod: 'running' | 'terminating' | undefined;
 async function stoppedSource(args: string[]) {
   if (args[1] === 'deployments') {
     const replicas = sourceRunning ? 1 : 0;
-    const items = [{ spec: { replicas } }, { spec: { replicas } }];
+    assert.ok(args.includes('admin-api'));
+    const items = [{ spec: { replicas } }, { spec: { replicas } }, { spec: { replicas } }];
     return JSON.stringify({ items });
   }
+  assert.ok(args[3]?.includes('admin-api'));
   const items = [];
   if (writerPod) {
     const deletionTimestamp = writerPod === 'terminating' ? '2026-11-30T12:00:00Z' : undefined;

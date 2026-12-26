@@ -2,7 +2,8 @@
 
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { nativeTurnCompleted, TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
-import { BridgeFailure, type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
+import { BridgeFailure } from '@opencrane/events-conversations-reports/failure-reasons';
+import type { BridgeFailureReason } from '@opencrane/events-conversations-reports/types';
 import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
 import { BridgeGate } from '../bridge/bridge-gate.ts';

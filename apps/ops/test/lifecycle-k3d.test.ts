@@ -6,18 +6,21 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
-import { computerTokenAudience, tokenIssuer, type IssuedToken } from '@opencrane/auth';
+import { computerTokenAudience, tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
-import { computers, ProjectionRunner, readEvents, rebuildComputersProjection } from '@opencrane/projections';
+import { computers } from '@opencrane/projections/computers';
+import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
+import { rebuildComputersProjection } from '@opencrane/projections/rebuild';
 import { database } from '../../../libs/projections/main/test/database.ts';
-import { SandboxClient } from '@opencrane/isolation';
-import { field, history, lifecycleHandlers, resumeComputer, suspendComputer, watchComputers } from '@opencrane/computers';
+import { SandboxClient } from '../src/worker/sandbox.ts';
+import { field, history, lifecycleHandlers, resumeComputer, suspendComputer, watchComputers }
+  from '@opencrane/computers-lifecycle';
 
 const execFile = promisify(execFileCallback);
 const live = process.env['LIFECYCLE_K3D'] === '1' && Boolean(process.env['PG_TEST_URL']);

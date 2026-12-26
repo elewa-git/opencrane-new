@@ -1,4 +1,5 @@
-import type { connectionCustody, ConnectionStage } from './connection-custody.ts';
+import type { connectionCustody } from './connection-custody.ts';
+import type { ConnectionStage } from './connection-custody-stage.ts';
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'stage'>;
 
 /** Return only a confirmed identity and keep storage errors out of the response. */

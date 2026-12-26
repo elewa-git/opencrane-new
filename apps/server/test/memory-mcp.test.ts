@@ -8,13 +8,13 @@ import { once } from 'node:events';
 import { setTimeout as pause } from 'node:timers/promises';
 import { localTestProxy } from '../../computer/test/support/bridge/local-proxy.ts';
 import type { MemoryIdentity } from '@opencrane/events/memory';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { catalogueEvidence, fixture, reviewCatalogue } from '@opencrane/models/testing';
 import {
   correctTool,
@@ -23,11 +23,14 @@ import {
   recallTool,
   rememberTool,
 } from './support/memory/catalogue.ts';
-import { memoryRights, parseMemoryRequest, readToolPolicy } from '@opencrane/models';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { verifyMemoryContext } from '@opencrane/memory/tool-context';
-import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
-import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
+import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { limits, listFacts } from '@opencrane/memory-history';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
@@ -1679,7 +1682,7 @@ async function refusesChangedWrite(change: string) {
   const originalLock = setup.db.lock!.bind(setup.db);
   let revoked: Awaited<ReturnType<typeof setup.append>> | undefined;
   async function changedLock<Result>(name: string,
-    work: (db: import('@opencrane/projections').Db) => Promise<Result>,
+    work: (db: import('@opencrane/projections/db').Db) => Promise<Result>,
     options?: { timeoutMs: number }) {
     if (change === 'expiry') {
       await pause(2100);

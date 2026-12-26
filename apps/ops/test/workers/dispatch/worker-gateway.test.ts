@@ -12,12 +12,13 @@ import { natsFixture, freePort, tcpProxy } from '@opencrane/event-store/testing'
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { gatewayConfigurationSchema, gatewayConfigurationEvent } from '@opencrane/events-tools-gateway';
-import { losslessJson } from '@opencrane/events/lossless-json';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
+import { losslessJson } from '@opencrane/events-json';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
-import { publicationEntry, readToolPolicy } from '@opencrane/models';
+import { publicationEntry } from '@opencrane/models/publication';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { gatewayFixture } from '@opencrane/models/testing/gateway';
-import { connectProjectionDb } from '@opencrane/projections';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/types';
 
@@ -96,7 +97,7 @@ async function fixture(contentSetting?: string, pausePreparation = false,
     WORKER_TEST_FAULT: selectedFault(),
     CONNECTION_CUSTODY_FILE: '', MEMORY_KEY_DIRECTORY: '', PERSONAL_KEY_DIRECTORY: '',
     BUDGET_SETTLEMENT_URL: '',
-    MODEL_DECISION_URL: '', MCP_KUBE_NAMESPACE: '' };
+    GATEWAY_MAINTENANCE_URL: '', MCP_KUBE_NAMESPACE: '' };
   if (proxy && pausedConnection === WorkerFault.Pull) {
     env.NATS_URL = `127.0.0.1:${proxy.port}`;
   }

@@ -1,21 +1,22 @@
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { BudgetActor } from '../budgets/actor.ts';
 import { authoriseEgress, requireEgressTurn, requireSavedEgressTurn } from './egress-admission.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { computerCredentials, tokenVerifier, type tokenIssuer } from '@opencrane/auth';
+import { computerCredentials } from '@opencrane/auth/credentials';
+import { tokenVerifier, type tokenIssuer } from '@opencrane/auth/tokens';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { readFirstEvent } from '@opencrane/event-store/first-event';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from '../decision-context.ts';
 import { readBody } from '@opencrane/models-decision-request';
-import { readEgressDomains } from '@opencrane/isolation';
+import { readEgressDomains } from '@opencrane/isolation/network/egress-domains';
 
 type EgressSigner = Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'egress'>;
 export type EgressServiceIdentity = Parameters<typeof authoriseEgress>[3] & {

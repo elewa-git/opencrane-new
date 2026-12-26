@@ -1,9 +1,11 @@
-import { subscribePrivateOutput } from './private-output.ts';
+/** @file Send new messages while the member can still read the conversation. */
+import { subscribePrivateOutput } from '../private-output.ts';
 import type { WebSocket } from 'ws';
-import type { AuthConfig, SessionData } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
+import type { SessionData } from '@opencrane/auth/session';
 import { validChatSession } from '@opencrane/conversations/session-auth';
 import { chatMessageSchema, type ChatRow } from '@opencrane/protocol/chat';
-import { AuthorityApplying } from '@opencrane/people';
+import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { chatSubscriptionAccess, isChatRefused } from '@opencrane/conversations/access';
 import { chatRows } from './history.ts';
 import { isPublicChatId } from '@opencrane/conversations/public-id';
@@ -36,12 +38,14 @@ interface Subscription {
   access?: Awaited<ReturnType<typeof chatSubscriptionAccess>>;
 }
 
+/** Allow one conversation subscription on each socket. */
 export function conversationSubscription(
   socket: WebSocket, session: SessionData, config: AuthConfig, options?: ChatOptions,
 ) {
   let started = false;
   return subscribe;
 
+  /** Check the conversation id before starting to poll it. */
   async function subscribe(conversationId: string, since: number, requestedGeneration?: number) {
     if (started || !options) {
       socket.close(1008);
@@ -58,11 +62,13 @@ export function conversationSubscription(
       refuse(state);
       return;
     }
+    /** Start the next pass without holding up the timer. */
     function poll() {
       void drain(state);
     }
     const timer = setInterval(poll, 100);
     timer.unref();
+    /** End the polling when the socket closes. */
     function stop() {
       clearInterval(timer);
     }
@@ -71,11 +77,13 @@ export function conversationSubscription(
   }
 }
 
+/** Check the session and membership separately from slow content reads. */
 async function pollAccess(state: Subscription): Promise<Mode | undefined> {
   const { socket, options, conversationId, session, config } = state;
   if (state.checking || socket.readyState !== socket.OPEN) return;
   state.checking = true;
   const deadline = performance.now() + 1500;
+  /** Close the socket when its access cannot be confirmed in time. */
   function expire() {
     // Leave time for polling and the close handshake inside the two-second removal bound.
     socket.close(1013);
@@ -101,9 +109,11 @@ async function pollAccess(state: Subscription): Promise<Mode | undefined> {
     const mode = access.mode;
     state.accessPassed = true;
     if (!state.privateSubscribed && state.memberId) {
+      /** Confirm that the session and its socket are still usable. */
       function current() {
         return validChatSession(session, config, options) && socket.readyState === socket.OPEN;
       }
+      /** Recheck the reader's access immediately before a private reply is sent. */
       async function confirm() {
         if (!current() || !state.access) return false;
         await state.access(performance.now() + 1500);
@@ -130,6 +140,7 @@ async function pollAccess(state: Subscription): Promise<Mode | undefined> {
   }
 }
 
+/** Allow a short wait while saved permission changes take effect. */
 function closeAfterLongApplyWait(state: Subscription) {
   const now = performance.now();
   if (state.applyingSince === undefined) {
@@ -139,6 +150,7 @@ function closeAfterLongApplyWait(state: Subscription) {
   if (now - state.applyingSince >= 5000) state.socket.close(1013);
 }
 
+/** Send the waiting pages, checking access again before each one. */
 async function drain(state: Subscription) {
   // Keep checking removals while a slow content read is still waiting.
   const mode = await pollAccess(state);
@@ -166,9 +178,11 @@ async function drain(state: Subscription) {
   }
 }
 
+/** Read one page within a single time limit. */
 async function loadContent(state: Subscription, mode: Mode,
   previousPosition: Awaited<ReturnType<typeof conversationPosition>> | undefined) {
   const expired = Promise.withResolvers<never>();
+  /** Stop waiting for content once the shared time limit has passed. */
   function expire() {
     expired.reject(new Error('Chat history unavailable'));
   }
@@ -180,6 +194,7 @@ async function loadContent(state: Subscription, mode: Mode,
     clearTimeout(timer);
   }
 
+  /** Skip the read when nothing the member can see has changed. */
   async function readContent() {
     const position = previousPosition ??
       await conversationPosition(state.options, state.conversationId, mode);
@@ -197,6 +212,7 @@ async function loadContent(state: Subscription, mode: Mode,
   }
 }
 
+/** Read the positions that show whether anything needs sending. */
 async function conversationPosition(options: ChatOptions, conversationId: string, mode: Mode) {
   const dispatcherReady = mode === 'agent_session'
     ? await options.dispatcherReady?.() ?? true : true;
@@ -221,10 +237,12 @@ async function conversationPosition(options: ChatOptions, conversationId: string
   };
 }
 
+/** Recognise a stop caused by a spending limit. */
 function isBudgetStop(row: ChatRow) {
   return row.type === 'agent.turn_stop_requested' && row.data.reason === 'budget';
 }
 
+/** Hide a spending stop if the member cannot see the original request. */
 async function visibleBudgetStops(state: Subscription, rows: ChatRow[]) {
   const stops = rows.filter(isBudgetStop);
   const turns: string[] = [];
@@ -250,6 +268,7 @@ async function visibleBudgetStops(state: Subscription, rows: ChatRow[]) {
   return visible;
 }
 
+/** Send the rows in order and ask the client to reload after a rebuild. */
 function sendRows(state: Subscription, result: Awaited<ReturnType<typeof chatRows>>,
   visibleStops: Set<string>) {
   if ((state.position > 0 && state.generation !== result.generation) ||
@@ -288,6 +307,7 @@ function sendRows(state: Subscription, result: Awaited<ReturnType<typeof chatRow
   }
 }
 
+/** Leave out a spending stop the member may not see. */
 function sendRow(state: Subscription, row: ChatRow, visibleStops: Set<string>) {
   const budgetStop = isBudgetStop(row);
   const turnId = row.data.turnId;
@@ -300,6 +320,7 @@ function sendRow(state: Subscription, row: ChatRow, visibleStops: Set<string>) {
   }
 }
 
+/** Check each message against the shared contract before sending it. */
 function send(state: Subscription, type: string, extra = {}) {
   if (state.socket.readyState !== state.socket.OPEN) return;
   const message = {
@@ -310,6 +331,7 @@ function send(state: Subscription, type: string, extra = {}) {
   state.socket.send(JSON.stringify(checked));
 }
 
+/** Tell the client that access was refused and close the socket. */
 function refuse(state: Subscription) {
   send(state, 'refused');
   state.socket.close(1008);

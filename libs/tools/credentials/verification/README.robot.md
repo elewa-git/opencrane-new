@@ -1,0 +1,27 @@
+# Private personal key check
+
+## Roles
+
+Use a dedicated CA for the installation. Give each role only its own leaf key
+and certificate. [The loader](src/tls.ts) reads `GATEWAY_KEY_CHECK_CA_FILE`,
+`GATEWAY_KEY_CHECK_CERT_FILE` and `GATEWAY_KEY_CHECK_KEY_FILE`.
+Require TLS 1.3 and certificate verification. Server reads `GATEWAY_KEY_CHECK_URL`
+as a loopback HTTPS origin with an explicit port. It omits the client if that
+setting is absent or `PILOT_RESTORE_READ_ONLY` is `true`.
+
+## Single exchange
+
+[The client](src/client.ts) sends one POST to `/personal-keys/verify`.
+Use [checkRequest](src/check.ts) for `silo`, `memberId`, `serverId`, `connectionId`,
+the positive saved stream `sequence` and `material`. The member's
+[API schema](../../../protocol/main/src/personal-connections.ts) sets the key limits.
+Never record the body, authorisation material or a parser's raw diagnostics.
+Only accept HTTP 200 and a strict JSON object with a single `subject` matching
+the [account rules](../../../events/connections/main/src/accounts.ts). Refuse a
+credential echo before returning the identifier. Use a 15-second timeout and
+do not follow redirects or retry.
+
+## Checks
+
+[Contract examples](test/check.test.ts) cover invalid key values, unsolicited
+tool settings, unsafe addresses, extra reply fields and configuration failures.

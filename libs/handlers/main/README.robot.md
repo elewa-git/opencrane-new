@@ -3,7 +3,10 @@
 For people, read [README.md](README.md) first.
 
 This package dispatches saved events to reactions and runs their jobs in PostgreSQL.
-Import the queue runtime and reaction registration from `@opencrane/handlers`.
+Register each reaction through [registration](src/registration.ts). Only workers
+that run jobs need the [queue runtime](src/queue.ts). Ops uses
+[`@opencrane/memory-preparation/handler`](../../memory/preparation/src/handler.ts) to send a saved
+night to the private preparation listener on Agent Gateway.
 Import `provisionDispatcher`, `prepareDispatcher` and `dispatch` from
 [`@opencrane/handlers/dispatcher`](src/dispatcher.ts).
 Tests import the shared PostgreSQL and NATS fixtures from
@@ -17,9 +20,10 @@ Commands still append only to the
 The host owns PostgreSQL/NATS connections, TLS, credentials and telemetry.
 
 ```ts
-import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
+import { registerHandler } from '@opencrane/handlers/registration';
 import { dispatch } from '@opencrane/handlers/dispatcher';
-import { members } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
 
 // db is pgDb(pool); connection is this silo's NATS connection.
 await members.create(db);
@@ -55,7 +59,7 @@ It does not retry provisioning. See the event-store package's
 
 `dispatcherHandlerNames(env, connectionCleanupAvailable)` supplies the ordered
 list for worker startup, database pool sizing, upgrades and development startup.
-Personal keys, connection and memory cleanup, model decisions and the private
+Personal keys, connection and memory cleanup, nightly preparation and the private
 tool namespace each enable extra reactions. By default the connection cleanup
 choice uses `CONNECTION_CUSTODY_FILE`. The worker passes the result of opening
 the file so it only starts a reaction it can run.
@@ -100,7 +104,8 @@ name and handle function; subscriptions come from `libs/events`, checked
 against the [catalogue](../../../docs/architecture/events.md) by `check:events`.
 The ops host registers the OpenFGA permission reaction from `libs/authz`.
 `memoryPrepareHandler` sends only a saved scope and night identifier to the
-decision process. The ops worker registers it as `dream-memory`; it does not
+Agent Gateway listener at `GATEWAY_MAINTENANCE_URL`. Ops registers the job as
+`dream-memory` only for a non-blank address. It does not
 send fact text or start a turn.
 
 One `key_strict_fifo` queue per handler keys jobs by stream id. Defaults:

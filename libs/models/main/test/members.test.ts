@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
-import { members, pgDb } from '@opencrane/projections';
+import { members } from '@opencrane/projections/members';
+import { pgDb } from '@opencrane/projections/postgres';
 import { joinMembers } from '@opencrane/models/testing/members';
 
 async function savesAndAppliesMembers() {

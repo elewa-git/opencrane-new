@@ -1,7 +1,7 @@
 /** @file Open operator settings for the requested silo and check the private scanner endpoint. */
 import { readFile, stat } from 'node:fs/promises';
 
-import { sha256Hex as hash } from '@opencrane/events/digest';
+import { sha256Hex as hash } from '@opencrane/events-digest';
 import { configurationSchema, isScannerEndpoint } from '@opencrane/tools-images-contracts/settings';
 import type { Configuration } from '@opencrane/tools-images-contracts/settings/types';
 

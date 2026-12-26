@@ -8,7 +8,7 @@ Check computer and volume ownership. Keep network checks together. The caller de
 
 ## Main files
 
-- [index.ts](index.ts) lists the operations other packages may use.
+- [The package manifest](../package.json) lists the supported paths to each operation.
 - [protection](protection/README.md) checks that Linux cannot dump private process memory.
 - [workloads](workloads/README.md) checks ownership before changing computers or stopping tools.
 - [network](network/README.md) checks site names, addresses and connections.
@@ -16,7 +16,7 @@ Check computer and volume ownership. Keep network checks together. The caller de
 ## How it connects
 
 [Server](../../../../apps/server/README.md), [Ops](../../../../apps/ops/README.md) and [Models](../../../models/README.md)
-use the public exports from `@opencrane/isolation`.
+import the network, workload or protection module that owns the operation.
 
 ## How to run or test it
 

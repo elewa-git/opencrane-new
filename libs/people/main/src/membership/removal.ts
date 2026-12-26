@@ -6,7 +6,7 @@ import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { activeMember, readActiveMember } from '../effective-access/member-authority.ts';
 import { currentMembership } from './ownership/ownership.ts';
-import { ownershipWriteAccess } from '@opencrane/authz';
+import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
 import type { GroupOptions } from './groups/options.ts';
 import { memberInventory, reviewedRevision } from './inventory/inventory.ts';

@@ -1,11 +1,13 @@
+/** @file Send a member's assistant and budget as they change. */
 import { isDeepStrictEqual } from 'node:util';
-import { memberBudgetSummary } from '@opencrane/models';
+import { memberBudgetSummary } from '@opencrane/models/member-budget';
 import { readBudget } from '@opencrane/budgets-pages';
 import type { ChatContext } from '@opencrane/protocol/chat';
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import type { WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
-import type { AuthConfig, SessionData } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
+import type { SessionData } from '@opencrane/auth/session';
 import { validChatSession } from '@opencrane/conversations/session-auth';
 import { activeChatMember, isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from '../options.ts';
@@ -23,11 +25,13 @@ export function contextSubscription(
   let previousBudget: MemberBudget | undefined;
   let budgetRequested = false;
   let timer: ReturnType<typeof setInterval> | undefined;
+  /** End the polling when the member disconnects. */
   function stop(): void {
     clearInterval(timer);
   }
   socket.once('close', stop);
 
+  /** Close a connection that cannot be brought up to date in time. */
   function expire(): void {
     socket.close(1013, 'chat context unavailable');
   }
@@ -79,9 +83,11 @@ export function contextSubscription(
       running = false;
     }
   }
+  /** Start one update without holding up the timer. */
   function poll(): void {
     void update();
   }
+  /** Start a single subscription and refuse a second one on the socket. */
   return function subscribe(includeBudget = false): void {
     if (timer) {
       socket.close(1008, 'subscription refused');

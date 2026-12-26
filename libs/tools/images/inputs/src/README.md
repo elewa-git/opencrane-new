@@ -16,7 +16,8 @@ image file before running the independent checks.
 ## How it connects
 
 The [dispatcher](../../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
-selects the current attempt. The [input checks](../../contracts/src/settings.ts)
+selects the current attempt. The [Ops launcher](../../../../../apps/ops/src/dispatcher/images/checks.ts)
+runs the local tools for these checks. The [input checks](../../contracts/src/settings.ts)
 describe the files. The [package guide](../README.md) links to the checking tools.
 
 ## How to run or test it
@@ -24,5 +25,5 @@ describe the files. The [package guide](../README.md) links to the checking tool
 Run the queue cases from the root with a disposable PostgreSQL database.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/tools/hosted-image-check.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/hosted-image-check.test.ts
 ```

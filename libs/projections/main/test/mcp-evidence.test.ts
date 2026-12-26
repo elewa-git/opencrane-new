@@ -3,8 +3,10 @@ import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
-import { applyToolPolicy, emptyToolPolicy, mcpCatalogue, ProjectionRunner,
-  rebuildMcpCatalogueProjection, isToolPolicyAvailable } from '../src/index.ts';
+import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '../src/tool-policy.ts';
+import { mcpCatalogue } from '../src/mcp-catalogue.ts';
+import { ProjectionRunner } from '../src/runner.ts';
+import { rebuildMcpCatalogueProjection } from '../src/rebuild.ts';
 import { applyPublicationRecord } from '../src/publication-status.ts';
 import { database } from './database.ts';
 

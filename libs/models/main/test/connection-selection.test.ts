@@ -8,15 +8,18 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
-import { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events/connections';
+import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { mcpServerPublishedDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { createStore, grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { pgDb } from '@opencrane/projections';
+import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
+import { pgDb } from '@opencrane/projections/postgres';
 import { envelope } from '@opencrane/event-store/model-event';
 import { saveBearerConnection, changePersonalConnection, foldConnection } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
@@ -24,7 +27,7 @@ import { changeConnectionSelection, foldConnectionSelection, readConnectionSelec
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { confirmCredentialRelease } from '../src/credential-release.ts';
 import { approvalActivity, requireActiveConversationTurn } from '../src/decision-activity.ts';
-import { activeMember, MemberAccessRefused } from '@opencrane/people';
+import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { data as eventData } from '@opencrane/events-envelope/fields';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

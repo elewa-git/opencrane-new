@@ -8,6 +8,7 @@ import { fieldName, importedBinding, objectBinding, original, propertyName } fro
 const operations = new Map([
   ['BudgetActor', { owner: 'budget', rule: 'budget-writer' }],
   ['decisionHandler', { owner: 'approver', rule: 'approver-handler' }],
+  ['gatewayCommands', { owner: 'agent-gateway', rule: 'command-receiver' }],
   ['startGateway', { owner: 'agent-gateway', rule: 'gateway-start' }],
   ['mcpDispatch', { owner: 'agent-gateway', rule: 'mcp-dispatch' }],
   ['prepareRoutineDispatch', { rule: 'routine-dispatch' }],
@@ -21,8 +22,26 @@ function modelOperation(binding, path)
   const relativeIndex = binding.path.startsWith('.') &&
     join(dirname(path), binding.path) === 'libs/models/main/src/index.ts';
   if (relativeIndex || /^@opencrane\/models(?:[/-]|$)/u.test(binding.path) ||
-    /\/(?:decision|actor|gateway|mcp-dispatch|routine-dispatch)\.ts$/u.test(binding.path))
+    /\/(?:decision|actor|gateway|gateway-commands|mcp-dispatch|routine-dispatch|turn-allocation)\.ts$/u.test(binding.path))
     return operations.get(binding.name);
+}
+
+/** Restrict setup and verification to their two owners, including renamed imports. */
+function personalKeyViolation(binding, path, app)
+{
+  if (!binding)
+    return;
+  const source = binding.path.startsWith('.') ? join(dirname(path), binding.path) : binding.path;
+  if (app !== 'server' &&
+      (source === '@opencrane/tools-credentials-verification/client' ||
+        source === 'libs/tools/credentials/verification/src/client.ts') &&
+      (binding.name === 'gatewayKeyCheck' || binding.name === 'installedKeyCheck'))
+    return 'personal-key-client';
+
+  if (app !== 'agent-gateway' && binding.name === 'requestIdentity' &&
+      (source === '@opencrane/agents-personal-verification/check' ||
+        source === 'libs/agents/personal/verification/src/check.ts'))
+    return 'personal-verification-agent';
 }
 
 /** A saved bound function invokes its original operation only when the caller uses it. */
@@ -68,20 +87,41 @@ const settlementOrigins = new Set([
   'http://server:43005', 'http://127.0.0.1:43005',
   'http://127.0.0.1:25115', 'http://127.0.0.1:25215',
 ]);
+const commandOrigins = new Set([
+  'http://127.0.0.1:43008', 'http://127.0.0.1:25118', 'http://127.0.0.1:25218',
+]);
+const serviceCommands = new Set(['/providers/verify', '/budgets', '/child-start', '/personal-plan']);
+const commandClients = new Map([
+  ['apps/server/src/providers/routes.ts', 'verify'],
+  ['apps/server/src/integrations/routes.ts', 'setBudget'],
+  ['apps/server/src/chat/child-start-client.ts', 'requestChildStart'],
+  ['libs/models/main/src/admission/chatgpt/plan-client.ts', 'postCommand'],
+]);
+const maintenanceOrigins = new Set([
+  'http://server:43007', 'http://127.0.0.1:43007',
+  'http://127.0.0.1:25117', 'http://127.0.0.1:25217',
+]);
+const maintenancePath = '/maintenance/prepare';
 const settlementPaths = new Set(['/settle', '/computer-lost']);
 const decisionPaths = new Set([
   '/authorize', '/authorize/egress', '/authorize/models/managed', '/budgets', '/child-start',
-  '/egress/capability', '/jwks.json', '/maintenance/prepare', '/personal-plan',
+  '/egress/capability', '/jwks.json', '/personal-plan',
   '/providers/verify', '/v1/responses',
 ]);
 
 /** A port can be reused by an unrelated local service. Check the route too. */
 function serviceEndpoint(url)
 {
+  if (commandOrigins.has(url.origin) && serviceCommands.has(url.pathname))
+    return 'command-client';
   if (settlementOrigins.has(url.origin) && settlementPaths.has(url.pathname))
     return 'settlement-client';
+  if (maintenanceOrigins.has(url.origin) && url.pathname === maintenancePath)
+    return 'maintenance-client';
   if (!decisionOrigins.has(url.origin))
     return;
+  if (url.pathname === maintenancePath)
+    return 'retired-maintenance-route';
   if (settlementPaths.has(url.pathname))
     return 'retired-settlement-route';
   if (decisionPaths.has(url.pathname) || url.pathname.startsWith('/authorize/providers/') ||
@@ -150,6 +190,8 @@ function addressParts(expression, checker)
 }
 
 const decisionField = /^(?:.*[dD]ecisionUrl|childStartUrl|MODEL_DECISION_URL)$/u;
+const commandFields = new Set(['gatewayCommandUrl', 'GATEWAY_COMMAND_URL']);
+const maintenanceFields = new Set(['maintenanceUrl', 'GATEWAY_MAINTENANCE_URL']);
 const settlementFields = new Set([
   'budgetUrl', 'settlementUrl', 'budgetSettlementUrl', 'BUDGET_SETTLEMENT_URL',
 ]);
@@ -178,6 +220,10 @@ function privateAddress(value, checker, seen = new Set())
     return serviceEndpoint(url);
   const name = ts.isIdentifier(expression) ? expression.text : propertyName(expression, checker);
   const field = objectBinding(expression, checker)?.name;
+  if (commandFields.has(name) || commandFields.has(field))
+    return 'command-client';
+  if (maintenanceFields.has(name) || maintenanceFields.has(field))
+    return 'maintenance-client';
   if (settlementFields.has(name) || settlementFields.has(field))
     return 'settlement-client';
   if (decisionField.test(name) || decisionField.test(field))
@@ -220,8 +266,14 @@ function toolMessage(node, checker)
       (variable.parent.flags & ts.NodeFlags.Const))
       method = original(variable.initializer, checker);
   }
-  if (method && ts.isStringLiteralLike(method))
+  if (!method)
+    return;
+  if (ts.isStringLiteralLike(method))
     return toolMessages.get(method.text);
+  const binding = importedBinding(method, checker);
+  if (binding?.path === '@opencrane/protocol-tools-requests/call' &&
+      binding.name === 'toolCallMethod')
+    return 'mcp-call';
 }
 
 /** Match the catalogue client used by installation and refresh, including local imports. */
@@ -241,6 +293,7 @@ function catalogueClient(binding, path)
 }
 
 const dispatcherNames = 'libs/handlers/main/src/dispatcher/dispatcher-handlers.ts';
+const nightlyReaction = 'libs/memory/preparation/src/handler.ts';
 const reaction = 'libs/budgets/writer/src/settlement-handler.ts';
 
 /** Other worker modes share the same entry point. Allow only its dispatcher branch. */
@@ -276,20 +329,35 @@ function addressSetting(node)
 function addressViolation(path, node, gateway)
 {
   const setting = addressSetting(node);
+  if (setting === 'GATEWAY_COMMAND_URL' && path !== 'apps/server/src/main.ts')
+    return 'command-address';
   if (setting === 'MODEL_DECISION_URL' && !gateway)
     return 'approver-address';
-  if (setting !== 'BUDGET_SETTLEMENT_URL' || dispatcherSetup(path, node))
+  if (setting !== 'BUDGET_SETTLEMENT_URL' && setting !== 'GATEWAY_MAINTENANCE_URL')
     return;
-  if (path !== dispatcherNames || caller(node) !== 'dispatcherHandlerNames')
-    return 'settlement-address';
+  if (dispatcherSetup(path, node))
+    return;
+  if (path === dispatcherNames && caller(node) === 'dispatcherHandlerNames')
+    return;
+  if (setting === 'GATEWAY_MAINTENANCE_URL')
+    return 'maintenance-address';
+  return 'settlement-address';
 }
 
 /** Only the registered reaction may send an event reference to the writer. */
 function clientViolation(path, node, checker, gateway)
 {
   const rule = privateAddress(node.arguments[0], checker);
+  if (rule === 'command-client' && commandClients.get(path) === caller(node))
+    return;
   if (gateway && rule === 'approver-client')
     return;
+  if (rule === 'maintenance-client' && path === nightlyReaction)
+  {
+    const handler = ts.findAncestor(node, ts.isFunctionLike);
+    if (handler?.name?.getText() === 'prepare' && caller(handler.parent) === 'memoryPrepareHandler')
+      return;
+  }
   if (rule === 'settlement-client' && path === reaction)
   {
     const handler = ts.findAncestor(node, ts.isFunctionLike);
@@ -319,15 +387,46 @@ function settlementViolation(binding, path, node)
     return 'settlement-receiver';
 }
 
+const permissionSources = new Set([
+  'libs/models/main/src/call-retry.ts',
+  'libs/models/main/src/admission/turn-allocation.ts',
+]);
+
+/** Keep Approver on the read-only Authz check, including when a callback is passed by reference. */
+function checksPermission(path)
+{
+  return path.startsWith('apps/approver/src/') || permissionSources.has(path) ||
+    /^libs\/models\/main\/src\/(?:admission\/)?decision(?:-|\.)/u.test(path);
+}
+
+/** Include static, dynamic and type-only dependencies, even without a call to a named method. */
+function routineDependency(node)
+{
+  if (!ts.isStringLiteralLike(node))
+    return false;
+  const parent = node.parent;
+  const declaration = ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent);
+  const type = ts.isLiteralTypeNode(parent) && ts.isImportTypeNode(parent.parent);
+  const load = ts.isCallExpression(parent) && parent.arguments[0] === node &&
+    (parent.expression.kind === ts.SyntaxKind.ImportKeyword ||
+      (ts.isIdentifier(parent.expression) && parent.expression.text === 'require'));
+  if (!declaration && !type && !load)
+    return false;
+  return /(?:^|\/)routines?(?:[-/.]|$)/u.test(node.text);
+}
+
 /** Inspect runtime traffic and mixed launchers separately from forwarding exports. */
 export function serviceAccess(file, checker, add)
 {
   const app = file.fileName.startsWith('apps/') ? file.fileName.split('/')[1] : undefined;
   const gateway = app === 'agent-gateway';
+  const permission = checksPermission(file.fileName);
 
   /** Distinguish an outbound JSON-RPC request from a method checked by an MCP server. */
   function visit(node)
   {
+    if (permission && routineDependency(node))
+      add('approver-routines', node, node.text);
     const address = addressViolation(file.fileName, node, gateway);
     if (address)
       add(address, node, caller(node));
@@ -353,6 +452,9 @@ export function serviceAccess(file, checker, add)
       add(settlement, node, caller(node) + ' uses ' + binding.name);
     if (!gateway && catalogueClient(binding, file.fileName))
       add('mcp-discovery-client', node, caller(node) + ' uses ' + binding.name);
+    const credentials = personalKeyViolation(binding, file.fileName, app);
+    if (credentials)
+      add(credentials, node, caller(node) + ' uses ' + binding.name);
     const operation = modelOperation(binding, file.fileName);
     if (operation && (!operation.owner || operation.owner !== app))
       add(operation.rule, node, caller(node) + ' uses ' + binding.name);

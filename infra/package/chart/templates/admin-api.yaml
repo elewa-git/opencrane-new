@@ -1,0 +1,118 @@
+{{- $replicas := .Values.adminApi.replicas -}}
+{{- if or (not (regexMatch "^[1-9][0-9]*$" (toString $replicas))) (gt (int64 $replicas) (int64 2147483647)) -}}
+  {{- fail "Admin API replicas must be a positive Kubernetes replica count" -}}
+{{- end -}}
+{{- $paused := or .Values.pilotRestore.enabled .Values.pilotUpdatePaused -}}
+{{- $runtime := required "runtime secret" .Values.secrets.runtime -}}
+{{- $requiredSettings := list
+  "OIDC_ISSUER_URL" "OIDC_CLIENT_ID" "OIDC_REDIRECT_URI" "OIDC_COOKIE_SECRET" "OIDC_EXPECTED_ORG_ID"
+  "SILO_ID" "OPENFGA_API_URL" "OPENFGA_STORE_ID" "OPENFGA_MODEL_ID" "DATABASE_URL"
+  "NATS_URL" "NATS_CA_FILE" "NATS_CERT_FILE" "NATS_KEY_FILE" "NATS_NKEY_SEED_FILE"
+  "NATS_INBOX_PREFIX" "NATS_REPLICAS" -}}
+{{- $optionalSettings := list
+  "OIDC_COOKIE_NAME" "OIDC_COOKIE_SECURE" "OIDC_ALLOW_INSECURE_REQUESTS" "OIDC_SESSION_MAX_AGE_SECONDS"
+  "OIDC_STEP_UP_MAX_AGE_SECONDS" "OIDC_ORG_CLAIM" "OIDC_ROLES_CLAIM" "OIDC_SCOPES" -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: admin-api
+spec:
+  replicas: {{ ternary 0 (int $replicas) $paused }}
+  selector:
+    matchLabels: { app: admin-api }
+  template:
+    metadata:
+      labels: { app: admin-api }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: wait-for-binding
+          image: {{ .Values.images.server | quote }}
+          command: [sh, -c, 'until [ "$(cat /run/opencrane/OWNER_BOOTSTRAP_READY)" = ready ]; do sleep 2; done']
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: binding, mountPath: /run/opencrane, readOnly: true }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 50m, memory: 64Mi }
+      containers:
+        - name: admin-api
+          image: {{ .Values.images.server | quote }}
+          command: [node, --experimental-strip-types, apps/admin-api/src/main.ts]
+          ports: [{ containerPort: 8080 }]
+          readinessProbe:
+            tcpSocket: { port: 8080 }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          env:
+            - { name: PORT, value: "8080" }
+            - { name: NODE_ENV, value: production }
+            - name: ADMIN_API_POD_IP
+              valueFrom:
+                fieldRef: { fieldPath: status.podIP }
+            {{- range $key := concat $requiredSettings $optionalSettings }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $runtime | quote }}
+                  key: {{ $key }}
+                  {{- if has $key $optionalSettings }}
+                  optional: true
+                  {{- end }}
+            {{- end }}
+          volumeMounts:
+            - { name: events, mountPath: /run/opencrane/files, readOnly: true }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+      volumes:
+        - name: binding
+          secret:
+            secretName: {{ $runtime | quote }}
+            defaultMode: 0440
+            items:
+              - { key: OWNER_BOOTSTRAP_READY, path: OWNER_BOOTSTRAP_READY }
+        - name: events
+          secret:
+            secretName: {{ .Values.secrets.runtimeFiles | quote }}
+            defaultMode: 0440
+            items:
+              {{- range $file := list "ca.crt" "command.crt" "command.key" "command.seed" }}
+              - { key: {{ $file }}, path: {{ $file }} }
+              {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: admin-api
+spec:
+  type: ClusterIP
+  selector: { app: admin-api }
+  ports: [{ port: 8080, targetPort: 8080 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: admin-api
+spec:
+  podSelector:
+    matchLabels: { app: admin-api }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: web }
+      ports:
+        - { protocol: TCP, port: 8080 }

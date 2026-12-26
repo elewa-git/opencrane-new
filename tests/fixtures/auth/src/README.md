@@ -17,7 +17,7 @@ which claims are present and how discovery responds.
 ## How it connects
 
 Fastify serves the local routes. The jose library signs test ID tokens.
-The [shared digest](../../../../libs/events/main/src/digest.ts) lets the
+The [shared digest](../../../../libs/events/digest/src/digest.ts) lets the
 provider match the supplied verifier to the login challenge.
 The [Auth client](../../../../libs/auth/main/src/oidc-client.ts) uses the
 addresses in the discovery response.

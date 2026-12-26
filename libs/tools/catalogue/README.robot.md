@@ -40,13 +40,13 @@ asks [Startup credentials](../credentials/startup/README.robot.md) to save
 a refusal against the original event position. The status reader only
 explains that decision.
 
-Run `nice -n 10 npx vitest run apps/server/test/mcp-discovery.test.ts` and the
-[startup checks](../../../apps/server/test/startup-mcp.test.ts) with the test services.
+Run `nice -n 10 npx vitest run apps/server/test/tools/catalogue/mcp-discovery.test.ts` and the
+[startup checks](../../../apps/server/test/tools/catalogue/installation/startup-mcp.test.ts) with the test services.
 
 ## Remote catalogue
 
 Import `remoteRequest` from `@opencrane/tools-discovery/remote` and the
-`RemoteNetwork` type from `@opencrane/isolation`.
+`RemoteNetwork` type from `@opencrane/isolation/network/remote-https.types`.
 [remote.ts](../discovery/src/remote.ts) accepts `server/discover` and `tools/list`.
 It supplies the protocol version and a new request id. Discovery passes no caller
 headers or credentials. Requests have a 1 MiB limit. Replies have a 4 MiB limit.
@@ -57,7 +57,7 @@ request id. The caller receives `resultJson`.
 `prepareRemote` and `exchangeRemote`. Tools validates the inventory.
 The [monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) runs on the current budget leader.
 Agent Gateway supplies the monitor to the private launcher.
-See the [inventory tests](../../../apps/server/test/inventory.test.ts)
+See the [inventory tests](../../../apps/server/test/tools/catalogue/inventory.test.ts)
 and [local discovery tests](../../../infra/dev-stack/stage-b-local.test.ts).
 
 ## Personal tool choices
@@ -82,7 +82,7 @@ member, server and tool. Recheck access at the one conditional append of
 deadline from the access check. A saved Allow cannot release a call that
 already needs its own approval.
 
-[Approval tests](../../../apps/server/test/approval-tool-choices.test.ts)
+[Approval tests](../../../apps/server/test/tools/approvals/approval-tool-choices.test.ts)
 exercise the admin rule and existing approval. The
 [execution test](../../models/main/test/personal-tool-execution.test.ts)
 checks that a saved Block prevents dispatch and Ask requires approval.
@@ -259,11 +259,11 @@ sets the start for every expiry, capped at five minutes. Repeated cursors,
 duplicate accepted names or an oversized inventory fail the request.
 [Reply checks](../discovery/src/inventory.validator.ts) use the saved cost and review rules.
 [Refusal reasons](../discovery/src/inventory.types.ts) distinguish unusable definitions from
-failures of the complete request. The [declaration tests](../../../apps/server/test/tool-declarations.test.ts)
+failures of the complete request. The [declaration tests](../../../apps/server/test/tools/catalogue/review/tool-declarations.test.ts)
 cover exact zero costs, permission details and omitted fields.
 [Hosted capture](src/hosted/hosted-capture.ts) uses the supplied trusted transport
 and rechecks the exact Pod run and admission before saving a catalogue.
-The [capture tests](../../../apps/server/test/hosted-capture.test.ts) supply this
+The [capture tests](../../../apps/server/test/tools/catalogue/review/hosted-capture.test.ts) supply this
 transport. Production hosted discovery remains unavailable.
 
 ## Saved grants and integration facts
@@ -289,8 +289,8 @@ It returns grant references without names. The latest publication needs
 a matching command, generation, record digest and observation time.
 Neither read grants an assistant permission to call the tool.
 
-Run `nice -n 10 npx vitest run apps/server/test/integration-access-reads.test.ts`
-and the [facts tests](../../../apps/server/test/integration-facts.test.ts)
+Run `nice -n 10 npx vitest run apps/server/test/tools/integrations/integration-access-reads.test.ts`
+and the [facts tests](../../../apps/server/test/tools/integrations/integration-facts.test.ts)
 with the local test services.
 
 ## Access explanations
@@ -323,7 +323,7 @@ cover removals, missing grants and service failures.
 matches the event and current run, including its Pod identity. A missing or stale
 request performs no work. After Isolation stops the workload the handler checks
 again before saving its absence. It rechecks after a conflicting append, up to
-three attempts. [The Kubernetes tests](../../../apps/ops/test/mcp-personal-k3d.test.ts)
+three attempts. [The Kubernetes tests](../../../apps/ops/test/tools/cluster/mcp-personal-k3d.test.ts)
 require a claimed secondary slot and `MCP_PERSONAL_K3D=1` for live workloads.
 
 ## Keeping the catalogue current
@@ -335,7 +335,7 @@ for this silo, sharing a one-second deadline with the leadership check. A failed
 removes all servers from the current list. Only the exact Memory installation
 uses local definitions. Other supported installations use remote discovery.
 The [watch](src/mcp-catalogue-watch.ts) checks each current server.
-It compares the [declared revision](../../events/main/src/mcp-catalogue.ts) without rounding numbers.
+It compares the [declared revision](../../events/tools/revisions/src/mcp-catalogue.ts) without rounding numbers.
 It keeps a new server unavailable until its first successful check.
 The worker reports every failed scheduled check as an `Error`. If a dependency
 rejects with a different value, the original rejection is available as the cause.
@@ -376,7 +376,7 @@ after that position. Recheck authority and match the original request before
 returning any saved result. A lost reply needs a status check using the same
 command reference.
 
-Run the [grant tests](../../../apps/server/test/integration-access.test.ts)
+Run the [grant tests](../../../apps/server/test/tools/integrations/integration-access.test.ts)
 with the local NATS, PostgreSQL and OpenFGA fixtures. They cover a changed
 recipient, loss of admin access, competing changes and a lost reply.
 
@@ -397,7 +397,7 @@ with different data stops recovery. A matching entry or a handler receipt
 prevents another enqueue. Failed image jobs are retried separately.
 Recovery itself never runs the scanner.
 
-Run the [queue tests](../../../apps/ops/test/tools/hosted-image-check.test.ts)
+Run the [queue tests](../../../apps/ops/test/hosted-image-check.test.ts)
 and [scanner tests](../../../scripts/clamav-image-client.test.mjs).
 See the [private settings](../../../apps/ops/README.robot.md#hosted-image-check-jobs)
 for the local tools and fixture.
@@ -418,11 +418,12 @@ The [image worker](../../../infra/clamav/image-worker.mjs) reads the active
 [attempt](src/hosted/hosted-image-reader.ts) through `@opencrane/tools-catalogue/hosted-image-reader`.
 Server uses the same reader for status. Only the [retry command](src/hosted/hosted-request.ts)
 asks the policy writer for another check. The reader, retry command and
-[private worker](src/hosted/image-admission-writer.ts) share the
+[scan policy](src/hosted/image-scan.ts) share the
 [history and field checks](src/hosted/hosted-admission.ts).
-Only the scanner worker and its tests import
-`@opencrane/tools-catalogue/image-admission-writer`. Neither `@opencrane/tools`
-nor the catalogue’s main entry point exports the two writes. The
+Only the private worker, its Ops writer and their tests import
+`@opencrane/tools-catalogue/image-scan`. The policy prepares the event with
+the expected stream sequence. The Ops writer owns the conditional append. The image reader exposes
+only the saved decisions and scan attempts. The
 [boundary tests](test/hosted-admission-boundary.test.ts) check the application imports.
 The [dependency rules](../../../.dependency-cruiser.cjs) restrict the writer,
 its implementation and the shared command entry point.
@@ -444,8 +445,9 @@ same silo, server, attempt, image digest and platform. Only the authenticated
 image walk adds objects to its private proof set. Its checker cannot add an
 object.
 
-The [writer](src/hosted/image-admission-writer.ts) checks the original object
-with [the private image walk](../images/malware/src/image-walk.ts).
+The [writer](../../../apps/ops/src/dispatcher/images/image-admission-writer.ts)
+checks the original object before reading and immediately before appending with
+[the private image walk](../../../apps/ops/src/dispatcher/images/image-walk.ts).
 Only the image walk can add objects to its private set.
 
 Append validation refuses any principal other than system/models. The fold keeps
@@ -458,8 +460,8 @@ changed retries conflict. Only the models source and system principal count.
 scan databases must also be no older than 24 hours when the result is recorded.
 All-pass admission expires at the earliest check expiry or database age limit.
 
-Run the [scan tests](test/hosted-admission.test.ts) and
-[proof tests](test/hosted-admission-proof.test.ts) with the local NATS fixture.
+Run the [scan tests](../../../apps/ops/test/tools/hosted-admission.test.ts) and
+[proof tests](../../../apps/ops/test/tools/hosted-admission-proof.test.ts) with the local NATS fixture.
 The [Ops guide](../../../apps/ops/README.robot.md#hosted-image-check-jobs)
 lists the private settings and local checking tools.
 

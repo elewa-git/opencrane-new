@@ -1,6 +1,7 @@
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Query, connectMemberFeed } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
+import type { connectMemberFeed } from '@opencrane/projections/postgres';
 
 /** Check participation against saved changes and the permissions for the same silo. */
 export interface ParticipationOptions {

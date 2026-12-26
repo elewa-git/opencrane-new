@@ -1,3 +1,9 @@
+import {
+  OnboardingEventType,
+  WelcomeAssignment,
+  WelcomeStep,
+  WelcomeVariant,
+} from '@opencrane/events-agents-onboarding/names';
 import { parseEventByType } from '@opencrane/events/parse';
 import {
   surveyStepSavedDataSchema,
@@ -8,7 +14,7 @@ import {
   welcomeAnswerRecordedDataSchema,
   onboardingCompletedDataSchema,
   welcomeArchiveSetDataSchema,
-} from '@opencrane/events/survey';
+} from '@opencrane/events-agents-onboarding';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
@@ -101,15 +107,15 @@ function startWelcome(survey: Survey, event: EventEnvelope) {
       data.generation !== survey.generation || survey.steps.length !== 4) {
     throw new Error('Invalid welcome start');
   }
-  if (data.variant === 'assistant' &&
+  if (data.variant === WelcomeVariant.Assistant &&
       (survey.approvedRevision !== data.revision ||
        survey.approvedRevisionId !== data.revisionId || !data.assistantId ||
-       data.assignmentStatus !== 'assigned')) {
+       data.assignmentStatus !== WelcomeAssignment.Assigned)) {
     throw new Error('Invalid welcome revision');
   }
-  if (data.variant === 'no_assistant' &&
+  if (data.variant === WelcomeVariant.WithoutAssistant &&
       (data.revision !== null || data.revisionId !== null || data.assistantId !== null ||
-       data.assignmentStatus === 'assigned')) {
+       data.assignmentStatus === WelcomeAssignment.Assigned)) {
     throw new Error('Invalid welcome variant');
   }
   survey.welcome = { welcomeId: data.welcomeId, scriptVersion: data.scriptVersion,
@@ -121,8 +127,8 @@ function startWelcome(survey: Survey, event: EventEnvelope) {
 function recordWelcomeAnswer(survey: Survey, event: EventEnvelope, position: number) {
   const data = welcomeAnswerRecordedDataSchema.parse(event.data);
   const welcome = survey.welcome;
-  const expectedStep = welcome?.variant === 'assistant' ?
-    'weekly_help' : 'continue_to_workspace';
+  const expectedStep = welcome?.variant === WelcomeVariant.Assistant ?
+    WelcomeStep.WeeklyHelp : WelcomeStep.Continue;
   if (!welcome || welcome.answered || data.welcomeId !== welcome.welcomeId ||
       data.generation !== welcome.generation || data.scriptVersion !== welcome.scriptVersion ||
       data.stepId !== expectedStep) throw new Error('Invalid welcome answer');
@@ -172,13 +178,8 @@ function saveStep(survey: Survey, event: EventEnvelope, position: number, comman
   delete survey.currentRevisionId;
   if (survey.welcome?.status !== 'completed') delete survey.welcome;
 }
-const personalTypes = new Set([
-  'onboarding.survey_step_saved', 'onboarding.survey_restarted', 'onboarding.survey_skipped',
-  'onboarding.persona_revised', 'onboarding.persona_approved',
-  'onboarding.welcome_started', 'onboarding.welcome_answer_recorded',
-  'onboarding.completed',
-  'onboarding.welcome_archive_set',
-]);
+const personalEventTypes = Object.values(OnboardingEventType);
+const personalTypes = new Set<string>(personalEventTypes);
 async function apply(db: Query, event: EventEnvelope, position: number): Promise<void> {
   if (!personalTypes.has(event.type)) {
     return;
@@ -193,21 +194,21 @@ async function apply(db: Query, event: EventEnvelope, position: number): Promise
   const data = dataSchema.parse(event.data);
   const current = await readSurvey(db, event.silo, data.memberId);
   const survey: Survey = current ?? { generation: 1, steps: [], nextStep: 1, position: 0 };
-  if (event.type === 'onboarding.survey_restarted') {
+  if (event.type === OnboardingEventType.SurveyRestarted) {
     restartSurvey(survey, event);
-  } else if (event.type === 'onboarding.survey_skipped') {
+  } else if (event.type === OnboardingEventType.SurveySkipped) {
     skipSurvey(survey, data.generation);
-  } else if (event.type === 'onboarding.persona_revised') {
+  } else if (event.type === OnboardingEventType.PersonaRevised) {
     await revisePersona(db, survey, event, position);
-  } else if (event.type === 'onboarding.persona_approved') {
+  } else if (event.type === OnboardingEventType.PersonaApproved) {
     approvePersona(survey, event);
-  } else if (event.type === 'onboarding.welcome_started') {
+  } else if (event.type === OnboardingEventType.WelcomeStarted) {
     startWelcome(survey, event);
-  } else if (event.type === 'onboarding.welcome_answer_recorded') {
+  } else if (event.type === OnboardingEventType.WelcomeAnswerRecorded) {
     recordWelcomeAnswer(survey, event, position);
-  } else if (event.type === 'onboarding.completed') {
+  } else if (event.type === OnboardingEventType.Completed) {
     completeWelcome(survey, event, position);
-  } else if (event.type === 'onboarding.welcome_archive_set') {
+  } else if (event.type === OnboardingEventType.WelcomeArchiveSet) {
     setWelcomeArchive(survey, event, position);
   } else {
     saveStep(survey, event, position, event.commandId);

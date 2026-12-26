@@ -2,8 +2,10 @@
 
 ## Imports
 
-Import `DecisionEventType` directly from `@opencrane/events-decisions`.
+Import `DecisionEventType` and `approvalRequired` directly from `@opencrane/events-decisions`.
 The module has no runtime dependencies, settings or network access.
+Use `approvalRequired` for the reason recorded when the gateway must wait for a
+person to approve the tool call. The corresponding outcome is `DecisionOutcome.Ask`.
 
 ## Records
 
@@ -15,8 +17,18 @@ The module has no runtime dependencies, settings or network access.
 ## Decision fields
 
 Use `DecisionRoute` for `model`, `mcp` or `egress` and `DecisionOutcome` for
-`allow`, `ask` or `deny`. The [event schema](../main/src/data.ts) checks
-both fields on replay. A pending approval cannot authorise a send.
+`allow`, `ask` or `deny`. Import [decisionRecordedDataSchema](src/decision-recorded.ts)
+from `@opencrane/events-decisions/recorded` to check both fields on replay.
+The optional call ID follows the [tool call rules](../tools/calls/README.robot.md).
+An optional release follows the [credential checks](../tools/credentials/README.robot.md).
+A pending approval cannot authorise a send.
+
+## Registered changes
+
+Import [decisionEvents and personalToolRequestSchema](src/decision-events.ts)
+from `@opencrane/events-decisions/definitions`. A personal tool request needs
+a request UUID, decision ID, digest of the calls and positive integer call count.
+The registry follows that request with the dispatch start and decision examples.
 
 ## Compatibility
 

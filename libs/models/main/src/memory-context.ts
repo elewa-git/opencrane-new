@@ -8,15 +8,17 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { grantStream, type Binding } from '@opencrane/authz';
-import { isToolPolicyAvailable, memoryScopeId } from '@opencrane/projections';
+import { grantStream } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
+import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import { computerTurnStartedDataSchema } from '@opencrane/events/data';
+import { computerTurnStartedDataSchema } from '@opencrane/events-computers-turns';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
   currentAuthority, AuthorityRefused, type InitialMemoryReadStart,
-  type RememberWriteStart } from '@opencrane/authz';
+  type RememberWriteStart } from '@opencrane/authz/checks/authority';
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy, parseMemoryRequest, toolDecision } from './mcp.ts';
@@ -25,7 +27,7 @@ import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import { groupMembership } from '@opencrane/people';
+import { groupMembership } from '@opencrane/people/paying-group';
 import type { IncomingHttpHeaders } from 'node:http';
 
 type PreparedMemoryReads = {
@@ -62,6 +64,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
   }
   return { ...rights, confirm, writeAuthority };
 
+  /** Read current access and keep the first write check for later confirmation. */
   async function check(checkDeadline = deadline) {
     const started = memoryAccessStart(parsed, permissions);
     const authority = writeAuthority ?? await decisionAuthorityFence(store, started, [],

@@ -3,6 +3,8 @@
 Import the [welcome script](src/welcome/script.ts) from
 `@opencrane/agents-personal-onboarding/welcome/script`. The [package exports](package.json)
 give each operation its own path. The worker can load recovery without survey commands.
+Use `@opencrane/events-agents-onboarding/names` for [saved changes](../../../events/agents/onboarding/src/onboarding.ts),
+the script version, the expected step and the system worker that confirms completion.
 See [the package guide](README.md) for the journey through Server and Ops.
 
 ## Onboarding inputs
@@ -26,7 +28,7 @@ cannot confirm a retry, so it produces the same conflict as a changed answer.
 Restarting does not erase an earlier approved revision.
 
 `approvedPersonaReader` verifies the personal assistant and checks membership
-before returning the approved revision. The [chat bridge](../../../../apps/server/src/chat/turns/bridge-conversation.ts)
+before returning the approved revision. The [chat bridge](../../../../apps/server/src/chat/bridge-conversation.ts)
 supplies this reader for the eligible turn. Approval changes neither tool grants
 nor assistant settings.
 
@@ -88,5 +90,5 @@ with reason `welcome_required`. Return an assistant ID for plan selection
 only when the same member owns the assistant and created the chat without
 a paying group. Other chat modes receive no assistant ID from this check.
 
-[Ordering tests](../../../../apps/server/test/welcome-ordering.test.ts)
+[Ordering tests](../../../../apps/server/test/identity/welcome/welcome-ordering.test.ts)
 exercise the refusal before any use of the computer or Memory.

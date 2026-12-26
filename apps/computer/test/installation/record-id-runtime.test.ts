@@ -48,7 +48,15 @@ async function checksPackagedRecordIds()
   const directory = await mkdtemp(join(tmpdir(), 'computer-record-id-'));
   const code = `
     import assert from 'node:assert/strict';
-    import { sha256Hex } from '@opencrane/events/digest';
+    import { AssistantKind } from '@opencrane/events-agents/kinds';
+    import { sha256Hex } from '@opencrane/events-digest';
+    import { FileFrame, FileDeliveryOutcome } from '@opencrane/events-files/delivery';
+    import { memoryTextSchema } from '@opencrane/events-memory-text';
+    assert.equal(AssistantKind.Personal, 'personal');
+    assert.equal(memoryTextSchema.parse('Hello'), 'Hello');
+    assert.equal(memoryTextSchema.safeParse('bad' + String.fromCharCode(0)).success, false);
+    assert.equal(FileFrame.Begin, 'file_begin');
+    assert.equal(FileDeliveryOutcome.KeptExisting, 'kept_existing');
     assert.equal(sha256Hex('abc'),
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
     import { isSafeId } from './src/files/file-rules.ts';
@@ -64,6 +72,8 @@ async function checksPackagedRecordIds()
     const fields = await realpath(join(packages, 'events-fields/LICENSE'));
     const peerLicence = join(dirname(events), '../events-fields/LICENSE');
     strictEqual(fields, peerLicence);
+    const textLicence = await realpath(join(packages, 'events-memory-text/LICENSE'));
+    strictEqual(textLicence, join(dirname(events), '../events-memory-text/LICENSE'));
     const result = await execute(process.execPath,
       ['--experimental-strip-types', '--input-type=module', '-e', code], { cwd: directory });
     strictEqual(result.stdout.trim(), 'PASS packaged record IDs');

@@ -1,8 +1,9 @@
+/** @file Review and publish a reply from a side conversation to its parent. */
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply, FastifyError } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { isAuthorityChanged } from '@opencrane/authz';
+import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../../members/guard.ts';
 import { isChatRefused } from '@opencrane/conversations/access';

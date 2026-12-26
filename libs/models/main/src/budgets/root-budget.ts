@@ -1,5 +1,5 @@
 import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
-import { sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
@@ -9,7 +9,8 @@ import {
   budgetRootAllowanceSetDataSchema,
   type budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
-import type { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import type { budgetCallDispatchAdmittedDataSchema }
+  from '@opencrane/events-budgets-records/reservations';
 import { applyBudget, budgetStopId, exceededReasons } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import { chatGptPlan, requireDispatchReservation } from '@opencrane/budgets-reservations/dispatch';

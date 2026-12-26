@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
-import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { sha256HexOfJson as digest } from '@opencrane/events-digest';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
@@ -8,9 +8,9 @@ import {
 } from '@opencrane/events/memory';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { parseEventByType } from '@opencrane/events/parse';
-import { providerTurnAdmission } from '@opencrane/models';
+import { providerTurnAdmission } from '@opencrane/models/provider-turns';
 import { history } from '@opencrane/event-store/event-history';
-import type { MemoryOptions } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { admitMaintenanceRoot, MaintenanceRootRefused,
   type MaintenanceAdmission } from './maintenance-root.ts';
 

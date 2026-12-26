@@ -1,8 +1,8 @@
 /** @file Label setup steps and explain the current connection and its most recent checks. */
 
+import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import { knownLabel } from '../../../presentation';
 import { ProviderStatus, type ProviderRow } from '../requests/provider.types';
-import { CheckAction } from '../requests/provider-command.types';
 import { SetupProgress, CheckOutcome, SetupStep } from './provider-setup.types';
 import type { IntegrationFact } from '../../../tools/details/facts/integration-facts.types';
 

@@ -3,8 +3,9 @@ import { memoryCleanupRecordedEventSchema } from '@opencrane/events/memory';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { event } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
-import { memoryKeys, memoryProjection, memoryScopeId, ProjectionRunner } from
-  '@opencrane/projections';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryProjection } from '@opencrane/projections/memory';
+import { ProjectionRunner } from '@opencrane/projections/runner';
 import { reactionWorker } from '../workers/reaction-worker.ts';
 import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
 

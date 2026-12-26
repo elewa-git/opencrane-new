@@ -12,11 +12,11 @@ schedule work.
 
 [Wake](routine-wake.ts) checks that the recorded generation is ready.
 [Thread preparation](routine-thread.ts) prepares or cancels the routine
-thread. [Pending starts](routine-start.ts) waits for the matching response.
+thread. [Pending starts](../routine-start.ts) waits for the matching response.
 
 ## How it connects
 
-The [Server sender](../../routine-sender.ts) and [chat bridge](../bridge.ts)
+The [Server sender](../../routines/delivery/routine-sender.ts) and [chat bridge](../bridge.ts)
 use these steps for an existing request. [Computers](../../../../../libs/computers/README.md)
 owns the resume operation. See the [hand-off contract](../README.robot.md#routine-hand-off-completion)
 for recovery and Stop behaviour.
@@ -26,5 +26,5 @@ for recovery and Stop behaviour.
 With the [Server test services](../../../test/README.md) available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routine-handoff.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/routines/handoff/routine-handoff.test.ts
 ```

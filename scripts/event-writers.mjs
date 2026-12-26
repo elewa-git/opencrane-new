@@ -1,13 +1,18 @@
 /** @file Identify the operation choosing each saved event name for the ownership check. */
 import ts from 'typescript';
 
-import { AddonEventType } from '../libs/events/main/src/addon-requests.ts';
-import { ConversationEventType } from '../libs/events/main/src/chat-event-type.ts';
-import { HostedImageEventType } from '../libs/events/main/src/hosted-image.ts';
-import { McpInstanceEventType } from '../libs/events/main/src/mcp-instance.ts';
+import { AddonEventType } from '../libs/events/tools/requests/src/addon-requests.ts';
+import { OnboardingEventType } from '../libs/events/agents/onboarding/src/onboarding.ts';
+import { ConversationEventType } from '../libs/events/conversations/main/src/chat-event-type.ts';
+import { HostedImageEventType } from '../libs/events/tools/images/src/hosted-image.ts';
+import { MaintenanceEventType } from '../libs/events/main/src/memory.ts';
+import { McpInstanceEventType } from '../libs/events/tools/instances/src/mcp-instance.ts';
+import { RoutineEventType } from '../libs/events/main/src/routines.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
+import { FileEventType } from '../libs/events/files/src/file-event-type.ts';
+import { ProviderEventType } from '../libs/events/models/providers/src/choices.ts';
 import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
 import { GatewayEventType } from '../libs/events/tools/gateway/src/gateway-configuration.ts';
 import { ToolPermissionEventType } from '../libs/events/tools/permissions/src/tool-permissions.ts';
@@ -15,25 +20,36 @@ import { ToolRegistrationEventType } from '../libs/events/tools/registration/src
 import { declaration, sourceProgram } from './ci/bindings.mjs';
 
 const eventOwners = new Map([
-  ['@opencrane/events/addon-requests', { symbol: 'AddonEventType', names: AddonEventType }],
-  ['@opencrane/events/chat-event-type', {
+  ['@opencrane/events-tools-requests', { symbol: 'AddonEventType', names: AddonEventType }],
+  ['@opencrane/events-agents-onboarding/names', {
+    symbol: 'OnboardingEventType',
+    names: OnboardingEventType,
+  }],
+  ['@opencrane/events-conversations/names', {
     symbol: 'ConversationEventType',
     names: ConversationEventType,
   }],
-  ['@opencrane/events/hosted-image', {
+  ['@opencrane/events-tools-images', {
     symbol: 'HostedImageEventType',
     names: HostedImageEventType,
   }],
-  ['@opencrane/events/mcp-instance', {
+  ['@opencrane/events-tools-instances', {
     symbol: 'McpInstanceEventType',
     names: McpInstanceEventType,
   }],
+  ['@opencrane/events/memory', { symbol: 'MaintenanceEventType', names: MaintenanceEventType }],
+  ['@opencrane/events/routines', { symbol: 'RoutineEventType', names: RoutineEventType }],
   ['@opencrane/events-conversations-reports', {
     symbol: 'ComputerReportType',
     names: ComputerReportType,
   }],
   ['@opencrane/events-decisions', { symbol: 'DecisionEventType', names: DecisionEventType }],
   ['@opencrane/events-effects', { symbol: 'EffectEventType', names: EffectEventType }],
+  ['@opencrane/events-files/names', { symbol: 'FileEventType', names: FileEventType }],
+  ['@opencrane/events-models-providers/choices', {
+    symbol: 'ProviderEventType',
+    names: ProviderEventType,
+  }],
   ['@opencrane/events-tools-approvals/decision', {
     symbol: 'ApprovalEventType',
     names: ApprovalEventType,

@@ -1,17 +1,20 @@
 /** @file Serve signed private Memory tool requests after checking the requesting turn. */
 import { memoryRecallTool as recallTool, memoryServerInfo as serverInfo } from '@opencrane/events/memory-recall';
-import { personalMemoryReadiness } from '@opencrane/isolation';
+import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
 import type { FastifyInstance, FastifyReply, FastifyRequest, RegisterOptions } from 'fastify';
 import { MemoryToolRefused, type MemoryContext, verifyMemoryContext }
   from '@opencrane/memory/tool-context';
-import { memoryRights, parseMemoryRequest } from '@opencrane/models';
-import type { AuthConfig } from '@opencrane/auth';
-import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
+import { memoryRights } from '@opencrane/models/memory-context';
+import { parseMemoryRequest } from '@opencrane/models/mcp';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { MemoryRefused } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget } from '@opencrane/memory-changes/forget';
 import { recallProof } from '@opencrane/memory-recall/proof';
 import { memoryPreparations } from '@opencrane/memory-recall/preparation';
-import { checkAgentChange, type AgentChangeAdmission } from '@opencrane/memory-changes/agent-lineage';
+import { checkAgentChange } from '@opencrane/memory-changes/agent-lineage';
+import type { AgentChangeAdmission } from '@opencrane/memory-changes/agent-admission/types';
 import { readRecallContext, recordRecall } from '@opencrane/memory-recall/delivery';
 import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 import { rememberToolResult } from '@opencrane/memory-changes/remember-tool';
