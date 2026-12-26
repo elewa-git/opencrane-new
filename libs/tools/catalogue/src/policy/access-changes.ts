@@ -8,6 +8,7 @@ import { ProviderConflict, ProviderRefused }
 import { history } from '@opencrane/event-store/event-history';
 import { modelAccessCommandSchema }
   from '@opencrane/protocol-models-access';
+import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
@@ -74,7 +75,8 @@ async function prepareTargets(options: ModelAccessOptions, input: AccessCommand,
   if (input.action === 'revoke') return positions;
   /** Ignore unrelated activity when checking whether the tool can receive a new grant. */
   function changesAvailability(row: StoredEvent) {
-    return ['mcp.server_registered', 'mcp.server_discovered', ToolReviewEventType.Published,
+    return ['mcp.server_registered', ToolDiscoveryEventType.Discovered,
+      ToolReviewEventType.Published,
       'mcp.server_rejected', 'mcp.server_unpublished'].includes(row.event.type);
   }
   const last = server.findLast(changesAvailability)!;

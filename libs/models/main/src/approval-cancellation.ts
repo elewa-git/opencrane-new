@@ -2,7 +2,10 @@ import { grantStream } from '@opencrane/authz/members';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
-import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import {
+  ToolDiscoveryEventType,
+  mcpServerDiscoveredDataSchema,
+} from '@opencrane/events-tools-catalogue';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
@@ -60,8 +63,9 @@ export async function approvalPolicyChange(store: EventStore, silo: string, requ
 
 export function policyReason(type: string, data: unknown, request: Request): Reason | undefined {
   if (type === 'mcp.server_unpublished') return 'unpublished';
-  if (type === 'mcp.tools_changed') return 'schema_changed';
-  if (type === 'mcp.server_discovered') {
+  if (type === ToolDiscoveryEventType.ToolsChanged)
+    return 'schema_changed';
+  if (type === ToolDiscoveryEventType.Discovered) {
     const saved = mcpServerDiscoveredDataSchema.parse(data);
     if (saved.connectionId !== request.connectionId) return 'connection_changed';
     if (saved.accountMode !== request.profile) return 'profile_changed';

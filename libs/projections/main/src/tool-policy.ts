@@ -18,6 +18,7 @@ import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogu
 import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
+  ToolDiscoveryEventType,
   mcpServerDiscoveredDataSchema,
   mcpHostedStartObservedSchema,
 } from '@opencrane/events-tools-catalogue';
@@ -66,7 +67,7 @@ export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequenc
     next = { ...emptyToolPolicy(), ...identity, sequence, policyRevision: sequence,
       startupReviewRequired, driftHeld: state.driftHeld === true, rejected: state.rejected === true };
   }
-  if (event.type === 'mcp.server_discovered') {
+  if (event.type === ToolDiscoveryEventType.Discovered) {
     const catalogue = mcpServerDiscoveredDataSchema.parse(parsed);
     next = applyCapture(next, state.catalogue, catalogue);
     if (catalogue.checkedAt !== undefined) {
@@ -82,10 +83,11 @@ export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequenc
   if (event.type === 'mcp.server_rejected') {
     next = applyRejection(next, data);
   }
-  if (['mcp.server_unpublished', 'mcp.server_rejected', 'mcp.tools_changed'].includes(event.type)) {
+  if (['mcp.server_unpublished', 'mcp.server_rejected', ToolDiscoveryEventType.ToolsChanged]
+    .includes(event.type)) {
     next.published = false;
   }
-  if (event.type === 'mcp.tools_changed') {
+  if (event.type === ToolDiscoveryEventType.ToolsChanged) {
     next.driftHeld = true;
     next = applyChange(next, state, data);
   }
@@ -117,10 +119,11 @@ function invalidatesHostedAdmission(state: ToolPolicy, event: EventEnvelope) {
 }
 
 function requireHostedCaptureSource(event: EventEnvelope, data: Record<string, unknown>) {
-  if (event.type !== 'mcp.server_discovered' && event.type !== 'mcp.tools_changed') {
+  if (event.type !== ToolDiscoveryEventType.Discovered &&
+      event.type !== ToolDiscoveryEventType.ToolsChanged) {
     return;
   }
-  const raw = event.type === 'mcp.tools_changed' ? data['catalogue'] : data;
+  const raw = event.type === ToolDiscoveryEventType.ToolsChanged ? data['catalogue'] : data;
   if (!raw) {
     return;
   }

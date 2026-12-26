@@ -1,6 +1,7 @@
 /** @file Save remote tool registrations and read their latest discovery or startup outcome. */
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events-digest';
+import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -78,7 +79,8 @@ function isRegistration(row: StoredEvent) {
 
 /** Consider a refusal as well as a successful reply. */
 function isDiscoveryOutcome(row: StoredEvent) {
-  return row.event.type === 'mcp.server_discovered' || row.event.type === 'mcp.server_rejected';
+  return row.event.type === ToolDiscoveryEventType.Discovered ||
+    row.event.type === 'mcp.server_rejected';
 }
 
 /** Keep a rejected startup contract closed even after a later discovery reply. */
@@ -97,7 +99,7 @@ function hostedDiscoveryStatus(locator: string, contract: z.JSONType | undefined
     return remoteDiscoveryStatus(last);
   }
   // Keep completed per-call reviews readable when older registrations lack a contract.
-  if (contract === undefined && last?.event.type === 'mcp.server_discovered') {
+  if (contract === undefined && last?.event.type === ToolDiscoveryEventType.Discovered) {
     return remoteDiscoveryStatus(last);
   }
   const refusal = startupContractRejection(locator, contract);
@@ -117,11 +119,11 @@ function remoteDiscoveryStatus(last?: StoredEvent) {
   let state = 'checking';
   // Older registrations recorded one reason for both sign-in and refusal.
   const needsAccess = data['reason'] === 'discovery_sign_in' || data['reason'] === 'connection_required';
-  if (last?.event.type === 'mcp.server_discovered' || needsAccess) {
+  if (last?.event.type === ToolDiscoveryEventType.Discovered || needsAccess) {
     state = 'needs_input';
   } else if (last) {
     state = 'failed';
   }
   return { state, reason: data['reason'] ?? (last ? 'pending_review' : undefined),
-    inventory: last?.event.type === 'mcp.server_discovered' ? data : undefined };
+    inventory: last?.event.type === ToolDiscoveryEventType.Discovered ? data : undefined };
 }

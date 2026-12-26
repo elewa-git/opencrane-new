@@ -1,4 +1,5 @@
 /** @file Rebuild the tool register and show each server's latest policy and availability. */
+import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
@@ -16,8 +17,9 @@ const eventTypes = new Set<string>([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.configuration_observed',
   'mcp.dispatch_admitted', 'mcp.catalogue_checked', 'mcp.hosted_start_observed',
   'mcp.server_registered',
-  'mcp.server_discovered', 'mcp.server_rejected', ToolReviewEventType.Reviewed,
-  ToolReviewEventType.Published, 'mcp.server_unpublished', ToolReviewEventType.ModeSet, 'mcp.tools_changed',
+  ToolDiscoveryEventType.Discovered, 'mcp.server_rejected', ToolReviewEventType.Reviewed,
+  ToolReviewEventType.Published, 'mcp.server_unpublished', ToolReviewEventType.ModeSet,
+  ToolDiscoveryEventType.ToolsChanged,
   'mcp.oauth_configuration_recorded',
 ]);
 const policyOnlyEvents = new Set([
@@ -128,7 +130,7 @@ function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Proje
       }
       const lifecycle = catalogueLifecycle(event.type, policy.published);
       const toolCount = catalogueToolCount(event.type, data, policy);
-      const info = event.type === 'mcp.server_discovered' ? serverInfo(data) : undefined;
+      const info = event.type === ToolDiscoveryEventType.Discovered ? serverInfo(data) : undefined;
       await db.query(`UPDATE ${tables.catalogue} SET lifecycle = $3,
       tool_count = COALESCE($4, tool_count), server_name = COALESCE($5, server_name),
       server_version = COALESCE($6, server_version), changed_at = $7, position = $8, rejection_reason = $9
@@ -306,6 +308,7 @@ function catalogueStatus(row: McpCatalogueRow, policy: ToolPolicy | null): Integ
 
 
 function catalogueToolCount(type: string, data: unknown, policy: ToolPolicy) {
-  if (type === 'mcp.server_discovered') return numberField(data, 'toolCount');
+  if (type === ToolDiscoveryEventType.Discovered)
+    return numberField(data, 'toolCount');
   return policy.catalogue?.toolCount ?? null;
 }

@@ -8,7 +8,10 @@ import type {
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { HostedImageEventType } from '@opencrane/events-tools-images';
 import { validateMcpCatalogue } from '@opencrane/events-tools-revisions';
-import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import {
+  ToolDiscoveryEventType,
+  mcpServerDiscoveredDataSchema,
+} from '@opencrane/events-tools-catalogue';
 import { getEventDefinition } from "@opencrane/events/event-lookup";
 import { conversationEventId } from "@opencrane/events-conversations/identity";
 import { chatIdSchema } from "@opencrane/events-conversations/ids";
@@ -228,9 +231,9 @@ export function sameCommand(a: EventEnvelope, b: EventEnvelope): boolean {
 
 function validMcpSnapshot(event: EventEnvelope): boolean {
   let data: unknown;
-  if (event.type === 'mcp.server_discovered') {
+  if (event.type === ToolDiscoveryEventType.Discovered) {
     data = event.data;
-  } else if (event.type === 'mcp.tools_changed') {
+  } else if (event.type === ToolDiscoveryEventType.ToolsChanged) {
     if (typeof event.data !== 'object' || event.data === null) {
       return false;
     }
@@ -243,7 +246,7 @@ function validMcpSnapshot(event: EventEnvelope): boolean {
   }
   try {
     const catalogue = mcpServerDiscoveredDataSchema.parse(data);
-    if (event.type === 'mcp.tools_changed') {
+    if (event.type === ToolDiscoveryEventType.ToolsChanged) {
       if (typeof event.data !== 'object' || event.data === null ||
           catalogue.serverId !== Reflect.get(event.data, 'serverId') ||
           catalogue.schemaDigest !== Reflect.get(event.data, 'newSchemaDigest')) {
