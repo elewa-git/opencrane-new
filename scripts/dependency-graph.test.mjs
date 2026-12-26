@@ -59,7 +59,7 @@ function refuseTestFixturesAtRuntime()
 {
   write('tests/fixtures/demo/src/main.ts', 'export const fixture = true;');
   write('apps/server/src/main.ts', "import '../../../tests/fixtures/demo/src/main.ts';");
-  write('apps/server/test/main.test.ts', "import '../../../tests/fixtures/demo/src/main.ts';");
+  write('apps/server/test/process/startup/main.test.ts', "import '../../../../../tests/fixtures/demo/src/main.ts';");
   write('libs/people/src/check.ts', "import '../../../tests/fixtures/demo/src/main.ts';");
   const problems = ruleNames(['apps', 'libs', 'tests']);
   expect(problems).toEqual(['runtime-does-not-import-tests', 'runtime-does-not-import-tests']);

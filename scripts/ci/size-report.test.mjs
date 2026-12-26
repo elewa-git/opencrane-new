@@ -103,10 +103,10 @@ function reportsWithoutGate() {
   try {
     git(repository, 'init', '--quiet');
     mkdirSync(join(repository, 'apps/server/src'), { recursive: true });
-    mkdirSync(join(repository, 'apps/server/test'), { recursive: true });
+    mkdirSync(join(repository, 'apps/server/test/process/startup'), { recursive: true });
     writeFileSync(join(repository, 'apps/server/package.json'), '{}\n');
     writeFileSync(join(repository, 'apps/server/src/main.ts'), 'source\n');
-    writeFileSync(join(repository, 'apps/server/test/main.test.ts'), 'test\n'.repeat(10));
+    writeFileSync(join(repository, 'apps/server/test/process/startup/main.test.ts'), 'test\n'.repeat(10));
     git(repository, 'add', '.');
     git(repository, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
       'commit', '--quiet', '-m', 'Fixture');

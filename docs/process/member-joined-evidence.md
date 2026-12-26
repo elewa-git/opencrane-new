@@ -39,7 +39,7 @@ The [30 command tests](../../apps/server/test/people/invitations/member-joined.t
   unavailable results; the durable log remains unchanged. The connection adapter
   reaches the same real store.
 
-The added [process test](../../apps/server/test/main.test.ts) launches `main.ts`
+The added [process test](../../apps/server/test/process/startup/main.test.ts) launches `main.ts`
 under Node type stripping, calls the configured route over HTTP and verifies its
 durable append in real NATS. Existing auth, event-store and projection tests also
 passed in the root gate.

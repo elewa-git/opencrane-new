@@ -60,4 +60,4 @@ const greeting = helloMessageSchema.parse({ type: 'hello', text: 'Hello' });
 
 - [Message fields](README.robot.md) gives the accepted request and reply shapes.
 - [Source](src/README.md) shows how clients get the checked types.
-- [Server tests](../../../../apps/server/test/server.test.ts) exercise the socket.
+- [Server tests](../../../../apps/server/test/process/startup/server.test.ts) exercise the socket.
