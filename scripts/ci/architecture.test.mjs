@@ -37,8 +37,10 @@ test('count nested library files together and each app folder independently', si
 
 function importOwners()
 {
+  const agents = { dependencies: { '@opencrane/onboarding': '0.1.0' } };
   const tree = new Map([
-    ['libs/agents/main/package.json', '{}'], ['libs/people/main/package.json', '{}'],
+    ['libs/agents/main/package.json', JSON.stringify(agents)],
+    ['libs/people/main/package.json', '{}'],
     ['libs/agents/shared/package.json', '{}'], ['libs/tools/main/package.json', '{}'],
     ['libs/auth/main/package.json', '{}'], ['libs/events/main/package.json', '{}'],
     ['libs/agents/main/src/index.ts', "export { welcome } from '@opencrane/onboarding';"],
@@ -387,3 +389,48 @@ function integrationSuiteLimit()
 }
 
 test('include helpers in the file limit for a registry test package', integrationSuiteLimit);
+
+/** Include every workspace that a production import can load in the deployment graph. */
+function runtimeWorkspaceImports()
+{
+  const server = {
+    name: '@opencrane/server',
+    dependencies: { '@opencrane/tools': '0.1.0' },
+    devDependencies: { '@opencrane/tools-verification': '0.1.0' },
+  };
+  const code = [
+    "import { verify } from '@opencrane/tools-verification/client';",
+    "import { type Role, issue } from '@opencrane/roles';",
+    "import '@opencrane/startup';",
+    "const load = () => import('@opencrane/remote/listener');",
+    "import { use } from '@opencrane/tools/use';",
+    "import type { Key } from '@opencrane/private/keys';",
+    "import { type Result } from '@opencrane/replies';",
+    "import { local } from '@opencrane/server/local';",
+    "const fixture = require('@opencrane/bootstrap');",
+    "const label = '@opencrane/tools-verification';",
+    "type RecordId = import('@opencrane/fields').RecordId;",
+  ];
+  const serverPath = 'apps/server/src/settings/main.ts';
+  const libraryPath = 'libs/tools/approval/main/src/settings.ts';
+  const library = { name: '@opencrane/tools-approval' };
+  const tree = new Map([
+    ['apps/server/package.json', JSON.stringify(server)],
+    [serverPath, code.join('\n')],
+    ['apps/server/src/settings/main.test.ts', code[0]],
+    ['libs/tools/approval/main/package.json', JSON.stringify(library)],
+    [libraryPath, "import { event } from '@opencrane/events-definitions';"],
+  ]);
+  const findings = inspectArchitecture(tree);
+  assert.deepEqual(findings, [
+    { rule: 'runtime-dependency', path: serverPath, detail: '@opencrane/tools-verification', line: 1 },
+    { rule: 'runtime-dependency', path: serverPath, detail: '@opencrane/roles', line: 2 },
+    { rule: 'runtime-dependency', path: serverPath, detail: '@opencrane/startup', line: 3 },
+    { rule: 'runtime-dependency', path: serverPath, detail: '@opencrane/remote', line: 4 },
+    { rule: 'runtime-dependency', path: serverPath, detail: '@opencrane/replies', line: 7 },
+    { rule: 'runtime-dependency', path: serverPath, detail: '@opencrane/bootstrap', line: 9 },
+    { rule: 'runtime-dependency', path: libraryPath, detail: '@opencrane/events-definitions', line: 1 },
+  ]);
+}
+
+test('require direct runtime imports in the owning workspace dependencies', runtimeWorkspaceImports);

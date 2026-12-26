@@ -1,6 +1,29 @@
 /** @file Resolve local constants and imports for the architecture and service checks. */
 import ts from 'typescript';
 
+/** Distinguish erased types from references that cause Node to load a module. */
+export function moduleReference(node)
+{
+  if (!ts.isStringLiteralLike(node))
+    return;
+  const parent = node.parent;
+  if (ts.isLiteralTypeNode(parent) && ts.isImportTypeNode(parent.parent))
+    return 'type';
+  if (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent))
+  {
+    if (parent.isTypeOnly || parent.importClause?.isTypeOnly)
+      return 'type';
+    // With verbatimModuleSyntax even an empty list of remaining bindings loads the module.
+    return 'runtime';
+  }
+  if (!ts.isCallExpression(parent) || parent.arguments[0] !== node)
+    return;
+  const loader = parent.expression;
+  if (loader.kind === ts.SyntaxKind.ImportKeyword ||
+    (ts.isIdentifier(loader) && loader.text === 'require'))
+    return 'runtime';
+}
+
 /** Follow the local side of an export and respect shadowed names in nested functions. */
 export function declaration(name, checker)
 {

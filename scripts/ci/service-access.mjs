@@ -2,7 +2,9 @@
 import { dirname, join } from 'node:path/posix';
 import ts from 'typescript';
 
-import { fieldName, importedBinding, objectBinding, original, propertyName } from './bindings.mjs';
+import {
+  fieldName, importedBinding, moduleReference, objectBinding, original, propertyName,
+} from './bindings.mjs';
 
 /** Keep startup and dispatch operations in the process responsible for each one. */
 const operations = new Map([
@@ -422,15 +424,7 @@ function checksPermission(path)
 /** Include static, dynamic and type-only dependencies, even without a call to a named method. */
 function routineDependency(node)
 {
-  if (!ts.isStringLiteralLike(node))
-    return false;
-  const parent = node.parent;
-  const declaration = ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent);
-  const type = ts.isLiteralTypeNode(parent) && ts.isImportTypeNode(parent.parent);
-  const load = ts.isCallExpression(parent) && parent.arguments[0] === node &&
-    (parent.expression.kind === ts.SyntaxKind.ImportKeyword ||
-      (ts.isIdentifier(parent.expression) && parent.expression.text === 'require'));
-  if (!declaration && !type && !load)
+  if (!moduleReference(node))
     return false;
   return /(?:^|\/)routines?(?:[-/.]|$)/u.test(node.text);
 }

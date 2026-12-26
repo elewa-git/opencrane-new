@@ -27,8 +27,9 @@ flowchart LR
 
 - List libraries, registry test packages and app folders above five files, largest first. Run
   `nice -n 10 npm run lint:architecture` to see which ones grew.
-  Find re-exports and service
-  listeners in libraries. Check which process starts each child and handles
+  Check that every OpenCrane package loaded by a service or library appears in
+  its runtime dependencies. Find re-exports and service listeners in libraries.
+  Check which process starts each child and handles
   shutdown signals. Run `nice -n 10 npm run audit:architecture` for
   every path that needs attention.
 - Check [which service can call another](service-access.mjs). For example, the

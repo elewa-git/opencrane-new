@@ -6,12 +6,21 @@ import { inspectArchitecture } from './architecture.mjs';
 
 function violations(source, path = 'apps/server/src/routes.ts')
 {
+  // A declared dependency must still obey the restrictions on who can load it.
+  const permissions = {
+    dependencies: {
+      '@opencrane/authz': '0.1.0',
+      '@opencrane/events': '0.1.0',
+      '@opencrane/routines': '0.1.0',
+      '@opencrane/routines-schedule': '0.1.0',
+    },
+  };
   const tree = new Map([
     ['libs/authz/main/package.json', '{}'],
     ['libs/budgets/writer/package.json', '{}'],
     ['libs/handlers/main/package.json', '{}'],
     ['libs/memory/preparation/package.json', '{}'],
-    ['libs/models/main/package.json', '{}'],
+    ['libs/models/main/package.json', JSON.stringify(permissions)],
     ['libs/tools/catalogue/package.json', '{}'],
     ['libs/tools/discovery/package.json', '{}'],
     ['libs/tools/dispatch/package.json', '{}'],

@@ -1,10 +1,12 @@
-/** @file Flag oversized workspaces, indirect exports and entry points in library source. */
+/** @file Check workspace sizes, runtime dependencies, direct imports and service ownership. */
 import { basename, dirname, join } from 'node:path/posix';
 import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
-import { declaration, importedBinding, original, propertyName, sourceProgram } from './bindings.mjs';
+import {
+  declaration, importedBinding, moduleReference, original, propertyName, sourceProgram,
+} from './bindings.mjs';
 import { processRule } from './process-ownership.mjs';
 import { serviceAccess } from './service-access.mjs';
 import { qualityBase } from './baseline.mjs';
@@ -157,8 +159,20 @@ function launchesService(node, checker)
     !declaration(name, checker);
 }
 
+/** Require the package that loads a workspace to declare it in the runtime graph. */
+function checkDependency(node, owner, add)
+{
+  if (!owner || moduleReference(node) !== 'runtime')
+    return;
+  const dependency = /^@opencrane\/[^/]+/u.exec(node.text)?.[0];
+  if (!dependency || dependency === owner.name)
+    return;
+  if (!Object.hasOwn(owner.dependencies ?? {}, dependency))
+    add('runtime-dependency', node, dependency);
+}
+
 /** Keep a line number for the review and a stable identity when lines move. */
-function inspectModule(file, checker, findings)
+function inspectModule(file, checker, findings, owner)
 {
   const path = file.fileName;
   const library = path.startsWith('libs/');
@@ -173,6 +187,7 @@ function inspectModule(file, checker, findings)
   /** A helper can start a service even if its module only exports a function. */
   function visit(node)
   {
+    checkDependency(node, owner, add);
     checkAccess(node);
     if (library && launchesService(node, checker))
       add('service-entry', node, node.expression.getText());
@@ -261,9 +276,8 @@ function scriptTarget(words)
 }
 
 /** Resolve executable paths from their owning workspace, including an explicit directory change. */
-function inspectManifest(path, text, findings)
+function inspectManifest(path, manifest, findings)
 {
-  const manifest = JSON.parse(text);
   const folder = dirname(path);
 
   /** Preserve the name and target so a new launcher cannot inherit a previous allowance. */
@@ -301,6 +315,7 @@ function inspectManifest(path, text, findings)
 export function inspectArchitecture(tree)
 {
   const groups = new Map();
+  const packages = new Map();
   const findings = [];
   const files = [];
   for (const path of tree.keys())
@@ -309,7 +324,9 @@ export function inspectArchitecture(tree)
       continue;
     if (manifests.test(path))
     {
-      inspectManifest(path, tree.get(path), findings);
+      const manifest = JSON.parse(tree.get(path));
+      packages.set(dirname(path), manifest);
+      inspectManifest(path, manifest, findings);
       continue;
     }
     const folder = group(path, tree);
@@ -320,7 +337,12 @@ export function inspectArchitecture(tree)
   const program = sourceProgram(tree, files);
   const checker = program.getTypeChecker();
   for (const file of program.getSourceFiles())
-    inspectModule(file, checker, findings);
+  {
+    const path = file.fileName;
+    const application = /^apps\/[^/]+/u.exec(path);
+    const folder = application?.[0] ?? group(path, tree);
+    inspectModule(file, checker, findings, packages.get(folder));
+  }
   for (const [path, count] of groups)
   {
     if (count <= fileLimit)
