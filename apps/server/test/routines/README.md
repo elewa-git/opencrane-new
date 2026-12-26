@@ -13,9 +13,11 @@ installation. Leave automatic scheduling disabled.
   read the initial fields from the saved event catalogue.
 - [Routine visibility and status](availability/README.md)
 - [Company access before a run](company/README.md)
+- [Preparing a delivery](composition/README.md)
 - [Routine delivery and consent](delivery/README.md)
 - [Changes to access and approvals](controls/README.md)
 - [Run results and receipts](results/README.md)
+- [Computer frames](bridge-frames.ts) record which requests reach a private thread.
 - [Start failures](bridge-refusal.test.ts) check what the Computer may learn after a refusal.
 
 ## How it connects

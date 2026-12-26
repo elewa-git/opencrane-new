@@ -1,390 +1,195 @@
+/** @file Check Routine delivery from worker ownership through the final Computer acknowledgement. */
+
+import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createHash, generateKeyPairSync, type ECKeyPairOptions } from 'node:crypto';
 import { z } from 'zod';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { id as threadIdSchema } from '@opencrane/events-fields';
-import { tokenIssuer } from '@opencrane/auth/tokens';
-import { createStore } from '@opencrane/authz/client';
-import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
-import { natsFixture, event } from '@opencrane/event-store/testing';
-import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { BudgetActor } from '@opencrane/models/budget-actor';
 import { rootTotals } from '@opencrane/models/root-budget';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store/event-history';
+import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
+import { foldCompanyConnection } from '@opencrane/models/company-bearer';
+import { foldConnectionSelection } from '@opencrane/models/connection-selection';
+import { companySelectionFacts } from '@opencrane/models/company-selection';
+import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
 
-import { openfga } from '../../../libs/authz/main/test/services.ts';
-import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
-import { connectBridge } from '../src/chat/bridge.ts';
+import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
 import { expectRoutineInput } from './support/routines/delivery/routine-prose.ts';
-import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
-import { connectionOperationId } from '@opencrane/models/oauth-refresh-fold';
-import { oauthConfigurationDigest } from '@opencrane/models/oauth-configuration';
-import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
-import { foldCompanyConnection } from '../../../libs/models/main/src/company-bearer.ts';
-import { foldConnectionSelection } from '../../../libs/models/main/src/connection-selection.ts';
-import { companySelectionFacts } from '../../../libs/models/main/src/company-selection.ts';
-import { readCurrentCompanyProfile } from '@opencrane/tools-accounts/company/profile';
-import { startOAuthConfigurationChange, finishOAuthConfigurationChange }
-  from '@opencrane/tools-accounts/oauth/configuration';
 import * as routineSession from '../src/routines/preparation/routine-session.ts';
-import { createRoutineComposition, createRoutineCompanyDelivery }
-  from '../src/routines/delivery/routine-composition.ts';
+import {
+  createRoutineComposition, createRoutineCompanyDelivery,
+} from '../src/routines/delivery/routine-composition.ts';
 import { bindRoutineBudgetOwner } from '../src/routines/delivery/routine-delivery-owner.ts';
 import { routineCompanyPreflightFromCustody } from '../src/routine-company-preflight.ts';
+import {
+  AccessRole, ActorId, SharedEvent, SessionFrame, WorkStatus, Execution, MessageField,
+  GrantResource,
+} from './conversations/examples.ts';
+import { observeFrames } from './routines/bridge-frames.ts';
+import { RoutineRecord, RoutineExample } from './routines/examples.ts';
+import {
+  nats, binding, actor, preparedComputer, company, input, conversationId, messageId,
+  turnId, rootId, proposedEvent, clock, checkCurrent, worker, record, forbidden,
+  startBudget, releaseOwnership, setup, cleanup, advanceWake,
+  syntheticConfirmCredentialUse, syntheticCompanyPreflight, compose, saved, sendPrepared,
+} from './routines/composition/composition-fixture.ts';
 
-let nats: Awaited<ReturnType<typeof natsFixture>>;
-let fga: Awaited<ReturnType<typeof openfga>>;
-let binding: Awaited<ReturnType<typeof createStore>>;
-let actor: BudgetActor;
-let directory: string;
-let now: number;
-let owned: boolean;
-let preparedComputer: Awaited<ReturnType<typeof startComputer>>;
-let company: Awaited<ReturnType<typeof prepareCompany>>;
-const input = { routineId: 'orders', occurrenceId: 'occurrence' };
-const conversationId = 'routine-session-occurrence';
-const messageId = 'routine-input-occurrence';
-const turnId = 'routine-turn-occurrence';
-const rootHash = createHash('sha256');
-rootHash.update(JSON.stringify(['test', conversationId, turnId]));
-const rootId = rootHash.digest('hex');
-const proposedEvent = z.object({ type: z.string() });
-const frameSchema = z.record(z.string(), z.unknown());
-function clock() {
-  return now;
-}
-function checkCurrent() {
-  return Promise.resolve(owned);
-}
-function worker() {
-  return { silo: 'test', binding, workerId: 'routine-worker', checkCurrent, now: clock };
-}
-function record(id: string, subject: string, type: string, data: EventPayload): EventEnvelope {
-  return { ...event(id, subject, type), source: 'opencrane-server', commandId: id, data };
-}
-function forbidden(): never {
-  throw new Error('private-service-canary');
-}
-async function apply(events: EventEnvelope[]) {
-  await nats.seed(events);
-  const auth = memberAuthorisation(binding, nats.store);
-  const db = { query: forbidden };
-  for (const saved of events) {
-    await auth.handler.handle(saved, db);
-  }
-}
-async function prepareCompany() {
-  const selected = await oauthSelectionFixture(nats, 'alice', 'odoo', 'orders-bot');
-  const serverRows = await history(nats.store, 'mcp-odoo', 'test');
-  const policy = toolPolicyFromRows(serverRows);
-  function isReadTool(tool: (typeof policy.tools)[number]) {
-    return tool.name === 'read';
-  }
-  const readTool = policy.tools.find(isReadTool)!;
-  const destinationHash = createHash('sha256');
-  destinationHash.update(JSON.stringify('https://example.test'));
-  const tool = { name: readTool.name, revision: readTool.revision,
-    schemaDigest: policy.catalogue!.schemaDigest,
-    destinationDigest: destinationHash.digest('hex'),
-    policyRevision: policy.policyRevision, costCents: 0 as const };
-  const serverId = 'odoo';
-  const profileId = 'orders-bot';
-  const optInSubject = `connection-company-${serverId}`;
-  const optIn = record(connectionOperationId('test', optInSubject, 'enable'),
-    optInSubject, 'connection.company_opt_in_set', {
-    serverId, connectionId: 'installed', registrationRevision: serverRows[0]!.sequence,
-    enabled: true, changedBy: 'alice', expectedSequence: 0 });
-  optIn.commandId = 'enable';
-  optIn.principal = { kind: 'human', id: 'alice' };
-  await nats.seed([optIn]);
-  const profileSubject = `connection-company:${serverId}:${profileId}`;
-  const operationId = connectionOperationId('test', profileSubject, 'save');
-  const account = { issuer: selected.configuration.issuer, subject: 'verified-bot',
-    scopes: ['openid', 'read'], expiresAt: Date.now() + 120_000 };
-  const accountHash = createHash('sha256');
-  accountHash.update(JSON.stringify(account));
-  const activation = { connectionId: 'installed', ownerKind: 'company', purpose: 'company',
-    generation: 1, uid: 'uid', resourceVersion: '1',
-    endpointDigest: selected.configuration.endpointDigest, operationId,
-    changedBy: 'alice', expectedSequence: 0, appendUntil: Date.now() + 60_000,
-    reason: 'oauth_confirmed', registrationRevision: serverRows[0]!.sequence,
-    optInRevision: await nats.store.head(optInSubject), account,
-    configurationDigest: oauthConfigurationDigest(selected.configuration) };
-  const profile = record(operationId, profileSubject, 'connection.created', {
-    siloId: 'test', custodianId: 'alice', serverId, profile: profileId,
-    secretRef: 'secret:synthetic', activation });
-  profile.commandId = 'save';
-  profile.principal = { kind: 'human', id: 'alice' };
-  await nats.seed([profile]);
-  const profileRevision = await nats.store.head(profileSubject);
-  const selectionSubject = `connection-selection-alice-${serverId}`;
-  const selectionHash = createHash('sha256');
-  selectionHash.update(JSON.stringify(['test', selectionSubject, 'choice']));
-  const choice = record(selectionHash.digest('hex'), selectionSubject, 'connection.selected', {
-    action: 'select', userId: 'alice', serverId, connectionId: 'installed', profileId,
-    profileRevision, expectedSequence: 0, ownerKind: 'company', siloId: 'test',
-    generation: 1, accountDigest: accountHash.digest('hex') });
-  choice.commandId = 'choice';
-  choice.principal = { kind: 'human', id: 'alice' };
-  await nats.seed([choice]);
-  const change = await startOAuthConfigurationChange(nats.store, 'test', serverId);
-  await finishOAuthConfigurationChange(nats.store, 'test', serverId, change,
-    selected.loadConfiguration);
-  const recover = vi.fn().mockResolvedValue({ status: 'recovered', identity: {
-    reference: 'synthetic', uid: 'uid', resourceVersion: '1' } });
-  return { tool, profileRevision, loadConfiguration: selected.loadConfiguration, recover };
-}
-async function setup() {
-  nats = await natsFixture();
-  fga = await openfga();
-  binding = await createStore(fga.apiUrl, 'test');
-  directory = await mkdtemp('/tmp/routine-composition-');
+const readTool = 'read';
+const recoveredSecret = 'recovered';
+const activeRoutine = 'active';
+const teamResource = 'team';
+const occurrenceField = 'occurrenceId';
+const rootField = 'rootId';
+const computerGenerationField = 'computerGeneration';
+/** Preserve the public status when delivery cannot be confirmed. */
+const unconfirmedSend = 'unknown';
+const firstThread = 'native-1';
+const sentTurn = 'sent';
+const confirmedTurn = 'confirmed';
+const choiceChange = 'choice';
+const memberResource = 'member';
+const assistantResource = 'assistant';
+const grantChange = 'grant';
+const profileChange = 'profile';
+const oauthChange = 'oauth';
+const schemaChange = 'schema';
+const destinationChange = 'destination';
+const tariffChange = 'tariff';
+const allowanceChange = 'allowance';
+const budgetRoot = 'root';
+const stopRequest = 'stop';
+const blockTool = 'block';
+const askMember = 'ask';
+const credentialUid = 'credential_uid';
+const credentialRevision = 'credential_version';
+const workerLease = 'lease';
+const accountSelected = 'connection.selected';
+const clearChoice = 'clear';
+const memberRemoved = 'member.removed';
+const membershipRemoved = 'team.member_removed';
+const settingsChanged = 'assistant.settings_changed';
+const grantRevoked = 'grant.revoked';
+const toolModeSet = 'mcp.tool_mode_set';
+const connectionRefreshed = 'connection.refreshed';
+const bearerRotated = 'bearer_rotation';
+const configurationRecorded = 'mcp.oauth_configuration_recorded';
+const configurationChanging = 'changing';
+const toolsChanged = 'mcp.tools_changed';
+const serverRegistered = 'mcp.server_registered';
+const remoteServer = 'remote';
+const serverDiscovered = 'mcp.server_discovered';
+const allowanceSet = 'budget.root_allowance_set';
+const rootStopped = 'budget.root_stopped';
+const ceilingReached = 'ceiling_stop';
+const stopRequested = 'routine.run_stop_requested';
+const sendAuthorised = 'routine.run_send_authorised';
+const credentialChanged = 'credential_changed';
+const optInChange = 'opt-in';
+const permittedCall = 'allow';
+const activationAdmitted = 'routine.run_activation_admitted';
+const deletedCredential = 'deleted';
+const changedVersion = 'changed';
+const deletedAfterRemoval = 'deleted-and-access-lost';
+const accessRemoved = 'access-lost';
+const secondVersion = '2';
+const deadlineExpired = 'deadline';
+const releaseAuthorised = 'routine.run_send_release_authorised';
+const conflictingWrite = 'conflict';
+const workerLost = 'worker';
+const pauseRequest = 'pause';
+const missingLink = 'missing';
+const wrongThreadId = 'thread';
+const computerIdentity = 'computer';
+const nextThread = 'native-2';
+const installation = 'test';
+const workerId = 'routine-worker';
+const ordersRoutine = 'orders';
+const routineOccurrence = 'occurrence';
+const salesTeam = 'sales';
+const providerModel = 'gpt-6.1-sol';
+const companyServer = 'odoo';
+const computerStream = 'computer-sales-assistant';
+const budgetStream = 'budget-test';
 
-  now = Date.parse('2026-10-11T07:00:00Z');
-  owned = true;
-  company = await prepareCompany();
-  const created = routine('routine.created');
-  const original = foldRoutine(undefined, created).definition!;
-  const instructions = 'Private routine instructions';
-  const definition = { ...original.definition, instructions, connectionId: 'installed',
-    profileRevision: company.profileRevision, connectionRevision: company.profileRevision,
-    scopes: ['read'], tool: company.tool };
-  const active = { ...created, data: { ...original, definition, status: 'active' } };
-  const events = [joinedMember('alice')];
-  for (const group of ['sales', 'billing']) {
-    const team = { teamId: group, name: group, createdBy: 'alice' };
-    const membership = { teamId: group, memberId: 'alice', addedBy: 'alice' };
-    events.push(record(`created-${group}`, `team-${group}`, 'team.created', team));
-    events.push(record(`added-${group}`, `team-${group}`, 'team.member_added', membership));
-  }
-  const assistant = { assistantId: 'sales-assistant', kind: 'team',
-    ownerId: 'billing', payingGroupId: 'sales' };
-  events.push(record('assistant', 'assistant-sales-assistant', 'assistant.created', assistant));
-  events.push(active);
-  for (const [granteeKind, granteeId] of [['member', 'alice'], ['assistant', 'sales-assistant']]) {
-    const grant = { resourceType: 'model', resourceId: 'gpt-6.1-sol', granteeKind, granteeId,
-      grantedBy: 'alice' };
-    events.push(record(`grant-${granteeKind}`, grantStream('model', 'gpt-6.1-sol'),
-      'grant.given', grant));
-    const companyGrant = { ...grant, resourceType: 'mcp_server', resourceId: 'odoo' };
-    events.push(record(`company-grant-${granteeKind}`, grantStream('mcp_server', 'odoo'),
-      'grant.given', companyGrant));
-  }
-  await apply(events);
-  const due = { version: 1, routineId: 'orders', definitionRevision: 1,
-    scheduleRevision: 1, controlRevision: 1, definition, occurrenceId: 'occurrence',
-    conversationId, messageId, turnId, rootId, source: 'scheduled',
-    slot: original.next!, firedAt: original.next!.at, startBy: '2026-10-11T07:01:00Z' };
-  const claimed = record('due', 'routine-orders', 'routine.due', due);
-  claimed.principal = { kind: 'system', id: 'opencrane-server' };
-  await nats.seed([claimed]);
-  const computer = { assistantId: 'sales-assistant', computerId: 'computer', generation: 1 };
-  const ready = record('ready', 'computer-sales-assistant', 'computer.ready', computer);
-  const computerClaim = { ...computer, tokenId: 'token:fixture-computer' };
-  const computerClaimed = record('claimed', 'computer-sales-assistant',
-    'computer.claimed', computerClaim);
-  await nats.seed([computerClaimed, ready]);
-  actor = new BudgetActor(nats.store, 'test');
-  await actor.start(10_000, 10_000, 'sales');
-  preparedComputer = await startComputer();
-  const prepareSession = routineSession.prepareRoutineSession;
-  async function projectSession(...supplied: Parameters<typeof prepareSession>) {
-    const result = await prepareSession(...supplied);
-    const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
-    const creation = rows[0]!.event;
-    const auth = memberAuthorisation(binding, nats.store);
-    const database = { query: forbidden };
-    await auth.handler.handle(creation, database);
-    async function applied() {
-      return (await auth.checkApplied(creation.id)).allowed;
-    }
-    await until(applied);
-    return result;
-  }
-  const sessionSpy = vi.spyOn(routineSession, 'prepareRoutineSession');
-  sessionSpy.mockImplementation(projectSession);
-}
-async function startComputer() {
-  const executedThreads: string[] = [];
-  const interruptedThreads: string[] = [];
-  const frames: Record<string, unknown>[] = [];
-  let nativeStarts = 0;
-  let closedSessions = 0;
-  function grant() {
-    return Promise.resolve();
-  }
-  function credential() {
-    return { value: 'fixture-bridge', expiresAt: Date.now() + 120_000 };
-  }
-  function privateSession() {
-    const lifetime = Promise.withResolvers<void>();
-    // The loader sends thread/start before it can use this private thread.
-    let threadId: string;
-    function close() {
-      closedSessions++;
-      lifetime.resolve();
-    }
-    function rpc(method: string, params: Record<string, z.core.util.JSONType>) {
-      if (method === 'thread/start') {
-        nativeStarts++;
-        threadId = `native-${nativeStarts}`;
-        expect(params).not.toHaveProperty('threadId');
-      }
-      if (method === 'turn/start') {
-        expect(params['threadId']).toBe(threadId);
-        expect(JSON.stringify(params)).toContain('Private routine instructions');
-        executedThreads.push(String(threadId));
-      }
-      if (method === 'turn/interrupt') {
-        const interruptedThread = threadIdSchema.parse(params['threadId']);
-        interruptedThreads.push(interruptedThread);
-      }
-      const response = { thread: { id: threadId, ephemeral: true, path: null },
-        turn: { id: 'native-turn' } };
-      return Promise.resolve(response);
-    }
-    const session = { rpc, close, closed: lifetime.promise };
-    return Promise.resolve(session);
-  }
-  const driver = { rpc: forbidden, grant, credential, privateSession, journal: `${directory}/journal` };
-  const { server, channel, listen } = computerChannel(driver);
-  const address = await listen();
-  const keyOptions: ECKeyPairOptions<'pem', 'pem'> = { namedCurve: 'P-256',
-    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-    publicKeyEncoding: { type: 'spki', format: 'pem' } };
-  const pair = generateKeyPairSync('ec', keyOptions);
-  const fileOptions = { mode: 0o600 };
-  await writeFile(`${directory}/signing.pem`, pair.privateKey, fileOptions);
-  const tokenOptions = { privateKeyPath: `${directory}/signing.pem`,
-    issuer: 'https://routine.test/' };
-  const tokens = await tokenIssuer(tokenOptions);
-  const connection = { computerId: 'computer', assistantId: 'sales-assistant',
-    bearer: 'fixture-bridge', url: `ws://127.0.0.1:${address.port}/bridge` };
-  const options = { silo: 'test', store: nats.store, binding };
-  const link = await connectBridge(options, connection, tokens);
-  const send = link.socket.send.bind(link.socket);
-  function track(bytes: Parameters<typeof send>[0]) {
-    if (typeof bytes === 'string') {
-      frames.push(frameSchema.parse(JSON.parse(bytes)));
-    }
-    send(bytes);
-  }
-  const sendSpy = vi.spyOn(link.socket, 'send');
-  sendSpy.mockImplementation(track);
-  function wake(assistantId: string) {
-    expect(assistantId).toBe('sales-assistant');
-    const ready = { link, generation: 1 };
-    return Promise.resolve(ready);
-  }
-  async function close() {
-    link.socket.terminate();
-    await channel.close();
-    await link.settled();
-    server.close();
-  }
-  function executed() {
-    return executedThreads.length === 1;
-  }
-  return { link, wake, close, executed, executedThreads, interruptedThreads, frames, send: track,
-    get nativeStarts() {
-      return nativeStarts;
-    },
-    get closedSessions() {
-      return closedSessions;
-    } };
-}
-async function cleanup() {
-  vi.restoreAllMocks();
-  await preparedComputer?.close();
-  await fga?.close();
-  await nats?.close();
-  if (directory) {
-    const options = { recursive: true, force: true };
-    await rm(directory, options);
-  }
-}
+type Options = Parameters<typeof createRoutineComposition>[0];
+
 beforeEach(setup);
 afterEach(cleanup);
 
-type Options = Parameters<typeof createRoutineComposition>[0];
-function syntheticConfirmCredentialUse(_authorisedVersion: string) {
-  return Promise.resolve('1');
+/** Distinguish actual work from a handshake or stop request. */
+function isTurn(frame: z.infer<typeof savedEventFields>)
+{
+  return frame['type'] === SessionFrame.Turn;
 }
-function syntheticCompanyPreflight(run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-  computerGeneration: number) {
-  function confirmCurrent() {
-    return Promise.resolve();
-  }
-  function confirmCredentialUse(_authorisedVersion: string) {
-    return Promise.resolve('1');
-  }
-  const company = { occurrenceId: run.occurrenceId, rootId: run.rootId,
-    computerGeneration, configurationDigest: 'a'.repeat(64),
-    custodyRecordVersion: '1', confirmCurrent, confirmCredentialUse };
-  return Promise.resolve(company);
-}
-function compose(options: Options = { enabled: true }) {
-  const companyPreflight = options.companyPreflight ?? syntheticCompanyPreflight;
-  const checked = { ...options, companyPreflight };
-  const attempt = { input, senderAttemptId: 'sender-attempt' };
-  return createRoutineComposition(checked, nats.store, worker(), attempt, actor);
-}
-async function saved(type: string, subject: string) {
-  const rows = await history(nats.store, subject, 'test');
-  function matches(row: typeof rows[number]) {
-    return row.event.type === type;
-  }
-  return rows.filter(matches);
-}
+
+/** Refuse company approval for a different occurrence, allowance or Computer. */
 async function wrongCompanyPreflightIdentity(
-  field: 'occurrenceId' | 'rootId' | 'computerGeneration') {
+  field: typeof occurrenceField | typeof rootField | typeof computerGenerationField)
+{
   async function companyPreflight(
     run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-    computerGeneration: number) {
+    computerGeneration: number)
+  {
     const company = await syntheticCompanyPreflight(run, computerGeneration);
-    if (field === 'occurrenceId') company.occurrenceId = 'another-occurrence';
-    if (field === 'rootId') company.rootId = 'another-root';
-    if (field === 'computerGeneration') company.computerGeneration += 1;
+    if (field === occurrenceField)
+      company.occurrenceId = 'another-occurrence';
+    if (field === rootField)
+      company.rootId = 'another-root';
+    if (field === computerGenerationField)
+      company.computerGeneration += 1;
     return company;
   }
   const composition = compose({ enabled: true, companyPreflight });
-  expect(await composition.send(preparedComputer.wake)).toEqual({ status: 'unknown' });
-  expect(await saved('budget.root_allowance_set', 'budget-test')).toEqual([]);
-  expect(preparedComputer.executedThreads).toEqual([]);
+  const sendCheck = expect(await composition.send(preparedComputer.wake));
+  sendCheck.toEqual({ status: unconfirmedSend });
+  const savedCheck = expect(await saved(allowanceSet, budgetStream));
+  savedCheck.toEqual([]);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
 }
-it.each(['occurrenceId', 'rootId', 'computerGeneration'] as const)(
+it.each([occurrenceField, rootField, computerGenerationField] as const)(
   'refuses a company preflight with another %s before reserving money',
   wrongCompanyPreflightIdentity);
-async function assertCounts(threadId = 'native-1') {
-  expect(await saved('conversation.created', `conversation-${conversationId}`)).toHaveLength(1);
-  expect(await saved('message.posted', `conversation-${conversationId}`)).toHaveLength(1);
-  expect(await saved('budget.root_allowance_set', 'budget-test')).toHaveLength(1);
-  expect(await saved('routine.run_activation_admitted', 'routine-orders')).toHaveLength(1);
-  const sendAuthorisations = await saved('routine.run_send_authorised', 'routine-orders');
-  expect(sendAuthorisations).toHaveLength(1);
-  expect(await saved('routine.run_send_release_authorised', 'routine-orders')).toHaveLength(1);
-  expect(sendAuthorisations[0]!.event.data).toMatchObject({
+
+/** Verify exactly one prepared conversation, start and allowance. */
+async function assertCounts(threadId = firstThread)
+{
+  assert.equal((await saved(SharedEvent.ConversationCreated, `conversation-${conversationId}`)).length, 1);
+  assert.equal((await saved(SharedEvent.MessagePosted, `conversation-${conversationId}`)).length, 1);
+  assert.equal((await saved(allowanceSet, budgetStream)).length, 1);
+  assert.equal((await saved(activationAdmitted, RoutineExample.RoutineStream)).length, 1);
+  const sendAuthorisations = await saved(sendAuthorised, RoutineExample.RoutineStream);
+  assert.equal(sendAuthorisations.length, 1);
+  assert.equal((await saved(releaseAuthorised, RoutineExample.RoutineStream)).length, 1);
+  const dataCheck = expect(sendAuthorisations[0]!.event.data);
+  dataCheck.toMatchObject({
     configurationDigest: 'a'.repeat(64),
     custodyRecordVersion: '1',
   });
   const root = actor.state.roots[0]!;
-  expect(root).toMatchObject({ payingGroupId: 'sales', allowanceCents: 1000, threadId });
-  expect(rootTotals(actor.state, root.rootId)).toEqual({
+  const rootCheck = expect(root);
+  rootCheck.toMatchObject({ payingGroupId: salesTeam, allowanceCents: 1000, threadId });
+  const rootTotalsCheck = expect(rootTotals(actor.state, root.rootId));
+  rootTotalsCheck.toEqual({
     settledCents: 0, heldCents: 0, availableCents: 1000 });
-  const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
+  const rows = await history(nats.store, `conversation-${conversationId}`, installation);
   expectRoutineInput(rows);
 }
-async function reachesPreparedThread() {
+
+/** Deliver concurrent retries to the same native thread only once. */
+async function reachesPreparedThread()
+{
   const invocation = compose();
-  async function wake(assistantId: string) {
+
+  /** Return the bridge connected to the requested assistant. */
+  async function wake(assistantId: string)
+  {
     advanceWake();
     holdFixtureClock();
     return preparedComputer.wake(assistantId);
@@ -392,102 +197,122 @@ async function reachesPreparedThread() {
   const results = await Promise.all([
     invocation.send(wake), invocation.send(wake),
   ]);
-  expect(results).toContainEqual({ status: 'sent' });
+  const deliveryResults = expect(results);
+  deliveryResults.toContainEqual({ status: sentTurn });
   await until(preparedComputer.executed);
-  expect(preparedComputer.executedThreads).toEqual(['native-1']);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([firstThread]);
   await assertCounts();
   const root = actor.state.roots[0]!;
-  const call = { requesterId: 'alice', conversationId, turnId,
-    assistantId: 'sales-assistant', payingGroupId: 'sales', threadId: 'native-1',
-    computerId: 'computer', generation: 1, model: 'gpt-6.1-sol', priceTableId,
+  const call = { requesterId: ActorId.Alice, conversationId, turnId,
+    assistantId: RoutineExample.AssistantId, payingGroupId: salesTeam, threadId: firstThread,
+    computerId: computerIdentity, generation: 1, model: providerModel, priceTableId,
     contextDigest: '0'.repeat(64) };
   const hold = await actor.beginCall(call, undefined, undefined, root.rootId);
   await actor.uncertain(hold, 'settle_timeout');
   const before = await nats.store.head();
   await nats.stop();
   await nats.restart();
-  expect(await compose().send(preparedComputer.wake)).toEqual({ status: 'unknown' });
-  expect(await nats.store.head()).toBe(before);
-  expect(preparedComputer.nativeStarts).toBe(1);
-  expect(rootTotals(actor.state, root.rootId)).toEqual({
+  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
+  composeCheck.toEqual({ status: unconfirmedSend });
+  assert.equal(await nats.store.head(), before);
+  assert.equal(preparedComputer.nativeStarts, 1);
+  const rootTotalsCheck = expect(rootTotals(actor.state, root.rootId));
+  rootTotalsCheck.toEqual({
     settledCents: 0, heldCents: 0, availableCents: 1000 });
 }
 it('sends one checked due to its native thread, despite duplicate invocation and restart',
   reachesPreparedThread);
 
-async function productionCompanyDelivery() {
+/** Verify the saved company credentials through the real delivery path. */
+async function productionCompanyDelivery()
+{
   holdFixtureClock();
   const signal = new AbortController();
-  function requireLeader() {
+  function requireLeader()
+  {
     return Promise.resolve();
   }
-  const owner = bindRoutineBudgetOwner(actor, nats.store, 'test', signal.signal, requireLeader);
-  const identity = { silo: 'test', binding, workerId: 'routine-worker', now: clock };
+  const owner = bindRoutineBudgetOwner(actor, nats.store, installation, signal.signal, requireLeader);
+  const identity = { silo: installation, binding, workerId, now: clock };
   const companyOptions = { loadConfiguration: company.loadConfiguration,
     custody: { recover: company.recover } };
-  const due = { status: 'confirmed' as const, executionAvailable: false as const,
-    routineId: 'orders', occurrenceId: 'occurrence', turnId };
+  const due = { status: confirmedTurn, executionAvailable: false,
+    routineId: ordersRoutine, occurrenceId: routineOccurrence, turnId } as const;
   const leadership = { signal: signal.signal, checkCurrent };
   const budget = { actor, owner };
   const disabled = createRoutineCompanyDelivery(companyOptions, nats.store, identity,
     budget, preparedComputer.wake);
-  expect(await disabled(due, leadership)).toEqual({ status: 'unknown' });
+  const disabledCheck = expect(await disabled(due, leadership));
+  disabledCheck.toEqual({ status: unconfirmedSend });
   const replay = createRoutineCompanyDelivery({ ...companyOptions, enabled: true, replay: true },
     nats.store, identity, budget, preparedComputer.wake);
-  expect(await replay(due, leadership)).toEqual({ status: 'unknown' });
-  expect(preparedComputer.frames).toEqual([]);
-  expect(company.recover).not.toHaveBeenCalled();
+  const replayCheck = expect(await replay(due, leadership));
+  replayCheck.toEqual({ status: unconfirmedSend });
+  const framesCheck = expect(preparedComputer.frames);
+  framesCheck.toEqual([]);
+  const recoverCheck = expect(company.recover);
+  recoverCheck.not.toHaveBeenCalled();
   const prepared = await routineSession.loadRoutinePreparation(nats.store, worker(), input);
-  const profileRows = await history(nats.store, 'connection-company:odoo:orders-bot', 'test');
-  expect(foldCompanyConnection(profileRows).status).toBe('verified');
-  const choiceRows = await history(nats.store, 'connection-selection-alice-odoo', 'test');
+  const profileRows = await history(nats.store, 'connection-company:odoo:orders-bot', installation);
+  assert.equal(foldCompanyConnection(profileRows).status, 'verified');
+  const choiceRows = await history(nats.store, 'connection-selection-alice-odoo', installation);
   const choice = foldConnectionSelection(choiceRows).selected!;
-  expect(choice).not.toBeNull();
+  assert.notEqual(choice, null);
   const readProfile = readCurrentCompanyProfile(companyOptions.custody);
-  await expect(companySelectionFacts(nats.store, 'test', choice,
-    company.loadConfiguration, readProfile)).resolves.toMatchObject({ available: true });
-  const preflight = routineCompanyPreflightFromCustody(nats.store, binding, 'test',
+  const selection = await companySelectionFacts(nats.store, installation, choice,
+    company.loadConfiguration, readProfile);
+  assert.equal(selection.available, true);
+  const preflight = routineCompanyPreflightFromCustody(nats.store, binding, installation,
     company.loadConfiguration, companyOptions.custody);
-  await expect(preflight(prepared.run, 1)).resolves.toMatchObject({
-    occurrenceId: 'occurrence', rootId });
+  const preflightCheck = expect(await preflight(prepared.run, 1));
+  preflightCheck.toMatchObject({
+    occurrenceId: routineOccurrence, rootId });
   const enabled = createRoutineCompanyDelivery({ ...companyOptions, enabled: true },
     nats.store, identity, budget, preparedComputer.wake);
-  expect(await enabled(due, leadership)).toEqual({ status: 'sent' });
+  const enabledCheck = expect(await enabled(due, leadership));
+  enabledCheck.toEqual({ status: sentTurn });
   await until(preparedComputer.executed);
-  expect(await enabled(due, leadership)).toEqual({ status: 'unknown' });
-  expect(preparedComputer.executedThreads).toEqual(['native-1']);
-  expect(company.recover).toHaveBeenCalled();
-  function isTurn(frame: Record<string, unknown>) {
-    return frame['type'] === 'turn';
-  }
+  const retryCheck = expect(await enabled(due, leadership));
+  retryCheck.toEqual({ status: unconfirmedSend });
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([firstThread]);
+  const recoveryAfterSend = expect(company.recover);
+  recoveryAfterSend.toHaveBeenCalled();
   const turns = preparedComputer.frames.filter(isTurn);
-  expect(turns).toHaveLength(1);
-  expect(turns[0]).toMatchObject({ requesterId: 'alice', rootId,
-    conversationId, messageId, id: turnId, assistantId: 'sales-assistant',
-    executionMode: 'restricted' });
-  const authorisations = await saved('routine.run_send_authorised', 'routine-orders');
-  expect(authorisations).toHaveLength(1);
-  expect(authorisations[0]!.event.data).toMatchObject({ custodyRecordVersion: '1' });
+  assert.equal(turns.length, 1);
+  const responseCheck = expect(turns[0]);
+  responseCheck.toMatchObject({ requesterId: ActorId.Alice, rootId,
+    conversationId, messageId, id: turnId, assistantId: RoutineExample.AssistantId,
+    executionMode: Execution.Restricted });
+  const authorisations = await saved(sendAuthorised, RoutineExample.RoutineStream);
+  assert.equal(authorisations.length, 1);
+  const dataCheck = expect(authorisations[0]!.event.data);
+  dataCheck.toMatchObject({ custodyRecordVersion: '1' });
   signal.abort();
 }
 it('binds the saved company profile to one enabled automatic native delivery',
   productionCompanyDelivery);
 
-type LateCompanyChange = 'choice' | 'member' | 'team' | 'assistant' | 'grant' |
-  'profile' | 'oauth' | 'schema' | 'destination' | 'tariff' | 'allowance' |
-  'root' | 'stop' | 'block' | 'ask' |
-  'credential_uid' | 'credential_version' | 'lease';
+type LateCompanyChange = typeof choiceChange | typeof memberResource | typeof teamResource | typeof assistantResource | typeof grantChange |
+  typeof profileChange | typeof oauthChange | typeof schemaChange | typeof destinationChange | typeof tariffChange | typeof allowanceChange |
+  typeof budgetRoot | typeof stopRequest | typeof blockTool | typeof askMember |
+  typeof credentialUid | typeof credentialRevision | typeof workerLease;
 
-async function recordLateCompanyChange(kind: LateCompanyChange) {
-  if (kind === 'lease') {
-    owned = false;
+/** Invalidate one part of the approval before delivery. */
+async function recordLateCompanyChange(kind: LateCompanyChange)
+{
+  if (kind === workerLease) {
+    releaseOwnership();
     return;
   }
-  if (kind === 'credential_uid' || kind === 'credential_version') {
+  if (kind === credentialUid || kind === credentialRevision) {
     const identity = { reference: 'synthetic', uid: 'uid', resourceVersion: '1' };
-    if (kind === 'credential_uid') identity.uid = 'other-uid';
-    if (kind === 'credential_version') identity.resourceVersion = '2';
-    company.recover.mockResolvedValue({ status: 'recovered', identity });
+    if (kind === credentialUid)
+      identity.uid = 'other-uid';
+    if (kind === credentialRevision)
+      identity.resourceVersion = secondVersion;
+    company.recover.mockResolvedValue({ status: recoveredSecret, identity });
     return;
   }
   let subject: string;
@@ -495,69 +320,70 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
   let data: EventPayload;
   let commandId = `late-${kind}`;
   let eventId = commandId;
-  if (kind === 'choice') {
+  if (kind === choiceChange) {
     subject = 'connection-selection-alice-odoo';
-    type = 'connection.selected';
-    data = { action: 'clear', userId: 'alice', serverId: 'odoo',
+    type = accountSelected;
+    data = { action: clearChoice, userId: ActorId.Alice, serverId: companyServer,
       connectionId: 'installed', expectedSequence: 1 };
-    commandId = 'clear';
-    eventId = connectionOperationId('test', subject, commandId);
-  } else if (kind === 'member') {
-    subject = 'member-alice';
-    type = 'member.removed';
-    data = { memberId: 'alice', removedBy: 'admin' };
-  } else if (kind === 'team') {
+    commandId = clearChoice;
+    eventId = connectionOperationId(installation, subject, commandId);
+  } else if (kind === memberResource) {
+    subject = RoutineExample.MemberStream;
+    type = memberRemoved;
+    data = { memberId: ActorId.Alice, removedBy: AccessRole.Admin };
+  } else if (kind === teamResource) {
     subject = 'team-sales';
-    type = 'team.member_removed';
-    data = { teamId: 'sales', memberId: 'alice', removedBy: 'admin' };
-  } else if (kind === 'assistant') {
+    type = membershipRemoved;
+    data = { teamId: salesTeam, memberId: ActorId.Alice, removedBy: AccessRole.Admin };
+  } else if (kind === assistantResource) {
     subject = 'assistant-sales-assistant';
-    type = 'assistant.settings_changed';
-    data = { assistantId: 'sales-assistant', changedBy: 'alice',
-      changedFields: ['active'], active: false };
-  } else if (kind === 'grant') {
-    subject = grantStream('mcp_server', 'odoo');
-    type = 'grant.revoked';
-    data = { resourceType: 'mcp_server', resourceId: 'odoo',
-      granteeKind: 'member', granteeId: 'alice', revokedBy: 'admin' };
-  } else if (kind === 'block' || kind === 'ask') {
+    type = settingsChanged;
+    data = { assistantId: RoutineExample.AssistantId, changedBy: ActorId.Alice,
+      changedFields: [activeRoutine], active: false };
+  } else if (kind === grantChange) {
+    subject = grantStream(GrantResource.ToolServer, companyServer);
+    type = grantRevoked;
+    data = { resourceType: GrantResource.ToolServer, resourceId: companyServer,
+      granteeKind: memberResource, granteeId: ActorId.Alice, revokedBy: AccessRole.Admin };
+  } else if (kind === blockTool || kind === askMember) {
     subject = 'mcp-odoo';
-    type = 'mcp.tool_mode_set';
-    data = { serverId: 'odoo', connectionId: 'installed', toolName: 'read',
-      toolRevision: company.tool.revision, mode: kind, setBy: 'admin' };
-  } else if (kind === 'profile') {
+    type = toolModeSet;
+    data = { serverId: companyServer, connectionId: 'installed', toolName: readTool,
+      toolRevision: company.tool.revision, mode: kind, setBy: AccessRole.Admin };
+  } else if (kind === profileChange) {
     subject = 'connection-company:odoo:orders-bot';
-    type = 'connection.refreshed';
-    const rows = await history(nats.store, subject, 'test');
+    type = connectionRefreshed;
+    const rows = await history(nats.store, subject, installation);
     const saved = foldCompanyConnection(rows).data!;
     commandId = 'rotate';
-    eventId = connectionOperationId('test', subject, commandId);
+    eventId = connectionOperationId(installation, subject, commandId);
     const activation = { ...saved.activation,
-      reason: 'bearer_rotation', generation: 2, uid: 'rotated-uid', resourceVersion: '2',
+      reason: bearerRotated, generation: 2, uid: 'rotated-uid', resourceVersion: secondVersion,
       operationId: eventId, expectedSequence: rows.at(-1)!.sequence };
     Reflect.deleteProperty(activation, 'account');
     Reflect.deleteProperty(activation, 'configurationDigest');
     data = { ...saved, secretRef: 'secret:rotated', activation };
-  } else if (kind === 'oauth') {
+  } else if (kind === oauthChange) {
     subject = 'mcp-odoo';
-    type = 'mcp.oauth_configuration_recorded';
-    data = { serverId: 'odoo', changeId: '00000000-0000-4000-8000-000000000001',
-      status: 'changing' };
-  } else if (kind === 'schema') {
+    type = configurationRecorded;
+    data = { serverId: companyServer, changeId: '00000000-0000-4000-8000-000000000001',
+      status: configurationChanging };
+  } else if (kind === schemaChange) {
     subject = 'mcp-odoo';
-    type = 'mcp.tools_changed';
-    data = { serverId: 'odoo', previousSchemaDigest: company.tool.schemaDigest,
+    type = toolsChanged;
+    data = { serverId: companyServer, previousSchemaDigest: company.tool.schemaDigest,
       newSchemaDigest: 'f'.repeat(64) };
-  } else if (kind === 'destination') {
+  } else if (kind === destinationChange) {
     subject = 'mcp-odoo';
-    type = 'mcp.server_registered';
-    data = { serverId: 'odoo', kind: 'remote', locator: 'https://other.test/mcp',
-      registeredBy: 'admin' };
-  } else if (kind === 'tariff') {
+    type = serverRegistered;
+    data = { serverId: companyServer, kind: remoteServer, locator: 'https://other.test/mcp',
+      registeredBy: AccessRole.Admin };
+  } else if (kind === tariffChange) {
     subject = 'mcp-odoo';
-    type = 'mcp.server_discovered';
-    const rows = await history(nats.store, subject, 'test');
-    function isDiscovery(row: typeof rows[number]) {
+    type = serverDiscovered;
+    const rows = await history(nats.store, subject, installation);
+    function isDiscovery(row: typeof rows[number])
+    {
       return row.event.type === type;
     }
     const previous = rows.find(isDiscovery)!;
@@ -567,154 +393,175 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
     /** Change only the price so the send check sees a different tariff. */
     function raiseReadPrice(tool: (typeof reported)[number])
     {
-      if (tool['name'] === 'read')
+      if (tool['name'] === readTool)
         return { ...tool, costCents: 1 };
       return tool;
     }
     const tools = reported.map(raiseReadPrice);
     data = { ...payload, tools };
-  } else if (kind === 'allowance') {
-    subject = 'budget-test';
-    type = 'budget.root_allowance_set';
-    const rows = await history(nats.store, subject, 'test');
-    function isAllowance(row: typeof rows[number]) {
+  } else if (kind === allowanceChange) {
+    subject = budgetStream;
+    type = allowanceSet;
+    const rows = await history(nats.store, subject, installation);
+    function isAllowance(row: typeof rows[number])
+    {
       return row.event.type === type;
     }
     const previous = rows.find(isAllowance)!;
     const payload = savedEventFields.parse(previous.event.data);
     data = { ...payload, allowanceCents: 999 };
-  } else if (kind === 'root') {
-    subject = 'budget-test';
-    type = 'budget.root_stopped';
-    data = { rootId: actor.state.roots[0]!.rootId, reason: 'ceiling_stop',
+  } else if (kind === budgetRoot) {
+    subject = budgetStream;
+    type = rootStopped;
+    data = { rootId: actor.state.roots[0]!.rootId, reason: ceilingReached,
       stopId: 'late-root-stop' };
   } else {
-    subject = 'routine-orders';
-    type = 'routine.run_stop_requested';
+    subject = RoutineExample.RoutineStream;
+    type = stopRequested;
     const example = getEventDefinition(type)!.example;
     const payload = savedEventFields.parse(example);
-    data = { ...payload, routineId: 'orders', occurrenceId: 'occurrence',
+    data = { ...payload, routineId: ordersRoutine, occurrenceId: routineOccurrence,
       rootId, conversationId, messageId, turnId };
   }
   const changed = record(eventId, subject, type, data);
   changed.commandId = commandId;
-  if (kind === 'choice' || kind === 'profile' || kind === 'stop' || kind === 'assistant') {
-    changed.principal = { kind: 'human', id: 'alice' };
+  if (kind === choiceChange || kind === profileChange || kind === stopRequest || kind === assistantResource) {
+    changed.principal = { kind: MessageField.Human, id: ActorId.Alice };
   }
   await nats.seed([changed]);
 }
 
-async function refusesCompanyChange(kind: LateCompanyChange, afterAuthorisation: boolean) {
+/** Reject a change on either side of the recorded authorisation. */
+async function refusesCompanyChange(kind: LateCompanyChange, afterAuthorisation: boolean)
+{
   holdFixtureClock();
   const signal = new AbortController();
-  function requireLeader() {
+  function requireLeader()
+  {
     return Promise.resolve();
   }
-  const owner = bindRoutineBudgetOwner(actor, nats.store, 'test', signal.signal, requireLeader);
-  const identity = { silo: 'test', binding, workerId: 'routine-worker', now: clock };
+  const owner = bindRoutineBudgetOwner(actor, nats.store, installation, signal.signal, requireLeader);
+  const identity = { silo: installation, binding, workerId, now: clock };
   const options = { enabled: true, loadConfiguration: company.loadConfiguration,
     custody: { recover: company.recover } };
-  const due = { status: 'confirmed' as const, executionAvailable: false as const,
-    routineId: 'orders', occurrenceId: 'occurrence', turnId };
+  const due = { status: confirmedTurn, executionAvailable: false,
+    routineId: ordersRoutine, occurrenceId: routineOccurrence, turnId } as const;
   const leadership = { signal: signal.signal, checkCurrent };
   const append = nats.store.append.bind(nats.store);
   let changed = false;
-  async function changeAtAuthorisation(...supplied: Parameters<typeof append>) {
+  async function changeAtAuthorisation(...supplied: Parameters<typeof append>)
+  {
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'routine.run_send_authorised' && !changed && !afterAuthorisation) {
+    if (proposed.type === sendAuthorised && !changed && !afterAuthorisation) {
       changed = true;
       await recordLateCompanyChange(kind);
     }
     const result = await append(...supplied);
-    if (proposed.type === 'routine.run_send_authorised' && !changed &&
-        afterAuthorisation && result.status === 'appended') {
+    if (proposed.type === sendAuthorised && !changed &&
+        afterAuthorisation && result.status === WorkStatus.Appended) {
       changed = true;
       await recordLateCompanyChange(kind);
     }
     return result;
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(changeAtAuthorisation);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(changeAtAuthorisation);
   const budget = { actor, owner };
   const deliver = createRoutineCompanyDelivery(options, nats.store, identity,
     budget, preparedComputer.wake);
-  expect(await deliver(due, leadership)).toEqual({ status: 'unknown' });
-  expect(changed).toBe(true);
-  const authorisations = await saved('routine.run_send_authorised', 'routine-orders');
-  expect(authorisations).toHaveLength(afterAuthorisation ? 1 : 0);
-  function isTurn(frame: Record<string, unknown>) {
-    return frame['type'] === 'turn';
-  }
-  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
-  expect(preparedComputer.executedThreads).toEqual([]);
+  const deliverCheck = expect(await deliver(due, leadership));
+  deliverCheck.toEqual({ status: unconfirmedSend });
+  assert.equal(changed, true);
+  const authorisations = await saved(sendAuthorised, RoutineExample.RoutineStream);
+  assert.equal(authorisations.length, afterAuthorisation ? 1 : 0);
+  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
+  filterCheck.toEqual([]);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
   signal.abort();
 }
-function refusesLateCompanyChange(kind: LateCompanyChange) {
+
+/** Change the selected fact before approval is saved. */
+function refusesLateCompanyChange(kind: LateCompanyChange)
+{
   return refusesCompanyChange(kind, false);
 }
-function refusesAfterCompanyAuthorisation(kind: LateCompanyChange) {
+
+/** Invalidate an authorisation that has just been saved. */
+function refusesAfterCompanyAuthorisation(kind: LateCompanyChange)
+{
   return refusesCompanyChange(kind, true);
 }
-it.each<LateCompanyChange>(['choice', 'member', 'team', 'assistant', 'grant',
-  'profile', 'oauth', 'schema', 'destination', 'tariff', 'allowance', 'root', 'stop',
-  'credential_uid', 'credential_version', 'lease'])(
+it.each<LateCompanyChange>([choiceChange, memberResource, teamResource, assistantResource, grantChange,
+  profileChange, oauthChange, schemaChange, destinationChange, tariffChange, allowanceChange, budgetRoot, stopRequest,
+  credentialUid, credentialRevision, workerLease])(
   'refuses a late %s change before authorising company delivery',
   refusesLateCompanyChange);
-it.each<LateCompanyChange>(['choice', 'member', 'team', 'assistant', 'grant',
-  'profile', 'oauth', 'schema', 'destination', 'tariff', 'allowance', 'root', 'stop',
-  'credential_uid', 'credential_version', 'lease'])(
+it.each<LateCompanyChange>([choiceChange, memberResource, teamResource, assistantResource, grantChange,
+  profileChange, oauthChange, schemaChange, destinationChange, tariffChange, allowanceChange, budgetRoot, stopRequest,
+  credentialUid, credentialRevision, workerLease])(
   'refuses a late %s change before releasing company delivery',
   refusesAfterCompanyAuthorisation);
 
-async function refusesChangedCredentialBeforeUse() {
+/** Stop the allowance if the saved credential changes before use. */
+async function refusesChangedCredentialBeforeUse()
+{
   holdFixtureClock();
   const signal = new AbortController();
-  function requireLeader() {
+  function requireLeader()
+  {
     return Promise.resolve();
   }
-  const owner = bindRoutineBudgetOwner(actor, nats.store, 'test', signal.signal, requireLeader);
-  const identity = { silo: 'test', binding, workerId: 'routine-worker', now: clock };
+  const owner = bindRoutineBudgetOwner(actor, nats.store, installation, signal.signal, requireLeader);
+  const identity = { silo: installation, binding, workerId, now: clock };
   const options = { enabled: true, loadConfiguration: company.loadConfiguration,
     custody: { recover: company.recover } };
-  const due = { status: 'confirmed' as const, executionAvailable: false as const,
-    routineId: 'orders', occurrenceId: 'occurrence', turnId };
+  const due = { status: confirmedTurn, executionAvailable: false,
+    routineId: ordersRoutine, occurrenceId: routineOccurrence, turnId } as const;
   const leadership = { signal: signal.signal, checkCurrent };
   const append = nats.store.append.bind(nats.store);
   let changed = false;
-  async function changeAfterAuthorisation(...supplied: Parameters<typeof append>) {
+  async function changeAfterAuthorisation(...supplied: Parameters<typeof append>)
+  {
     const result = await append(...supplied);
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'routine.run_send_authorised' && result.status === 'appended') {
-      company.recover.mockResolvedValue({ status: 'recovered', identity: {
-        reference: 'synthetic', uid: 'uid', resourceVersion: '2' } });
+    if (proposed.type === sendAuthorised && result.status === WorkStatus.Appended) {
+      company.recover.mockResolvedValue({ status: recoveredSecret, identity: {
+        reference: 'synthetic', uid: 'uid', resourceVersion: secondVersion } });
       changed = true;
     }
     return result;
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(changeAfterAuthorisation);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(changeAfterAuthorisation);
   const budget = { actor, owner };
   const deliver = createRoutineCompanyDelivery(options, nats.store, identity,
     budget, preparedComputer.wake);
-  expect(await deliver(due, leadership)).toEqual({ status: 'unknown' });
-  expect(changed).toBe(true);
-  expect(await saved('routine.run_send_authorised', 'routine-orders')).toHaveLength(1);
-  const stops = await saved('routine.run_stop_requested', 'routine-orders');
-  expect(stops).toHaveLength(1);
-  expect(stops[0]!.event.data).toMatchObject({ reason: 'credential_changed' });
-  function isTurn(frame: Record<string, unknown>) {
-    return frame['type'] === 'turn';
-  }
-  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
-  expect(preparedComputer.executedThreads).toEqual([]);
+  const deliverCheck = expect(await deliver(due, leadership));
+  deliverCheck.toEqual({ status: unconfirmedSend });
+  assert.equal(changed, true);
+  assert.equal((await saved(sendAuthorised, RoutineExample.RoutineStream)).length, 1);
+  const stops = await saved(stopRequested, RoutineExample.RoutineStream);
+  assert.equal(stops.length, 1);
+  const dataCheck = expect(stops[0]!.event.data);
+  dataCheck.toMatchObject({ reason: credentialChanged });
+  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
+  filterCheck.toEqual([]);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
   signal.abort();
 }
 it('records changed custody after authorisation and before native release',
   refusesChangedCredentialBeforeUse);
 
-async function changedCompanyDuringPreparation(kind: 'profile' | 'opt-in') {
+/** Change the profile while the Computer starts its private thread. */
+async function changedCompanyDuringPreparation(kind: typeof profileChange | typeof optInChange)
+{
   let current = true;
   let confirmed = 0;
   const prepare = preparedComputer.link.prepareRoutineThread;
-  async function changeAfterNativeStart(...args: Parameters<typeof prepare>) {
+  async function changeAfterNativeStart(...args: Parameters<typeof prepare>)
+  {
     const threadId = await prepare(...args);
     current = false;
     return threadId;
@@ -722,10 +569,15 @@ async function changedCompanyDuringPreparation(kind: 'profile' | 'opt-in') {
   const prepareSpy = vi.spyOn(preparedComputer.link, 'prepareRoutineThread');
   prepareSpy.mockImplementation(changeAfterNativeStart);
   function companyPreflight(run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-    computerGeneration: number) {
-    function confirmCurrent() {
+    computerGeneration: number)
+  {
+
+    /** Keep the test account available unless a case replaces the reader. */
+    function confirmCurrent()
+    {
       confirmed += 1;
-      if (!current) return Promise.reject(new Error(`${kind} changed`));
+      if (!current)
+        return Promise.reject(new Error(`${kind} changed`));
       return Promise.resolve();
     }
     const company = { occurrenceId: run.occurrenceId, rootId: run.rootId,
@@ -734,31 +586,43 @@ async function changedCompanyDuringPreparation(kind: 'profile' | 'opt-in') {
     return Promise.resolve(company);
   }
   const composition = compose({ enabled: true, companyPreflight });
-  expect(await composition.send(preparedComputer.wake)).toEqual({ status: 'unknown' });
-  expect(preparedComputer.nativeStarts).toBe(1);
-  expect(confirmed).toBeGreaterThan(0);
-  expect(await saved('budget.root_allowance_set', 'budget-test')).toEqual([]);
-  expect(actor.state.roots).toEqual([]);
-  expect(preparedComputer.executedThreads).toEqual([]);
+  const sendCheck = expect(await composition.send(preparedComputer.wake));
+  sendCheck.toEqual({ status: unconfirmedSend });
+  assert.equal(preparedComputer.nativeStarts, 1);
+  assert.ok(confirmed > 0);
+  const savedCheck = expect(await saved(allowanceSet, budgetStream));
+  savedCheck.toEqual([]);
+  const rootsCheck = expect(actor.state.roots);
+  rootsCheck.toEqual([]);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
 }
-it.each(['profile', 'opt-in'] as const)(
+it.each([profileChange, optInChange] as const)(
   'refuses %s change during native preparation before allowance',
   changedCompanyDuringPreparation);
 
-async function refusesCompanyChangeAfterAllowance(kind: 'profile' | 'opt-in') {
+/** Recheck the account after reserving money. */
+async function refusesCompanyChangeAfterAllowance(kind: typeof profileChange | typeof optInChange)
+{
   let current = true;
   let confirmed = 0;
   let rejectedCurrentChecks = 0;
   let changedAfterAllowance = false;
-  function matchesRoutineRoot(root: typeof actor.state.roots[number]) {
+  function matchesRoutineRoot(root: typeof actor.state.roots[number])
+  {
     return root.conversationId === conversationId && root.turnId === turnId;
   }
-  function allowanceIsAllocated() {
+  function allowanceIsAllocated()
+  {
     return actor.state.roots.some(matchesRoutineRoot);
   }
   function companyPreflight(run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-    computerGeneration: number) {
-    function confirmCurrent() {
+    computerGeneration: number)
+  {
+
+    /** Keep the test account available unless a case replaces the reader. */
+    function confirmCurrent()
+    {
       confirmed += 1;
       if (!current) {
         rejectedCurrentChecks += 1;
@@ -776,36 +640,41 @@ async function refusesCompanyChangeAfterAllowance(kind: 'profile' | 'opt-in') {
     return Promise.resolve(company);
   }
   const composition = compose({ enabled: true, companyPreflight });
-  expect(await composition.send(preparedComputer.wake)).toEqual({ status: 'unknown' });
-  expect(await saved('budget.root_allowance_set', 'budget-test')).toHaveLength(1);
-  expect(changedAfterAllowance).toBe(true);
-  expect(current).toBe(false);
-  expect(confirmed).toBeGreaterThan(0);
-  expect(rejectedCurrentChecks).toBeGreaterThan(0);
-  expect(preparedComputer.executedThreads).toEqual([]);
+  const sendCheck = expect(await composition.send(preparedComputer.wake));
+  sendCheck.toEqual({ status: unconfirmedSend });
+  assert.equal((await saved(allowanceSet, budgetStream)).length, 1);
+  assert.equal(changedAfterAllowance, true);
+  assert.equal(current, false);
+  assert.ok(confirmed > 0);
+  assert.ok(rejectedCurrentChecks > 0);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
 }
-it.each(['profile', 'opt-in'] as const)(
+it.each([profileChange, optInChange] as const)(
   'refuses %s change after allowance and before sending',
   refusesCompanyChangeAfterAllowance);
 
-async function refusesToolPolicyChangeDuringAdmission() {
+/** Block the tool while the request is being admitted. */
+async function refusesToolPolicyChangeDuringAdmission()
+{
   const serverSubject = 'mcp-company-routine';
-  const initial = record('initial-policy', serverSubject, 'mcp.tool_mode_set', {
-    serverId: 'company-routine', connectionId: 'installed', toolName: 'read',
-    toolRevision: 'a'.repeat(64), mode: 'allow', setBy: 'admin',
+  const initial = record('initial-policy', serverSubject, toolModeSet, {
+    serverId: 'company-routine', connectionId: 'installed', toolName: readTool,
+    toolRevision: 'a'.repeat(64), mode: permittedCall, setBy: AccessRole.Admin,
   });
   await nats.seed([initial]);
   const initialPosition = await nats.store.head(serverSubject);
   const append = nats.store.append.bind(nats.store);
   let changedDuringAdmission = false;
-  async function changePolicyAfterAdmission(...supplied: Parameters<typeof append>) {
+  async function changePolicyAfterAdmission(...supplied: Parameters<typeof append>)
+  {
     const result = await append(...supplied);
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'routine.run_activation_admitted' &&
-        result.status === 'appended') {
-      const blocked = record('blocked-policy', serverSubject, 'mcp.tool_mode_set', {
-        serverId: 'company-routine', connectionId: 'installed', toolName: 'read',
-        toolRevision: 'a'.repeat(64), mode: 'block', setBy: 'admin',
+    if (proposed.type === activationAdmitted &&
+        result.status === WorkStatus.Appended) {
+      const blocked = record('blocked-policy', serverSubject, toolModeSet, {
+        serverId: 'company-routine', connectionId: 'installed', toolName: readTool,
+        toolRevision: 'a'.repeat(64), mode: blockTool, setBy: AccessRole.Admin,
       });
       await nats.seed([blocked]);
       changedDuringAdmission = true;
@@ -815,34 +684,43 @@ async function refusesToolPolicyChangeDuringAdmission() {
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementation(changePolicyAfterAdmission);
   function companyPreflight(run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-    computerGeneration: number) {
-    async function confirmCurrent() {
+    computerGeneration: number)
+  {
+
+    /** Keep the test account available unless a case replaces the reader. */
+    async function confirmCurrent()
+    {
       const position = await nats.store.head(serverSubject);
-      if (position !== initialPosition) throw new Error('Tool policy changed');
+      if (position !== initialPosition)
+        throw new Error('Tool policy changed');
     }
     return Promise.resolve({ occurrenceId: run.occurrenceId, rootId: run.rootId,
       computerGeneration, configurationDigest: 'a'.repeat(64), custodyRecordVersion: '1',
       confirmCurrent, confirmCredentialUse: syntheticConfirmCredentialUse });
   }
   const composition = compose({ enabled: true, companyPreflight });
-  expect(await composition.send(preparedComputer.wake)).toEqual({ status: 'unknown' });
-  expect(changedDuringAdmission).toBe(true);
-  function isTurn(frame: Record<string, unknown>) {
-    return frame['type'] === 'turn';
-  }
-  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
-  expect(preparedComputer.executedThreads).toEqual([]);
+  const sendCheck = expect(await composition.send(preparedComputer.wake));
+  sendCheck.toEqual({ status: unconfirmedSend });
+  assert.equal(changedDuringAdmission, true);
+  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
+  filterCheck.toEqual([]);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
 }
 it('refuses a tool policy blocked while activation admission is saved',
   refusesToolPolicyChangeDuringAdmission);
 
-async function refusesCompanyChangeInsideSendAuthorisation() {
+/** Recheck the saved account during authorisation. */
+async function refusesCompanyChangeInsideSendAuthorisation()
+{
   const append = nats.store.append.bind(nats.store);
   let authorisingSend = false;
   let changed = false;
-  async function trackSendAuthorisation(...supplied: Parameters<typeof append>) {
+  async function trackSendAuthorisation(...supplied: Parameters<typeof append>)
+  {
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'routine.run_send_authorised') authorisingSend = true;
+    if (proposed.type === sendAuthorised)
+      authorisingSend = true;
     try {
       return await append(...supplied);
     } finally {
@@ -852,12 +730,17 @@ async function refusesCompanyChangeInsideSendAuthorisation() {
   const spy = vi.spyOn(nats.store, 'append');
   spy.mockImplementation(trackSendAuthorisation);
   function companyPreflight(run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-    computerGeneration: number) {
-    async function confirmCurrent() {
-      if (!authorisingSend || changed) return;
-      const blocked = record('send-policy-blocked', 'mcp-send-policy', 'mcp.tool_mode_set', {
-        serverId: 'send-policy', connectionId: 'installed', toolName: 'read',
-        toolRevision: 'a'.repeat(64), mode: 'block', setBy: 'admin',
+    computerGeneration: number)
+  {
+
+    /** Keep the test account available unless a case replaces the reader. */
+    async function confirmCurrent()
+    {
+      if (!authorisingSend || changed)
+        return;
+      const blocked = record('send-policy-blocked', 'mcp-send-policy', toolModeSet, {
+        serverId: 'send-policy', connectionId: 'installed', toolName: readTool,
+        toolRevision: 'a'.repeat(64), mode: blockTool, setBy: AccessRole.Admin,
       });
       await nats.seed([blocked]);
       changed = true;
@@ -868,13 +751,13 @@ async function refusesCompanyChangeInsideSendAuthorisation() {
   }
   try {
     const composition = compose({ enabled: true, companyPreflight });
-    expect(await composition.send(preparedComputer.wake)).toEqual({ status: 'unknown' });
-    expect(changed).toBe(true);
-    expect(await saved('routine.run_send_authorised', 'routine-orders')).toEqual([]);
-    function isTurn(frame: Record<string, unknown>) {
-      return frame['type'] === 'turn';
-    }
-    expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
+    const sendCheck = expect(await composition.send(preparedComputer.wake));
+    sendCheck.toEqual({ status: unconfirmedSend });
+    assert.equal(changed, true);
+    const savedCheck = expect(await saved(sendAuthorised, RoutineExample.RoutineStream));
+    savedCheck.toEqual([]);
+    const filterCheck = expect(preparedComputer.frames.filter(isTurn));
+    filterCheck.toEqual([]);
   } finally {
     spy.mockRestore();
   }
@@ -882,13 +765,17 @@ async function refusesCompanyChangeInsideSendAuthorisation() {
 it('refuses a company change inside the conditional send authorisation',
   refusesCompanyChangeInsideSendAuthorisation);
 
-async function refusesUnfinishedOAuthEditInsideSendAuthorisation() {
+/** Block an OAuth edit still in progress at the last check. */
+async function refusesUnfinishedOAuthEditInsideSendAuthorisation()
+{
   const append = nats.store.append.bind(nats.store);
   let authorisingSend = false;
   let editStarted = false;
-  async function trackSendAuthorisation(...supplied: Parameters<typeof append>) {
+  async function trackSendAuthorisation(...supplied: Parameters<typeof append>)
+  {
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'routine.run_send_authorised') authorisingSend = true;
+    if (proposed.type === sendAuthorised)
+      authorisingSend = true;
     try {
       return await append(...supplied);
     } finally {
@@ -898,12 +785,17 @@ async function refusesUnfinishedOAuthEditInsideSendAuthorisation() {
   const spy = vi.spyOn(nats.store, 'append');
   spy.mockImplementation(trackSendAuthorisation);
   function companyPreflight(run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-    computerGeneration: number) {
-    async function confirmCurrent() {
-      if (!authorisingSend || editStarted) return;
+    computerGeneration: number)
+  {
+
+    /** Keep the test account available unless a case replaces the reader. */
+    async function confirmCurrent()
+    {
+      if (!authorisingSend || editStarted)
+        return;
       const changing = record('oauth-edit-started', 'mcp-company-routine',
-        'mcp.oauth_configuration_recorded', { serverId: 'company-routine',
-          changeId: '00000000-0000-4000-8000-000000000001', status: 'changing' });
+        configurationRecorded, { serverId: 'company-routine',
+          changeId: '00000000-0000-4000-8000-000000000001', status: configurationChanging });
       await nats.seed([changing]);
       editStarted = true;
     }
@@ -913,16 +805,17 @@ async function refusesUnfinishedOAuthEditInsideSendAuthorisation() {
   }
   try {
     const composition = compose({ enabled: true, companyPreflight });
-    expect(await composition.send(preparedComputer.wake)).toEqual({ status: 'unknown' });
-    expect(editStarted).toBe(true);
-    expect(await saved('routine.run_send_authorised', 'routine-orders')).toEqual([]);
-    function isTurn(frame: Record<string, unknown>) {
-      return frame['type'] === 'turn';
-    }
-    expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
-    const changes = await saved('mcp.oauth_configuration_recorded', 'mcp-company-routine');
-    expect(changes).toHaveLength(1);
-    expect(changes[0]!.event.data).toMatchObject({ status: 'changing' });
+    const sendCheck = expect(await composition.send(preparedComputer.wake));
+    sendCheck.toEqual({ status: unconfirmedSend });
+    assert.equal(editStarted, true);
+    const savedCheck = expect(await saved(sendAuthorised, RoutineExample.RoutineStream));
+    savedCheck.toEqual([]);
+    const filterCheck = expect(preparedComputer.frames.filter(isTurn));
+    filterCheck.toEqual([]);
+    const changes = await saved(configurationRecorded, 'mcp-company-routine');
+    assert.equal(changes.length, 1);
+    const dataCheck = expect(changes[0]!.event.data);
+    dataCheck.toMatchObject({ status: configurationChanging });
   } finally {
     spy.mockRestore();
   }
@@ -930,19 +823,29 @@ async function refusesUnfinishedOAuthEditInsideSendAuthorisation() {
 it('refuses an unfinished OAuth edit during the guarded send authorisation',
   refusesUnfinishedOAuthEditInsideSendAuthorisation);
 
+/** Recheck the credential if access changes after the final read. */
 async function refusesCredentialChangeAfterFinalRead(
-  kind: 'deleted' | 'changed' | 'deleted-and-access-lost' | 'access-lost') {
+  kind: typeof deletedCredential | typeof changedVersion | typeof deletedAfterRemoval | typeof accessRemoved)
+{
   let resourceVersion: string | undefined = '1';
   let changedAfterRead = false;
   let toolCalls = 0;
   function companyPreflight(run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-    computerGeneration: number) {
-    function confirmCurrent() {
+    computerGeneration: number)
+  {
+
+    /** Keep the test account available unless a case replaces the reader. */
+    function confirmCurrent()
+    {
       // Keep the final authorisation read at the old version in this schedule.
       return Promise.resolve();
     }
-    function confirmCredentialUse(authorisedVersion: string) {
-      if (resourceVersion !== authorisedVersion) throw new Error('Credential changed');
+
+    /** Return the version approved during preparation. */
+    function confirmCredentialUse(authorisedVersion: string)
+    {
+      if (resourceVersion !== authorisedVersion)
+        throw new Error('Credential changed');
       toolCalls += 1;
       return Promise.resolve(authorisedVersion);
     }
@@ -951,20 +854,22 @@ async function refusesCredentialChangeAfterFinalRead(
       custodyRecordVersion: '1', confirmCurrent, confirmCredentialUse });
   }
   const append = nats.store.append.bind(nats.store);
-  async function changeBetweenReadAndPublication(...supplied: Parameters<typeof append>) {
+  async function changeBetweenReadAndPublication(...supplied: Parameters<typeof append>)
+  {
     const command = supplied[0];
     const proposed = proposedEvent.parse(command.event);
-    if (proposed.type !== 'routine.run_send_authorised' || !command.checkAccess) {
+    if (proposed.type !== sendAuthorised || !command.checkAccess) {
       return append(...supplied);
     }
     const checkAccess = command.checkAccess;
-    async function checkThenChange() {
+    async function checkThenChange()
+    {
       await checkAccess();
-      if (kind !== 'access-lost') {
-        resourceVersion = kind === 'changed' ? '2' : undefined;
+      if (kind !== accessRemoved) {
+        resourceVersion = kind === changedVersion ? secondVersion : undefined;
       }
-      if (kind === 'deleted-and-access-lost' || kind === 'access-lost') {
-        owned = false;
+      if (kind === deletedAfterRemoval || kind === accessRemoved) {
+        releaseOwnership();
       }
       changedAfterRead = true;
     }
@@ -974,49 +879,59 @@ async function refusesCredentialChangeAfterFinalRead(
   spy.mockImplementation(changeBetweenReadAndPublication);
   try {
     const composition = compose({ enabled: true, companyPreflight });
-    expect(await composition.send(preparedComputer.wake)).toEqual({ status: 'unknown' });
-    expect(changedAfterRead).toBe(true);
-    expect(await saved('routine.run_send_authorised', 'routine-orders')).toHaveLength(1);
-    const stops = await saved('routine.run_stop_requested', 'routine-orders');
-    if (kind === 'access-lost') {
-      expect(stops).toEqual([]);
-      expect(toolCalls).toBe(1);
+    const sendCheck = expect(await composition.send(preparedComputer.wake));
+    sendCheck.toEqual({ status: unconfirmedSend });
+    assert.equal(changedAfterRead, true);
+    assert.equal((await saved(sendAuthorised, RoutineExample.RoutineStream)).length, 1);
+    const stops = await saved(stopRequested, RoutineExample.RoutineStream);
+    if (kind === accessRemoved) {
+      const stopsCheck = expect(stops);
+      stopsCheck.toEqual([]);
+      assert.equal(toolCalls, 1);
     } else {
-      expect(stops).toHaveLength(1);
-      expect(stops[0]!.event.data).toMatchObject({ reason: 'credential_changed' });
-      expect(toolCalls).toBe(0);
+      assert.equal(stops.length, 1);
+      const dataCheck = expect(stops[0]!.event.data);
+      dataCheck.toMatchObject({ reason: credentialChanged });
+      assert.equal(toolCalls, 0);
     }
-    function isTurn(frame: Record<string, unknown>) {
-      return frame['type'] === 'turn';
-    }
-    expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
+    const filterCheck = expect(preparedComputer.frames.filter(isTurn));
+    filterCheck.toEqual([]);
   } finally {
     spy.mockRestore();
   }
 }
-it.each(['deleted', 'changed', 'deleted-and-access-lost', 'access-lost'] as const)(
+it.each([deletedCredential, changedVersion, deletedAfterRemoval, accessRemoved] as const)(
   'refuses a credential %s after the final read and before publication',
   refusesCredentialChangeAfterFinalRead);
 
+/** Pause the last credential read while invalidating the request. */
 async function refusesChangeDuringFinalCustodyRead(
-  kind: 'stop' | 'grant' | 'block' | 'ask' | 'deadline') {
+  kind: typeof stopRequest | typeof grantChange | typeof blockTool | typeof askMember | typeof deadlineExpired)
+{
   holdFixtureClock();
   const waiting = Promise.withResolvers<void>();
   const resume = Promise.withResolvers<void>();
-  const grantSubject = grantStream('mcp_server', 'odoo');
+  const grantSubject = grantStream(GrantResource.ToolServer, companyServer);
   const grantPosition = await nats.store.head(grantSubject);
   const toolPosition = await nats.store.head('mcp-odoo');
   function companyPreflight(run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-    computerGeneration: number) {
-    async function confirmCurrent() {
+    computerGeneration: number)
+  {
+
+    /** Keep the test account available unless a case replaces the reader. */
+    async function confirmCurrent()
+    {
       const currentGrant = await nats.store.head(grantSubject);
       const currentTool = await nats.store.head('mcp-odoo');
       if (currentGrant !== grantPosition || currentTool !== toolPosition) {
         throw new Error('Company access changed');
       }
     }
-    async function confirmCredentialUse(authorisedVersion: string) {
-      expect(authorisedVersion).toBe('1');
+
+    /** Return the version approved during preparation. */
+    async function confirmCredentialUse(authorisedVersion: string)
+    {
+      assert.equal(authorisedVersion, '1');
       waiting.resolve();
       await resume.promise;
       return authorisedVersion;
@@ -1026,201 +941,242 @@ async function refusesChangeDuringFinalCustodyRead(
       custodyRecordVersion: '1', confirmCurrent, confirmCredentialUse });
   }
   const options = { enabled: true, companyPreflight };
-  const sending = compose(options).send(preparedComputer.wake);
+  const sending = sendPrepared(preparedComputer.wake, options);
   try {
     await waiting.promise;
-    if (kind === 'deadline') {
+    if (kind === deadlineExpired) {
       const expired = performance.now() + 10_000;
-      function pastDeadline() {
+      function pastDeadline()
+      {
         return expired;
       }
-      vi.spyOn(performance, 'now').mockImplementation(pastDeadline);
+      const nowSpy = vi.spyOn(performance, 'now');
+      nowSpy.mockImplementation(pastDeadline);
     } else {
       await recordLateCompanyChange(kind);
     }
   } finally {
     resume.resolve();
   }
-  expect(await sending).toEqual({ status: 'unknown' });
-  expect(await saved('routine.run_send_authorised', 'routine-orders')).toHaveLength(1);
-  expect(await saved('routine.run_send_release_authorised', 'routine-orders')).toEqual([]);
-  function isTurn(frame: Record<string, unknown>) {
-    return frame['type'] === 'turn';
-  }
-  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
+  const sendingCheck = expect(await sending);
+  sendingCheck.toEqual({ status: unconfirmedSend });
+  assert.equal((await saved(sendAuthorised, RoutineExample.RoutineStream)).length, 1);
+  const savedCheck = expect(await saved(releaseAuthorised, RoutineExample.RoutineStream));
+  savedCheck.toEqual([]);
+  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
+  filterCheck.toEqual([]);
 }
-it.each(['stop', 'grant', 'block', 'ask', 'deadline'] as const)(
+it.each([stopRequest, grantChange, blockTool, askMember, deadlineExpired] as const)(
   'refuses %s during the final custody read',
   refusesChangeDuringFinalCustodyRead);
 
-async function refusesChangeDuringCustodyRecovery(kind: 'stop' | 'grant' | 'block') {
+/** Check for a stop or loss of access during credential recovery. */
+async function refusesChangeDuringCustodyRecovery(kind: typeof stopRequest | typeof grantChange | typeof blockTool)
+{
   holdFixtureClock();
   const waiting = Promise.withResolvers<void>();
   const resume = Promise.withResolvers<void>();
   let readingFinalCredential = false;
-  async function holdRecovery() {
+  async function holdRecovery(): ReturnType<typeof company.recover>
+  {
     if (readingFinalCredential) {
       waiting.resolve();
       await resume.promise;
     }
-    return { status: 'recovered' as const, identity: {
+    return { status: recoveredSecret, identity: {
       reference: 'synthetic', uid: 'uid', resourceVersion: '1' } };
   }
   company.recover.mockImplementation(holdRecovery);
   const custody = { recover: company.recover };
-  const nativePreflight = routineCompanyPreflightFromCustody(nats.store, binding, 'test',
+  const nativePreflight = routineCompanyPreflightFromCustody(nats.store, binding, installation,
     company.loadConfiguration, custody);
   async function companyPreflight(run: Parameters<NonNullable<Options['companyPreflight']>>[0],
-    computerGeneration: number) {
+    computerGeneration: number)
+  {
     const checked = await nativePreflight(run, computerGeneration);
-    async function confirmCurrent() {
+
+    /** Keep the test account available unless a case replaces the reader. */
+    async function confirmCurrent()
+    {
       await checked.confirmCurrent();
     }
-    async function confirmCredentialUse(authorisedVersion: string) {
+
+    /** Return the version approved during preparation. */
+    async function confirmCredentialUse(authorisedVersion: string)
+    {
       readingFinalCredential = true;
       return checked.confirmCredentialUse(authorisedVersion);
     }
     return { ...checked, confirmCurrent, confirmCredentialUse };
   }
   const options = { enabled: true, companyPreflight };
-  const sending = compose(options).send(preparedComputer.wake);
+  const sending = sendPrepared(preparedComputer.wake, options);
   try {
     await waiting.promise;
     await recordLateCompanyChange(kind);
   } finally {
     resume.resolve();
   }
-  expect(await sending).toEqual({ status: 'unknown' });
-  expect(await saved('routine.run_send_authorised', 'routine-orders')).toHaveLength(1);
-  expect(await saved('routine.run_send_release_authorised', 'routine-orders')).toEqual([]);
-  function isTurn(frame: Record<string, unknown>) {
-    return frame['type'] === 'turn';
-  }
-  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
+  const sendingCheck = expect(await sending);
+  sendingCheck.toEqual({ status: unconfirmedSend });
+  assert.equal((await saved(sendAuthorised, RoutineExample.RoutineStream)).length, 1);
+  const savedCheck = expect(await saved(releaseAuthorised, RoutineExample.RoutineStream));
+  savedCheck.toEqual([]);
+  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
+  filterCheck.toEqual([]);
 }
-it.each(['stop', 'grant', 'block'] as const)(
+it.each([stopRequest, grantChange, blockTool] as const)(
   'refuses saved %s while credential recovery is pending',
   refusesChangeDuringCustodyRecovery);
 
-async function refusesChangeBeforeReleaseAppend(kind: 'stop' | 'grant' | 'block') {
+/** Require valid permission immediately before recording the release. */
+async function refusesChangeBeforeReleaseAppend(kind: typeof stopRequest | typeof grantChange | typeof blockTool)
+{
   holdFixtureClock();
   const append = nats.store.append.bind(nats.store);
   let changed = false;
   let releaseConflict = false;
-  async function changeBeforeRelease(...supplied: Parameters<typeof append>) {
+  async function changeBeforeRelease(...supplied: Parameters<typeof append>)
+  {
     const command = supplied[0];
     const proposed = proposedEvent.parse(command.event);
-    if (proposed.type !== 'routine.run_send_release_authorised' || !command.checkAccess) {
+    if (proposed.type !== releaseAuthorised || !command.checkAccess) {
       return append(...supplied);
     }
     const originalCheck = command.checkAccess;
-    async function changeAfterAccessCheck() {
+    async function changeAfterAccessCheck()
+    {
       await originalCheck();
       changed = true;
       await recordLateCompanyChange(kind);
     }
     const result = await append({ ...command, checkAccess: changeAfterAccessCheck });
-    releaseConflict = result.status === 'conflict';
+    releaseConflict = result.status === conflictingWrite;
     return result;
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(changeBeforeRelease);
-  expect(await compose().send(preparedComputer.wake)).toEqual({ status: 'unknown' });
-  expect(changed).toBe(true);
-  expect(releaseConflict).toBe(true);
-  expect(await saved('routine.run_send_release_authorised', 'routine-orders')).toEqual([]);
-  function isTurn(frame: Record<string, unknown>) {
-    return frame['type'] === 'turn';
-  }
-  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(changeBeforeRelease);
+  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
+  composeCheck.toEqual({ status: unconfirmedSend });
+  assert.equal(changed, true);
+  assert.equal(releaseConflict, true);
+  const savedCheck = expect(await saved(releaseAuthorised, RoutineExample.RoutineStream));
+  savedCheck.toEqual([]);
+  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
+  filterCheck.toEqual([]);
 }
-it.each(['stop', 'grant', 'block'] as const)(
+it.each([stopRequest, grantChange, blockTool] as const)(
   'conflicts with saved %s before the release append and sends no turn',
   refusesChangeBeforeReleaseAppend);
 
-async function stopsAfterReleaseAppend() {
+/** Respect a stop saved after release was authorised. */
+async function stopsAfterReleaseAppend()
+{
   holdFixtureClock();
-  expect(await compose().send(preparedComputer.wake)).toEqual({ status: 'sent' });
+  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
+  composeCheck.toEqual({ status: sentTurn });
   await until(preparedComputer.executed);
-  const release = await saved('routine.run_send_release_authorised', 'routine-orders');
-  expect(release).toHaveLength(1);
-  await recordLateCompanyChange('stop');
-  const stop = await saved('routine.run_stop_requested', 'routine-orders');
-  expect(stop).toHaveLength(1);
-  expect(stop[0]!.sequence).toBeGreaterThan(release[0]!.sequence);
+  const release = await saved(releaseAuthorised, RoutineExample.RoutineStream);
+  assert.equal(release.length, 1);
+  await recordLateCompanyChange(stopRequest);
+  const stop = await saved(stopRequested, RoutineExample.RoutineStream);
+  assert.equal(stop.length, 1);
+  assert.ok(stop[0]!.sequence > release[0]!.sequence);
   await preparedComputer.link.routines.poll(conversationId);
-  function hasStopFrame() {
-    function isStop(frame: Record<string, unknown>) {
-      return frame['type'] === 'stop' && frame['turnId'] === turnId;
+  function hasStopFrame()
+  {
+    function isStop(frame: z.infer<typeof savedEventFields>)
+    {
+      return frame['type'] === stopRequest && frame['turnId'] === turnId;
     }
-    expect(preparedComputer.frames.some(isStop)).toBe(true);
+    assert.equal(preparedComputer.frames.some(isStop), true);
   }
   await vi.waitFor(hasStopFrame, { timeout: 2000 });
-  function interruptedNativeTurn() {
-    expect(preparedComputer.interruptedThreads).toEqual(['native-1']);
+  function interruptedNativeTurn()
+  {
+    const interruptedThreadsCheck = expect(preparedComputer.interruptedThreads);
+    interruptedThreadsCheck.toEqual([firstThread]);
   }
   await vi.waitFor(interruptedNativeTurn, { timeout: 2000 });
 }
 it('stops and records a running turn when Stop follows the release append',
   stopsAfterReleaseAppend);
 
-async function refusesLateReleaseAppendReply() {
+/** Keep a late reply from authorising a send after the deadline. */
+async function refusesLateReleaseAppendReply()
+{
   const clockSpy = holdFixtureClock();
   const fixedStart = performance.now();
   let elapsed = 0;
-  function delayedClock() {
+  function delayedClock()
+  {
     return fixedStart + elapsed;
   }
   clockSpy.mockImplementation(delayedClock);
   const append = nats.store.append.bind(nats.store);
   let releaseReplyDelayed = false;
-  async function delayReleaseReply(...supplied: Parameters<typeof append>) {
+  async function delayReleaseReply(...supplied: Parameters<typeof append>)
+  {
     const result = await append(...supplied);
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'routine.run_send_release_authorised') {
+    if (proposed.type === releaseAuthorised) {
       elapsed += 2001;
       releaseReplyDelayed = true;
     }
     return result;
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(delayReleaseReply);
-  expect(await compose().send(preparedComputer.wake)).toEqual({ status: 'unknown' });
-  expect(releaseReplyDelayed).toBe(true);
-  expect(await saved('routine.run_send_release_authorised', 'routine-orders')).toHaveLength(1);
-  function isTurn(frame: Record<string, unknown>) {
-    return frame['type'] === 'turn';
-  }
-  expect(preparedComputer.frames.filter(isTurn)).toEqual([]);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(delayReleaseReply);
+  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
+  composeCheck.toEqual({ status: unconfirmedSend });
+  assert.equal(releaseReplyDelayed, true);
+  assert.equal((await saved(releaseAuthorised, RoutineExample.RoutineStream)).length, 1);
+  const filterCheck = expect(preparedComputer.frames.filter(isTurn));
+  filterCheck.toEqual([]);
 }
 it('does not send when the release append reply arrives after the access deadline',
   refusesLateReleaseAppendReply);
 
-async function inert(options: { enabled?: boolean; replay?: boolean }) {
+/** Require disabled and replay attempts to leave all state unchanged. */
+async function inert(options: Options)
+{
   const before = await nats.store.head();
   const wake = vi.fn(forbidden);
-  expect(await compose(options).send(wake)).toEqual({ status: 'unknown' });
-  expect(wake).not.toHaveBeenCalled();
-  expect(await nats.store.head()).toBe(before);
-  expect(actor.state.roots).toEqual([]);
-  expect(preparedComputer.frames).toEqual([]);
+  const composeCheck = expect(await sendPrepared(wake, options));
+  composeCheck.toEqual({ status: unconfirmedSend });
+  const wakeCheck = expect(wake);
+  wakeCheck.not.toHaveBeenCalled();
+  assert.equal(await nats.store.head(), before);
+  const rootsCheck = expect(actor.state.roots);
+  rootsCheck.toEqual([]);
+  const framesCheck = expect(preparedComputer.frames);
+  framesCheck.toEqual([]);
 }
 it.each([{}, { enabled: false }, { enabled: true, replay: true }])(
   'keeps default-disabled and replay inert: %j', inert);
 
-const stages = ['conversation.created', 'message.posted', 'budget.root_allowance_set',
-  'routine.run_activation_admitted', 'computer.turn_started'];
-async function sendWithHeldFixtureClock() {
+const stages = [SharedEvent.ConversationCreated, SharedEvent.MessagePosted, allowanceSet,
+  activationAdmitted, SharedEvent.ComputerStarted];
+
+/** Hold the access clock steady for exactly one send attempt. */
+async function sendWithHeldFixtureClock()
+{
   // Keep fixture scheduling delays from spending the access period before the fault.
   const clockSpy = holdFixtureClock();
   try {
-    return await compose().send(preparedComputer.wake);
+    return await sendPrepared(preparedComputer.wake);
   } finally {
     clockSpy.mockRestore();
   }
 }
-async function savedStageFault(stage: string, after: boolean) {
+
+/** Interrupt one delivery stage and inspect what survives a restart. */
+async function savedStageFault(stage: string, after: boolean)
+{
   const append = nats.store.append.bind(nats.store);
   let injected = false;
-  async function failStage(...supplied: Parameters<typeof append>) {
+  async function failStage(...supplied: Parameters<typeof append>)
+  {
     const proposed = proposedEvent.parse(supplied[0].event);
     const fail = !injected && proposed.type === stage;
     if (fail) {
@@ -1238,7 +1194,8 @@ async function savedStageFault(stage: string, after: boolean) {
   const fault = vi.spyOn(nats.store, 'append');
   fault.mockImplementation(failStage);
   await sendWithHeldFixtureClock();
-  function reachedFault() {
+  function reachedFault()
+  {
     return injected;
   }
   await until(reachedFault);
@@ -1246,43 +1203,51 @@ async function savedStageFault(stage: string, after: boolean) {
   fault.mockRestore();
   await nats.stop();
   await nats.restart();
-  actor = new BudgetActor(nats.store, 'test');
-  await actor.start(10_000, 10_000, 'sales');
+  await startBudget();
   const before = await nats.store.head();
-  const beforeAllocation = stage === 'conversation.created' || stage === 'message.posted'
-    || (stage === 'budget.root_allowance_set' && !after);
+  const beforeAllocation = stage === SharedEvent.ConversationCreated || stage === SharedEvent.MessagePosted
+    || (stage === allowanceSet && !after);
   if (beforeAllocation) {
-    expect(preparedComputer.executedThreads).toEqual([]);
-    expect(await saved('routine.run_activation_admitted', 'routine-orders')).toEqual([]);
-    expect(await sendWithHeldFixtureClock()).toEqual({ status: 'sent' });
+    const executedThreadsCheck = expect(preparedComputer.executedThreads);
+    executedThreadsCheck.toEqual([]);
+    const savedCheck = expect(await saved(activationAdmitted, RoutineExample.RoutineStream));
+    savedCheck.toEqual([]);
+    const retryResult = expect(await sendWithHeldFixtureClock());
+    retryResult.toEqual({ status: sentTurn });
     await until(preparedComputer.executed);
-    expect(preparedComputer.executedThreads).toEqual(['native-2']);
-    expect(preparedComputer.nativeStarts).toBe(2);
-    await assertCounts('native-2');
+    const recoveredThreads = expect(preparedComputer.executedThreads);
+    recoveredThreads.toEqual([nextThread]);
+    assert.equal(preparedComputer.nativeStarts, 2);
+    await assertCounts(nextThread);
     const recoveredPosition = await nats.store.head();
-    expect(await sendWithHeldFixtureClock()).toEqual({ status: 'unknown' });
-    expect(await nats.store.head()).toBe(recoveredPosition);
-    expect(preparedComputer.executedThreads).toEqual(['native-2']);
-    expect(preparedComputer.nativeStarts).toBe(2);
+    const repeatedSend = expect(await sendWithHeldFixtureClock());
+    repeatedSend.toEqual({ status: unconfirmedSend });
+    assert.equal(await nats.store.head(), recoveredPosition);
+    const replayedThreads = expect(preparedComputer.executedThreads);
+    replayedThreads.toEqual([nextThread]);
+    assert.equal(preparedComputer.nativeStarts, 2);
   } else {
-    expect(await sendWithHeldFixtureClock()).toEqual({ status: 'unknown' });
-    expect(await nats.store.head()).toBe(before);
-    expect(preparedComputer.executedThreads).toEqual([]);
+    const retryResult = expect(await sendWithHeldFixtureClock());
+    retryResult.toEqual({ status: unconfirmedSend });
+    assert.equal(await nats.store.head(), before);
+    const executedThreadsCheck = expect(preparedComputer.executedThreads);
+    executedThreadsCheck.toEqual([]);
   }
-  expect(actor.state.roots.length).toBeLessThanOrEqual(1);
-  expect(actor.state.reservations).toEqual([]);
+  assert.ok(actor.state.roots.length <= 1);
+  const reservationsCheck = expect(actor.state.reservations);
+  reservationsCheck.toEqual([]);
   for (const type of stages) {
     let subject = `conversation-${conversationId}`;
-    if (type === 'budget.root_allowance_set') {
-      subject = 'budget-test';
+    if (type === allowanceSet) {
+      subject = budgetStream;
     }
-    if (type === 'routine.run_activation_admitted') {
-      subject = 'routine-orders';
+    if (type === activationAdmitted) {
+      subject = RoutineExample.RoutineStream;
     }
-    if (type === 'computer.turn_started') {
-      subject = 'computer-sales-assistant';
+    if (type === SharedEvent.ComputerStarted) {
+      subject = computerStream;
     }
-    expect((await saved(type, subject)).length).toBeLessThanOrEqual(1);
+    assert.ok((await saved(type, subject)).length <= 1);
   }
 }
 for (const stage of stages) {
@@ -1291,40 +1256,41 @@ for (const stage of stages) {
     checkStageFault);
 }
 
-async function change(kind: string) {
-  if (kind === 'worker') {
-    owned = false;
-  } else if (kind === 'pause') {
-    await nats.seed([routine('routine.paused')]);
+/** Invalidate the selected part of the assistant’s access. */
+async function change(kind: string)
+{
+  if (kind === workerLost) {
+    releaseOwnership();
+  } else if (kind === pauseRequest) {
+    await nats.seed([routine(RoutineRecord.Paused)]);
   } else {
-    const removal = { memberId: 'alice', removedBy: 'admin' };
-    const removed = record('removed', 'member-alice', 'member.removed', removal);
+    const removal = { memberId: ActorId.Alice, removedBy: AccessRole.Admin };
+    const removed = record('removed', RoutineExample.MemberStream, memberRemoved, removal);
     await nats.seed([removed]);
   }
 }
-function advanceWake() {
-  const monotonic = performance.now.bind(performance);
-  function afterWake() {
-    return monotonic() + 14_000;
-  }
-  now += 14_000;
-  const clockSpy = vi.spyOn(performance, 'now');
-  clockSpy.mockImplementation(afterWake);
-}
-async function refusesChangedAccess(kind: string, late: boolean) {
-  if (late) holdFixtureClock();
+
+/** Lose access before or after starting the Computer and verify no work executes. */
+async function refusesChangedAccess(kind: string, late: boolean)
+{
+  if (late)
+    holdFixtureClock();
   const append = nats.store.append.bind(nats.store);
   let injected = false;
-  async function afterStart(...supplied: Parameters<typeof append>) {
+  async function afterStart(...supplied: Parameters<typeof append>)
+  {
     const result = await append(...supplied);
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'computer.turn_started' && !injected) {
+    if (proposed.type === SharedEvent.ComputerStarted && !injected) {
       injected = true;
       await change(kind);
     }
     return result;
   }
-  async function wake(assistantId: string) {
+
+  /** Return the bridge connected to the requested assistant. */
+  async function wake(assistantId: string)
+  {
     if (!late) {
       advanceWake();
       await change(kind);
@@ -1335,112 +1301,136 @@ async function refusesChangedAccess(kind: string, late: boolean) {
     const appendSpy = vi.spyOn(nats.store, 'append');
     appendSpy.mockImplementation(afterStart);
   }
-  await compose().send(wake);
+  await sendPrepared(wake);
   if (late) {
-    function refused() {
+    function refused()
+    {
       return preparedComputer.closedSessions > 0;
     }
     await until(refused);
-    expect(injected).toBe(true);
+    assert.equal(injected, true);
   }
-  expect(preparedComputer.executedThreads).toEqual([]);
-  function executable(frame: Record<string, unknown>) {
-    return frame['type'] === 'ack' && typeof frame['token'] === 'string';
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
+  function executable(frame: z.infer<typeof savedEventFields>)
+  {
+    return frame['type'] === SessionFrame.Ack && typeof frame['token'] === 'string';
   }
-  expect(preparedComputer.frames.filter(executable)).toEqual([]);
-  expect(preparedComputer.link.socket.readyState).toBe(preparedComputer.link.socket.OPEN);
+  const filterCheck = expect(preparedComputer.frames.filter(executable));
+  filterCheck.toEqual([]);
+  assert.equal(preparedComputer.link.socket.readyState, preparedComputer.link.socket.OPEN);
 }
-for (const kind of ['member', 'pause', 'worker']) {
+for (const kind of [memberResource, pauseRequest, workerLost]) {
   const checkChangedAccess = refusesChangedAccess.bind(undefined, kind);
   it.each([false, true])(`refuses ${kind} loss during wake or after saved start, late=%s`,
     checkChangedAccess);
 }
 
-async function lostSendReply() {
+/** Do not send again when the Computer acknowledgement is lost. */
+async function lostSendReply()
+{
   const socket = preparedComputer.link.socket;
   const send = preparedComputer.send;
-  function loseReply(bytes: Parameters<typeof send>[0]) {
+  function loseReply(bytes: Parameters<typeof send>[0])
+  {
     send(bytes);
-    if (typeof bytes === 'string' && frameSchema.parse(JSON.parse(bytes))['type'] === 'turn') {
+    if (typeof bytes === 'string' && savedEventFields.parse(JSON.parse(bytes))['type'] === SessionFrame.Turn) {
       forbidden();
     }
   }
-  const sendSpy = vi.spyOn(socket, 'send');
-  sendSpy.mockImplementation(loseReply);
-  expect(await sendWithHeldFixtureClock()).toEqual({ status: 'unknown' });
-  function refused() {
+  observeFrames(socket, loseReply);
+  const retryResult = expect(await sendWithHeldFixtureClock());
+  retryResult.toEqual({ status: unconfirmedSend });
+  function refused()
+  {
     return preparedComputer.closedSessions === 1;
   }
   await until(refused);
   await preparedComputer.link.settled();
-  expect(await compose().send(preparedComputer.wake)).toEqual({ status: 'unknown' });
+  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
+  composeCheck.toEqual({ status: unconfirmedSend });
   await assertCounts();
-  expect(preparedComputer.executedThreads).toEqual([]);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
 }
 it('never repeats a send whose transport reply was lost', lostSendReply);
 
-async function refusesPreparation(kind: string) {
+/** Refuse a missing, failed or mismatched Computer preparation. */
+async function refusesPreparation(kind: string)
+{
   const link = preparedComputer.link;
-  if (kind === 'missing') {
+  if (kind === missingLink) {
     const prepareSpy = vi.spyOn(link, 'prepareRoutineThread');
     const error = new Error('private-native-canary');
     prepareSpy.mockRejectedValue(error);
-  } else if (kind === 'thread') {
+  } else if (kind === wrongThreadId) {
     const prepare = link.prepareRoutineThread;
-    async function wrongThread(...supplied: Parameters<typeof prepare>) {
+    async function wrongThread(...supplied: Parameters<typeof prepare>)
+    {
       await prepare(...supplied);
       return 'not-the-native-thread';
     }
     const prepareSpy = vi.spyOn(link, 'prepareRoutineThread');
     prepareSpy.mockImplementation(wrongThread);
   }
-  async function wake(assistantId: string) {
+
+  /** Return the bridge connected to the requested assistant. */
+  async function wake(assistantId: string)
+  {
     const ready = await preparedComputer.wake(assistantId);
-    if (kind === 'computer') {
+    if (kind === computerIdentity) {
       return { ...ready, link: { ...link, computerId: 'wrong-computer' } };
     }
     return ready;
   }
-  await compose().send(wake);
-  if (kind === 'thread') {
-    function refused() {
+  await sendPrepared(wake);
+  if (kind === wrongThreadId) {
+    function refused()
+    {
       return preparedComputer.closedSessions > 0;
     }
     await until(refused);
   }
-  expect(preparedComputer.executedThreads).toEqual([]);
-  expect(link.socket.readyState).toBe(link.socket.OPEN);
+  const executedThreadsCheck = expect(preparedComputer.executedThreads);
+  executedThreadsCheck.toEqual([]);
+  assert.equal(link.socket.readyState, link.socket.OPEN);
 }
-it.each(['missing', 'computer', 'thread'])('refuses %s preparation without closing the bridge',
+it.each([missingLink, computerIdentity, wrongThreadId])('refuses %s preparation without closing the bridge',
   refusesPreparation);
 
-async function anotherThread() {
+/** Allow another thread to start without invalidating this one. */
+async function anotherThread()
+{
   holdFixtureClock();
   const append = nats.store.append.bind(nats.store);
   let injected = false;
-  async function startOther(...supplied: Parameters<typeof append>) {
+  async function startOther(...supplied: Parameters<typeof append>)
+  {
     const proposed = proposedEvent.parse(supplied[0].event);
-    if (proposed.type === 'computer.turn_started' && !injected) {
+    if (proposed.type === SharedEvent.ComputerStarted && !injected) {
       injected = true;
-      const other = { assistantId: 'sales-assistant', computerId: 'computer',
-        conversationId: 'other', turnId: 'other-turn', threadId: 'other-thread',
-        requesterId: 'alice', task: 'chat_turn', executionMode: 'restricted' };
-      await nats.seed([record('other-start', 'computer-sales-assistant',
-        'computer.turn_started', other)]);
+      const other = { assistantId: RoutineExample.AssistantId, computerId: computerIdentity,
+        conversationId: RoutineExample.Other, turnId: 'other-turn', threadId: 'other-thread',
+        requesterId: ActorId.Alice, task: 'chat_turn', executionMode: Execution.Restricted };
+      await nats.seed([record('other-start', computerStream,
+        SharedEvent.ComputerStarted, other)]);
     }
     return append(...supplied);
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
   appendSpy.mockImplementation(startOther);
-  expect(await compose().send(preparedComputer.wake)).toEqual({ status: 'sent' });
+  const composeCheck = expect(await sendPrepared(preparedComputer.wake));
+  composeCheck.toEqual({ status: sentTurn });
   await until(preparedComputer.executed);
-  expect(injected).toBe(true);
+  assert.equal(injected, true);
   await assertCounts();
 }
 it('allows another thread to start during the checked computer append', anotherThread);
 
-async function refusesBeforeWake() {
-  owned = false;
+/** Require current worker ownership before waking the Computer. */
+async function refusesBeforeWake()
+{
+  releaseOwnership();
   const options = { enabled: true };
   await inert(options);
 }
