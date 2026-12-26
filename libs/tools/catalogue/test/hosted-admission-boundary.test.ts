@@ -1,12 +1,19 @@
 import { createRequire } from 'node:module';
 import { assert, it } from 'vitest';
 import * as models from '@opencrane/tools';
+import * as policy from '@opencrane/models/tool-policy';
 
 function keepsWriterPrivate()
 {
   assert.notProperty(models, 'writeHostedAdmission');
 }
 it('does not export the hosted admission writer to server callers', keepsWriterPrivate);
+
+function keepsCommandPrivate()
+{
+  assert.notProperty(policy, 'saveToolCommand');
+}
+it('keeps the raw tool writer out of the policy reader', keepsCommandPrivate);
 
 const serverRequire = createRequire(new URL('../../../../apps/server/package.json', import.meta.url));
 const privateImports = [

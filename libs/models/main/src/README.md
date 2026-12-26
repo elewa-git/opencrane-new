@@ -28,6 +28,9 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Account identity](connection-account.ts), [server status](connection-server.ts)
   and [selection history](connection-selection.ts) support saved account checks in Tools.
 - [mcp.ts](mcp.ts) checks which tools an assistant may call.
+- [Tool policy](tool-policy.ts) checks reviews and mode changes. The
+  [writer](hosted-tool-command.ts) checks current administrator access before
+  saving a policy change, a hosted registration or an image check request.
 - [Memory](../../../memory/main/src/memory-lineage.ts) checks whether a saved fact
   and its sources are still usable.
 - [ChatGPT sign-in](chatgpt/README.md) explains account linking and simulated personal replies.

@@ -178,9 +178,10 @@ const imageWriter = _restrictedEntry('hosted-image-writer-only-in-scanner',
     'scripts/hosted-image-worker-guards.test.mjs',
   ]);
 
-// Only the registration and admission commands need to call the shared policy writer.
+// Restrict the writer to the original policy commands and the two hosted commands.
 const hostedCommand = _restrictedEntry('hosted-command-only-in-registration-and-admission',
   'libs/models/main/src/hosted-tool-command.ts', [
+    'libs/models/main/src/tool-policy.ts',
     'libs/tools/catalogue/src/hosted/hosted-registration.ts',
     'libs/tools/catalogue/src/hosted/hosted-request.ts',
   ]);

@@ -508,6 +508,7 @@ function _acceptsHostedWriters()
   write('scripts/hosted-image-worker-guards.test.mjs', imageWriteImport);
   write('libs/tools/catalogue/test/hosted-admission.test.ts', imageWriteImport);
   write('libs/tools/catalogue/test/hosted-admission-proof.test.ts', imageWriteImport);
+  write('libs/models/main/src/tool-policy.ts', "import './hosted-tool-command.ts';");
   write(hostedFolder + 'hosted-registration.ts', hostedCommandImport);
   write(hostedFolder + 'hosted-admission.ts', 'export const rowsFor = 1;');
   write(hostedFolder + 'hosted-request.ts',
@@ -524,6 +525,7 @@ function _rejectsOtherHostedWriters()
   _hostedEntries();
   write('apps/server/src/image.ts', imageWriteImport);
   write('apps/server/src/policy.ts', hostedCommandImport);
+  write('libs/models/main/src/tool-policy-copy.ts', "import './hosted-tool-command.ts';");
   write('infra/clamav/image-worker-copy.mjs', imageWriteImport);
   write('libs/tools/catalogue/test/other.test.ts', imageWriteImport);
   write(hostedFolder + 'hosted-admission-copy.ts', hostedCommandImport);
@@ -538,6 +540,7 @@ function _rejectsOtherHostedWriters()
     'hosted-admission-only-in-catalogue-callers',
     'hosted-admission-only-in-catalogue-callers',
     'hosted-admission-only-in-catalogue-callers',
+    'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',

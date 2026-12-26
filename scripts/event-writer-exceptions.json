@@ -32,5 +32,5 @@
   "libs/models/main/src/admission/gateway.ts#recordUsageLine gateway.observation_recorded": 1,
   "libs/tools/catalogue/src/memory-policy.ts#appendMemoryPolicy unresolved type": 1,
   "libs/models/main/src/selection/providers/providers.ts#appendProvider unresolved type": 1,
-  "libs/models/main/src/tool-policy.ts#saveToolCommand unresolved type": 1
+  "libs/models/main/src/hosted-tool-command.ts#saveToolCommand unresolved type": 1
 }

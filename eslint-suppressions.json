@@ -645,9 +645,14 @@
       "count": 1
     }
   },
+  "libs/models/main/src/hosted-tool-command.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "libs/models/main/src/tool-policy.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     }
   },
   "libs/agents/personal/onboarding/src/welcome/welcome-completion.ts": {

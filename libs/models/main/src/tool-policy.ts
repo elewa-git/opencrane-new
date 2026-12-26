@@ -1,15 +1,12 @@
 /** @file Check and save administrative tool reviews, publications and mode changes. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { readCataloguePolicy, authorityFence } from '@opencrane/authz';
+import { readCataloguePolicy } from '@opencrane/authz';
 import { publicationEntry, publicationDigest } from './publication.ts';
-import { currentMembership } from '@opencrane/people';
 import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { losslessJson } from '@opencrane/events/lossless-json';
 import {
   ToolMode,
   toolChoiceNameSchema,
@@ -19,9 +16,9 @@ import { mcpServerReviewedDataSchema, mcpToolModeSetDataSchema } from '@opencran
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable, isToolReviewCurrent,
   reviewedToolChoices } from '@opencrane/projections/tool-policy';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store/model-event';
+import type { Binding } from '@opencrane/authz';
 import { history } from '@opencrane/event-store/event-history';
+import { saveToolCommand } from './hosted-tool-command.ts';
 
 /** Include current publication availability with the saved tool choices. */
 export function toolPolicyFromRows(rows: StoredEvent[]) {
@@ -282,57 +279,4 @@ async function loadToolModeChange(store: EventStore, silo: string, memberId: str
   const availability = { status: 'unavailable', reason: 'requester_assistant_required',
     policy: current ? 'current' : 'unavailable', sequence: policy.sequence };
   return { status: 'appended', receipt, availability };
-}
-
-/** Recheck administrator access and save at most one change before expiry. */
-export async function saveToolCommand(store: EventStore, binding: Binding, memberId: string,
-  serverId: string, type: string, payload: EventPayload,
-  command: { commandId: string; expectedSequence: number }, rows: StoredEvent[], valid: boolean,
-  expiresAt = Infinity) {
-  const auth = memberAuthorisation(binding);
-  const permission = await auth.check(memberId, 'admin');
-  if (!permission.allowed) {
-    throw new Error('Access changed');
-  }
-  const fresh = await authorityFence(store, performance.now());
-  const membership = await currentMembership(store, binding.silo, memberId, fresh);
-  if (!['owner', 'admin'].includes(membership.role)) {
-    throw new Error('Access changed');
-  }
-  for (const row of membership.facts) {
-    if (!await auth.applied(row.event.id)) {
-      throw new Error('IAM projection behind');
-    }
-  }
-  /** Find a previous attempt with the same command identifier. */
-  function matchesCommand(row: StoredEvent) {
-    return row.event.commandId === command.commandId;
-  }
-  const prior = rows.find(matchesCommand);
-  if (prior) {
-    const savedData = JSON.stringify(prior.event.data);
-    const payloadData = JSON.stringify(payload);
-    const savedDigest = losslessJson(savedData).digest;
-    const payloadDigest = losslessJson(payloadData).digest;
-    const samePayload = savedDigest === payloadDigest;
-    const sameActor = prior.event.principal?.kind === 'human' &&
-      prior.event.principal.id === memberId;
-    const status = samePayload && sameActor && prior.event.type === type ? 'appended' : 'conflict';
-    await fresh();
-    return { status, sequence: prior.sequence };
-  }
-  if (!valid) {
-    return { status: 'conflict' };
-  }
-  const event = serverEvent({ ...envelope(binding.silo, `mcp-${serverId}`, type, payload, command.commandId),
-    principal: { kind: 'human' as const, id: memberId } });
-  await fresh();
-  if (Date.now() >= expiresAt) {
-    return { status: 'conflict' };
-  }
-  const deadline = Math.min(fresh.deadline, performance.now() + expiresAt - Date.now());
-  // Reuse the history already read and recheck access immediately before publishing.
-  const append = { event, expectedSequence: command.expectedSequence, deadline,
-    historyChecked: true as const, checkAccess: fresh };
-  return store.append(append);
 }
