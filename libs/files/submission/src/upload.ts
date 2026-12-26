@@ -1,6 +1,7 @@
+/** @file Check one upload and confirm the saved result before reporting it to Server. */
 import { sha256Hex as sha256Digest } from '@opencrane/events-digest';
 import { maximumFileBytes, type fileUploadedDataSchema } from '@opencrane/events-files';
-import { FileEventType } from '@opencrane/events-files/names';
+import { FileEventType, FileScanResult } from '@opencrane/events-files/names';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatHistory } from '@opencrane/conversations/commands';
 import type { z } from 'zod';
@@ -34,7 +35,7 @@ export function findPreviousUpload(rows: StoredEvent[], fileId: string) {
 
 /** Keep the same public response for a new or repeated malware refusal. */
 function infectedUpload(fileId: string) {
-  return { status: 'infected' as const, error: 'File rejected: malware detected', fileId };
+  return { status: FileScanResult.Infected, error: 'File rejected: malware detected', fileId };
 }
 
 /** Bind a retry key to the same member, conversation and silo. */
@@ -96,7 +97,7 @@ export async function uploadFile(
   const objectKey = `${options.silo}/${conversationId}/${fileId}/${sha256}`;
   const verdict = await scanUpload(options, bytes, { fileId, sha256 }, checkAccess);
   // Only a member attaching their own file can proceed with an overdue virus list.
-  if (verdict === 'outdated' && (turnId !== undefined || screenshot !== undefined)) {
+  if (verdict === FileScanResult.Outdated && (turnId !== undefined || screenshot !== undefined)) {
     throw new FileUnavailable('scanner');
   }
   const scanned = await storeScannedFile(options, { verdict, objectKey, bytes, mime });
@@ -123,7 +124,8 @@ async function scanUpload(options: FileOptions, bytes: Buffer,
 
 /** Carry the same warning into the event and the upload receipt. */
 function scanNotice(verdict: ScanVerdict | undefined) {
-  if (verdict === 'outdated') return { scanWarning: verdict };
+  if (verdict === FileScanResult.Outdated)
+    return { scanWarning: verdict };
   return {};
 }
 
@@ -131,8 +133,8 @@ function scanNotice(verdict: ScanVerdict | undefined) {
 async function storeScannedFile(options: FileOptions,
   input: { verdict: ScanVerdict; objectKey: string; bytes: Buffer; mime: string }) {
   const { verdict, objectKey, bytes, mime } = input;
-  if (verdict === 'infected') {
-    return { type: FileEventType.Rejected, details: { reason: 'infected' } };
+  if (verdict === FileScanResult.Infected) {
+    return { type: FileEventType.Rejected, details: { reason: FileScanResult.Infected } };
   }
   const metadata = { 'Content-Type': mime };
   try {
@@ -157,7 +159,7 @@ function uploadedResult(result: Awaited<ReturnType<typeof fileCommand>>, fileId:
   if (result.status === 'rejected') {
     throw new Error('File event rejected');
   }
-  if (result.status === 'appended' && verdict === 'infected') {
+  if (result.status === 'appended' && verdict === FileScanResult.Infected) {
     return infectedUpload(fileId);
   }
   return { ...result, fileId };

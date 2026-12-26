@@ -15,6 +15,7 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { ownConversation } from '@opencrane/files-submission/commands';
+import { DocumentRefusal, FileScanResult } from '@opencrane/events-files/names';
 import { maximumFileBytes } from '@opencrane/events-files';
 import { uploadFile } from './inspection/upload.ts';
 import {
@@ -201,11 +202,11 @@ async function authorise(options: FileOptions, config: AuthConfig,
   return { memberId, conversationId, joinPosition, createdBy };
 }
 
-type UploadStatus = 'appended' | 'infected' | 'unavailable' | 'conflict';
+type UploadStatus = 'appended' | typeof FileScanResult.Infected | 'unavailable' | 'conflict';
 
 function uploadStatus(status: UploadStatus) {
   switch (status) {
-    case 'infected':
+    case FileScanResult.Infected:
       return 422;
     case 'appended':
       return 201;
@@ -252,7 +253,7 @@ function refuse(reply: FastifyReply, error: unknown) {
 function parseUploadName(value: unknown) {
   const parsed = filename.safeParse(value);
   if (!parsed.success) {
-    const details = { reason: 'unsafe_name' as const };
+    const details = { reason: DocumentRefusal.UnsafeName };
     throw new FileRefusal('invalid_request', details);
   }
   return parsed.data;

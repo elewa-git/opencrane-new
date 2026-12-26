@@ -1,5 +1,5 @@
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { FileChangeType, FileEventType } from '@opencrane/events-files/names';
+import { DocumentRefusal, FileChangeType, FileEventType } from '@opencrane/events-files/names';
 import {
   publishArtifact, type Artifact, type Artifacts, type ArtifactPublication,
 } from '@opencrane/files-submission/assistant-file';
@@ -73,7 +73,7 @@ export async function pullArtifact(socket: WebSocket, artifact: Artifact) {
     if (performance.now() > deadline) throw new Error('Artifact read timed out');
     const bytes = await pullChunk(socket, artifact.id, offset);
     if (!bytes.length || bytes.length > Math.min(32768, artifact.size - offset)) {
-      throw new FileRefusal('invalid_request', { reason: 'invalid_file' });
+      throw new FileRefusal('invalid_request', { reason: DocumentRefusal.InvalidFile });
     }
     chunks.push(bytes);
     offset += bytes.length;

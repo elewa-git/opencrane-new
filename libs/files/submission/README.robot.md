@@ -42,7 +42,9 @@ binding identifies the silo and file. See [Server's scanner settings](../../../a
 
 The client sends up to 20 MiB after the service accepts the headers. The
 attempt has a 60-second limit. The complete JSON reply must fit in 4 KiB.
-The result must match the upload and the approved virus list.
+The result must match the upload and the approved virus list. Only clean
+and infected verdicts are valid in the reply. The upload service alone
+decides whether the approved list is out of date.
 
 Await `scanFile` to obtain a validation function. After rechecking access,
 await that function to get a `ScanVerdict`. Import this type from

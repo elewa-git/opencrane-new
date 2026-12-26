@@ -1,4 +1,6 @@
+/** @file Bind every upload to a verified scan of the same bytes in the same silo. */
 import { maximumFileBytes } from '@opencrane/events-files';
+import { FileScanResult } from '@opencrane/events-files/names';
 import { sha256Hex as hash } from '@opencrane/events-digest';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -17,9 +19,12 @@ const database = z.strictObject({
   file: z.string().regex(/^(main|daily|bytecode)\.(cvd|cld)$/u),
   sha256, version: z.int().positive(), builtAt: date,
 });
+// Only this client decides when the approved list is out of date.
+const scannerVerdicts = [FileScanResult.Clean, FileScanResult.Infected] as const;
+const maximumListAgeMs = 24 * 60 * 60 * 1_000;
 const resultSchema = z.strictObject({
   purpose: z.literal('upload'), silo: z.string(), requestId: z.uuid(), fileId: z.string(),
-  sha256, byteCount: z.int().nonnegative(), verdict: z.enum(['clean', 'infected']),
+  sha256, byteCount: z.int().nonnegative(), verdict: z.enum(scannerVerdicts),
   imageDigest: digest, manifestDigest: digest, databases: z.array(database).length(3),
   databaseUpdatedAt: date, checkedAt: date, expiresAt: date,
 });
@@ -42,10 +47,13 @@ function requireScan(condition: boolean | string | undefined): asserts condition
 }
 
 /** Warn about an overdue list only when a verified scan found no malware. */
-function uploadVerdict(verdict: z.infer<typeof resultSchema>['verdict'], age: number): ScanVerdict {
-  if (verdict === 'infected') return 'infected';
-  if (age >= 24 * 60 * 60 * 1000) return 'outdated';
-  return 'clean';
+function uploadVerdict(verdict: z.infer<typeof resultSchema>['verdict'], ageMs: number): ScanVerdict
+{
+  if (verdict === FileScanResult.Infected)
+    return FileScanResult.Infected;
+  if (ageMs >= maximumListAgeMs)
+    return FileScanResult.Outdated;
+  return FileScanResult.Clean;
 }
 
 /** Check which lists the installation currently approves for scanning. */
