@@ -17,6 +17,7 @@ require a prepared development cluster.
 - [Saved session access](access/README.md)
 - [Bridge flow control](pressure/README.md)
 - [Computer reports](reports/README.md)
+- [Recovering a connection](replay/README.md)
 
 ## How it connects
 

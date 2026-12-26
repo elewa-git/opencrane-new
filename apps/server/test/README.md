@@ -66,7 +66,7 @@ requests, dispatch attempts and how uncertain costs were settled.
 - [personal-plan-memory-gateway.test.ts](models/plans/personal-plan-memory-gateway.test.ts) sends a private
   turn through AgentGateway. The simulated subscription asks for Recall and answers from the
   saved fact. The test checks refusal after revocation and the organisation's spending.
-- [bridge-replay.test.ts](bridge-replay.test.ts) checks what happens after reconnecting.
+- [Bridge recovery](conversations/bridge/replay/README.md) checks what happens after reconnecting.
 - [Report batches](conversations/bridge/reports/report-batch.test.ts) check which pieces of an assistant reply can be saved together.
 - [Computer reports](../../../libs/conversations/reports/test/report-events.test.ts) check each message against its saved event definition.
 - [Support](support/README.md) sets up identities, services and controlled failures.

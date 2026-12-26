@@ -226,7 +226,7 @@ read cannot keep a private turn connected during that wait. Computers cancel the
 private turns and clear private reply buffers on connection loss. Ordinary
 memory-free turns retain their existing recovery behaviour.
 
-`test/bridge-replay.test.ts` holds a computer read open while shutdown starts.
+`test/conversations/bridge/replay/shutdown.test.ts` holds a computer read open while shutdown starts.
 It checks grant removal before releasing the read, refuses later private output,
 checks saved reports and replays the computer journal through a fresh socket.
 This is a local fixture check. Native memory admission stays disabled. Fresh-install
@@ -263,7 +263,7 @@ computer stopped. Each resend has the same conversation, turn, reason and stop i
 The computer may repeat its interrupt request; dropping access again leaves the
 turn stopped and does not grant access or create another saved stop request.
 
-`test/bridge-replay.test.ts` keeps all four computer/approval read-delay combinations.
+`test/conversations/bridge/replay/approval-wake.test.ts` keeps all four computer/approval read-delay combinations.
 It checks every captured Stop and settlement, including frames received during startup.
 It requires Stop before settlement, identical retries for the same turn, one cancelled
 reply and one saved cancellation. It rejects Stops for any other turn at any time
@@ -2974,7 +2974,7 @@ Tests: `test/conversations/turns/tools/bridge-approvals.test.ts` uses real NATS 
 message route. It covers request bindings, saved states, reconnects, duplicate
 messages, changed conversations and policies, expiry, failed reads, back-off,
 empty requests, visible capacity refusal and quiet polling.
-`test/bridge-replay.test.ts` also sends signals through `watchBridges`. A decision
+`test/conversations/bridge/replay/approval-wake.test.ts` also sends signals through `watchBridges`. A decision
 reaches only the waiting computer. A blocked approval read leaves another
 conversation's reports and next turn free to continue.
 
@@ -3268,7 +3268,7 @@ Turn start/close records can retain `providerId`, `bindingSequence` and `model`.
 uses that saved model when issuing another pass. Legacy records keep task-table
 selection. Admission does not yet select a saved assistant or default binding.
 
-`test/bridge-replay.test.ts` checks a bound turn through real NATS, a WebSocket
+`test/conversations/bridge/replay/admission.test.ts` checks a bound turn through real NATS, a WebSocket
 connection and the signer. The start acknowledgement contains a signed pass with
 the saved provider, binding position and model. Reconnecting and repeating the
 report after another binding is saved returns the same choice. The test verifies
@@ -3296,7 +3296,7 @@ Start acknowledgements include `model` alongside the signed turn pass. Both use
 one choice from the saved start, or the task table for legacy starts. Repeating a
 start after a binding moves or pauses keeps its original model and provider claims.
 
-`test/bridge-replay.test.ts` checks the server and computer bridge together through
+`test/conversations/bridge/replay/admission.test.ts` checks the server and computer bridge together through
 real NATS and WebSocket connections. Both memory-free and restricted runners pass
 `gpt-6-luna` to the Codex `turn/start` boundary when the saved start selects it.
 Renewal after a recorded pause keeps that choice and does not start Codex again.
@@ -3706,7 +3706,7 @@ original stop id even after the ceiling rises. It never admits or reserves money
 for that turn. History loads outside access checks. The existing conversation
 projection supplies the budget notice.
 
-`test/bridge-replay.test.ts` covers the refusal, no reservation, reconnects, a lost
+`test/conversations/bridge/replay/admission.test.ts` covers the refusal, no reservation, reconnects, a lost
 save before or after append, and recovery after the ceiling rises.
 
 `test/budgets/stops/budget-refusal-restart.test.ts` restarts the real restricted computer channel

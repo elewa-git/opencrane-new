@@ -1,10 +1,5 @@
 [
   {
-    "file": "apps/server/test/bridge-replay.test.ts",
-    "rule": "max-lines",
-    "max": 2073
-  },
-  {
     "file": "apps/server/test/chat-access-regression.test.ts",
     "rule": "max-lines",
     "max": 2706

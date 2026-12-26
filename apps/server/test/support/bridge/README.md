@@ -11,6 +11,7 @@ test suite. The real Server bridge still decides which work is due.
 ## Main files
 
 [Connection credentials](connection/README.md) let tests open a bridge with a local issuer.
+[Recovery](recovery/README.md) reconnects to the same Computer after an interruption.
 [Replay checks](replay.ts) validate the model and text sent to the driver.
 [Report fields](replay.types.ts) identify the saved turn and its position in the journal.
 They also record how often Server looks for pending work in PostgreSQL.
@@ -22,12 +23,16 @@ connection to deliver that message exactly once.
 
 ## How it connects
 
-[Bridge replay tests](../../bridge-replay.test.ts) use these helpers to
+[Bridge replay tests](../../conversations/bridge/replay/README.md) use these helpers to
 check the assistant replies and the saved conversation reports. The
 [Computer channel](../../../../computer/test/support/bridge/README.md)
 owns the test listener and journal.
 
 ## How to run or test it
 
-From the repository root with the test NATS binary installed, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/bridge-replay.test.ts`.
+Use the [Server test services](../../README.md) and run from the repository root.
+
+```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/bridge-replay.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/bridge/replay
+```

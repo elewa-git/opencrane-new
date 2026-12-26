@@ -285,7 +285,7 @@ Memory-free work and buffered text keep their existing recovery behaviour.
 `test/private/private-termination.test.ts` checks each failure, held cleanup, queued output,
 late content, lost connections and pending preparation. The Stop tests also check
 two turn ids in one conversation and memory-free output after cancellation.
-The server shutdown regression in `apps/server/test/bridge-replay.test.ts` holds
+The server shutdown regression in `apps/server/test/conversations/bridge/replay/shutdown.test.ts` holds
 an event-store read open and checks that the private grant is removed before it
 finishes, with no private text in saved reports or reconnect replay.
 
@@ -1567,7 +1567,7 @@ renewal before replacing the local grant. Completion removes the retained choice
 
 `test/turns/turn-model.test.ts` checks invalid values, changed and missing renewal models,
 recovery after refused renewal, and older-server behaviour.
-`apps/server/test/bridge-replay.test.ts` checks delivery, signed claims and renewal with real
+`apps/server/test/conversations/bridge/replay/admission.test.ts` checks delivery, signed claims and renewal with real
 NATS and sockets, using a recording Codex driver. Image publication, live Codex
 model delivery and a fresh-install chat journey remain NOT RUN.
 
