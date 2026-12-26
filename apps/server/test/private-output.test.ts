@@ -1,8 +1,13 @@
+/** @file Check that only the original browser receives and clears each private reply. */
+
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { dirname } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
@@ -15,11 +20,49 @@ import { grantStream } from '@opencrane/authz/members';
 import { connectMemberFeed } from '@opencrane/projections/postgres';
 import { conversations, readConversation } from '@opencrane/projections/conversations';
 import { computers } from '@opencrane/projections/computers';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
+import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { privateReplySchema } from '@opencrane/protocol/chat';
+import { serverMessageSchema, type ServerMessage } from '@opencrane/protocol/messages';
+
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
+import { socketClose } from './support/sockets/socket-close.ts';
+import { socketInbox, readSocketMessage } from './support/sockets/socket-inbox.ts';
+import { firstConnection } from './support/sockets/first-connection.ts';
+import { scopeId } from './support/memory/delivery/initial-delivery-example.ts';
+import {
+  AccessRole, ActorId, SharedEvent, Execution, MessageField, SessionFrame, GrantResource,
+  AccessCase, SessionContext, HttpMethod,
+} from './conversations/examples.ts';
+
+const memberScopeExample = 'person';
+const returnedBuffer = 'return';
+const factId = 'fact';
+const prepared = 'prepared';
+const noContext = 'none';
+const loadedContext = 'loaded';
+const memoryContextSaved = 'agent.memory_context_recorded';
+const firstChat = 'first';
+const privateReply = 'private_reply';
+const stopRequested = 'agent.turn_stop_requested';
+const modelFailure = 'model_error';
+const scopeRead = 'scope';
+const positionReadBoundary = 'position';
+const chatRead = 'conversation';
+const firstStream = 'conversation-first';
+const deadlineExpired = 'deadline';
+const expiredSession = 'expiry';
+const removed = 'removal';
+const forgotten = 'forget';
+const corrected = 'correct';
+const disconnected = 'socket';
+const slowReader = 'slow';
+const unrelated = 'unrelated';
+const privateCleared = 'private_output_cleared';
+const revoked = 'revoke';
+const memoryRead = 'memory_read';
+const chatClosed = 'closed';
 
 let setup: Awaited<ReturnType<typeof fixture>>;
 let app: ReturnType<typeof buildServer>;
@@ -32,17 +75,24 @@ let address: string;
 const clients: WebSocket[] = [];
 const authOptions = { expectedOrgId: 'org-test' };
 const config = testAuthConfig(authOptions);
-const scopeId = memoryScopeId('test', 'person', 'alice');
 const canary = 'Private completed reply — £';
-function memberId(_silo: string, _issuer: string, sub: string) {
+
+/** Use the signed subject as the fixture member identifier. */
+function memberId(_silo: string, _issuer: string, sub: string)
+{
   return Promise.resolve(sub);
 }
-async function initialise() {
+
+/** Start the private bridge, sign in two members and prepare Memory for each chat. */
+async function initialise()
+{
   setup = await fixture(2000, 20000, false, 'gpt-6-luna', true);
   await setup.runner.initialise(conversations);
   await setup.runner.initialise(computers);
-  feed = await connectMemberFeed(setup.databaseUrl!);
-  const options = { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding, feed: { memberId } };
+  assert.ok(setup.databaseUrl);
+  feed = await connectMemberFeed(setup.databaseUrl);
+  const options = { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding,
+    feed: { memberId } };
   const serverOptions = { chat: options };
   app = buildServer(config, serverOptions);
   const websocketOptions = { feed, binding: setup.binding, chat: options };
@@ -52,84 +102,96 @@ async function initialise() {
   bridge = new WebSocketServer(listenOptions);
   await once(bridge, 'listening');
   const location = bridge.address();
-  if (!location || typeof location === 'string') throw new Error('Missing bridge address');
-  const connected = once(bridge, 'connection');
+  if (!location || typeof location === 'string')
+    throw new Error('Missing bridge address');
+  const connected = firstConnection(bridge);
   const bridgeOptions = { url: `ws://127.0.0.1:${location.port}`,
     assistantId: 'assistant', computerId: 'computer', bearer: 'fixture' };
   link = await connectBridge(options, bridgeOptions);
-  const connection: unknown[] = await connected;
-  if (!(connection[0] instanceof WebSocket)) throw new Error('Missing bridge peer');
-  peer = connection[0];
-  for (const [resourceType, resourceId] of [['mcp_server', 'memory'], ['memory_read', scopeId]]) {
-    for (const [granteeKind, granteeId] of [['member', 'alice'], ['assistant', 'assistant']]) {
-      const grant = { resourceType, resourceId, granteeKind, granteeId, grantedBy: 'alice' };
-      const subject = grantStream(resourceType!, resourceId!);
-      const saved = await setup.append(subject, 'grant.given', grant);
+  peer = await connected;
+  assert.ok(peer instanceof WebSocket);
+  const resources = [[GrantResource.ToolServer, 'memory'], [memoryRead, scopeId]] as const;
+  const recipients = [[AccessRole.Member, ActorId.Alice], ['assistant', 'assistant']] as const;
+  for (const [resourceType, resourceId] of resources) {
+    for (const [granteeKind, granteeId] of recipients) {
+      const grant = { resourceType, resourceId, granteeKind, granteeId, grantedBy: ActorId.Alice };
+      const subject = grantStream(resourceType, resourceId);
+      const saved = await setup.append(subject, SharedEvent.GrantGiven, grant);
       await setup.auth.handler.handle(saved, setup.db);
     }
   }
   const keys = memoryKeys(dirname(setup.nats.env().NATS_CA_FILE));
-  const identity = { silo: 'test', scopeId, scopeKind: 'person' as const,
-    ownerId: 'alice', memoryId: 'fact', revision: 1 };
+  const identity = { silo: 'test', scopeId, scopeKind: memberScopeExample,
+    ownerId: ActorId.Alice, memoryId: factId, revision: 1 } satisfies Parameters<typeof keys.provision>[0];
   keys.provision(identity);
-  const fact = { scopeId, scopeKind: 'person', ownerId: 'alice', memoryId: 'fact', revision: 1,
-    schemaVersion: 1, kind: 'fact', pinned: true,
+  const fact = { scopeId, scopeKind: memberScopeExample, ownerId: ActorId.Alice, memoryId: factId, revision: 1,
+    schemaVersion: 1, kind: factId, pinned: true,
     expiresAt: new Date(Date.now() + 90_000).toISOString(), sources: [], dependsOn: [],
     ...keys.encrypt(identity, 'A remembered fact') };
   await setup.append(`scope-${scopeId}`, 'memory.written', fact);
-  await session('first');
+  await session(firstChat);
   await session('second');
-  const bob = { memberId: 'bob', email: 'bob@example.test', displayName: 'Bob', role: 'member' };
-  const joined = await setup.append('member-bob', 'member.joined', bob);
+  const bob = { memberId: ActorId.Bob, email: 'bob@example.test', displayName: 'Bob',
+    role: AccessRole.Member };
+  const joined = await setup.append('member-bob', SharedEvent.MemberJoined, bob);
   await setup.auth.handler.handle(joined, setup.db);
-  const membership = { teamId: 'sales', memberId: 'bob', addedBy: 'alice' };
+  const membership = { teamId: AccessCase.Sales, memberId: ActorId.Bob, addedBy: ActorId.Alice };
   await setup.append('team-sales', 'team.member_added', membership);
-  await session('bob', 'bob');
+  await session(ActorId.Bob, ActorId.Bob);
   await setup.runner.run(conversations);
   await setup.runner.run(computers);
 }
-async function session(conversationId: string, requesterId = 'alice') {
 
+/** Save a conversation and the turn whose Memory will be delivered. */
+async function session(conversationId: string, requesterId: string = ActorId.Alice)
+{
   const conversation = { conversationId, createdBy: requesterId, assistantId: 'assistant',
-    mode: 'agent_session', payingGroupId: 'sales' };
+    mode: SessionContext.Agent, payingGroupId: AccessCase.Sales };
   const subject = `conversation-${conversationId}`;
-  await setup.append(subject, 'conversation.created', conversation);
-  const messageData = { conversationId, authorId: requesterId, authorKind: 'human',
-    contentType: 'text', ...({ utterance: 'Human request' }) };
-  const message = envelope('test', subject, 'message.posted', messageData);
+  await setup.append(subject, SharedEvent.ConversationCreated, conversation);
+  const messageData = { conversationId, authorId: requesterId, authorKind: MessageField.Human,
+    contentType: MessageField.Text, ...({ utterance: 'Human request' }) };
+  const message = envelope('test', subject, SharedEvent.MessagePosted, messageData);
   const messages = [{ ...message, id: conversationId, commandId: conversationId }];
   await setup.nats.seed(messages);
   const start = { conversationId, turnId: conversationId, requesterId, assistantId: 'assistant',
     computerId: 'computer', threadId: conversationId,
-    executionMode: 'restricted' as const, payingGroupId: 'sales', task: 'chat_turn' as const };
-  await setup.append('computer-assistant', 'computer.turn_started', start);
-  const observed = { type: 'agent.turn_started', sequence: 1, conversationId,
+    executionMode: Execution.Restricted, payingGroupId: AccessCase.Sales, task: 'chat_turn' as const };
+  await setup.append('computer-assistant', SharedEvent.ComputerStarted, start);
+  const observed = { type: SharedEvent.TurnStarted, sequence: 1, conversationId,
     turnId: conversationId, threadId: conversationId };
   link.memory.observe(observed);
   await link.memory.accept(observed, start);
   const data = { conversationId, turnId: conversationId, requesterId, assistantId: 'assistant',
     computerId: 'computer', threadId: conversationId, generation: 1, inputGeneration: 'input',
-    projectionGeneration: '1', action: 'prepared', delivery: null, callDigest: null,
+    projectionGeneration: '1', action: prepared, delivery: null, callDigest: null,
     dispatchDigest: null, additions: [], scopePositions: [], byteCount: 0,
-    hasOmissions: false, reason: 'none' };
+    hasOmissions: false, reason: noContext };
   await contextRecord(conversationId, data);
-  const reference = { scopeId, memoryId: 'fact', revision: 1 };
+  const reference = { scopeId, memoryId: factId, revision: 1 };
   const scopePosition = { scopeId, position: await setup.nats.store.head(`scope-${scopeId}`) };
-  const loaded = { ...data, action: 'loaded', delivery: 'initial',
-    additions: requesterId === 'alice' ? [reference] : [], scopePositions: [scopePosition] };
+  const loaded = { ...data, action: loadedContext, delivery: 'initial',
+    additions: requesterId === ActorId.Alice ? [reference] : [], scopePositions: [scopePosition] };
   await contextRecord(conversationId, loaded);
 }
-async function contextRecord(conversationId: string, data: EventPayload) {
+
+/** Save the exact Memory context that an authorised Computer may use. */
+async function contextRecord(conversationId: string, data: EventPayload)
+{
   const id = randomUUID();
-  const records = [{ id, commandId: id, type: 'agent.memory_context_recorded',
+  const records = [{ id, commandId: id, type: memoryContextSaved,
     silo: 'test', subject: `conversation-${conversationId}`, source: 'opencrane-server',
     time: new Date().toISOString(), correlation: {},
-    principal: { kind: 'system' as const, id: 'server' }, data }];
+    principal: { kind: MessageField.System, id: 'server' }, data }];
   await setup.nats.seed(records);
 }
-async function cleanup() {
+
+/** Close the local browsers, bridge and event log after each delivery attempt. */
+async function cleanup()
+{
   vi.restoreAllMocks();
-  for (const client of clients.splice(0)) client.terminate();
+  for (const client of clients.splice(0))
+    client.terminate();
   link?.socket.terminate();
   peer?.terminate();
   await link?.settled();
@@ -141,7 +203,10 @@ async function cleanup() {
 }
 beforeEach(initialise, 60_000);
 afterEach(cleanup, 30_000);
-async function subscribe(conversationId = 'first', sub = 'alice', cookie?: string) {
+
+/** Return only after the browser can receive frames for this conversation. */
+async function subscribe(conversationId: string = firstChat, sub: string = ActorId.Alice, cookie?: string)
+{
   const session = { sub, orgId: 'org-test', roles: [], authTime: 0,
     exp: Math.floor(Date.now() / 1000) + 3600 };
   const headers = { cookie: cookie ?? `${config.cookieName}=${encodeSession(config, session)}`,
@@ -149,126 +214,203 @@ async function subscribe(conversationId = 'first', sub = 'alice', cookie?: strin
   const websocketOptions = { headers };
   const socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws`, websocketOptions);
   clients.push(socket);
-  const frames: unknown[] = [];
-  function receive(raw: Buffer) {
-    const frame: unknown = JSON.parse(raw.toString());
-    frames.push(frame);
-  }
+  const { frames, receive } = socketInbox(serverMessageSchema);
   socket.on('message', receive);
   await once(socket, 'open');
-  const subscription = { type: 'subscribe', topic: 'conversation', conversationId, since: 0 };
+  const subscription = { type: SessionFrame.Subscribe, topic: chatRead, conversationId, since: 0 };
   const encoded = JSON.stringify(subscription);
   socket.send(encoded);
-  function ready() {
-    expect(JSON.stringify(frames)).toContain('"ready"');
+
+  /** Wait for the subscription to be acknowledged before sending private text. */
+  function ready()
+  {
+
+    /** Recognise the Server frame that ends replay. */
+    function readyForChat(frame: ServerMessage)
+    {
+      return frame.type === SessionFrame.Ready;
+    }
+    assert.ok(frames.some(readyForChat));
   }
   await vi.waitFor(ready);
   return { socket, frames, headers };
 }
-function report() {
-  return { type: 'private_reply', conversationId: 'first', turnId: 'first', threadId: 'first',
+
+/** Build one Computer reply that must never be replayed to a later subscriber. */
+function report()
+{
+  return { type: privateReply, conversationId: firstChat, turnId: firstChat, threadId: firstChat,
     generation: 1, inputGeneration: 'input', sequence: 1, previousSequence: 0, text: canary };
 }
-async function send(value = report()) {
-  const response = once(peer, 'message');
+const socketMessage = z.tuple([z.instanceof(Buffer), z.boolean()]);
+const acknowledgement = z.strictObject({ type: z.literal(SessionFrame.Ack), sequence: z.number() });
+
+/** Read one checked reply or reject a close before the Computer has an acknowledgement. */
+async function nextReceipt()
+{
+  const [bytes] = socketMessage.parse(await Promise.race([
+    once(peer, 'message'), socketClose(peer),
+  ]));
+  return readSocketMessage(bytes, acknowledgement);
+}
+
+/** Deliver the report and require an acknowledgement at the matching position. */
+async function send(value = report())
+{
+  const response = nextReceipt();
   peer.send(JSON.stringify(value));
-  const closed = once(peer, 'close');
-  const values: unknown[] = await Promise.race([response, closed]);
-  const raw = values[0];
-  if (!Buffer.isBuffer(raw)) throw new Error('Bridge closed without acknowledgement');
-  const acknowledgement = { type: 'ack', sequence: value.sequence };
-  expect(JSON.parse(raw.toString())).toEqual(acknowledgement);
+  const receipt = await response;
+  assert.deepEqual(receipt, { type: SessionFrame.Ack, sequence: value.sequence });
   await link.settled();
 }
-function privateFrames(frames: unknown[]) {
-  function privateFrame(frame: unknown) {
-    return typeof frame === 'object' && frame !== null && 'type' in frame &&
-      frame.type === 'private_reply';
+
+/** Collect private replies without including the acknowledgement or clearance. */
+function privateFrames(frames: ServerMessage[])
+{
+
+  /** Recognise a private reply in the checked Server messages. */
+  function privateFrame(frame: ServerMessage)
+  {
+    return frame.type === privateReply;
   }
   return frames.filter(privateFrame);
 }
-async function isolatesAndConsumes() {
+async function isolatesAndConsumes()
+{
   const first = await subscribe();
   const second = await subscribe('second');
-  const bob = await subscribe('bob', 'bob');
+  const bob = await subscribe(ActorId.Bob, ActorId.Bob);
   await send();
-  function delivered() {
-    expect(privateFrames(first.frames)).toHaveLength(1);
+
+  /** Require the original browser to receive exactly one reply. */
+  function delivered()
+  {
+    assert.equal(privateFrames(first.frames).length, 1);
   }
   await vi.waitFor(delivered);
   const frame = privateFrames(first.frames)[0];
-  const expectedFrame = { type: 'private_reply',
-    conversationId: 'first', turnId: 'first', threadId: 'first', inputGeneration: 'input',
-    data: { text: canary, turnId: 'first' } };
-  expect(privateReplySchema.parse(frame)).toMatchObject(expectedFrame);
-  expect(frame).not.toHaveProperty('position');
-  expect(privateFrames(second.frames)).toEqual([]);
-  expect(privateFrames(bob.frames)).toEqual([]);
+  const expectedFrame = { type: privateReply,
+    conversationId: firstChat, turnId: firstChat, threadId: firstChat, inputGeneration: 'input',
+    data: { text: canary, turnId: firstChat } };
+  const parseCheck = expect(privateReplySchema.parse(frame));
+  parseCheck.toMatchObject(expectedFrame);
+  const frameCheck = expect(frame);
+  frameCheck.not.toHaveProperty(positionReadBoundary);
+  assert.deepEqual(privateFrames(second.frames), []);
+  assert.deepEqual(privateFrames(bob.frames), []);
   await send();
   const duplicate = { ...report(), sequence: 2, previousSequence: 1 };
   await send(duplicate);
-  expect(privateFrames(first.frames)).toHaveLength(1);
-  const bobReport = { ...report(), conversationId: 'bob', turnId: 'bob', threadId: 'bob', sequence: 3 };
+  assert.equal(privateFrames(first.frames).length, 1);
+  const bobReport = { ...report(), conversationId: ActorId.Bob, turnId: ActorId.Bob,
+    threadId: ActorId.Bob, sequence: 3 };
   await send(bobReport);
   const secondReport = { ...report(), conversationId: 'second', turnId: 'second',
     threadId: 'second', sequence: 4 };
   await send(secondReport);
-  expect(privateFrames(bob.frames)).toHaveLength(1);
-  expect(privateFrames(second.frames)).toHaveLength(1);
-  expect(privateFrames(first.frames)).toHaveLength(1);
+  assert.equal(privateFrames(bob.frames).length, 1);
+  assert.equal(privateFrames(second.frames).length, 1);
+  assert.equal(privateFrames(first.frames).length, 1);
   await setup.runner.run(conversations);
-  expect(JSON.stringify(await readConversation(setup.db, 'test', 'first'))).not.toContain(canary);
-  const rows = await history(setup.nats.store, 'conversation-first', 'test');
-  expect(JSON.stringify(rows)).not.toContain(canary);
-  expect(rows.at(-1)?.event.type).toBe('agent.output_lost');
+  const stringifyCheck = expect(JSON.stringify(await readConversation(setup.db, 'test', firstChat)));
+  stringifyCheck.not.toContain(canary);
+  const rows = await history(setup.nats.store, firstStream, 'test');
+  const stringifyCheckAgain = expect(JSON.stringify(rows));
+  stringifyCheckAgain.not.toContain(canary);
+  assert.equal(rows.at(-1)?.event.type, SharedEvent.OutputLost);
   first.socket.terminate();
   const reconnected = await subscribe();
-  expect(privateFrames(reconnected.frames)).toEqual([]);
+  assert.deepEqual(privateFrames(reconnected.frames), []);
 }
 it('delivers once to the saved requester and exact session without saving or replaying bytes',
   isolatesAndConsumes);
-async function refusesBinding(change: object) {
+async function refusesBinding(change: Partial<ReturnType<typeof report>>)
+{
   const client = await subscribe();
   const changed = { ...report(), ...change };
   await send(changed);
-  expect(privateFrames(client.frames)).toEqual([]);
+  assert.deepEqual(privateFrames(client.frames), []);
 }
 it.each([{ threadId: 'second' }, { inputGeneration: 'late' }, { generation: 2 }])(
   'refuses a mismatched private binding %j', refusesBinding);
-function strictNotification() {
-  const frame = { version: 1, topic: 'conversation', type: 'private_reply',
-    conversationId: 'first', turnId: 'first', threadId: 'first', generation: 1,
-    inputGeneration: 'input', data: { text: canary, turnId: 'first' } };
-  expect(privateReplySchema.safeParse(frame).success).toBe(true);
+function strictNotification()
+{
+  const frame = { version: 1, topic: chatRead, type: privateReply,
+    conversationId: firstChat, turnId: firstChat, threadId: firstChat, generation: 1,
+    inputGeneration: 'input', data: { text: canary, turnId: firstChat } };
+  assert.equal(privateReplySchema.safeParse(frame).success, true);
   const withPosition = { ...frame, position: 1 };
-  expect(privateReplySchema.safeParse(withPosition).success).toBe(false);
+  assert.equal(privateReplySchema.safeParse(withPosition).success, false);
   const withSecret = { ...frame, data: { ...frame.data, secret: 'no' } };
-  expect(privateReplySchema.safeParse(withSecret).success).toBe(false);
+  assert.equal(privateReplySchema.safeParse(withSecret).success, false);
 }
 it('checks a strict cursor-free notification using existing chat payload fields', strictNotification);
 
-async function stopsDelivery(type: string) {
+async function stopsDelivery(type: string)
+{
   const client = await subscribe();
-  const data = type === 'agent.turn_stop_requested'
-    ? { conversationId: 'first', turnId: 'first', requestedBy: 'alice' }
-    : { conversationId: 'first', turnId: 'first', reason: 'model_error' };
-  const completed = { conversationId: 'first', turnId: 'first' };
-  await setup.append('conversation-first', type, type === 'agent.turn_completed' ? completed : data);
+  const data = type === stopRequested
+    ? { conversationId: firstChat, turnId: firstChat, requestedBy: ActorId.Alice }
+    : { conversationId: firstChat, turnId: firstChat, reason: modelFailure };
+  const completed = { conversationId: firstChat, turnId: firstChat };
+  await setup.append(firstStream, type, type === SharedEvent.TurnCompleted ? completed : data);
   await send();
-  expect(privateFrames(client.frames)).toEqual([]);
+  assert.deepEqual(privateFrames(client.frames), []);
 }
-it.each(['agent.turn_completed', 'agent.turn_failed', 'agent.turn_stop_requested'])(
+it.each([SharedEvent.TurnCompleted, SharedEvent.TurnFailed, stopRequested])(
   'clears a reply after %s', stopsDelivery);
-async function noSubscriberReplay() {
+async function noSubscriberReplay()
+{
   await send();
   const client = await subscribe();
   await send();
-  expect(privateFrames(client.frames)).toEqual([]);
+  assert.deepEqual(privateFrames(client.frames), []);
 }
 it('does not deliver an earlier report to a new subscriber', noSubscriberReplay);
 
+/** Interrupt a release with a change in access, a slow reader or unrelated chat activity. */
+async function changeDuringRelease(kind: string, scope: string, client: WebSocket)
+{
+  if (kind === deadlineExpired) {
+    const expired = performance.now() + 2001;
+    const clock = vi.spyOn(performance, 'now');
+    clock.mockReturnValue(expired);
+  } else if (kind === expiredSession) {
+    const clock = vi.spyOn(Date, 'now');
+    clock.mockReturnValue(Date.now() + 120_000);
+  } else if (kind === removed) {
+    const removal = { memberId: ActorId.Alice, removedBy: AccessRole.Owner };
+    await setup.append('member-alice', 'member.removed', removal);
+  } else if (kind === forgotten) {
+    const forget = { schemaVersion: 1, scopeId, scopeKind: memberScopeExample, ownerId: ActorId.Alice,
+      memoryId: factId, revision: 2, expectedRevision: 1 };
+    await setup.append(scope, 'memory.forgotten', forget);
+  } else if (kind === corrected) {
+    const rows = await history(setup.nats.store, scope, 'test');
+    const data = memoryWrittenDataSchema.parse(rows[0]?.event.data);
+    const correction = { ...data, revision: 2, expectedRevision: 1,
+      supersedes: { memoryId: factId, revision: 1 }, reason: MessageField.Human };
+    await setup.append(scope, 'memory.corrected', correction);
+  } else if (kind === disconnected) {
+    const closed = socketClose(client);
+    client.terminate();
+    await closed;
+  } else if (kind === slowReader) {
+    const subscriber = [...wss.clients][0];
+    assert.ok(subscriber);
+    const bufferedAmount = vi.spyOn(subscriber, 'bufferedAmount', 'get');
+    bufferedAmount.mockReturnValue(64 * 1024);
+  } else {
+    const message = { conversationId: firstChat, authorId: ActorId.Alice, authorKind: MessageField.Human,
+      contentType: MessageField.Text, ...({ utterance: 'An unrelated question' }) };
+    await setup.append(firstStream, SharedEvent.MessagePosted, message);
+  }
+}
+
+/** Apply an access change during the selected read and verify the saved bytes are cleared. */
 async function releaseRace(kind: string, readNumber = 1, repeat = false,
-  boundary: 'scope' | 'position' | 'conversation' = 'scope') {
+  boundary: typeof scopeRead | typeof positionReadBoundary | typeof chatRead = scopeRead)
+{
   const client = await subscribe();
   const buffers = vi.spyOn(Buffer, 'from');
   const scope = `scope-${scopeId}`;
@@ -276,61 +418,45 @@ async function releaseRace(kind: string, readNumber = 1, repeat = false,
   const read = setup.nats.store.readStream.bind(setup.nats.store);
   let changed = false;
   let incrementalReads = 0;
-  async function* changeAfterRead(...args: Parameters<typeof read>) {
+
+  /** Record a change between the history read and its final position check. */
+  async function* changeAfterRead(...args: Parameters<typeof read>)
+  {
     yield* read(...args);
-    const subject = boundary === 'conversation' ? 'conversation-first' : scope;
-    if (args[0] !== subject || (args[1] ?? 0) <= scopePosition) return;
-    if (boundary === 'conversation' && args[3] !== true) return;
+    const subject = boundary === chatRead ? firstStream : scope;
+    if (args[0] !== subject || (args[1] ?? 0) <= scopePosition)
+      return;
+    if (boundary === chatRead && args[3] !== true)
+      return;
     incrementalReads++;
-    if (boundary === 'position' || incrementalReads < readNumber) return;
+    if (boundary === positionReadBoundary || incrementalReads < readNumber)
+      return;
     await saveChange();
   }
-  async function saveChange() {
-    if (changed && !repeat) return;
+
+  /** Apply one access change or repeat unrelated activity on every read. */
+  async function saveChange()
+  {
+    if (changed && !repeat)
+      return;
     changed = true;
-    if (kind === 'deadline') {
-      const expired = performance.now() + 2001;
-      const clock = vi.spyOn(performance, 'now');
-      clock.mockReturnValue(expired);
-    } else if (kind === 'expiry') {
-      const clock = vi.spyOn(Date, 'now');
-      clock.mockReturnValue(Date.now() + 120_000);
-    } else if (kind === 'removal') {
-      const removal = { memberId: 'alice', removedBy: 'owner' };
-      await setup.append('member-alice', 'member.removed', removal);
-    } else if (kind === 'forget') {
-      const forget = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
-        memoryId: 'fact', revision: 2, expectedRevision: 1 };
-      await setup.append(scope, 'memory.forgotten', forget);
-    } else if (kind === 'correct') {
-      const rows = await history(setup.nats.store, scope, 'test');
-      const data = memoryWrittenDataSchema.parse(rows[0]!.event.data);
-      const correction = { ...data, revision: 2, expectedRevision: 1,
-        supersedes: { memoryId: 'fact', revision: 1 }, reason: 'human' };
-      await setup.append(scope, 'memory.corrected', correction);
-    } else if (kind === 'socket') {
-      const closed = once(client.socket, 'close');
-      client.socket.terminate();
-      await closed;
-    } else if (kind === 'slow') {
-      const subscriber = [...wss.clients][0]!;
-      const bufferedAmount = vi.spyOn(subscriber, 'bufferedAmount', 'get');
-      bufferedAmount.mockReturnValue(64 * 1024);
-    } else {
-      const message = { conversationId: 'first', authorId: 'alice', authorKind: 'human',
-        contentType: 'text', ...({ utterance: 'An unrelated question' }) };
-      await setup.append('conversation-first', 'message.posted', message);
-    }
+    await changeDuringRelease(kind, scope, client.socket);
   }
   const streamRead = vi.spyOn(setup.nats.store, 'readStream');
   streamRead.mockImplementation(changeAfterRead);
-  if (boundary === 'position') {
+  if (boundary === positionReadBoundary) {
     const head = setup.nats.store.head.bind(setup.nats.store);
-    async function delayedPosition(...args: Parameters<typeof head>) {
+
+    /** Return the earlier position after the parallel authority checks finish. */
+    async function delayedPosition(...args: Parameters<typeof head>)
+    {
       const position = await head(...args);
       if (args[0] === scope && incrementalReads >= readNumber && !changed) {
         // Hold the old response until the other parallel position reads have finished.
-        function finishDelay(resolve: () => void) {
+
+        /** Keep the stale position pending while the other reads complete. */
+        function finishDelay(resolve: () => void)
+        {
           setTimeout(resolve, 20);
         }
         await new Promise<void>(finishDelay);
@@ -342,298 +468,353 @@ async function releaseRace(kind: string, readNumber = 1, repeat = false,
     positionRead.mockImplementation(delayedPosition);
   }
   await send();
-  expect(changed).toBe(true);
-  expect(incrementalReads).toBeGreaterThanOrEqual(readNumber);
+  assert.equal(changed, true);
+  assert.ok(incrementalReads >= readNumber);
   let cleared = false;
   const bufferCalls = buffers.mock.calls.entries();
   for (const [index, call] of bufferCalls) {
-    if (call[0] !== canary) continue;
-    const buffer: unknown = buffers.mock.results[index]?.value;
-    if (!Buffer.isBuffer(buffer)) throw new Error('Missing retained buffer');
-    expect(buffer.equals(Buffer.alloc(buffer.length))).toBe(true);
+    if (call[0] !== canary)
+      continue;
+    const captured = buffers.mock.results[index];
+    if (captured?.type !== returnedBuffer || !Buffer.isBuffer(captured.value))
+      throw new Error('Missing retained buffer');
+    const retained: Buffer = captured.value;
+    assert.equal(retained.equals(Buffer.alloc(retained.length)), true);
     cleared = true;
   }
-  expect(cleared).toBe(true);
-  expect(privateFrames(client.frames)).toHaveLength(kind === 'unrelated' ? 1 : 0);
+  assert.equal(cleared, true);
+  assert.equal(privateFrames(client.frames).length, kind === unrelated ? 1 : 0);
 }
-async function firstReadRace(kind: string) {
+async function firstReadRace(kind: string)
+{
   await releaseRace(kind);
 }
-it.each(['correct', 'forget', 'expiry', 'removal', 'socket', 'slow', 'unrelated'])(
+it.each([corrected, forgotten, expiredSession, removed, disconnected, slowReader, unrelated])(
   'rechecks and clears bytes when %s happens during the first incremental scope read', firstReadRace);
-async function secondReadRace(kind: string) {
+async function secondReadRace(kind: string)
+{
   await releaseRace(kind, 2);
 }
-it.each(['removal', 'correct', 'forget'])(
+it.each([removed, corrected, forgotten])(
   'delivers no frame when %s is saved during the second incremental scope read', secondReadRace);
-async function continuousUnrelatedMessages() {
-  await releaseRace('unrelated', 1, true);
+async function continuousUnrelatedMessages()
+{
+  await releaseRace(unrelated, 1, true);
 }
 it('delivers one frame with an unrelated message on every incremental scope read',
   continuousUnrelatedMessages);
-async function positionReadRace(kind: string) {
-  await releaseRace(kind, 2, false, 'position');
+async function positionReadRace(kind: string)
+{
+  await releaseRace(kind, 2, false, positionReadBoundary);
 }
-it.each(['removal', 'correct', 'forget'])(
+it.each([removed, corrected, forgotten])(
   'delivers no frame when %s is saved while the scope position response is held', positionReadRace);
-async function continuousConversationMessages() {
-  await releaseRace('unrelated', 1, true, 'conversation');
+async function continuousConversationMessages()
+{
+  await releaseRace(unrelated, 1, true, chatRead);
 }
 it('delivers one frame with an unrelated message on every incremental conversation read',
   continuousConversationMessages);
-async function originalDeadline() {
-  await releaseRace('deadline', 2, false, 'position');
+async function originalDeadline()
+{
+  await releaseRace(deadlineExpired, 2, false, positionReadBoundary);
 }
 it('refuses delivery when the original deadline expires during position reads', originalDeadline);
-async function refusesUntrustedReport(extra: object) {
+interface UntrustedClaim {
+  requesterId?: string;
+  assistantId?: string;
+  text?: string;
+}
+
+async function refusesUntrustedReport(extra: UntrustedClaim)
+{
   const client = await subscribe();
-  const closed = once(peer, 'close');
+  const closed = socketClose(peer);
   const untrusted = { ...report(), ...extra };
   const encoded = JSON.stringify(untrusted);
   peer.send(encoded);
-  expect((await closed)[0]).toBe(1008);
-  expect(privateFrames(client.frames)).toEqual([]);
+  assert.equal((await closed)[0], 1008);
+  assert.deepEqual(privateFrames(client.frames), []);
 }
-it.each([{ requesterId: 'bob' }, { assistantId: 'other' }, { text: '£'.repeat(24 * 1024) }])(
+it.each([{ requesterId: ActorId.Bob }, { assistantId: 'other' }, { text: '£'.repeat(24 * 1024) }])(
   'refuses identity claims and oversized UTF-8 replies', refusesUntrustedReport);
 
-async function losesAppendReply() {
+async function losesAppendReply()
+{
   const client = await subscribe();
   const append = setup.nats.store.append.bind(setup.nats.store);
-  async function lose(command: Parameters<typeof append>[0]): Promise<never> {
+
+  /** Simulate loss of the acknowledgement after the append succeeds. */
+  async function lose(command: Parameters<typeof append>[0]): Promise<never>
+  {
     await append(command);
     throw new Error('Fixture loses append acknowledgement');
   }
   const appendSpy = vi.spyOn(setup.nats.store, 'append');
   appendSpy.mockImplementationOnce(lose);
-  const closed = once(peer, 'close');
+  const closed = socketClose(peer);
   peer.send(JSON.stringify(report()));
-  expect((await closed)[0]).toBe(1011);
+  assert.equal((await closed)[0], 1011);
   await link.settled();
-  expect(privateFrames(client.frames)).toEqual([]);
-  const rows = await history(setup.nats.store, 'conversation-first', 'test');
-  expect(rows.at(-1)?.event.type).toBe('agent.output_lost');
-  expect(JSON.stringify(rows)).not.toContain(canary);
+  assert.deepEqual(privateFrames(client.frames), []);
+  const rows = await history(setup.nats.store, firstStream, 'test');
+  assert.equal(rows.at(-1)?.event.type, SharedEvent.OutputLost);
+  const stringifyCheck = expect(JSON.stringify(rows));
+  stringifyCheck.not.toContain(canary);
 }
 it('clears an uncertain append without releasing or remembering reply bytes', losesAppendReply);
 
-function clearanceFrames(frames: unknown[]) {
-  function clearance(frame: unknown) {
-    return typeof frame === 'object' && frame !== null && 'type' in frame &&
-      frame.type === 'private_output_cleared';
+/** Collect the requests to remove private replies from a browser. */
+function clearanceFrames(frames: ServerMessage[])
+{
+
+  /** Identify a request to clear the original private reply. */
+  function clearance(frame: ServerMessage)
+  {
+    return frame.type === privateCleared;
   }
   return frames.filter(clearance);
 }
-function expectedClearance() {
-  return { version: 1, topic: 'conversation', type: 'private_output_cleared',
-    conversationId: 'first', turnId: 'first', threadId: 'first', generation: 1,
+
+/** Pin the exact conversation, turn and input whose private text must disappear. */
+function expectedClearance()
+{
+  return { version: 1, topic: chatRead, type: privateCleared,
+    conversationId: firstChat, turnId: firstChat, threadId: firstChat, generation: 1,
     inputGeneration: 'input' };
 }
-async function completedReply() {
+
+/** Wait for private delivery before saving completion of this turn. */
+async function completedReply()
+{
   const client = await subscribe();
   await send();
-  function delivered() {
-    expect(privateFrames(client.frames)).toHaveLength(1);
+
+  /** Require the original browser to receive exactly one reply. */
+  function delivered()
+  {
+    assert.equal(privateFrames(client.frames).length, 1);
   }
   await vi.waitFor(delivered);
-  const completed = { conversationId: 'first', turnId: 'first' };
-  await setup.append('conversation-first', 'agent.turn_completed', completed);
+  const completed = { conversationId: firstChat, turnId: firstChat };
+  await setup.append(firstStream, SharedEvent.TurnCompleted, completed);
   return client;
 }
-async function changeFact(kind: string, memoryId = 'fact') {
+
+/** Change the Memory source or grant used by the earlier private response. */
+async function changeFact(kind: string, memoryId: string = factId)
+{
   const subject = `scope-${scopeId}`;
-  if (kind === 'expiry') {
+  if (kind === expiredSession) {
     const expired = Date.now() + 120_000;
     const clock = vi.spyOn(Date, 'now');
     clock.mockReturnValue(expired);
-  } else if (kind === 'revoke') {
-    const resourceType = 'memory_read';
+  } else if (kind === revoked) {
+    const resourceType = memoryRead;
     const subject = grantStream(resourceType, scopeId);
-    const data = { resourceType, resourceId: scopeId, granteeKind: 'member',
-      granteeId: 'alice', revokedBy: 'alice' };
+    const data = { resourceType, resourceId: scopeId, granteeKind: AccessRole.Member,
+      granteeId: ActorId.Alice, revokedBy: ActorId.Alice };
     const saved = await setup.append(subject, 'grant.revoked', data);
     await setup.auth.handler.handle(saved, setup.db);
-  } else if (kind === 'correct') {
+  } else if (kind === corrected) {
     const rows = await history(setup.nats.store, subject, 'test');
-    const original = memoryWrittenDataSchema.parse(rows[0]!.event.data);
+    const original = memoryWrittenDataSchema.parse(rows[0]?.event.data);
     const data = { ...original, memoryId, revision: 2, expectedRevision: 1,
-      supersedes: { memoryId, revision: 1 }, reason: 'human' };
+      supersedes: { memoryId, revision: 1 }, reason: MessageField.Human };
     await setup.append(subject, 'memory.corrected', data);
   } else {
-    const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId: 'alice',
+    const data = { schemaVersion: 1, scopeId, scopeKind: memberScopeExample, ownerId: ActorId.Alice,
       memoryId, revision: 2, expectedRevision: 1 };
     await setup.append(subject, 'memory.forgotten', data);
   }
 }
-async function flushBrowser(client: WebSocket) {
-  const pong = once(client, 'pong');
+
+/** Wait for a round trip so previous frames can arrive before assertions. */
+async function flushBrowser(client: WebSocket)
+{
+
+  /** Listen before pinging so an immediate browser response is observed. */
+  async function receivePong()
+  {
+    await once(client, 'pong');
+  }
+  const pong = receivePong();
   client.ping();
   await pong;
 }
-async function clearsOriginalBrowser(kind: string) {
+async function clearsOriginalBrowser(kind: string)
+{
   const first = await completedReply();
   const sameChat = await subscribe();
   const second = await subscribe('second');
-  const bob = await subscribe('bob', 'bob');
+  const bob = await subscribe(ActorId.Bob, ActorId.Bob);
   await changeFact(kind);
-  await link.memory.poll('first');
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toEqual([expectedClearance()]);
-  expect(clearanceFrames(sameChat.frames)).toEqual([]);
-  expect(clearanceFrames(second.frames)).toEqual([]);
-  expect(clearanceFrames(bob.frames)).toEqual([]);
-  await link.memory.poll('first');
+  assert.deepEqual(clearanceFrames(first.frames), [expectedClearance()]);
+  assert.deepEqual(clearanceFrames(sameChat.frames), []);
+  assert.deepEqual(clearanceFrames(second.frames), []);
+  assert.deepEqual(clearanceFrames(bob.frames), []);
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toHaveLength(1);
-  expect(first.socket.readyState).toBe(WebSocket.OPEN);
+  assert.equal(clearanceFrames(first.frames).length, 1);
+  assert.equal(first.socket.readyState, WebSocket.OPEN);
 }
-it.each(['correct', 'forget', 'expiry', 'revoke'])(
+it.each([corrected, forgotten, expiredSession, revoked])(
   'clears only the original live browser after completed memory %s', clearsOriginalBrowser);
 
-async function completeStoppedTurn() {
-  const completed = { type: 'agent.turn_completed', conversationId: 'first', turnId: 'first',
+/** Acknowledge a completed report after a stop and check the saved history. */
+async function completeStoppedTurn()
+{
+  const completed = { type: SharedEvent.TurnCompleted, conversationId: firstChat, turnId: firstChat,
     assistantId: 'assistant', sequence: 2, previousSequence: 1 };
-  const response = once(peer, 'message');
+  const response = nextReceipt();
   peer.send(JSON.stringify(completed));
-  const values: unknown[] = await response;
-  const raw = values[0];
-  if (!Buffer.isBuffer(raw)) throw new Error('Missing completion acknowledgement');
-  const acknowledgement = { type: 'ack', sequence: 2 };
-  expect(JSON.parse(raw.toString())).toEqual(acknowledgement);
+  const receipt = await response;
+  assert.deepEqual(receipt, { type: SessionFrame.Ack, sequence: 2 });
   await link.settled();
-  const rows = await history(setup.nats.store, 'conversation-first', 'test');
-  expect(rows.at(-1)?.event.type).toBe('agent.turn_completed');
+  const rows = await history(setup.nats.store, firstStream, 'test');
+  assert.equal(rows.at(-1)?.event.type, SharedEvent.TurnCompleted);
 }
-async function clearsDeliveredReplyOnStop(completionBeforePoll: boolean) {
+async function clearsDeliveredReplyOnStop(completionBeforePoll: boolean)
+{
   const first = await subscribe();
   await send();
   await flushBrowser(first.socket);
-  expect(privateFrames(first.frames)).toHaveLength(1);
+  assert.equal(privateFrames(first.frames).length, 1);
   const laterSubscriber = await subscribe();
-  const neighbourStop = { conversationId: 'first', turnId: 'neighbour', requestedBy: 'alice' };
-  await setup.append('conversation-first', 'agent.turn_stop_requested', neighbourStop);
-  await link.memory.poll('first');
+  const neighbourStop = { conversationId: firstChat, turnId: 'neighbour', requestedBy: ActorId.Alice };
+  await setup.append(firstStream, stopRequested, neighbourStop);
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toEqual([]);
-  const stop = { conversationId: 'first', turnId: 'first', requestedBy: 'alice' };
-  await setup.append('conversation-first', 'agent.turn_stop_requested', stop);
-  if (completionBeforePoll) await completeStoppedTurn();
-  await link.memory.poll('first');
+  assert.deepEqual(clearanceFrames(first.frames), []);
+  const stop = { conversationId: firstChat, turnId: firstChat, requestedBy: ActorId.Alice };
+  await setup.append(firstStream, stopRequested, stop);
+  if (completionBeforePoll)
+    await completeStoppedTurn();
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toEqual([expectedClearance()]);
-  if (!completionBeforePoll) await completeStoppedTurn();
-  await link.memory.poll('first');
-  await link.memory.poll('first');
+  assert.deepEqual(clearanceFrames(first.frames), [expectedClearance()]);
+  if (!completionBeforePoll)
+    await completeStoppedTurn();
+  await link.memory.poll(firstChat);
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
   await flushBrowser(laterSubscriber.socket);
-  expect(clearanceFrames(first.frames)).toEqual([expectedClearance()]);
-  expect(privateFrames(first.frames)).toHaveLength(1);
-  expect(clearanceFrames(laterSubscriber.frames)).toEqual([]);
-  expect(privateFrames(laterSubscriber.frames)).toEqual([]);
-  expect(first.socket.readyState).toBe(WebSocket.OPEN);
+  assert.deepEqual(clearanceFrames(first.frames), [expectedClearance()]);
+  assert.equal(privateFrames(first.frames).length, 1);
+  assert.deepEqual(clearanceFrames(laterSubscriber.frames), []);
+  assert.deepEqual(privateFrames(laterSubscriber.frames), []);
+  assert.equal(first.socket.readyState, WebSocket.OPEN);
 }
 it.each([false, true])(
   'clears a delivered reply once after saved Stop with completion before poll: %s',
   clearsDeliveredReplyOnStop);
 
-async function prematureReceiptCannotForgetBrowser() {
+async function prematureReceiptCannotForgetBrowser()
+{
   const first = await completedReply();
-  const receipt = { type: 'private_output_cleared', conversationId: 'first',
-    turnId: 'first', threadId: 'first' };
+  const receipt = { type: privateCleared, conversationId: firstChat,
+    turnId: firstChat, threadId: firstChat };
   link.memory.receive(receipt);
-  await changeFact('forget');
-  await link.memory.poll('first');
+  await changeFact(forgotten);
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toEqual([expectedClearance()]);
+  assert.deepEqual(clearanceFrames(first.frames), [expectedClearance()]);
   link.memory.receive(receipt);
-  await link.memory.poll('first');
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toHaveLength(1);
+  assert.equal(clearanceFrames(first.frames).length, 1);
 }
 it('cannot use an unsolicited computer receipt to drop browser clearance',
   prematureReceiptCannotForgetBrowser);
 
-async function clearsBridgeReplies() {
+async function clearsBridgeReplies()
+{
   const first = await completedReply();
   const second = await subscribe('second');
   const secondReport = { ...report(), conversationId: 'second', turnId: 'second',
     threadId: 'second', sequence: 2 };
   await send(secondReport);
-  const closed = once(link.socket, 'close');
+  const closed = socketClose(link.socket);
   link.socket.terminate();
   await closed;
   await flushBrowser(first.socket);
   await flushBrowser(second.socket);
-  expect(clearanceFrames(first.frames)).toEqual([expectedClearance()]);
+  assert.deepEqual(clearanceFrames(first.frames), [expectedClearance()]);
   const expected = { ...expectedClearance(), conversationId: 'second',
     turnId: 'second', threadId: 'second' };
-  expect(clearanceFrames(second.frames)).toEqual([expected]);
+  assert.deepEqual(clearanceFrames(second.frames), [expected]);
 }
 it('clears every delivered reply bound to a lost bridge', clearsBridgeReplies);
 
-async function closesOrReplaces(kind: string) {
+async function closesOrReplaces(kind: string)
+{
   const first = await completedReply();
-  if (kind === 'closed') {
-    const data = { conversationId: 'first', closedBy: 'alice' };
-    await setup.append('conversation-first', 'conversation.closed', data);
+  if (kind === chatClosed) {
+    const data = { conversationId: firstChat, closedBy: ActorId.Alice };
+    await setup.append(firstStream, 'conversation.closed', data);
   } else {
     const data = { assistantId: 'assistant', computerId: 'computer', generation: 2,
       podUid: 'replacement' };
-    await setup.append('computer-assistant', 'computer.ready', data);
+    await setup.append('computer-assistant', SharedEvent.ComputerReady, data);
   }
-  await link.memory.poll('first');
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toEqual([expectedClearance()]);
+  assert.deepEqual(clearanceFrames(first.frames), [expectedClearance()]);
 }
-it.each(['closed', 'replacement'])('clears delivered output when %s', closesOrReplaces);
+it.each([chatClosed, 'replacement'])('clears delivered output when %s', closesOrReplaces);
 
-async function disconnectedBrowserCannotRedirect() {
+async function disconnectedBrowserCannotRedirect()
+{
   const first = await completedReply();
-  const closed = once(first.socket, 'close');
+  const closed = socketClose(first.socket);
   first.socket.terminate();
   await closed;
   const replacement = await subscribe();
-  await changeFact('forget');
-  await link.memory.poll('first');
+  await changeFact(forgotten);
+  await link.memory.poll(firstChat);
   await flushBrowser(replacement.socket);
-  expect(clearanceFrames(replacement.frames)).toEqual([]);
+  assert.deepEqual(clearanceFrames(replacement.frames), []);
 }
 it('drops disconnected browser tracking without notifying a new subscription',
   disconnectedBrowserCannotRedirect);
 
-async function unrelatedActivityKeepsReply() {
+async function unrelatedActivityKeepsReply()
+{
   const first = await completedReply();
-  await changeFact('forget', 'unrelated');
-  const message = { conversationId: 'first', authorId: 'alice', authorKind: 'human',
-    contentType: 'text', ...({ utterance: 'Another question' }) };
-  await setup.append('conversation-first', 'message.posted', message);
-  const upload = { conversationId: 'first', fileId: 'upload', uploadedBy: 'alice',
+  await changeFact(forgotten, unrelated);
+  const message = { conversationId: firstChat, authorId: ActorId.Alice, authorKind: MessageField.Human,
+    contentType: MessageField.Text, ...({ utterance: 'Another question' }) };
+  await setup.append(firstStream, SharedEvent.MessagePosted, message);
+  const upload = { conversationId: firstChat, fileId: 'upload', uploadedBy: ActorId.Alice,
     name: 'fixture.txt', mime: 'text/plain', size: 1, sha256: 'a'.repeat(64),
     objectKey: 'fixture' };
-  await setup.append('conversation-first', 'file.uploaded', upload);
-  const neighbour = { conversationId: 'first', turnId: 'neighbour' };
-  await setup.append('conversation-first', 'agent.turn_completed', neighbour);
-  await link.memory.poll('first');
+  await setup.append(firstStream, 'file.uploaded', upload);
+  const neighbour = { conversationId: firstChat, turnId: 'neighbour' };
+  await setup.append(firstStream, SharedEvent.TurnCompleted, neighbour);
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toEqual([]);
-  expect(first.socket.readyState).toBe(WebSocket.OPEN);
-  await changeFact('forget');
-  await link.memory.poll('first');
+  assert.deepEqual(clearanceFrames(first.frames), []);
+  assert.equal(first.socket.readyState, WebSocket.OPEN);
+  await changeFact(forgotten);
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toEqual([expectedClearance()]);
+  assert.deepEqual(clearanceFrames(first.frames), [expectedClearance()]);
 }
 it('keeps the reply and viewer open through unrelated facts, messages, uploads and turns',
   unrelatedActivityKeepsReply);
 
-async function oldReceiptKeepsLaterReply(change: object) {
+async function oldReceiptKeepsLaterReply(change: Partial<ReturnType<typeof report>>)
+{
   const first = await completedReply();
-  const stale = { type: 'private_output_cleared', conversationId: 'first',
-    turnId: 'first', threadId: 'first', ...change };
+  const stale = { type: privateCleared, conversationId: firstChat,
+    turnId: firstChat, threadId: firstChat, ...change };
   link.memory.receive(stale);
-  await changeFact('forget');
-  await link.memory.poll('first');
+  await changeFact(forgotten);
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toEqual([expectedClearance()]);
+  assert.deepEqual(clearanceFrames(first.frames), [expectedClearance()]);
 }
 const staleThread = { threadId: 'old' };
 const staleGeneration = { generation: 2 };
@@ -644,81 +825,93 @@ const staleReceipts = [staleThread, staleGeneration, staleInput, staleTurn, othe
 it.each(staleReceipts)(
   'cannot redirect or consume clearance with a stale receipt %j', oldReceiptKeepsLaterReply);
 
-async function oldInvalidationKeepsNextReply() {
+async function oldInvalidationKeepsNextReply()
+{
   const first = await completedReply();
-  const rows = await history(setup.nats.store, 'conversation-first', 'test');
+  const rows = await history(setup.nats.store, firstStream, 'test');
   const preparation = rows.find(isPreparation);
-  if (!preparation) throw new Error('Missing fixture preparation');
+  if (!preparation)
+    throw new Error('Missing fixture preparation');
   const original = memoryContextRecordedEventSchema.parse(preparation.event).data;
   const next = { ...original, turnId: 'next', threadId: 'next-thread', inputGeneration: 'next-input' };
-  const message = { conversationId: 'first', authorId: 'alice', authorKind: 'human',
-    contentType: 'text', ...({ utterance: 'Next question' }) };
-  const request = envelope('test', 'conversation-first', 'message.posted', message);
+  const message = { conversationId: firstChat, authorId: ActorId.Alice, authorKind: MessageField.Human,
+    contentType: MessageField.Text, ...({ utterance: 'Next question' }) };
+  const request = envelope('test', firstStream, SharedEvent.MessagePosted, message);
   const requests = [{ ...request, id: 'next', commandId: 'next' }];
   await setup.nats.seed(requests);
-  const started = { conversationId: 'first', turnId: 'next', threadId: 'next-thread',
-    requesterId: 'alice', assistantId: 'assistant', computerId: 'computer',
-    task: 'chat_turn' as const, executionMode: 'restricted' as const, payingGroupId: 'sales' };
-  await setup.append('computer-assistant', 'computer.turn_started', started);
-  const observed = { ...started, type: 'agent.turn_started', sequence: 2 };
+  const started = { conversationId: firstChat, turnId: 'next', threadId: 'next-thread',
+    requesterId: ActorId.Alice, assistantId: 'assistant', computerId: 'computer',
+    task: 'chat_turn' as const, executionMode: Execution.Restricted, payingGroupId: AccessCase.Sales };
+  await setup.append('computer-assistant', SharedEvent.ComputerStarted, started);
+  const observed = { ...started, type: SharedEvent.TurnStarted, sequence: 2 };
   link.memory.observe(observed);
   await link.memory.accept(observed, started);
-  await contextRecord('first', next);
-  const loaded = { ...next, action: 'loaded', delivery: 'initial' };
-  await contextRecord('first', loaded);
+  await contextRecord(firstChat, next);
+  const loaded = { ...next, action: loadedContext, delivery: 'initial' };
+  await contextRecord(firstChat, loaded);
   const reply = { ...report(), sequence: 2, previousSequence: 1, turnId: 'next', threadId: 'next-thread',
     inputGeneration: 'next-input' };
   await send(reply);
   await flushBrowser(first.socket);
-  expect(privateFrames(first.frames)).toHaveLength(2);
-  await changeFact('forget');
-  await link.memory.poll('first');
+  assert.equal(privateFrames(first.frames).length, 2);
+  await changeFact(forgotten);
+  await link.memory.poll(firstChat);
   await flushBrowser(first.socket);
-  expect(clearanceFrames(first.frames)).toEqual([expectedClearance()]);
-  const receipt = { type: 'private_output_cleared', conversationId: 'first',
-    turnId: 'first', threadId: 'first' };
+  assert.deepEqual(clearanceFrames(first.frames), [expectedClearance()]);
+  const receipt = { type: privateCleared, conversationId: firstChat,
+    turnId: firstChat, threadId: firstChat };
   link.memory.receive(receipt);
-  const closed = once(link.socket, 'close');
+  const closed = socketClose(link.socket);
   link.socket.terminate();
   await closed;
   await flushBrowser(first.socket);
   const expected = { ...expectedClearance(), turnId: 'next', threadId: 'next-thread',
     inputGeneration: 'next-input' };
-  expect(clearanceFrames(first.frames)).toEqual([expectedClearance(), expected]);
+  assert.deepEqual(clearanceFrames(first.frames), [expectedClearance(), expected]);
 }
-function isPreparation(row: Awaited<ReturnType<typeof history>>[number]) {
-  return row.event.type === 'agent.memory_context_recorded';
+
+/** Identify the saved Memory context for the turn under test. */
+function isPreparation(row: Awaited<ReturnType<typeof history>>[number])
+{
+  return row.event.type === memoryContextSaved;
 }
 it('keeps old turn, thread and input identities separate from the next delivered reply',
   oldInvalidationKeepsNextReply);
 
-async function signOutEndsPrivateDelivery() {
+async function signOutEndsPrivateDelivery()
+{
   const first = await subscribe();
-  const sameSession = await subscribe('second', 'alice', first.headers.cookie);
+  const sameSession = await subscribe('second', ActorId.Alice, first.headers.cookie);
   const otherSession = await subscribe('second');
-  const otherMember = await subscribe('bob', 'bob');
+  const otherMember = await subscribe(ActorId.Bob, ActorId.Bob);
   let closeCode: number | undefined;
-  function closed(code: number) {
+
+  /** Remember the close code returned on sign-out. */
+  function closed(code: number)
+  {
     closeCode = code;
   }
   first.socket.once('close', closed);
-  const logout = { method: 'POST' as const, url: '/auth/logout', headers: first.headers };
+  const logout = { method: HttpMethod.Write, url: '/auth/logout', headers: first.headers };
   const result = await app.inject(logout);
-  expect(result.statusCode).toBe(200);
-  function signedOut() {
-    expect(closeCode).toBe(1008);
-    expect(sameSession.socket.readyState).toBe(WebSocket.CLOSED);
+  assert.equal(result.statusCode, 200);
+
+  /** Confirm the original session and its other chat were both disconnected. */
+  function signedOut()
+  {
+    assert.equal(closeCode, 1008);
+    assert.equal(sameSession.socket.readyState, WebSocket.CLOSED);
   }
   await vi.waitFor(signedOut);
   await send();
-  expect(privateFrames(first.frames)).toEqual([]);
-  expect(privateFrames(sameSession.frames)).toEqual([]);
+  assert.deepEqual(privateFrames(first.frames), []);
+  assert.deepEqual(privateFrames(sameSession.frames), []);
   await flushBrowser(otherSession.socket);
   await flushBrowser(otherMember.socket);
-  expect(otherSession.socket.readyState).toBe(WebSocket.OPEN);
-  expect(otherMember.socket.readyState).toBe(WebSocket.OPEN);
-  expect(privateFrames(otherSession.frames)).toEqual([]);
-  expect(privateFrames(otherMember.frames)).toEqual([]);
+  assert.equal(otherSession.socket.readyState, WebSocket.OPEN);
+  assert.equal(otherMember.socket.readyState, WebSocket.OPEN);
+  assert.deepEqual(privateFrames(otherSession.frames), []);
+  assert.deepEqual(privateFrames(otherMember.frames), []);
 }
 it('ends private delivery on every socket for the signed-out cookie only',
   signOutEndsPrivateDelivery);
