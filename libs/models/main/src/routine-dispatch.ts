@@ -6,9 +6,17 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import type { RoutineState } from '@opencrane/events/routine-fold';
-import type { BudgetActor } from './budgets/actor.ts';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { withinBudgetDeadline } from '@opencrane/budgets-writer';
 import { data } from '@opencrane/events-envelope/fields';
+
+/** Read the active turn and its existing allocation without granting access to the writer. */
+type EvidenceSource = {
+  readonly silo: string;
+  readonly store: Pick<EventStore, 'head' | 'readStream'>;
+  readonly state: Pick<BudgetState, 'roots'>;
+};
 
 type Identity = { requester: string; assistant: string; computer: string; generation: number;
   conversation: string; turn: string; thread: string };
@@ -84,7 +92,7 @@ function requireRun(state: RoutineState | undefined, occurrenceId: string) {
 }
 
 /** Load routine evidence before access; later checks read only changes to this routine. */
-export async function prepareRoutineDispatch(actor: BudgetActor, claims: Identity,
+export async function prepareRoutineDispatch(actor: EvidenceSource, claims: Identity,
   conversation: StoredEvent[], turn: StoredEvent) {
   try {
     const saved = preparation(conversation, claims, actor.silo);
@@ -98,7 +106,7 @@ export async function prepareRoutineDispatch(actor: BudgetActor, claims: Identit
   }
 }
 
-async function load(actor: BudgetActor, claims: Identity,
+async function load(actor: EvidenceSource, claims: Identity,
   saved: NonNullable<ReturnType<typeof preparation>>, turn: StoredEvent, deadline: number) {
   const { store, silo } = actor;
   const { marker, payer } = saved;
@@ -176,10 +184,10 @@ async function load(actor: BudgetActor, claims: Identity,
   return { confirm };
 }
 
-async function requireAllocation(actor: BudgetActor, claims: Identity, payer: string | undefined,
+async function requireAllocation(actor: EvidenceSource, claims: Identity, payer: string | undefined,
   admission: NonNullable<RoutineState['activation']>['admission'], turn: StoredEvent,
   run: Run, deadline: number) {
-  function matchesRoot(root: BudgetActor['state']['roots'][number]) {
+  function matchesRoot(root: EvidenceSource['state']['roots'][number]) {
     return root.conversationId === claims.conversation && root.turnId === claims.turn;
   }
   const root = actor.state.roots.find(matchesRoot);
