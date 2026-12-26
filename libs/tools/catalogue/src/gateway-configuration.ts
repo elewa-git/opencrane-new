@@ -1,19 +1,26 @@
-import type { Db, Query } from '@opencrane/projections/db';
+/** @file Prepare a Gateway update after checking the saved publication against its trigger. */
 import { isDeepStrictEqual } from 'node:util';
-import type { EventStore } from '@opencrane/event-store/jetstream';
-import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { registerHandler, type HandlerAttempt } from '@opencrane/handlers/registration';
-import { prepareGatewayConfiguration, PublicationUnavailable } from '@opencrane/models/gateway-generation';
+
 import { history } from '@opencrane/event-store/event-history';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
+import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
+import { registerHandler, type HandlerAttempt } from '@opencrane/handlers/registration';
+import { prepareGatewayConfiguration, PublicationUnavailable }
+  from '@opencrane/models/gateway-generation';
+import type { Db, Query } from '@opencrane/projections/db';
 
 /** Prepare gateway settings only for a publication confirmed in the event log. */
-export function prepareGatewayConfigurationHandler(store: EventStore, silo: string, db: Db) {
+export function prepareGatewayConfigurationHandler(store: EventStore, silo: string, db: Db)
+{
   /** Keep the job deadline and cancellation signal in force while preparing the settings. */
-  async function handle(trigger: EventEnvelope, _transaction: Query, attempt?: HandlerAttempt) {
+  async function handle(trigger: EventEnvelope, _transaction: Query, attempt?: HandlerAttempt)
+  {
     const parsed = mcpPublicationIntentDataSchema.safeParse(trigger.data);
-    if (!parsed.success || trigger.silo !== silo || trigger.type !== 'mcp.server_published' ||
-        trigger.subject !== `mcp-${parsed.data.serverId}`) return;
+    if (!parsed.success || trigger.silo !== silo || trigger.type !== ToolReviewEventType.Published ||
+        trigger.subject !== `mcp-${parsed.data.serverId}`)
+      return;
     const deadline = attempt?.deadline ?? performance.now() + 60_000;
     const timeout = AbortSignal.timeout(Math.max(0, Math.ceil(deadline - performance.now())));
     const signal = attempt ? AbortSignal.any([attempt.signal, timeout]) : timeout;

@@ -1,4 +1,5 @@
 import { grantStream } from '@opencrane/authz/members';
+import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
@@ -68,8 +69,8 @@ export function policyReason(type: string, data: unknown, request: Request): Rea
     return 'policy_changed';
   }
   const changesRules = [
-    'mcp.server_registered', 'mcp.server_reviewed', 'mcp.server_published',
-    'mcp.server_rejected', 'mcp.tool_mode_set', 'mcp.catalogue_checked',
+    'mcp.server_registered', ToolReviewEventType.Reviewed, ToolReviewEventType.Published,
+    'mcp.server_rejected', ToolReviewEventType.ModeSet, 'mcp.catalogue_checked',
   ];
   if (changesRules.includes(type)) return 'policy_changed';
   return undefined;

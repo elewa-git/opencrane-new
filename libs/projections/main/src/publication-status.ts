@@ -1,4 +1,5 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { z } from 'zod';
 import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
@@ -9,7 +10,7 @@ import type { Query } from './db.ts';
 import { isToolPolicyAvailable, isToolReviewCurrent } from './tool-policy.ts';
 
 const types = new Set(['gateway.configuration_requested', 'gateway.configuration_observed',
-  'mcp.server_published', 'mcp.server_unpublished', 'mcp.server_registered']);
+  ToolReviewEventType.Published, 'mcp.server_unpublished', 'mcp.server_registered']);
 const identifier = recordIdSchema;
 const unknown = { status: 'unknown', stage: 'read', reason: 'unavailable' };
 type Configuration = z.infer<typeof gatewayConfigurationSchema>;
@@ -92,7 +93,7 @@ export async function publicationChange(db: Query, silo: string, commandId: stri
     if (result.rows.length !== 1) return unknown;
     const original = result.rows[0]!;
     if (original.type === 'mcp.server_registered') return null;
-    if (original.type !== 'mcp.server_published' && original.type !== 'mcp.server_unpublished') {
+    if (original.type !== ToolReviewEventType.Published && original.type !== 'mcp.server_unpublished') {
       return unknown;
     }
     const data = z.object({ serverId: identifier }).parse(original.data);
@@ -117,7 +118,7 @@ function publicationStatus(rows: Row[], serverId: string, now: Date) {
   const policy = policyRow && toolPolicySchema.parse(policyRow.data);
   const intent = policy?.publication;
   if (!policy || !intent) return { status: 'disabled' };
-  const published = rowOfType(rows, 'mcp.server_published');
+  const published = rowOfType(rows, ToolReviewEventType.Published);
   if (!published) return unknown;
   const withdrawn = rowOfType(rows, 'mcp.server_unpublished');
   if (withdrawn && Number(withdrawn.position) > Number(published.position)) {

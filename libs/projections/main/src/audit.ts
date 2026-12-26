@@ -1,5 +1,6 @@
 /** @file Build the audit view from permitted fields and serve entries with their evidence. */
 import { digestSchema } from '@opencrane/events-fields';
+import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { effectResolvedDataSchema } from '@opencrane/events-effects';
@@ -94,7 +95,7 @@ interface Entry extends Record<string, unknown> {
 const verifiedActorFields: Record<string, string> = {
   'effect.resolved': 'resolvedBy',
   'budget.ceiling_set': 'setBy',
-  'mcp.tool_mode_set': 'setBy',
+  [ToolReviewEventType.ModeSet]: 'setBy',
   'member.invited': 'invitedBy',
   'member.role_changed': 'changedBy',
   'member.removed': 'removedBy',

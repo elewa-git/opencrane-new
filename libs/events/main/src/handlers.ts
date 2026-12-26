@@ -1,5 +1,6 @@
 /** @file Map each background handler to the event names that can schedule its work. */
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
+import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { ProviderEventType } from '@opencrane/events-models-providers/choices';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
@@ -15,7 +16,7 @@ export const handlerSubscriptions = {
   /** Check a hosted tool image after registration or a request for another inspection. */
   "check-hosted-image": [ToolRegistrationEventType.Registered, HostedImageEventType.CheckRequested],
   /** Prepare the published tool settings for the agent gateway. */
-  "prepare-gateway-configuration": ["mcp.server_published"],
+  "prepare-gateway-configuration": [ToolReviewEventType.Published],
   /** Stop the tool instance named by a saved stop request. */
   "stop-mcp-instance": ["mcp.instance_stop_requested"],
   /** Remove access and resources that belonged to a departed member. */

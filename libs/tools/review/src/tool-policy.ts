@@ -11,7 +11,11 @@ import {
   toolChoiceNameSchema,
   toolModeSchema,
 } from '@opencrane/events-tools-catalogue/modes';
-import { mcpServerReviewedDataSchema, mcpToolModeSetDataSchema } from '@opencrane/events-tools-catalogue/review';
+import {
+  mcpServerReviewedDataSchema,
+  mcpToolModeSetDataSchema,
+  ToolReviewEventType,
+} from '@opencrane/events-tools-catalogue/review';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { isToolPolicyAvailable, isToolReviewCurrent,
   reviewedToolChoices } from '@opencrane/projections/tool-policy';
@@ -47,12 +51,12 @@ export async function reviewToolPolicy(store: EventStore, binding: Binding, memb
   const reference = { commandId, expectedSequence };
   const expiresAt = toolPolicyExpiryMs(state.expiresAt);
   const change = { serverId, payload, command: reference, rows, valid, expiresAt };
-  const result = await saveToolCommand(store, binding, memberId, change, 'mcp.server_reviewed');
+  const result = await saveToolCommand(store, binding, memberId, change, ToolReviewEventType.Reviewed);
   if (result.status !== 'appended' || !('sequence' in result)) {
     return result;
   }
   return savedToolPolicyResult(store, binding.silo, memberId, serverId, reference,
-    'mcp.server_reviewed', payload, rows, result.sequence);
+    ToolReviewEventType.Reviewed, payload, rows, result.sequence);
 }
 
 const publicationInput = z.strictObject({ ...commandFields, reviewRevision: z.int().positive() });
@@ -81,12 +85,12 @@ export async function publishToolPolicy(store: EventStore, binding: Binding, mem
     command.expectedSequence === state.sequence;
   const expiresAt = toolPolicyExpiryMs(state.expiresAt);
   const change = { serverId, payload, command, rows, valid, expiresAt };
-  const result = await saveToolCommand(store, binding, memberId, change, 'mcp.server_published');
+  const result = await saveToolCommand(store, binding, memberId, change, ToolReviewEventType.Published);
   if (result.status !== 'appended' || !('sequence' in result)) {
     return result;
   }
   return savedToolPolicyResult(store, binding.silo, memberId, serverId, command,
-    'mcp.server_published', payload, rows, result.sequence);
+    ToolReviewEventType.Published, payload, rows, result.sequence);
 }
 
 /** Save a mode change for the reviewed revision, requiring explicit evidence to allow or ask. */
@@ -110,18 +114,18 @@ export async function setToolPolicy(store: EventStore, binding: Binding, memberI
     state.connectionId === command.connectionId && tool?.reviewed === true &&
     tool.revision === command.toolRevision && safeChoice;
   const change = { serverId, payload, command, rows, valid };
-  const result = await saveToolCommand(store, binding, memberId, change, 'mcp.tool_mode_set');
+  const result = await saveToolCommand(store, binding, memberId, change, ToolReviewEventType.ModeSet);
   if (result.status !== 'appended' || !('sequence' in result)) {
     return result;
   }
   return savedToolPolicyResult(store, binding.silo, memberId, serverId, command,
-    'mcp.tool_mode_set', payload, rows, result.sequence);
+    ToolReviewEventType.ModeSet, payload, rows, result.sequence);
 }
 
 /** Refuse a retry if the saved request, actor or starting position differs. */
 async function savedToolPolicyResult(store: EventStore, silo: string, memberId: string,
   serverId: string, command: { commandId: string; expectedSequence: number },
-  type: 'mcp.tool_mode_set' | 'mcp.server_reviewed' | 'mcp.server_published',
+  type: typeof ToolReviewEventType[keyof typeof ToolReviewEventType],
   payload: EventPayload,
   rows: StoredEvent[], sequence: number) {
   // Read the stored event so broker deduplication cannot confirm a different save.
@@ -155,13 +159,13 @@ function toolChangeReceipt(row: StoredEvent, silo: string, serverId: string,
       event.principal?.kind !== 'human' || event.principal.id !== memberId) {
     return null;
   }
-  if (event.type === 'mcp.server_published') {
+  if (event.type === ToolReviewEventType.Published) {
     return toolPublicationReceipt(row, serverId, memberId, changeRef);
   }
-  if (event.type === 'mcp.server_reviewed') {
+  if (event.type === ToolReviewEventType.Reviewed) {
     return toolReviewReceipt(row, serverId, memberId, changeRef);
   }
-  if (event.type !== 'mcp.tool_mode_set') {
+  if (event.type !== ToolReviewEventType.ModeSet) {
     return null;
   }
   return toolModeReceipt(row, serverId, memberId, changeRef);

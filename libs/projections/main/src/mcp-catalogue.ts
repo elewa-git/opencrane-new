@@ -1,5 +1,6 @@
 /** @file Rebuild the tool register and show each server's latest policy and availability. */
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
+import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
@@ -15,14 +16,14 @@ const eventTypes = new Set<string>([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.configuration_observed',
   'mcp.dispatch_admitted', 'mcp.catalogue_checked', 'mcp.hosted_start_observed',
   'mcp.server_registered',
-  'mcp.server_discovered', 'mcp.server_rejected', 'mcp.server_reviewed',
-  'mcp.server_published', 'mcp.server_unpublished', 'mcp.tool_mode_set', 'mcp.tools_changed',
+  'mcp.server_discovered', 'mcp.server_rejected', ToolReviewEventType.Reviewed,
+  ToolReviewEventType.Published, 'mcp.server_unpublished', ToolReviewEventType.ModeSet, 'mcp.tools_changed',
   'mcp.oauth_configuration_recorded',
 ]);
 const policyOnlyEvents = new Set([
   HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.catalogue_checked',
   'mcp.hosted_start_observed',
-  'mcp.server_reviewed', 'mcp.dispatch_admitted',
+  ToolReviewEventType.Reviewed, 'mcp.dispatch_admitted',
   'mcp.oauth_configuration_recorded',
   'mcp.configuration_observed',
 ]);
@@ -119,7 +120,7 @@ function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Proje
       if (!existing.rows.length) throw new Error('MCP event requires a registered server');
       await db.query(`UPDATE ${tables.catalogue} SET policy = $3 WHERE silo = $1 AND server_id = $2`, [event.silo, serverId, JSON.stringify(policy)]);
       if (policyOnlyEvents.has(event.type)) return;
-      if (event.type === 'mcp.tool_mode_set') {
+      if (event.type === ToolReviewEventType.ModeSet) {
         await db.query(`INSERT INTO ${tables.toolModes} VALUES ($1, $2, $3, $4)
         ON CONFLICT (silo, server_id, tool_name) DO UPDATE SET mode = $4`,
         [event.silo, serverId, field(data, 'toolName'), field(data, 'mode')]);
@@ -137,8 +138,11 @@ function mcpCatalogueProjection(name: string, tables: McpCatalogueTables): Proje
   };
 }
 
-function catalogueLifecycle(type: string, published: boolean) {
-  if (type === 'mcp.server_published' && !published) return 'discovered';
+/** Keep a server in discovery until its reviewed publication is available. */
+function catalogueLifecycle(type: string, published: boolean)
+{
+  if (type === ToolReviewEventType.Published && !published)
+    return 'discovered';
   return type.slice('mcp.'.length).replace('server_', '');
 }
 

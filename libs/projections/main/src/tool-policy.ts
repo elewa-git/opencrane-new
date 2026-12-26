@@ -12,7 +12,8 @@ import {
   ToolMode,
   toolModeSchema,
 } from '@opencrane/events-tools-catalogue/modes';
-import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
+import { mcpServerReviewedDataSchema, ToolReviewEventType }
+  from '@opencrane/events-tools-catalogue/review';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -72,10 +73,10 @@ export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequenc
       next.rejected = false;
     }
   }
-  if (event.type === 'mcp.server_reviewed') {
+  if (event.type === ToolReviewEventType.Reviewed) {
     next = applyReview(next, state, event);
   }
-  if (event.type === 'mcp.server_published') {
+  if (event.type === ToolReviewEventType.Published) {
     return applyPublication(state, next, data);
   }
   if (event.type === 'mcp.server_rejected') {
@@ -88,7 +89,7 @@ export function applyToolPolicy(state: ToolPolicy, event: EventEnvelope, sequenc
     next.driftHeld = true;
     next = applyChange(next, state, data);
   }
-  if (event.type === 'mcp.tool_mode_set') {
+  if (event.type === ToolReviewEventType.ModeSet) {
     next.tools = applyMode(state, data);
     next.published = keepsPublication(state, next.tools);
   }

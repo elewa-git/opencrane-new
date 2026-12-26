@@ -1,5 +1,6 @@
 /** @file Resume built-in Memory tool registration without replacing an administrator's policy. */
 import { readFirstEvent } from '@opencrane/event-store/first-event';
+import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import {
@@ -59,11 +60,11 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
   // Update only installation defaults. Keep later Block, unpublish and other admin choices.
   const latest = await store.readEvent(policy.policyRevision);
   const recallOnlyCatalogue = memoryRecallCatalogue();
-  const upgradeRecallDefaults = latest.event.type === 'mcp.server_published'
+  const upgradeRecallDefaults = latest.event.type === ToolReviewEventType.Published
     && policy.catalogue?.schemaDigest === recallOnlyCatalogue.schemaDigest;
   if (!isMemoryPolicyInstallation(latest.event) ||
       (!upgradeRecallDefaults &&
-        ![ToolRegistrationEventType.Registered, 'mcp.server_discovered', 'mcp.server_reviewed']
+        ![ToolRegistrationEventType.Registered, 'mcp.server_discovered', ToolReviewEventType.Reviewed]
         .includes(latest.event.type))) {
     return;
   }
@@ -90,9 +91,9 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
       accountMode: 'none',
       catalogueDigest: catalogue.schemaDigest, policyRevision: policy.policyRevision,
       reviewedBy: 'installation', tools: choices };
-    policy = await appendMemoryPolicy(store, silo, 'mcp.server_reviewed',
+    policy = await appendMemoryPolicy(store, silo, ToolReviewEventType.Reviewed,
       review, policy.sequence);
   }
   const publication = { serverId: memoryPolicyServerId, publishedBy: 'installation' };
-  await appendMemoryPolicy(store, silo, 'mcp.server_published', publication, policy.sequence);
+  await appendMemoryPolicy(store, silo, ToolReviewEventType.Published, publication, policy.sequence);
 }
