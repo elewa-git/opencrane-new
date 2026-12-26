@@ -163,6 +163,70 @@ async function closeServer()
   app = undefined;
 }
 
+/** Test the entire origin string with a real cookie, including the scheme and port. */
+async function rejectSimilarOrigin(origin: string)
+{
+  const started = await startServer();
+  app = started.app;
+  const cookie = `${authConfig.cookieName}=${validSessionCookie()}`;
+  const headers = { Origin: origin, Cookie: cookie };
+  const status = await attemptUpgrade(started.url, headers);
+  const refusal = expect(status);
+  refusal.toBe(403);
+}
+
+const similarOrigins = [
+  'https://admin.example.test',
+  'https://app.example.test:8443',
+  'http://app.example.test',
+  'https://app.example.test.example.org',
+  'https://app.example.test/',
+];
+const originCase = it.each(similarOrigins);
+
+/** A bad heartbeat setting must fail before the first upgrade handler is installed. */
+function rejectHeartbeat(intervalMs: number)
+{
+  const server = buildServer(authConfig);
+  app = server;
+  const before = server.server.listenerCount('upgrade');
+
+  /** Try the same startup path that installs the live browser listener. */
+  function install()
+  {
+    attachWebSocketServer(server.server, server.log, authConfig, undefined, undefined, intervalMs);
+  }
+
+  const startup = expect(install);
+  startup.toThrow('WebSocket heartbeat interval must be a positive timer-safe integer');
+  const count = server.server.listenerCount('upgrade');
+  const remaining = expect(count);
+  remaining.toBe(before);
+}
+
+const rejectedTimers = [-1, 0, 0.5, 2_147_483_648, Number.NaN, Number.POSITIVE_INFINITY];
+const timerCase = it.each(rejectedTimers);
+
+/** Include the two legal timer limits without opening a connection or starting a timer. */
+function allowHeartbeat(intervalMs: number)
+{
+  const server = buildServer(authConfig);
+  app = server;
+  const before = server.server.listenerCount('upgrade');
+  const sockets = attachWebSocketServer(
+    server.server, server.log, authConfig, undefined, undefined, intervalMs,
+  );
+  try {
+    const count = server.server.listenerCount('upgrade');
+    const registered = expect(count);
+    registered.toBe(before + 1);
+  } finally {
+    sockets.close();
+  }
+}
+
+const boundaries = it.each([1, 2_147_483_647]);
+
 /** Open a valid, signed-in WebSocket for the rate-limit cases. */
 async function authenticatedSocket()
 {
@@ -508,6 +572,9 @@ async function foreignOrigin()
 function checkUpgrades()
 {
   afterEach(closeServer);
+  originCase('refuses a signed-in browser with a different Origin of %s', rejectSimilarOrigin);
+  timerCase('refuses an unsafe heartbeat interval of %s ms', rejectHeartbeat);
+  boundaries('accepts a valid heartbeat interval of %s ms', allowHeartbeat);
   it('closes the 21st message retryably before handling it', closesExcessTrafficRetryably);
   it('accepts twenty messages and another twenty in a new window', acceptsFreshWindow);
   it('refuses an upgrade with no session cookie at all, with 401, before completing it',

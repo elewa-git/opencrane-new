@@ -12,7 +12,8 @@ socket and write requests.
 - [auth-flow.test.ts](auth-flow.test.ts)
 - [auth-logging.test.ts](auth-logging.test.ts)
 - [email-admission.test.ts](email-admission.test.ts)
-- [websocket-auth.test.ts](websocket-auth.test.ts)
+- [WebSocket upgrades](websocket-auth.test.ts) check the exact browser origin,
+  session expiry and heartbeat limits before the listener accepts a connection.
 - [write-routes.test.ts](write-routes.test.ts)
 - [Account details](account/README.md)
 - [First owner claim](bootstrap/README.md)
