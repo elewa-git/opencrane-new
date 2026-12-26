@@ -30,7 +30,7 @@ import { forgetTool } from '@opencrane/events/memory-recall';
 import * as forgetCommands from '@opencrane/memory-changes/forget';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { MemoryRefused, scopeAccess, scopeFor } from '@opencrane/memory';
-import { commandReference } from '@opencrane/memory-changes/command-history';
+import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 
 import { registerMemoryCommands } from '../../../src/memory/commands-routes.ts';
 import { memoryClock, startMemoryFixture } from '../../support/memory/timing/memory-clock.ts';

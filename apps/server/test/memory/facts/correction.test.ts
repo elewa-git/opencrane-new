@@ -9,7 +9,7 @@ import {
   memoryCorrectedEventSchema, memoryWrittenEventSchema, type MemoryIdentity,
 } from '@opencrane/events/memory';
 import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
-import { commandReference } from '@opencrane/memory-changes/command-history';
+import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 import { reconcileCommands } from '@opencrane/memory-changes/commands';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';

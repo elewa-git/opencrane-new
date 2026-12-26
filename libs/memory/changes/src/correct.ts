@@ -20,8 +20,8 @@ import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract'
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused } from '@opencrane/memory';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { commandJournal, JournalStage } from './journal.ts';
-import { commandReference, commandHistory } from './command-history.ts';
+import { commandJournal, JournalStage } from '@opencrane/memory-command-recovery/journal';
+import { commandReference, commandHistory } from '@opencrane/memory-command-recovery/command-history';
 import { acquireMemoryWrite, MemoryBusy } from './admission.ts';
 import { changeReceipt } from './forget.ts';
 import { confirmChange, changeRefused } from '@opencrane/memory-change-access/change-authority';

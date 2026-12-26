@@ -162,8 +162,9 @@ access to its source. Both the label and the link must then disappear.
 [Change access](libs/memory/change-access/README.md) checks a proposed source
 against the requester’s current rights. It also confirms permission for
 a correction or deletion before the command records it.
-[Memory changes](libs/memory/changes/README.md) saves changes and finds the
-original command after a lost reply. Its local recovery file holds no fact text.
+[Memory changes](libs/memory/changes/README.md) saves each change.
+[Command recovery](libs/memory/command-recovery/README.md) finds the original
+request after a lost reply. Its local recovery file holds no fact text.
 Web [checks each receipt](libs/protocol/memory/receipts/README.md) against
 the change the member requested before confirming it.
 [Recall](libs/memory/recall/README.md) checks supporting facts and signs the
@@ -203,7 +204,9 @@ flowchart LR
   changes -->|current membership| people
   changes -->|checks fact references| memory
   changes -->|checks provider and budget for maintenance| models
-  changes -->|fact changes and saved commands| store
+  changes -->|interrupted writes| recovery["Memory command recovery"]
+  recovery -->|finds the original command| store
+  changes -->|saves a fact change| store
   changes -->|unfinished writes| files["Private recovery directory"]
   history -->|source membership| conversations
   history -->|uses the checked scope and refusal type| memory

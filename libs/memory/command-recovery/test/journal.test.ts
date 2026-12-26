@@ -1,3 +1,4 @@
+/** @file Check that a restart can read earlier journal entries and reject damaged ones. */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

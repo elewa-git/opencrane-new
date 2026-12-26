@@ -32,7 +32,7 @@ flowchart LR
   server["apps/server<br/>requests and nightly preparation"] -.-> changes["libs/memory/changes<br/>writes and recovery"]
   changes -.-> checks["libs/memory/change-access<br/>source and membership checks"]
   changes -.-> recall["libs/memory/recall<br/>facts already delivered"]
-  changes -.-> models["libs/models<br/>nightly spending limit"]
+  changes -.-> recovery["libs/memory/command-recovery<br/>find the original attempt"]
   ops["apps/ops<br/>cleanup jobs"] -.-> changes
   changes -.-> store["libs/event-store<br/>commands and receipts"]
   changes -->|checks cleanup and nightly choices| pg["PostgreSQL<br/>Memory read tables"]
@@ -56,7 +56,8 @@ flowchart LR
   confirm permission before correcting or hiding a fact.
 - Check the facts the assistant received and confirm membership again after
   saving a change. Withhold the receipt if the turn ended during the write.
-- Find an earlier command from the same person or assistant after a lost reply.
+- Ask [command recovery](../command-recovery/README.md) for an earlier
+  attempt from the same person or assistant after a lost reply.
 - Check later changes to facts used by a private turn. Ask Recall to verify
   any change that could affect what the assistant already saw.
 

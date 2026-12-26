@@ -19,8 +19,8 @@ import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, Mem
   from '@opencrane/memory';
 import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { MemoryConflict } from '@opencrane/memory-history';
-import { commandJournal, JournalStage } from './journal.ts';
-import { commandReference, commandHistory } from './command-history.ts';
+import { commandJournal, JournalStage } from '@opencrane/memory-command-recovery/journal';
+import { commandReference, commandHistory } from '@opencrane/memory-command-recovery/command-history';
 import { acquireMemoryWrite } from './admission.ts';
 import { confirmChange, changeRefused } from '@opencrane/memory-change-access/change-authority';
 import type { AgentChange, WriteAuthority } from '@opencrane/memory-change-access/change-authority.types';

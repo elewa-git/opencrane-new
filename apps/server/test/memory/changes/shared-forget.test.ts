@@ -11,7 +11,7 @@ import { memoryForgottenEventSchema, type MemoryIdentity } from '@opencrane/even
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { until } from '@opencrane/handlers/testing';
 import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
-import { commandReference } from '@opencrane/memory-changes/command-history';
+import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
 import { memoryProjection } from '@opencrane/projections/memory';

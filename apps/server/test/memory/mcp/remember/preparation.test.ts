@@ -120,7 +120,7 @@ async function recoveryCleanup(stage: typeof recoveryStages[number])
   const receipt = rememberedSchema.parse(response.json()).result.structuredContent;
   assert.equal(receipt.outcome, DeliveryExample.Unconfirmed);
   const directory = memoryFixtureDirectory(setup);
-  const { commandJournal } = await import('@opencrane/memory-changes/journal');
+  const { commandJournal } = await import('@opencrane/memory-command-recovery/journal');
   const { reconcileCommands } = await import('@opencrane/memory-changes/commands');
   const journal = commandJournal(directory, receipt.memoryId);
   const entry = journal.read()!;

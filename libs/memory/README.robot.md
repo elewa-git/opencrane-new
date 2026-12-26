@@ -12,8 +12,9 @@ It owns the access decision used by [Server](../../apps/server/src/memory/README
 after that check. It also checks the messages referenced by a fact.
 [`@opencrane/memory-changes`](changes/README.robot.md) controls write admission
 and asks [`@opencrane/memory-change-access`](change-access/README.robot.md) to
-verify sources and confirm permission to change a fact. It saves changes to facts and nightly settings, then
-checks saved events to recover interrupted commands. Server authenticates
+verify sources and confirm permission to change a fact. It saves changes
+to facts and nightly settings. [Command recovery](command-recovery/README.robot.md)
+tracks interrupted writes and finds the original receipt. Server authenticates
 the request. [`@opencrane/memory-recall`](recall/README.robot.md) checks
 the references on a page and signs the returned revisions for this turn.
 The domain folder has no entry point of its own.

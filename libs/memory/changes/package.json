@@ -10,8 +10,6 @@
   "exports": {
     ".": "./src/admission.ts",
     "./watch-revisions": "./src/watch-revisions.ts",
-    "./command-history": "./src/command-history.ts",
-    "./journal": "./src/journal.ts",
     "./nightly": "./src/maintenance/maintenance-preparation.ts",
     "./maintenance": "./src/maintenance/binding.ts",
     "./cleanup": "./src/cleanup/memory-cleanup.ts",
@@ -21,8 +19,7 @@
     "./tool-receipts": "./src/tool-receipts.types.ts",
     "./agent-lineage": "./src/agent/lineage.ts",
     "./remember-tool": "./src/agent/remember.ts",
-    "./agent-admission/types": "./src/agent/admission.types.ts",
-    "./command-history/types": "./src/command-history.types.ts"
+    "./agent-admission/types": "./src/agent/admission.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -40,6 +37,7 @@
     "@opencrane/isolation": "0.1.0",
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-change-access": "0.1.0",
+    "@opencrane/memory-command-recovery": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
     "@opencrane/memory-recall": "0.1.0",
     "@opencrane/models": "0.1.0",

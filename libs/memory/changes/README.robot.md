@@ -118,27 +118,10 @@ The command still owns the conditional append and any recovery after it.
 
 ## Retrying an interrupted command
 
-Import `PrincipalKind` and `CommandLookup` from
-[`/command-history/types`](src/command-history.types.ts).
-Use `/command-history` to derive the reference from the silo, principal kind,
-requester, scope and command id. A principal is the person or agent that issued
-the command. Pass the scope, requester, command id and principal kind together
-as a `CommandLookup`. The default kind is human. Keep the deadline and the
-rows read so far separate because both may change during a retry.
-Reading continues after the last supplied sequence and refuses
-a row from another silo. The matching event must have the same command id,
-principal kind and requester.
-
-Use `/journal` with the private directory and that reference. Each entry holds
-the revision identity, requester, command id, input digest and recovery stage.
-It contains no fact text. `JournalStage.Prepared` stores `prepared` before
-the attempt. Save `JournalStage.AwaitingConfirmation` as `unknown` just before
-the append. A restart must check the original outcome before retrying.
-`JournalStage.Failed` stores `failed` after a confirmed failure.
-For older records without an append deadline, use the
-file modification time plus two seconds. The journal writes a private pending
-file, syncs it, renames it and syncs the directory. Recovery checks saved events
-before clearing the files.
+Use [command recovery](../command-recovery/README.robot.md) to find the saved
+receipt and record any interrupted attempt. Check the original deadline,
+the event store and the pending attempt before deciding whether to try
+again or clear the recovery file.
 
 ## Maintenance settings and history
 
@@ -181,8 +164,8 @@ the budget event. Memory saves the result on the scope stream.
 ## Verification
 
 Run `nice -n 10 npm test -- libs/memory/changes/test` for the
-[command and journal tests](test/README.md). These use temporary files and
-an in-process stream reader.
+[input and evidence tests](test/README.md). Verify retries with the
+[command recovery tests](../command-recovery/test/README.md).
 
 [Write admission tests](../../../apps/server/test/memory/requests/memory-write-admission.test.ts)
 exercise concurrency, expiry and release. [Server tests](../../../apps/server/test/memory/README.md)

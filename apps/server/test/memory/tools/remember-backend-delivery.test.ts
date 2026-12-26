@@ -9,7 +9,7 @@ import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { Client } from 'pg';
 import type { Db } from '@opencrane/projections/db';
-import { commandReference } from '@opencrane/memory-changes/command-history';
+import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 import { recallBackend, scopeId, threadId } from '../../support/memory/delivery/recall-backend.ts';
 import { memoryClock, startMemoryFixture } from '../../support/memory/timing/memory-clock.ts';
 

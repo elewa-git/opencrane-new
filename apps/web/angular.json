@@ -189,6 +189,7 @@
                 "@opencrane/memory",
                 "@opencrane/memory-change-access",
                 "@opencrane/memory-changes",
+                "@opencrane/memory-command-recovery",
                 "@opencrane/memory-history",
                 "@opencrane/memory-preparation",
                 "@opencrane/memory-recall",

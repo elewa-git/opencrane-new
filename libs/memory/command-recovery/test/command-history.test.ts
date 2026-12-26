@@ -1,3 +1,4 @@
+/** @file Check the identity and stream position used to recover a Memory receipt. */
 import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { serverEvent } from '@opencrane/event-store/server-event';

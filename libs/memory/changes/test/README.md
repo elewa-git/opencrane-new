@@ -1,27 +1,24 @@
-# Checking and retrying a Memory command
+# Checking the input to a Memory command
 
-Check the facts an assistant saw and find the saved change after a missing reply.
+Check that the input to a Memory command matches the request and the facts
+an assistant received.
 
 ## What it is responsible for
 
-Keep a person's command separate from an agent's command with the same id.
-Check the remaining events within the original deadline. Refuse damaged
-recovery files before deciding whether it is safe to retry.
+Check the request before passing it to a command. An assistant must have
+received all the evidence it cites in the same turn.
 
 ## Main files
 
 - [command-input.test.ts](command-input.test.ts) checks both request readers and
   direct commands. It verifies that the command receives the validator’s result.
-- [command-history.test.ts](command-history.test.ts) checks event positions,
-  requesters, silo boundaries and the command reference.
 - [evidence.test.ts](evidence.test.ts) matches the turn and every fact the
   assistant saw before a save, correction or deletion.
-- [journal.test.ts](journal.test.ts) checks the values written by earlier
-  versions and the result of reading incomplete files.
 
 ## How it connects
 
-The tests supply saved event envelopes and a temporary private directory.
+The tests supply input readers and examples of facts from a turn.
+[Recovery tests](../../command-recovery/test/README.md) cover retries after a lost reply.
 [Change access tests](../../change-access/test/README.md) cover permission refusals.
 [Server tests](../../../../apps/server/test/memory/README.md) also cover
 recovery with the event store and database running.

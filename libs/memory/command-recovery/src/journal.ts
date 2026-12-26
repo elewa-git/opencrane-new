@@ -1,3 +1,4 @@
+/** @file Keep a private record of an interrupted Memory command until its outcome is known. */
 import { closeSync, existsSync, fsyncSync, openSync, readFileSync,
   renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';

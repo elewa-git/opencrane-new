@@ -15,7 +15,8 @@ Models checks whether the facts supplied to a turn are still current.
 Conversations uses the same package to rebuild what that turn received.
 [Memory history](history/README.md) reads the permitted page and checks
 the links back to chat. [Memory changes](changes/README.md) saves, corrects
-and hides facts. It can find the original receipt if a reply goes missing.
+and hides facts. [Command recovery](command-recovery/README.md) finds
+the original receipt if a reply goes missing.
 [Recall](recall/README.md) checks the facts behind the page an assistant receives.
 [Change access](change-access/README.md) checks sources and confirms permission to
 correct or hide a fact. These packages run inside Server. [Agent Gateway](../../apps/agent-gateway/README.md)
@@ -70,6 +71,7 @@ The [test guide](main/README.robot.md) lists the services they use.
 nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm run typecheck -w @opencrane/memory-history
 nice -n 10 npm run typecheck -w @opencrane/memory-change-access
+nice -n 10 npm run typecheck -w @opencrane/memory-command-recovery
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
 nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 ```
@@ -81,6 +83,7 @@ nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 - [Recall](recall/README.md) explains which facts may support a later change.
 - [Preparation](preparation/README.md) checks the night requested by the dispatcher.
 - [Change access](change-access/README.md) checks the requester, their sources and current permission.
+- [Command recovery](command-recovery/README.md) tracks interrupted writes.
 - [Changes](changes/README.md) explains write limits, recovery and maintenance settings.
 - [Memory contracts](../protocol/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.
