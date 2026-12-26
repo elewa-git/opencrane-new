@@ -11,6 +11,8 @@ format the saved record expects.
 
 [Digest functions](digest.ts) implement the three forms used by
 [Events](../../README.md).
+[Digest input](digest.types.ts) describes the JSON values and containers a caller
+may supply. The caller checks the fields before treating them as a command.
 
 ## How it connects
 

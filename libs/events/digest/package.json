@@ -6,7 +6,8 @@
   "description": "Identify saved requests, files and receipts from their exact bytes.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/digest.ts"
+    ".": "./src/digest.ts",
+    "./types": "./src/digest.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

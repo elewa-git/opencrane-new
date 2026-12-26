@@ -3,6 +3,9 @@
 ## Inputs and encoding
 
 Import `sha256Hex`, `sha256HexOfJson` and `hash` from `@opencrane/events-digest`.
+Import `JsonDigestInput` from `@opencrane/events-digest/types`. It describes the
+top-level JSON scalar or container supplied by a caller. Each caller remains
+responsible for checking the fields of its command or receipt.
 `sha256Hex` accepts a UTF-8 string or a `Uint8Array` and returns 64 lowercase
 hexadecimal characters. Only the supplied byte range contributes to the result.
 `hash` accepts a string and adds the `sha256:` prefix that deployment receipts use.

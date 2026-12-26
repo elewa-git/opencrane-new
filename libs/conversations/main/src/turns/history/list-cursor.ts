@@ -1,3 +1,4 @@
+/** @file Bind each page of a conversation list to its original filters and revision. */
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
@@ -25,7 +26,8 @@ function signature(secret: string, encoded: string) {
 }
 
 /** Continue a page only when the caller's list still matches the saved token. */
-export function conversationListCursor(secret: string, identity: unknown, cursor?: string) {
+export function conversationListCursor(secret: string,
+  identity: readonly (string | number | null)[], cursor?: string) {
   const binding = sha256HexOfJson(identity);
   let before: [number, number] = [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
   if (cursor !== undefined) before = readPosition(secret, binding, cursor);

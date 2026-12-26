@@ -38,7 +38,7 @@ function jsonEntrypoints(rule)
 function checksDigestOwners()
 {
   const digest = configuration.forbidden.find(digestEntrypoints);
-  checkFieldOwner(digest, 'libs/events/digest/src/', ['digest.ts']);
+  checkFieldOwner(digest, 'libs/events/digest/src/', ['digest.ts', 'digest.types.ts']);
   const reader = configuration.forbidden.find(jsonEntrypoints);
   const names = ['lossless-json.ts', 'lossless-json.types.ts'];
   checkFieldOwner(reader, 'libs/events/json/src/', names);
