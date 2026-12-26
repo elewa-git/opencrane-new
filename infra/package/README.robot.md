@@ -532,8 +532,9 @@ driver still checks a reply reported during close. An unreadable reply fails
 the journey.
 `journey-provider-navigation.test.ts` covers an immediate page change, a late
 request before navigation, and shutdown with a finished reply, a new chat approval
-poll, or an unreadable reply. Its invitation fixture runs the website's entry check
-and requires inspection of all six temporary refusals before the journey continues.
+poll, or an unreadable reply. Its invitation fixture uses the website's entry
+check and the public conversation section names behind workspace links. The
+journey must inspect all six temporary refusals before continuing.
 The event-disclosure command reads the saved events inside the server Pod and
 returns only the number checked. Its fixture runs the same command against a
 disposable event store and requires a matching event to be refused.

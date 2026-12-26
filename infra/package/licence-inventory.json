@@ -164,6 +164,7 @@
         ["npm", "@opencrane/protocol-computers-viewing", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/protocol-connection-checks", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/protocol-conversations", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
+        ["npm", "@opencrane/protocol-conversations-list", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/protocol-conversations-transcript", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/protocol-identity-sessions", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/protocol-json", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],

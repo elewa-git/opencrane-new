@@ -77,6 +77,22 @@ function checksDigestOwners()
 }
 it('publishes byte digests and lossless JSON from distinct owners', checksDigestOwners);
 
+/** Find the shared definitions for selecting a conversation list. */
+function listEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-protocol-conversations-list';
+}
+
+/** Let Web import the section names without loading the Server query validator. */
+function listChoices()
+{
+  const rule = configuration.forbidden.find(listEntrypoints);
+  const folder = 'libs/protocol/conversations/list/src/';
+  const choices = ['conversation-section.types.ts'];
+  checkFieldOwner(rule, folder, choices);
+}
+it('publishes the section names independently of conversation list validation', listChoices);
+
 /** Find the browser's view of the saved conversation changes. */
 function transcriptEntrypoints(rule)
 {

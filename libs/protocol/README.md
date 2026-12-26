@@ -12,6 +12,7 @@ The same rules on both sides give each reply a clear meaning.
 [Conversation messages](conversations/README.md) include the
 [chat list checks](conversations/main/README.md) and
 [composer defaults](conversations/main/src/session-defaults.ts) for assistant sessions.
+[List sections](conversations/list/README.md) distinguish archived and recent conversations.
 [Transcript names](conversations/transcript/README.md) identify the saved changes
 Web uses to confirm commands or display a reply.
 Protocol supports the [business and platform domains](../../docs/architecture/areas.md).

@@ -203,6 +203,7 @@
                 "@opencrane/protocol-computers-viewing",
                 "@opencrane/protocol-connection-checks",
                 "@opencrane/protocol-conversations",
+                "@opencrane/protocol-conversations-list",
                 "@opencrane/protocol-conversations-transcript",
                 "@opencrane/protocol-identity-sessions",
                 "@opencrane/protocol-json",

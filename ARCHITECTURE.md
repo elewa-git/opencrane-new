@@ -882,6 +882,8 @@ flowchart TB
 | Browser configuration | Use the page origin. Defer a settings package until needed. Keep deployment credentials and server settings out of the browser. |
 | Business library | Decide what the person may do next using the saved facts. Each API enforces this on the requests it serves. |
 
+[Conversation list sections](libs/protocol/conversations/list/README.md)
+let Web choose the same view from a saved link or a request for the next page.
 Web reads [transcript event names](libs/protocol/conversations/transcript/README.md)
 from Protocol. A store checks the original command and the matching saved change
 before confirming a reply. The display code uses these names to distinguish a

@@ -1,6 +1,6 @@
 /** @file Keep workspace destinations consistent when opening a page or returning from welcome. */
 
-import { ConversationSection } from '../../conversations/list/conversation-section.types';
+import { ConversationSection } from '@opencrane/protocol-conversations-list/sections';
 
 const conversations = '/workspace/conversations';
 

@@ -1,0 +1,14 @@
+{
+  "name": "@opencrane/protocol-conversations-list",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Identify a member\u2019s recent or archived conversation list from a link or request.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./sections": "./src/conversation-section.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

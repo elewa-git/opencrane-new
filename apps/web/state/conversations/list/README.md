@@ -9,7 +9,8 @@ rows when access ends. Search only the conversations already loaded for this mem
 
 ## Main files
 
-[Conversation sections](conversation-section.types.ts) let workspace links select
+[Conversation sections](../../../../../libs/protocol/conversations/list/src/conversation-section.types.ts)
+let workspace links select
 recent or archived conversations without loading the list validators.
 
 The [list store](conversation-list.store.ts) reads and refreshes saved rows.
