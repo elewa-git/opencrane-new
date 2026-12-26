@@ -12,6 +12,8 @@ records by position.
 
 - [`model-event.ts`](model-event.ts) validates events from the models service.
 - [`contract.ts`](contract.ts) sets out the operations available to callers.
+- [Budget access](budget-role.ts) gives one silo a dedicated writer in a test configuration.
+  The installer keeps the existing command user until restore credentials can be separated.
 - [`certificates.ts`](certificates.ts) chooses NATS identities. [Secrets](../../../secrets/certificates/README.md)
   signs each certificate with the caller's private authority.
 - [`jetstream.ts`](jetstream.ts) implements storage using JetStream.

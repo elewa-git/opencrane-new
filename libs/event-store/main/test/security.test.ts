@@ -12,6 +12,7 @@ import { AckPolicy, DeliverPolicy, jetstream, jetstreamManager } from "@nats-io/
 import { connectNats } from "../src/nats-connection.ts";
 import { createEventStore } from "../src/jetstream.ts";
 import { envelope } from '../src/model-event.ts';
+import { budgetWriterRole } from '../src/budget-role.ts';
 import { budgetRole } from './fixture/budget.ts';
 import { event, natsFixture } from "./testing.ts";
 
@@ -292,6 +293,8 @@ const budgetUser = 'budget';
 const budgetSilo = 'test-silo';
 const budgetStream = 'budget-test-silo';
 const subscription = 'subscription';
+const brokerInfoSubject = '$JS.API.INFO';
+const brokerRequestTimeoutMs = 1_000;
 
 /** Verify actual broker refusals alongside a working conditional append to this silo alone. */
 async function isolatedBudget()
@@ -329,6 +332,20 @@ async function isolatedBudget()
     await refused(client, subject);
   for (const subject of ['_INBOX.command.stolen', 'ev.>', 'ev.budget.test-silo'])
     await refused(client, subject, subscription);
+  for (const subject of ['ev.budget.test-silo', 'ev.budget.someone-else'])
+    await refused(server.connection, subject);
+  for (const subject of [
+    '_INBOX.budget.response', '_INBOX.budget.*', '_INBOX.*.response', '_INBOX.*.>', '>',
+  ])
+    await refused(server.connection, subject, subscription);
+
+  await privateWriterReplies(server.connection, client);
+  const projection = await server.client('projection');
+  const replay = await createEventStore(projection);
+  const projected = await replay.readEvent(sequence);
+  assert.equal(projected.event.id, period.id);
+  const confirmed = await server.store.readEvent(sequence);
+  assert.equal(confirmed.event.id, period.id);
   assert.equal(await writer.head(), sequence);
 }
 
@@ -345,3 +362,63 @@ function rejectBudgetScope()
 }
 
 it('refuses malformed or broad Budget subjects before creating the test role', rejectBudgetScope);
+
+/** Require one known command user and one independent NATS public user key. */
+async function validateBudgetProfile()
+{
+  const config = await readFile('infra/nats/nats.conf', 'utf8');
+  const prepare = budgetWriterRole(budgetSilo);
+  const user = nkeys.createUser();
+  const account = nkeys.createAccount();
+  try
+  {
+    const valid = user.getPublicKey();
+    const unrelated = account.getPublicKey();
+    const combined = prepare(config, valid);
+    const duplicate = prepare.bind(null, combined, valid);
+    const missing = prepare.bind(null, '', valid);
+    const repeated = prepare.bind(null, config + config, valid);
+    const wrongRole = prepare.bind(null, config, unrelated);
+    const invalidKey = prepare.bind(null, config, valid + '.>');
+    assert.throws(duplicate);
+    assert.throws(missing);
+    assert.throws(repeated);
+    assert.throws(wrongRole);
+    assert.throws(invalidKey);
+  }
+  finally
+  {
+    user.clear();
+    account.clear();
+  }
+}
+
+it('refuses an ambiguous command configuration or a non-user key', validateBudgetProfile);
+
+/** Check delivery, since NATS can accept a broad subscription and filter individual messages. */
+async function privateWriterReplies(command: NatsConnection, writer: NatsConnection)
+{
+  const subscriber = command.subscribe('_INBOX.>');
+  const timeout = brokerRequestTimeoutMs;
+  const privateReply = { timeout, noMux: true, reply: '_INBOX.budget.response' };
+  const controlReply = { timeout, noMux: true, reply: '_INBOX.command.control' };
+  try
+  {
+    await command.flush();
+    const own = await writer.request(brokerInfoSubject, '', privateReply);
+    assert.equal(own.subject, privateReply.reply);
+    const ordinary = await command.request(brokerInfoSubject, '', controlReply);
+    assert.equal(ordinary.subject, controlReply.reply);
+    await command.flush();
+    assert.equal(subscriber.getReceived(), 1);
+    for await (const message of subscriber)
+    {
+      assert.equal(message.subject, controlReply.reply);
+      break;
+    }
+  }
+  finally
+  {
+    subscriber.unsubscribe();
+  }
+}

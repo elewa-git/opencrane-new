@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Store events in NATS JetStream and read them in order.",
   "exports": {
+    "./budget-role": "./src/budget-role.ts",
     "./certificates": "./src/certificates.ts",
     "./first-event": "./src/read-first-event.ts",
     "./jetstream": "./src/jetstream.ts",
@@ -37,9 +38,7 @@
     "@nats-io/jetstream": "3.4.0",
     "@nats-io/transport-node": "3.4.0",
     "@opencrane/events-tools-images": "0.1.0",
-    "@opencrane/events-tools-revisions": "0.1.0"
-  },
-  "devDependencies": {
+    "@opencrane/events-tools-revisions": "0.1.0",
     "@opencrane/events-fields": "0.1.0"
   }
 }

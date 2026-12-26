@@ -42,9 +42,11 @@ Reject `TOKEN_SIGNING_KEY_FILE`. The process neither creates a token issuer
 nor generates TLS credentials. Reject the general NATS command files. The
 [disposable Budget user](../../libs/event-store/main/test/fixture/README.md)
 can append only to `ev.budget.<silo>`. Its NATS key, TLS client identity and
-reply inbox belong to this writer alone. The installation still needs an
-independent NATS role before deployment. The installed process also still
-owns settlement, usage, dispatch checks and periodic changes.
+reply inbox belong to this writer alone. The [isolated NATS role](../../libs/event-store/main/README.robot.md#isolated-budget-writer)
+also refuses ordinary command writes to the budget stream. The command user
+still has administrative restore rights. Separate those credentials before
+deployment. The installed process still owns settlement, usage, dispatch
+checks and periodic changes.
 
 Before requesting the lease, check that the event log and permission model
 answer. A standby has 60 seconds to take the lease. `SIGTERM` or `SIGINT`

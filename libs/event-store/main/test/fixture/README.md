@@ -11,7 +11,9 @@ stream and choosing the event store's clock.
 
 [Fixture settings](options.types.ts) describe those choices. An optional
 [Budget user](budget.ts) gets a fresh certificate and private NATS key.
-It can write only the selected silo's budget events.
+[Event Store](../../src/budget-role.ts) restricts its writes to one silo's
+budget events. The ordinary command user can still read them for backup
+and replay. It cannot publish a budget event or receive a writer reply.
 
 ## How it connects
 

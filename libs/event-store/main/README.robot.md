@@ -389,6 +389,15 @@ its settings from `fixture.env('budget')`. Reject invalid silo identifiers
 before creating files. Only the temporary copy of `nats.conf` changes.
 The installation and cluster configurations do not receive this user.
 
+### Isolated Budget writer
+
+[`budgetWriterRole`](src/budget-role.ts) from `@opencrane/event-store/budget-role`
+accepts one silo id. Its returned function needs the original
+[NATS configuration](../../../infra/nats/nats.conf) and a fresh public user NKey.
+It returns new configuration text. The caller owns the private seed and TLS files.
+The function refuses a missing, duplicate or previously changed command block.
+Only the disposable fixture selects this profile.
+
 | Operation | Exact NATS subjects allowed for the test user |
 | --- | --- |
 | Append | `ev.budget.<silo>` |
@@ -399,6 +408,20 @@ The read services can return other records in the installation's EVENTS
 stream. They support membership checks and replay. The restriction to the
 budget stream applies to writes. [Broker tests](test/security.test.ts) require
 permission violations for unrelated subjects and management operations.
+
+The ordinary command user loses publish access to `ev.budget.>`. Its own
+`_INBOX.command.>` replies and single-token `_INBOX.*` snapshot inbox stay
+available. NATS can accept `_INBOX.>` because that pattern includes the
+snapshot inbox. The explicit `_INBOX.budget.>` denial filters each private
+reply even for that broad subscriber. The test sends both a private reply
+and an ordinary reply, then checks the subscriber received only the latter.
+
+The [native restore test](../../../infra/package/pilot-restore-events.test.ts)
+backs up an event from the dedicated writer using the command identity and
+replays it into an empty server. The command identity retains administrative
+stream management and can replace stored history through restore. Separate
+those privileges from ordinary commands before using this profile on a live
+silo. The installed services still share their original role.
 
 `natsFixture()` shares one pending certificate generation in its loaded test module.
 It keeps the generated files in memory and copies them into each fixture's private

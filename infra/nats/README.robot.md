@@ -2,6 +2,13 @@
 
 For people, read [README.md](README.md) first.
 
+## Budget writer isolation
+
+Installed services keep the existing command role. The [isolated configuration](../../libs/event-store/main/README.robot.md#isolated-budget-writer)
+restricts ordinary budget writes and filters replies on a disposable broker.
+The command role can still manage streams and restore snapshots. Give restoration
+its own credentials before enabling a dedicated writer on a live installation.
+
 ## Cluster configuration
 
 `cluster.conf` includes `nats.conf` with the same client TLS and NKey account

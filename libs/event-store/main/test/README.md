@@ -11,7 +11,8 @@ Test duplicate detection, ambiguous writes and recovery when a server in the clu
 
 - [`append-outcomes.test.ts`](append-outcomes.test.ts) checks how uncertain and duplicate writes are reported.
 - [Fixture settings](fixture/README.md) select the local clock, test certificates and optional Budget identity.
-- [Permission tests](security.test.ts) verify actual broker refusals, including cross-silo budget writes.
+- [Permission tests](security.test.ts) verify real broker refusals for unrelated writes
+  and check which replies reach a subscriber that asks for every inbox.
 - [`cluster-fixture.ts`](cluster-fixture.ts) sets up a NATS cluster for tests.
 - [`cluster-failover.test.ts`](cluster-failover.test.ts) covers loss of a cluster member.
 - [`event-restore.test.ts`](event-restore.test.ts) checks recovery from a saved copy.
