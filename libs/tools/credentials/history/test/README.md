@@ -13,6 +13,7 @@ that a repeated or invalid record cannot restore a cleared account.
 [Consent and renewal examples](confirmation.test.ts) supply fixed event IDs
 and a synthetic credential reference. [Choice examples](selection.test.ts)
 change one field at a time to check the member, stream and event order.
+They also check that a company account belongs to the same installation.
 
 ## How it connects
 
