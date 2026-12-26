@@ -15,6 +15,7 @@ import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialReleaseEvidence,
   type PreparedCredentialRelease } from './credential-release.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
+import { refuse } from '@opencrane/tools-credentials-release/refusal';
 import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
 import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
@@ -33,10 +34,6 @@ type PersonalPreparedRelease = PreparedCredentialRelease & {
 };
 type Access = { deadline: number; checkAccess: () => Promise<void> };
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'readAccessMaterial'>;
-/** Stop the request without disclosing account details. */
-function refuse(): never {
-  throw new Error('Release unavailable');
-}
 
 /** Prevent the personal broker from using a company credential. */
 function personalEvidence(evidence: Awaited<ReturnType<typeof credentialReleaseEvidence>>) {
