@@ -10,7 +10,7 @@ Identify saved changes in the transcript and command receipts.
 
 ## Main files
 
-[List sections](list/README.md) name recent and archived conversations for links and requests.
+[List requests](list/README.md) name recent and archived conversations and check search filters.
 [Chat list checks](main/README.md) describe each kind of conversation row.
 [Transcript names](transcript/README.md) identify changes the browser can display or use as receipts.
 [Session defaults](main/src/session-defaults.ts) choose the initial mode for the composer.

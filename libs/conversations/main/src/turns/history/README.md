@@ -38,6 +38,7 @@ uses the same list and search.
 - [list-welcome.ts](list-welcome.ts) selects the member's completed welcome for their chat list.
 - [list-summary.ts](list-summary.ts) finds the first visible message and the current chat status.
 - [list-cursor.ts](list-cursor.ts) signs the position for the next page and checks it on return.
+  [Protocol](../../../../../protocol/conversations/list/README.md) checks the query first.
 
 ## How it connects
 

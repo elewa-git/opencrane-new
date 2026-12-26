@@ -23,14 +23,6 @@ export function newestListMatch(left: { position: [number, number] },
   return right.position[1] - left.position[1];
 }
 
-/** Check the member’s section, search text and page size before reading a list. */
-export const conversationListQuery = z.strictObject({
-  section: z.enum(['recent', 'archived']).default('recent'),
-  q: z.string().max(100).default(''),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
-  cursor: z.string().max(2000).optional(),
-});
-
 /** Bind each page token to the conversation list. */
 function signature(secret: string, encoded: string)
 {

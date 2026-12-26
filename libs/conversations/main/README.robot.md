@@ -222,9 +222,10 @@ cursor bound to a different list raises `ConversationListChanged`.
 
 ## Chat lists and personal choices
 
-Use [`@opencrane/conversations/list-cursor`](src/turns/history/list-cursor.ts)
-to check a query and bind a continuation to the original filters. Reject a
-continuation for a different viewer, query or list revision.
+Server checks each [list query](../../protocol/conversations/list/src/conversation-list-query.ts)
+before asking for a page. Use [`@opencrane/conversations/list-cursor`](src/turns/history/list-cursor.ts)
+to bind a continuation to the original filters. Reject a continuation for a
+different viewer, query or list revision.
 
 The [Server routes](../../../apps/server/src/chat/routes.ts) check the member
 before requesting a list or command result. Use

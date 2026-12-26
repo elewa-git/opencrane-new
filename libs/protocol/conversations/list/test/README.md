@@ -9,6 +9,7 @@ Compare the names in Protocol with the exact words used in a link.
 ## Main files
 
 [Section examples](conversation-section.test.ts) keep the two link values independent.
+[Query examples](conversation-list-query.test.ts) check defaults, limits and rejected fields.
 
 ## How it connects
 

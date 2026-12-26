@@ -7,6 +7,16 @@ as a value or a type. `Recent` is `recent`. `Archived` is `archived`.
 The [names](src/conversation-section.types.ts) do not import a validator.
 A section value does not establish that a person can read a conversation.
 
+## Request validation
+
+Server imports `conversationListQuery` from `@opencrane/protocol-conversations-list/query`.
+The [validator](src/conversation-list-query.ts) rejects any extra fields. If omitted,
+`section` is `recent`, `q` is empty and `limit` is 20. The search text is at most
+100 characters. The page size must convert to an integer from 1 through 50.
+The optional `cursor` is at most 2,000 characters. The
+[page reader](../../../conversations/main/src/turns/history/list-cursor.ts)
+checks that the token belongs to the viewer and the current search.
+
 ## Browser checks
 
 The [workspace addresses](../../../../apps/web/state/navigation/workspace/workspace-addresses.ts)

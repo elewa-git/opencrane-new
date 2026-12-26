@@ -88,7 +88,7 @@ function listChoices()
 {
   const rule = configuration.forbidden.find(listEntrypoints);
   const folder = 'libs/protocol/conversations/list/src/';
-  const choices = ['conversation-section.types.ts'];
+  const choices = ['conversation-section.types.ts', 'conversation-list-query.ts'];
   checkFieldOwner(rule, folder, choices);
 }
 it('publishes the section names independently of conversation list validation', listChoices);

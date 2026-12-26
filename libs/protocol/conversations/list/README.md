@@ -9,7 +9,10 @@ Both links and searches must open the list the member chose.
 
 [Web](../../../../apps/web/state/conversations/list/README.md) reads these names when
 someone opens a saved chat link, selects a section or requests a page. They are part
-of the [conversation protocol](../README.md). A section name gives no access to a chat.
+of the [conversation protocol](../README.md).
+[Server](../../../../apps/server/src/chat/README.md) checks the request before
+[Conversations](../../../conversations/main/src/turns/history/README.md)
+reads the list. A section name gives no access to a chat.
 
 ```mermaid
 flowchart LR
@@ -17,12 +20,15 @@ flowchart LR
   page["Conversation page"] -.-> sections
   store["List store"] -.-> sections
   welcome["Welcome archive"] -.-> sections
+  server["Server chat routes"] -.-> query["List query validator"]
+  server -.-> cursor["Page token checks"]
 ```
 
 ## What it is responsible for
 
 - Name the sections used in saved links and conversation requests.
 - Keep the same names when the welcome conversation is archived.
+- Check search text, page size and the length of the token for the next page.
 
 ## Processes it handles
 

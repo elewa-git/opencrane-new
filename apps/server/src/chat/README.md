@@ -202,6 +202,10 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 
 ## How it connects
 
+[Protocol](../../../../libs/protocol/conversations/list/README.md) checks list filters.
+[Conversations](../../../../libs/conversations/main/src/turns/history/list-cursor.ts)
+ties each subsequent page to the same member, filters and list revision.
+
 [Request checks](../../../../libs/conversations/commands/README.md) separate a
 plan choice from the submitted message. [Routes](routes.ts) supply the member
 and perform the final access check. A saved change returns its receipt. If

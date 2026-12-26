@@ -19,7 +19,8 @@ import { privateSessionReader, sharedAssistantAuthority,
   writePrivateSession } from '@opencrane/conversations/private-session';
 import { summary } from '@opencrane/conversations/list-summary';
 import { childOrigin } from '@opencrane/conversations/children/origin';
-import { conversationListQuery, conversationListCursor, newestListMatch,
+import { conversationListQuery } from '@opencrane/protocol-conversations-list/query';
+import { conversationListCursor, newestListMatch,
   ConversationListChanged,
   ConversationListIncomplete }
   from '@opencrane/conversations/list-cursor';
