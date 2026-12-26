@@ -25,7 +25,6 @@ HTTP replies. These fixtures supply NATS, PostgreSQL and OpenFGA for each test.
 From the repository root with Docker available, run
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/direct-chat-http.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/direct \
   apps/server/test/conversations/children/requests/child-summon.test.ts
 ```

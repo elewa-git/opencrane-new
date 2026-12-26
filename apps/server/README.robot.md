@@ -3286,7 +3286,7 @@ check group picker access, changed snapshots and lost replies.
 It checks the same generic refusal for unknown, foreign and removed participant ids.
 Separate cases check changed audiences, changed positions, departed members without
 a group association, and group changes before and during the write check. Each
-refusal leaves the conversation stream empty. `test/direct-chat-http.test.ts` also
+refusal leaves the conversation stream empty. `test/conversations/direct/direct-chat-http.test.ts` also
 checks that direct and group messages start no work for an assistant.
 Participant controls use separate commands. Fresh-install qualification remains NOT RUN.
 

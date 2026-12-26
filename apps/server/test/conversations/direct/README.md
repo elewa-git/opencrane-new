@@ -12,7 +12,7 @@ between people must never start work on a Computer or spend a model budget.
 
 ## Main files
 
-- [Messages](../../direct-chat-http.test.ts) check who may post, read and subscribe,
+- [Messages](direct-chat-http.test.ts) check who may post, read and subscribe,
   even when a person loses access while reading.
 - [Closing and archive choices](closing.test.ts) cover simultaneous commands, closed
   conversations, read progress and returning to a group after removal.
@@ -34,6 +34,5 @@ The [chat contracts](../../../../../libs/protocol/main/README.md) check the repl
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/direct-chat-http.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/direct
 ```

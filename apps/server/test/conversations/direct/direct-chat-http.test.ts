@@ -23,22 +23,22 @@ import {
   chatChangeSchema,
 } from '@opencrane/protocol/chat';
 
-import { SandboxClient } from '../src/computers/sandbox.ts';
-import { watchBridges } from '../src/chat/bridge.ts';
-import { attachWebSocketServer } from '../src/realtime/websocket.ts';
-import { directFixture } from './support/conversations/sessions/direct-fixture.ts';
-import { socketInbox } from './support/sockets/socket-inbox.ts';
-import { socketClose } from './support/sockets/socket-close.ts';
+import { SandboxClient } from '../../../src/computers/sandbox.ts';
+import { watchBridges } from '../../../src/chat/bridge.ts';
+import { attachWebSocketServer } from '../../../src/realtime/websocket.ts';
+import { directFixture } from '../../support/conversations/sessions/direct-fixture.ts';
+import { socketInbox } from '../../support/sockets/socket-inbox.ts';
+import { socketClose } from '../../support/sockets/socket-close.ts';
 import {
   ActorId, HttpMethod, SessionFrame, SessionContext, SharedEvent, WorkStatus,
   MessageField, SigningFormat,
-} from './conversations/examples.ts';
+} from '../examples.ts';
 import {
   memberCarol, conversationTopic, memberRemoved, withoutComputer, missingChange,
   httpTransport, socketTransport, concurrentMessage, secondSubject, serviceTimeoutMs,
   removalWindowMs, eventType, savedCommand,
-} from './conversations/direct/examples.ts';
-import { ChatAccess, StartWire, ChatEvent } from './conversations/children/wire-examples.ts';
+} from './examples.ts';
+import { ChatAccess, StartWire, ChatEvent } from '../children/wire-examples.ts';
 
 /** Release the WebSocket listener before closing its HTTP server. */
 async function closeServer(server: ReturnType<typeof attachWebSocketServer>)
