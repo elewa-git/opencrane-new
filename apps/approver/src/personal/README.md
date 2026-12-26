@@ -11,8 +11,9 @@ the standalone process.
 ## Main files
 
 [settings.ts](settings.ts) validates the environment and chooses one IP address.
-[credentials.ts](credentials.ts) reads the listener key and checks the lifetime,
-purpose and installation name on its certificate.
+[credentials.ts](credentials.ts) checks the installation name on the listener certificate. The shared
+[approval settings](../../../../libs/tools/credentials/approval/src/settings.ts)
+load one role and check its lifetime, purpose and matching private key.
 
 ## How it connects
 

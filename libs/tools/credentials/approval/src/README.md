@@ -12,6 +12,8 @@ Leave permission checks to Approver and tool calls to Gateway.
 [Approval](approval.ts) checks the four message formats. It closes a failed
 connection without sending private diagnostics. [Permission types](approval.types.ts)
 describe the saved destination, final check and the credentials each peer must present.
+[Settings](settings.ts) check the dedicated port and the local key and certificate
+before either service opens a connection.
 
 ## How it connects
 

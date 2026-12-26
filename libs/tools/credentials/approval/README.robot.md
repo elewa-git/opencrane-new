@@ -8,6 +8,13 @@ The current production launcher uses an in-process check. Submission certificate
 are never accepted for this exchange. Require TLS 1.3, a dedicated installation
 CA, both role certificates and a fresh connection. Reject resumed TLS sessions.
 
+Use [approvalSettings](src/settings.ts) to require the dedicated port and
+absolute paths to just one role's certificate, key and the public approval
+authority. Before connecting, check that the leaf matches the private key,
+the certificates are in date and the sole purpose is TLS client authentication
+for Gateway or TLS server authentication for Approver. The [channel](src/approval.ts)
+checks the dedicated authority and role names.
+
 Use `approvalServiceName` when issuing a packaged certificate and opening a
 connection from Gateway. Accept a single Kubernetes namespace label. Reject
 an empty label, a full hostname or a URL. The only allowed Service name is

@@ -1,14 +1,16 @@
 /** @file Validate the personal approval process without loading any Gateway or Budget settings. */
 
 import { BlockList, isIP } from 'node:net';
-import { basename, isAbsolute, normalize } from 'node:path';
+import { basename } from 'node:path';
 
 import type { Binding } from '@opencrane/authz/client';
 import { approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
+import {
+  approvalFile, approvalSetting, approvalSettings,
+} from '@opencrane/tools-credentials-approval/settings';
 import { keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 
 const loopback = '127.0.0.1';
-const maximumPort = 65_535;
 const ipv4 = 'ipv4';
 const ipv6 = 'ipv6';
 const unspecified = new BlockList();
@@ -26,38 +28,20 @@ const rootPath = '/';
 const openFgaId = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/u;
 const invalidBinding = 'Invalid permission store binding';
 
-/** Report a missing setting by name without including its value. */
-function required(env: NodeJS.ProcessEnv, name: string)
-{
-  const value = env[name];
-  if (!value || value.trim() !== value)
-    throw new Error('Personal approval requires ' + name);
-  return value;
-}
-
-/** Prevent relative secret locations from depending on the working directory. */
-function file(env: NodeJS.ProcessEnv, name: string)
-{
-  const path = required(env, name);
-  if (!isAbsolute(path) || normalize(path) !== path)
-    throw new Error('Invalid file location for ' + name);
-  return path;
-}
-
 /** Require the read-only projection identity supplied by the installation. */
 function projection(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv
 {
-  const ca = file(env, 'NATS_CA_FILE');
-  const certificate = file(env, 'NATS_CERT_FILE');
-  const key = file(env, 'NATS_KEY_FILE');
-  const seed = file(env, 'NATS_NKEY_SEED_FILE');
+  const ca = approvalFile(env, 'NATS_CA_FILE');
+  const certificate = approvalFile(env, 'NATS_CERT_FILE');
+  const key = approvalFile(env, 'NATS_KEY_FILE');
+  const seed = approvalFile(env, 'NATS_NKEY_SEED_FILE');
   if (basename(ca) !== projectionFiles.ca || basename(certificate) !== projectionFiles.certificate ||
       basename(key) !== projectionFiles.key || basename(seed) !== projectionFiles.seed ||
       env['NATS_INBOX_PREFIX'] !== projectionInbox)
     throw new Error('Personal approval requires the projection identity');
 
   return {
-    NATS_URL: required(env, 'NATS_URL'),
+    NATS_URL: approvalSetting(env, 'NATS_URL'),
     NATS_CA_FILE: ca,
     NATS_CERT_FILE: certificate,
     NATS_KEY_FILE: key,
@@ -69,15 +53,15 @@ function projection(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv
 /** Require one silo and an existing OpenFGA store and model at the configured origin. */
 function permissions(env: NodeJS.ProcessEnv): Binding
 {
-  const apiUrl = required(env, 'OPENFGA_API_URL');
+  const apiUrl = approvalSetting(env, 'OPENFGA_API_URL');
   const address = new URL(apiUrl);
-  const storeId = required(env, 'OPENFGA_STORE_ID');
-  const authorizationModelId = required(env, 'OPENFGA_MODEL_ID');
+  const storeId = approvalSetting(env, 'OPENFGA_STORE_ID');
+  const authorizationModelId = approvalSetting(env, 'OPENFGA_MODEL_ID');
   if (!openFgaProtocols.has(address.protocol) || address.username || address.password ||
       address.pathname !== rootPath || address.search || address.hash ||
       !openFgaId.test(storeId) || !openFgaId.test(authorizationModelId))
     throw new Error(invalidBinding);
-  const silo = keyCheckReference.shape.silo.parse(required(env, 'SILO_ID'));
+  const silo = keyCheckReference.shape.silo.parse(approvalSetting(env, 'SILO_ID'));
   return { silo, apiUrl, storeId, authorizationModelId };
 }
 
@@ -107,14 +91,6 @@ function destination(env: NodeJS.ProcessEnv)
 /** Check all configuration before contacting the event log or opening a socket. */
 export function personalSettings(env: NodeJS.ProcessEnv)
 {
-  const value = required(env, 'PERSONAL_APPROVAL_PORT');
-  const port = Number(value);
-  if (!/^[1-9]\d*$/u.test(value) || port > maximumPort)
-    throw new Error('Invalid personal approval port');
-  const paths = {
-    ca: file(env, 'PERSONAL_APPROVAL_CA_FILE'),
-    cert: file(env, 'PERSONAL_APPROVAL_CERT_FILE'),
-    key: file(env, 'PERSONAL_APPROVAL_KEY_FILE'),
-  };
+  const { port, paths } = approvalSettings(env);
   return { port, paths, target: destination(env), binding: permissions(env), nats: projection(env) };
 }

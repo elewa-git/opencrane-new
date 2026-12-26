@@ -23,6 +23,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Load the [role files](src/settings.ts) for one end of the exchange.
 - Verify both service identities with the installation's dedicated certificates.
 - Match a request and confirmation on the same connection using fresh random values.
 - Close the connection if the peer leaves or a message is late or malformed.
