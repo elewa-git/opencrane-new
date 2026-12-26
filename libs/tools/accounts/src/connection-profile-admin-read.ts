@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {
-  connectionCreatedDataSchema, personalConnectionCreation,
+  personalCreationSchema as savedSchema, personalConnectionCreation,
 } from '@opencrane/events-connections/accounts';
 import { connectionRevokedDataSchema } from '@opencrane/events-connections/profiles';
 import { foldConnection } from '@opencrane/models/bearer-connections';
@@ -20,7 +20,6 @@ const id = recordIdSchema;
 export const referenceSchema = z.strictObject({ userId: id, serverId: id, profileId: id });
 const identitySchema = z.object({ userId: id, serverId: id, profile: id });
 const serverIdentitySchema = z.object({ serverId: id });
-const savedSchema = connectionCreatedDataSchema.required({ activation: true });
 /** Include the administrator's control revision without returning credentials. */
 export const adminMetadataSchema = metadataSchema.extend({ controlRevision: z.int().nonnegative() });
 type Reference = z.infer<typeof referenceSchema>;

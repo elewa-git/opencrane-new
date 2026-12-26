@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import { personalCreationSchema as savedSchema } from '@opencrane/events-connections/accounts';
 import {
   connectionRevokedDataSchema, ProfileControl, ProfileEventType,
 } from '@opencrane/events-connections/profiles';
@@ -19,7 +19,6 @@ const referenceSchema = z.strictObject({ serverId: id, profileId: id, changeRef:
 const identitySchema = z.object({ userId: id, serverId: id, profile: id });
 const operationSchema = z.object({ operationId: z.unknown().optional() });
 const activationSchema = z.object({ activation: operationSchema });
-const savedSchema = connectionCreatedDataSchema.required({ activation: true });
 const revokedSchema = connectionRevokedDataSchema.required({ reason: true, expectedSequence: true });
 const receiptSchema = z.strictObject({
   status: z.literal('confirmed'), changeRef: id, eventId: z.string().regex(/^[0-9a-f]{64}$/u),

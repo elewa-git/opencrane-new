@@ -18,7 +18,7 @@ import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import { personalCreationSchema as savedSchema } from '@opencrane/events-connections/accounts';
 import { MemberRole } from '@opencrane/events-people-membership';
 import {
   connectionOperationClosedDataSchema, ProfileControl, ProfileControlResult, ProfileEventType,
@@ -41,7 +41,6 @@ const commandSchema = z.strictObject({ action: z.enum(['create', 'rotate']),
   serverId: id, connectionId: id, profileId: id, changeRef: id,
   expectedSequence: z.int().nonnegative(), expectedGeneration: z.int().nonnegative(),
   appendUntil: z.int().positive() });
-const savedSchema = connectionCreatedDataSchema.required({ activation: true });
 const controlSchema = z.strictObject({
   action: z.enum(ProfileControl), userId: id, serverId: id, profileId: id,
   changeRef: id, expectedSequence: z.int().nonnegative(),

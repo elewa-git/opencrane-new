@@ -7,7 +7,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
+import { personalCreationSchema as activatedProfile } from '@opencrane/events-connections/accounts';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { MemberRole } from '@opencrane/events-people-membership';
@@ -32,9 +32,6 @@ const ProfileFailure = {
   /** An administrator has blocked the member's use of this server. */
   Disabled: 'Connection disabled',
 } as const;
-
-/** Confirm only records that identify a specific credential generation. */
-const activatedProfile = connectionCreatedDataSchema.required({ activation: true });
 
 /** Report whether account verification succeeded for this saved generation. */
 const profileStatus = savedPersonalKeySchema.shape.status.enum;
