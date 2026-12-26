@@ -2,23 +2,12 @@ import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connectio
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { Db } from '@opencrane/projections/db';
-import type { connectionCustody } from '@opencrane/secrets/connection-custody';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { saveBearerConnection } from '@opencrane/models/bearer-connections';
 import { verifyBearerIdentity } from '@opencrane/models/bearer-identity';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 
-export interface PersonalKeyDependencies {
-  custody: Pick<ReturnType<typeof connectionCustody>, 'stage'>;
-  db: Pick<Db, 'lock'>;
-  network?: RemoteNetwork;
-}
-export interface PersonalKeySaveInput {
-  command: unknown;
-  material: string;
-}
+import type { PersonalKeyDependencies, PersonalKeySaveInput } from './personal-key-save.types.ts';
 
 /** Hold the profile lock so access cannot change before the verified key is staged. */
 export function savePersonalKey(store: EventStore, binding: Binding, memberId: string,

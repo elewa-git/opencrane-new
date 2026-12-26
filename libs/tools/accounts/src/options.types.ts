@@ -6,7 +6,7 @@ import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { Db } from '@opencrane/projections/db';
 import type { GroupOptions as MembershipOptions } from '@opencrane/people/group-options';
 
-import type { PersonalKeyDependencies } from './personal/personal-key-save.ts';
+import type { PersonalKeyDependencies } from './personal/personal-key-save.types.ts';
 
 /** Keep private credentials and the profile lock with the sign-in operation. */
 export interface PersonalOAuthDependencies {
