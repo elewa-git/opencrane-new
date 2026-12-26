@@ -92,6 +92,7 @@ type ImmutablePackageSecret = ReturnType<typeof immutableSecret>;
 type SecretData = { data?: Record<string, string> };
 type ReleaseSecret = { metadata: { uid: string; labels?: Record<string, string> } };
 
+/** Run one bounded installer command without exposing cluster credentials or program output. */
 export async function command(program: string, args: string[], timeoutMs = 120_000, cwd = root,
   limits: CommandLimits = {}) {
   if (program === 'helm' && args.includes('--kube-context')) {
@@ -126,6 +127,7 @@ export async function command(program: string, args: string[], timeoutMs = 120_0
   }
 }
 
+/** Refuse a changed target before supplying the connection arguments for kubectl. */
 async function connectionArgs(expectedContext?: string, limits: CommandLimits = {}) {
   const connection = await targetConnection(limits);
   if (expectedContext && connection.context !== expectedContext) {
@@ -136,12 +138,14 @@ async function connectionArgs(expectedContext?: string, limits: CommandLimits = 
   return options;
 }
 
+/** Keep each Kubernetes request on the checked context and within its deadline. */
 async function kubectl(args: string[], context?: string, timeoutMs = 120_000,
   limits: CommandLimits = {}) {
   const options = await connectionArgs(context, limits);
   return command('kubectl', [...options, ...args], timeoutMs, root, limits);
 }
 
+/** Read the saved slot owner. Only a missing receipt means there is no recorded owner. */
 async function readOwner() {
   try {
     const text = await readBoundedText(recordFile);
@@ -153,6 +157,7 @@ async function readOwner() {
   }
 }
 
+/** Read the namespace identity, distinguishing an absent namespace from a failed lookup. */
 async function getNamespace(context?: string, limits: CommandLimits = {}) {
   const output = await kubectl(['get', 'namespace', namespace, '--ignore-not-found', '-o', 'json'],
     context, 120_000, limits);
@@ -160,17 +165,20 @@ async function getNamespace(context?: string, limits: CommandLimits = {}) {
   return packageRecord(output, packageNamespace);
 }
 
+/** Require the original namespace UID and the annotations for this checkout and slot. */
 function ownedNamespace(found: Namespace, owner: PackageOwner) {
   return found.metadata.uid === owner.namespaceUid &&
     found.metadata.annotations?.['opencrane.dev/worktree'] === owner.worktree &&
     found.metadata.annotations?.['opencrane.dev/slot'] === owner.slot;
 }
 
+/** Refresh the private slot receipt after confirming ownership or a change of release. */
 async function saveOwner(owner: PackageOwner) {
   owner.heartbeatAt = new Date().toISOString();
   await writeFile(recordFile, JSON.stringify(owner) + '\n', { mode: 0o600 });
 }
 
+/** Keep the slot claimed while its target or namespace may still be in use. */
 export async function packagedSlotIsBusy() {
   if (!secondary) return false;
   try {
@@ -186,12 +194,14 @@ export async function packagedSlotIsBusy() {
   }
 }
 
+/** Allow only the checkout that claimed this secondary stack to manage its package. */
 export async function requireOwner() {
   if (!secondary) throw new Error('A package needs a secondary slot');
   const record = await readBoundedText(`${directory}/stack-owner`);
   if (!record.startsWith(`worktree=${root}\n`)) throw new Error('This worktree does not own the slot');
 }
 
+/** Create the slot namespace, save its identity and prepare scanner inputs for installation. */
 export async function preparePackage() {
   await requireOwner();
   const { context } = await targetConnection();
@@ -209,6 +219,7 @@ export async function preparePackage() {
   await command('node', [resolve(root, 'infra/package/prepare-scanner.mjs'), directory]);
 }
 
+/** Recheck the slot, target and namespace before permitting a package operation. */
 export async function verifyPackageOwner(limits: CommandLimits = {}) {
   commandTimeout(120_000, limits);
   await requireOwner();
@@ -225,6 +236,7 @@ export async function verifyPackageOwner(limits: CommandLimits = {}) {
   return owner;
 }
 
+/** Keep the private configuration path in the environment after verifying the original target. */
 export async function packageConnectionArgs(owner: PackageOwner, limits: CommandLimits = {}) {
   const checked = await verifyPackageOwner(limits);
   if (checked.context !== owner.context || checked.namespaceUid !== owner.namespaceUid) {
@@ -238,6 +250,7 @@ export async function packageConnectionArgs(owner: PackageOwner, limits: Command
   return { args, environment };
 }
 
+/** Recheck ownership before sending a command within the caller’s remaining time. */
 export async function ownedKubectl(owner: PackageOwner, args: string[], timeoutMs?: number,
   signal?: AbortSignal, deadline?: number) {
   // Keep dispatch delays and ownership checks inside the caller's original time limit.
@@ -249,11 +262,13 @@ export async function ownedKubectl(owner: PackageOwner, args: string[], timeoutM
   return kubectl(args, owner.context, timeoutMs, limits);
 }
 
+/** Keep the private directory out of command arguments by using a relative values filename. */
 function valuesLocation(valuesFile: string) {
   const absoluteFile = resolve(root, valuesFile);
   return { directory: dirname(absoluteFile), name: basename(absoluteFile) };
 }
 
+/** Apply preflight to the selected image pins and check the chart version before rendering. */
 async function readReviewedValues(valuesFile: string) {
   const reviewFile = resolve(root, 'infra/package/reviewed-images.json');
   const location = valuesLocation(valuesFile);
@@ -273,6 +288,7 @@ async function readReviewedValues(valuesFile: string) {
   return { values, review };
 }
 
+/** Select required fields for local or public sign-in before checking a named Secret. */
 function requiredSecretFields(name: string, tokenBootstrap: boolean) {
   const fields = secretKeys[name] ?? [];
   if (!tokenBootstrap) {
@@ -280,6 +296,7 @@ function requiredSecretFields(name: string, tokenBootstrap: boolean) {
   }
   const privateFields = ['DEV_OWNER_EMAIL', 'PACKAGE_OWNER_SUBJECT',
     'OIDC_CLIENT_SECRET_ENV_VAR', 'zitadel-client-secret'];
+  /** Exclude local identity settings when the public installation uses token bootstrap. */
   function publicField(field: string): boolean {
     return !privateFields.includes(field);
   }
@@ -290,6 +307,7 @@ function requiredSecretFields(name: string, tokenBootstrap: boolean) {
   return required;
 }
 
+/** Require the selected credentials and check private hosts without printing Secret data. */
 function checkSecretFields(name: string, stored: SecretData, tokenBootstrap = false) {
   for (const key of requiredSecretFields(name, tokenBootstrap)) {
     if (!stored.data?.[key]) throw new Error(`Required secret field is absent: ${name}.${key}`);
@@ -320,6 +338,7 @@ function checkSecretFields(name: string, stored: SecretData, tokenBootstrap = fa
   }
 }
 
+/** Require both event-log replica settings to agree with the chart, including overrides. */
 function checkReplicaSettings(name: string, stored: SecretData, values: PackageValues) {
   if (name !== 'runtime' && name !== 'bootstrap') {
     return;
@@ -341,6 +360,7 @@ function checkReplicaSettings(name: string, stored: SecretData, values: PackageV
   }
 }
 
+/** Require three distinct, owned and schedulable hosts before starting clustered NATS. */
 async function checkClusterNodes(owner: PackageOwner) {
   if (!await targetRecorded() || owner.context === 'k3d-ocn') {
     throw new Error('NATS cluster requires a recorded isolated target');
@@ -425,6 +445,7 @@ async function checkNamedSecrets(values: PackageValues, review: PackageReview, o
   return secrets;
 }
 
+/** Decode the checked settings in memory for comparison with the public sign-in policy. */
 function decodeSecret(secret: SecretData) {
   const settings: Record<string, string> = {};
   for (const [name, value] of Object.entries(secret.data ?? {})) {
@@ -433,6 +454,7 @@ function decodeSecret(secret: SecretData) {
   return settings;
 }
 
+/** Reject unreviewed images and public endpoints before Helm applies the chart. */
 async function checkRenderedPackage(valuesFile: string, review: PackageReview, fleetSetting: string) {
   const location = valuesLocation(valuesFile);
   const args = ['template', release, chartDirectory, '--namespace', namespace,
@@ -457,6 +479,7 @@ async function checkRenderedPackage(valuesFile: string, review: PackageReview, f
   }
 }
 
+/** Check the installed services and routes again before reporting readiness. */
 async function checkLiveExposure(owner: PackageOwner) {
   const gatewayResources = await ownedKubectl(owner, ['api-resources',
     '--api-group=gateway.networking.k8s.io', '--no-headers', '--output=name']);
@@ -475,6 +498,7 @@ async function checkLiveExposure(owner: PackageOwner) {
   }
 }
 
+/** Read the first Helm release Secret so upgrades cannot change the installer’s identity. */
 async function releaseSecret(owner: PackageOwner) {
   const secret = await ownedKubectl(owner, ['-n', namespace, 'get', 'secret',
     `sh.helm.release.v1.${release}.v1`, '--ignore-not-found', '-o', 'json']);
@@ -482,6 +506,7 @@ async function releaseSecret(owner: PackageOwner) {
   return packageRecord(secret, helmSecret);
 }
 
+/** Match the saved installation label before trusting the first Helm release record. */
 function requireOwnedRelease(secret: ReleaseSecret | undefined, owner: PackageOwner) {
   if (!secret?.metadata.uid || !owner.installId ||
       secret.metadata.labels?.[installIdLabel] !== owner.installId) {
@@ -489,6 +514,7 @@ function requireOwnedRelease(secret: ReleaseSecret | undefined, owner: PackageOw
   }
 }
 
+/** Require the same namespace and original Helm Secret before changing an installation. */
 export async function checkedRelease() {
   const owner = await verifyPackageOwner();
   const uid = await ownedReleaseSecretUid(owner);
@@ -498,6 +524,7 @@ export async function checkedRelease() {
   return owner;
 }
 
+/** Run Helm only against the installation whose namespace and context still match. */
 export async function releaseCommand(owner: PackageOwner, args: string[], timeoutMs?: number) {
   await packageConnectionArgs(owner);
   return command('helm', [...args, '--kube-context', owner.context, '--namespace', owner.namespace],
@@ -551,12 +578,15 @@ async function pilotUpgradeValues(owner: PackageOwner) {
   return { bootstrapImage, scannerSecret, serverImage: values.images?.['server'], values };
 }
 
+/** Choose a single rollback revision and refuse an unfinished Helm change. */
 async function deployedRevision(owner: PackageOwner) {
   const output = await releaseCommand(owner, ['history', owner.release, '-o', 'json']);
   const history = packageRecord(output, helmHistory);
+  /** Identify the revision currently serving the pilot. */
   function deployed(entry: RevisionState) {
     return entry.status === 'deployed';
   }
+  /** Detect a Helm operation that could make the rollback choice ambiguous. */
   function pending(entry: RevisionState) {
     return entry.status.startsWith('pending-');
   }
@@ -569,7 +599,9 @@ async function deployedRevision(owner: PackageOwner) {
   return String(revision);
 }
 
+/** Save the host checks with the installation before the approved application starts. */
 async function recordHostPreflight(owner: PackageOwner, image: string) {
+  /** Check hosts through the verified target without switching Kubernetes contexts. */
   function checkOnTarget(args: string[]) {
     return ownedKubectl(owner, args);
   }
@@ -751,6 +783,7 @@ async function applyPilotUpdate(owner: PackageOwner, previous: string, settings:
   await updatePilot(owner, previous, settings, sourceRevision, keys);
 }
 
+/** Restrict manual rollback to a recorded revision of this installation. */
 export async function rollbackPackage(revision: string) {
   requirePilotOperator();
   if (!/^[1-9][0-9]*$/u.test(revision)) {
@@ -761,6 +794,7 @@ export async function rollbackPackage(revision: string) {
   await rollbackPilot(owner, revision);
 }
 
+/** Confirm the selected workloads have started and no public endpoint has appeared. */
 export async function waitForPilot(owner: PackageOwner) {
   // Leave the recovery claim unbound until a recovery installation uses it.
   const values = await installedValues(owner);
@@ -770,6 +804,7 @@ export async function waitForPilot(owner: PackageOwner) {
   await checkLiveExposure(owner);
 }
 
+/** Record the release UID only if Helm created the Secret for this installation. */
 async function ownedReleaseSecretUid(owner: PackageOwner) {
   const secret = await releaseSecret(owner);
   if (!secret) return undefined;
@@ -777,20 +812,24 @@ async function ownedReleaseSecretUid(owner: PackageOwner) {
   return secret.metadata.uid;
 }
 
+/** Recognise a successful bootstrap before allowing application updates. */
 function completed(condition: JobCondition) {
   return condition.type === 'Complete' && condition.status === 'True';
 }
 
+/** Recognise a failed bootstrap so installation can stop without waiting for the timeout. */
 function failed(condition: JobCondition) {
   return condition.type === 'Failed' && condition.status === 'True';
 }
 
+/** Read the current setup Job conditions while allowing an initial wait for status. */
 async function bootstrapConditions(owner: PackageOwner) {
   const output = await ownedKubectl(owner, ['-n', namespace, 'get', 'job', 'bootstrap', '-o', 'json']);
   const job = packageRecord(output, bootstrapJob);
   return job.status?.conditions ?? [];
 }
 
+/** Stop installation on setup failure or when the bootstrap deadline expires. */
 async function waitForBootstrap(owner: PackageOwner) {
   const deadline = Date.now() + 600_000;
   while (Date.now() < deadline) {
@@ -804,6 +843,7 @@ async function waitForBootstrap(owner: PackageOwner) {
   throw new Error('Package bootstrap Job timed out');
 }
 
+/** Give Computers the current private gateway address after install, upgrade or rollback. */
 export async function configureComputerGateway(owner: PackageOwner) {
   const output = await ownedKubectl(owner, ['-n', namespace, 'get', 'service', 'server', '-o', 'json']);
   const service = packageRecord(output, gatewayService);
@@ -819,6 +859,7 @@ export async function configureComputerGateway(owner: PackageOwner) {
 /** Validate the target and reviewed settings before installing the package on its owner. */
 export async function installPackage(valuesFile: string) {
   const owner = await verifyPackageOwner();
+  /** Apply the same ownership and time checks to dependency probes during installation. */
   function checkedKubectl(args: string[], timeoutMs?: number, signal?: AbortSignal,
     deadline?: number) {
     return ownedKubectl(owner, args, timeoutMs, signal, deadline);
@@ -891,6 +932,7 @@ export async function installPackage(valuesFile: string) {
   }
 }
 
+/** Wait for the workers required by this installation’s model and backup settings. */
 async function waitForPackageDeployments(owner: PackageOwner, providerMode: boolean,
   extra: string[] = []) {
   const deployments = [
@@ -904,6 +946,7 @@ async function waitForPackageDeployments(owner: PackageOwner, providerMode: bool
   }
 }
 
+/** Delete only the original release and namespace after checking for other installations. */
 export async function removePackage(checkUnrecordedNamespace = true) {
   const owner = await readOwner();
   if (!owner) {
