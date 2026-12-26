@@ -12,7 +12,9 @@ import { toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 
 import { toolPolicyFromRows } from './tool-policy.ts';
 
-export interface BearerIdentityInput {
+type ReviewedTool = ReturnType<typeof toolPolicyFromRows>['tools'][number];
+
+interface BearerIdentityInput {
   rows: StoredEvent[];
   material: string;
   network?: RemoteNetwork;
@@ -49,7 +51,7 @@ async function checkIdentity(input: BearerIdentityInput) {
   if (!policy.identityTool) {
     return undefined;
   }
-  function namedIdentity(tool: { name: string }) {
+  function namedIdentity(tool: ReviewedTool) {
     return tool.name === policy.identityTool;
   }
   const tool = policy.tools.find(namedIdentity);
