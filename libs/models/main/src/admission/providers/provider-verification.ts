@@ -12,7 +12,7 @@ import {
   providerCheckTimeoutMs,
   testBody,
   verificationAgentId,
-} from '@opencrane/protocol-models-providers/verification';
+} from '@opencrane/protocol-models-verification';
 import type { DecisionIssuer } from '../decision-operations.types.ts';
 import { BudgetActor } from '../../budgets/actor.ts';
 import { BudgetRefused } from '../../budgets/budget-refusal.ts';

@@ -19,7 +19,7 @@ Server has recorded a change. The checks run in memory. They hold no credentials
 flowchart LR
   web["Web<br/>provider settings"] -.-> contracts["Provider replies<br/>check returned fields"]
   setup["Chat setup<br/>saved revisions"] -.-> contracts
-  models["Models<br/>refusals and paid test requests"] -.-> contracts
+  models["Models<br/>refusal reasons"] -.-> contracts
   contracts -.-> events["Provider events<br/>services and choices"]
   contracts -.-> receipts["Receipts<br/>saved changes"]
   contracts -.-> json["Protocol JSON<br/>additional fields"]
@@ -27,10 +27,6 @@ flowchart LR
 ```
 
 ## What it is responsible for
-
-The [fixed request](src/verification.ts) binds a paid provider test to a single
-question. [Provider admission](../../../models/main/src/admission/providers/provider-verification.ts)
-checks the request against that definition before releasing the provider key.
 
 - Check connections, selected models, price tables and task routing.
 - Read a saved change receipt and its reported progress.

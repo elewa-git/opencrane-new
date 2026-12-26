@@ -1,13 +1,5 @@
 # Provider reply contracts
 
-## Fixed verification request
-
-Import `testBody` from `@opencrane/protocol-models-providers/verification`.
-Only the selected model varies. Keep the request fields in their original order.
-The prompt is `Reply with OK.` with a limit of 16 output tokens, no streaming
-or storage and the default service tier. Admission checks the exact serialised
-body against this contract before a paid send.
-
 ## Settings and receipts
 
 Import [registry checks](src/registry.ts) from

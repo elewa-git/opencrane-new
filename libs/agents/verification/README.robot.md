@@ -10,7 +10,7 @@ against the default paying group before invoking the agent.
 
 ## Gateway request
 
-Send POST to `/providers/openai/test`. The [fixed body](../../protocol/models/providers/src/verification.ts)
+Send POST to `/providers/openai/test`. The [fixed body](../../protocol/models/verification/src/verification.ts)
 asks for OK, permits 16 output tokens and disables streaming and storage.
 Headers carry `x-provider-token`, `x-provider-command` and `x-provider-reservation`.
 The caller receives the gateway response unchanged. The agent makes no second

@@ -13,7 +13,7 @@ managed calls. Refuse the change while earlier spending remains unsettled.
 - [provider-gateway.ts](provider-gateway.ts) builds the routes for signed connection checks.
 - [provider-verification.ts](provider-verification.ts) tests whether the connection and model work.
   The [verification agent](../../../../../agents/verification/README.md) sends the paid request.
-  Both use the [same contract](../../../../../protocol/models/providers/README.md).
+  Both use the [same contract](../../../../../protocol/models/verification/README.md).
 - [provider-drain.ts](provider-drain.ts) pauses new work before switch-on.
 - [provider-switch-on.ts](provider-switch-on.ts) checks open work and unsettled spending.
 - [provider-turns.ts](provider-turns.ts) finds the payer and provider choice for a turn.

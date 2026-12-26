@@ -44,6 +44,7 @@ recognise a saved change before all permissions have updated.
 [Chat setup](models/chat-default/README.md) checks the default before managed calls start.
 [Model access](models/access/README.md) checks who can use a model and how its grants change.
 [Provider replies](models/providers/README.md) explain model usage and refused choices.
+[Model verification](models/verification/README.md) defines the paid request that tests a connection.
 [Model reports](models/README.md) use [spending contracts](models/spending/README.md)
 to separate public charges from the private work behind each call.
 [Budget contracts](models/budgets/README.md) check saved limits and explain stopped turns.

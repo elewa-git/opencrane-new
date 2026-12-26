@@ -8,7 +8,7 @@ See the [Models contracts](../../../README.robot.md) for related topics and [tes
 [Gateway routes](provider-gateway.ts) are for administrator checks. A connection
 check reads the provider’s model list. A test request uses POST.
 The launcher supplies [the verification agent](../../../../../agents/verification/README.robot.md).
-Build and check its body with the [verification contract](../../../../../protocol/models/providers/README.robot.md). Each route
+Build and check its body with the [verification contract](../../../../../protocol/models/verification/README.robot.md). Each route
 requires a signed token for `provider-verification` and forwards the command
 and reservation details to Decisions. A failed authorisation service returns
 503. The request to the provider uses only the headers selected for that provider.

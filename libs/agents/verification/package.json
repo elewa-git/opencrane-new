@@ -12,6 +12,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/protocol-models-providers": "0.1.0"
+    "@opencrane/protocol-models-verification": "0.1.0"
   }
 }

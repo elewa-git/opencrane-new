@@ -14,7 +14,7 @@ and leave recovery to the caller.
 ## How it connects
 
 [Provider checks](../../../models/main/src/admission/providers/README.md) supply a
-signed command and reservation. [Protocol](../../../protocol/models/providers/README.md)
+signed command and reservation. [Protocol](../../../protocol/models/verification/README.md)
 supplies the fixed request and timeout. Agent Gateway checks the attempt before dispatch.
 
 ## How to run or test it

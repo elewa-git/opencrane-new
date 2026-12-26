@@ -11,6 +11,7 @@ The [Models domain](../../models/README.md) decides what was spent.
 
 [Model access](access/README.md) checks grants, recipient searches and saved changes.
 [Chat setup](chat-default/README.md) checks saved choices and the switch to managed calls.
+[Verification](verification/README.md) fixes the question and response limit for a paid test.
 [Provider replies](providers/README.md) check connection details, model usage and refusal reasons.
 
 [Budget contracts](budgets/README.md) check limits, stopped turns and the private

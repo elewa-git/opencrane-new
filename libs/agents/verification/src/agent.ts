@@ -1,5 +1,5 @@
 /** @file Send a single consented, budgeted model test to the silo's Agent Gateway. */
-import { providerCheckTimeoutMs, testBody } from '@opencrane/protocol-models-providers/verification';
+import { providerCheckTimeoutMs, testBody } from '@opencrane/protocol-models-verification';
 
 const testPath = '/providers/openai/test';
 

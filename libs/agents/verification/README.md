@@ -26,7 +26,7 @@ flowchart LR
 ## What it is responsible for
 
 The [agent](src/agent.ts) sends a short question. The administrator cannot supply
-a prompt, tools or a destination. The [request contract](../../protocol/models/providers/src/verification.ts)
+a prompt, tools or a destination. The [request contract](../../protocol/models/verification/src/verification.ts)
 defines what the gateway can accept. Only the selected model varies.
 
 ## Processes it handles
