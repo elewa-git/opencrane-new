@@ -24,7 +24,8 @@ import { liveViewPath } from '../computers/view.ts';
 import { contextSubscription } from '../chat/live/context-live.ts';
 import { conversationSubscription } from '../chat/live/realtime.ts';
 import { trackSessionSocket } from '../auth/session-sockets.ts';
-import { memberSubscription, type RealtimeOptions } from './realtime.ts';
+import { memberSubscription } from './realtime.ts';
+import type { RealtimeOptions } from './realtime.types.ts';
 
 /** Accept socket requests at this path and leave desktop viewing on its own route. */
 export const WEBSOCKET_PATH = '/ws';

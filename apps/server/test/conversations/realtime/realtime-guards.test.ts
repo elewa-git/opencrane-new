@@ -13,7 +13,8 @@ import { createLogger } from '@opencrane/observability';
 import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 
-import { memberSubscription, type RealtimeOptions } from '../../../src/realtime/realtime.ts';
+import { memberSubscription } from '../../../src/realtime/realtime.ts';
+import type { RealtimeOptions } from '../../../src/realtime/realtime.types.ts';
 import { TEST_OIDC_ENV } from '../../support/process/process.ts';
 import { AccessRole, ActorId } from '../examples.ts';
 

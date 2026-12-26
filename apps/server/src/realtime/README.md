@@ -13,8 +13,10 @@ or its session expires.
 
 - [WebSocket server](websocket.ts) accepts upgrades, checks each message
   and detects connections that stop responding.
-- [Member updates](realtime.ts) sends ordered directory changes and stops
+- [Member updates](realtime.ts) send ordered directory changes and stop
   delivery when the subscription loses access.
+- [Subscription settings](realtime.types.ts) describe the event store,
+  member feed, permissions and optional conversation service.
 
 ## How it connects
 

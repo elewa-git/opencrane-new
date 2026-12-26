@@ -4,27 +4,11 @@ import type { WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import type { SessionData } from '@opencrane/auth/session';
-import type { Binding } from '@opencrane/authz/client';
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
-import type { connectMemberFeed } from '@opencrane/projections/postgres';
 import { MemberFeed } from '@opencrane/protocol-people-updates/values';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 
-import type { ChatOptions } from '../chat/options.ts';
-
-/** Supply the member projection, its access checks and optional conversation settings. */
-export interface RealtimeOptions
-{
-  /** Enable conversation subscriptions when chat is configured. */
-  chat?: ChatOptions;
-  /** Read the current access events or refuse delivery when the store is absent. */
-  store?: EventStore | undefined;
-  /** Find the signed-in member and read ordered directory updates. */
-  feed: Awaited<ReturnType<typeof connectMemberFeed>>;
-  /** Restrict reads and permission checks to this organisation. */
-  binding: Binding;
-}
+import type { RealtimeOptions } from './realtime.types.ts';
 
 /** Accept one directory subscription and release its listener and timer when the socket closes. */
 export function memberSubscription(
