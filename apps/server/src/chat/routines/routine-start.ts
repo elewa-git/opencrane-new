@@ -81,6 +81,27 @@ export function pendingRoutineStarts(socket: WebSocket)
     }
     return { pending: result.promise, cancel };
   }
+  const { check, delivery } = startReports(starts, socket);
+  /** Cancel the start waiting for this turn, if there is one. */
+  function cancelTurn(turnId: string)
+  {
+    const pending = starts.get(turnId);
+    pending?.cancel();
+  }
+  /** Cancel every waiting start when the Computer disconnects. */
+  function close()
+  {
+    for (const pending of starts.values()) {
+      pending.cancel();
+    }
+  }
+  socket.once('close', close);
+  return { bind, check, delivery, cancelTurn };
+}
+
+/** Match a report and its acknowledgement to the same waiting start. */
+function startReports(starts: Map<string, Pending>, socket: WebSocket)
+{
   /** Use the saved check a single time for the matching report. */
   async function check(report: Parameters<Check>[0])
   {
@@ -99,21 +120,7 @@ export function pendingRoutineStarts(socket: WebSocket)
     const pending = starts.get(turnId);
     return acknowledgeRoutineStart.bind(undefined, socket, pending);
   }
-  /** Cancel the start waiting for this turn, if there is one. */
-  function cancelTurn(turnId: string)
-  {
-    const pending = starts.get(turnId);
-    pending?.cancel();
-  }
-  /** Cancel every waiting start when the Computer disconnects. */
-  function close()
-  {
-    for (const pending of starts.values()) {
-      pending.cancel();
-    }
-  }
-  socket.once('close', close);
-  return { bind, check, delivery, cancelTurn };
+  return { check, delivery };
 }
 
 /** Send the pass only for a new, accepted start and otherwise refuse it. */
