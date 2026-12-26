@@ -21,14 +21,13 @@ import { savePersonalKey } from '@opencrane/tools-credentials-personal/save';
 import { connectionSetup, personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
 
 import { sameOrigin } from '../members/guard.ts';
-import { invalidBody } from './instance-routes.ts';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
   PersonalConnectionReason,
   personalConnectionRefusal,
 } from './personal-connection-failure.ts';
-import { integrationFailureSchema } from './integration-failure.ts';
+import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
 
 const maximumSubmissionBytes = 8192;
 const selectionReadMs = 10_000;

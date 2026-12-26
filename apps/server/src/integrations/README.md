@@ -87,7 +87,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [Access checks](../../../../libs/tools/catalogue/src/policy/README.md), [Explanations](explanation-routes.ts) | Check the session and request before [Tools](../../../../libs/tools/catalogue/src/policy/tool-explanation.ts) checks the viewer and explains saved rights. No tool runs. |
 | [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [profile-routes.ts](profile-routes.ts) | Asks [Tools](../../../../libs/tools/accounts/README.md) for profile status and the result of an earlier change. |
-| [Failure checks](integration-failure.ts) | Distinguish recognised errors from a failed lookup with no reliable reason. |
+| [Failure checks](integration-failure.ts) | Reject invalid bodies across settings and worker routes without returning private parser details. |
 | [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Route options and worker passes](instance.types.ts), [Startup requirements](../../../../libs/tools/credentials/startup/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
 ## How it connects

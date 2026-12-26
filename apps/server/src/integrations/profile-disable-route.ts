@@ -8,7 +8,7 @@ import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { sameOrigin } from '../members/guard.ts';
-import { invalidBody } from './instance-routes.ts';
+import { invalidBody } from './integration-failure.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id, userId: id, profileId: id });

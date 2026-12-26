@@ -1,10 +1,9 @@
 /** @file Check member and admin requests to inspect or stop a hosted tool instance. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import type { PersonalConnectionReason } from './personal-connection-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { z } from 'zod';
-import { integrationFailureSchema } from './integration-failure.ts';
+import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
 import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-catalogue/instances/refusal';
 import {
   McpInstanceAction,
@@ -107,15 +106,6 @@ export function registerMcpInstanceRoutes(app: FastifyInstance, config: AuthConf
       return instanceError(reply, cause);
     }
   }
-}
-
-/** Keep parser diagnostics and oversized request data out of the response. */
-export function invalidBody(error: Error & { statusCode?: number }, _request: FastifyRequest,
-  reply: FastifyReply, reason?: PersonalConnectionReason)
-{
-  reply.header('cache-control', 'no-store');
-  const statusCode = error.statusCode === 413 ? 413 : 400;
-  return reply.code(statusCode).send({ status: 'refused', ...(reason ? { reason } : {}) });
 }
 
 /** Keep missing and inaccessible runs indistinguishable in replies to the caller. */

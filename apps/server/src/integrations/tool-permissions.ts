@@ -13,14 +13,13 @@ import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import type { IntegrationOptions } from './routes.ts';
-import { invalidBody } from './instance-routes.ts';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
   PersonalConnectionReason,
   personalConnectionRefusal,
 } from './personal-connection-failure.ts';
-import { integrationFailureSchema } from './integration-failure.ts';
+import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
 
 const parameters = z.strictObject({ serverId: recordIdSchema });
 const emptyQuery = z.strictObject({});

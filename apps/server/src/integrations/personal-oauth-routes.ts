@@ -11,12 +11,11 @@ import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { sameOrigin } from '../members/guard.ts';
-import { invalidBody } from './instance-routes.ts';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
 } from './personal-connection-failure.ts';
-import { integrationFailureSchema } from './integration-failure.ts';
+import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from '@opencrane/tools-accounts/oauth/actions';
 import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';

@@ -3,11 +3,11 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { z } from 'zod';
-import { integrationFailureSchema } from './integration-failure.ts';
+import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
 import { mcpInstanceWorkerRegistration, mcpInstanceObservation }
   from '@opencrane/tools-catalogue/instances/observation';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
-import { instanceError, invalidBody } from './instance-routes.ts';
+import { instanceError } from './instance-routes.ts';
 import type { InstanceLease, InstanceWorker } from './instance.types.ts';
 
 /** Defer validation of the report body to Tools until the worker pass has been checked. */
