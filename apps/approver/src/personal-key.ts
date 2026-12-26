@@ -12,6 +12,7 @@ import type {
   KeyCheckReference,
 } from '@opencrane/tools-credentials-verification/check.types';
 
+const initialReadTimeoutMs = 10_000;
 const unavailable = 'Identity check unavailable';
 
 /** Check the stored grant and catalogue independently of Server's earlier checks. */
@@ -27,6 +28,11 @@ export function personalKeyApproval(store: EventStore, binding: Binding): Approv
     if (silo !== binding.silo)
       throw new Error(unavailable);
 
+    const deadline = store.clock.now() + initialReadTimeoutMs;
+    const authorityHead = await store.head(undefined, deadline);
+    if (authorityHead < sequence)
+      throw new Error(unavailable);
+    const original = { authorityHead, registrationSequence: sequence };
     await requirePersonalConnectionAccess(store, binding, memberId, serverId);
     const server = await eligibleConnectionServer(store, silo, checked.data);
     if (server.sequence !== sequence || !(Date.now() < server.expiresAt))
@@ -39,8 +45,10 @@ export function personalKeyApproval(store: EventStore, binding: Binding): Approv
     /** Discard a permit if access or the registration changed during address resolution. */
     async function confirm(): Promise<void>
     {
-      const fresh = await requirePersonalConnectionAccess(store, binding, memberId, serverId, true);
-      if (!fresh)
+      const fresh = await requirePersonalConnectionAccess(
+        store, binding, memberId, serverId, original,
+      );
+      if (!fresh || fresh.head < authorityHead)
         throw new Error(unavailable);
       const current = await store.head(`mcp-${serverId}`, fresh.deadline);
       await fresh();

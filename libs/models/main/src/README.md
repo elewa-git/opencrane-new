@@ -30,7 +30,8 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Account identity](connection-account.ts), [server status](connection-server.ts)
   and [selection history](connection-selection.ts) support saved account checks in Tools.
   The [selection options](connection-selection.types.ts) describe when to check a tool grant,
-  provider settings or a company account.
+  provider settings or a company account. [Connection positions](connection-positions.ts)
+  keep the final personal key check tied to the grants seen before address lookup.
 - [mcp.ts](mcp.ts) checks which tools an assistant may call.
 - [Tool requests](mcp.ts) check received messages and read saved permissions.
   A local Memory read can check a thread and scope without making a tool call.

@@ -30,7 +30,9 @@ still need to handle single-use permissions across replicas before that split.
 ## What it is responsible for
 
 For a [personal key check](src/personal-key.ts), read the saved registration
-and the member's grant. Return only the approved destination, tool, catalogue
+and the member's grant. A change to the registration or an access grant during
+address lookup cancels the check, even if someone restores the previous setting.
+Return only the approved destination, tool, catalogue
 digest and a way to confirm access. The key stays with Gateway.
 
 Open the loopback port, install the [request handler](../../libs/models/main/src/decision.ts)

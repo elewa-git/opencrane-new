@@ -21,10 +21,13 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from './bearer-connections.ts';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
+import { connectionPositions } from './connection-positions.ts';
 import { connectionServer } from './connection-server.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { companySelectionFacts } from './company-selection.ts';
-import type { PersonalSelectionRead, SelectionDependencies } from './connection-selection.types.ts';
+import type {
+  PersonalKeyReview, PersonalSelectionRead, SelectionDependencies,
+} from './connection-selection.types.ts';
 import { data } from '@opencrane/events-envelope/fields';
 import { selectedPersonalAccount } from './personal-account.ts';
 import { savedAssistantConsent } from './personal-key-consent.ts';
@@ -207,7 +210,7 @@ function savedGrant(
 /** Check saved grants and projected permissions before confirming access for a write. */
 async function access(
   store: EventStore, binding: Binding, userId: string, serverId: string,
-  writing = false,
+  writing: boolean | PersonalKeyReview = false,
 )
 {
   let grants: Awaited<ReturnType<typeof grantFacts>>;
@@ -220,7 +223,8 @@ async function access(
   let fresh: Awaited<ReturnType<typeof authorityFence>> | undefined;
   try {
     if (writing) {
-      fresh = await authorityFence(store, performance.now(), [...grants.positions.keys()]);
+      const watch = connectionPositions(grants.positions, binding.silo, userId, serverId, writing);
+      fresh = await authorityFence(store, performance.now(), watch.subjects, Infinity, watch.earlier);
       const options = { requiredRole: 'member' as const, fresh };
       await activeMember(store, binding, userId, options);
       await confirmPositions(store, grants.positions, fresh.deadline);
@@ -516,9 +520,12 @@ function accountStatus(account: AccountEvidence, serverExpiresAt: number, includ
   return ConnectionSelectionStatus.Unavailable;
 }
 
-/** Reuse the same member and grant checks before sending a key for its identity check. */
-export async function requirePersonalConnectionAccess(store: EventStore, binding: Binding,
-  userId: string, serverId: string, writing = false) {
+/** Pass the original review only for the final check before releasing a candidate key. */
+export async function requirePersonalConnectionAccess(
+  store: EventStore, binding: Binding, userId: string, serverId: string,
+  writing: boolean | PersonalKeyReview = false,
+)
+{
   return access(store, binding, userId, serverId, writing);
 }
 

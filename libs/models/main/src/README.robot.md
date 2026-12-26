@@ -370,6 +370,15 @@ registered address to a free, read-only tool and a published catalogue digest.
 [Agent Gateway](../../../../apps/agent-gateway/README.robot.md#personal-key-verification)
 owns the network call. `identityEvidence` binds the verified subject to the original
 review. Keep failed identity checks ahead of staging the key.
+
+For the final personal key check only, Approver passes a `PersonalKeyReview`
+to `requirePersonalConnectionAccess`. [Connection positions](connection-positions.ts)
+bind the saved member, ownership, grant and team streams to the first check.
+Compare those stream positions with the event log position recorded before
+checking access. The MCP stream must still have the original publication
+sequence. Reuse the normal authority deadline. Other callers still perform a
+single read or check their own write as before.
+
 Models keeps `oauthConfigurationDigest` with the OAuth settings it checks.
 Tools uses that same digest to [record settings edits](../../../tools/accounts/README.robot.md#recording-oauth-settings-edits).
 `connection.created` or `connection.refreshed` holds safe verification metadata beside

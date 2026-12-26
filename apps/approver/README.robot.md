@@ -22,8 +22,12 @@ in the current shared process. It receives the member, silo, MCP server,
 connection and saved stream sequence. Validate this [reference](../../libs/tools/credentials/verification/src/check.ts)
 before looking up any grant. Reject another silo, a stale or expired
 catalogue, a lost grant and any tool outside the published read-only review.
-Gateway calls `confirm` after DNS. Recheck membership, grants, expiry and the
-current sequence. Never accept a key or start a network call to the MCP here.
+Before the first access check, record the latest event position. Gateway calls
+`confirm` after DNS. Within the final two-second authority check, reject any
+change since that position on the member, ownership, grant and relevant team
+streams. Check the original publication sequence and expiry as well. An
+unrelated event cannot invalidate a check. A new grant or later publication
+only allows a new request. Never accept a key or start a network call to the MCP here.
 
 ## Request handling and shutdown
 

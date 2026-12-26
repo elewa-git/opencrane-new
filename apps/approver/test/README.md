@@ -14,6 +14,9 @@ unfinished, closes the listener and checks that closing it again succeeds.
 [Personal key checks](personal-key.test.ts) pin the reference type and reject
 unrecognised fields before reading the event log. A missing member must receive
 a membership refusal even when the grant read also failed.
+[The saved history](personal-key-history.ts) publishes a free, read-only tool
+and changes member and team grants during address lookup. Check that a restored
+grant or publication requires a new request and that unrelated changes are safe.
 
 ## How it connects
 
