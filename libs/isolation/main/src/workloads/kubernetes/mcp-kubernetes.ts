@@ -1,3 +1,4 @@
+/** @file Check the identity of a personal tool workload before Ops stops that run. */
 import { execFile as execFileCallback } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -7,16 +8,22 @@ import type { McpInstanceState } from '@opencrane/projections/mcp-instances';
 
 import { _PodOwnerReferences, kubernetesField } from './kubernetes-field.ts';
 
+/** Withhold private command diagnostics when a personal tool workload cannot be checked. */
+export const mcpCommandFailure = 'MCP Kubernetes operation failed';
+
 const execFile = promisify(execFileCallback);
+const commandLimits = { timeout: 10_000, maxBuffer: 2_000_000 };
+
 /** Bound Kubernetes requests and withhold raw command errors from MCP callers. */
-export async function kubectl(args: string[], input?: string): Promise<string> {
+export async function kubectl(args: string[], input?: string): Promise<string>
+{
   try {
-    const pending = execFile('kubectl', args, { timeout: 10_000, maxBuffer: 2_000_000 });
+    const pending = execFile('kubectl', args, commandLimits);
     pending.child.stdin?.end(input);
     const result = await pending;
     return result.stdout.trim();
   } catch {
-    throw new Error('MCP Kubernetes operation failed');
+    throw new Error(mcpCommandFailure);
   }
 }
 /** Fail closed when a workload lacks an identity or version needed for a safe stop. */
@@ -46,7 +53,7 @@ export class McpKubernetes {
     try {
       return await this.runner(['--namespace', this.namespace, '--request-timeout=10s', ...args], input);
     } catch {
-      throw new Error('MCP Kubernetes operation failed');
+      throw new Error(mcpCommandFailure);
     }
   }
   /** Find every candidate workload and pod so a conflicting identity blocks the stop. */
