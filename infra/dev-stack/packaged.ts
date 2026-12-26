@@ -533,6 +533,7 @@ export async function installedValues(owner: PackageOwner, revision?: string)
   return JSON.parse(current) as PilotUpgradeValues;
 }
 
+/** Check the installed pilot, its pinned bootstrap image and both key check identities. */
 async function pilotUpgradeValues(owner: PackageOwner) {
   const values = await installedValues(owner);
   const reviewFile = resolve(root, 'infra/package/reviewed-images.json');
@@ -586,6 +587,7 @@ async function recordHostPreflight(owner: PackageOwner, image: string) {
   await saveOwner(owner);
 }
 
+/** Keep the scanner credentials when the approved release changes its signatures. */
 async function prepareUpgradeScanner(owner: PackageOwner, previousName: string, approvals: string) {
   const { publishApprovedScanner } = await import('../package/publish-approved-images.mjs');
   const approval = await publishApprovedScanner(approvals);
@@ -685,6 +687,7 @@ async function createImmutableSecret(owner: PackageOwner, secret: ImmutablePacka
   }
 }
 
+/** Check the installed release and approvals before upgrading the pilot in place. */
 export async function upgradePackage() {
   requirePilotOperator();
   const { publishApprovedApplication } = await import('../package/publish-approved-images.mjs');
@@ -796,6 +799,7 @@ export async function configureComputerGateway(owner: PackageOwner) {
     '--type=merge', '-p', patch]);
 }
 
+/** Validate the target and reviewed settings before installing the package on its owner. */
 export async function installPackage(valuesFile: string) {
   const owner = await verifyPackageOwner();
   function checkedKubectl(args: string[], timeoutMs?: number, signal?: AbortSignal,

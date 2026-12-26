@@ -128,6 +128,7 @@ async function checkPilotHealth(owner: PackageOwner) {
     '--', 'node', '--input-type=module', '-e', script]);
 }
 
+/** Verify the target, scanner and key identities before restoring the recorded release. */
 async function restoreRelease(owner: PackageOwner, record: UpdateRecord) {
   await checkRecordedTarget(owner, record);
   await requireIdleBackup(owner, record.id);

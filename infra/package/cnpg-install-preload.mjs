@@ -25,6 +25,7 @@ let checkedRollout = false;
 function mentionsLogin(argument) {
   return argument.includes('http://127.0.0.1:8080/auth/login');
 }
+/** Check the target cluster and simulate its responses during installation and recovery. */
 function kubernetes(args, options) {
   const context = fixture.cluster ? 'k3d-opencrane-target-1' : 'k3d-ocn';
   assert(args.includes(`--context=${context}`) || args[args.indexOf('--context') + 1] === context);
@@ -143,6 +144,7 @@ function renderInstallHooks(args, options, callback) {
   return original('helm', render, options, rendered);
 }
 
+/** Record installer commands and keep tests away from real clusters and registries. */
 function execute(program, args, options, callback) {
   appendFileSync('calls.jsonl', JSON.stringify({ program, args }) + '\n');
   if (program === 'node' || program === process.execPath || program === 'openssl') return original(program, args, options, callback);
