@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import {
   SurveyConflict, SurveyUnknown,
-} from '@opencrane/agents-personal-onboarding-survey/commands';
+} from '@opencrane/agents-personal-onboarding/refusals';
 import { surveyHistory } from '@opencrane/agents-personal-onboarding/history';
 import {
   assistantAssignment, welcomeRequiredStep,

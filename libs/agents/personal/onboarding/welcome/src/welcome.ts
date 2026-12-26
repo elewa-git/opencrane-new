@@ -28,7 +28,7 @@ import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
   type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';
 import { sameAccount, type MemberAccount } from '@opencrane/people/admission';
 import { surveyHistory, savedCommand, surveyReceipt } from '@opencrane/agents-personal-onboarding/history';
-import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding-survey/commands';
+import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding/refusals';
 import { welcomeScripts } from './script.ts';
 
 type Input = z.infer<typeof inputSchema>;

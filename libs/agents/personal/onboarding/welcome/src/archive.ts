@@ -10,7 +10,7 @@ import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversat
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { welcomeArchiveCommandSchema as archiveInput }
   from '@opencrane/protocol-agents-welcome';
-import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding-survey/commands';
+import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding/refusals';
 import { savedCommand, surveyHistory, surveyReceipt } from '@opencrane/agents-personal-onboarding/history';
 
 type Input = z.infer<typeof archiveInput>;

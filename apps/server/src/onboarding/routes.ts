@@ -13,11 +13,8 @@ import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { onboardingDestination } from '@opencrane/agents-personal-onboarding-welcome/entry';
-import {
-  surveyCommand,
-  SurveyConflict,
-  SurveyUnknown,
-} from '@opencrane/agents-personal-onboarding-survey/commands';
+import { surveyCommand } from '@opencrane/agents-personal-onboarding-survey/commands';
+import { SurveyConflict, SurveyUnknown } from '@opencrane/agents-personal-onboarding/refusals';
 import {
   surveyHistory,
   savedCommand,

@@ -10,6 +10,7 @@ until an authorised reader asks to open a specific answer or revision.
 
 ## Main files
 
+- [refusals.ts](refusals.ts) separates a conflict from a save that needs confirmation.
 - [history.ts](history.ts) rebuilds progress, reads receipts and opens protected text.
 - [history.types.ts](history.types.ts) explains how a saved approval identifies a revision.
 - [options.types.ts](options.types.ts) describes the inputs for an authorised read and the persona reader.

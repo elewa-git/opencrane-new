@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./options": "./src/options.types.ts",
+    "./refusals": "./src/refusals.ts",
     "./history": "./src/history.ts"
   },
   "scripts": {
