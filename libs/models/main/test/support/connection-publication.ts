@@ -4,7 +4,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import type { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
 const reviewLifetimeMs = 300_000;
 const serverStream = 'mcp-server';

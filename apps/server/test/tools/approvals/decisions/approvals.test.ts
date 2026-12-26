@@ -12,7 +12,7 @@ import { sha256Hex } from '@opencrane/events-digest';
 import { substituteStoredContent } from '@opencrane/event-store/testing';
 import { auditTrail, readAudit } from '@opencrane/projections/audit';
 import { readApproval, decideApproval } from '@opencrane/models/approvals';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz/members';

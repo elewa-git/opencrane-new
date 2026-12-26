@@ -16,7 +16,8 @@ import {
   readConnectionSelection,
   changeConnectionSelection,
 } from '@opencrane/models/connection-selection';
-import { readToolPolicy, setToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
+import { setToolPolicy } from '@opencrane/tools-review/policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';

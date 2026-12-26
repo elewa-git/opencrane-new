@@ -11,7 +11,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { limits, listFacts } from '@opencrane/memory-history';
 import { fixture, reviewCatalogue } from '@opencrane/models/testing';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';

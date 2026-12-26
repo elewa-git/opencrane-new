@@ -9,7 +9,7 @@ import {
   mcpServerDiscoveredDataSchema,
 } from '@opencrane/events-tools-catalogue';
 import { foldHostedAdmission } from './hosted-image-reader.ts';
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';

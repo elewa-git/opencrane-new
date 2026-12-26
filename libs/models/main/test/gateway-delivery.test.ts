@@ -20,7 +20,7 @@ import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { publicationEntry } from '@opencrane/tools-review/publication';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';

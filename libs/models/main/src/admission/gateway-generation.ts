@@ -3,7 +3,7 @@ import { wireSubject, type StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { publicationDigest, publicationEntry } from '@opencrane/tools-review/publication';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;

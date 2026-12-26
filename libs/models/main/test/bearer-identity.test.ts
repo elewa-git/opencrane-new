@@ -10,7 +10,7 @@ import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
 
 import { identityEvidence, reviewedIdentity } from '../src/bearer-identity.ts';
-import * as policyReader from '@opencrane/tools-review/policy';
+import * as policyReader from '@opencrane/tools-review/choices';
 
 const locator = 'https://mcp.example.test/mcp';
 const revision = 'a'.repeat(64);

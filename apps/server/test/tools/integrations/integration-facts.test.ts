@@ -13,9 +13,8 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
-import {
-  publishToolPolicy, readToolPolicy, reviewToolPolicy,
-} from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
+import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { createLogger } from '@opencrane/observability';
 import { groups } from '@opencrane/projections/groups';
 import { members } from '@opencrane/projections/members';

@@ -15,7 +15,7 @@ A decision uses the request ID followed by `-decision` as its command ID.
 Check the latest request on the same subject and in the same silo.
 The ten-second deadline for checking a request also applies to loading tool policy.
 A decline needs a reason. For an addition, load the current policy from
-`@opencrane/tools-review/policy`. Use `isToolReviewCurrent` from
+`@opencrane/tools-review/choices`. Use `isToolReviewCurrent` from
 `@opencrane/projections/tool-policy` and carry the reviewed sequence into the
 [final check](src/addon-append.types.ts).
 

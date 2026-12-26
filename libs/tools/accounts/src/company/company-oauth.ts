@@ -9,7 +9,7 @@ import { foldCompanyOptIn } from '@opencrane/models/company-opt-in';
 import { connectionServer } from '@opencrane/models/connection-server';
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { prepareOAuthAttempt } from '../oauth/oauth-attempt.ts';
 

@@ -25,7 +25,7 @@ import { activeMember } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { inputSchema, sessionSchema } from './oauth-start.ts';
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
 import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';
 

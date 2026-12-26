@@ -10,7 +10,7 @@ import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema }
   from '@opencrane/events/memory';
 import { modelForTask } from '@opencrane/models/routing';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { decisionProvider } from '@opencrane/models/decision-provider';
 import { RootBudgetRefused } from '@opencrane/models/root-budget';
 import type { BudgetActor } from '@opencrane/models/budget-actor';

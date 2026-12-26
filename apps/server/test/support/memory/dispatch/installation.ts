@@ -13,7 +13,7 @@ import {
   catalogueEvidence, fixture, reviewCatalogue, toolEvidence,
 } from '@opencrane/models/testing';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

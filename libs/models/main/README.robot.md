@@ -664,8 +664,8 @@ intents prepare in order even when both were saved before either preparation.
 Tools imports the route builders from `@opencrane/models/gateway` and checks
 the [generation and its members](src/admission/gateway-generation.ts) through
 `@opencrane/models/gateway-generation`. The [publication digest](../../tools/review/src/publication.ts)
-and [tool policy](../../tools/review/src/tool-policy.ts) come from `@opencrane/tools-review/publication`
-and `@opencrane/tools-review/policy`. [Admission](src/admission/gateway-admission.ts) checks
+and [tool policy](../../tools/review/src/choices.ts) come from `@opencrane/tools-review/publication`
+and `@opencrane/tools-review/choices`. [Admission](src/admission/gateway-admission.ts) checks
 the live acknowledgement and stream position before dispatch.
 
 ## Hosted registration — first part of P3-6 PR 4

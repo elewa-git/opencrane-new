@@ -13,7 +13,7 @@ import { selectedPersonalAccount, type PersonalToolContext } from './personal-ac
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/tools-credentials-consent';
 import { connectionAccount } from '@opencrane/tools-credentials-profiles/account';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
-import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { readToolPolicy, toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
 /** Bind one verified choice to the authenticated requester before the short access check. */
 export interface PersonalToolRequest {

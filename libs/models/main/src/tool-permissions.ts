@@ -8,7 +8,7 @@ import {
   personalToolChoiceDataSchema, ToolPermissionEventType,
 } from '@opencrane/events-tools-permissions';
 import { sha256HexOfJson } from '@opencrane/events-digest';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import type { z } from 'zod';
 

@@ -14,9 +14,8 @@ import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generation';
-import {
-  publishToolPolicy, readToolPolicy, reviewToolPolicy,
-} from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
+import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { readApproval, decideApproval } from '@opencrane/models/approvals';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture, fga } from '@opencrane/models/testing';

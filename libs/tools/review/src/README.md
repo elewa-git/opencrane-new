@@ -9,6 +9,7 @@ prepare the list that Agent Gateway may install.
 
 ## Main files
 
+- [Choices](choices.ts) reads a server's saved policy without loading the command writer.
 - [Policy](tool-policy.ts) checks reviews, changes a mode and recovers saved receipts.
 - [Publication](publication.ts) prepares each server entry and calculates its digest.
 - [Checked change](hosted-tool-command.types.ts) describes the command and its original evidence.

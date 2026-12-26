@@ -8,7 +8,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { auditTrail } from '@opencrane/projections/audit';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readApproval } from '@opencrane/models/approvals';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { history } from '@opencrane/event-store/event-history';
 
 import { approvalFixture } from '../../../support/approvals/approval-fixture.ts';

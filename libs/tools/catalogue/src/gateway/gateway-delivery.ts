@@ -17,7 +17,7 @@ import {
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import { gatewayConfigurationCurrent, gatewayMemberCurrent } from '@opencrane/models/gateway-generation';
 import { publicationDigest } from '@opencrane/tools-review/publication';
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import type { Db } from '@opencrane/projections/db';
 
 import { GatewayDeliveryMode, type GatewayDeliveryOptions } from './gateway-delivery.types.ts';

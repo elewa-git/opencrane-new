@@ -13,7 +13,7 @@ import {
   CredentialDelivery, CredentialMaterial, CredentialMode, CredentialRenewal,
 } from '@opencrane/events-tools-credentials/values';
 import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
 
 import { installWorker } from '../../../../../../infra/dev-stack/test/installation.ts';

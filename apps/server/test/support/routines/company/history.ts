@@ -7,7 +7,7 @@ import { event, type natsFixture } from '@opencrane/event-store/testing';
 import { routineActivationSchema, routineDefinitionSchema } from '@opencrane/events/routines';
 import { oauthConfigurationDigest } from '@opencrane/tools-credentials-oauth/configuration';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
 import { oauthSelectionFixture } from '../../../../../../libs/models/main/test/support/oauth-selection.ts';
 import { ProfileEvent } from '../../connections/profiles/receipt-examples.ts';

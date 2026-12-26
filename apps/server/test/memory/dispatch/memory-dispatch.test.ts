@@ -7,7 +7,7 @@ import { dirname } from 'node:path';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
 
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { buildServer } from '../../../src/server.ts';

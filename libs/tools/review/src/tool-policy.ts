@@ -1,7 +1,6 @@
 /** @file Check and save administrative tool reviews, publications and mode changes. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { readCataloguePolicy } from '@opencrane/authz/checks/catalogue-renewal';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { z } from 'zod';
@@ -14,40 +13,13 @@ import {
 } from '@opencrane/events-tools-catalogue/modes';
 import { mcpServerReviewedDataSchema, mcpToolModeSetDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
-import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable, isToolReviewCurrent,
+import { isToolPolicyAvailable, isToolReviewCurrent,
   reviewedToolChoices } from '@opencrane/projections/tool-policy';
 import type { Binding } from '@opencrane/authz/client';
 import { history } from '@opencrane/event-store/event-history';
+import { foldPolicy, toolPolicyExpiryMs, toolPolicyFromRows } from './choices.ts';
 import { saveToolCommand } from './hosted-tool-command.ts';
 
-/** Convert a saved review deadline to milliseconds. Missing dates stay invalid like malformed ones. */
-export function toolPolicyExpiryMs(expiresAt: string | null): number
-{
-  if (expiresAt === null)
-    return Number.NaN;
-  return Date.parse(expiresAt);
-}
-
-/** Include current publication availability with the saved tool choices. */
-export function toolPolicyFromRows(rows: StoredEvent[]) {
-  const policy = foldPolicy(rows);
-  return { ...policy, published: isToolPolicyAvailable(policy) };
-}
-
-/** Apply policy events in stream order so that each choice keeps its revision. */
-function foldPolicy(rows: StoredEvent[]) {
-  let policy = emptyToolPolicy();
-  for (const row of rows) {
-    policy = applyToolPolicy(policy, row.event, row.sequence);
-  }
-  return policy;
-}
-
-/** Load the tool policy and its saved position for the next command. */
-export async function readToolPolicy(store: EventStore, silo: string, serverId: string,
-  deadline = Infinity) {
-  return readCataloguePolicy(store, silo, serverId, deadline);
-}
 const id = recordIdSchema;
 const commandFields = { commandId: id, expectedSequence: z.int().nonnegative() };
 const input = z.strictObject({

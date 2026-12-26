@@ -9,7 +9,7 @@ import { grantStream } from '@opencrane/authz/members';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { messageObjectSchema } from '@opencrane/protocol-json';

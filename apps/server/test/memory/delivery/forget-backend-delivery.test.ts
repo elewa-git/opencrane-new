@@ -16,7 +16,7 @@ import {
 } from '@opencrane/events/memory';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { authorityFence } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
 import { encodeSession } from '@opencrane/auth/session';

@@ -3,7 +3,7 @@ import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { grantStream } from '@opencrane/authz/members';
 import { expect, onTestFinished } from 'vitest';
 import { z } from 'zod';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { readApproval, decideApproval } from '../../src/approvals.ts';
 import { reviewToolPolicy, publishToolPolicy } from '@opencrane/tools-review/policy';
 import { prepareGatewayConfiguration } from '../../src/admission/gateway-generation.ts';

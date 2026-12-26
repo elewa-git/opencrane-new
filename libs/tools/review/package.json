@@ -6,6 +6,7 @@
   "description": "Check administrative tool choices and prepare the reviewed catalogue for Agent Gateway.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./choices": "./src/choices.ts",
     "./hosted-tool-command": "./src/hosted-tool-command.ts",
     "./policy": "./src/tool-policy.ts",
     "./publication": "./src/publication.ts"

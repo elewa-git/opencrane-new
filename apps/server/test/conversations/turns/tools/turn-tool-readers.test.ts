@@ -3,7 +3,7 @@ import { afterEach, assert, it, onTestFinished, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { envelope } from '@opencrane/event-store/model-event';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 

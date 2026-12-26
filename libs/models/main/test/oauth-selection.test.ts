@@ -12,7 +12,7 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { oauthSelectionFixture, refreshPersonalFixture as refresh } from './support/oauth-selection.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

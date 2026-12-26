@@ -53,7 +53,7 @@ To check what a server can publish, pass its saved events in sequence order.
 A missing entry means the caller must leave that server out of the new settings.
 
 ```ts
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { publicationEntry } from '@opencrane/tools-review/publication';
 
 const policy = toolPolicyFromRows(rows);

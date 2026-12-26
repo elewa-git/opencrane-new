@@ -25,12 +25,8 @@ import { registerRemote, discoveryStatus, remoteReference }
 import { budgetCommandPath, budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import {
-  readToolPolicy,
-  setToolPolicy,
-  reviewToolPolicy,
-  publishToolPolicy,
-} from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
+import { setToolPolicy, reviewToolPolicy, publishToolPolicy } from '@opencrane/tools-review/policy';
 import { taskRouting } from '@opencrane/models/routing';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals, budgetSummary } from '@opencrane/budgets-replay/totals';

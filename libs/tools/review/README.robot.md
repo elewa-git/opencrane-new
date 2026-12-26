@@ -2,8 +2,9 @@
 
 ## Policy
 
-Import `readToolPolicy` and `toolPolicyFromRows` from `@opencrane/tools-review/policy`.
+Import `readToolPolicy` and `toolPolicyFromRows` from `@opencrane/tools-review/choices`.
 Use the second form with the ordered records already loaded for the server.
+Import the commands and receipt lookup from `@opencrane/tools-review/policy`.
 `reviewToolPolicy`, `setToolPolicy` and `publishToolPolicy` record a review,
 a mode or a request to publish. `readToolModeChange` returns the saved receipt
 after a fresh administrator check. It reports availability separately.

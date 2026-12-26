@@ -11,7 +11,7 @@ import { foldCompanyOptIn } from './company-opt-in-fold.ts';
 import { connectionServer } from './connection-server.ts';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 
 const id = recordIdSchema;
 const digest = z.string().regex(/^[0-9a-f]{64}$/u);

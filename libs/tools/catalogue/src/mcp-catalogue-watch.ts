@@ -4,7 +4,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { revisionContract, validateMcpCatalogue } from '@opencrane/events-tools-revisions';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
 interface Options {

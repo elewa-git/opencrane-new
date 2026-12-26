@@ -6,7 +6,7 @@ import { ToolPermissionEventType } from '@opencrane/events-tools-permissions';
 import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions';
 import type { PersonalToolChoice } from '@opencrane/protocol-tools-permissions/types';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { choiceSubject } from '@opencrane/models/tool-permissions';
 
 /** Save a member’s choice only while the server still permits it. */

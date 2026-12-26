@@ -19,8 +19,8 @@ import { prepareGatewayConfiguration } from '@opencrane/models/gateway-generatio
 import type { fixture } from '@opencrane/models/testing';
 import { gatewayFixture } from '@opencrane/models/testing/gateway';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { publishToolPolicy, readToolPolicy, reviewToolPolicy }
-  from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
+import { publishToolPolicy, reviewToolPolicy } from '@opencrane/tools-review/policy';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 import { pgDb } from '@opencrane/projections/postgres';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';

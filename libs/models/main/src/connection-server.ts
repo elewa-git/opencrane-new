@@ -1,7 +1,7 @@
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/tools-review/choices';
 
 /** Require an accepted review of the latest catalogue before saving a connection. */
 export function connectionServer(rows: StoredEvent[], connectionId: string,

@@ -8,7 +8,7 @@ import { it, onTestFinished } from 'vitest';
 import { databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
-import { readToolPolicy } from '@opencrane/tools-review/policy';
+import { readToolPolicy } from '@opencrane/tools-review/choices';
 import { history } from '@opencrane/event-store/event-history';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';

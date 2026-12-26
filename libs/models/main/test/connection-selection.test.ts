@@ -26,7 +26,7 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { saveBearerConnection, changePersonalConnection } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
-import { toolPolicyFromRows } from '@opencrane/tools-review/policy';
+import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { confirmCredentialRelease } from '../src/credential-release.ts';
 import { approvalActivity, requireActiveConversationTurn } from '../src/decision-activity.ts';
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
