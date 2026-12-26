@@ -4,11 +4,11 @@ import { BlockList, isIP } from 'node:net';
 import { basename } from 'node:path';
 
 import type { Binding } from '@opencrane/authz/client';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 import {
   approvalFile, approvalSetting, approvalSettings,
 } from '@opencrane/tools-credentials-approval/settings';
-import { keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 
 const loopback = '127.0.0.1';
 const ipv4 = 'ipv4';
@@ -51,17 +51,19 @@ function projection(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv
 }
 
 /** Require one silo and an existing OpenFGA store and model at the configured origin. */
-function permissions(env: NodeJS.ProcessEnv): Binding
+function permissions(
+  env: NodeJS.ProcessEnv, setting: (env: NodeJS.ProcessEnv, name: string) => string,
+): Binding
 {
-  const apiUrl = approvalSetting(env, 'OPENFGA_API_URL');
+  const apiUrl = setting(env, 'OPENFGA_API_URL');
   const address = new URL(apiUrl);
-  const storeId = approvalSetting(env, 'OPENFGA_STORE_ID');
-  const authorizationModelId = approvalSetting(env, 'OPENFGA_MODEL_ID');
+  const storeId = setting(env, 'OPENFGA_STORE_ID');
+  const authorizationModelId = setting(env, 'OPENFGA_MODEL_ID');
   if (!openFgaProtocols.has(address.protocol) || address.username || address.password ||
       address.pathname !== rootPath || address.search || address.hash ||
       !openFgaId.test(storeId) || !openFgaId.test(authorizationModelId))
     throw new Error(invalidBinding);
-  const silo = keyCheckReference.shape.silo.parse(approvalSetting(env, 'SILO_ID'));
+  const silo = recordIdSchema.parse(setting(env, 'SILO_ID'));
   return { silo, apiUrl, storeId, authorizationModelId };
 }
 
@@ -92,5 +94,7 @@ function destination(env: NodeJS.ProcessEnv)
 export function personalSettings(env: NodeJS.ProcessEnv)
 {
   const { port, paths } = approvalSettings(env);
-  return { port, paths, target: destination(env), binding: permissions(env), nats: projection(env) };
+  const target = destination(env);
+  const binding = permissions(env, approvalSetting);
+  return { port, paths, target, binding, nats: projection(env) };
 }
