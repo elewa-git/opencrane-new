@@ -19,6 +19,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
 - [Spending positions](../../spending/cursors/test/spending-position.test.ts) reject saved pages from a different report and invalid positions.
 - [`current-admission.test.ts`](current-admission.test.ts) compares roles across long and short histories.
 - [`post-event.test.ts`](post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
+- [Personal plan commands](personal-plan-route.test.ts) check the signed member and saved
+  membership. Invalid replies block a send. Bad usage alone leaves an offer available.
 - [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks account linking and keeps usage private to the linked member.
 - [`chatgpt-renewal.test.ts`](chatgpt-renewal.test.ts) checks renewal, the chat creator's plan
   confirmation and the requester's model access. It checks Stop and competing payment decisions.
