@@ -23,7 +23,7 @@ Within Memory changes, [cleanup](../../libs/memory/cleanup/README.md) records
 whether the old key and search results have gone.
 [Maintenance](../../libs/memory/maintenance/README.md) records the member’s
 choice of assistant and payer, then the result of preparing a nightly allowance.
-Only those three writers gain permission to record Memory events in these packages.
+The ownership check recognises the three files that record these events.
 The Routines paths reserve no workspace or running service.
 
 ## Event ownership
@@ -115,6 +115,9 @@ Review tools, select an account, ask for consent and consume an approval once. D
 | Approval | Who may approve this particular call? | `libs/tools/approvals/src/` and [saved requests](../../libs/events/tools/approval-requests/README.md) | [`decideApproval`](https://github.com/elewa-git/opencrane-new/blob/d26d2f6ddf37b72f0e0c975d12c7f490cb772ffc/libs/models/src/approvals.ts#L281) |
 
 ### Models and spending
+
+Budget pages, turn stops, report pages and report cursors read spending data.
+The event writer check rejects charges from all four packages.
 
 Admit a call, choose a model and settle reported usage. A personal subscription and a model selection are different choices.
 

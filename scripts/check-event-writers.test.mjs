@@ -85,6 +85,26 @@ function memoryWriters()
 
 test('keeps Memory receipts with the moved writers and out of history', memoryWriters);
 
+/** A spending report cannot issue a charge just because it understands the event. */
+function refuseSpendingReaders()
+{
+  const readers = [
+    'libs/budgets/pages/src/member-budget.ts',
+    'libs/budgets/stops/src/budget-turn.ts',
+    'libs/models/spending/cursors/src/spending-calls-cursor.ts',
+    'libs/models/spending/pages/src/spending-page.ts',
+  ];
+  const charge = "serverEvent({ type: 'budget.settled', data });";
+  for (const reader of readers)
+    write(reader, charge);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  for (const reader of readers)
+    expect(result.stderr).toContain(reader + ':1');
+}
+
+test('rejects a charge from every spending reader package', refuseSpendingReaders);
+
 function rejectCrossDomainEvents() {
   write(toolsFile, [
     "import { serverEvent as build } from '@opencrane/event-store';",
