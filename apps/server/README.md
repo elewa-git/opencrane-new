@@ -93,6 +93,7 @@ Not built yet:
    People can also chat with each other without starting assistant work.
 3. **An assistant makes a call.** The AI gateway asks the models process whether
    access and spending rules allow it. Charges count when usage is reported.
+   Before a planned stop, the writer checks for a last report from the gateway.
    A call can take spending over the limit. New paid calls then pause.
    [Tools](../../libs/tools/approvals/README.md) finds approval requests by saved
    event position so earlier chat messages do not need to be replayed.

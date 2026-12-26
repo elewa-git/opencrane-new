@@ -12,6 +12,8 @@ the latest saved configuration and ignores outdated routes.
 
 - [Service recovery](models-main.test.ts) exercises startup, budget upgrades, usage ingestion
   and recovery from a delayed NATS reply.
+- [Final reports](final-usage.ts) adds a report as Agent Gateway stops and can simulate a
+  failed query on the writer’s original connection. Check the exit status and saved events.
 - [Provider credentials](models-managed.test.ts) tests the switch from a static key to
   managed calls and checks that diagnostics keep credentials private.
 

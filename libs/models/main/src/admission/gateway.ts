@@ -239,20 +239,31 @@ async function recordUsageLine(actor: BudgetActor, line: string) {
   }
 }
 
-/** Advance through complete lines only after recording the corresponding events. */
-export async function ingestUsage(actor: BudgetActor, file: string,
-  cursor: UsageCursor = { offset: 0 }) {
+const missingUsageFile = z.object({ code: z.literal('ENOENT') });
+
+/** Keep partial reports for the next poll. On shutdown account for every byte. */
+export async function ingestUsage(
+  actor: BudgetActor, file: string, cursor: UsageCursor = { offset: 0 }, final = false,
+): Promise<void>
+{
   let handle: FileHandle;
   try {
     handle = await open(file, 'r');
   } catch (error) {
-    if (z.object({ code: z.literal('ENOENT') }).safeParse(error).success) return;
+    const missing = missingUsageFile.safeParse(error);
+    if (missing.success && (!final || cursor.offset === 0))
+      return;
     throw error;
   }
   try {
     const details = await handle.stat();
     const size = details.size;
-    if (size < cursor.offset) cursor.offset = 0;
+    if (size < cursor.offset)
+    {
+      if (final)
+        throw new Error('Gateway usage file was truncated during shutdown');
+      cursor.offset = 0;
+    }
     const bytes = Buffer.alloc(size - cursor.offset);
     if (!bytes.length) return;
     const result = await handle.read(bytes, 0, bytes.length, cursor.offset);
@@ -267,6 +278,8 @@ export async function ingestUsage(actor: BudgetActor, file: string,
       start = end + 1;
       end = content.indexOf(10, start);
     }
+    if (final && cursor.offset !== size)
+      throw new Error('Gateway usage report incomplete at shutdown');
   } finally {
     await handle.close();
   }

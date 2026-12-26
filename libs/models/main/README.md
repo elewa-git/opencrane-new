@@ -102,7 +102,8 @@ flowchart LR
    [budget writer](src/budgets/actor.ts) to hold money before a paid call. If a limit
    prevents the hold, the gateway cannot send the request.
 2. **The provider reports usage.** The [gateway reader](src/admission/gateway.ts)
-   records the report. A [background job](../../budgets/writer/src/settlement-handler.ts)
+   records the report, including reports that arrive while the gateway stops.
+   A [background job](../../budgets/writer/src/settlement-handler.ts)
    sends the event ID to [Budget](../../../apps/budget/README.md).
    Budget checks the saved amount and charges once even if the job repeats.
    An uncertain charge stays available for review.

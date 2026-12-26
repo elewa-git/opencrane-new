@@ -1,6 +1,6 @@
 /** @file Verify settlement and manual resolution when usage arrives late or disagrees. */
 import { rejects } from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -242,6 +242,48 @@ async function usesReservationTime(timestamp: string)
 }
 it.each(['2026-10-01T00:00:00.1Z', 'not-a-timestamp'])(
   'attributes native gateway usage to the reservation, ignoring log time %s', usesReservationTime);
+
+/** Save a provider report completed at shutdown once, including after a reader restart. */
+async function settlesFinalReport()
+{
+  const directory = await mkdtemp(`${tmpdir()}/final-usage-`);
+  try
+  {
+    const path = `${directory}/usage.jsonl`;
+    const cursor = { offset: 0 };
+    await ingestUsage(actor, path, cursor, true);
+    const id = await beginCall();
+    const report = JSON.stringify({ id, inputTokens: 100_000, outputTokens: 100_000 });
+    await writeFile(path, report);
+    await ingestUsage(actor, path, cursor);
+    assert.strictEqual(cursor.offset, 0);
+
+    await appendFile(path, '\n');
+    await ingestUsage(actor, path, cursor, true);
+    await collect(id);
+    const charged = totals(actor.state, clock);
+    assert.isAbove(charged.monthCents, 0);
+    assert.strictEqual(charged.reservedCents, 0);
+
+    const replay = { offset: 0 };
+    await ingestUsage(actor, path, replay, true);
+    await collect(id);
+    assert.strictEqual(totals(actor.state, clock).monthCents, charged.monthCents);
+    const rows = await history(nats.store, `effect-${id}`, 'test');
+    const observations = rows.filter(isObservation);
+    assert.lengthOf(observations, 1);
+
+    await writeFile(path, '');
+    await rejects(ingestUsage(actor, path, cursor, true), /truncated/u);
+    await rm(path);
+    await rejects(ingestUsage(actor, path, cursor, true), /ENOENT/u);
+  }
+  finally
+  {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+it('settles a final provider report once and refuses a lost file', settlesFinalReport);
 
 async function holdsInvalidEvidence(fields: string, reason: string)
 {

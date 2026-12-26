@@ -47,6 +47,7 @@ Check permission again before making the connection and while it stays open.
 - [Gateway settings](gateway.types.ts) describe which routes the process loads and
   where it records usage. [gateway.ts](gateway.ts) verifies the binary before
   [Agent Gateway](../../../../../apps/agent-gateway/src/main.ts) starts it and reads its reports.
+  The last read rejects a truncated report so the writer can flag a failed shutdown.
 - [model-request.ts](model-request.ts) checks the model, output limit and tool requests.
 - [egress-capability.ts](egress-capability.ts) issues a pass for the requested destination.
 - [egress-gateway.ts](egress-gateway.ts) routes requests for passes and connections.

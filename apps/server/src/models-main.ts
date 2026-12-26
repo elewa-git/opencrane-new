@@ -45,6 +45,8 @@ import { readDeploymentQualification } from './qualification/reader.ts';
 import { bindRoutineBudgetOwner } from './routines/delivery/routine-delivery-owner.ts';
 import { routineLifecycle } from './routines/recovery/routine-lifecycle.ts';
 
+const cancelledTimer = 'AbortError';
+const shutdownFailure = 'models.shutdown';
 const catalogueCheck = 'models.catalogue_watch';
 const budgetCheck = 'models.budget_tick';
 const databaseConnection = 'models.database';
@@ -144,6 +146,20 @@ async function openServices()
     mcpRoutes.push(memoryRoute);
   }
   return { db, personalDb, events, silo, directory, jwks, memoryRoute, mcpRoutes };
+}
+
+/** Let a shutdown interrupt the poll timer without suppressing a failed write or a lost lease. */
+async function waitForNextPoll(signal: AbortSignal): Promise<void>
+{
+  try
+  {
+    await delay(servicePollIntervalMs, undefined, { signal });
+  }
+  catch (failure)
+  {
+    if (!signal.aborted || !(failure instanceof Error) || failure.name !== cancelledTimer)
+      throw failure;
+  }
 }
 
 /** Run the gateway and recovery tasks only while this connection holds the silo lease. */
@@ -270,6 +286,9 @@ async function runAsLeader(
   stop.signal.addEventListener('abort', closeRelays, { once: true });
   let decision: PrivateListeners | undefined;
   let gateway: RunningGateway | undefined;
+  const usageFile = `${directory}/usage.jsonl`;
+  const usageCursor = { offset: 0 };
+  let finalPollCompleted = false;
 
   /** Stop the catalogue check before closing the sockets it uses. */
   function stopWatch()
@@ -290,10 +309,16 @@ async function runAsLeader(
     return configurationWorker?.close();
   }
 
-  /** Stop the external process if startup reached that point. */
-  function stopGateway()
+  /** Save reports flushed after the last poll, still under the original writer lease. */
+  async function stopGateway(): Promise<void>
   {
-    return gateway?.stop();
+    if (!gateway)
+      return;
+    await gateway.stop();
+    if (!finalPollCompleted)
+      return;
+    await locked.query('SELECT 1');
+    await ingestUsage(actor, usageFile, usageCursor, true);
   }
 
   /** Close Approver and drain the installer while its event store is still available. */
@@ -328,7 +353,7 @@ async function runAsLeader(
     }
     const gatewayOptions = {
       binary: gatewayBinary, configFile: `${directory}/gateway.json`,
-      usageFile: `${directory}/usage.jsonl`,
+      usageFile,
       ...modelRoute,
       port: Number(required('MODEL_GATEWAY_PORT')),
       readinessPort: Number(required('MODEL_READINESS_PORT')),
@@ -338,7 +363,6 @@ async function runAsLeader(
       mcpRoutes, ...(memoryRoute ? { memoryRoute } : {}), onChildSpawn: spawned,
     };
     gateway = await startGateway(gatewayOptions);
-    const usageCursor = { offset: 0 };
     let eventStoreUnavailableSince: number | undefined;
     let eventStoreUnavailableErrorName: string | undefined;
     while (!stop.signal.aborted) {
@@ -352,10 +376,11 @@ async function runAsLeader(
         // Check NATS availability even when no new usage needs recording.
         await events.store.head();
         await requireCurrentMode();
-        await ingestUsage(actor, `${directory}/usage.jsonl`, usageCursor);
+        await ingestUsage(actor, usageFile, usageCursor);
         await actor.period();
         await actor.expire();
-        await routines.poll();
+        if (!stop.signal.aborted)
+          await routines.poll();
         budgetTickSucceeded = true;
       } catch (error) {
         if (!(error instanceof Error))
@@ -371,8 +396,9 @@ async function runAsLeader(
         eventStoreUnavailableSince = undefined;
         eventStoreUnavailableErrorName = undefined;
       }
-      await delay(servicePollIntervalMs, undefined, { signal: stop.signal });
+      await waitForNextPoll(stop.signal);
     }
+    finalPollCompleted = true;
   } finally {
     const shutdown = [stopWatch, stopRelay, stopConfiguration, stopGateway, stopListeners];
     await closeServices(shutdown);
@@ -399,10 +425,14 @@ export async function runPrivateServices(
   {
     await runBudget(db.db, events.store, silo, serve);
   }
-  catch (error)
+  catch (failure)
   {
     if (!stop.signal.aborted)
-      throw error;
+      throw failure;
+    // A parser error can quote an entire usage record. Report only the cause's type.
+    const errorName = failure instanceof Error ? failure.name : Error.name;
+    logger.error({ operation: shutdownFailure, errorName }, 'Private service shutdown failed');
+    process.exitCode = 1;
   }
   finally
   {

@@ -2537,6 +2537,12 @@ the server with status 1 so its supervisor can restart chat delivery.
 The models process keeps one usage-file byte
 offset for its 100 ms ticks. Each tick also checks NATS metadata so an idle
 process still detects an outage and restarts after the existing 15-second limit.
+On SIGTERM or SIGINT, stop Agent Gateway and wait for both pipes and all file writes.
+Check the original PostgreSQL session again before reading from the same offset.
+Only the active budget writer can save those final reports. Release the lease after
+the listeners close. A lost lease, a failed save or an incomplete last line must
+end the process with a failure. An abrupt Pod loss can still discard local data.
+[Process tests](test/models/startup/models-main.test.ts) cover these shutdown checks.
 
 ## Private team turns
 

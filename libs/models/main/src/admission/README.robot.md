@@ -240,6 +240,12 @@ the bounded history read to finish before access reads.
 
 ## Gateway configuration checks and call usage
 
+Use the same byte offset when reading usage during shutdown. The ordinary poll
+keeps an unfinished line until the gateway writes its newline. Once both pipes and
+pending writes have closed, call `ingestUsage` with `final` set to true. Reject an
+unfinished line, a shorter file, or a missing file if previous bytes were read.
+A gateway with no reports need never create the file.
+
 `gatewayUsage` ignores the exact `default/configuration` route for every HTTP status.
 The route only confirms which configuration the running gateway serves. It sends no
 model or tool request. Previously, its successful probes became random

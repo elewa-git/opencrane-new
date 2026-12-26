@@ -1,10 +1,9 @@
 /** @file Check private service startup, budget replay, gateway recovery and failed usage ingestion. */
 
-/** @file Check private service startup, writer recovery and live gateway reloads. */
 import assert from 'node:assert/strict';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { promisify } from 'node:util';
-import { appendFile, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { randomUUID, generateKeyPairSync } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer as createHttpServer } from 'node:http';
@@ -102,6 +101,60 @@ async function survivesSlowReply()
 }
 
 it('keeps running through a slow NATS reply and ingests later usage', survivesSlowReply, processTimeoutMs);
+
+const shutdownPreload = resolve('apps/server/test/models/startup/final-usage.ts');
+const unrecognisedUsageOutcome = 'error';
+const finalReports = [
+  { state: 'complete', ending: '\n', loseLease: false, accepted: true },
+  { state: 'incomplete', ending: '', loseLease: false, accepted: false },
+  { state: 'malformed', ending: 'malformed\n', loseLease: false, accepted: false },
+  { state: 'lease lost', ending: '\n', loseLease: true, accepted: false },
+];
+
+/** Give the last report to the writer after SIGTERM while the gateway drains its output. */
+async function checkFinalUsage(example: typeof finalReports[number])
+{
+  const nats = await natsFixture();
+  const dbs = await databases();
+  const id = randomUUID();
+  const usage = JSON.stringify({ id, outcome: unrecognisedUsageOutcome });
+  const report = usage + example.ending;
+  const environment = {
+    NODE_OPTIONS: `--import=${shutdownPreload}`,
+    FINAL_GATEWAY_REPORT: report,
+    LOSE_GATEWAY_LEASE: example.loseLease ? '1' : '',
+  };
+  const fixture = await runningModelsFixture(nats, await dbs.postgres(), environment);
+  try
+  {
+    await waitForUsageEvent(nats.store, fixture.initialUsageId);
+    fixture.child.kill('SIGTERM');
+    await waitForProcessExit(fixture.child);
+    const file = await readFile(fixture.usageFile, 'utf8');
+    assert.ok(file.endsWith(report));
+    const rows = await history(nats.store, `security-${id}`, 'test');
+    if (example.accepted)
+    {
+      assert.equal(fixture.child.exitCode, 0);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0]?.event.type, securityAlert);
+      return;
+    }
+    assert.equal(fixture.child.exitCode, 1);
+    assert.equal(rows.length, 0);
+  }
+  finally
+  {
+    await stopModelsFixture(fixture);
+    await nats.close();
+    await dbs.close();
+  }
+}
+
+it.each(finalReports)(
+  'accounts for the final gateway report or fails shutdown ($state)',
+  checkFinalUsage, processTimeoutMs,
+);
 
 /** Reject a malformed usage line after the first valid line has reached NATS. */
 async function exitsAfterMalformedUsage()
