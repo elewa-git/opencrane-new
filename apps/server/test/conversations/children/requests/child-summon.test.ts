@@ -22,6 +22,7 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 import { processConversation, assistantSnapshot } from '../../../../src/chat/bridge-conversation.ts';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { watchChildRequests } from '../../../../src/chat/children/child-recovery.ts';
+import { firstConnection } from '../../../support/sockets/first-connection.ts';
 import { summonFixture } from '../../../support/conversations/sessions/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/process/events/duplicate-window.ts';
@@ -218,28 +219,6 @@ async function recoversWithContext(stage: string)
 }
 it.each([ChildEvent.Requested, ChatEvent.Created, ChatEvent.Posted])(
   'recovers after %s across restart, expiry, changed choices and replay', recovers);
-
-/** Keep the failure listener only until the bridge accepts a peer, like Node's once helper. */
-function firstConnection(server: WebSocketServer): Promise<WebSocket>
-{
-  const peer = Promise.withResolvers<WebSocket>();
-
-  function connected(socket: WebSocket)
-  {
-    server.off('error', failed);
-    peer.resolve(socket);
-  }
-
-  function failed(error: Error)
-  {
-    server.off('connection', connected);
-    peer.reject(error);
-  }
-
-  server.once('connection', connected);
-  server.once('error', failed);
-  return peer.promise;
-}
 
 async function holdsWork(retry: boolean, allocate: boolean)
 {
