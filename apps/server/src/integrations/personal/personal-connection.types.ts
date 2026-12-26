@@ -1,5 +1,5 @@
 /** @file Describe the reasons Server may give when a member cannot connect a tool. */
-import { IntegrationStatus } from './integration-status.ts';
+import { IntegrationStatus } from '../integration-status.ts';
 
 /** Explain why Server cannot change or display a personal tool connection. */
 export const PersonalConnectionReason = {

@@ -14,7 +14,7 @@ asks the [account helper](src/prepare-oauth-tool-servers.ts) to prepare a turn.
 Server and its [models process](../../../apps/server/src/models-main.ts)
 supply connections for [renewal](src/oauth/oauth-refresh-runtime.ts).
 The bridge checks permission separately for each tool.
-When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal-oauth-routes.ts)
+When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
 checks the browser session. Tools defines the [saved consent fields](src/oauth/personal-oauth-handoff.validator.ts),
 [records the request](src/oauth/personal-oauth-actions.ts), checks the service’s
 reply and verifies the identity. Models checks the [endpoint](../../models/main/src/connection-server.ts)

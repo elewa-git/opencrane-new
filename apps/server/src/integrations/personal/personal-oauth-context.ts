@@ -1,3 +1,4 @@
+/** @file Bind a pending sign-in to one member and browser session across the provider redirect. */
 import { createEnvelopeCodec } from '@opencrane/auth/codec';
 import { cookieValues, serializeCookie } from '@opencrane/auth/cookies';
 import { readSessionCookie } from '@opencrane/auth/session';
@@ -9,14 +10,17 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 
 const cookiePath = '/api/my/tools';
 
+/** Restrict the handoff cookie to this application’s own OAuth settings. */
 function codec(config: AuthConfig) {
   // Bind this cookie to OAuth and this app so other encrypted cookies cannot be reused here.
   const purpose = ['personal-oauth', config.issuerUrl, config.clientId, config.redirectUri];
   return createEnvelopeCodec(config.cookieSecret, purpose.join('|'), handoffSchema);
 }
+/** Keep the pending consent separate from the browser’s session cookie. */
 function cookieName(config: AuthConfig) {
   return `${config.cookieName}-personal-oauth`;
 }
+/** Identify the original browser session without storing the session cookie in the handoff. */
 export function oauthSessionDigest(request: FastifyRequest, config: AuthConfig) {
   const session = readSessionCookie(config, request.headers.cookie);
   if (!session) {
@@ -24,6 +28,7 @@ export function oauthSessionDigest(request: FastifyRequest, config: AuthConfig) 
   }
   return sha256Hex(session.cookie);
 }
+/** Keep the encrypted sign-in attempt for ten minutes on the personal tool routes. */
 export function saveOAuthHandoff(reply: FastifyReply, config: AuthConfig,
   handoff: PersonalOAuthHandoff) {
   const envelopeCodec = codec(config);

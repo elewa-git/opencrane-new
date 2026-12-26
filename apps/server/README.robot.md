@@ -6714,11 +6714,11 @@ The server, Models and dispatcher use `connectionCustodyFromFile` from
 `@opencrane/secrets` to load `CONNECTION_CUSTODY_FILE`.
 The server and Models also use `providerSecrets` from the same library for provider keys.
 Bearer choices need no OAuth configuration. Keys never enter replies or request logs.
-[Server](src/integrations/personal-oauth-context.ts) reads the consent cookie
+[Server](src/integrations/personal/personal-oauth-context.ts) reads the consent cookie
 with the [Tools validator](../../libs/tools/accounts/src/oauth/personal-oauth-handoff.validator.ts)
 and checks the current session before accepting the saved attempt.
 The [personal OAuth API](../../docs/api/personal-oauth.md) defines consent, callback
-and completion routes. [Server](src/integrations/personal-oauth-routes.ts)
+and completion routes. [Server](src/integrations/personal/personal-oauth-routes.ts)
 checks the session and request, sets the redirect and asks
 [Tools](../../libs/tools/accounts/src/oauth/personal-oauth-actions.ts)
 to record the request, validate the reply and exchange its code. The claim is usable only by the original invocation. The server supplies its existing custody and lock to those

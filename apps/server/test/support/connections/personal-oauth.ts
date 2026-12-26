@@ -10,7 +10,7 @@ import { encodeSession } from '@opencrane/auth/session';
 import type { fixture } from '@opencrane/models/testing';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { registerPersonalOAuthRoutes } from '../../../src/integrations/personal-oauth-routes.ts';
+import { registerPersonalOAuthRoutes } from '../../../src/integrations/personal/personal-oauth-routes.ts';
 import { ActorId } from '../../conversations/examples.ts';
 
 /** Identify renewal requests so tests can pause before the provider handles one. */

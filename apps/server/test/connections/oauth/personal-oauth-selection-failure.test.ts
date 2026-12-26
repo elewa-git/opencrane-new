@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type { FastifyRequest } from 'fastify';
 import { it, vi } from 'vitest';
 
-import { logPersonalConnectionFailure } from '../../../src/integrations/personal-connection-failure.ts';
+import { logPersonalConnectionFailure } from '../../../src/integrations/personal/personal-connection-failure.ts';
 
 const refusals = [
   ['Selection conflict', 'selection_conflict'],

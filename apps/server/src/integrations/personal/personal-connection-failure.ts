@@ -4,7 +4,7 @@ import type { FastifyRequest } from 'fastify';
 
 import { connectionFailureCauses } from '@opencrane/tools-credentials-personal/diagnostic';
 
-import { IntegrationStatus } from './integration-status.ts';
+import { IntegrationStatus } from '../integration-status.ts';
 import { PersonalConnectionReason } from './personal-connection.types.ts';
 
 /** Identify the operation that failed without including the member's private details. */

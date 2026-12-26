@@ -6,8 +6,8 @@ import Fastify from 'fastify';
 import { createEnvelopeCodec } from '@opencrane/auth/codec';
 import { encodeSession } from '@opencrane/auth/session';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { sameAttempt } from '../../../src/integrations/personal-oauth-context.ts';
-import { registerPersonalOAuthRoutes } from '../../../src/integrations/personal-oauth-routes.ts';
+import { sameAttempt } from '../../../src/integrations/personal/personal-oauth-context.ts';
+import { registerPersonalOAuthRoutes } from '../../../src/integrations/personal/personal-oauth-routes.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { personalOAuthFixture } from '../../support/connections/personal-oauth.ts';

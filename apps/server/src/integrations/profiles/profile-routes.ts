@@ -16,7 +16,7 @@ import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-chan
 import { registerMyTools } from '../my-tools.ts';
 import { registerPersonalKeyRoutes } from '../personal-key-routes.ts';
 import { registerPersonalConnectionNeeds } from '../personal-needs-route.ts';
-import { registerPersonalOAuthRoutes } from '../personal-oauth-routes.ts';
+import { registerPersonalOAuthRoutes } from '../personal/personal-oauth-routes.ts';
 import { registerAddonRequests } from '../requests/addon-requests.ts';
 import type { IntegrationOptions } from '../routes.ts';
 import { registerConnectionSelection } from '../selection-route.ts';

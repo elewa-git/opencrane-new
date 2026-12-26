@@ -3,8 +3,8 @@ import {
   ConnectionOperation,
   logPersonalConnectionFailure,
   personalConnectionRefusal,
-} from './personal-connection-failure.ts';
-import { PersonalConnectionReason } from './personal-connection.types.ts';
+} from './personal/personal-connection-failure.ts';
+import { PersonalConnectionReason } from './personal/personal-connection.types.ts';
 import { integrationFailureSchema } from './integration-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';

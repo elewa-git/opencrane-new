@@ -1,3 +1,4 @@
+/** @file Handle consent, provider redirects and completion for a member linking a tool. */
 import {
   personalOAuthConsentCommandSchema as startSchema,
 } from '@opencrane/protocol/personal-connections';
@@ -10,12 +11,12 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { sameOrigin } from '../members/guard.ts';
+import { sameOrigin } from '../../members/guard.ts';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
 } from './personal-connection-failure.ts';
-import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
+import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
 import { beginPersonalOAuth, finishPersonalOAuth, personalOAuthStatus, cancelPersonalOAuth }
   from '@opencrane/tools-accounts/oauth/actions';
 import { personalOAuthCallbackPath } from '@opencrane/tools-accounts/oauth/callback';
@@ -112,6 +113,7 @@ async function completeSignIn(request: FastifyRequest, reply: FastifyReply, cont
   return reply.send(await personalOAuthStatus(context));
 }
 
+/** Bind the consent request to this member, tool profile and account selection. */
 async function prepareHandoff(request: FastifyRequest, config: AuthConfig,
   options: GroupOptions, memberId: string) {
   const { serverId } = parametersSchema.parse(request.params);
@@ -139,6 +141,7 @@ function trustedRequest(request: FastifyRequest, config: AuthConfig,
   return request.method !== 'POST' || sameOrigin(request, config);
 }
 
+/** Record a cancellation or pass the provider reply to the pending attempt. */
 async function completeCallback(context: PersonalOAuthContext,
   callback: PersonalOAuthCallback,
   reply: FastifyReply, config: AuthConfig) {

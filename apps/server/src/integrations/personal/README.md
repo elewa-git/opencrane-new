@@ -1,0 +1,37 @@
+# Personal connections
+
+A member links a tool account from the browser. Server checks who is signed in
+before it accepts a key or sends the member to a provider for consent.
+
+## What it is responsible for
+
+Keep the account settings, sign-in attempt and safe error response together.
+A browser can read the outcome of an attempt. Only a request from the same
+site and the original session can finish it.
+
+## Main files
+
+- [The key route](../personal-key-routes.ts) accepts a key and returns the status of the account.
+- [Sign-in routes](personal-oauth-routes.ts) start consent and handle the provider’s reply.
+  [Session checks](personal-oauth-context.ts) bind the attempt to a member and silo.
+- [Failures](personal-connection-failure.ts) report a
+  [public reason](personal-connection.types.ts) and keep private details out of logs.
+
+## How it connects
+
+[Tools](../../../../../libs/tools/credentials/personal/README.md) coordinates a save.
+The [verification agent](../../../../../libs/agents/personal/verification/README.md)
+can request only the approved identity check through Agent Gateway.
+A failed check leaves the existing key active. The event contains a reference to the key.
+[Tool accounts](../../../../../libs/tools/accounts/README.md) handle OAuth consent
+and completion. [Profile routes](../profiles/README.md) handle disconnection.
+
+## How to run or test it
+
+Start the [Server test services](../../../README.md). From the repository root,
+check key verification and the browser’s return from the provider.
+
+```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/connections/credentials
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/connections/oauth/personal-oauth-routes.test.ts
+```

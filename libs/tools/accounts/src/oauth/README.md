@@ -37,7 +37,7 @@ account while its settings are changing.
 ## How it connects
 
 [Server](../../../../../apps/server/src/server.ts) identifies the callback.
-The [route](../../../../../apps/server/src/integrations/personal-oauth-routes.ts)
+The [route](../../../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
 identifies the member. [Sign-in actions](personal-oauth-actions.ts)
 check the saved attempt and confirm the account. Models supplies the
 [endpoint](../../../../models/main/src/connection-server.ts) and

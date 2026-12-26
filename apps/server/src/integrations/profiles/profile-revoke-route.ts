@@ -18,7 +18,7 @@ import { integrationFailureSchema, invalidBody } from '../integration-failure.ts
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
-} from '../personal-connection-failure.ts';
+} from '../personal/personal-connection-failure.ts';
 import { emptyQuery, profileChange, profileBodyLimitBytes, profileFailure } from './profile-request.ts';
 
 const id = recordIdSchema;

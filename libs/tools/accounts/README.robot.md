@@ -220,7 +220,7 @@ client edit before they install a company sender.
 
 ## OAuth callback
 
-[Server](../../../apps/server/src/integrations/personal-oauth-context.ts)
+[Server](../../../apps/server/src/integrations/personal/personal-oauth-context.ts)
 encrypts and reads the consent cookie with `personalOAuthHandoffSchema`.
 The [validator](src/oauth/personal-oauth-handoff.validator.ts) accepts the session,
 account input, selection revision and optional cancellation flag.
@@ -230,7 +230,7 @@ The [types](src/oauth/personal-oauth-context.types.ts) keep the request separate
 from the trusted configuration loader and custody service.
 
 [personalOAuthCallbackPath](src/oauth/callback-path.ts) is the path shared by
-[Server](../../../apps/server/src/server.ts), the [OAuth routes](../../../apps/server/src/integrations/personal-oauth-routes.ts)
+[Server](../../../apps/server/src/server.ts), the [OAuth routes](../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
 and the check for an available sign-in method. The path alone cannot validate a callback.
 Server still reads the session and the saved handoff. The
 [sign-in code](src/oauth/personal-oauth-actions.ts) checks
@@ -240,7 +240,7 @@ to check refusals and recovery.
 
 ## Private callback claim
 
-[Server](../../../apps/server/src/integrations/personal-oauth-routes.ts)
+[Server](../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
 supplies the current session, configuration loader and custody service.
 [Tools](src/oauth/personal-oauth-actions.ts) uses
 [claimPersonalOAuthCallback](src/oauth/oauth-callback.ts) to check the reply. The input names the

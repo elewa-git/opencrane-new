@@ -16,8 +16,8 @@ import {
   ConnectionOperation,
   logPersonalConnectionFailure,
   personalConnectionRefusal,
-} from './personal-connection-failure.ts';
-import { PersonalConnectionReason } from './personal-connection.types.ts';
+} from './personal/personal-connection-failure.ts';
+import { PersonalConnectionReason } from './personal/personal-connection.types.ts';
 import { integrationFailureSchema } from './integration-failure.ts';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod }
   from '@opencrane/tools-accounts/personal/setup';
