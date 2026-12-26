@@ -32,7 +32,7 @@ completions use the outcomes `success` and `failure`.
 
 The [parser](../../main/src/parse.ts) uses `checkDelegationEvent` to verify the
 stream and system principal for versioned delegations and native Computer
-turns. [Replay tests](../../main/test/delegation.test.ts) check both formats
+turns. [Replay tests](../../../../tests/events/computers/test/delegation.test.ts) check both formats
 against malformed records.
 
 ## Earlier changes of control

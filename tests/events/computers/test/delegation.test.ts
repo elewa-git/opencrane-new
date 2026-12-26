@@ -1,8 +1,8 @@
 /** @file Check old and current delegation records against independent examples. */
 import { assert, it } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { getEventDefinition } from '../src/event-lookup.ts';
-import { parseEventByType } from '../src/parse.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
 
 const delegationStarted = 'delegation.started';
 const delegationCompleted = 'delegation.completed';

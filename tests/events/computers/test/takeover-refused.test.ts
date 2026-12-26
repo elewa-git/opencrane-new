@@ -1,7 +1,7 @@
 /** @file Keep refusal records on the view stream free of private desktop and request details. */
 import { assert, it } from 'vitest';
 import { takeoverRefusedDataSchema } from '@opencrane/events-computers-control/control';
-import { getEventDefinition } from '../src/event-lookup.ts';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 function refusalContract()
 {

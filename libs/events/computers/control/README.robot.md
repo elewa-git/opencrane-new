@@ -3,8 +3,8 @@
 ## Control leases
 
 Import the lease checks and `takeoverEvents` from
-`@opencrane/events-computers-control/control`. A refusal records a digest on
-the view stream. `TakeoverEvent` names the records. `TakeoverRefusal` and
+`@opencrane/events-computers-control/control`. The [refusal test](../../../../tests/events/computers/test/takeover-refused.test.ts)
+checks that a refusal records a digest on the view stream. `TakeoverEvent` names the records. `TakeoverRefusal` and
 `TakeoverEndReason` distinguish a refused request from an ended lease.
 `TakeoverPreparation` identifies the request or a timeout while pausing.
 

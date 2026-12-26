@@ -27,6 +27,8 @@ that saved conversation data keeps private text out of records that must omit it
 - [`event-data.test.ts`](event-data.test.ts) checks the record keys and nested values during replay.
 - [Envelope tests](../../envelope/test/README.md) check the common fields separately.
 - [`generated-examples.test.ts`](generated-examples.test.ts) checks examples of registered events.
+- [Computers](../../../../tests/events/computers/README.md) checks delegated turns
+  and refusals to take control of a Computer.
 - [People](../../../../tests/events/people/README.md) checks group membership,
   assistant choices, survey records and references to earlier grants.
 - [`conversation-plaintext.test.ts`](conversation-plaintext.test.ts) covers restrictions on plain text in chat events.

@@ -1,0 +1,16 @@
+{
+  "name": "@opencrane/test-events-computers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Check how the event registry handles delegated work and refusals to take control.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-computers-control": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0"
+  }
+}
