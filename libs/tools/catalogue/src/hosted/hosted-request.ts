@@ -39,8 +39,9 @@ export async function requestHostedCheck(
   const valid = rows[0]!.sequence === command.registrationRevision &&
     rows.at(-1)!.sequence === command.expectedSequence &&
     eligibleRequest(state, payload, Date.now());
-  const result = await saveToolCommand(store, binding, memberId, serverId,
-    HostedImageEventType.CheckRequested, payload, command, rows, valid);
+  const change = { serverId, payload, command, rows, valid };
+  const result = await saveToolCommand(store, binding, memberId, change,
+    HostedImageEventType.CheckRequested);
   if (result.status !== AppendStatus.Appended || !('sequence' in result))
     return result;
   // Check the saved event because simultaneous retries can reach store deduplication.

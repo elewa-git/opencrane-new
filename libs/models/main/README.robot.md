@@ -669,8 +669,11 @@ Fresh-install qualification: NOT RUN.
 The [hosted registration and check commands](../../tools/catalogue/README.robot.md#hosted-image-admission-receipts)
 call `@opencrane/models/hosted-tool-command`. Those are the only callers outside Models.
 [Tool reviews, publication and mode changes](src/tool-policy.ts) use the same
-[writer](src/hosted-tool-command.ts). It checks administrator access, confirms retries
-against saved events and checks access again before appending a new change.
+[writer](src/hosted-tool-command.ts). Pass the [checked change](src/hosted-tool-command.types.ts)
+with its original command ID, expected sequence and loaded history. Keep the event
+type visible at the call site for the [event writer check](../../../scripts/check-event-writers.mjs).
+The writer checks administrator access, confirms retries against saved events and
+checks access again before appending a new change.
 The image worker and Tools own the claim and result. They keep the original event
 identity `system/models`.
 

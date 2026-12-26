@@ -39,8 +39,9 @@ export async function registerHosted(store: EventStore, binding: Binding, member
   const payload = mcpServerRegisteredDataSchema.parse(fields);
   const rows = await history(store, `mcp-${serverId}`, binding.silo, performance.now() + 10_000);
   const expected = { commandId: command.commandId, expectedSequence: 0 };
-  const result = await saveToolCommand(store, binding, memberId, serverId,
-    ToolRegistrationEventType.Registered, payload, expected, rows, rows.length === 0);
+  const change = { serverId, payload, command: expected, rows, valid: rows.length === 0 };
+  const result = await saveToolCommand(store, binding, memberId, change,
+    ToolRegistrationEventType.Registered);
   if (result.status !== 'appended' || !('sequence' in result)) return result;
   // Check the saved bytes too: a simultaneous retry can reach store deduplication.
   const saved = await store.readEvent(result.sequence);

@@ -1,6 +1,8 @@
 /** @file Save a tool policy or hosted registration once after checking current administrator access. */
 import { authorityFence, memberAuthorisation, type Binding } from '@opencrane/authz';
-import type { EventPayload } from '@opencrane/events-definitions/types';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { MemberRole } from '@opencrane/events-people-membership';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -8,28 +10,48 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { currentMembership } from '@opencrane/people';
 
-/** Recheck administrator access and save at most one change before expiry. */
-export async function saveToolCommand(store: EventStore, binding: Binding, memberId: string,
-  serverId: string, type: string, payload: EventPayload,
-  command: { commandId: string; expectedSequence: number }, rows: StoredEvent[], valid: boolean,
-  expiresAt = Infinity) {
+import type { CheckedToolChange } from './hosted-tool-command.types.ts';
+
+/** Keep the same public refusal when a member loses either form of administrator access. */
+const accessChanged = 'Access changed';
+
+/** Refuse to save a tool change until the access service has applied every membership event. */
+const projectionBehind = 'IAM projection behind';
+
+/** Allow the owner and current administrators to manage tool servers. */
+const administratorRoles: readonly string[] = [MemberRole.Owner, MemberRole.Admin];
+
+/**
+ * Recheck administrator access and save at most one change before expiry.
+ * Confirm an identical retry even when the old conditions would now refuse a new write.
+ */
+export async function saveToolCommand(
+  store: EventStore,
+  binding: Binding,
+  memberId: string,
+  change: CheckedToolChange,
+  type: string,
+)
+{
+  const { serverId, payload, command, rows, valid, expiresAt = Infinity } = change;
   const auth = memberAuthorisation(binding);
-  const permission = await auth.check(memberId, 'admin');
+  const permission = await auth.check(memberId, MemberRole.Admin);
   if (!permission.allowed) {
-    throw new Error('Access changed');
+    throw new Error(accessChanged);
   }
   const fresh = await authorityFence(store, performance.now());
   const membership = await currentMembership(store, binding.silo, memberId, fresh);
-  if (!['owner', 'admin'].includes(membership.role)) {
-    throw new Error('Access changed');
+  if (!administratorRoles.includes(membership.role)) {
+    throw new Error(accessChanged);
   }
   for (const row of membership.facts) {
     if (!await auth.applied(row.event.id)) {
-      throw new Error('IAM projection behind');
+      throw new Error(projectionBehind);
     }
   }
   /** Find a previous attempt with the same command identifier. */
-  function matchesCommand(row: StoredEvent) {
+  function matchesCommand(row: StoredEvent)
+  {
     return row.event.commandId === command.commandId;
   }
   const prior = rows.find(matchesCommand);
@@ -39,20 +61,22 @@ export async function saveToolCommand(store: EventStore, binding: Binding, membe
     const savedDigest = losslessJson(savedData).digest;
     const payloadDigest = losslessJson(payloadData).digest;
     const samePayload = savedDigest === payloadDigest;
-    const sameActor = prior.event.principal?.kind === 'human' &&
+    const sameActor = prior.event.principal?.kind === PrincipalKind.Human &&
       prior.event.principal.id === memberId;
-    const status = samePayload && sameActor && prior.event.type === type ? 'appended' : 'conflict';
+    const sameChange = samePayload && sameActor && prior.event.type === type;
+    const status = sameChange ? AppendStatus.Appended : AppendStatus.Conflict;
     await fresh();
     return { status, sequence: prior.sequence };
   }
   if (!valid) {
-    return { status: 'conflict' };
+    return { status: AppendStatus.Conflict };
   }
-  const event = serverEvent({ ...envelope(binding.silo, `mcp-${serverId}`, type, payload, command.commandId),
-    principal: { kind: 'human' as const, id: memberId } });
+  const fields = envelope(binding.silo, `mcp-${serverId}`, type, payload, command.commandId);
+  const principal = { kind: PrincipalKind.Human, id: memberId } as const;
+  const event = serverEvent({ ...fields, principal });
   await fresh();
   if (Date.now() >= expiresAt) {
-    return { status: 'conflict' };
+    return { status: AppendStatus.Conflict };
   }
   const deadline = Math.min(fresh.deadline, performance.now() + expiresAt - Date.now());
   // Reuse the history already read and recheck access immediately before publishing.

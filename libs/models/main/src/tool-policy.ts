@@ -66,8 +66,8 @@ export async function reviewToolPolicy(store: EventStore, binding: Binding, memb
   const valid = state.sequence === expectedSequence && tools !== null;
   const reference = { commandId, expectedSequence };
   const expiresAt = Date.parse(state.expiresAt ?? '');
-  const result = await saveToolCommand(store, binding, memberId, serverId, 'mcp.server_reviewed',
-    payload, reference, rows, valid, expiresAt);
+  const change = { serverId, payload, command: reference, rows, valid, expiresAt };
+  const result = await saveToolCommand(store, binding, memberId, change, 'mcp.server_reviewed');
   if (result.status !== 'appended' || !('sequence' in result)) {
     return result;
   }
@@ -99,8 +99,9 @@ export async function publishToolPolicy(store: EventStore, binding: Binding, mem
   const payload = { ...command, serverId, publishedBy: memberId, fragmentDigest };
   const valid = entry !== null && command.reviewRevision === state.reviewRevision &&
     command.expectedSequence === state.sequence;
-  const result = await saveToolCommand(store, binding, memberId, serverId, 'mcp.server_published',
-    payload, command, rows, valid, Date.parse(state.expiresAt ?? ''));
+  const expiresAt = Date.parse(state.expiresAt ?? '');
+  const change = { serverId, payload, command, rows, valid, expiresAt };
+  const result = await saveToolCommand(store, binding, memberId, change, 'mcp.server_published');
   if (result.status !== 'appended' || !('sequence' in result)) {
     return result;
   }
@@ -128,8 +129,8 @@ export async function setToolPolicy(store: EventStore, binding: Binding, memberI
   const valid = state.sequence === command.expectedSequence &&
     state.connectionId === command.connectionId && tool?.reviewed === true &&
     tool.revision === command.toolRevision && safeChoice;
-  const result = await saveToolCommand(store, binding, memberId, serverId, 'mcp.tool_mode_set',
-    payload, command, rows, valid);
+  const change = { serverId, payload, command, rows, valid };
+  const result = await saveToolCommand(store, binding, memberId, change, 'mcp.tool_mode_set');
   if (result.status !== 'appended' || !('sequence' in result)) {
     return result;
   }
