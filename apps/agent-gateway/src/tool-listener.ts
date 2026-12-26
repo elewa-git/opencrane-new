@@ -4,10 +4,9 @@ import { createServer } from 'node:http';
 
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import { memoryPreparation } from '@opencrane/tools-dispatch/memory';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { ToolListener } from '@opencrane/models/decision-types';
 import { mcpDispatch } from '@opencrane/models/mcp-dispatch';
-import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
+import type { McpDispatchOptions, ToolDispatchServices } from '@opencrane/models/mcp-dispatch.types';
 
 import { startDiscovery } from './discovery/main.ts';
 
@@ -19,7 +18,7 @@ const loopback = '127.0.0.1';
  * Tests can request port zero when the operating system may choose the address.
  */
 export async function startToolListener(
-  actor: BudgetActor, port: number, options?: McpDispatchOptions,
+  actor: ToolDispatchServices, port: number, options?: McpDispatchOptions,
 ): Promise<ToolListener>
 {
   const { permits: issuer, receive } = mcpDispatch(actor, options);

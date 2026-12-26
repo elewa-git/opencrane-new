@@ -17,7 +17,7 @@ import {
 } from '@opencrane/events-tools-calls/dispatch';
 import { toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 
-import type { BudgetActor } from './budgets/actor.ts';
+import type { ToolEventLog } from './mcp-dispatch.types.ts';
 
 const unavailable = 'Tool dispatch evidence unavailable';
 const appended = 'appended';
@@ -36,7 +36,7 @@ type Observation = Omit<GatewayObservation, 'evidence'> & {
 
 /** Reject adapter evidence from the gateway log before reading the decision stream. */
 export async function recordToolObservation(
-  actor: BudgetActor,
+  actor: ToolEventLog,
   observation: GatewayObservation,
   deadline = Infinity,
 ): Promise<void>
@@ -47,7 +47,7 @@ export async function recordToolObservation(
 
 /** Refuse a callback for a different silo before consulting the local decision. */
 export async function recordAdapterObservation(
-  actor: BudgetActor,
+  actor: ToolEventLog,
   binding: AdapterBinding & { silo: string },
   observation: Observation,
   deadline = Infinity,
@@ -63,7 +63,7 @@ export async function recordAdapterObservation(
 
 /** Reconcile a lost append reply against the same observation without resending the call. */
 async function recordObservation(
-  actor: BudgetActor,
+  actor: ToolEventLog,
   observation: Observation,
   adapter: AdapterBinding | undefined,
   deadline: number,

@@ -3,6 +3,8 @@ import type { ServerResponse } from 'node:http';
 
 import type { z } from 'zod';
 
+import type { DispatchQueueDeadline } from '@opencrane/budgets-writer';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway/types';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
@@ -13,6 +15,36 @@ import type { mcpDispatchRouteSchema } from '@opencrane/tools-dispatch/route';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import type { mcpPolicy } from './mcp.ts';
 import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
+
+/** Record delivery evidence against the decision in the same silo as the permitted call. */
+export interface ToolEventLog
+{
+  /** Read the decision and append a matching observation to its event stream. */
+  readonly store: EventStore;
+  /** Refuse an observation from a different installation. */
+  readonly silo: string;
+}
+
+/** Tool calls use a checked decision, without a model provider's reservation. */
+type ToolAdmission = Pick<BudgetBinding, 'decisionId' | 'rootId' | 'modelCall'> & {
+  /** Identify the same request in the decision and the spending record. */
+  callId: Permit['requestId'];
+  /** Prevent changes to the approved request body. */
+  bodyDigest: Permit['bodyDigest'];
+};
+
+/** Let the Gateway ask for one dispatch without giving it control over spending limits. */
+export interface ToolDispatchServices extends ToolEventLog
+{
+  /** Recheck the exact call and current access inside the writer queue before sending. */
+  admitDispatch(
+    dispatch: ToolAdmission,
+    confirmSend: () => Promise<void>,
+    admittedAt: BudgetBinding['admittedAt'],
+    rootTurn: undefined,
+    deadline: number | DispatchQueueDeadline,
+  ): Promise<void>;
+}
 
 /** Bind an approved request to its tool server and connection. */
 export type Route = z.infer<typeof mcpDispatchRouteSchema> & {

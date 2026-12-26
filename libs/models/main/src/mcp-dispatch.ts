@@ -9,7 +9,7 @@ import {
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
   BudgetBinding, McpAccessCheck, McpDispatchOptions, MemorySend, Permit,
-  PersonalDispatchRequest, Route,
+  PersonalDispatchRequest, Route, ToolDispatchServices,
 }
   from './mcp-dispatch.types.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
@@ -117,7 +117,7 @@ function dispatchLifetimeMs(policy: Policy) {
 }
 
 /** Keep each single-use permit with the gateway that will consume it. */
-export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
+export function mcpDispatch(actor: ToolDispatchServices, options?: McpDispatchOptions) {
   const { store, silo } = actor;
   const logger = createLogger('mcp-dispatch');
   const signingKey = randomBytes(32);
