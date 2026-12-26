@@ -3,6 +3,10 @@
 For people, read [README.md](README.md) first.
 See the [Models contracts](../README.robot.md) for related topics and [test setup](../README.robot.md#run-and-test).
 
+Run [the follow-up test](gateway-follow-up.test.ts) with the gateway fixture and PostgreSQL.
+Its [captured request](fixtures/codex-0.159.2-follow-up.json) must reach the provider once.
+All four malformed variants must return 403 and leave the reservation count at one.
+
 Start with [test dependencies](#test-dependencies) and [shared ports](#shared-test-ports).
 For failures under load, check [OAuth recovery](#oauth-recovery-tests-under-load)
 or [connection locks](#connection-lock-acquisition-checks).

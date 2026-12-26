@@ -10,6 +10,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
 
 ## Main files
 
+- [Tool follow-ups](gateway-follow-up.test.ts) send a captured Codex request through the gateway.
+  Invalid tool results must stop before a second upstream call or budget reservation.
 - [Approval checks](approval-turn.test.ts) distinguish an ended turn from a new
   message that makes an earlier tool approval stale.
 - [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
