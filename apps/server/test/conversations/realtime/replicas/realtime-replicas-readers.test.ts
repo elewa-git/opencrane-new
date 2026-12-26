@@ -1,7 +1,7 @@
 /** @file Check that both replicas can stop their member readers when chat cleanup stalls. */
 
 import { expect, it, vi } from 'vitest';
-import { replicasFixture } from '../../../realtime-replicas-fixture.ts';
+import { replicasFixture } from './support/realtime-replicas-fixture.ts';
 
 const heldChatCleanup = String.raw`
 import { registerHooks } from 'node:module';

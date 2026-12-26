@@ -22,14 +22,14 @@ import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 
 import {
   AccessRole, ActorId, MessageField, SessionFrame, SharedEvent, WorkStatus,
-} from './conversations/examples.ts';
-import { MemberExample } from './conversations/realtime/replicas/support/examples.ts';
-import { startServer, TEST_OIDC_ENV } from './support/process/process.ts';
-import { ProcessOutput, type RunningServer } from './support/process/process.types.ts';
+} from '../../../examples.ts';
+import { MemberExample } from './examples.ts';
+import { startServer, TEST_OIDC_ENV } from '../../../../support/process/process.ts';
+import { ProcessOutput, type RunningServer } from '../../../../support/process/process.types.ts';
 import {
   checkReplicas,
-} from './conversations/realtime/replicas/realtime-replicas-check.ts';
-import type { Delivery } from './conversations/realtime/replicas/support/replicas.types.ts';
+} from '../realtime-replicas-check.ts';
+import type { Delivery } from './replicas.types.ts';
 
 const defaultSilo = 'test';
 const defaultOrganisation = 'org-acme';

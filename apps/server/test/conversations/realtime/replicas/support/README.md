@@ -18,7 +18,7 @@ cookies and member details out of the test report.
 
 ## How it connects
 
-The [Server fixture](../../../../realtime-replicas-fixture.ts) starts the readers
+The [Server fixture](realtime-replicas-fixture.ts) starts the readers
 and checks each socket reply. The [replica checks](../realtime-replicas-check.ts)
 compare replies with saved changes.
 

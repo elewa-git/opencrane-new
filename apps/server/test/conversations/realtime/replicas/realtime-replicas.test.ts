@@ -17,7 +17,7 @@ import { AccessRole, ActorId, SessionFrame, SharedEvent, WorkStatus } from '../.
 import { MemberExample } from './support/examples.ts';
 import { checkClosure, checkDelivery } from './realtime-replicas-check.ts';
 import type { Delivery } from './support/replicas.types.ts';
-import { replicasFixture } from '../../../realtime-replicas-fixture.ts';
+import { replicasFixture } from './support/realtime-replicas-fixture.ts';
 
 /** Resume from a saved cursor while new changes arrive during the read. */
 async function reconnectsAcrossProcesses(context: TestContext)

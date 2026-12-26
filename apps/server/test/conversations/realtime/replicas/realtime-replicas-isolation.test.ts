@@ -20,7 +20,7 @@ import {
 import type { Delivery } from './support/replicas.types.ts';
 import {
   closeReplicas, replicasFixture, startReplica,
-} from '../../../realtime-replicas-fixture.ts';
+} from './support/realtime-replicas-fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof replicasFixture>>;
 type Connection = Awaited<ReturnType<Fixture['connect']>>;
