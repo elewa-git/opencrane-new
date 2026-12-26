@@ -323,8 +323,8 @@ send the key to an arbitrary destination.
 flowchart TB
   subgraph settings["Configure a personal connection"]
     member["Member"] -->|save or rotate a key| server["Server"]
-    server -->|stage a private value| custody[("Secret store")]
-    server -->|after verification and a fresh access check| events[("Events · reference and account only")]
+    server -->|stage only after the account is verified| custody[("Secret store")]
+    server -->|after staging and a fresh access check| events[("Events · reference and account only")]
   end
   subgraph use["Use the connection"]
     agent["Agent on a Computer"] -->|tool request without the key| gateway["Agent Gateway"]
@@ -333,17 +333,21 @@ flowchart TB
     gateway -->|one allowed request| adapter["Adapter for this MCP"]
     adapter -->|HTTPS with the key| mcp["Reviewed MCP endpoint"]
   end
-  custody -->|release for this member and destination| adapter
+  custody -->|ordinary use · release for this member and destination| adapter
   events -.->|current grants and connection revision| approver
-  server -.->|request a check by reference| verifier
+  server -.->|request verification without a key or URL| verifier
+  server -->|setup only · protected handoff for one approved check| adapter
   adapter -.->|checked account identity| server
 ```
 
 This is the target. Server owns the session, organisation, profile lock, key
-rotation and conditional append. A key awaiting verification must be unusable
-for ordinary calls. Only the fixed, read-only, free identity tool can verify
-the account. A refusal, stale revision or failed verification must leave the
-previous connection active. Protect every internal hop carrying a key.
+rotation and conditional append. The verification agent can request only the
+reviewed, read-only identity tool, which costs nothing to run. The adapter can
+use the unsaved key once, for that check. Authenticate both services and encrypt
+every hop carrying the key. Keep the key out of signed plain HTTP commands.
+Reject an invalid identity or a reply that echoes even part of the key before
+writing to the secret store. A refusal, stale revision or failed verification
+must leave the previous connection active.
 
 During use, the Decisions plugin checks permission through Approver. The adapter
 checks the connection and destination again, attaches the key to the outgoing
@@ -353,9 +357,9 @@ MCP as a sidecar. It does not require another independently deployed service.
 
 Today [personal key setup](libs/tools/accounts/src/personal/personal-key-save.ts)
 still calls the [identity tool](libs/models/main/src/bearer-identity.ts) before
-staging a candidate. The [credential broker](libs/models/main/src/credential-broker.ts)
-already checks release for an ordinary agent request. Moving the identity check
-requires a way to verify the candidate without making it available to other calls.
+staging a candidate. For ordinary agent requests the
+[credential broker](libs/models/main/src/credential-broker.ts) already checks
+release and the [MCP adapter](libs/tools/remote/src/exchange.ts) sends the request.
 
 ### How an administrator tests a provider
 

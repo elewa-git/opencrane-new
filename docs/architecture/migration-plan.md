@@ -352,9 +352,11 @@ share a process until a permit can be checked safely across replicas.
    and dispatch during startup and catalogue changes. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts)
    behind the [agent-only MCP path](../../ARCHITECTURE.md#who-sets-a-personal-mcp-key-and-who-uses-it).
    Keep settings and rotation on Server. Give the verification agent only the
-   reviewed identity request. Resolve the key in the adapter for the approved
-   MCP after the Gateway's Decisions plugin checks permission. Preserve the old
-   key if verification fails. Check revocation between verification and save,
+   reviewed identity request. After the Gateway's Decisions plugin checks
+   permission, let the MCP adapter use the unsaved key for that one check.
+   Authenticate both services and encrypt the handoff. Reject a reply containing
+   key material before staging anything. Use stored references for ordinary
+   calls. Preserve the old key if verification fails. Check revocation between verification and save,
    refusal of a different endpoint and absence of raw keys in logs and events.
    Agent Gateway now owns both
    [catalogue refresh](../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) and the
