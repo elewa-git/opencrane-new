@@ -2,6 +2,7 @@
 import type { connectionCreatedDataSchema } from '@opencrane/events-connections/accounts';
 import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { z } from 'zod';
+import type { AccountIdentity } from './profile.types.ts';
 
 type Activation = NonNullable<z.infer<typeof connectionCreatedDataSchema>['activation']>;
 
@@ -12,8 +13,7 @@ export function connectionAccount(activation: Activation) {
   return verifiedBearerAccount(activation);
 }
 
-export function sameAccountIdentity(first: { issuer: string; subject: string },
-  second: { issuer: string; subject: string }) {
+export function sameAccountIdentity(first: AccountIdentity, second: AccountIdentity) {
   return first.issuer === second.issuer && first.subject === second.subject;
 }
 

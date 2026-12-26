@@ -9,15 +9,7 @@ import { connectionCreatedDataSchema } from '@opencrane/events-connections/accou
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { activeMember } from '@opencrane/people/member-authority';
 import { connectionAccount } from './account.ts';
-
-export type ConnectionAccessCheck = () => Promise<Awaited<ReturnType<typeof authorityFence>>>;
-export interface ConnectionAppend {
-  input: { serverId: string; appendUntil: number; expectedSequence: number };
-  event: EventEnvelope;
-  server: { expiresAt: number; sequence: number };
-  original?: StoredEvent | undefined;
-  confirmAccess?: ConnectionAccessCheck | undefined;
-}
+import type { ConnectionAppend } from './profile.types.ts';
 
 export async function appendConnection(store: EventStore, binding: Binding, memberId: string,
   append: ConnectionAppend) {

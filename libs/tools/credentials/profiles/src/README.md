@@ -10,6 +10,7 @@ profile change. Leave credential custody and provider calls to the caller.
 ## Main files
 
 - [Account checks](account.ts) compare issuer, subject and the selected profile.
+- [Profile types](profile.types.ts) name the account identity and required write conditions.
 - [Profile write](append.ts) checks access, performs the append and confirms the saved event.
 
 ## How it connects

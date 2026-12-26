@@ -3,7 +3,8 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendConnection, requireSameConnectionEvent as requireSameEvent,
-  requireConnectionEnabled, type ConnectionAccessCheck } from '@opencrane/tools-credentials-profiles/append';
+  requireConnectionEnabled } from '@opencrane/tools-credentials-profiles/append';
+import type { ConnectionAccessCheck } from '@opencrane/tools-credentials-profiles/types';
 import { stageMaterial } from '@opencrane/secrets/connection-stage-material';
 import { reviewedIdentity, type identityEvidence } from './bearer-identity.ts';
 import { sameSavedAccount } from '@opencrane/tools-credentials-profiles/account';

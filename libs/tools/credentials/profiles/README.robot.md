@@ -17,6 +17,8 @@ the reviewed scopes and tool policy before using the account.
 ## Conditional write
 
 Use [append](src/append.ts) through `@opencrane/tools-credentials-profiles/append`.
+Import [the access check and inputs](src/profile.types.ts) from
+`@opencrane/tools-credentials-profiles/types` when preparing the write.
 Finish remote verification and staging before calling `appendConnection`.
 The access check must cover the member and the per-server control stream even
 when the caller supplied an additional access check. Require an active member
