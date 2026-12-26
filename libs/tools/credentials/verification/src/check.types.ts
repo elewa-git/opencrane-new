@@ -25,3 +25,19 @@ export interface KeyCheckTls
   /** Refuse obsolete TLS protocols on both ends. */
   minVersion: 'TLSv1.3';
 }
+
+/** Let Gateway reach one reviewed identity tool while Approver controls final release. */
+export interface IdentityPermit
+{
+  /** Connect only to the registered HTTPS address approved for this connection. */
+  readonly locator: string;
+  /** Let the verification agent request this read-only, free tool alone. */
+  readonly toolName: string;
+  /** Send the digest of the catalogue on which the administrator based the review. */
+  readonly catalogueRevision: string;
+  /** Recheck access and the registration after resolving the address, before sending the key. */
+  readonly confirm: () => Promise<void>;
+}
+
+/** Refuse stale or unauthorised references before Gateway resolves an MCP address. */
+export type ApproveIdentity = (reference: KeyCheckReference) => Promise<IdentityPermit>;
