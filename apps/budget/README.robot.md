@@ -35,14 +35,16 @@ do not start this process.
 | `MODEL_JWKS_FILE`, `TOKEN_ISSUER` | Absolute path to [public verification keys](../../libs/auth/workloads/README.robot.md) and their HTTPS issuer |
 | `DATABASE_URL` | Loopback PostgreSQL URL with an explicit port, no query or fragment |
 | `SILO_ID`, `OPENFGA_API_URL`, `OPENFGA_STORE_ID`, `OPENFGA_MODEL_ID` | [OpenFGA binding](../../libs/authz/settings/README.robot.md) on loopback |
-| `NATS_URL`, `NATS_INBOX_PREFIX` | Local fixture address `127.0.0.1:<port>` and `_INBOX.command` |
-| `NATS_CA_FILE`, `NATS_CERT_FILE`, `NATS_KEY_FILE`, `NATS_NKEY_SEED_FILE` | Absolute paths ending in `ca.crt`, `command.crt`, `command.key` and `command.seed` |
+| `NATS_URL`, `NATS_INBOX_PREFIX` | Local fixture address `127.0.0.1:<port>` and `_INBOX.budget` |
+| `NATS_CA_FILE`, `NATS_CERT_FILE`, `NATS_KEY_FILE`, `NATS_NKEY_SEED_FILE` | Absolute paths ending in `ca.crt`, `budget.crt`, `budget.key` and `budget.seed` |
 
 Reject `TOKEN_SIGNING_KEY_FILE`. The process neither creates a token issuer
-nor generates TLS credentials. The disposable NATS command role has broader
-write permissions than a production budget writer needs. A separate restricted
-role is required before deployment. The installed process also still owns
-settlement, usage, dispatch checks and periodic changes.
+nor generates TLS credentials. Reject the general NATS command files. The
+[disposable Budget user](../../libs/event-store/main/test/fixture/README.md)
+can append only to `ev.budget.<silo>`. Its NATS key, TLS client identity and
+reply inbox belong to this writer alone. The installation still needs an
+independent NATS role before deployment. The installed process also still
+owns settlement, usage, dispatch checks and periodic changes.
 
 Before requesting the lease, check that the event log and permission model
 answer. A standby has 60 seconds to take the lease. `SIGTERM` or `SIGINT`

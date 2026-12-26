@@ -15,7 +15,9 @@ selected paying group and spending limits visible in the assertions.
 It checks concurrent requests, a stale revision, changed bytes, missing access,
 a failed lease check and losing the first reply after a successful append.
 The [process fixture](writer-process.ts) starts independent writers against
-one temporary database. Interrupt a waiting process, disconnect the leader
+one temporary database. Each uses the dedicated
+[test NATS identity](../../../libs/event-store/main/test/fixture/README.md).
+Interrupt a waiting process, disconnect the leader
 and confirm the same signed receipt after another writer takes over.
 
 [Settings tests](settings.test.ts) reject missing fields, an outside service

@@ -32,7 +32,8 @@ Only the writer can determine a charge. A caller cannot supply an amount.
 In tests a [separate listener](src/commands.ts) accepts an administrator’s
 signed change to a spending limit from Agent Gateway. Tests can run that
 listener in a [standalone process](src/command-main.ts) with its own
-disposable event log, database and permission service. That process handles
+disposable event log, database and permission service. The broker limits
+its writes to the budget stream for that silo. That process handles
 limit changes only. Installed gateways still use their existing writer.
 
 ## What it is responsible for

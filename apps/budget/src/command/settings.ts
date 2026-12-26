@@ -13,12 +13,12 @@ const maximumPort = 65_535;
 const postgresProtocols = new Set(['postgres:', 'postgresql:']);
 const issuerProtocol = 'https:';
 const tlsPrefix = 'tls://';
-const commandInbox = '_INBOX.command';
-const commandFiles = {
+const budgetInbox = '_INBOX.budget';
+const budgetFiles = {
   ca: 'ca.crt',
-  cert: 'command.crt',
-  key: 'command.key',
-  seed: 'command.seed',
+  cert: 'budget.crt',
+  key: 'budget.key',
+  seed: 'budget.seed',
 } as const;
 const invalid = 'Budget command settings refused';
 
@@ -40,7 +40,7 @@ function file(env: NodeJS.ProcessEnv, name: string)
   return path;
 }
 
-/** Accept the test command role only on the local fixture's event log. */
+/** Require the local event log's dedicated writer identity for this silo's budget stream. */
 function localLog(env: NodeJS.ProcessEnv)
 {
   const server = setting(env, 'NATS_URL');
@@ -50,13 +50,13 @@ function localLog(env: NodeJS.ProcessEnv)
   const key = file(env, 'NATS_KEY_FILE');
   const seed = file(env, 'NATS_NKEY_SEED_FILE');
   if (address.hostname !== budgetCommandHost || !address.port || server !== address.host ||
-      basename(ca) !== commandFiles.ca || basename(cert) !== commandFiles.cert ||
-      basename(key) !== commandFiles.key || basename(seed) !== commandFiles.seed ||
-      env['NATS_INBOX_PREFIX'] !== commandInbox)
+      basename(ca) !== budgetFiles.ca || basename(cert) !== budgetFiles.cert ||
+      basename(key) !== budgetFiles.key || basename(seed) !== budgetFiles.seed ||
+      env['NATS_INBOX_PREFIX'] !== budgetInbox)
     throw new Error(invalid);
   return {
     NATS_URL: server, NATS_CA_FILE: ca, NATS_CERT_FILE: cert, NATS_KEY_FILE: key,
-    NATS_NKEY_SEED_FILE: seed, NATS_INBOX_PREFIX: commandInbox,
+    NATS_NKEY_SEED_FILE: seed, NATS_INBOX_PREFIX: budgetInbox,
   };
 }
 

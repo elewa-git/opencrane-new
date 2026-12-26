@@ -166,10 +166,10 @@ async function loseSession(locked: Db, url: string, actor: BudgetActor, keys: Ke
 }
 
 /** Exercise the real lease, event stream and current membership on a fresh installation. */
-async function installation(freshCertificates = false)
+async function installation(separateWriter = false)
 {
   const keys = await budgetIdentities();
-  const options = { freshCertificates };
+  const options = separateWriter ? { budgetSilo: silo } : {};
   const log = await natsFixture(options);
   onTestFinished(log.close);
   const permissions = await openfga();
@@ -280,7 +280,7 @@ async function transferLease()
   assert(address);
   const settings = {
     ...keys.settings,
-    ...log.env(),
+    ...log.env('budget'),
     SILO_ID: silo,
     OPENFGA_API_URL: binding.apiUrl,
     OPENFGA_STORE_ID: binding.storeId,
