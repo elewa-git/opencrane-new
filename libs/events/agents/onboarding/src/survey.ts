@@ -3,30 +3,45 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { z } from 'zod';
+
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { ciphertextSchema } from './ciphertext.ts';
 import { event } from '@opencrane/events-definitions';
 import type { EventDefinition } from '@opencrane/events-definitions/types';
-import { memoryTextSchema } from '@opencrane/events-memory-text';
+import { EventSource, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { memoryTextSchema } from '@opencrane/events-memory-text';
+
+import { ciphertextSchema } from './ciphertext.ts';
 import type { EncryptedPersonalAnswer, EncryptedSurveyStep } from './encrypted-answer.types.ts';
 
 const encoder = new TextEncoder();
-const generation = z.int().positive();
-const positiveStep = z.int().min(1);
+const maximumRecordBytes = 16_384;
+const maximumCiphertextCharacters = 16_384;
+const maximumSuggestedTasks = 16;
+const maximumSelectedGroups = 16;
+const maximumNameCharacters = 200;
+const maximumPronounCharacters = 100;
+const integer = z.int();
+const generation = integer.positive();
+const positiveStep = integer.min(1);
 const step = positiveStep.max(4);
-const name = memoryTextSchema.max(200);
-const pronouns = memoryTextSchema.max(100);
+const name = memoryTextSchema.max(maximumNameCharacters);
+const pronouns = memoryTextSchema.max(maximumPronounCharacters);
 const optionalPronouns = pronouns.nullable();
 const task = z.enum(['draft_documents', 'compare_supplier_proposals', 'summarise_meetings']);
 
 /** Reject repeated group or task choices within the same answer. */
-function distinct(values: string[]): boolean {
-  return new Set(values).size === values.length;
+function distinct(values: string[]): boolean
+{
+  const selections = new Set(values);
+  return selections.size === values.length;
 }
-const boundedGroups = z.array(chatIdSchema).max(16);
+
+const groups = z.array(chatIdSchema);
+const boundedGroups = groups.max(maximumSelectedGroups);
 const groupIds = boundedGroups.refine(distinct);
-const boundedTasks = z.array(task).max(16);
+const tasks = z.array(task);
+const boundedTasks = tasks.max(maximumSuggestedTasks);
 const taskChoices = boundedTasks.refine(distinct);
 const identity = { schemaVersion: z.literal(1), memberId: chatIdSchema, generation };
 
@@ -38,11 +53,16 @@ export const surveyAnswersSchema = z.discriminatedUnion('step', [
     length: z.enum(['brief', 'detailed']), citations: z.boolean() }),
   z.strictObject({ step: z.literal(4), tasks: taskChoices, ownTask: memoryTextSchema.nullable() }),
 ]);
-const surveyCiphertext = ciphertextSchema.max(16384);
-const ciphertextDigest = z.string().regex(/^[a-f0-9]{64}$/u);
+
+const text = z.string();
+const surveyCiphertext = ciphertextSchema.max(maximumCiphertextCharacters);
+const ciphertextDigest = text.regex(/^[a-f0-9]{64}$/u);
+const keyReference = text.regex(/^key:[a-f0-9]{64}$/u);
+const revision = integer.positive();
 
 /** Check the digest against the encrypted bytes so replay needs no private key. */
-function hasMatchingCiphertextDigest(data: EncryptedSurveyStep) {
+function hasMatchingCiphertextDigest(data: EncryptedSurveyStep): boolean
+{
   if (!surveyCiphertext.safeParse(data.ciphertext).success ||
       !ciphertextDigest.safeParse(data.ciphertextDigest).success) {
     // Let the field schemas report invalid formats before comparing their values.
@@ -59,13 +79,19 @@ function hasMatchingCiphertextDigest(data: EncryptedSurveyStep) {
   return digest === data.ciphertextDigest;
 }
 
-/** Check the saved step, its encrypted answer and the key reference needed to read it. */
-export const surveyStepSavedDataSchema = z.strictObject({
+const surveyAnswer = z.strictObject({
   ...identity, step, ciphertext: surveyCiphertext, ciphertextDigest,
-  keyId: z.string().regex(/^key:[a-f0-9]{64}$/u),
-}).refine(hasMatchingCiphertextDigest, {
-  path: ['ciphertextDigest'], message: 'Ciphertext digest does not match encrypted bytes',
+  keyId: keyReference,
 });
+const ciphertextMismatch = {
+  path: ['ciphertextDigest'], message: 'Ciphertext digest does not match encrypted bytes',
+};
+
+/** Check the saved step, its encrypted answer and the key reference needed to read it. */
+export const surveyStepSavedDataSchema = surveyAnswer.refine(
+  hasMatchingCiphertextDigest,
+  ciphertextMismatch,
+);
 /** Check the member and generation shared by restarts and skipped surveys. */
 export const surveyGenerationDataSchema = z.strictObject(identity);
 
@@ -73,24 +99,31 @@ export const surveyGenerationDataSchema = z.strictObject(identity);
 export { surveyGenerationDataSchema as surveyRestartedDataSchema };
 
 /** Check an encrypted revision or welcome answer against its recorded digest. */
-function hasMatchingPersonaDigest(data: EncryptedPersonalAnswer) {
+function hasMatchingPersonaDigest(data: EncryptedPersonalAnswer): boolean
+{
   const ciphertext = data.encrypted;
   const ciphertextDigest = data.encryptedDigest;
   return hasMatchingCiphertextDigest({ ciphertext, ciphertextDigest });
 }
 
-/** Check the encrypted content and version of one saved persona revision. */
-export const personaRevisedDataSchema = z.strictObject({
-  ...identity, revision: z.int().positive(), rendererVersion: z.literal('persona-v1'),
+const personaRevision = z.strictObject({
+  ...identity, revision, rendererVersion: z.literal('persona-v1'),
   mode: z.enum(['generate', 'replace']), encrypted: surveyCiphertext,
-  encryptedDigest: ciphertextDigest, keyRef: z.string().regex(/^key:[a-f0-9]{64}$/u),
-}).refine(hasMatchingPersonaDigest, {
-  path: ['encryptedDigest'], message: 'Digest does not match encrypted bytes',
+  encryptedDigest: ciphertextDigest, keyRef: keyReference,
 });
+const personalAnswerMismatch = {
+  path: ['encryptedDigest'], message: 'Digest does not match encrypted bytes',
+};
+
+/** Check the encrypted content and version of one saved persona revision. */
+export const personaRevisedDataSchema = personaRevision.refine(
+  hasMatchingPersonaDigest,
+  personalAnswerMismatch,
+);
 
 /** Identify the exact revision the member approved for their assistant. */
 export const personaApprovedDataSchema = z.strictObject({
-  ...identity, revision: z.int().positive(), revisionId: chatIdSchema,
+  ...identity, revision, revisionId: chatIdSchema,
 });
 
 /** Keep the script, assignment and approved revision fixed while the member answers. */
@@ -98,19 +131,22 @@ export const welcomeStartedDataSchema = z.strictObject({
   ...identity, welcomeId: chatIdSchema, scriptVersion: z.literal('welcome-v1'),
   variant: z.enum(['assistant', 'no_assistant']),
   assignmentStatus: z.enum(['assigned', 'not_requested', 'provisioning']),
-  revision: z.int().positive().nullable(), revisionId: chatIdSchema.nullable(),
+  revision: revision.nullable(), revisionId: chatIdSchema.nullable(),
   assistantId: chatIdSchema.nullable(),
 });
 
-/** Check the encrypted answer against its welcome session and script step. */
-export const welcomeAnswerRecordedDataSchema = z.strictObject({
+const welcomeAnswer = z.strictObject({
   ...identity, welcomeId: chatIdSchema, scriptVersion: z.literal('welcome-v1'),
   stepId: z.enum(['weekly_help', 'continue_to_workspace']), stepNumber: z.literal(1),
   encrypted: surveyCiphertext, encryptedDigest: ciphertextDigest,
-  keyRef: z.string().regex(/^key:[a-f0-9]{64}$/u),
-}).refine(hasMatchingPersonaDigest, {
-  path: ['encryptedDigest'], message: 'Digest does not match encrypted bytes',
+  keyRef: keyReference,
 });
+
+/** Check the encrypted answer against its welcome session and script step. */
+export const welcomeAnswerRecordedDataSchema = welcomeAnswer.refine(
+  hasMatchingPersonaDigest,
+  personalAnswerMismatch,
+);
 
 /** Link completion to the saved final answer that allowed the worker to confirm it. */
 export const onboardingCompletedDataSchema = z.strictObject({
@@ -132,7 +168,8 @@ const personalEventTypes = new Set([
 ]);
 
 /** Check the personal stream, writer and size of a record when it belongs to onboarding. */
-export function validSurveyEvent(record: EventEnvelope): boolean {
+export function validSurveyEvent(record: EventEnvelope): boolean
+{
   if (!record.type.startsWith('onboarding.survey_') &&
       !personalEventTypes.has(record.type)) {
     return true;
@@ -144,13 +181,13 @@ export function validSurveyEvent(record: EventEnvelope): boolean {
   const fields = parsed.data;
   const bytes = encoder.encode(JSON.stringify(record));
   const isCompletion = record.type === 'onboarding.completed';
-  const source = isCompletion ? 'opencrane-ops' : 'opencrane-server';
-  const kind = isCompletion ? 'system' : 'human';
+  const source = isCompletion ? 'opencrane-ops' : EventSource.Server;
+  const kind = isCompletion ? PrincipalKind.System : PrincipalKind.Human;
   const principalId = isCompletion ? 'onboarding-completion' : fields.memberId;
   return record.subject === `personal-${fields.memberId}` &&
     record.source === source && record.principal?.kind === kind &&
     record.principal.id === principalId && Boolean(record.commandId) &&
-    bytes.byteLength <= 16384;
+    bytes.byteLength <= maximumRecordBytes;
 }
 const exampleIdentity = { schemaVersion: 1 as const, memberId: 'alice', generation: 1 };
 const savedExample = { ...exampleIdentity, step: 1,
