@@ -894,16 +894,16 @@ operation lock held after the command finishes.
 | Nightly Memory preparation | 43007 | 25117 | 25217 |
 | Server commands through Agent Gateway | 43008 | 25118 | 25218 |
 
-Server receives `GATEWAY_COMMAND_URL` on host loopback. The private launcher
-gets the matching `GATEWAY_COMMAND_PORT`. Set the owner port before generating
-settings. Older installations without the field use the listed port for their
-slot. Only secondary Compose passes `--forward-gateway-commands` to the relay,
-so Server can reach the listener from outside the private network namespace.
-The relay listens on the NATS container's private IPv4 interfaces, including
-the k3d network. Compose publishes it on host loopback only. Gateway checks
-the signed commands even on these private networks.
-Approver keeps `MODEL_DECISION_PORT` for Gateway authorisation and key lookup.
-It stays on the private process’s loopback, with no Compose publication.
+Server uses `GATEWAY_COMMAND_URL` on host loopback. The private launcher gets
+`GATEWAY_COMMAND_PORT`. Set the owner port before generating settings. Older installations
+use the listed defaults. Only secondary Compose passes `--forward-gateway-commands`.
+The relay listens on the NATS container's private IPv4 interfaces, including k3d.
+Compose publishes on host loopback only. Gateway still checks signed commands.
+Approver's `MODEL_DECISION_PORT` stays on private loopback for authorisation and key lookup.
+The [key issuer](key-check-certificates.ts) gives Server and Agent Gateway separate
+client and server certificates for personal MCP key checks. It destroys the signing key.
+The CA lasts ten years and each leaf one year. Restarts reuse the original files.
+Missing or inconsistent files in an existing pair block startup.
 
 Agent Gateway binds `GATEWAY_MAINTENANCE_PORT` on loopback. The secondary
 stack publishes the same port on host loopback. Only the dispatcher receives
