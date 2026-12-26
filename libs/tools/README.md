@@ -46,7 +46,10 @@ access before showing an account notice or offering a tool.
 | [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |
 | [Approvals](approvals/README.md) | Check whether a call reached the tool and whether a waiting call matches. |
 
-These packages run inside Server, Agent Gateway and [Ops](../../apps/ops/src/worker.ts).
+Server owns the member’s settings. [Agent Gateway](../../apps/agent-gateway/README.md)
+verifies a candidate key with the registered service. For that check,
+[Approver](../../apps/approver/README.md) receives only the saved references.
+[Ops](../../apps/ops/src/worker.ts) removes credentials that are safe to delete.
 A publication is an event in NATS JetStream. A PostgreSQL lock keeps the
 worker preparing new settings and the worker delivering them in order.
 [Models](../models/README.md) checks permission for each actual call.
@@ -54,6 +57,8 @@ worker preparing new settings and the worker delivering them in order.
 ```mermaid
 flowchart LR
   server["apps/server<br/>setup and chat"] -.-> tools["libs/tools<br/>catalogue, accounts and approvals"]
+  gateway["apps/agent-gateway<br/>identity check and tool delivery"] -.-> tools
+  approver["apps/approver<br/>permission for the saved reference"] -.-> tools
   ops["apps/ops<br/>publication, image checks and cleanup"] -.-> tools
   tools -.-> isolation["libs/isolation<br/>stop the matching tool instance"]
   tools -.-> secrets["libs/secrets<br/>private credentials"]

@@ -403,6 +403,11 @@ Reject an invalid identity or a reply that echoes even part of the key before
 writing to the secret store. A refusal, stale revision or failed verification
 must leave the previous connection active.
 
+When a member chooses an account and again before use,
+[Account selection](libs/tools/credentials/selection/README.md) checks that
+the saved revision still identifies the same account. A match alone gives
+no permission to send the key.
+
 During use, the Decisions plugin checks permission through Approver. The adapter
 checks the connection and destination again, attaches the key to the outgoing
 HTTPS request and checks the reply for leaked credentials. Keep the key out of
