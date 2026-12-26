@@ -1,6 +1,7 @@
 # Tool servers on Kubernetes
 
-Check which hosted tool servers Kubernetes accepts and which services they can reach.
+Check which hosted tool servers Kubernetes accepts, which services they can reach
+and when a personal tool server can stop.
 
 ## What it is responsible for
 
@@ -9,8 +10,10 @@ Use a claimed secondary development slot so the checks stay clear of the owner s
 
 ## Main files
 
-[Hosted tool checks](mcp-hosted-k3d.test.ts) submit changed copies of the approved
-template and test allowed and refused network connections in disposable namespaces.
+- [Hosted tool checks](mcp-hosted-k3d.test.ts) submit changed copies of the approved
+  template and test allowed and refused network connections in disposable namespaces.
+- [Personal tool checks](mcp-personal-k3d.test.ts) verify the identity of a running
+  tool before stopping it. An old request must leave a replacement Pod alone.
 
 ## How it connects
 
@@ -26,4 +29,8 @@ Check cleanup from the repository root without a cluster.
 nice -n 10 node --test --test-concurrency=1 infra/dev-stack/mcp-hosted-fixture.test.ts
 ```
 
-For live checks, use the [hosted tool instructions](../../../README.robot.md#hosted-mcp-admission).
+The personal tool suite also checks the namespace setting without a cluster.
+Run `nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/tools/cluster/mcp-personal-k3d.test.ts`.
+
+For live checks, follow the [hosted tool](../../../README.robot.md#hosted-mcp-admission)
+or [personal tool](../../../README.robot.md#personal-mcp-stop) instructions.

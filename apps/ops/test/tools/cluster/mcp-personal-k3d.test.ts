@@ -71,7 +71,7 @@ function testNamespace()
   }
   const path = join(homedir(), '.config/opencrane', `dev-stack-${stackId}`, 'stack-owner');
   const ownership = readFileSync(path, 'utf8');
-  const root = resolve(import.meta.dirname, '../../..');
+  const root = resolve(import.meta.dirname, '../../../../..');
   if (!ownership.startsWith(`worktree=${root}\n`)) {
     throw new Error('The secondary slot belongs to another worktree');
   }

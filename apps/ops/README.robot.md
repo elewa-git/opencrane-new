@@ -977,7 +977,7 @@ untouched. The handler rereads the current run before conditionally saving absen
 Its event id is SHA-256 of the JSON pair `[silo, stopEventId]`; conflicts reread up to
 three times. Missing objects permit absence only for the saved stopping run and Pod.
 
-`test/mcp-personal-k3d.test.ts` uses real Kubernetes, NATS, PostgreSQL and OpenFGA.
+`test/tools/cluster/mcp-personal-k3d.test.ts` uses real Kubernetes, NATS, PostgreSQL and OpenFGA.
 Set `MCP_PERSONAL_K3D=1`, `DEV_STACK_ID` to a claimed secondary slot and `PG_TEST_URL`
 to a disposable test database. Run with `--maxWorkers=1`. The test checks slot ownership,
 uses a throwaway namespace and an on-node image with imagePullPolicy Never.
@@ -1365,7 +1365,7 @@ Each call inspects a routine once; further bounded downtime ranges need another 
 Read-only calls retain their ten-second read deadline. No tick, process setting,
 sender, wake or enable switch is registered. Fresh-install live qualification is NOT RUN.
 
-`test/routine-scan.test.ts` uses disposable PostgreSQL/NATS with real leadership,
+`test/routines/dispatch/routine-scan.test.ts` uses disposable PostgreSQL/NATS with real leadership,
 projection and history reads. It covers 51-row pagination, silo exclusion, updates
 between pages, insertion before the previous id, retained-cursor restart, replay,
 old-table refusal, lag, changed events after selection, unavailable history after

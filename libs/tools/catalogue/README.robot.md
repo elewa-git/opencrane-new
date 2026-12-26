@@ -323,7 +323,7 @@ cover removals, missing grants and service failures.
 matches the event and current run, including its Pod identity. A missing or stale
 request performs no work. After Isolation stops the workload the handler checks
 again before saving its absence. It rechecks after a conflicting append, up to
-three attempts. [The Kubernetes tests](../../../apps/ops/test/mcp-personal-k3d.test.ts)
+three attempts. [The Kubernetes tests](../../../apps/ops/test/tools/cluster/mcp-personal-k3d.test.ts)
 require a claimed secondary slot and `MCP_PERSONAL_K3D=1` for live workloads.
 
 ## Keeping the catalogue current

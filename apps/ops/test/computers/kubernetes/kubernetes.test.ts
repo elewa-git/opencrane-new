@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
-import { fakeKubectl } from './computers/kubernetes/fake-kubectl.ts';
+import { fakeKubectl } from './fake-kubectl.ts';
 
 // Keep these wire examples separate from the Isolation client that interprets them.
 const Resource = { Sandbox: 'Sandbox', Claim: 'SandboxClaim', Pod: 'Pod' } as const;
@@ -111,7 +111,7 @@ const credentialRequest = z.strictObject({
 /** Read the inspected Pod and its volumes from the template supplied to this installation. */
 async function checkedPodTemplate()
 {
-  const templatePath = new URL('../../computer/sandbox-template.json', import.meta.url);
+  const templatePath = new URL('../../../../computer/sandbox-template.json', import.meta.url);
   const content = await readFile(templatePath, 'utf8');
   const checked = sandboxTemplate.parse(JSON.parse(content));
   return checked.spec.podTemplate;

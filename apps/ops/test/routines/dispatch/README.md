@@ -10,7 +10,7 @@ Keep the existing startup checks for disabled scheduling.
 ## Main files
 
 - [Leadership](../../routine-leadership.test.ts) checks worker handover after a connection fails.
-- [Scans](../../routine-scan.test.ts) check which candidates are eligible.
+- [Scans](routine-scan.test.ts) check which candidates are eligible.
 - [Dispatch](../../routine-dispatch.test.ts) checks worker configuration and competing claims.
 
 ## How it connects

@@ -14,13 +14,16 @@ a test supplies. Pass the expected request schema to `input` when checking a
 replacement or credential request. The helper validates the recorded JSON before
 returning it to the test.
 
+[Pod checks](kubernetes.test.ts) verify the named Pod, the ownership of its home
+volume and the request sent when credentials rotate.
+
 ## How it connects
 
-[Idle checks](../idle.test.ts) and [Pod checks](../../kubernetes.test.ts) use
+[Idle checks](../idle.test.ts) and the Pod checks use
 [Isolation](../../../../../libs/isolation/README.md) to send the commands.
 These tests run without a live cluster.
 
 ## How to run or test it
 
 From the repository root, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/kubernetes.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/computers/kubernetes/kubernetes.test.ts`.
