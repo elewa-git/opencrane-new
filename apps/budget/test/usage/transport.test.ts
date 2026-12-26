@@ -1,0 +1,321 @@
+/** @file Drive provider reports through a private Gateway connection to a real leased writer. */
+
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer, request } from 'node:https';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, it, onTestFinished, vi } from 'vitest';
+
+import { databases } from '@opencrane/authz/testing';
+import type { BudgetCommandCredentials } from '@opencrane/budgets-commands/transport.types';
+import { natsFixture } from '@opencrane/event-store/testing';
+import { sha256Hex } from '@opencrane/events-digest';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
+import { ingestUsage } from '@opencrane/models/gateway';
+import type { Db } from '@opencrane/projections/db';
+import { pgDb } from '@opencrane/projections/postgres';
+
+import {
+  ensureSettlementCredentials, ensureUsageCredentials,
+} from '../../../../infra/dev-stack/key-check-certificates.ts';
+import { budgetIdentities } from '../../../../infra/dev-stack/test/budget-command.ts';
+import { localService } from '../../../../infra/dev-stack/test/service-name.ts';
+import { usageReporter } from '../../../../infra/dev-stack/test/usage.ts';
+import { runBudget } from '../../src/main.ts';
+import { startPrivateUsage } from '../../src/usage/listener.ts';
+
+const silo = 'test';
+const host = '127.0.0.1';
+const namespace = 'test-silo';
+const other = 'other-silo';
+const testTimeoutMs = 90_000;
+const globalLimit = 'global';
+const fixture = {
+  Usage: '/usage', Settle: '/settle', LimitPath: '/budgets',
+  Observed: 'effect.observed', Uncertain: 'effect.uncertain',
+  Error: 'error', Missing: 'missing_usage',
+  Model: 'gpt-6-luna', Prices: 'openai-2026-10-02-all-eur95',
+  Computer: 'computer', Assistant: 'assistant', Requester: 'alice',
+  Conversation: 'conversation', Turn: 'turn', Thread: 'thread', Payer: 'installation-default',
+} as const;
+
+/** Restore DNS resolution and the original database and actor methods. */
+function restore()
+{
+  vi.restoreAllMocks();
+}
+
+afterEach(restore);
+
+/** Give each test its own ephemeral identities, stream and writer session. */
+async function installation(service?: string)
+{
+  const root = join(tmpdir(), 'usage-test-');
+  const directory = await mkdtemp(root);
+
+  /** Discard the private keys and the synthetic usage file together. */
+  function clean()
+  {
+    const options = { recursive: true, force: true };
+    return rm(directory, options);
+  }
+
+  onTestFinished(clean);
+  const roles = await ensureUsageCredentials(directory, service);
+  const broker = await natsFixture();
+  onTestFinished(broker.close);
+  const storage = await databases();
+  const release = storage.close.bind(storage);
+  onTestFinished(release);
+  const database = pgDb(storage.queue);
+  const log = { silo, store: broker.store };
+  return { roles, directory, log, database };
+}
+
+/** Fix the tariff on the reservation before the reporter receives a permit. */
+function reserve(writer: BudgetActor)
+{
+  const call = {
+    model: fixture.Model, priceTableId: fixture.Prices, computerId: fixture.Computer,
+    assistantId: fixture.Assistant, requesterId: fixture.Requester,
+    conversationId: fixture.Conversation, turnId: fixture.Turn, threadId: fixture.Thread,
+    payingGroupId: fixture.Payer, contextDigest: '0'.repeat(64),
+  };
+  return writer.beginCall(call);
+}
+
+/** Read a persisted result independently of the listener's acknowledgement. */
+async function result(actor: BudgetActor, id: string)
+{
+  const position = await actor.store.head('effect-' + id);
+  const stored = await actor.store.readEvent(position);
+  return stored.event;
+}
+
+/** Make an actual append but end the connection before the caller can see a reply. */
+async function recoversUsage()
+{
+  const { roles, directory, log, database } = await installation(namespace);
+
+  /** The same actor and database session serve every report including a repeated line. */
+  async function serve(locked: Db, actor: BudgetActor)
+  {
+    const id = await reserve(actor);
+    const measured = { id, inputTokens: 100_000, outputTokens: 2000, cachedInputTokens: 2500 };
+    const pending = { id: await reserve(actor), uncertainReason: fixture.Missing };
+    const failed = { id: await reserve(actor), outcome: fixture.Error };
+    const rows = [measured, pending, failed];
+    const file = join(directory, 'usage.jsonl');
+    let bytes = '';
+    for (const row of rows)
+      bytes += JSON.stringify(row) + '\n';
+    await writeFile(file, bytes);
+    const cursor = { offset: 0 };
+    const listener = await startPrivateUsage(actor, locked, 0, roles.writer, namespace);
+    try
+    {
+      localService();
+      const wrong = usageReporter(log, listener.port, roles.gateway, other);
+      await assert.rejects(ingestUsage(wrong, file, cursor));
+      assert.equal(cursor.offset, 0);
+      const gateway = usageReporter(log, listener.port, roles.gateway, namespace);
+      const original = actor.effect.bind(actor);
+      const effects = vi.spyOn(actor, 'effect');
+
+      /** Drop the acknowledgement only once the original actor has saved the counts. */
+      async function disconnect(...args: Parameters<BudgetActor['effect']>)
+      {
+        await original(...args);
+        throw new Error('Usage reply lost');
+      }
+
+      effects.mockImplementationOnce(disconnect);
+      await assert.rejects(ingestUsage(gateway, file, cursor));
+      assert.equal(cursor.offset, 0);
+      assert.equal(effects.mock.calls.length, 1);
+      const first = await result(actor, id);
+      assert.equal(first.type, fixture.Observed);
+      const data = first.data;
+      assert(data && typeof data === 'object' && 'costCents' in data);
+      const cents = data['costCents'];
+      assert(typeof cents === 'number' && cents > 0);
+      await ingestUsage(gateway, file, cursor, true);
+      assert.equal(cursor.offset, Buffer.byteLength(bytes));
+      const repeated = await result(actor, id);
+      assert.deepEqual(repeated, first);
+      const uncertainty = await result(actor, pending.id);
+      assert.equal(uncertainty.type, fixture.Uncertain);
+      const failure = await result(actor, failed.id);
+      assert.equal(failure.type, fixture.Observed);
+      await actor.settleRecorded(id, first.id);
+      const reservation = actor.state.reservations[0];
+      assert.equal(reservation?.settledCents, cents);
+    }
+    finally
+    {
+      await listener.close();
+    }
+  }
+
+  await runBudget(database, log.store, silo, serve);
+}
+
+it('replays a lost receipt without charging twice and continues in order', recoversUsage,
+  testTimeoutMs);
+
+/** Reach the receiver directly so a strict reporter cannot hide a permissive listener. */
+async function submit(
+  port: number, credentials: BudgetCommandCredentials, path: string, bytes: string | Buffer,
+  authorization?: string,
+)
+{
+  const headers = authorization ? { authorization } : {};
+  const options = { ...credentials, host, port, method: 'POST', path, agent: false as const, headers };
+  const incoming = Promise.withResolvers<IncomingMessage>();
+  const message = request(options, incoming.resolve);
+  message.once('error', incoming.reject);
+  message.end(bytes);
+  const response = await incoming.promise;
+  response.resume();
+  return response.statusCode;
+}
+
+/** Check the issuer and restrict the payload to counts, even for the correct reporter. */
+async function refusesChanges()
+{
+  const { roles, log, directory, database } = await installation();
+  const { roles: command, tokens } = await budgetIdentities();
+  const commandId = 'refused-limit';
+  const memberId = 'admin';
+  const limit = { commandId, expectedSequence: 0, scope: globalLimit, ceilingCents: 4000 };
+  const signed = JSON.stringify(limit);
+  const claims = { silo, memberId, commandDigest: sha256Hex(signed) };
+  const token = await tokens.budget(claims);
+  const bearer = 'Bearer ' + token.value;
+  const settlement = await ensureSettlementCredentials(directory);
+
+  /** Probe the original database connection before accepting a valid report. */
+  async function serve(locked: Db, actor: BudgetActor)
+  {
+    const id = await reserve(actor);
+    const counts = { id, inputTokens: 7, outputTokens: 10 };
+    const raw = JSON.stringify(counts);
+    const effects = vi.spyOn(actor, 'effect');
+    const uncertain = vi.spyOn(actor, 'uncertain');
+    const probe = vi.spyOn(locked, 'query');
+    probe.mockRejectedValueOnce(new Error('No initial lease'));
+    await assert.rejects(startPrivateUsage(actor, locked, 0, roles.writer));
+    for (const writer of [command.writer, settlement.writer])
+      await assert.rejects(startPrivateUsage(actor, locked, 0, writer));
+    const listener = await startPrivateUsage(actor, locked, 0, roles.writer);
+    const { port } = listener;
+    try
+    {
+      for (const client of [command.gateway, settlement.dispatcher])
+      {
+        const initialise = usageReporter.bind(null, log, port, client);
+        assert.throws(initialise);
+        const wrong = { ...client, ca: roles.writer.ca };
+        await assert.rejects(submit(port, wrong, fixture.Usage, raw));
+      }
+      const refusedLimit = await submit(port, roles.gateway, fixture.Usage, signed, bearer);
+      assert.equal(refusedLimit, 400);
+      for (const path of [fixture.LimitPath, fixture.Settle])
+      {
+        const refusal = await submit(port, roles.gateway, path, raw);
+        assert.equal(refusal, 404);
+      }
+      for (const field of ['priceTableId', 'model', 'costCents', 'amountCents', 'settledCents'])
+      {
+        const extra = { ...counts, [field]: field.endsWith('Cents') ? 100 : fixture.Model };
+        const refusal = await submit(port, roles.gateway, fixture.Usage, JSON.stringify(extra));
+        assert.equal(refusal, 400);
+      }
+      const invalid = Buffer.from([0xff]);
+      const duplicate = '{"id":"' + id + '",' + raw.slice(1);
+      const fields = [invalid, duplicate, raw + raw, '{"permitId":"' + id + '"}'];
+      for (const field of fields)
+      {
+        const refusal = await submit(port, roles.gateway, fixture.Usage, field);
+        assert.equal(refusal, 400);
+      }
+      const gateway = usageReporter(log, port, roles.gateway);
+      const amount = { ...counts, costCents: 12 };
+      await assert.rejects(gateway.reportUsage(amount));
+      probe.mockRejectedValueOnce(new Error('Writer lease lost'));
+      await assert.rejects(gateway.reportUsage(counts));
+      assert.equal(effects.mock.calls.length, 0);
+      assert.equal(uncertain.mock.calls.length, 0);
+    }
+    finally
+    {
+      await listener.close();
+    }
+  }
+
+  await runBudget(database, log.store, silo, serve);
+}
+
+it('refuses costs, command roles, ambiguous bytes and an unavailable lease', refusesChanges,
+  testTimeoutMs);
+
+/** Never follow a redirect, accept another permit or retry a broken exchange locally. */
+async function checksReplies()
+{
+  const { roles, log } = await installation();
+  const id = 'c0186be1-3b37-4a86-9aa0-9fdd21e79623';
+  const report = { id, inputTokens: 7, outputTokens: 1 };
+  const otherId = 'df89343d-cf0e-4f50-b89e-4306450ad4ce';
+  const correct = '{"id":"' + id + '"}';
+  const extra = '{"id":"' + id + '","costCents":4}';
+  const doubled = '{"id":"' + id + '","id":"' + id + '"}';
+  const invalid = Buffer.from([0xff]);
+  const garbage = Buffer.concat([Buffer.from(correct), invalid]);
+  const wrong = '{"id":"' + otherId + '"}';
+  const replies = [wrong, doubled, extra, correct + correct, garbage, '{}', ''];
+  let received = 0;
+
+  /** Only the final request receives a valid acknowledgement for its permit. */
+  function answer(incoming: IncomingMessage, response: ServerResponse)
+  {
+    incoming.resume();
+    const index = received++;
+    if (index < replies.length)
+    {
+      response.end(replies[index]);
+      return;
+    }
+    if (index === replies.length)
+      response.writeHead(307, { location: fixture.Usage });
+    response.end(correct);
+  }
+
+  const options = { ...roles.writer, requestCert: true, rejectUnauthorized: true };
+  const server = createServer(options, answer);
+  server.listen(0, host);
+  await once(server, 'listening');
+  try
+  {
+    const address = server.address();
+    assert(address && typeof address !== 'string');
+    const gateway = usageReporter(log, address.port, roles.gateway);
+    for (let index = 0; index <= replies.length; index++)
+    {
+      await assert.rejects(gateway.reportUsage(report));
+      assert.equal(received, index + 1);
+    }
+    await gateway.reportUsage(report);
+    assert.equal(received, replies.length + 2);
+  }
+  finally
+  {
+    await server[Symbol.asyncDispose]();
+  }
+}
+
+it('advances only for one complete acknowledgement of the expected permit', checksReplies,
+  testTimeoutMs);

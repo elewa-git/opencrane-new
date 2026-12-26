@@ -37,6 +37,9 @@ export const UsageIdentity = {
   Writer: 'CN=opencrane-budget-usage-writer',
 } as const;
 
+/** Receive one provider report on the private usage port. */
+export const usagePath = '/usage';
+
 /** Keep local tests on a private loopback address. */
 export const budgetCommandHost = '127.0.0.1';
 

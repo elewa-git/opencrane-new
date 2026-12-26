@@ -24,6 +24,8 @@ user sees in the tests next to each journey.
   The standalone process receives public verification keys. The test
   Gateway calls it without constructing a second writer. The [test resolver](service-name.ts)
   also lets the client check an installation's DNS identity over real TLS.
+- [Usage reports](usage.ts) connect the real Gateway client and its local
+  event log to a disposable Budget listener with an independent certificate.
 - [Private forwarding](budget-forwarding.mjs) tests the TCP relay on two loopback
   addresses. It checks Budget forwarding, the Compose command route and the
   isolation of Approver and packaged Gateway commands without starting a stack.

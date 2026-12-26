@@ -21,6 +21,7 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-connections": "0.1.0",
+    "@opencrane/events-effects": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-json": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",

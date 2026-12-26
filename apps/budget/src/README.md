@@ -20,6 +20,9 @@ Its [settings](commands.types.ts) tie it to the existing writer and lease.
 Supply the installation namespace when testing a DNS-only certificate.
 The listener always stays on loopback.
 
+[The usage listener](usage/README.md) uses its own test port and certificate.
+It sends provider reports to the same leased writer that handles local usage.
+
 [settlement.ts](settlement.ts) listens for saved event references on a private port.
 Its test connection verifies the dispatcher certificate and checks the locked
 session before applying each reference. Both connections drain accepted work.

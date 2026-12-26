@@ -1,0 +1,27 @@
+# Provider report tests
+
+Check which evidence reaches the leased writer when it runs on a private port.
+
+## What it is responsible for
+
+Reject the wrong service role, an unavailable lease and any attempt to
+choose the price. Keep the same file offset if the receipt is lost.
+
+## Main files
+
+[Transport tests](transport.test.ts) interrupt a reply after saving a report.
+They replay that line and check the recorded amount at settlement. A temporary
+listener also returns malformed receipts, a redirect and another permit.
+
+## How it connects
+
+[The Gateway fixture](../../../../infra/dev-stack/test/usage.ts) calls
+[the listener](../../src/usage/listener.ts) using temporary identities.
+Use a disposable PostgreSQL session for the lease and the local NATS fixture
+for the writer's usual event permissions. The command-only writer has no
+right to store provider evidence.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run apps/budget/test/usage/transport.test.ts`
+with the NATS test binary and Docker or disposable PostgreSQL.

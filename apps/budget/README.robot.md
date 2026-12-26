@@ -5,8 +5,8 @@
 [The private launcher](../../infra/dev-stack/private-services.ts) passes
 `runBudget` to [runPrivateServices](../server/src/models-main.ts). The
 existing models process still owns both database pools and the event store.
-The launcher starts the settlement listener. The separate spending command
-listener is available to tests. No deployment enables it yet.
+The launcher starts the settlement listener. The separate spending and usage listeners
+are available to tests. No deployment enables them yet.
 
 ## Lease and defaults
 
@@ -81,6 +81,28 @@ Confirm it with the same command ID. Never send a second change automatically.
 
 Wait for `close()` before leaving the callback. Stop incomplete requests
 and handshakes, then wait for accepted changes before releasing the lease.
+
+## Private provider evidence
+
+Only [isolated tests](test/usage/README.md) call
+[startPrivateUsage](src/usage/listener.ts) from inside `runBudget`.
+Use the leased database connection, its writer, a temporary loopback port
+and the [usage identity](../../libs/budgets/commands/README.robot.md#usage-identities).
+With a namespace the writer certificate must name `budget.<namespace>.svc`.
+Check the lease at startup and again after reading each valid report.
+
+Accept one `POST /usage` per authenticated connection. Reject another route
+with 404. A malformed or extra field receives 400. Require a single JSON
+value in strict UTF-8, subject to the private request limit of one mebibyte.
+The [checked report](../../libs/events/effects/README.robot.md#gateway-reports)
+supplies the permit and counts or a failure. A writer or lease error closes
+the connection without confirming a write. HTTP 200 with only `id` confirms
+the writer handled this permit. It makes no claim that a charge has settled.
+
+Use the existing writer's event permissions for these tests. As with local
+usage, the actor may need to save an effect, a security alert or a budget
+change. The separate command-only process cannot do this. Do not attach
+this listener to that process or give it wider event permissions.
 
 ## Private settlement listener
 

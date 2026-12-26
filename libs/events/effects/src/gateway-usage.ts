@@ -25,6 +25,9 @@ export const gatewayUsageReport = z.union([
   GatewayUsage.Uncertain, GatewayUsage.Measured, GatewayUsage.Failed,
 ]);
 
+/** Confirm that the writer handled this permit without returning prices or spending details. */
+export const gatewayUsageReceipt = z.strictObject({ id });
+
 /** Accept only the three calls a validated provider report can describe. */
 interface ProviderReceiver
 {

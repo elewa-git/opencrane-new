@@ -45,6 +45,7 @@ dispatcher cannot use this certificate to change a spending limit.
 
 ## Usage identities
 
+`usagePath` is `/usage` on the writer’s dedicated test port.
 `ensureUsageCredentials(directory, namespace?)` gives usage tests their
 own issuer, `CN=opencrane-budget-usage`. Use `usageTls` to verify the
 matching private key and issuer for each role.

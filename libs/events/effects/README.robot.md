@@ -12,6 +12,8 @@ Each report needs a permit UUID in `id` and exactly one of these forms.
 - Use `outcome: "error"` for a provider error.
 - Use `uncertainReason: "transport_failure"` or `"missing_usage"` for an uncertain call.
 
+`gatewayUsageReceipt` accepts only a permit UUID in `id`. The sender checks
+it against the report before advancing the file offset.
 `deliverGatewayUsage` sends a validated `GatewayUsageReport` to the receiver's
 `effect` or `uncertain` callback. It passes the counts or failure unchanged.
 Reject extra fields, including model, price table and amount. Keep validation of

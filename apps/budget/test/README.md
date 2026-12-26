@@ -30,6 +30,8 @@ or a private token signing key before startup.
 exact fields the writer receives for a saved charge or a lost Computer.
 It also interrupts an incomplete request and disconnects a worker mid-charge
 to check that the writer finishes before the lease is released.
+[Provider reports](usage/README.md) check the identity, permit receipt,
+replay after a lost reply and rejection of untrusted costs.
 [Encrypted settlement](settlement/README.md) checks both service identities
 and the final acknowledgement with the existing writer permissions.
 

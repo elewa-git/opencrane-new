@@ -58,6 +58,8 @@ checks the caller’s authority before acting. A paid provider test goes
 through the [verification agent](../../libs/agents/verification/README.md).
 In tests a [private client](src/commands/budget.ts) sends the signed spending
 change to Budget once. A lost reply leaves Server to check the original command.
+The [usage client](src/commands/usage.ts) tests a different private connection.
+It waits for the writer to confirm one permit before reading the next report.
 
 The [nightly listener](src/maintenance-listener.ts) accepts only a saved scope
 and night from the dispatcher. Memory checks the original event and current

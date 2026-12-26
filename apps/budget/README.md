@@ -18,7 +18,7 @@ runs these apps together while they share the same writer.
 ```mermaid
 flowchart LR
   process["apps/server<br/>private services"] -->|requests leadership| budget["apps/budget<br/>single writer"]
-  gateway["Agent Gateway in tests"] -->|Signed limit change| budget
+  gateway["Agent Gateway in tests"] -->|Limit change or usage on separate ports| budget
   budget -->|Check current access| permissions["OpenFGA"]
   worker["Ops dispatcher"] -->|saved event references| budget
   budget -->|holds the lease| db["PostgreSQL<br/>session lock"]
@@ -47,6 +47,8 @@ change. Installed gateways still use their existing writer.
 - Check each saved effect or Computer loss before changing what a call costs.
 - Check the Gateway certificate, signed command and current access before
   changing a limit over the private connection.
+- Test a [separate connection for usage](src/usage/README.md) that accepts
+  counts and failures. The writer uses the price saved with the permit.
 - Keep the lease until the private services have shut down.
 
 ## Processes it handles

@@ -18,6 +18,10 @@ writer's state or the provider settings. Tests supply the
 With a namespace the client checks the exact Service name on the writer's
 certificate. A connection failure returns a refusal without calling the writer locally.
 
+[The usage client](usage.ts) reports provider counts or a failure over
+a separate connection. Only [isolated tests](../../../budget/test/usage/README.md)
+use this client. It never receives a signed spending change.
+
 ## How it connects
 
 The [launcher](../../../../infra/dev-stack/private-services.ts) supplies these
@@ -27,7 +31,7 @@ Only the [verification agent](../../../../libs/agents/verification/README.md) se
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/budget/test/commands.test.ts` with
+Run `nice -n 10 npx vitest run apps/budget/test/commands.test.ts apps/budget/test/usage` with
 the [Budget test services](../../../budget/test/README.md).
 Use the [gateway settings](../../README.robot.md#signed-service-commands) and run
 `nice -n 10 npx vitest run libs/models/main/test/decision-internal.test.ts` with

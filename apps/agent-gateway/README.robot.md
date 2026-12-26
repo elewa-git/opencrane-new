@@ -106,6 +106,21 @@ If a private handler fails before sending headers, the listener returns an empty
 503. After headers it interrupts the response. Log only the error name because
 a signed request can contain confidential data. Shutdown waits for accepted work.
 
+## Private usage reporter
+
+[usageClient](src/commands/usage.ts) submits one checked provider report over
+mutual TLS. Only the [disposable fixture](../../infra/dev-stack/test/usage.ts)
+selects it. The installed launcher still calls the writer locally.
+Keep tool observations and denials in the Gateway's own log.
+
+Use a dedicated Gateway usage certificate and the corresponding Budget
+issuer. The optional installation namespace selects `budget.<namespace>.svc`
+instead of loopback. Each `POST /usage` has a five-second deadline. Send no
+member token, price, tariff or amount. Expect HTTP 200 and exactly one `id`
+matching the permit. Reject a redirect or malformed, oversized or ambiguous
+receipt. On failure leave the cursor at this record. Do not retry within the
+client or switch to a local writer. See [Budget](../budget/README.robot.md#private-provider-evidence).
+
 ## Agent Memory preparation
 
 [The tool listener](src/tool-listener.ts) supplies Approver with a function
