@@ -20,7 +20,7 @@ the services when the calling test finishes.
 
 ## How it connects
 
-The [upload suite](../../upload.test.ts) uses the real file storage client.
+The [upload suite](../../files/delivery/upload.test.ts) uses the real file storage client.
 The [scanner checks](../../files/delivery/file-scanner.test.ts) can substitute an unresponsive
 daemon to verify that Server reports an outage.
 

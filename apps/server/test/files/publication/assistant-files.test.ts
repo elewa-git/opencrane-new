@@ -14,18 +14,18 @@ import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { conversations } from '@opencrane/projections/conversations';
 import { files } from '@opencrane/projections/files';
 
-import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
-import { recordReport } from '../src/chat/reports.ts';
-import { pullArtifact } from '../src/files/artifacts.ts';
-import { uploadFile } from '../src/files/inspection/upload.ts';
-import { buildServer } from '../src/server.ts';
-import { ActorId, SessionFrame } from './conversations/examples.ts';
+import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
+import { recordReport } from '../../../src/chat/reports.ts';
+import { pullArtifact } from '../../../src/files/artifacts.ts';
+import { uploadFile } from '../../../src/files/inspection/upload.ts';
+import { buildServer } from '../../../src/server.ts';
+import { ActorId, SessionFrame } from '../../conversations/examples.ts';
 import {
   assistantArtifact, completionReport, isCard, isUpload, publicationCard,
   publicationTimeoutMs, unavailableDesktop, unavailablePath,
-} from './support/uploads/assistant-publication.ts';
-import { uploadServices } from './support/uploads/upload-services.ts';
-import { viewFixture } from './support/viewing/view-fixture.ts';
+} from '../../support/uploads/assistant-publication.ts';
+import { uploadServices } from '../../support/uploads/upload-services.ts';
+import { viewFixture } from '../../support/viewing/view-fixture.ts';
 
 const maxChunkBytes = 32 * 1024;
 const maxArtifactBytes = 20 * 1024 * 1024;

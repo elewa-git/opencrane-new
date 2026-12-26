@@ -12,14 +12,14 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { agentFileChangedDataSchema } from '@opencrane/events/data';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 
-import { recordReport, recordReports } from '../src/chat/reports.ts';
-import { ActorId, Execution, SharedEvent } from './conversations/examples.ts';
+import { recordReport, recordReports } from '../../../src/chat/reports.ts';
+import { ActorId, Execution, SharedEvent } from '../../conversations/examples.ts';
 import {
   assistantArtifact, completionReport, isCard, isUpload, publicationCard,
   publicationTimeoutMs, unavailableDesktop, unavailablePath,
-} from './support/uploads/assistant-publication.ts';
-import { uploadServices } from './support/uploads/upload-services.ts';
-import { viewFixture } from './support/viewing/view-fixture.ts';
+} from '../../support/uploads/assistant-publication.ts';
+import { uploadServices } from '../../support/uploads/upload-services.ts';
+import { viewFixture } from '../../support/viewing/view-fixture.ts';
 
 // Two of these files exceed the combined allowance for a single turn.
 const largeFileBytes = 12 * 1024 * 1024;

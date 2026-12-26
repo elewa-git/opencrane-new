@@ -2300,7 +2300,7 @@ and check the immediate read before and after running it. They also keep old
 content unavailable to prove that the list uses projected history. The unchanged
 100,000-message tests check personal and child readers during unrelated turns.
 
-`test/upload.test.ts` retries only HTTP 425 with `{status: "applying"}`, for up to
+`test/files/delivery/upload.test.ts` retries only HTTP 425 with `{status: "applying"}`, for up to
 five seconds. It runs the files worker between attempts because the fixture has no
 background worker. The saved-file assertions stay unchanged. The held scan stays
 blocked through the list check, so that check still proves unscanned files are absent.

@@ -16,7 +16,7 @@ for the supported input.
 
 ## How it connects
 
-[Server uploads](../../../apps/server/test/upload.test.ts) and
+[Server uploads](../../../apps/server/test/files/delivery/upload.test.ts) and
 [browser uploads](../../../infra/dev-stack/browser-upload.ts) send the bytes
 through the same API. The browser can compare a download with a fresh copy.
 

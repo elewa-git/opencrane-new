@@ -28,7 +28,7 @@ function partitionsTests() {
     'apps/computer/test/output/workspace-native-output.test.ts',
     'apps/server/test/conversations/bridge/reports/bridge-credentials.test.ts',
     'apps/server/test/computers/desktop/screenshot-browser.test.ts',
-    'apps/server/test/upload.test.ts',
+    'apps/server/test/files/delivery/upload.test.ts',
     'scripts/stage-b-read.test.mjs',
   ]);
   assert.deepEqual(browserFiles, [

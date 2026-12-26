@@ -16,9 +16,9 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { MemberRole, teamCreated } from '@opencrane/events-people-membership';
 import { FileUnavailable } from '@opencrane/files-submission/refusals';
-import { inspectFile } from '../src/files/inspection/inspect-file.ts';
-import { uploadFile } from '../src/files/inspection/upload.ts';
-import { uploadPdf } from '../../../tests/fixtures/files/src/upload-pdf.ts';
+import { inspectFile } from '../../../src/files/inspection/inspect-file.ts';
+import { uploadFile } from '../../../src/files/inspection/upload.ts';
+import { uploadPdf } from '../../../../../tests/fixtures/files/src/upload-pdf.ts';
 
 const notesName = 'notes.txt';
 
@@ -110,9 +110,9 @@ async function rebuildScannedUploads()
   const { history } = await import('@opencrane/event-store/event-history');
   const { createLogger } = await import('@opencrane/observability');
   const { encodeSession } = await import('@opencrane/auth/session');
-  const { buildServer } = await import('../src/server.ts');
+  const { buildServer } = await import('../../../src/server.ts');
   const { testAuthConfig } = await import('@opencrane/auth/testing/fixtures');
-  const { uploadServices } = await import('./support/uploads/upload-services.ts');
+  const { uploadServices } = await import('../../support/uploads/upload-services.ts');
   const services = await uploadServices(), nats = await natsFixture(), dbs = await databases(), fga = await openfga();
   const config = { ...testAuthConfig(), expectedOrgId: 'org' }, binding = await createStore(fga.apiUrl, 'test');
   const db = pgDb(dbs.queue), auth = memberAuthorisation(binding), feed = await connectMemberFeed(dbs.queue.options.connectionString!);
@@ -416,8 +416,8 @@ async function rebuildScannedUploads()
     const racedUploads = afterRace.filter(isUpload);
     check.lengthOf(racedUploads, 3);
     assert.strictEqual((await app.inject({ method: 'POST', url, headers: { ...headers, 'idempotency-key': 'pdf', 'x-file-name': 'project.pdf' }, payload: uploadPdf() })).statusCode, 201);
-    const { uploadComputer } = await import('../../../tests/fixtures/computer/src/upload-computer.ts');
-    const { connectBridge } = await import('../src/chat/bridge.ts');
+    const { uploadComputer } = await import('../../../../../tests/fixtures/computer/src/upload-computer.ts');
+    const { connectBridge } = await import('../../../src/chat/bridge.ts');
     const { chatCommand } = await import('@opencrane/conversations/commands');
     const { tokenIssuer } = await import('@opencrane/auth/tokens');
     const { generateKeyPairSync } = await import('node:crypto');
@@ -459,7 +459,7 @@ async function rebuildScannedUploads()
       const editedPdf = 'Member edits to the original PDF', editedText = 'Project code: Willow-47. Member edits survive.';
       await computer.write(path, editedPdf); await computer.write(path + '.md', editedText);
       // An ambiguous acknowledgement can still retry: the receiver must keep edits too.
-      const { sendFile } = await import('../src/files/delivery.ts');
+      const { sendFile } = await import('../../../src/files/delivery.ts');
       assert.strictEqual(await sendFile(link.socket, file, bytes), 'kept_existing');
       assert.strictEqual(await computer.read(path), editedPdf);
       assert.strictEqual(await computer.read(path + '.md'), editedText);
@@ -619,9 +619,9 @@ async function checkWorkspaceAfterReconnect()
   const { createHash } = await import('node:crypto');
   const { mkdtemp, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
-  const { computerChannel } = await import('../../computer/test/support/bridge/channel.ts');
+  const { computerChannel } = await import('../../../../computer/test/support/bridge/channel.ts');
   const { natsFixture } = await import('@opencrane/event-store/testing');
-  const { connectBridge } = await import('../src/chat/bridge.ts');
+  const { connectBridge } = await import('../../../src/chat/bridge.ts');
   const { chatCommand, chatHistory } = await import('@opencrane/conversations/commands');
   const { fileCommand } = await import('@opencrane/files-submission/commands');
   const { envelope } = await import('@opencrane/event-store/model-event');
@@ -723,7 +723,7 @@ async function rejectsMalformedReceipt()
 {
   const { createServer } = await import('node:http');
   const { WebSocketServer } = await import('ws');
-  const { sendFile } = await import('../src/files/delivery.ts');
+  const { sendFile } = await import('../../../src/files/delivery.ts');
   const server = createServer();
   const options = { server };
   const sockets = new WebSocketServer(options);

@@ -5,10 +5,11 @@ Follow a file from an upload request through inspection and delivery.
 ## What it is responsible for
 
 Check the reply to a refused file separately from failures in the scanner or the object
-store.
+store. Follow files shared by an assistant back to their conversation and download link.
 
 ## Main files
 
+- [Assistant file publication](publication/README.md)
 - [File delivery and storage](delivery/README.md)
 - [Upload requests](requests/README.md)
 

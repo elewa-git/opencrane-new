@@ -17,7 +17,7 @@ in the last byte of a second report.
 ## How it connects
 
 The [Server tests](../README.md) exercise the upload route.
-[Upload tests](../upload.test.ts) also run a real worker on a damaged workbook
+[Upload tests](../files/delivery/upload.test.ts) also run a real worker on a damaged workbook
 while a separate HTTP request checks whether the server can still respond.
 
 ## How to run or test it

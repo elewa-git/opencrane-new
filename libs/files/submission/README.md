@@ -63,13 +63,13 @@ records the rejection. The infected file stays out of storage.
 ## How to run or test it
 
 Run from the repository root. The scanner tests start a local HTTPS service.
-The [assistant file test](../../../apps/server/test/assistant-files.test.ts)
+The [assistant file test](../../../apps/server/test/files/publication/assistant-files.test.ts)
 also needs Docker, the [NATS binary](../../../scripts/fetch-nats.sh) and a
 disposable PostgreSQL database in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/files-submission
-nice -n 10 npx vitest run apps/server/test/assistant-files.test.ts
+nice -n 10 npx vitest run apps/server/test/files/publication/assistant-files.test.ts
 nice -n 10 npx vitest run apps/server/test/files/requests/office-upload.test.ts scripts/upload-scanner.test.mjs
 ```
 

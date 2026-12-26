@@ -96,7 +96,7 @@ operation calls `uploadFile` with the turn ID. An infection or a known refusal
 returns the fixed reason. Other failures reach Server so the publication can
 resume. Server records the result in the conversation.
 
-Run [assistant publication](../../../apps/server/test/assistant-files.test.ts)
+Run [assistant publication](../../../apps/server/test/files/publication/assistant-files.test.ts)
 and [receipt checks](../../../apps/server/test/files/delivery/file-upload-failures.test.ts)
 with Docker, the test NATS binary and a disposable PostgreSQL database in `PG_TEST_URL`.
 
@@ -114,5 +114,5 @@ deadline. A retry must match the earlier command. Return the saved warning
 even when a later scan would give a different verdict.
 
 Run [command refusals](../../../apps/server/test/files/requests/file-command-refusals.test.ts)
-and [upload retries](../../../apps/server/test/upload.test.ts) with the test
+and [upload retries](../../../apps/server/test/files/delivery/upload.test.ts) with the test
 NATS server, Docker and a disposable PostgreSQL database in `PG_TEST_URL`.

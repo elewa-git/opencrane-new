@@ -131,7 +131,7 @@ before removing the lock, as described in [README.robot.md](README.robot.md).
 
 ```sh
 infra/dev-stack/up.sh
-nice -n 10 npm test -- apps/server/test/upload.test.ts
+nice -n 10 npm test -- apps/server/test/files/delivery/upload.test.ts
 infra/clamav/refresh.sh /absolute/scratch/candidate-signatures
 ```
 
