@@ -2,6 +2,8 @@
 
 import assert from 'node:assert/strict';
 
+import type { Binding } from '@opencrane/authz/client';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { grantStream } from '@opencrane/authz/members';
 import { envelope } from '@opencrane/event-store/model-event';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
@@ -55,6 +57,13 @@ const resource = { resourceType, resourceId: serverId };
 export async function accountReview(team = false)
 {
   const { store, binding, permissions } = privateChatHistory();
+  const review = await saveAccountReview(store, binding, team);
+  return { ...review, permissions };
+}
+
+/** Publish the same reviewed tool for the in-memory checks and the independent process test. */
+export async function saveAccountReview(store: EventStore, binding: Binding, team = false)
+{
   const silo = binding.silo;
   const approve = personalKeyApproval(store, binding);
   const recipient = team ? viaTeam : direct;
@@ -142,6 +151,6 @@ export async function accountReview(team = false)
   const reference = { memberId, serverId, connectionId, silo, sequence };
   return {
     approve, reference, grant, revoke, rejoin, republish, restoreRole, unrelated,
-    store, permissions, expiry,
+    store, expiry,
   };
 }
