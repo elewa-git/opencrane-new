@@ -51,10 +51,12 @@ export const ConnectionSelectionStatus = {
   Verified: profileStatus.verified,
 } as const;
 
-function selectionSubject(userId: string, serverId: string) {
+function selectionSubject(userId: string, serverId: string)
+{
   return `connection-selection-${userId}-${serverId}`;
 }
-export function validSelectionIdentity(row: StoredEvent, selected: Selection) {
+export function validSelectionIdentity(row: StoredEvent, selected: Selection)
+{
   const event = row.event;
   const subject = selectionSubject(selected.userId, selected.serverId);
   return event.type === 'connection.selected' && event.subject === subject &&
@@ -66,7 +68,8 @@ export function validSelectionIdentity(row: StoredEvent, selected: Selection) {
 }
 
 /** Rebuild only the explicit choice. Current profile and access checks happen separately. */
-export function foldConnectionSelection(rows: StoredEvent[]) {
+export function foldConnectionSelection(rows: StoredEvent[])
+{
   let sequence = 0;
   let selected: Selection | null = null;
   for (const row of rows) {
