@@ -2,7 +2,7 @@
 
 ## What this is
 
-Check the members named when a conversation starts, changes audience or closes.
+Check the creation and membership of direct chats, groups and shared child conversations.
 A record keeps the original audience so a reader can rebuild it even after
 a team changes.
 

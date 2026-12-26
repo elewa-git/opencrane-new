@@ -8,7 +8,7 @@ Corrections and removal require an earlier revision.
 
 ## Text and references
 
-[Text](../../../events/main/src/memory-text.ts) must round trip through UTF-8
+[Text](../../../events/memory/text/src/memory-text.ts) must round trip through UTF-8
 and contain 1 to 4,096 bytes. Tab and line feed are accepted. Other characters
 below U+0020 are refused. The browser can check `commandInput.shape.text` alone.
 

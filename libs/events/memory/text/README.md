@@ -2,8 +2,8 @@
 
 ## What this is
 
-Check whether a personal answer, a remembered fact or an approved persona can
-be read back exactly as supplied.
+Check the text of personal answers, approved personas and remembered facts.
+The text must survive a round trip through UTF-8 without changing.
 
 ## Where it fits
 

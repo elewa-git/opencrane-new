@@ -2,7 +2,7 @@
 
 ## What this is
 
-Identify a conversation and check that its saved history belongs to the right chat.
+Check conversation identifiers, saved event subjects and member preferences.
 Each member can keep a separate read position and archive setting.
 
 ## Where it fits

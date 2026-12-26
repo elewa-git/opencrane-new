@@ -2,8 +2,8 @@
 
 ## What this is
 
-Check the survey answers, assistant instructions and welcome records saved
-for one member. The member can approve a particular version of the instructions,
+Check the private survey, persona and welcome records saved for each member.
+A member can approve a particular version of the assistant instructions,
 called a persona, before using it in a turn.
 
 ## Where it fits
