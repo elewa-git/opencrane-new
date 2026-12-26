@@ -631,6 +631,6 @@ server where the fixtures can create and remove disposable databases.
 - [Stop](../turns/test/write-priority.test.ts) checks independent conversations.
 - [Group assistant test](../../../apps/server/test/conversations/shared/shared-assistant.test.ts) checks private access and payer removal.
 - [Side conversation test](../../../apps/server/test/conversations/children/requests/child-summon.test.ts) covers recovery and activation.
-- [Budget refusal test](../../../apps/server/test/budget-refusal-restart.test.ts) covers a lost decision.
+- [Budget refusal test](../../../apps/server/test/budgets/stops/budget-refusal-restart.test.ts) covers a lost decision.
 
 See the [chat contracts](../../../apps/server/src/chat/README.robot.md) for delivery.

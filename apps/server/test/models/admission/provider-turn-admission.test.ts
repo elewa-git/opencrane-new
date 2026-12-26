@@ -13,7 +13,7 @@ import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import {
   AccessCase, AccessRole, ActorId, AssistantKind, MessageField,
   SessionContext, SharedEvent, WorkStatus,
-} from './conversations/examples.ts';
+} from '../../conversations/examples.ts';
 
 const setupChanged = /Provider setup changed; try again/u;
 const assistantBinding = 'assistant';

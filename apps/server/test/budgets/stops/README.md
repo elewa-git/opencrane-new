@@ -9,6 +9,8 @@ chat open.
 
 ## Main files
 
+- [Restart after refusal](budget-refusal-restart.test.ts) checks that a failed decision
+  write leads to one notice and no charge when the Computer reconnects.
 - [budget-stop-socket.test.ts](budget-stop-socket.test.ts)
 - [budget-stop-status.test.ts](budget-stop-status.test.ts)
 - [bridge-budget-watcher.test.ts](bridge-budget-watcher.test.ts)

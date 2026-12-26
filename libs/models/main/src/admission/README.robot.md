@@ -780,7 +780,7 @@ dependency preparation still reach current member and
 provider permission checks before a fixed unavailable error. Invalid saved provider
 history follows the same order. Routine execution and destructive-operation blockers
 are unchanged.
-Tests: `apps/server/test/provider-routine-presence.test.ts` and the existing provider suites.
+Tests: `apps/server/test/models/admission/provider-routine-presence.test.ts` and the existing provider suites.
 
 The chat-default command takes the silo from the checked installation. It uses
 position zero for the first choice and the saved position for a replacement.

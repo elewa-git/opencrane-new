@@ -3564,7 +3564,7 @@ Turn admission refuses an active drain before selecting a new turn's path and
 checks it again before saving the start. Replayed starts and final reports keep the
 saved turn. `test/provider-drain.test.ts` checks receipts, retry, cancellation,
 replay, stale inputs and refused callers using real NATS, PostgreSQL and OpenFGA.
-`test/provider-turn-admission.test.ts` checks admission and a drain saved during
+`test/models/admission/provider-turn-admission.test.ts` checks admission and a drain saved during
 the final budget check. This check shares the personal payer's incremental summary.
 The models provider contract test checks repeated gateway calls and settlement
 during drain. Production switch-on is still unavailable.
@@ -3669,7 +3669,7 @@ projection supplies the budget notice.
 `test/bridge-replay.test.ts` covers the refusal, no reservation, reconnects, a lost
 save before or after append, and recovery after the ceiling rises.
 
-`test/budget-refusal-restart.test.ts` restarts the real restricted computer channel
+`test/budgets/stops/budget-refusal-restart.test.ts` restarts the real restricted computer channel
 after a decision save fails before append. It checks one decision, the authenticated
 member feed and reload, a second restart, no reservation and no revived turn.
 

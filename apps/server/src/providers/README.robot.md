@@ -112,4 +112,4 @@ unresolved records. Failed or lagging reads report `unavailable`. Private
 instructions, arguments and results never appear.
 
 Focused fixtures: `apps/server/test/provider-bindings.test.ts` and
-`apps/server/test/provider-routine-presence.test.ts`.
+`apps/server/test/models/admission/provider-routine-presence.test.ts`.

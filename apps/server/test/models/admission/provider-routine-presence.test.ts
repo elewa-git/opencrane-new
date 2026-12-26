@@ -18,12 +18,12 @@ import type { Db, Query } from '@opencrane/projections/db';
 import { openfga } from '@opencrane/authz/testing';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
-import { database } from '../../../libs/projections/main/test/database.ts';
-import { buildServer } from '../src/server.ts';
+import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { database } from '../../../../../libs/projections/main/test/database.ts';
+import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, MessageField, SharedEvent,
-} from './conversations/examples.ts';
+} from '../../conversations/examples.ts';
 
 const bindingRefused = 'refused';
 const privateFields = /orders|ciphertext|private-canary/u;

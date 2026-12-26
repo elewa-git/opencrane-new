@@ -12,6 +12,7 @@ limits.
 - [Private service startup](startup/README.md) checks readiness and restart from saved events.
 - [Connection capacity](capacity/README.md) checks which database pool each operation uses.
 - [Memory route](models-memory.test.ts) protects the private route across catalogue changes.
+- [Provider admission](admission/README.md) checks when a turn may start or resume.
 - [Model access and configuration](access/README.md)
 - [Personal model plans](plans/README.md)
 

@@ -15,15 +15,15 @@ import { conversations } from '@opencrane/projections/conversations';
 import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol/chat';
 import { history } from '@opencrane/computers-lifecycle';
 
-import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
-import { connectBridge } from '../src/chat/bridge.ts';
-import { reportPosition } from '../src/chat/reports.ts';
-import { attachWebSocketServer } from '../src/websocket.ts';
-import { viewFixture } from './support/viewing/view-fixture.ts';
+import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
+import { connectBridge } from '../../../src/chat/bridge.ts';
+import { reportPosition } from '../../../src/chat/reports.ts';
+import { attachWebSocketServer } from '../../../src/websocket.ts';
+import { viewFixture } from '../../support/viewing/view-fixture.ts';
 import {
   WorkStatus, ActorId, AssistantKind, BridgeCommand, Execution, MessageField, SessionContext,
   SessionFrame, SharedEvent,
-} from './conversations/examples.ts';
+} from '../../conversations/examples.ts';
 
 type ChatView = Awaited<ReturnType<typeof viewFixture>>;
 type ChatFrame = z.infer<typeof chatMessageSchema>;

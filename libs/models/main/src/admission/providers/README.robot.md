@@ -108,7 +108,7 @@ configuration changes do not invalidate unrelated calls. Provider-bound model
 calls still refuse on the deployment-key route, so they cannot spend on its key.
 The managed-only gateway, startup fallback-key refusal and safe switch-on command
 are not built in this slice. This marker has no production command or reaction.
-`apps/server/test/provider-turn-admission.test.ts` checks selection, pause precedence,
+`apps/server/test/models/admission/provider-turn-admission.test.ts` checks selection, pause precedence,
 missing choices and original choices on replay and closure. The provider contract
 test checks old-token refusal through the real gateway before any hold or send.
 Fresh-install migration and managed dispatch remain NOT RUN.
