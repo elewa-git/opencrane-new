@@ -18,16 +18,16 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import type { GrantFixtureEvent } from './tools/integrations/support/grants.types.ts';
-import { buildServer } from '../src/server.ts';
+import type { GrantFixtureEvent } from './support/grants.types.ts';
+import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, SharedEvent, WorkStatus, MessageField, GrantResource,
   AssistantKind, SessionFrame, HttpMethod,
-} from './conversations/examples.ts';
-import { IntegrationExample } from './tools/integrations/support/examples.ts';
+} from '../../conversations/examples.ts';
+import { IntegrationExample } from './support/examples.ts';
 import {
   readReceipt, readChange, readMissing, readFailure,
-} from './tools/integrations/support/access-replies.ts';
+} from './support/access-replies.ts';
 
 const config = testAuthConfig({ expectedOrgId: IntegrationExample.Organisation });
 const subject = grantStream(GrantResource.ToolServer, IntegrationExample.Server);

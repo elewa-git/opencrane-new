@@ -46,7 +46,7 @@ the organisation's restriction on domain names.
 Run the [package commands](README.md#how-to-run-or-test-it).
 The [route tests](../../../apps/server/test/tools/access/permission-routes.test.ts) use Fastify
 in memory. The [model](../../../apps/server/test/models/access/model-access.test.ts),
-[tool](../../../apps/server/test/integration-access.test.ts) and
+[tool](../../../apps/server/test/tools/integrations/integration-access.test.ts) and
 [web domain](../../../apps/server/test/tools/access/egress-domains.test.ts) tests use the saved
 event history. Check the read and event writer inventories with
 `nice -n 10 npm run lint:reads` and `nice -n 10 npm run lint:event-writers`.

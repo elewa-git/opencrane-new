@@ -2833,7 +2833,7 @@ Both routes return `no-store`; unknown and foreign servers return 404. Content
 loading has its own ten-second event-read deadline and no write access check.
 Reads neither append events nor probe, publish, connect or call tools.
 
-Tests: `test/integration-access-reads.test.ts` uses disposable NATS, PostgreSQL and
+Tests: `test/tools/integrations/integration-access-reads.test.ts` uses disposable NATS, PostgreSQL and
 OpenFGA for paging, refusals, lag, overflow, slow reads and replay equality.
 The departure case leaves Bob's grant in place and checks his separate departed
 status before and after replay. Referenced events with the wrong silo, event type
@@ -3029,7 +3029,7 @@ Content means the members worker has recorded this event in its generic inventor
 the model-only checkpoint is never used. Failed reads return 503; missing history is
 404 `unknown`, which never proves a retry safe. Replies use `cache-control: no-store`.
 
-`test/integration-access.test.ts` uses disposable NATS, PostgreSQL and OpenFGA.
+`test/tools/integrations/integration-access.test.ts` uses disposable NATS, PostgreSQL and OpenFGA.
 It checks admin access before grant history is read, after target preparation and on
 repeated commands. Caller demotion during the final position checks saves no grant.
 Separate receipt cases change only the silo, principal kind or principal id.
@@ -5520,7 +5520,7 @@ to resend. Failed loading or IAM outage returns 503. Demotion or removal returns
 including when loading fails. Reads check access once after loading and use `no-store`.
 Existing registration, publication and saved-facts routes keep their contracts.
 
-`test/integration-changes.test.ts` covers lost replies, changed policy, stale revisions,
+`test/tools/integrations/integration-changes.test.ts` covers lost replies, changed policy, stale revisions,
 exact retries beyond broker deduplication, actor/payload conflicts, replay, final access
 and privacy. It uses disposable NATS, PostgreSQL and OpenFGA. No screen or provider call
 is added. Fresh-install qualification is NOT RUN.
@@ -6495,7 +6495,7 @@ Successful review POSTs retain `status: appended` and the actual top-level
 The publication POST and registration and instance recovery contracts are unchanged.
 No GET discovers tools, reads credentials, sends configuration or starts outside work.
 
-`test/integration-changes.test.ts` covers a lost review reply, interleaved grants,
+`test/tools/integrations/integration-changes.test.ts` covers a lost review reply, interleaved grants,
 a later catalogue and review, server restart, projection replay, exact retry after
 deduplication expiry, changed actor/payload/position, forged records and privacy.
 It checks removal and demotion after both successful and failed loading, a finite
@@ -6581,7 +6581,7 @@ GET appends nothing and sends no discovery, configuration or provider request.
 Removal or demotion during successful or failed loading denies access. IAM failure
 returns a sanitised 503; responses and logs include no caught dependency errors.
 
-`test/integration-changes.test.ts` covers lost replies followed by withdrawal, changed
+`test/tools/integrations/integration-changes.test.ts` covers lost replies followed by withdrawal, changed
 tools, another review and publication, restart and projection rebuild. It checks
 original time and position, exact retry after the deduplication window, conflicting
 identities and evidence, private canaries, final access and bounded history reads.

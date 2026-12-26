@@ -420,7 +420,7 @@ state in TypeScript. No MCP table or new projection worker is needed.
 The members worker already retains typed and historical broad revokes in this
 index. Its ordinary rebuild restores these references. Existing installations
 need the inventory backfill described below before an empty list is complete.
-`apps/server/test/integration-access-reads.test.ts` compares HTTP results before
+`apps/server/test/tools/integrations/integration-access-reads.test.ts` compares HTTP results before
 and after member and model-access replay, including a departed person whose grant
 was never revoked. Rebuilding calls no outside service.
 `test/tool-grant-references.test.ts` checks the database limit and silo selection

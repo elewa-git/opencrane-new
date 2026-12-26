@@ -24,13 +24,13 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { messageObjectSchema } from '@opencrane/protocol-json';
 import type { ToolModeCommand } from '@opencrane/protocol/integrations';
 
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, SharedEvent, WorkStatus, MessageField, GrantResource, HttpMethod,
-} from './conversations/examples.ts';
-import { IntegrationExample } from './tools/integrations/support/examples.ts';
-import { readMissing, readFailure } from './tools/integrations/support/access-replies.ts';
-import { savedChange, reviewPosition } from './tools/integrations/support/change-replies.ts';
+} from '../../conversations/examples.ts';
+import { IntegrationExample } from './support/examples.ts';
+import { readMissing, readFailure } from './support/access-replies.ts';
+import { savedChange, reviewPosition } from './support/change-replies.ts';
 
 const duplicateWindowNanos = 100_000_000;
 const pastDuplicateWindowMs = 150;

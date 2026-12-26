@@ -63,5 +63,5 @@ The [route checks](test/permission-calls.test.ts) exercise all ten callbacks and
 public failures. [Server tests](../../../apps/server/test/tools/access/permission-routes.test.ts)
 check cookie selection and request limits. For current roles and event history, run the
 [model](../../../apps/server/test/models/access/model-access.test.ts),
-[tool](../../../apps/server/test/integration-access.test.ts) and
+[tool](../../../apps/server/test/tools/integrations/integration-access.test.ts) and
 [web settings](../../../apps/server/test/tools/access/egress-domains.test.ts) tests.

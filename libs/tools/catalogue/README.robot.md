@@ -289,8 +289,8 @@ It returns grant references without names. The latest publication needs
 a matching command, generation, record digest and observation time.
 Neither read grants an assistant permission to call the tool.
 
-Run `nice -n 10 npx vitest run apps/server/test/integration-access-reads.test.ts`
-and the [facts tests](../../../apps/server/test/integration-facts.test.ts)
+Run `nice -n 10 npx vitest run apps/server/test/tools/integrations/integration-access-reads.test.ts`
+and the [facts tests](../../../apps/server/test/tools/integrations/integration-facts.test.ts)
 with the local test services.
 
 ## Access explanations
@@ -376,7 +376,7 @@ after that position. Recheck authority and match the original request before
 returning any saved result. A lost reply needs a status check using the same
 command reference.
 
-Run the [grant tests](../../../apps/server/test/integration-access.test.ts)
+Run the [grant tests](../../../apps/server/test/tools/integrations/integration-access.test.ts)
 with the local NATS, PostgreSQL and OpenFGA fixtures. They cover a changed
 recipient, loss of admin access, competing changes and a lost reply.
 

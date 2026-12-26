@@ -10,13 +10,13 @@ or a browser loses the reply. Reject changed targets and requests from another s
 
 ## Main files
 
-- [Grant changes](../../integration-access.test.ts) checks who can change access and
+- [Grant changes](integration-access.test.ts) checks who can change access and
   recover the original command receipt.
-- [Grant reads](../../integration-access-reads.test.ts) checks who appears in a grant
+- [Grant reads](integration-access-reads.test.ts) checks who appears in a grant
   list and which candidates an administrator can select.
-- [Installation details](../../integration-facts.test.ts) checks that a reader sees
+- [Installation details](integration-facts.test.ts) checks that a reader sees
   only the current catalogue and bounded grant information.
-- [Change receipts](../../integration-changes.test.ts) check that a later review or
+- [Change receipts](integration-changes.test.ts) check that a later review or
   publication cannot replace the earlier record.
 - [Fixture records](support/README.md) describe events used to make those changes.
 
@@ -30,8 +30,5 @@ permission store. No connection to an external tool is required for these grant 
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integration-facts.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integration-changes.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integration-access.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integration-access-reads.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/tools/integrations
 ```

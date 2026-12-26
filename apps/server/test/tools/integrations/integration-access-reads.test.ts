@@ -22,15 +22,15 @@ import { rebuildModelAccessProjection } from '@opencrane/projections/model-acces
 import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import type { GrantReadFixtureEvent } from './tools/integrations/support/grants.types.ts';
-import { buildServer } from '../src/server.ts';
+import type { GrantReadFixtureEvent } from './support/grants.types.ts';
+import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, SharedEvent, GrantResource, AssistantKind, HttpMethod,
-} from './conversations/examples.ts';
-import { IntegrationExample } from './tools/integrations/support/examples.ts';
+} from '../../conversations/examples.ts';
+import { IntegrationExample } from './support/examples.ts';
 import {
   readAudience, readCandidates, readFailure,
-} from './tools/integrations/support/access-replies.ts';
+} from './support/access-replies.ts';
 
 const config = testAuthConfig({ expectedOrgId: IntegrationExample.Organisation });
 const path = '/api/org/integrations/fixture/access';

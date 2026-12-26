@@ -26,13 +26,13 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { integrationFactsSchema } from '@opencrane/protocol/integrations';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, SharedEvent, WorkStatus, MessageField, GrantResource,
   AssistantKind, SessionFrame,
-} from './conversations/examples.ts';
-import { IntegrationExample } from './tools/integrations/support/examples.ts';
-import { readFailure } from './tools/integrations/support/access-replies.ts';
+} from '../../conversations/examples.ts';
+import { IntegrationExample } from './support/examples.ts';
+import { readFailure } from './support/access-replies.ts';
 
 const config = testAuthConfig({ expectedOrgId: IntegrationExample.Organisation });
 const logger = createLogger('facts-test', { level: 'silent' });
