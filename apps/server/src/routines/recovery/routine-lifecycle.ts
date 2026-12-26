@@ -5,12 +5,16 @@ import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { history } from '@opencrane/event-store/event-history';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
+
 import { affectedRoutineOccurrence } from '../delivery/routine-bridge.ts';
 import { applyRoutineStop } from './routine-stop-budget.ts';
 
+type LifecycleOptions = { enabled?: boolean; replay?: boolean };
+
 /** Find a saved restriction for the active run that owns this budget allocation. */
 async function reconcileRoot(actor: BudgetActor, root: BudgetActor['state']['roots'][number],
-  requireCurrent: () => Promise<void>) {
+  requireCurrent: () => Promise<void>)
+{
   const chat = await readChatFacts(actor.store, actor.silo, root.conversationId, root.turnId);
   const created = conversationCreatedDataSchema.parse(chat.created);
   if (!('routinePreparation' in created) || !created.routinePreparation) {
@@ -42,10 +46,12 @@ async function reconcileRoot(actor: BudgetActor, root: BudgetActor['state']['roo
 
 /** Reconcile saved work with the existing budget leader. Never admit or dispatch a turn. */
 export function routineLifecycle(actor: BudgetActor, requireCurrent: () => Promise<void>,
-  options: { enabled?: boolean; replay?: boolean } = {}) {
+  options: LifecycleOptions = {})
+{
   let previousPosition: number | undefined;
   /** Check prepared allocations after new events and leave incomplete cleanup for retry. */
-  async function poll() {
+  async function poll()
+  {
     if (options.enabled !== true || options.replay === true) {
       return;
     }

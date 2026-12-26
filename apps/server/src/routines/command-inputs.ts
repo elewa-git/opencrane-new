@@ -50,3 +50,6 @@ export const assistantSchema = z.object({ kind: z.literal(AssistantKind.Team), p
 
 /** Read only a change to the assistant’s availability. */
 export const settingsSchema = z.object({ active: z.optional(z.boolean()) });
+
+/** Require the exact generation when matching a prepared Computer with a saved turn. */
+export const readyComputer = z.object({ computerId: text, generation: revision });

@@ -16,7 +16,8 @@ const boundOwners = new WeakSet<RoutineBudgetOwner>();
 
 /** Bind routine money to the actor already held by the budget leader. */
 export function bindRoutineBudgetOwner(actor: BudgetActor, store: EventStore, silo: string,
-  signal: AbortSignal, requireLeader: (deadline: number) => Promise<void>): RoutineBudgetOwner {
+  signal: AbortSignal, requireLeader: (deadline: number) => Promise<void>): RoutineBudgetOwner
+{
   if (actor.store !== store || actor.silo !== silo || signal.aborted) {
     throw new Error('Routine budget owner unavailable');
   }
@@ -30,7 +31,8 @@ export function bindRoutineBudgetOwner(actor: BudgetActor, store: EventStore, si
     throw new Error('Routine budget owner unavailable');
   }
   /** Require live leadership before the deadline and reject cancellation during the check. */
-  async function requireCurrent(deadline: number) {
+  async function requireCurrent(deadline: number)
+  {
     if (signal.aborted || performance.now() >= deadline) {
       throw new Error('Routine budget owner unavailable');
     }
@@ -40,7 +42,8 @@ export function bindRoutineBudgetOwner(actor: BudgetActor, store: EventStore, si
     }
   }
   /** Report a failed leadership check without exposing the private cause to a sender. */
-  async function checkCurrent(deadline: number) {
+  async function checkCurrent(deadline: number)
+  {
     try {
       await requireCurrent(deadline);
       return true;
@@ -56,8 +59,10 @@ export function bindRoutineBudgetOwner(actor: BudgetActor, store: EventStore, si
 
 /** Accept only the current binding for this budget actor, event store and silo. */
 export function routineBudgetOwnerMatches(owner: RoutineBudgetOwner,
-  actor: BudgetActor, store: EventStore, silo: string) {
-  const currentOwner = owners.get(store)?.get(silo);
+  actor: BudgetActor, store: EventStore, silo: string)
+{
+  const bySilo = owners.get(store);
+  const currentOwner = bySilo?.get(silo);
   return boundOwners.has(owner) && owner.actor === actor && owner.store === store &&
     owner.silo === silo && !owner.signal.aborted && currentOwner === owner;
 }

@@ -52,6 +52,8 @@ export const RoutineReason = {
   CompanyCallConfirmed: 'company_call_confirmed',
   /** The run ended after its budget was stopped. */
   RootStopped: 'root_stopped',
+  /** The Computer ended the turn and the budget closed normally. */
+  TurnEnded: 'turn_ended',
 } as const;
 
 /** Identify who requested the recorded routine change. */
