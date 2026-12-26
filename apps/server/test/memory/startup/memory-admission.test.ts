@@ -38,10 +38,10 @@ function qualificationPassed(receiptPath: URL): boolean
 function requiresBothQualifications()
 {
   const privateTurnPassed = qualificationPassed(
-    new URL('../../../docs/process/evidence/p4-14/private-turns.json', import.meta.url),
+    new URL('../../../../../docs/process/evidence/p4-14/private-turns.json', import.meta.url),
   );
   const privateMemoryPassed = qualificationPassed(
-    new URL('../../../docs/process/evidence/p4-15/private-memory.json', import.meta.url),
+    new URL('../../../../../docs/process/evidence/p4-15/private-memory.json', import.meta.url),
   );
 
   if (!privateTurnPassed || !privateMemoryPassed) {

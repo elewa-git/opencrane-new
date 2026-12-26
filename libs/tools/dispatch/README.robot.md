@@ -31,5 +31,5 @@ decision and dispatch start before it appends an observation.
 ## Verification
 
 Run the [package tests](README.md#how-to-run-or-test-it) and the
-[Memory startup tests](../../../apps/server/test/models-memory.test.ts).
+[Memory startup tests](../../../apps/server/test/models/models-memory.test.ts).
 These use independent configuration examples. Neither requires a running gateway.

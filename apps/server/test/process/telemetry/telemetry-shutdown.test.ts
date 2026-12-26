@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { startTelemetry } from '@opencrane/observability/telemetry';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 
 /** Simulate an unreachable collector without waiting for the real SDK to time out. */
 function offlineCollector()

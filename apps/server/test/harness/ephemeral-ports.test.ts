@@ -19,7 +19,7 @@ async function redirectsOccupiedPort()
     const address = occupied.address();
     if (!address || typeof address === 'string')
       throw new Error('No occupied port');
-    const hook = new URL('./support/ephemeral-ports.ts', import.meta.url);
+    const hook = new URL('../support/ephemeral-ports.ts', import.meta.url);
     const { stdout } = await execute(process.execPath, [
       '--experimental-strip-types', '--import', hook.href,
       '--input-type=module', '--eval', `

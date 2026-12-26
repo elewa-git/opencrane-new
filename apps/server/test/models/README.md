@@ -9,6 +9,8 @@ limits.
 
 ## Main files
 
+- [Connection capacity](capacity/README.md) checks which database pool each operation uses.
+- [Memory route](models-memory.test.ts) protects the private route across catalogue changes.
 - [Model access and configuration](access/README.md)
 - [Personal model plans](plans/README.md)
 

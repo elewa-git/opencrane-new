@@ -9,6 +9,7 @@ process.
 
 ## Main files
 
+- [Member readers](realtime-replicas-readers.test.ts) stop even if chat cleanup stalls.
 - [realtime-replicas.test.ts](realtime-replicas.test.ts)
 - [realtime-replicas-check.ts](realtime-replicas-check.ts)
 - [realtime-replicas-check.test.ts](realtime-replicas-check.test.ts)

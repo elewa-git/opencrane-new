@@ -1,8 +1,8 @@
 /** @file Check the lifetime of a desktop ticket, its permission checks and its timing reports. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { timeStage } from '@opencrane/computers-viewing/timing';
-import { ViewSessions } from '../src/computers/viewing/view-sessions.ts';
-import { LiveViewSession } from '../src/computers/viewing/view-session.ts';
+import { ViewSessions } from '../../../../src/computers/viewing/view-sessions.ts';
+import { LiveViewSession } from '../../../../src/computers/viewing/view-session.ts';
 
 const ticketLimit = 1024;
 const signInLifetimeMs = 600_000;

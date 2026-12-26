@@ -7,7 +7,7 @@ import { gatewayConfig } from '@opencrane/models/gateway';
 import { renderGatewayConfiguration } from '@opencrane/tools-catalogue/gateway/renderer';
 import { publicationDigest } from '@opencrane/models/publication';
 
-import { memoryModelRoute } from '../src/models-memory.ts';
+import { memoryModelRoute } from '../../src/models-memory.ts';
 
 /** Check both renderers preserve the private route when no public tools remain. */
 function registersMemoryBeforeAndAfterPublication()

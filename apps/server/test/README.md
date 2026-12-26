@@ -11,6 +11,7 @@ progress. Other cases exercise the server's connection to a computer.
 
 ## Main files
 
+- [Test environment](harness/README.md) checks port allocation and app import boundaries.
 - [Administration and change receipts](administration/README.md)
 - [Budget checks](budgets/README.md)
 - [Computer access](computers/README.md)

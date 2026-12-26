@@ -13,7 +13,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
 
-import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
+import { gatewayServices } from '../../../../../infra/dev-stack/private-gateway.ts';
 
 /** Read the current policy before and during a blocked credential lookup. */
 async function keepsCatalogueDuringPersonalCredentialWork()
@@ -41,7 +41,7 @@ async function keepsCatalogueDuringPersonalCredentialWork()
   for (const record of records) {
     await mcpCatalogue.apply(database.db, record.event, record.sequence);
   }
-  const source = await readFile(new URL('../src/models-main.ts', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../../../src/models-main.ts', import.meta.url), 'utf8');
   const construction = /const watch = (remoteCatalogueWatch\([^;]+\));/u.exec(source);
   assert.ok(construction?.[1]);
   const expression = construction[1];

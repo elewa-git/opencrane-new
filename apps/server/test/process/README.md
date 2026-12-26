@@ -9,6 +9,7 @@ processes.
 
 ## Main files
 
+- [Telemetry](telemetry/README.md) checks that a failed trace upload cannot prevent shutdown.
 - [dev-private-services.test.ts](dev-private-services.test.ts)
 - [dispatcher-status.test.ts](dispatcher-status.test.ts)
 - [duplicate-window.test.ts](duplicate-window.test.ts)

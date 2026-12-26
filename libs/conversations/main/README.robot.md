@@ -173,7 +173,7 @@ The chat response includes the disabled
 [Memory status](src/sessions/memory-admission.ts). It does not load facts.
 [Assignment tests](../../../apps/server/test/conversations/access/chat-context-live.test.ts) cover
 permission changes and silo boundaries. The
-[status test](../../../apps/server/test/memory-admission.test.ts) checks
+[status test](../../../apps/server/test/memory/startup/memory-admission.test.ts) checks
 the message against both private Memory qualification records.
 
 The [bridge](../../../apps/server/src/chat/credentials/turn-credentials.ts) calls

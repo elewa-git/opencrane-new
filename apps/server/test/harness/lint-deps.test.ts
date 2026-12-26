@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 
 const execute = promisify(execFile);
-const repository = resolve(import.meta.dirname, '../../..');
+const repository = resolve(import.meta.dirname, '../../../..');
 
 /** Record the production baseline so only the rules for tests can refuse this fixture. */
 async function recordFixtureBaseline(directory: string)

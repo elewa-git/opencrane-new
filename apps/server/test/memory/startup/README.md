@@ -9,6 +9,7 @@ services.
 
 ## Main files
 
+- [Admission](memory-admission.test.ts) keeps private Memory off until both journeys pass.
 - [memory-main.test.ts](memory-main.test.ts)
 - [memory-startup.test.ts](memory-startup.test.ts)
 - [memory-worker.test.ts](memory-worker.test.ts)

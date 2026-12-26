@@ -28,7 +28,7 @@ async function keepsOtherChatWorkDuringPersonalCredentialWork()
     await storage.close();
   }
   onTestFinished(cleanup);
-  const source = await readFile(new URL('../src/models-main.ts', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../../../src/models-main.ts', import.meta.url), 'utf8');
   const construction = /const credentialOptions = await (personalDispatchOptions\([^;]+\));/u
     .exec(source);
   assert.ok(construction?.[1]);
@@ -93,7 +93,7 @@ async function serverSharesOrdinaryPoolForRenewal()
     await storage.close();
   }
   onTestFinished(cleanup);
-  const source = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../../../src/main.ts', import.meta.url), 'utf8');
   const construction = /const refreshOptions = (\{[^;]+\});/u.exec(source);
   assert.ok(construction?.[1]);
   const expression = construction[1];

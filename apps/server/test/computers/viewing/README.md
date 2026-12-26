@@ -9,6 +9,7 @@ existing viewer loses access.
 
 ## Main files
 
+- [Viewing tickets](sessions/README.md) cover expiry, capacity and timing reports.
 - [live-view-admission.test.ts](live-view-admission.test.ts)
 - [live-view-anonymous.test.ts](live-view-anonymous.test.ts)
 - [live-view-reader.test.ts](live-view-reader.test.ts)
