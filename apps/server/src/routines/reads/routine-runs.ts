@@ -29,6 +29,26 @@ const rowSchema = z.discriminatedUnion('kind', [run, skipped, missed]);
 const progressSchema = z.object({ sequence: z.coerce.number().int().nonnegative(),
   generation: z.coerce.number().int().nonnegative() });
 
+/** PostgreSQL returns null for JSON fields that belong to another occurrence kind. */
+type OccurrenceRow = {
+  occurrenceId: string;
+  kind: z.infer<typeof rowSchema>['kind'];
+  eventId: string;
+  position: number | string;
+  slot: z.infer<typeof run>['slot'] | null;
+  firedAt: string | null;
+  startBy: string | null;
+  outcome: string | null;
+  terminalId: string | null;
+  localDate: string | null;
+  localTime: string | null;
+  zone: string | null;
+  reason: string | null;
+  firstLocalDate: string | null;
+  lastLocalDate: string | null;
+  count: string | null;
+};
+
 /** Read projection progress only if this routine belongs to the current organisation. */
 async function progress(options: GroupOptions, routineId: string, deadline: number) {
   const result = await options.db.query(`SELECT sequence, generation FROM projection_checkpoints
@@ -50,7 +70,7 @@ async function loadPage(options: GroupOptions, routineId: string,
     after = cursor.before[1];
   }
   // Select only metadata, including from JSON. Never load frozen definitions or private links.
-  const result = await options.db.query(`SELECT occurrence_id AS "occurrenceId", kind,
+  const result = await options.db.query<OccurrenceRow>(`SELECT occurrence_id AS "occurrenceId", kind,
     event_id AS "eventId", position, data #> '{due,slot}' AS slot,
     data #>> '{due,firedAt}' AS "firedAt", data #>> '{due,startBy}' AS "startBy",
     data #>> '{terminal,outcome}' AS outcome,
@@ -84,7 +104,7 @@ function historyDates(history: StoredEvent[]) {
   return { times, dates };
 }
 /** Check each run, missed period or skipped slot against its public response format. */
-function metadata(record: Record<string, unknown>, history: ReturnType<typeof historyDates>) {
+function metadata(record: OccurrenceRow, history: ReturnType<typeof historyDates>) {
   const eventId = z.string().parse(record['eventId']);
   const occurrenceId = z.string().parse(record['occurrenceId']);
   const common = { occurrenceId, eventId, position: Number(record['position']),
@@ -153,7 +173,7 @@ export async function readRoutineRuns(options: GroupOptions, memberId: string, r
   const dates = historyDates(saved.rows);
   const records = page.records.slice(0, query.limit);
   /** Use the dates from this routine’s saved history for each projected row. */
-  function select(record: Record<string, unknown>) { return metadata(record, dates); }
+  function select(record: OccurrenceRow) { return metadata(record, dates); }
   const rows = records.map(select);
   let next: string | null = null;
   if (page.records.length > query.limit) {

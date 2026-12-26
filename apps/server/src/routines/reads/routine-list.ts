@@ -23,6 +23,21 @@ type ListQuery = z.infer<typeof routineListQuery>;
 type RoutineAccess = Awaited<ReturnType<
   ReturnType<typeof memberAuthorisation>['loadRoutineAccess']>>;
 
+type DefinitionFields = Omit<z.infer<typeof routineMetadataSchema>, 'routineId' | 'executionAvailable'>;
+
+/** Older routine records need an identity but may have no current definition. */
+type RoutineRow = {
+  routineId: string;
+  position: number | string;
+} & { [Field in keyof DefinitionFields]: DefinitionFields[Field] | null };
+
+/** Keep one candidate with the history loaded before its permission check. */
+type PreparedCandidate = {
+  candidate: z.infer<typeof candidateIdentitySchema>;
+  record: RoutineRow;
+  saved: RoutineAccess;
+};
+
 /** Read the position and rebuild generation of the routines projection. */
 async function progress(options: GroupOptions, deadline: number) {
   const queryOptions = { deadline };
@@ -42,7 +57,7 @@ function listScope(silo: string, memberId: string, view: ListQuery['view']) {
 async function listPosition(options: GroupOptions, scope: ReturnType<typeof listScope>,
   deadline: number) {
   const queryOptions = { deadline };
-  const result = await options.db.query(`SELECT position FROM routines AS owned
+  const result = await options.db.query<Pick<RoutineRow, 'position'>>(`SELECT position FROM routines AS owned
     WHERE ${scope.clause}
     ORDER BY position DESC LIMIT 1`, scope.values, queryOptions);
   if (result.rows.length === 0) return 0;
@@ -67,7 +82,7 @@ async function loadPage(options: GroupOptions, memberId: string, query: ListQuer
     after = cursor.before[1];
   }
   // Select only public facts, including from JSON. Never fetch private definitions or run data.
-  const result = await options.db.query(`SELECT routine_id AS "routineId", position,
+  const result = await options.db.query<RoutineRow>(`SELECT routine_id AS "routineId", position,
     state #>> '{definition,definition,name}' AS name,
     state #>> '{definition,definition,ownerId}' AS "ownerId",
     state #>> '{definition,definition,assistantId}' AS "assistantId",
@@ -85,7 +100,7 @@ async function loadPage(options: GroupOptions, memberId: string, query: ListQuer
 }
 
 /** Omit refused entries and reject permitted records that lag behind their history. */
-async function readableMetadata(record: Record<string, unknown>,
+async function readableMetadata(record: RoutineRow,
   saved: RoutineAccess, loaded: PromiseSettledResult<number>, checkpoint: number) {
   const permission = await saved.check('read_metadata');
   if (permission.status === 'unavailable') throw new Error('Routine list unavailable');
@@ -114,7 +129,7 @@ async function authorisedPage(options: GroupOptions, memberId: string,
   const candidates = page.records.slice(0, query.limit);
   const rows: z.infer<typeof routineMetadataSchema>[] = [];
   const auth = memberAuthorisation(options.binding, options.store);
-  const prepared = [];
+  const prepared: PreparedCandidate[] = [];
   for (const record of candidates) {
     const candidate = candidateIdentitySchema.parse(record);
     const saved = await auth.loadRoutineAccess(memberId, candidate.routineId);
@@ -128,7 +143,7 @@ async function authorisedPage(options: GroupOptions, memberId: string,
   if (current.generation !== page.generation || latestPosition !== page.position) {
     throw new ConversationListChanged();
   }
-  const positions = [];
+  const positions: PromiseSettledResult<number>[] = [];
   for (const { candidate } of prepared) {
     const loading = options.store.head(`routine-${candidate.routineId}`, deadline);
     const [loaded] = await Promise.allSettled([loading]);
