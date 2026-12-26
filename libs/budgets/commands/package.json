@@ -6,7 +6,9 @@
   "description": "Check the reply to a signed spending limit change.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/command-reply.ts"
+    ".": "./src/command-reply.ts",
+    "./transport": "./src/command-transport.ts",
+    "./transport.types": "./src/command-transport.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

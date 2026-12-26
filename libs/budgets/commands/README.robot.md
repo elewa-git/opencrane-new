@@ -1,5 +1,24 @@
 # Signed budget command replies
 
+## Private budget connection
+
+The explicit `@opencrane/budgets-commands/transport` export checks the keys
+described in `@opencrane/budgets-commands/transport.types`. Trust only the
+installation’s budget authority (`CN=opencrane-budget-command`). Each role
+gets one current certificate, its own private key and one public issuer.
+Require TLS 1.3 with client and server authentication.
+
+- `CN=opencrane-budget-gateway` must have client use only. The listener
+  refuses an unverified peer or a resumed session.
+- `CN=opencrane-budget-writer` must have server use only. Keep the standard
+  IP address check for `127.0.0.1` alongside this role check.
+
+The [Gateway client](../../../apps/agent-gateway/src/commands/README.md)
+opens a fresh connection per `POST /budgets`. It bounds requests and replies
+to one MiB each and ends the exchange after five seconds. The
+[listener](../../../apps/budget/src/README.md) passes the original signed
+command to the existing writer. Only tests configure this connection.
+
 ## Private budget replies
 
 Server uses [budgetReply](src/command-reply.ts) from `@opencrane/budgets-commands`

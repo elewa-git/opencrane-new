@@ -1,16 +1,18 @@
 # Reading a budget reply
 
-Decide what a private reply proves about a change.
+Check who carries a signed command and what the reply proves about a change.
 
 ## What it is responsible for
 
+Verify the two private certificates before a command crosses a connection.
 Validate the writer’s receipt and its recorded stop without assuming the
 current spending summary still describes the original amount.
 
 ## Main files
 
 [Command replies](command-reply.ts) check the HTTP status and the fields
-returned to an administrator.
+returned to an administrator. [Transport](command-transport.ts) checks
+each [private identity](command-transport.types.ts) against its role and issuer.
 
 ## How it connects
 

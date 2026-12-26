@@ -35,7 +35,8 @@ flowchart LR
 
 ## What it is responsible for
 
-[Command replies](commands/README.md) check a saved change against the signed request.
+[Command checks](commands/README.md) identify the two services carrying a private
+request and check the saved change against the signed request.
 [Spending limits](ceilings/README.md) checks retries, restores a missing
 default payer and verifies who can see a saved receipt.
 The [choice reader](choices/README.md) checks which groups and shared

@@ -927,6 +927,12 @@ and no loopback address. The [role tests](key-check-certificates.test.ts)
 exercise TLS 1.3 and reject the other direction, a foreign installation and both
 candidate submission identities.
 
+The separate spending fixture calls `ensureBudgetCommandCredentials` to
+create a dedicated issuer under `budget-command`. Only the
+[budget roles](../../libs/budgets/commands/README.robot.md#private-budget-connection)
+use those files. Neither key submission nor personal approval can substitute
+for either spending role. The launcher does not issue these test credentials.
+
 [Select the check](private-approval.ts) by launch mode before opening the key
 listener. Both the packaged model stub and provider use `--report-gateway-exit`.
 Do not combine this with `--forward-gateway-commands`. The owner and Compose

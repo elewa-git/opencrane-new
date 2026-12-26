@@ -1,10 +1,11 @@
-/** @file Issue separate TLS identities for personal key submission and approval. */
+/** @file Issue separate TLS identities for personal keys and signed budget changes. */
 import assert from 'node:assert/strict';
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { constants } from 'node:fs';
 import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { BudgetCommandIdentity } from '@opencrane/budgets-commands/transport';
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 import { ApprovalIdentity, approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 
@@ -31,7 +32,17 @@ const approval = {
   host: 'approver',
   local: true,
 };
-type Roles = typeof submission | typeof approval;
+const budgetCommand = {
+  issuer: BudgetCommandIdentity.Authority,
+  directory: 'budget-command',
+  client: BudgetCommandIdentity.Gateway,
+  clientName: 'gateway',
+  listener: BudgetCommandIdentity.Writer,
+  listenerName: 'writer',
+  host: 'budget',
+  local: true,
+};
+type Roles = typeof submission | typeof approval | typeof budgetCommand;
 
 const clientAuth = '1.3.6.1.5.5.7.3.2';
 const serverAuth = '1.3.6.1.5.5.7.3.1';
@@ -262,4 +273,11 @@ export async function ensureApprovalCredentials(directory: string, namespace?: s
   const roles = approvalRoles(namespace);
   const pair = await provision(directory, roles);
   return { gateway: pair.client, approver: pair.listener };
+}
+
+/** Issue the Gateway and Budget roles under a new authority dedicated to spending changes. */
+export async function ensureBudgetCommandCredentials(directory: string)
+{
+  const pair = await provision(directory, budgetCommand);
+  return { gateway: pair.client, writer: pair.listener };
 }

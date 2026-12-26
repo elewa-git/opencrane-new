@@ -1,4 +1,4 @@
-/** @file Prove only the matching Server and Gateway certificates complete a personal key check. */
+/** @file Keep personal keys and budget changes on separate authenticated connections. */
 import assert from 'node:assert/strict';
 import { X509Certificate } from 'node:crypto';
 import { once } from 'node:events';
@@ -9,8 +9,11 @@ import { test } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import { connect, createServer, type TLSSocket } from 'node:tls';
 
+import { budgetCommandTls } from '@opencrane/budgets-commands/transport';
+
 import {
-  ensureApprovalCredentials, ensureKeyCheckCredentials, verifyApprovalCredentials,
+  ensureApprovalCredentials, ensureBudgetCommandCredentials, ensureKeyCheckCredentials,
+  verifyApprovalCredentials,
 } from './key-check-certificates.ts';
 
 type Credentials = Awaited<ReturnType<typeof ensureKeyCheckCredentials>>;
@@ -223,3 +226,39 @@ async function packagedRole()
 }
 
 test('binds a packaged approval pair to its exact service and namespace', packagedRole);
+
+/** Keep the Gateway role for spending changes separate from either personal key exchange. */
+async function budgetRoles()
+{
+  const directory = await mkdtemp(join(tmpdir(), 'budget-roles-'));
+  try
+  {
+    const roles = await ensureBudgetCommandCredentials(directory);
+    const approval = await ensureApprovalCredentials(directory);
+    const submission = await ensureKeyCheckCredentials(directory);
+    const issuer = new X509Certificate(roles.gateway.ca);
+    const client = 'CN=opencrane-budget-gateway';
+    const listener = 'CN=opencrane-budget-writer';
+    assert.equal(issuer.subject, 'CN=opencrane-budget-command');
+    budgetCommandTls(roles.gateway, client);
+    budgetCommandTls(roles.writer, listener);
+    await handshake(roles.writer, roles.gateway, 'opencrane-budget-gateway');
+    const wrongKey = { ...roles.gateway, key: roles.writer.key };
+    const anotherRoot = Buffer.concat([roles.gateway.ca, approval.gateway.ca]);
+    const extraAuthority = { ...roles.gateway, ca: anotherRoot };
+    const invalid = [roles.writer, wrongKey, extraAuthority, approval.gateway, submission.server];
+    for (const identity of invalid)
+      assert.throws(budgetCommandTls.bind(null, identity, client));
+    assert.throws(budgetCommandTls.bind(null, roles.gateway, listener));
+    await assert.rejects(handshake(roles.writer, approval.gateway, 'opencrane-budget-gateway'));
+    await assert.rejects(handshake(roles.writer, submission.server, 'opencrane-budget-gateway'));
+    assert.deepEqual(await ensureBudgetCommandCredentials(directory), roles);
+  }
+  finally
+  {
+    const cleanup = { recursive: true, force: true };
+    await rm(directory, cleanup);
+  }
+}
+
+test('accepts only the dedicated Gateway and writer pair for signed budget changes', budgetRoles);

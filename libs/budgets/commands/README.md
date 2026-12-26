@@ -3,6 +3,7 @@
 ## What this is
 
 Check the reply to a signed spending limit change.
+Check which services may carry that request over a private connection.
 An administrator can confirm an earlier change after losing the first reply,
 even if the organisation has since set another limit.
 
@@ -10,12 +11,15 @@ even if the organisation has since set another limit.
 
 [Server](../../../apps/server/src/integrations/README.md) sends the command
 to Agent Gateway. This [Budgets](../README.md) package checks the response
-in memory. Only the [writer](../../models/main/src/budgets/README.md) saves
+in memory. Gateway and the Budget listener can also use it to check each
+other’s identity before sending a command. Only the [writer](../../models/main/src/budgets/README.md) saves
 a limit. The reader cannot spend, issue a stop or write an event.
 
 ```mermaid
 flowchart LR
   server["Server"] -.-> reply["Spending limit replies"]
+  gateway["Agent Gateway"] -.-> reply
+  writer["Budget listener"] -.-> reply
   reply -.-> limits["Budget events"]
   reply -.-> choices["Budget contracts"]
   reply -.-> stops["Budget replay"]
@@ -24,11 +28,16 @@ flowchart LR
 
 ## What it is responsible for
 
+- Require separate certificates for the Gateway client and the Budget listener.
 - Match the saved limit, payer, member and command ID to the signed request.
 - Require a stop to identify the change that caused it.
 - Keep a stale revision separate from a refusal or an unavailable payer.
 
 ## Processes it handles
+
+The [connection checks](src/command-transport.ts) require both peers to prove
+their identity with certificates from one dedicated issuer. Server still signs
+the spending change. A certificate on its own cannot authorise a change.
 
 When a reply is lost, the writer can return the original event alongside
 newer spending totals. The [reply check](src/command-reply.ts) compares the
@@ -42,6 +51,7 @@ Run the examples from the repository root. They need no database.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/budgets-commands
 nice -n 10 npx vitest run libs/budgets/commands/test
+nice -n 10 node --experimental-strip-types --test infra/dev-stack/key-check-certificates.test.ts
 ```
 
 Check a response using the same command that Server signed.
