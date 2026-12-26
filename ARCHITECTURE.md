@@ -299,7 +299,8 @@ flowchart TB
   gateway ---|permission check and answer| approver["Approver replicas"]
   agent -->|model and tool requests| gateway
   gateway -->|permitted model request| providers["Model providers"]
-  gateway -->|permitted tool call| mcp["MCP servers"]
+  gateway -->|permitted tool call| adapter["Adapter for the selected MCP"]
+  adapter -->|approved request| mcp["MCP servers"]
 ```
 
 Dotted arrows show permission requests. The plain line shows where Approver
@@ -307,6 +308,50 @@ plugs into Agent Gateway. Only agents initiate model and MCP calls. Gateway
 checks permission before forwarding an agent's request. Requesting permission
 never grants Web Server, a worker or Routines a way to call a model or tool.
 Web Server keeps its WebSocket to the bridge on the agent's computer.
+
+### Who sets a personal MCP key and who uses it
+
+The member sets a key on **Server**. An administrator separately decides which
+tools members may use through **Admin API**. Neither action allows an agent to
+send the key to an arbitrary destination.
+
+```mermaid
+flowchart TB
+  subgraph settings["Configure a personal connection"]
+    member["Member"] -->|save or rotate a key| server["Server"]
+    server -->|stage a private value| custody[("Secret store")]
+    server -->|after verification and a fresh access check| events[("Events · reference and account only")]
+  end
+  subgraph use["Use the connection"]
+    agent["Agent on a Computer"] -->|tool request without the key| gateway["Agent Gateway"]
+    verifier["Verification agent"] -->|fixed identity check| gateway
+    gateway ---|Decisions plugin · permission only| approver["Approver"]
+    gateway -->|one allowed request| adapter["Adapter for this MCP"]
+    adapter -->|HTTPS with the key| mcp["Reviewed MCP endpoint"]
+  end
+  custody -->|release for this member and destination| adapter
+  events -.->|current grants and connection revision| approver
+  server -.->|request a check by reference| verifier
+  adapter -.->|checked account identity| server
+```
+
+This is the target. Server owns the session, organisation, profile lock, key
+rotation and conditional append. A key awaiting verification must be unusable
+for ordinary calls. Only the fixed, read-only, free identity tool can verify
+the account. A refusal, stale revision or failed verification must leave the
+previous connection active. Protect every internal hop carrying a key.
+
+During use, the Decisions plugin checks permission through Approver. The adapter
+checks the connection and destination again, attaches the key to the outgoing
+HTTPS request and checks the reply for leaked credentials. Keep the key out of
+agent inputs, decisions, events and logs. This responsibility can sit beside an
+MCP as a sidecar. It does not require another independently deployed service.
+
+Today [personal key setup](libs/tools/accounts/src/personal/personal-key-save.ts)
+still calls the [identity tool](libs/models/main/src/bearer-identity.ts) before
+staging a candidate. The [credential broker](libs/models/main/src/credential-broker.ts)
+already checks release for an ordinary agent request. Moving the identity check
+requires a way to verify the candidate without making it available to other calls.
 
 ### How an administrator tests a provider
 
