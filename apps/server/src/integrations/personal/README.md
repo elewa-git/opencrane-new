@@ -20,6 +20,8 @@ site and the original session can finish it.
 ## How it connects
 
 [Tools](../../../../../libs/tools/credentials/personal/README.md) coordinates a save.
+[Registration checks](../../../../../libs/tools/credentials/registration/README.md)
+identify the reviewed tool and the error the route reports on a refused verification.
 [Assistant consent](../../../../../libs/tools/credentials/consent/README.md) reads the
 member's saved list without granting access to a newly connected account.
 The [verification agent](../../../../../libs/agents/personal/verification/README.md)

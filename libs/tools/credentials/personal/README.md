@@ -10,14 +10,16 @@ or granting access to a new tool.
 
 The [Server route](../../../../apps/server/src/integrations/personal/personal-key-routes.ts)
 identifies the signed-in member and the selected profile. This package coordinates
-the checks for a new key. The [account service](../../accounts/README.md) lists
+the checks for a new key. [Registration](../registration/README.md) identifies
+the approved tool. The [account service](../../accounts/README.md) lists
 profiles. At call time the [remote adapter](../../remote/README.md) attaches the
 credential to an approved request.
 
 ```mermaid
 flowchart LR
   server["Server"] -->|member and profile| save["Personal key save"]
-  save -->|check grant and review| model["Connection checks"]
+  save -->|check grant| model["Connection checks"]
+  save -->|find reviewed tool| review["Connection registration"]
   save -->|verify candidate over mutual TLS| gateway["Agent Gateway"]
   gateway -->|checked subject| save
   save -->|verified key| custody["Secret store"]

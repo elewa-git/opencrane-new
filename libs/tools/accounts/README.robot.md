@@ -671,7 +671,7 @@ uncertain ones. Bearer folds and cleanup keep their existing behaviour. The jour
 no state or verifier.
 
 [Tool credentials](../credentials/oauth/src/oauth-configuration.ts) checks the configured
-scope format. Models supplies the same [endpoint digest](../../models/main/src/connection-server.ts)
+scope format. Registration checks supply the same [endpoint digest](../credentials/registration/src/server.ts)
 used for a saved selection. Only Tools checks which permissions to request.
 The [consent test entry](test/consent.ts) lets the
 [custody tests](../../models/main/test/connection-custody.test.ts) call preparation

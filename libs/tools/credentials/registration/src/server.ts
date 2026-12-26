@@ -1,3 +1,4 @@
+/** @file Check a tool server's registration and review before a profile can use its address. */
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';

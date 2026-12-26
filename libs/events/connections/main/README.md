@@ -17,7 +17,7 @@ These [connection events](../README.md) belong to the
 [Projections](../../../projections/main/src/connection-profiles.ts)
 reads the record when rebuilding the list of available accounts.
 [Provider records](../../models/providers/src/providers.ts) use just
-the secret reference check. [Personal key verification](../../../models/main/src/bearer-identity.ts)
+the secret reference check. [Personal key verification](../../../tools/credentials/registration/src/identity.ts)
 checks the returned account identifier against the same rules as a saved activation.
 [Personal profiles](../../../tools/credentials/profiles/README.md) require that
 activation before returning a receipt for a specific credential generation.

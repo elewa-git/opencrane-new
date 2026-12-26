@@ -12,7 +12,7 @@ import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import {
   personalProfileMetadataSchema as metadataSchema,
 } from '@opencrane/protocol/personal-connections';
-import { connectionServer } from '@opencrane/models/connection-server';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { history } from '@opencrane/event-store/event-history';
 
 const id = recordIdSchema;

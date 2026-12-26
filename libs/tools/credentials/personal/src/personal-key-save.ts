@@ -8,7 +8,7 @@ import {
   BearerIdentityRefused,
   identityEvidence,
   reviewedIdentity,
-} from '@opencrane/models/bearer-identity';
+} from '@opencrane/tools-credentials-registration/identity';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 

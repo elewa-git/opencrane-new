@@ -10,7 +10,7 @@ import { companyOptInSetDataSchema } from '@opencrane/events-connections/profile
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { pgDb } from '@opencrane/projections/postgres';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
-import { connectionServer } from '../src/connection-server.ts';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { changeConnectionSelection, readConnectionSelection } from '../src/connection-selection.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy } from '../src/mcp.ts';

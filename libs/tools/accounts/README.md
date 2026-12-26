@@ -17,7 +17,7 @@ The bridge checks permission separately for each tool.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
 checks the browser session. Tools defines the [saved consent fields](src/oauth/personal-oauth-handoff.validator.ts),
 [records the request](src/oauth/personal-oauth-actions.ts), checks the service’s
-reply and verifies the identity. Models checks the [endpoint](../../models/main/src/connection-server.ts)
+reply and verifies the identity. Registration checks identify the [endpoint](../credentials/registration/src/server.ts)
 while [Tool credentials](../credentials/oauth/src/oauth-refresh-fold.ts) checks token renewal.
 [Isolation](../../isolation/main/src/network/remote-https.ts) sends the HTTPS request to
 the checked address. Tools checks the return address
@@ -31,7 +31,7 @@ uses PostgreSQL for references and the event log for status. Tools checks member
 before returning the list or the [original result](../../../apps/server/src/integrations/profiles/profile-routes.ts)
 of a change. [Profile history](../credentials/history/README.md) rebuilds the saved generation.
 [Profiles](../credentials/profiles/README.md) checks account identity.
-[Models](../../models/main/src/README.robot.md#shared-account-checks) checks the server and selection.
+[Models](../../models/main/src/README.robot.md#shared-account-checks) checks the selected profile.
 The [routine check](../../../apps/server/src/routines/restrictions/routine-company-preflight.ts)
 confirms the saved company credential.
 [Ops](../../../apps/ops/src/worker.ts) checks for unused credentials at startup and
@@ -40,8 +40,8 @@ every 15 minutes. [Handlers](../../handlers/README.md) respond to saved changes.
 ```mermaid
 flowchart LR
   server["apps/server<br/>profiles and chat"] -.-> accounts["libs/tools/accounts<br/>personal and company connections"]
-  accounts -.-> profiles["Personal profiles<br/>history and account identity"]
-  accounts -.-> models["libs/models<br/>server and policy checks"]
+  accounts -->|checks registration and history| profiles["Tool credentials"]
+  accounts -->|checks account selection| models["Models"]
   accounts -.-> isolation["libs/isolation<br/>checked HTTPS requests"]
   accounts -.-> secrets["libs/secrets<br/>credential storage"]
   accounts -->|looks up profile references| db["PostgreSQL<br/>profile index"]

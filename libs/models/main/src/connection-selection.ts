@@ -22,7 +22,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { connectionPositions } from './connection-positions.ts';
-import { connectionServer } from './connection-server.ts';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 import { companySelectionFacts } from './company-selection.ts';
 import type {

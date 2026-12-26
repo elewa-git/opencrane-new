@@ -16,7 +16,7 @@ key to 1–4,096 printable ASCII characters without spaces. Pass the key as
 
 The [connection writer](../../../models/main/src/bearer-connections.ts) holds the profile
 lock and checks the expected revision and membership. Before the
-[identity check](../../../models/main/src/bearer-identity.ts), require a current
+[identity check](../registration/src/identity.ts), require a current
 grant to the registered server. Supply the [private client](../verification/README.robot.md)
 as `verify`. Send the saved registration sequence and candidate to Gateway together.
 Only Gateway knows how to reach the reviewed identity tool.

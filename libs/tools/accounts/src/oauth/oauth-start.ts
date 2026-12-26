@@ -17,7 +17,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { activeMember } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
-import { connectionServer } from '@opencrane/models/connection-server';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import { oauthConsentUrl, prepareOAuthAttempt } from './oauth-attempt.ts';

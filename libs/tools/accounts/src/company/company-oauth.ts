@@ -6,7 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { history } from '@opencrane/event-store/event-history';
 import { foldCompanyOptIn } from '@opencrane/models/company-opt-in';
-import { connectionServer } from '@opencrane/models/connection-server';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';

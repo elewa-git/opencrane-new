@@ -16,7 +16,7 @@ import { foldCompanyConnection } from './company-bearer.ts';
 import { companySelectionFacts } from './company-selection.ts';
 import type { CompanyProfileReader } from './connection-selection.types.ts';
 import { foldConnectionSelection } from './connection-selection.ts';
-import { connectionServer } from './connection-server.ts';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';
 

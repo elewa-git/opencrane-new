@@ -19,7 +19,7 @@ import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refres
 import { foldCompanyOptIn } from './company-opt-in-fold.ts';
 import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import type { CompanyConnectionStage } from '@opencrane/secrets/connection-custody-stage';
-import { connectionServer } from './connection-server.ts';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { activeMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { currentMembership } from '@opencrane/people/ownership/state';

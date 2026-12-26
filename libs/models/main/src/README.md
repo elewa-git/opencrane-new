@@ -23,12 +23,12 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Tool dispatch](mcp-dispatch.ts) checks the permit and passes remote responses to
   [Tools](../../../tools/remote/README.md) before replying to the computer.
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
-- [Key verification](bearer-identity.ts) and [sign-in settings](../../../tools/credentials/oauth/src/oauth-configuration.ts)
+- [Key verification](../../../tools/credentials/registration/src/identity.ts) and [sign-in settings](../../../tools/credentials/oauth/src/oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).
   Bind the [verified account](../../../events/connections/main/src/accounts.ts)
   returned by Gateway to the administrator's reviewed tool and registered address.
 - [Personal history](../../../tools/credentials/history/README.md) checks saved generations and closed operations.
-- [Profile checks](../../../tools/credentials/profiles/README.md), [server status](connection-server.ts)
+- [Profile checks](../../../tools/credentials/profiles/README.md), [server status](../../../tools/credentials/registration/src/server.ts)
   and [selection history](connection-selection.ts) support saved account checks in Tools.
   The [selection options](connection-selection.types.ts) describe when to check a tool grant,
   provider settings or a company account. The [company check](company-selection.ts)

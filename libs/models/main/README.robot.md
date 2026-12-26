@@ -1200,9 +1200,9 @@ configuration, including the identity verifier. A mismatch prevents reuse
 of the earlier sign-in request.
 
 [Tools](../../tools/accounts/README.robot.md#oauth-callback) imports the
-[endpoint digest](src/connection-server.ts), [scope format](../../tools/credentials/oauth/src/oauth-configuration.ts),
+[endpoint digest](../../tools/credentials/registration/src/server.ts), [scope format](../../tools/credentials/oauth/src/oauth-configuration.ts),
 [saved tool policy](../../tools/credentials/oauth/src/oauth-policy.ts) and [renewal time](../../tools/credentials/oauth/src/oauth-refresh-fold.ts)
-from Models for the endpoint and from Tool credentials for the OAuth rules. [Tools](../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request)
+from Tool credentials. [Tools](../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request)
 checks which permissions to request and where to return the browser.
 It also owns the request and session schemas, transport and identity verification.
 The shared checks cannot start a session or read a saved token.
@@ -1217,7 +1217,7 @@ checks and removes expired copies.
 [Tools](../../tools/accounts/README.robot.md#saving-a-personal-key) checks access
 during a personal key save. [Connection checks](src/bearer-connections.ts)
 read the published registration for the requested connection. The
-[identity review](src/bearer-identity.ts) identifies its free, read-only tool
+[identity review](../../tools/credentials/registration/src/identity.ts) identifies its free, read-only tool
 and catalogue revision without accepting a key. Bind a checked subject to that
 review before saving a connection. Settings editors use `oauthConfigurationDigest`.
 Read the [saved generations](../../tools/credentials/history/README.robot.md)

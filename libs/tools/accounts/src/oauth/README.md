@@ -39,8 +39,8 @@ account while its settings are changing.
 [Server](../../../../../apps/server/src/server.ts) identifies the callback.
 The [route](../../../../../apps/server/src/integrations/personal/personal-oauth-routes.ts)
 identifies the member. [Sign-in actions](personal-oauth-actions.ts)
-check the saved attempt and confirm the account. Models supplies the
-[endpoint](../../../../models/main/src/connection-server.ts). Tool credentials supplies the
+check the saved attempt and confirm the account. Registration checks supply the
+[endpoint](../../../credentials/registration/src/server.ts). Tool credentials supplies the
 [settings checks](../../../credentials/oauth/src/oauth-configuration.ts) shared with renewal.
 [Connection fields](../../../../events/connections/main/src/identifiers.ts) limit scopes
 and check the saved session digest. [Secrets](../../../../secrets/README.md) keeps

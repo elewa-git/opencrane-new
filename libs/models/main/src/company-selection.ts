@@ -8,7 +8,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 import { foldCompanyConnection } from './company-bearer.ts';
 import { foldCompanyOptIn } from './company-opt-in-fold.ts';
-import { connectionServer } from './connection-server.ts';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { toolPolicyFromRows } from '@opencrane/tools-review/choices';

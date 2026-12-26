@@ -6,7 +6,7 @@ import { appendConnection, requireSameConnectionEvent as requireSameEvent,
   requireConnectionEnabled } from '@opencrane/tools-credentials-profiles/append';
 import type { ConnectionAccessCheck } from '@opencrane/tools-credentials-profiles/types';
 import { stageMaterial } from '@opencrane/secrets/connection-stage-material';
-import { reviewedIdentity, type identityEvidence } from './bearer-identity.ts';
+import { reviewedIdentity, type identityEvidence } from '@opencrane/tools-credentials-registration/identity';
 import { foldConnection, sameBindings } from '@opencrane/tools-credentials-history/personal';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
 import { z } from 'zod';
@@ -28,7 +28,7 @@ import type { ConnectionStage } from '@opencrane/secrets/connection-custody-stag
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { activeMember, readActiveMember } from '@opencrane/people/member-authority';
-import { connectionServer } from './connection-server.ts';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 
 const id = recordIdSchema;
 const commandSchema = z.strictObject({ action: z.enum(['create', 'rotate']),

@@ -4,7 +4,7 @@ import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
-import { connectionServer } from '@opencrane/models/connection-server';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { readActiveMember } from '@opencrane/people/member-authority';
 
 const id = recordIdSchema;

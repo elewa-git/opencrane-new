@@ -6,6 +6,11 @@ the workers that discover remote tools and apply the approved catalogue.
 
 ## Personal profile checks
 
+Read [registered addresses](credentials/registration/README.robot.md#server-status)
+from `@opencrane/tools-credentials-registration/server`. Find the reviewed
+identity tool through `@opencrane/tools-credentials-registration/identity`.
+Neither check grants permission to send a key.
+
 Rebuild the [recorded generations](credentials/history/README.robot.md) with
 `foldConnection` from `@opencrane/tools-credentials-history/personal`.
 It accepts events from one profile. The caller must still check current access.

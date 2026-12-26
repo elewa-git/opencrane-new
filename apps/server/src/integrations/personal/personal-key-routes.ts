@@ -7,7 +7,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
-import { BearerIdentityRefused } from '@opencrane/models/bearer-identity';
+import { BearerIdentityRefused } from '@opencrane/tools-credentials-registration/identity';
 import {
   foldConnectionSelection,
   requirePersonalConnectionAccess,

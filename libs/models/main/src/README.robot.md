@@ -13,8 +13,8 @@ See the [Models contracts](../README.robot.md) for related topics and [test setu
 ## Sign-in checks shared with Tools
 
 [Tools](../../../tools/accounts/README.robot.md#oauth-callback) checks the callback,
-exchanges the code and confirms a personal account. Models supplies
-the [endpoint digest](connection-server.ts). Tool credentials supplies the
+exchanges the code and confirms a personal account. Registration checks supply
+the [endpoint digest](../../../tools/credentials/registration/src/server.ts). Tool credentials supplies the
 [permitted scope format](../../../tools/credentials/oauth/src/oauth-configuration.ts)
 and [renewal checks](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts). Tools
 [prepares the request](../../../tools/accounts/README.robot.md#preparing-a-private-sign-in-request),
@@ -367,7 +367,7 @@ orchestrator after the draft pull request is opened.
 
 The [personal-key API](../../../../docs/api/personal-keys.md) describes the product flow.
 [Tools](../../../tools/accounts/README.robot.md#saving-a-personal-key) supplies the checks for
-`saveBearerConnection`. [The identity review](bearer-identity.ts) binds the
+`saveBearerConnection`. [The identity review](../../../tools/credentials/registration/src/identity.ts) binds the
 registered address to a free, read-only tool and a published catalogue digest.
 [Agent Gateway](../../../../apps/agent-gateway/README.robot.md#personal-key-verification)
 owns the network call. `identityEvidence` binds the verified subject to the original
@@ -461,7 +461,7 @@ The following readers are shared with account lookups.
 
 - [connectionAccount and verifiedBearerAccount](../../../tools/credentials/profiles/src/account.ts) interpret
   the saved activation. [Credential release](credential-release.ts) also checks this account.
-- [connectionServer](connection-server.ts) checks the reviewed server and endpoint.
+- [connectionServer](../../../tools/credentials/registration/src/server.ts) checks the reviewed server and endpoint.
   [Bearer saves](bearer-connections.ts) and [OAuth renewal](../../../tools/accounts/src/oauth/oauth-refresh.ts) use it too.
 - [connectionOperationId](../../../tools/credentials/oauth/src/oauth-refresh-fold.ts) derives the original operation id
   used by saved changes and renewal.

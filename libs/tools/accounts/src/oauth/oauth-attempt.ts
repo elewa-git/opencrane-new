@@ -12,8 +12,8 @@ import type {
   ConnectionStage, CompanyConnectionStage, CustodyStage,
 } from '@opencrane/secrets/connection-custody-stage';
 import { connectionOperationId } from '@opencrane/tools-credentials-oauth/refresh';
-import { connectionEndpointDigest } from '@opencrane/models/connection-server';
-import { connectionServer } from '@opencrane/models/connection-server';
+import { connectionEndpointDigest } from '@opencrane/tools-credentials-registration/server';
+import { connectionServer } from '@opencrane/tools-credentials-registration/server';
 import { remoteEndpoint } from '@opencrane/isolation/network/address-policy';
 import { toolPolicyFromRows, toolPolicyExpiryMs } from '@opencrane/tools-review/choices';
 import { oauthPolicyCurrent } from '@opencrane/tools-credentials-oauth/policy';

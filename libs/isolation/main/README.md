@@ -12,7 +12,7 @@ It also checks that an assistant asks for the same site that was approved.
 ## Where it fits
 
 [Isolation](../README.md) checks the [destination of an approved action](../../../docs/architecture/areas.md#isolation).
-[Models](../../models/main/src/bearer-identity.ts), [Tool accounts](../../tools/accounts/README.md)
+[Agent Gateway](../../../apps/agent-gateway/src/credentials/README.md), [Tool accounts](../../tools/accounts/README.md)
 and [Tool catalogue](../../tools/catalogue/README.md) decide when to contact a site.
 The [HTTPS client](src/network/remote-https.ts) checks the addresses returned
 by DNS, the service that looks up a site by name. It connects to a checked
