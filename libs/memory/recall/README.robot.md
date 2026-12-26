@@ -35,7 +35,7 @@ A conflict or concurrent closure requires a fresh read. Import `confirmedBinding
 `@opencrane/memory-recall/stop`. Require the saved event on the original
 private conversation and check its requester and assistant. Server matches
 the live connection to the saved turn and sends Stop. See the [withdrawal tests](../../../apps/server/test/memory/requests/memory-invalidation.test.ts)
-and the [access checks](../../../apps/server/test/memory-delivery.test.ts).
+and the [access checks](../../../apps/server/test/memory/delivery/access/README.md).
 
 ## Initial access and preview
 

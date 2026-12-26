@@ -1,10 +1,5 @@
 [
   {
-    "file": "apps/server/test/memory-delivery.test.ts",
-    "rule": "max-lines",
-    "max": 1558
-  },
-  {
     "file": "libs/models/main/test/connection-custody.test.ts",
     "rule": "max-lines",
     "max": 6104

@@ -17,6 +17,10 @@ saved result without writing twice. Stop a reply if the turn or access has ended
   dependencies before replacing a fact.
 - [Forget](forget-backend-delivery.test.ts) checks that the old fact is hidden and
   verifies who can recover the receipt while cleanup is pending.
+- [Polling a live turn](polling/README.md) checks how the Computer stops work
+  or clears private output after a fact changes.
+- [Access changes](access/README.md) check membership and permission while
+  a turn is running or waiting to release a reply.
 - [Examples](examples.ts) name the expected replies and the changes that can interrupt
   a command.
 

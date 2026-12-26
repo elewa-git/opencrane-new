@@ -276,7 +276,7 @@ the memory read database nor the member feed. The existing loaded-reference and 
 run before and after signing. Older starts without report numbers predate initial delivery
 and remain renewable through the same access checks.
 
-`test/memory-delivery.test.ts` renews a recall turn through the real computer channel.
+`test/memory/delivery/access/recall.test.ts` renews a recall turn through the real computer channel.
 It checks one grant reply, no repeated discovery or input, and unchanged memory evidence.
 Correct, Forget, removal and Stop each refuse renewal before the withdrawal reaction runs.
 
@@ -419,7 +419,7 @@ no global admission or live qualification is enabled.
 
 The fixture checks a stored own-person fact, loaded evidence before response bytes,
 denied and unknown appends, duplicate calls, replaced client identity headers, whole-page
-and turn limits, and separate same-person sessions. The tests in `memory-delivery.test.ts`,
+and turn limits, and separate same-person sessions. The tests in `test/memory/delivery/access/recall.test.ts`,
 `personal-recall-tools.test.ts` and the computer recall suites retain the discovery refusal
 matrix. These are complementary checks; this fixture does not repeat every discovery
 failure through the backend. See the [own-check receipt](../../../../docs/process/p4-15-pr4m3/backend-delivery.md).

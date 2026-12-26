@@ -51,7 +51,7 @@ function _opsRoutineFixture(name, callers)
 const opsRoutineFixtures = [
   _opsRoutineFixture('clock', [
     '^apps/server/test/routines/session/routine-root\\.test\\.ts$',
-    '^apps/server/test/memory-delivery\\.test\\.ts$',
+    '^apps/server/test/support/memory/delivery/polling/installation\\.ts$',
     '^apps/server/test/routines/composition/routine-composition\\.test\\.ts$',
     '^apps/server/test/routines/sender/routine-sender\\.test\\.ts$',
   ]),

@@ -7188,7 +7188,7 @@ Prerequisite merges: PR #773, including fix2,
 `6001ff63de066b8c464a7173493781e73f59c587`; PR #779,
 `4a0fac39c6c42d23bdc0defb570c5c956c99ae75`.
 Tests were committed first in `169b74d82`; the three initial delivery tests failed before
-implementation. `test/memory-delivery.test.ts` uses the real recording bridge, computer
+implementation. `test/memory/delivery/polling` uses the real recording bridge, computer
 channel, NATS and invalidation writer. It covers delivery, isolated sessions, retry,
 concurrent polls, replacement generations, history races, delayed Stop, replay and shutdown.
 The completion-before-poll regression holds report acknowledgements, saves a real forget
@@ -7290,7 +7290,7 @@ cannot load more memory, restore execution or produce a Stop. Another invalidati
 cannot create a second record for that context. An exact retry recovers its saved result.
 No event or public API field, dependency or access stream was added.
 
-Tests extend `memory-delivery.test.ts` through `assistantProcessor.pollMemory`, with real
+Tests in `test/memory/delivery/polling` and `test/memory/delivery/access` run through `assistantProcessor.pollMemory`, with real
 NATS and recording bridge sockets. They cover correction, forget, transitive dependencies,
 independent requesters and sessions, completion with an unacknowledged reply, replacements,
 paged catch-up, failed reads, append uncertainty, recall/closure races and replay.

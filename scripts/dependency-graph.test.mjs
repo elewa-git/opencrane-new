@@ -1103,7 +1103,7 @@ function _rejectsExplanationTests()
   expect(ruleNames(['apps'], testConfig)).toEqual(['tool-explanation-only-in-checked-route']);
 }
 test('refuses a direct tool explanation import in tests', _rejectsExplanationTests);
-// Ops tests own these controls. Only the existing routine scenarios also need them in Server.
+// Server shares only these Ops controls for Routines and private Memory test setup.
 const clockFixture = "import '../../ops/test/support/routine-clock.ts';";
 const routineClock = "import '../../../../ops/test/support/routine-clock.ts';";
 const routineClaim = "import '../../../../ops/test/support/routine-claim.ts';";
@@ -1126,7 +1126,8 @@ function _allowsOpsFixtures()
   library('computers/main', '@opencrane/computers');
   library('isolation/main', '@opencrane/isolation');
   write('apps/ops/test/own.test.ts', "import './support/local.ts';");
-  write('apps/server/test/memory-delivery.test.ts', clockFixture);
+  write('apps/server/test/support/memory/delivery/polling/installation.ts',
+    "import '../../../../../../ops/test/support/routine-clock.ts';");
   write('apps/server/test/routines/composition/routine-composition.test.ts', routineClock);
   write('apps/server/test/routines/sender/routine-sender.test.ts', routineClock);
   write('apps/server/test/routines/session/routine-root.test.ts', routineClock);
@@ -1160,6 +1161,7 @@ test('rejects Ops test imports including dynamic and type-only imports', _refuse
 function _refusesCopiedFixtures()
 {
   _opsFixtures();
+  write('apps/server/test/memory-delivery.test.ts', clockFixture);
   write('apps/server/test/routine-session-copy.test.ts', clockFixture);
   write('apps/server/test/routines/session/routine-session.test.ts', routineClock);
   write('apps/server/test/routines/session/routine-root.test.ts', routineClaim);
@@ -1171,6 +1173,7 @@ function _refusesCopiedFixtures()
   expect(names.sort()).toEqual([
     'ops-routine-claim-only-in-existing-tests',
     'ops-routine-claim-only-in-existing-tests',
+    'ops-routine-clock-only-in-existing-tests',
     'ops-routine-clock-only-in-existing-tests',
     'ops-routine-clock-only-in-existing-tests',
     'ops-routine-handoff-only-in-existing-tests',
