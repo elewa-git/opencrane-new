@@ -9,6 +9,7 @@ the server must disconnect the client.
 
 ## Main files
 
+- [Computer commands](sandbox.test.ts) check Pod lookups and short-lived credential delivery.
 - [Computer control](control/README.md)
 - [Computer desktop](desktop/README.md)
 - [Viewing permissions](viewing/README.md)
