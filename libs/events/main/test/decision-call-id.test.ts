@@ -13,17 +13,23 @@ const decision = {
 };
 const unsafeCallIds = ['call\u0000', 'call\u202e'];
 
-function refusesUnsafeCallId(callId: string) {
+function refusesUnsafeCallId(callId: string)
+{
   const data = { ...decision, callId };
-  expect(decisionRecordedDataSchema.safeParse(data).success).toBe(false);
+  const parsed = decisionRecordedDataSchema.safeParse(data);
+  const accepted = expect(parsed.success);
+  accepted.toBe(false);
 }
 it.each(unsafeCallIds)('refuses unsafe call id %j before storing a decision', refusesUnsafeCallId);
 
 const supportedCallIds = [undefined, 'call_1', 'c'.repeat(200)];
 
-function acceptsSupportedCallId(callId: string | undefined) {
+function acceptsSupportedCallId(callId: string | undefined)
+{
   const data = { ...decision, callId };
-  expect(decisionRecordedDataSchema.safeParse(data).success).toBe(true);
+  const parsed = decisionRecordedDataSchema.safeParse(data);
+  const accepted = expect(parsed.success);
+  accepted.toBe(true);
 }
 it.each(supportedCallIds)('accepts a safe call id or an older decision without one: %j',
   acceptsSupportedCallId);
