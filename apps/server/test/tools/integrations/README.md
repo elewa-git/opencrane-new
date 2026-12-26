@@ -1,0 +1,31 @@
+# Integration access and changes
+
+Check that only a permitted administrator can grant or revoke access to a tool server.
+Compare the command receipt with the changes visible to the next reader.
+
+## What it is responsible for
+
+Keep access checks valid when the recorded membership changes, a projection is behind
+or a browser loses the reply. Reject changed targets and requests from another silo.
+
+## Main files
+
+- [Grant changes](../../integration-access.test.ts) checks who can change access and
+  recover the original command receipt.
+- [Grant reads](../../integration-access-reads.test.ts) checks who appears in a grant
+  list and which candidates an administrator can select.
+- [Fixture records](support/README.md) describe events used to make those changes.
+
+## How it connects
+
+The HTTP tests use the real event log, PostgreSQL projections and an isolated OpenFGA
+permission store. No connection to an external tool is required for these grant tests.
+
+## How to run or test it
+
+Use the [Server test services](../../README.md) and run from the repository root.
+
+```sh
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integration-access.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/integration-access-reads.test.ts
+```

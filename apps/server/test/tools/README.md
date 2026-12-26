@@ -9,6 +9,7 @@ gateway may use the saved choice.
 
 ## Main files
 
+- [Integration grants](integrations/README.md) cover access changes and recovery.
 - [Tool access](access/README.md)
 - [Tool approvals](approvals/README.md)
 - [Tool catalogue](catalogue/README.md)

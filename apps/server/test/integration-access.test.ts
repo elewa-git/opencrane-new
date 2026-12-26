@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { encodeSession } from '@opencrane/auth/session';
 import { createStore } from '@opencrane/authz/client';
@@ -14,6 +13,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import type { GrantFixtureEvent } from './tools/integrations/support/grants.types.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const subject = grantStream('mcp_server', 'fixture');
@@ -27,15 +27,8 @@ let database: ReturnType<typeof pgDb>;
 let runner: ProjectionRunner;
 let counter = 0;
 
-export interface FixtureAppendOptions {
-  stream: string;
-  type: string;
-  data: EventPayload;
-  silo?: string;
-}
-
 async function appendAndAuthorise(
-  { stream, type, data, silo = 'acme' }: FixtureAppendOptions,
+  { stream, type, data, silo = 'acme' }: GrantFixtureEvent,
 ) {
   const { event: record } = await appendEvent(nats.store, {
     id: `access-fixture-${++counter}`, subject: stream, type, silo, data,
