@@ -1,20 +1,31 @@
+/** @file Authenticate provider checks and release a key only for the approved gateway request. */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { ProviderRouteOptions } from './provider-routes.types.ts';
+
 import { z } from 'zod';
-import { BudgetRefused } from '../../budgets/budget-refusal.ts';
-import type { BudgetActor } from '../../budgets/actor.ts';
+
 import { readBody } from '@opencrane/models-decision-request';
 import { signedValue } from '@opencrane/models-decision-request/signed-value';
+import { providerForbiddenReason } from '@opencrane/protocol-models-providers/refusals';
+import { VerificationStatus } from '@opencrane/protocol-models-verification/reply';
+
+import type { BudgetActor } from '../../budgets/actor.ts';
+import { BudgetRefused } from '../../budgets/budget-refusal.ts';
+import {
+  ProviderConflict, ProviderRefused, ProviderUnpriced,
+} from '../../selection/providers/providers.ts';
 import { verifyProviderCapability } from './provider-permission.ts';
-import { admitProviderVerification, runProviderVerification }
-  from './provider-verification.ts';
-import { ProviderConflict, ProviderRefused, ProviderUnpriced } from '../../selection/providers/providers.ts';
+import type { ProviderRouteOptions } from './provider-routes.types.ts';
+import { admitProviderVerification, runProviderVerification } from './provider-verification.ts';
 
 /** Receive an administrator's signed request to check a connection. */
 export const providerVerificationPath = '/providers/verify';
 
-const providerCommandHeader = z.string().max(8192);
-const providerReservationHeader = z.uuid().optional();
+const commandHeaderLimit = 8192;
+const textField = z.string();
+const identifier = z.uuid();
+const providerCommandHeader = textField.max(commandHeaderLimit);
+const providerReservationHeader = identifier.optional();
+const missingToken = '';
 
 /** Read the gateway's copy of the command without changing the content covered by its signature. */
 function commandText(req: IncomingMessage, path: string, body: string)
@@ -22,7 +33,8 @@ function commandText(req: IncomingMessage, path: string, body: string)
   if (path === providerVerificationPath)
     return body;
   const encoded = providerCommandHeader.parse(req.headers['x-provider-command']);
-  return Buffer.from(encoded, 'base64url').toString('utf8');
+  const bytes = Buffer.from(encoded, 'base64url');
+  return bytes.toString('utf8');
 }
 
 /**
@@ -35,29 +47,30 @@ export async function providerRoutes(req: IncomingMessage, res: ServerResponse, 
   const { identity, binding, providers } = options;
   try
   {
-    const url = new URL(z.string().parse(req.url), 'http://decision');
+    const location = textField.parse(req.url);
+    const url = new URL(location, 'http://decision');
     const path = url.pathname;
     if (!providers)
       throw new Error('Provider verification unavailable');
     if (path === providerVerificationPath && req.method !== 'POST')
       throw new ProviderRefused();
     const body = await readBody(req, path !== providerVerificationPath);
-    const providerToken = String(req.headers['x-provider-token'] ?? '');
+    const providerToken = String(req.headers['x-provider-token'] ?? missingToken);
     const authorization = req.headers.authorization ?? providerToken;
     const text = commandText(req, path, body);
     const raw = signedValue.parse(JSON.parse(text));
     const memberId = await verifyProviderCapability(identity, actor.silo, raw, authorization);
+    const command = { memberId, raw };
     if (path === providerVerificationPath)
     {
-      const receipt = await runProviderVerification(actor, binding, memberId, raw,
-        authorization, providers);
+      const receipt = await runProviderVerification(actor, binding, command, authorization, providers);
       res.end(JSON.stringify(receipt));
     }
     else
     {
       const reservationId = providerReservationHeader.parse(req.headers['x-provider-reservation']);
-      const key = await admitProviderVerification(actor, binding, memberId, raw, providers,
-        path, body, reservationId);
+      const request = { path, body, reservationId };
+      const key = await admitProviderVerification(actor, binding, command, providers, request);
       res.setHeader('x-provider-key', key);
       res.end('{}');
     }
@@ -72,8 +85,10 @@ export async function providerRoutes(req: IncomingMessage, res: ServerResponse, 
     if (error instanceof z.ZodError)
       code = 400;
     res.writeHead(code);
-    const result = { status: 'refused',
-      ...(error instanceof ProviderUnpriced ? { reason: 'unknown_price' } : {}) };
+    const status = VerificationStatus.Refused;
+    const result = error instanceof ProviderUnpriced
+      ? { status, reason: providerForbiddenReason.UnknownPrice }
+      : { status };
     res.end(JSON.stringify(result));
   }
   return true;

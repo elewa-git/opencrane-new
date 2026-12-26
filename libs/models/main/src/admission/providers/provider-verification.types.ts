@@ -2,6 +2,7 @@
 import type { z } from 'zod';
 
 import type { ProviderCheckOutcome } from '@opencrane/events-models-providers/choices';
+import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 import type { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import type { providerVerificationSchema } from '@opencrane/protocol-models-verification/request';
 
@@ -28,3 +29,47 @@ export type FailureOutcome = Exclude<AttemptOutcome, typeof ProviderCheckOutcome
 
 /** Record an undispatched check as a budget stop only when the writer can prove it. */
 export type UnsentOutcome = Exclude<FailureOutcome, typeof ProviderCheckOutcome.Fail>;
+
+/** Preserve the exact signed JSON beside the member whose token was verified. */
+export interface ProviderCommand
+{
+  /** Identify the member checked against the current connection. */
+  memberId: string;
+  /** Use the original value for the signature and the reservation digest. */
+  raw: UnverifiedCommand;
+}
+
+/** Match the gateway request to one saved attempt before releasing credentials. */
+export interface ProviderDispatch
+{
+  /** Include the provider and selected operation from the incoming route. */
+  path: string;
+  /** Require the exact model test body, or an empty body for reachability. */
+  body: string;
+  /** Require an unsettled reservation only for the paid test. */
+  reservationId: string | undefined;
+}
+
+/** Carry the validated check and its permission together until the gateway responds. */
+export interface ApprovedCheck
+{
+  /** Recheck this member's authority immediately before sending. */
+  memberId: string;
+  /** Include the reviewed provider revision and agreed test terms. */
+  input: Verification;
+  /** Forward the signed permission for this attempt. */
+  authorization: string;
+  /** Send the matching reservation with a paid request. */
+  reservationId: string | undefined;
+}
+
+/** Record the result and any confirmed charge without assuming that missing usage is free. */
+export interface CheckResult
+{
+  /** Preserve the outcome even when the connection settings change later. */
+  outcome: AttemptOutcome;
+  /** Link a paid attempt to the writer's record. */
+  reservationId?: string | undefined;
+  /** Omit the amount until the charge is known. Zero means a confirmed free result. */
+  settledCents?: number | undefined;
+}

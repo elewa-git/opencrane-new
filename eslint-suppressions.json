@@ -595,11 +595,6 @@
       "count": 8
     }
   },
-  "libs/models/main/src/admission/providers/provider-verification.ts": {
-    "max-params": {
-      "count": 5
-    }
-  },
   "libs/models/main/src/selection/providers/providers.ts": {
     "max-params": {
       "count": 1
