@@ -56,6 +56,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
   check the request and reply.
 - [Private requests](../../decision-request/test/README.md) check the byte limit, encoding and ambiguous keys.
 - [Dispatch evidence](../../../tools/dispatch/test/observation.test.ts) distinguishes an unsent request from an uncertain reply.
+- [Memory policy](memory-policy.test.ts) compares a local read with a received
+  Recall and checks that the policy lookup makes no HTTP request.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
 - [fixtures](fixtures/README.md) holds sample requests from a specific Codex version.
 - [support](support/README.md) builds reusable scenarios for these tests.

@@ -32,6 +32,8 @@ Choose a model, check access before sending and account for usage afterwards.
   The [selection options](connection-selection.types.ts) describe when to check a tool grant,
   provider settings or a company account.
 - [mcp.ts](mcp.ts) checks which tools an assistant may call.
+- [Tool requests](mcp.ts) check received messages and read saved permissions.
+  A local Memory read can check a thread and scope without making a tool call.
 - [Tool policy](tool-policy.ts) checks reviews and mode changes. The
   [writer](hosted-tool-command.ts) checks current administrator access before
   saving a policy change, a hosted registration or an image check request.

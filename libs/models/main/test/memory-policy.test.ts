@@ -1,5 +1,8 @@
 /** @file Check the model decisions made when the Memory tool policy changes. */
-import { expect, it, vi } from 'vitest';
+import { subscribe, unsubscribe } from 'node:diagnostics_channel';
+
+import { assert, expect, it, vi } from 'vitest';
+import { ZodError } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store/jetstream';
@@ -11,6 +14,7 @@ import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';
+import { memoryReadPermission, parseMemoryRequest, savedMemoryPolicy } from '../src/mcp.ts';
 
 async function publishesOnce() {
   const nats = await natsFixture();
@@ -203,3 +207,84 @@ async function keepsOldAdminChoice(type: string) {
 
 it.each(['mcp.tool_mode_set', 'mcp.server_unpublished'])(
   'keeps a later admin choice on an older install: %s', keepsOldAdminChoice);
+
+
+const testScopeId = 'a'.repeat(64);
+
+/** Confirm that invalid local identifiers cannot bypass the same checks as a wire request. */
+function invalidLocalMemoryReads()
+{
+  function missingThread()
+  {
+    return memoryReadPermission('');
+  }
+  function invalidScope()
+  {
+    const scope = { scopeId: 'invalid' };
+    return memoryReadPermission('thread', scope);
+  }
+  assert.throws(missingThread, ZodError);
+  assert.throws(invalidScope, ZodError);
+}
+
+/** Compare initial permissions with a checked Recall and observe both HTTP clients. */
+async function localMemoryPolicy()
+{
+  const nats = await natsFixture();
+  let requests = 0;
+  function countRequest()
+  {
+    requests += 1;
+  }
+  const http = 'http.client.request.start';
+  const fetch = 'undici:request:create';
+  try {
+    await installMemoryPolicy(nats.store, 'test');
+    subscribe(http, countRequest);
+    subscribe(fetch, countRequest);
+    const deadline = performance.now() + 2_000;
+    const discovery = memoryReadPermission('thread');
+    const listed = await savedMemoryPolicy(nats.store, 'test', discovery, deadline);
+    assert.isUndefined(discovery.input);
+    assert.strictEqual(listed.name, 'recall');
+    assert.strictEqual(listed.args.canonical, '{}');
+    const scope = { scopeId: testScopeId };
+    const local = memoryReadPermission('thread', scope);
+    const selected = await savedMemoryPolicy(nats.store, 'test', local, deadline);
+    const wire = checkedRecall();
+    const active = await savedMemoryPolicy(nats.store, 'test', wire, deadline);
+    assert.deepEqual(local.input, wire.input);
+    assert.deepEqual(selected, active);
+    const expected = `{"limit":20,"operation":"recall","query":"","scopeId":"${testScopeId}"}`;
+    assert.strictEqual(selected.args.canonical, expected);
+    assert.notProperty(selected.args, 'digest');
+    assert.strictEqual(requests, 0);
+  } finally {
+    unsubscribe(http, countRequest);
+    unsubscribe(fetch, countRequest);
+    await nats.close();
+  }
+}
+
+/** Supply an independent example from a real Computer instead of a permission descriptor. */
+function checkedRecall()
+{
+  const metadata = {
+    threadId: 'thread',
+    callId: 'one',
+    'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+    'io.modelcontextprotocol/clientCapabilities': {},
+  };
+  const params = { name: 'recall', arguments: { scopeId: testScopeId }, _meta: metadata };
+  const message = { jsonrpc: '2.0', id: 1, method: 'tools/call', params };
+  const headers = {
+    'mcp-method': 'tools/call',
+    'mcp-name': 'recall',
+    'mcp-protocol-version': '2026-07-28',
+  };
+  const body = JSON.stringify(message);
+  return parseMemoryRequest(body, headers);
+}
+
+it('validates the thread and scope of a local Memory read', invalidLocalMemoryReads);
+it('looks up discovery and Recall locally without sending an HTTP request', localMemoryPolicy);

@@ -304,6 +304,12 @@ read the same history again for review text. Memory discovery keeps recall avail
 when remember is blocked, including with slow catalogue reads. The two-second deadline,
 current grants and permissions, catalogue hashes and expiry checks still apply.
 
+For local Memory reads, `memoryReadPermission` checks the thread and optional
+scope with the same fields as the wire parser. `savedMemoryPolicy` reads the
+saved catalogue without sending a request. Discovery selects no facts. A real
+tool message keeps its original body digest and the normalised arguments used
+to check approval. A local permission does not grant a dispatch permit.
+
 Memory discovery checks recall once and uses the same checked catalogue to decide
 whether to list remember. `toolDecision` supplies the existing review, mode and zero-cost
 rules for both. The backend repeats its own access check; write confirmations still

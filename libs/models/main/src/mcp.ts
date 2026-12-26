@@ -16,12 +16,30 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { memoryTextSchema } from '@opencrane/events-memory-text';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { history } from '@opencrane/event-store/event-history';
 import { losslessJson } from '@opencrane/events-json';
+import { JsonKind } from '@opencrane/events-json/types';
+import {
+  MemoryTool, memoryPolicyConnectionId, memoryPolicyServerId,
+} from '@opencrane/events/memory-server-id';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import type { PersonalToolContext } from './personal-account.ts';
+
+const blockedByPolicy = 'policy_block';
+
+interface CheckedTool
+{
+  server: string;
+  connection: string;
+  name: string;
+  args: ReturnType<typeof parseMcpCall>['args'];
+  headers: IncomingHttpHeaders;
+  acknowledged?: (() => GatewayAcknowledgement | null) | undefined;
+  personal?: PersonalToolContext | undefined;
+}
 
 /** Match the signed turn to the saved tool policy and refuse an unavailable account or tool. */
 export async function mcpPolicy(store: EventStore, silo: string, server: string,
@@ -34,6 +52,14 @@ export async function mcpPolicy(store: EventStore, silo: string, server: string,
       headers['mcp-method'] !== call.method || headers['mcp-name'] !== call.params.name) {
     throw new Error('MCP protocol refused');
   }
+  const tool = { server, connection, name: call.params.name, args, headers, acknowledged, personal };
+  return savedToolPolicy(store, silo, tool, deadline);
+}
+
+/** Reuse the reviewed catalogue and grant checks after validating the request at its boundary. */
+async function savedToolPolicy(store: EventStore, silo: string, selected: CheckedTool, deadline: number)
+{
+  const { server, connection, name, args, headers, acknowledged, personal } = selected;
   // Use the same saved facts for policy and review details.
   const evidence = await readPolicyEvidence(store, silo, server, deadline);
   const rows = evidence.rows;
@@ -43,26 +69,28 @@ export async function mcpPolicy(store: EventStore, silo: string, server: string,
   const policy = { ...savedPolicy, published: savedPolicy.published || gatewayBinding !== undefined };
   const personalAvailable = matchesPersonalPolicy(policy, personal, server, connection);
   if (!isToolPolicyAvailable(policy) || policy.connectionId !== connection ||
-      (policy.accountMode !== 'none' && !personalAvailable)) {
+      (policy.accountMode !== ToolAccountMode.None && !personalAvailable)) {
     throw new Error('MCP context unavailable');
   }
-  function hasRequestedName(tool: (typeof policy.tools)[number]) {
-    return tool.name === call.params.name;
+  /** Read only the reviewed settings for the requested tool. */
+  function hasRequestedName(tool: (typeof policy.tools)[number])
+  {
+    return tool.name === name;
   }
   const tool = policy.tools.find(hasRequestedName);
   let decision = toolDecision(tool);
   const offeredMode = headers['x-opencrane-tool-mode'];
   requireOfferedMode(offeredMode);
   // Refuse changed Allow tools before creating an approval nobody can answer yet.
-  if (offeredMode === 'allow' && decision.outcome === 'ask') {
-    decision = { outcome: 'deny', reason: 'policy_block' };
+  if (offeredMode === DecisionOutcome.Allow && decision.outcome === DecisionOutcome.Ask) {
+    decision = { outcome: DecisionOutcome.Deny, reason: blockedByPolicy };
   }
-  const review = reviewMetadata(rows, call.params.name, policy.catalogue);
+  const review = reviewMetadata(rows, name, policy.catalogue);
   const expectedApproval = expectedApprovalId(headers);
   return { ...decision, ...(gatewayBinding ? { gatewayBinding } : {}),
     ...(personalAvailable ? { personal } : {}),
-    waitLimited: offeredMode === 'ask', expectedApproval,
-    policy, revision: tool?.revision, name: call.params.name, args, ...review };
+    waitLimited: offeredMode === DecisionOutcome.Ask, expectedApproval,
+    policy, revision: tool?.revision, name, args, ...review };
 }
 
 async function readPolicyEvidence(store: EventStore, silo: string, server: string,
@@ -105,7 +133,7 @@ export function toolDecision(
   const adminMode = tool?.reviewed ? tool.mode : 'block';
   const mode = effectiveToolMode(adminMode, personalMode);
   if (mode === 'block') {
-    return { outcome: 'deny', reason: 'policy_block' } as const;
+    return { outcome: 'deny', reason: blockedByPolicy } as const;
   }
   if (tool?.costCents !== 0) {
     return { outcome: 'deny', reason: 'unknown_cost' } as const;
@@ -180,6 +208,65 @@ export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
     throw new Error('Memory protocol refused');
   }
   return { request, input, bodyDigest: parsed.digest, headers };
+}
+
+type ReadScope = Pick<z.infer<typeof recallInput>, 'scopeId'>;
+
+/**
+ * Describe a local read for the initial turn or its preview. Omit the scope to
+ * check discovery only. Validate identifiers just as for a received Recall.
+ */
+export function memoryReadPermission(thread: string, scope?: ReadScope)
+{
+  const threadId = metadataSchema.shape.threadId.parse(thread);
+  if (scope === undefined)
+    return { threadId, input: undefined };
+
+  const selected = { scopeId: scope.scopeId };
+  const parameters = recallInput.parse(selected);
+  const input = { operation: MemoryTool.Recall, ...parameters };
+  return { threadId, input };
+}
+
+type MemoryPermission = ReturnType<typeof parseMemoryRequest> | ReturnType<typeof memoryReadPermission>;
+
+/** Preserve the exact argument representation used by existing tool approvals. */
+function memoryArguments(input: MemoryPermission['input'])
+{
+  const normalised = JSON.stringify(input ?? {});
+  const { kind, value, canonical } = losslessJson(normalised);
+  if (kind !== JsonKind.Object)
+    throw new Error('Object arguments required');
+  return { kind, value, canonical };
+}
+
+/** Look up a Memory permission locally. Discovery uses Recall without selecting any facts. */
+export function savedMemoryPolicy(
+  store: EventStore, silo: string, permission: MemoryPermission, deadline: number,
+)
+{
+  const name = permission.input?.operation ?? MemoryTool.Recall;
+  const source = 'headers' in permission ? permission.headers : {
+    'mcp-protocol-version': toolProtocolVersion,
+  };
+  if (source['mcp-protocol-version'] !== toolProtocolVersion)
+    throw new Error('MCP protocol refused');
+  const headers: IncomingHttpHeaders = {
+    ...source,
+    'mcp-method': toolCallMethod,
+    'mcp-name': name,
+  };
+  // Correct and Forget must still report Ask when the caller offered Allow.
+  if (name === MemoryTool.Correct || name === MemoryTool.Forget)
+    delete headers['x-opencrane-tool-mode'];
+  const selected = {
+    server: memoryPolicyServerId,
+    connection: memoryPolicyConnectionId,
+    name,
+    args: memoryArguments(permission.input),
+    headers,
+  };
+  return savedToolPolicy(store, silo, selected, deadline);
 }
 
 /** Refuse turn headers that offer a tool in a mode the gateway cannot honour. */
