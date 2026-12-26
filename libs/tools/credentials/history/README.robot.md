@@ -12,6 +12,10 @@ caller still needs to check. OAuth data can be present with status
 `unavailable` because it requires separate selection and renewal checks.
 Do not use a saved reference alone as permission to release a credential.
 
+Use `Selection` from `@opencrane/tools-credentials-history/types` for the
+[recorded choice](../../../events/connections/main/src/profiles.ts) of
+a personal or company account. A clear request has no profile revision.
+
 ## Verified accounts
 
 Require [activation data](../../../events/connections/main/README.robot.md#account-activation).

@@ -11,7 +11,7 @@ operations so delayed replies cannot reuse them.
 
 [Personal history](personal.ts) checks bearer keys, sign-in attempts and renewals.
 [History types](personal.types.ts) describe the saved state and the records
-needed to check consent.
+needed to check consent and recognise a saved account choice.
 
 ## How it connects
 

@@ -5,6 +5,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import type {
   connectionOAuthExchangeClaimedDataSchema, connectionOAuthStartedDataSchema,
 } from '@opencrane/events-connections/oauth';
+import type { connectionSelectedDataSchema } from '@opencrane/events-connections/profiles';
 import type { personalProfileMetadataSchema } from '@opencrane/protocol/personal-connections';
 import type { RefreshHistory } from '@opencrane/tools-credentials-oauth/refresh/types';
 
@@ -36,3 +37,6 @@ export interface ConsentEvidence {
 export type ProfileFields = Pick<
   ConsentEvidence['attempt'], 'userId' | 'serverId' | 'profile' | 'connectionId'
 >;
+
+/** Describe a member choosing a personal or company profile, or clearing that choice. */
+export type Selection = z.infer<typeof connectionSelectedDataSchema>;

@@ -20,6 +20,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
+import type { Selection } from '@opencrane/tools-credentials-history/types';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { connectionPositions } from './connection-positions.ts';
 import { connectionServer } from '@opencrane/tools-credentials-registration/server';
@@ -50,7 +51,6 @@ export const ConnectionSelectionStatus = {
   Verified: profileStatus.verified,
 } as const;
 
-type Selection = z.infer<typeof connectionSelectedDataSchema>;
 function selectionSubject(userId: string, serverId: string) {
   return `connection-selection-${userId}-${serverId}`;
 }
