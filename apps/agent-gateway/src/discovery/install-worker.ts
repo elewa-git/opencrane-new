@@ -9,6 +9,7 @@ import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection'
 import type { AppendResult } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { losslessJson } from '@opencrane/events-json';
+import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
@@ -196,7 +197,7 @@ export function installWorker(
         connectionId: `installed-${serverId}`,
         accountMode: ToolAccountMode.None,
       };
-      const event = envelope(silo, `mcp-${serverId}`, 'mcp.server_discovered', data,
+      const event = envelope(silo, `mcp-${serverId}`, ToolDiscoveryEventType.Discovered, data,
         `${rows[0].event.id}-discovery`);
       const command = { event, expectedSequence: rows[0].sequence };
       const result = await store.append(command);

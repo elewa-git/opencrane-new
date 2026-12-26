@@ -2,7 +2,10 @@ import type { AppendCommand } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { revisionContract, validateMcpCatalogue } from '@opencrane/events-tools-revisions';
-import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import {
+  ToolDiscoveryEventType,
+  mcpServerDiscoveredDataSchema,
+} from '@opencrane/events-tools-catalogue';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readToolPolicy } from '@opencrane/tools-review/choices';
 
@@ -192,7 +195,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
       state.driftHeld = true;
       // Require a confirmed drift append before a later receipt can release this hold.
       state.driftSequence = Infinity;
-      type = 'mcp.tools_changed';
+      type = ToolDiscoveryEventType.ToolsChanged;
       data = { serverId, previousSchemaDigest: policy.catalogue.schemaDigest,
         newSchemaDigest: catalogue.schemaDigest, catalogue };
     }

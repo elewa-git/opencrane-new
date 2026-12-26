@@ -1,5 +1,6 @@
 /** @file Resume built-in Memory tool registration without replacing an administrator's policy. */
 import { readFirstEvent } from '@opencrane/event-store/first-event';
+import { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
@@ -19,6 +20,13 @@ import { toolReviewDigest } from '@opencrane/events-tools-revisions';
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readToolPolicy, toolPolicyExpiryMs } from '@opencrane/tools-review/choices';
+
+/** Resume an interrupted installation only from its own registration, discovery or review. */
+const installationEvents: readonly string[] = [
+  ToolRegistrationEventType.Registered,
+  ToolDiscoveryEventType.Discovered,
+  ToolReviewEventType.Reviewed,
+];
 
 /** Save one installation step against the last known policy version. */
 async function appendMemoryPolicy(store: EventStore, silo: string, type: string,
@@ -64,13 +72,12 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
     && policy.catalogue?.schemaDigest === recallOnlyCatalogue.schemaDigest;
   if (!isMemoryPolicyInstallation(latest.event) ||
       (!upgradeRecallDefaults &&
-        ![ToolRegistrationEventType.Registered, 'mcp.server_discovered', ToolReviewEventType.Reviewed]
-        .includes(latest.event.type))) {
+        !installationEvents.includes(latest.event.type))) {
     return;
   }
   const catalogue = personalMemoryCatalogue();
   if (!policy.catalogue || upgradeRecallDefaults) {
-    policy = await appendMemoryPolicy(store, silo, 'mcp.server_discovered',
+    policy = await appendMemoryPolicy(store, silo, ToolDiscoveryEventType.Discovered,
       catalogue, policy.sequence);
   }
   if (policy.reviewRevision === undefined) {

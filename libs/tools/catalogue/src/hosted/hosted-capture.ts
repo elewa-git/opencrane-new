@@ -3,8 +3,8 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
-import type { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import {
+  ToolDiscoveryEventType,
   mcpHostedRunSchema,
   mcpHostedStartObservedSchema,
   mcpServerDiscoveredDataSchema,
@@ -65,7 +65,8 @@ function capturedCatalogue(rows: StoredEvent[], captureId: string, run: HostedRu
   /** Accept either event that could have saved the requested tool list. */
   function matches(row: StoredEvent) {
     return row.event.commandId === captureId &&
-      (row.event.type === 'mcp.server_discovered' || row.event.type === 'mcp.tools_changed');
+      (row.event.type === ToolDiscoveryEventType.Discovered ||
+       row.event.type === ToolDiscoveryEventType.ToolsChanged);
   }
   const saved = rows.findLast(matches);
   if (!saved) {
@@ -76,7 +77,7 @@ function capturedCatalogue(rows: StoredEvent[], captureId: string, run: HostedRu
     throw new Error('Hosted catalogue source unavailable');
   }
   const data = z.record(z.string(), z.unknown()).parse(saved.event.data);
-  const raw = saved.event.type === 'mcp.tools_changed' ? data['catalogue'] : data;
+  const raw = saved.event.type === ToolDiscoveryEventType.ToolsChanged ? data['catalogue'] : data;
   const catalogue = mcpServerDiscoveredDataSchema.parse(raw);
   if (!catalogue.hostedRun || !sameRun(catalogue.hostedRun, run)) {
     throw new Error('Hosted catalogue belongs to another run');
@@ -190,10 +191,10 @@ async function appendCatalogue(store: EventStore, silo: string, serverId: string
       !sameRun(policy.hostedRun, run)) {
     throw new Error('Hosted start changed during capture');
   }
-  let type: CaptureEvent = 'mcp.server_discovered';
+  let type: CaptureEvent = ToolDiscoveryEventType.Discovered;
   let data: EventPayload = catalogue;
   if (policy.catalogue && policy.catalogue.schemaDigest !== catalogue.schemaDigest) {
-    type = 'mcp.tools_changed';
+    type = ToolDiscoveryEventType.ToolsChanged;
     data = { serverId, previousSchemaDigest: policy.catalogue.schemaDigest,
       newSchemaDigest: catalogue.schemaDigest, catalogue };
   }
