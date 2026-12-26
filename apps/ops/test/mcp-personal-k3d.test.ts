@@ -25,30 +25,67 @@ import { database } from '@opencrane/projections/testing';
 import { McpKubernetes, kubectl } from '@opencrane/isolation/workloads/mcp-kubernetes';
 import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 
-const live = process.env['MCP_PERSONAL_K3D'] === '1';
+// A live test may use either secondary slot after verifying the worktree that claimed it.
+const liveFlag = '1';
+const secondarySlots = ['1', '2'];
+const live = process.env['MCP_PERSONAL_K3D'] === liveFlag;
+const clusterTest = it.skipIf(!live);
+const owner = 'alice';
+const administrator = 'admin';
+const Membership = { Member: 'member', Admin: 'admin' } as const;
+const statefulSet = 'StatefulSet';
+const operationFailed = /^MCP Kubernetes operation failed$/u;
+const controllerSettleMs = 1_500;
+const clusterTestTimeoutMs = 90_000;
+
+// Keep the expected wire values independent of the handler under test.
+const StopReason = { Owner: 'owner_stop', Admin: 'admin_stop' } as const;
+type StopReason = typeof StopReason[keyof typeof StopReason];
+const InstanceAction = { Stop: 'stop', Wake: 'wake' } as const;
+const InstanceState = { Starting: 'starting', Sleeping: 'sleeping', Absent: 'absent' } as const;
+const InstanceEvent = {
+  Observed: 'mcp.instance_observed',
+  Requested: 'mcp.instance_start_requested',
+} as const;
+const LostReply = { Patch: 'patch', Delete: 'delete' } as const;
+const WorkloadChange = {
+  Foreign: 'foreign',
+  Relabelled: 'relabelled',
+  Recreated: 'recreated',
+  ReplacedAfterPatch: 'recreated-after-patch',
+  Extra: 'extra',
+} as const;
+
 let namespace: string;
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof database>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
 let binding: Awaited<ReturnType<typeof createStore>>;
-const key = { siloId: 'test', userId: 'alice', serverId: 'server', startupAccessGeneration: 1 };
+const key = { siloId: 'test', userId: owner, serverId: 'server', startupAccessGeneration: 1 };
 
-function testNamespace() {
+function testNamespace()
+{
   const stackId = process.env['DEV_STACK_ID'];
-  if (stackId !== '1' && stackId !== '2') {
+  if (!stackId || !secondarySlots.includes(stackId)) {
     throw new Error('Claim a secondary dev-stack slot and set DEV_STACK_ID to 1 or 2');
   }
   const path = join(homedir(), '.config/opencrane', `dev-stack-${stackId}`, 'stack-owner');
-  if (!readFileSync(path, 'utf8').startsWith(`worktree=${resolve(import.meta.dirname, '../../..')}\n`)) {
+  const ownership = readFileSync(path, 'utf8');
+  const root = resolve(import.meta.dirname, '../../..');
+  if (!ownership.startsWith(`worktree=${root}\n`)) {
     throw new Error('The secondary slot belongs to another worktree');
   }
-  return `opencrane-dev-${stackId}-mcp-${randomUUID().slice(0, 8)}`;
+  const id = randomUUID();
+  return `opencrane-dev-${stackId}-mcp-${id.slice(0, 8)}`;
 }
-function run(args: string[], input?: string) {
+function run(args: string[], input?: string)
+{
   return kubectl(['--context=k3d-ocn', '-n', namespace, ...args], input);
 }
-async function setup() {
-  if (!live) return;
+async function setup()
+{
+  if (!live)
+    return;
   namespace = testNamespace();
   await run(['create', 'namespace', namespace]);
   nats = await natsFixture();
@@ -56,8 +93,8 @@ async function setup() {
   fga = await openfga();
   binding = await createStore(fga.apiUrl, 'test');
   const auth = memberAuthorisation(binding);
-  for (const memberId of ['alice', 'admin']) {
-    const role = memberId === 'admin' ? 'admin' : 'member';
+  for (const memberId of [owner, administrator]) {
+    const role = memberId === administrator ? Membership.Admin : Membership.Member;
     const joined = envelope('test', `member-${memberId}`, 'member.joined',
       { memberId, role, email: `${memberId}@example.test`, displayName: memberId });
     await nats.store.append({ event: joined, expectedSequence: 0 });
@@ -65,15 +102,18 @@ async function setup() {
   }
 }
 beforeAll(setup, 120_000);
-async function cleanup() {
+async function cleanup()
+{
   await nats?.close();
   await storage?.close();
   await fga?.close();
-  if (namespace) await run(['delete', 'namespace', namespace, '--wait=false']);
+  if (namespace)
+    await run(['delete', 'namespace', namespace, '--wait=false']);
 }
-afterAll(cleanup, 90_000);
+afterAll(cleanup, clusterTestTimeoutMs);
 
-async function fixture(reason = 'owner_stop', recordPod = true) {
+async function fixture(reason: StopReason = StopReason.Owner, recordPod = true)
+{
   const identity = { ...key, profileId: randomUUID() };
   const instanceId = mcpInstanceId(identity);
   const name = `mcp-${instanceId.slice(0, 32)}-1`;
@@ -86,7 +126,7 @@ async function fixture(reason = 'owner_stop', recordPod = true) {
     imagePullPolicy: 'Never', command: ['/pause'],
     resources: { requests: { cpu: '10m', memory: '16Mi' },
       limits: { cpu: '20m', memory: '32Mi' } } };
-  const workload = { apiVersion: 'apps/v1', kind: 'StatefulSet',
+  const workload = { apiVersion: 'apps/v1', kind: statefulSet,
     metadata: { name, labels, annotations }, spec: { replicas: 1, serviceName: name,
       selector: { matchLabels: labels }, template: { metadata: { labels },
         spec: { terminationGracePeriodSeconds: 0, containers: [container] } } } };
@@ -95,9 +135,11 @@ async function fixture(reason = 'owner_stop', recordPod = true) {
   for (let attempt = 0; attempt < 100 && !podUid; attempt++) {
     podUid = await run(['get', `pod/${name}-0`, '--ignore-not-found',
       '-o', 'jsonpath={.metadata.uid}']);
-    if (!podUid) await delay(100);
+    if (!podUid)
+      await delay(100);
   }
-  expect(podUid).not.toBe('');
+  const podUidCheck = expect(podUid);
+  podUidCheck.not.toBe('');
   await run(['wait', `pod/${name}-0`, '--for=condition=Ready', '--timeout=8s']);
   const subject = `mcp-instance-${instanceId}`;
   const requestedAt = new Date().toISOString();
@@ -105,29 +147,34 @@ async function fixture(reason = 'owner_stop', recordPod = true) {
     installGeneration: 1, upstreamBindingDigest: 'b'.repeat(64), workloadSpecDigest: 'c'.repeat(64),
     runGeneration: 1, changeRef: randomUUID(), requestedAt,
     deadline: new Date(Date.parse(requestedAt) + 20_000).toISOString() };
-  async function save(type: string, data: EventPayload) {
+  async function save(type: string, data: EventPayload)
+  {
     const event = envelope('test', subject, type, data);
     const result = await nats.store.append({ event, expectedSequence: await nats.store.head(subject) });
-    expect(result.status).toBe('appended');
+    const appendCheck = expect(result.status);
+    appendCheck.toBe('appended');
     return event;
   }
-  await save('mcp.instance_start_requested', start);
+  await save(InstanceEvent.Requested, start);
   const observation = { instanceId, runGeneration: 1, startChangeRef: start.changeRef,
-    podUid, workloadSpecDigest: start.workloadSpecDigest, state: 'starting' };
-  if (recordPod) await save('mcp.instance_observed', observation);
+    podUid, workloadSpecDigest: start.workloadSpecDigest, state: InstanceState.Starting };
+  if (recordPod)
+    await save(InstanceEvent.Observed, observation);
   const reference = { instanceId, profileId: identity.profileId, serverId: identity.serverId };
   const command = { changeRef: randomUUID(), expectedSequence: await nats.store.head(subject) };
-  if (reason === 'admin_stop') {
-    await mcpAdminInstanceStop(nats.store, binding, 'admin', reference, command);
+  if (reason === StopReason.Admin) {
+    await mcpAdminInstanceStop(nats.store, binding, administrator, reference, command);
   } else {
-    await mcpInstanceCommand(nats.store, binding, 'alice', reference, { ...command, action: 'stop' });
+    const stopRequest = { ...command, action: InstanceAction.Stop };
+    await mcpInstanceCommand(nats.store, binding, owner, reference, stopRequest);
   }
   const rows = await history(nats.store, subject, 'test');
   const stop = rows.at(-1)!.event;
   const calls: string[][] = [];
   let lose = '';
   let paused: (() => Promise<void>) | undefined;
-  async function runner(args: string[], input?: string) {
+  async function runner(args: string[], input?: string)
+  {
     calls.push(args);
     const pause = paused;
     paused = undefined;
@@ -141,23 +188,32 @@ async function fixture(reason = 'owner_stop', recordPod = true) {
   }
   const kube = new McpKubernetes(namespace, runner);
   const handler = stopMcpInstanceHandler(nats.store, 'test', kube);
-  function deliver(event: EventEnvelope = stop) {
+  function deliver(event: EventEnvelope = stop)
+  {
     return handler.handle(event, storage.db);
   }
-  async function absentCount() {
+  async function absentCount()
+  {
     const events = await history(nats.store, subject, 'test');
-    function absent(row: (typeof events)[number]) {
-      return row.event.type === 'mcp.instance_observed' && mcpInstanceObservedSchema.parse(row.event.data).state === 'absent';
+    function absent(row: (typeof events)[number])
+    {
+      if (row.event.type !== InstanceEvent.Observed)
+        return false;
+      const observed = mcpInstanceObservedSchema.parse(row.event.data);
+      return observed.state === InstanceState.Absent;
     }
     return events.filter(absent).length;
   }
-  function pauseNext(pause: () => Promise<void>) {
+  function pauseNext(pause: () => Promise<void>)
+  {
     paused = pause;
   }
-  function loseReply(operation: string) {
+  function loseReply(operation: string)
+  {
     lose = operation;
   }
-  async function version() {
+  async function version()
+  {
     return run(['get', `statefulset/${name}`, '-o',
       'jsonpath={.metadata.uid}:{.metadata.resourceVersion}']);
   }
@@ -165,76 +221,97 @@ async function fixture(reason = 'owner_stop', recordPod = true) {
     deliver, absentCount, loseReply, pauseNext, save, version };
 }
 
-async function stopsAndRecovers(operation: string) {
-  const fixtureCase = await fixture(operation === 'admin_stop' ? operation : 'owner_stop');
-  if (operation === 'patch' || operation === 'delete') {
+async function stopsAndRecovers(operation: string)
+{
+  const reason = operation === StopReason.Admin ? StopReason.Admin : StopReason.Owner;
+  const fixtureCase = await fixture(reason);
+  if (operation === LostReply.Patch || operation === LostReply.Delete) {
     fixtureCase.loseReply(operation);
-    await expect(fixtureCase.deliver()).rejects.toThrow(/^MCP Kubernetes operation failed$/u);
+    const lostReplyCheck = expect(fixtureCase.deliver());
+    await lostReplyCheck.rejects.toThrow(operationFailed);
   }
   await fixtureCase.deliver();
-  expect(await fixtureCase.absentCount()).toBe(1);
-  expect(await mcpInstanceStatus(nats.store, binding, 'alice', fixtureCase.reference))
-    .toMatchObject({ state: 'sleeping' });
-  expect(await run(['get', `statefulset/${fixtureCase.name}`, '--ignore-not-found', '-o', 'name']))
-    .toBe('');
+  const absentCheck = expect(await fixtureCase.absentCount());
+  absentCheck.toBe(1);
+  const instance = await mcpInstanceStatus(nats.store, binding, owner, fixtureCase.reference);
+  const instanceCheck = expect(instance);
+  instanceCheck.toMatchObject({ state: InstanceState.Sleeping });
+  const query = ['get', `statefulset/${fixtureCase.name}`, '--ignore-not-found', '-o', 'name'];
+  const remainingWorkloadCheck = expect(await run(query));
+  remainingWorkloadCheck.toBe('');
   fixtureCase.calls.length = 0;
   await fixtureCase.deliver();
-  expect(fixtureCase.calls).toHaveLength(0);
-  expect(await fixtureCase.absentCount()).toBe(1);
+  const replayedCallsCheck = expect(fixtureCase.calls);
+  replayedCallsCheck.toHaveLength(0);
+  const replayedAbsenceCheck = expect(await fixtureCase.absentCount());
+  replayedAbsenceCheck.toBe(1);
 }
-it.skipIf(!live).each(['owner_stop', 'admin_stop', 'patch', 'delete'])(
-  'stops the exact run and recovers a lost %s reply', stopsAndRecovers, 90_000);
+const stopCases = [StopReason.Owner, StopReason.Admin, LostReply.Patch, LostReply.Delete];
+clusterTest.each(stopCases)(
+  'stops the exact run and recovers a lost %s reply', stopsAndRecovers, clusterTestTimeoutMs);
 
-async function refusesForeign(change: string) {
+async function refusesForeign(change: string)
+{
   const current = await fixture();
-  if (change === 'recreated-after-patch') {
-    current.loseReply('patch');
-    await expect(current.deliver()).rejects.toThrow(/^MCP Kubernetes operation failed$/u);
+  if (change === WorkloadChange.ReplacedAfterPatch) {
+    current.loseReply(LostReply.Patch);
+    const lostReplyCheck = expect(current.deliver());
+    await lostReplyCheck.rejects.toThrow(operationFailed);
     const oldUid = await run(['get', `statefulset/${current.name}`,
       '-o', 'jsonpath={.metadata.uid}']);
     Reflect.set(current.workload.metadata.annotations, 'opencrane.ai/mcp-stop',
       JSON.stringify([current.stop.id, oldUid]));
   }
-  if (change === 'extra') {
+  if (change === WorkloadChange.Extra) {
     const extra = structuredClone(current.workload);
     extra.metadata.name = 'foreign-' + current.name;
     await run(['create', '-f', '-'], JSON.stringify(extra));
-  } else if (change.startsWith('recreated')) {
+  } else if (change.startsWith(WorkloadChange.Recreated)) {
     await run(['delete', `statefulset/${current.name}`, '--wait=true']);
     await run(['create', '-f', '-'], JSON.stringify(current.workload));
   } else {
-    const metadata = change === 'relabelled' ? { labels: { 'opencrane.ai/mcp-run': '9' } }
+    const metadata = change === WorkloadChange.Relabelled ? { labels: { 'opencrane.ai/mcp-run': '9' } }
       : { annotations: { 'opencrane.ai/mcp-instance': 'foreign' } };
     const patch = JSON.stringify({ metadata });
     await run(['patch', `statefulset/${current.name}`, '--type=merge', '-p', patch]);
   }
   // Let the controller finish its own status updates before comparing versions.
-  await delay(1500);
+  await delay(controllerSettleMs);
   const before = await current.version();
-  await expect(current.deliver()).rejects.toThrow('MCP workload identity mismatch');
-  expect(await current.version()).toBe(before);
-  expect(await current.absentCount()).toBe(0);
+  const identityCheck = expect(current.deliver());
+  await identityCheck.rejects.toThrow('MCP workload identity mismatch');
+  const versionCheck = expect(await current.version());
+  versionCheck.toBe(before);
+  const unchangedHistoryCheck = expect(await current.absentCount());
+  unchangedHistoryCheck.toBe(0);
 }
-it.skipIf(!live).each(['foreign', 'relabelled', 'recreated', 'recreated-after-patch', 'extra'])(
-  'leaves a %s StatefulSet untouched', refusesForeign, 90_000);
+const replacementCases = Object.values(WorkloadChange);
+clusterTest.each(replacementCases)(
+  'leaves a %s StatefulSet untouched', refusesForeign, clusterTestTimeoutMs);
 
-async function alreadyGone() {
+async function alreadyGone()
+{
   const current = await fixture();
   await run(['delete', `statefulset/${current.name}`, '--wait=true']);
   await current.deliver();
-  function deletion(args: string[]) {
+  function deletion(args: string[])
+  {
     return args.includes('delete');
   }
-  expect(current.calls.filter(deletion)).toHaveLength(0);
-  expect(await current.absentCount()).toBe(1);
+  const deletionsCheck = expect(current.calls.filter(deletion));
+  deletionsCheck.toHaveLength(0);
+  const absenceCheck = expect(await current.absentCount());
+  absenceCheck.toBe(1);
 }
-it.skipIf(!live)('records already absent objects without deleting', alreadyGone, 90_000);
+clusterTest('records already absent objects without deleting', alreadyGone, clusterTestTimeoutMs);
 
-async function concurrentStops() {
+async function concurrentStops()
+{
   const current = await fixture();
   const entered = Promise.withResolvers<void>();
   const released = Promise.withResolvers<void>();
-  async function pause() {
+  async function pause()
+  {
     entered.resolve();
     await released.promise;
   }
@@ -243,14 +320,15 @@ async function concurrentStops() {
   await entered.promise;
   await Promise.allSettled([current.deliver(), current.deliver()]);
   await current.deliver();
-  expect(await current.absentCount()).toBe(1);
+  const absenceCheck = expect(await current.absentCount());
+  absenceCheck.toBe(1);
   const nextStart = { ...current.start, runGeneration: 2, changeRef: randomUUID() };
-  await current.save('mcp.instance_start_requested', nextStart);
+  await current.save(InstanceEvent.Requested, nextStart);
   const nextWorkload = structuredClone(current.workload);
   nextWorkload.metadata.name = `mcp-${current.start.instanceId.slice(0, 32)}-2`;
   nextWorkload.metadata.labels['opencrane.ai/mcp-run'] = '2';
   await run(['create', '-f', '-'], JSON.stringify(nextWorkload));
-  await delay(1500);
+  await delay(controllerSettleMs);
   const versionArgs = ['get', `statefulset/${nextWorkload.metadata.name}`, '-o',
     'jsonpath={.metadata.uid}:{.metadata.resourceVersion}'];
   const nextVersion = await run(versionArgs);
@@ -259,25 +337,34 @@ async function concurrentStops() {
   await lateDelivery;
   current.calls.length = 0;
   await Promise.all([current.deliver(), current.deliver()]);
-  expect(current.calls).toHaveLength(0);
-  expect(await nats.store.head(current.subject)).toBe(before);
-  expect(await run(versionArgs)).toBe(nextVersion);
+  const staleCallsCheck = expect(current.calls);
+  staleCallsCheck.toHaveLength(0);
+  const historyCheck = expect(await nats.store.head(current.subject));
+  historyCheck.toBe(before);
+  const untouchedWorkloadCheck = expect(await run(versionArgs));
+  untouchedWorkloadCheck.toBe(nextVersion);
 }
-it.skipIf(!live)('saves one absent under concurrent delivery and ignores the old run',
-  concurrentStops, 90_000);
+clusterTest('saves one absent under concurrent delivery and ignores the old run',
+  concurrentStops, clusterTestTimeoutMs);
 
-async function ignoresInvalidTriggers() {
-  const current = await fixture('owner_stop', false);
+async function ignoresInvalidTriggers()
+{
+  const current = await fixture(StopReason.Owner, false);
   await current.deliver();
   const other = await fixture();
   await other.deliver({ ...other.stop, id: randomUUID() });
   await other.deliver({ ...other.stop, silo: 'foreign' });
-  const changed = { ...other.stop, data: { ...mcpInstanceStopSchema.parse(other.stop.data), changeRef: 'changed' } };
+  const stop = mcpInstanceStopSchema.parse(other.stop.data);
+  const changed = { ...other.stop, data: { ...stop, changeRef: 'changed' } };
   await other.deliver(changed);
-  expect(current.calls).toHaveLength(0);
-  expect(other.calls).toHaveLength(0);
-  expect(await current.absentCount()).toBe(0);
-  expect(await other.absentCount()).toBe(0);
+  const missingPodCheck = expect(current.calls);
+  missingPodCheck.toHaveLength(0);
+  const invalidTriggersCheck = expect(other.calls);
+  invalidTriggersCheck.toHaveLength(0);
+  const missingHistoryCheck = expect(await current.absentCount());
+  missingHistoryCheck.toBe(0);
+  const otherHistoryCheck = expect(await other.absentCount());
+  otherHistoryCheck.toBe(0);
   const logger = createLogger('mcp-rebuild', { level: 'silent' });
   const projection = new ProjectionRunner(storage.db, nats.reader, logger);
   const before = await nats.store.head(other.subject);
@@ -288,47 +375,61 @@ async function ignoresInvalidTriggers() {
   for (const row of await history(nats.store, other.subject, 'test')) {
     await mcpInstances.apply(storage.db, row.event, row.sequence);
   }
-  expect(other.calls).toHaveLength(0);
-  expect(await nats.store.head(other.subject)).toBe(before);
-  const wake = { action: 'wake' as const, changeRef: randomUUID(), expectedSequence: before };
-  await expect(mcpInstanceCommand(nats.store, binding, 'alice', other.reference, wake))
-    .rejects.toThrow('profile_or_admission_unavailable');
+  const replayedCallsCheck = expect(other.calls);
+  replayedCallsCheck.toHaveLength(0);
+  const replayedHistoryCheck = expect(await nats.store.head(other.subject));
+  replayedHistoryCheck.toBe(before);
+  const wake = { action: InstanceAction.Wake, changeRef: randomUUID(), expectedSequence: before };
+  const command = mcpInstanceCommand(nats.store, binding, owner, other.reference, wake);
+  const wakeCheck = expect(command);
+  await wakeCheck.rejects.toThrow('profile_or_admission_unavailable');
 }
-it.skipIf(!live)('ignores missing Pods and unsaved triggers; replay and wake do no work',
-  ignoresInvalidTriggers, 90_000);
+clusterTest('ignores missing Pods and unsaved triggers; replay and wake do no work',
+  ignoresInvalidTriggers, clusterTestTimeoutMs);
 
-async function retriesAppendConflict() {
+async function retriesAppendConflict()
+{
   const current = await fixture();
   const append = nats.store.append.bind(nats.store);
-  async function advanceBeforeAppend(command: AppendCommand) {
+  async function advanceBeforeAppend(command: AppendCommand)
+  {
     const observation = envelope('test', current.subject,
-      'mcp.instance_observed', current.observation);
+      InstanceEvent.Observed, current.observation);
     const competing = { event: observation, expectedSequence: command.expectedSequence };
-    expect((await append(competing)).status).toBe('appended');
+    const competingWriteCheck = expect((await append(competing)).status);
+    competingWriteCheck.toBe('appended');
     const result = await append(command);
-    expect(result.status).toBe('conflict');
+    const conflictCheck = expect(result.status);
+    conflictCheck.toBe('conflict');
     return result;
   }
   const spy = vi.spyOn(nats.store, 'append');
   spy.mockImplementationOnce(advanceBeforeAppend);
   try {
     await current.deliver();
-    expect(await current.absentCount()).toBe(1);
+    const absenceCheck = expect(await current.absentCount());
+    absenceCheck.toBe(1);
     const rows = await history(nats.store, current.subject, 'test');
     const saved = rows.at(-1)!.event;
-    expect(saved.principal?.kind).toBe('system');
-    expect(saved.data).toMatchObject({ ...current.observation, state: 'absent',
+    const principalCheck = expect(saved.principal?.kind);
+    principalCheck.toBe('system');
+    const observationCheck = expect(saved.data);
+    observationCheck.toMatchObject({ ...current.observation, state: InstanceState.Absent,
       expectedSequence: rows.at(-2)!.sequence });
   } finally {
     spy.mockRestore();
   }
 }
-it.skipIf(!live)('rereads a real append conflict before recording exact absence',
-  retriesAppendConflict, 90_000);
+clusterTest('rereads a real append conflict before recording exact absence',
+  retriesAppendConflict, clusterTestTimeoutMs);
 
-function gatesHandler() {
-  expect(dispatcherHandlerNames({})).not.toContain('stop-mcp-instance');
-  expect(dispatcherHandlerNames({ MCP_KUBE_NAMESPACE: '  ' })).not.toContain('stop-mcp-instance');
-  expect(dispatcherHandlerNames({ MCP_KUBE_NAMESPACE: 'personal' })).toContain('stop-mcp-instance');
+function gatesHandler()
+{
+  const missingNamespaceCheck = expect(dispatcherHandlerNames({}));
+  missingNamespaceCheck.not.toContain('stop-mcp-instance');
+  const blankNamespaceCheck = expect(dispatcherHandlerNames({ MCP_KUBE_NAMESPACE: '  ' }));
+  blankNamespaceCheck.not.toContain('stop-mcp-instance');
+  const configuredNamespaceCheck = expect(dispatcherHandlerNames({ MCP_KUBE_NAMESPACE: 'personal' }));
+  configuredNamespaceCheck.toContain('stop-mcp-instance');
 }
 it('enables MCP stop only with its namespace', gatesHandler);
