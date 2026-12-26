@@ -1,4 +1,4 @@
-/** @file Authenticate the two private peers that carry an administrator's signed spending change. */
+/** @file Check the separate identities for spending changes and settlement references. */
 
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { checkServerIdentity, type PeerCertificate, type TLSSocket } from 'node:tls';
@@ -17,6 +17,16 @@ export const BudgetCommandIdentity = {
   Writer: 'CN=opencrane-budget-writer',
 } as const;
 
+/** Reserve a separate issuer and two peer identities for the dispatcher's saved event references. */
+export const SettlementIdentity = {
+  /** Limit this trust root to settlement inside the installation. */
+  Authority: 'CN=opencrane-budget-settlement',
+  /** Accept a saved event reference only from the dispatcher. */
+  Dispatcher: 'CN=opencrane-budget-dispatcher',
+  /** Verify the listener separately from the spending command port. */
+  Writer: 'CN=opencrane-budget-settlement-writer',
+} as const;
+
 /** Keep local tests on a private loopback address. */
 export const budgetCommandHost = '127.0.0.1';
 
@@ -27,12 +37,18 @@ const writerService = 'budget';
 const dnsName = 'DNS:';
 const tlsVersion = 'TLSv1.3';
 const invalidIdentity = 'Budget command identity refused';
+const clientAuthentication = '1.3.6.1.5.5.7.3.2';
+const serverAuthentication = '1.3.6.1.5.5.7.3.1';
 const purpose = {
-  [BudgetCommandIdentity.Gateway]: '1.3.6.1.5.5.7.3.2',
-  [BudgetCommandIdentity.Writer]: '1.3.6.1.5.5.7.3.1',
+  [BudgetCommandIdentity.Gateway]: clientAuthentication,
+  [BudgetCommandIdentity.Writer]: serverAuthentication,
+  [SettlementIdentity.Dispatcher]: clientAuthentication,
+  [SettlementIdentity.Writer]: serverAuthentication,
 } as const;
 
-type Peer = keyof typeof purpose;
+type CommandPeer = typeof BudgetCommandIdentity.Gateway | typeof BudgetCommandIdentity.Writer;
+type SettlementPeer = typeof SettlementIdentity.Dispatcher | typeof SettlementIdentity.Writer;
+type Peer = CommandPeer | SettlementPeer;
 
 /** Use one Service name for certificate setup, the writer identity and the Gateway connection. */
 export function budgetServiceName(namespace: string)
@@ -67,40 +83,84 @@ function correctPeer(leaf: X509Certificate, role: Peer)
 }
 
 /** Require both the correct private key and an independently issued role before any I/O. */
-export function budgetCommandTls(
-  credentials: BudgetCommandCredentials, role: Peer, namespace?: string,
+function peerTls(
+  credentials: BudgetCommandCredentials, role: Peer, issuer: string, namespace?: string,
 )
 {
   const { ca, cert, key } = credentials;
-  const authority = certificate(ca, BudgetCommandIdentity.Authority);
+  const authority = certificate(ca, issuer);
   const leaf = certificate(cert, role);
   if (!authority.ca || !authority.verify(authority.publicKey) ||
       !correctPeer(leaf, role) || !leaf.checkIssued(authority) ||
       !leaf.verify(authority.publicKey) || !leaf.checkPrivateKey(createPrivateKey(key)))
     throw new Error(invalidIdentity);
   const address = namespace === undefined ? budgetCommandHost : budgetServiceName(namespace);
-  if (role === BudgetCommandIdentity.Writer && !writerIdentity(leaf, address))
+  if (purpose[role] === serverAuthentication && !writerIdentity(leaf, address))
     throw new Error(invalidIdentity);
   return { ca, cert, key, minVersion: tlsVersion, rejectUnauthorized: true } as const;
 }
 
+/** Reject any role or issuer outside the private spending command pair. */
+export function budgetCommandTls(
+  credentials: BudgetCommandCredentials, role: CommandPeer, namespace?: string,
+)
+{
+  if (role !== BudgetCommandIdentity.Gateway && role !== BudgetCommandIdentity.Writer)
+    throw new Error(invalidIdentity);
+  return peerTls(credentials, role, BudgetCommandIdentity.Authority, namespace);
+}
+
+/** Only the dispatcher and settlement writer may use this issuer. */
+export function settlementTls(
+  credentials: BudgetCommandCredentials, role: SettlementPeer, namespace?: string,
+)
+{
+  if (role !== SettlementIdentity.Dispatcher && role !== SettlementIdentity.Writer)
+    throw new Error(invalidIdentity);
+  return peerTls(credentials, role, SettlementIdentity.Authority, namespace);
+}
+
 /** Retain TLS hostname verification and also require the writer role before sending the body. */
-export function checkBudgetWriter(hostname: string, peer: PeerCertificate)
+function checkWriter(hostname: string, peer: PeerCertificate, role: Peer)
 {
   const failure = checkServerIdentity(hostname, peer);
   if (failure)
     return failure;
   const leaf = new X509Certificate(peer.raw);
-  if (!correctPeer(leaf, BudgetCommandIdentity.Writer) || !writerIdentity(leaf, hostname))
+  if (!correctPeer(leaf, role) || !writerIdentity(leaf, hostname))
     return new Error(invalidIdentity);
   return undefined;
 }
 
-/** Reject an unverified, resumed or unrelated connection before reading its signed command. */
-export function budgetGateway(socket: TLSSocket)
+/** Keep a spending command on the authenticated Gateway-to-Budget connection. */
+export function checkBudgetWriter(hostname: string, peer: PeerCertificate)
+{
+  return checkWriter(hostname, peer, BudgetCommandIdentity.Writer);
+}
+
+/** Send saved event references only to the settlement listener. */
+export function checkSettlementWriter(hostname: string, peer: PeerCertificate)
+{
+  return checkWriter(hostname, peer, SettlementIdentity.Writer);
+}
+
+/** Reject unverified, resumed or unrelated connections before reading the request. */
+function authenticated(socket: TLSSocket, role: Peer)
 {
   if (!socket.authorized || socket.isSessionReused())
     return false;
   const peer = socket.getPeerX509Certificate();
-  return peer !== undefined && correctPeer(peer, BudgetCommandIdentity.Gateway);
+  return peer !== undefined && correctPeer(peer, role);
+}
+
+/** Check the Gateway role before accepting a signed spending change. */
+export function budgetGateway(socket: TLSSocket)
+{
+  return authenticated(socket, BudgetCommandIdentity.Gateway);
+}
+
+/** Check the dispatcher role before accepting a settlement reference. */
+export function settlementDispatcher(socket: TLSSocket)
+{
+  return authenticated(socket, SettlementIdentity.Dispatcher);
 }

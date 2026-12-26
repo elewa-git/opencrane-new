@@ -1,11 +1,13 @@
-/** @file Issue separate TLS identities for personal keys and signed budget changes. */
+/** @file Issue separate TLS identities for personal keys, spending changes and settlement. */
 import assert from 'node:assert/strict';
 import { createPrivateKey, X509Certificate } from 'node:crypto';
 import { constants } from 'node:fs';
 import { chmod, copyFile, lstat, mkdir, mkdtemp, open, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { BudgetCommandIdentity, budgetServiceName } from '@opencrane/budgets-commands/transport';
+import {
+  BudgetCommandIdentity, budgetServiceName, SettlementIdentity,
+} from '@opencrane/budgets-commands/transport';
 import { issueCertificate } from '@opencrane/secrets-certificates/issue';
 import { ApprovalIdentity, approvalServiceName } from '@opencrane/tools-credentials-approval/channel';
 
@@ -42,7 +44,17 @@ const budgetCommand = {
   host: 'budget',
   local: true,
 };
-type Roles = typeof submission | typeof approval | typeof budgetCommand;
+const settlement = {
+  issuer: SettlementIdentity.Authority,
+  directory: 'budget-settlement',
+  client: SettlementIdentity.Dispatcher,
+  clientName: 'dispatcher',
+  listener: SettlementIdentity.Writer,
+  listenerName: 'writer',
+  host: 'budget',
+  local: true,
+};
+type Roles = typeof submission | typeof approval | typeof budgetCommand | typeof settlement;
 
 const clientAuth = '1.3.6.1.5.5.7.3.2';
 const serverAuth = '1.3.6.1.5.5.7.3.1';
@@ -275,12 +287,26 @@ export async function ensureApprovalCredentials(directory: string, namespace?: s
   return { gateway: pair.client, approver: pair.listener };
 }
 
+/** Keep the two Budget ports on the same Service while binding each to a distinct issuer. */
+function budgetPair(directory: string, roles: typeof budgetCommand | typeof settlement,
+  namespace?: string)
+{
+  if (namespace === undefined)
+    return provision(directory, roles);
+  const named = { ...roles, host: budgetServiceName(namespace), local: false };
+  return provision(directory, named);
+}
+
 /** Issue the Gateway and Budget roles under a new authority dedicated to spending changes. */
 export async function ensureBudgetCommandCredentials(directory: string, namespace?: string)
 {
-  const roles = namespace === undefined ? budgetCommand : {
-    ...budgetCommand, host: budgetServiceName(namespace), local: false,
-  };
-  const pair = await provision(directory, roles);
+  const pair = await budgetPair(directory, budgetCommand, namespace);
   return { gateway: pair.client, writer: pair.listener };
+}
+
+/** Issue a separate pair for the dispatcher and Budget listener in isolated settlement tests. */
+export async function ensureSettlementCredentials(directory: string, namespace?: string)
+{
+  const pair = await budgetPair(directory, settlement, namespace);
+  return { dispatcher: pair.client, writer: pair.listener };
 }

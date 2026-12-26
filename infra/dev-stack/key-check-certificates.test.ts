@@ -9,11 +9,11 @@ import { test } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import { connect, createServer, type TLSSocket } from 'node:tls';
 
-import { budgetCommandTls } from '@opencrane/budgets-commands/transport';
+import { budgetCommandTls, settlementTls } from '@opencrane/budgets-commands/transport';
 
 import {
   ensureApprovalCredentials, ensureBudgetCommandCredentials, ensureKeyCheckCredentials,
-  verifyApprovalCredentials,
+  ensureSettlementCredentials, verifyApprovalCredentials,
 } from './key-check-certificates.ts';
 
 type Credentials = Awaited<ReturnType<typeof ensureKeyCheckCredentials>>;
@@ -297,3 +297,76 @@ async function namedBudgetRoles()
 }
 
 test('checks the exact private budget service name with no IP fallback', namedBudgetRoles);
+
+
+/** Check both halves of the settlement connection against the spending and recovery roles. */
+async function settlementRoles()
+{
+  const directory = await mkdtemp(join(tmpdir(), 'budget-settlement-'));
+  try
+  {
+    const command = await ensureBudgetCommandCredentials(directory);
+    const pair = await ensureSettlementCredentials(directory);
+    const issuer = new X509Certificate(pair.writer.ca);
+    assert.equal(issuer.subject, 'CN=opencrane-budget-settlement');
+    const dispatcher = 'CN=opencrane-budget-dispatcher';
+    const listener = 'CN=opencrane-budget-settlement-writer';
+    settlementTls(pair.dispatcher, dispatcher);
+    settlementTls(pair.writer, listener);
+    const client = 'opencrane-budget-dispatcher';
+    await handshake(pair.writer, pair.dispatcher, client);
+    await assert.rejects(handshake(pair.writer, command.gateway, client));
+    await assert.rejects(handshake(command.writer, pair.dispatcher, 'opencrane-budget-gateway'));
+    for (const role of [command.writer, command.gateway])
+    {
+      assert.throws(settlementTls.bind(null, role, listener));
+      assert.throws(settlementTls.bind(null, role, dispatcher));
+    }
+    for (const role of [pair.dispatcher, pair.writer])
+    {
+      assert.throws(budgetCommandTls.bind(null, role, 'CN=opencrane-budget-gateway'));
+      assert.throws(budgetCommandTls.bind(null, role, 'CN=opencrane-budget-writer'));
+    }
+    assert.throws(settlementTls.bind(null, pair.writer, dispatcher));
+    assert.throws(settlementTls.bind(null, pair.dispatcher, listener));
+    const wrongKey = { ...pair.dispatcher, key: command.gateway.key };
+    assert.throws(settlementTls.bind(null, wrongKey, dispatcher));
+    assert.deepEqual(await ensureSettlementCredentials(directory), pair);
+    await assert.rejects(ensureSettlementCredentials(directory, 'production'));
+  }
+  finally
+  {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+test('keeps settlement credentials separate from both spending roles', settlementRoles);
+
+/** Require the single Budget Service name for the disposable settlement listener. */
+async function namedSettlement()
+{
+  const directory = await mkdtemp(join(tmpdir(), 'named-settlement-'));
+  try
+  {
+    const namespace = 'budget-test';
+    const service = 'budget.budget-test.svc';
+    const wrong = 'budget.other-install.svc';
+    const dispatcher = 'opencrane-budget-dispatcher';
+    const writer = 'CN=opencrane-budget-settlement-writer';
+    const pair = await ensureSettlementCredentials(directory, namespace);
+    const certificate = new X509Certificate(pair.writer.cert);
+    assert.equal(certificate.subjectAltName, 'DNS:budget.budget-test.svc');
+    settlementTls(pair.writer, writer, namespace);
+    assert.throws(settlementTls.bind(null, pair.writer, writer, 'other-install'));
+    assert.throws(settlementTls.bind(null, pair.writer, writer));
+    await handshake(pair.writer, pair.dispatcher, dispatcher, service);
+    await assert.rejects(handshake(pair.writer, pair.dispatcher, dispatcher, wrong));
+    await assert.rejects(handshake(pair.writer, pair.dispatcher, dispatcher));
+  }
+  finally
+  {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+test('checks the settlement writer name against just one service', namedSettlement);

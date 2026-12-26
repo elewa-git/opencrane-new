@@ -936,8 +936,13 @@ create a dedicated issuer under `budget-command`. Only the
 use those files. Neither key submission nor personal approval can substitute
 for either spending role. Supplying a namespace to the issuer restricts
 the writer certificate to `budget.<namespace>.svc`. Reusing a loopback pair
-for that Service or switching the namespace fails. The launcher does not
-issue these test credentials.
+for that Service or switching the namespace fails.
+
+For settlement tests, `ensureSettlementCredentials` creates an independent
+issuer under `budget-settlement`. The dispatcher and writer use separate
+[settlement roles](../../libs/budgets/commands/README.robot.md#settlement-identities).
+Keep both pairs private. Neither pair can access the other listener. The
+launcher does not issue these test credentials.
 
 [Select the check](private-approval.ts) by launch mode before opening the key
 listener. Both the packaged model stub and provider use `--report-gateway-exit`.

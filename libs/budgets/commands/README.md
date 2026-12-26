@@ -4,6 +4,7 @@
 
 Check the reply to a signed spending limit change.
 Check which services may carry that request over a private connection.
+Separate certificates let the dispatcher report a saved event to Budget.
 An administrator can confirm an earlier change after losing the first reply,
 even if the organisation has since set another limit.
 
@@ -19,16 +20,17 @@ a limit. The reader cannot spend, issue a stop or write an event.
 flowchart LR
   server["Server"] -.-> reply["Spending limit replies"]
   gateway["Agent Gateway"] -.-> reply
+  dispatcher["Dispatcher"] -.-> reply
   writer["Budget listener"] -.-> reply
   reply -.-> limits["Budget events and contracts"]
-  reply -.-> stops["Budget replay"]
-  reply -.-> receipts["Append results"]
+  reply -.-> stops["Budget replay and append results"]
   reply -.-> names["Certificate names"]
 ```
 
 ## What it is responsible for
 
 - Require separate certificates for the Gateway client and the Budget listener.
+- Keep the dispatcher’s right to report an event separate from spending changes.
 - Match the saved limit, payer, member and command ID to the signed request.
 - Require a stop to identify the change that caused it.
 - Keep a stale revision separate from a refusal or an unavailable payer.
@@ -36,8 +38,8 @@ flowchart LR
 ## Processes it handles
 
 The [connection checks](src/command-transport.ts) require both peers to prove
-their identity with certificates from one dedicated issuer. Server still signs
-the spending change. A certificate on its own cannot authorise a change.
+their identity. Spending changes and settlement each have a dedicated issuer.
+Server still signs the spending change. A certificate on its own cannot authorise a change.
 For a private Service, [Certificates](../../secrets/certificates/README.md)
 builds the exact name from the installation namespace. Only disposable
 fixtures configure this separate connection.

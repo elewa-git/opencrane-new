@@ -27,6 +27,22 @@ to one MiB each and ends the exchange after five seconds. The
 [listener](../../../apps/budget/src/README.md) passes the original signed
 command to the existing writer. Only tests configure this connection.
 
+## Settlement identities
+
+Use `ensureSettlementCredentials(directory, namespace?)` in
+[local tests](../../../infra/dev-stack/key-check-certificates.test.ts).
+`settlementTls` trusts `CN=opencrane-budget-settlement`, separate from the
+issuer for spending changes. Use TLS 1.3 and one role per certificate.
+
+- `CN=opencrane-budget-dispatcher` sends a reference to a saved event.
+  `settlementDispatcher` refuses reused sessions or a different role.
+- `CN=opencrane-budget-settlement-writer` identifies the listener.
+  `checkSettlementWriter` checks both the role and host. With a namespace,
+  require the single name `budget.<namespace>.svc`.
+
+The writer checks the saved evidence before settling a charge. The
+dispatcher cannot use this certificate to change a spending limit.
+
 ## Private budget replies
 
 Server uses [budgetReply](src/command-reply.ts) from `@opencrane/budgets-commands`

@@ -20,7 +20,7 @@ Docker Compose runs the local services. [Devbox](../devbox/README.md) prepares K
 The launcher supplies private settings. Server sends signed commands to Gateway
 over loopback and uses mutual TLS for personal MCP keys. Approver checks permission
 in the Gateway process. Tests use [separate certificates](key-check-certificates.ts)
-for Gateway and Approver. Packaged certificates name only their own service.
+for Gateway, Approver, spending changes and settlement. Packaged certificates name one service.
 [Gateway startup and catalogue checks](private-gateway.ts) share the budget leader's lifetime.
 Tests use [Isolation](../../libs/isolation/README.md) to check computers in Kubernetes
 and [Computers](../../libs/computers/README.md) to measure wake time after a pause.
