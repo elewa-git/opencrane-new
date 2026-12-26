@@ -199,7 +199,7 @@ Before dispatch, [the provider check](decision-provider.ts) examines each
 new model list for the exact name selected for the call. A missing list or
 an intervening removal refuses the call even if the model is restored.
 
-`apps/server/test/providers.test.ts` follows real reachability, a consented model test,
+`apps/server/test/models/providers/changes/switch.test.ts` follows real reachability, a consented model test,
 model selection, an explicit default, drain and switch-on, then replays projections
 and retries with a new event-store reader. Unresolved paid tests and ordinary
 unreserved sends refuse until confirmed settlement. The original switch-on fixture

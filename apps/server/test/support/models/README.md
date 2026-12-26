@@ -11,6 +11,8 @@ spending limit before a follow-up message.
 
 ## Main files
 
+[Provider installations](providers/README.md) run Agent Gateway with a local model service.
+
 [Provider choices](provider-choices.ts) checks replies against the model and record contracts.
 [Plan chats](private-plan-chats.ts) runs the request and handles provider replies.
 [Message fields](private-plan-chats.types.ts) include invalid choices used to

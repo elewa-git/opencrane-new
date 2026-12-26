@@ -73,5 +73,7 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/providers.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/providers.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/providers/verification
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/models/providers/changes
 ```

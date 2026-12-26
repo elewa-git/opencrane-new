@@ -11,6 +11,8 @@ lost replies and the period before a permission change reaches the reader.
 
 ## Main files
 
+- [Connection checks](verification/README.md) follow the signed request to the local provider.
+- [Connection changes](changes/README.md) check key custody and the switch to managed calls.
 - [Event inputs](provider.types.ts) describe saved changes and the caller’s session.
 - [Wire examples](examples.ts) keep expected event names independent of the implementation.
 - [Pausing calls](provider-drain.test.ts) checks when calls can pause and resume.

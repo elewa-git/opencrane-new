@@ -21,6 +21,6 @@ request on a redirect, timeout or failed connection.
 [Local tests](test/agent.test.ts) capture the exact request and reject missing inputs.
 [Provider admission](../../models/main/src/admission/providers/provider-verification.ts)
 checks the signed command, request, current permission, unused attempt and
-matching reservation. [Server tests](../../../apps/server/test/providers.test.ts)
+matching reservation. [Server tests](../../../apps/server/test/models/providers/verification/charges.test.ts)
 check the upstream send count, settlement and redaction of internal headers.
 [Recovery](../../models/main/test/hold-recovery.test.ts) checks expired holds.

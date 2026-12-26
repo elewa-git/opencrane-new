@@ -112,7 +112,7 @@ unknown holds, each duplicate key, capacity without a saved stop and revoked acc
 before recording exhaustion. `test/hold-leadership.test.ts` checks stale writers
 and admission queued behind expiry. `test/actor.test.ts` keeps legacy holds and
 later evidence conservative. `test/hold-recovery.test.ts` covers store outages;
-`apps/server/test/providers.test.ts` checks the provider path and expiry before
+`apps/server/test/models/providers/verification/admission.test.ts` checks the provider path and expiry before
 admission. These tests send no paid model request.
 
 Phase 2 #29 and Phase 3 #54. The decision process verifies the lifecycle computer and
