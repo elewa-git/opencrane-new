@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { exchangeRemote, prepareRemote } from '@opencrane/isolation/network/remote-https';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
+import { quoteReply } from '../../tests/fixtures/demo-mcp/test/support/replies.ts';
 import { demoRemoteFixture, demoLocator } from './test/demo-remote.ts';
 import { requireStageBStack } from './stage-b-guard.ts';
 import { checkStageBApproval } from './stage-b-evidence.ts';
@@ -105,8 +106,7 @@ async function callDemo(fixture: Awaited<ReturnType<typeof demoRemoteFixture>>,
   const post = { raw, headers };
   const checks = { maximumBytes: 1_048_576 };
   const reply = await exchangeRemote(target, post, fixture.network, signal, checks);
-  const data = JSON.parse(reply.data.toString()) as {
-    result: { structuredContent: { effectCount: number } } };
+  const data = quoteReply.parse(JSON.parse(reply.data.toString()));
   return data.result.structuredContent;
 }
 

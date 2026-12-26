@@ -8,6 +8,7 @@ import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { losslessJson } from '@opencrane/events-json';
 import { createDemoServer } from '../../tests/fixtures/demo-mcp/src/server.ts';
 import { catalogue } from '../../tests/fixtures/demo-mcp/src/tools.ts';
+import { quoteReply } from '../../tests/fixtures/demo-mcp/test/support/replies.ts';
 import { stageBNetwork } from './test/stage-b-network.ts';
 import { demoLocator } from './test/demo-remote.ts';
 
@@ -52,8 +53,7 @@ async function call(network: RemoteNetwork, name: string) {
   const post = { raw, headers };
   const checks = { maximumBytes: 1_048_576 };
   const reply = await exchangeRemote(target, post, network, signal, checks);
-  const result = JSON.parse(reply.data.toString()) as {
-    result: { structuredContent: { effectCount: number; slot: string; amountCents: number } } };
+  const result = quoteReply.parse(JSON.parse(reply.data.toString()));
   return result.result.structuredContent;
 }
 
