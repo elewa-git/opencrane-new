@@ -45,11 +45,6 @@
     "max": 4126
   },
   {
-    "file": "apps/server/test/routine-session.test.ts",
-    "rule": "max-lines",
-    "max": 2512
-  },
-  {
     "file": "libs/models/main/test/connection-custody.test.ts",
     "rule": "max-lines",
     "max": 6104

@@ -1078,7 +1078,9 @@ function _allowsOpsFixtures()
   write('apps/server/test/memory-delivery.test.ts', clockFixture);
   write('apps/server/test/routine-composition.test.ts', clockFixture);
   write('apps/server/test/routine-sender.test.ts', clockFixture);
-  write('apps/server/test/routine-session.test.ts', clockFixture + '\n' + claimFixture);
+  write('apps/server/test/routines/session/routine-root.test.ts',
+    "import '../../../../ops/test/support/routine-clock.ts';");
+  write('apps/server/test/routine-session.test.ts', claimFixture);
   write('apps/server/test/routine-handoff.test.ts', handoffFixture);
   write('apps/server/test/support/routines/delivery/routine-dispatch-observation.ts',
     "import '../../../../../ops/test/support/routine-handoff.ts';");
@@ -1108,6 +1110,9 @@ function _refusesCopiedFixtures()
 {
   _opsFixtures();
   write('apps/server/test/routine-session-copy.test.ts', clockFixture);
+  write('apps/server/test/routine-session.test.ts', clockFixture);
+  write('apps/server/test/routines/session/routine-root.test.ts',
+    "import '../../../../ops/test/support/routine-claim.ts';");
   write('apps/server/test/routine-handoff.test.ts', claimFixture);
   write('apps/decisions/test/routine-handoff.test.ts', handoffFixture);
   write('apps/server/test/support/routine-dispatch-observation-copy.ts',
@@ -1115,6 +1120,8 @@ function _refusesCopiedFixtures()
   const names = ruleNames(['apps'], testConfig);
   expect(names.sort()).toEqual([
     'ops-routine-claim-only-in-existing-tests',
+    'ops-routine-claim-only-in-existing-tests',
+    'ops-routine-clock-only-in-existing-tests',
     'ops-routine-clock-only-in-existing-tests',
     'ops-routine-handoff-only-in-existing-tests',
     'ops-routine-handoff-only-in-existing-tests',

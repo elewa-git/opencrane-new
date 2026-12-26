@@ -13,6 +13,7 @@ installation. Leave automatic scheduling disabled.
   read the initial fields from the saved event catalogue.
 - [Routine visibility and status](availability/README.md)
 - [Company access before a run](company/README.md)
+- [Private sessions and spending limits](session/README.md)
 - [Preparing a delivery](composition/README.md)
 - [Sending and stopping a Routine](sender/README.md)
 - [Routine delivery and consent](delivery/README.md)

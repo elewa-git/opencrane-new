@@ -44,13 +44,12 @@ function _opsRoutineFixture(name, callers)
   };
 }
 
-const session = '^apps/server/test/routine-session\\.test\\.ts$';
 const opsRoutineFixtures = [
   _opsRoutineFixture('clock', [
-    session,
+    '^apps/server/test/routines/session/routine-root\\.test\\.ts$',
     '^apps/server/test/(memory-delivery|routine-composition|routine-sender)\\.test\\.ts$',
   ]),
-  _opsRoutineFixture('claim', [session]),
+  _opsRoutineFixture('claim', ['^apps/server/test/routine-session\\.test\\.ts$']),
   _opsRoutineFixture('handoff', [
     '^apps/server/test/routine-handoff\\.test\\.ts$',
     '^apps/server/test/support/routines/delivery/routine-dispatch-observation\\.ts$',
