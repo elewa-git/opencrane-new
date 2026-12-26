@@ -10,6 +10,7 @@ import { modelAccessCommandSchema }
   from '@opencrane/protocol-models-access';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models/access-change-errors';
+import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 
 type AccessCommand = z.infer<typeof modelAccessCommandSchema>;
 
@@ -73,7 +74,7 @@ async function prepareTargets(options: ModelAccessOptions, input: AccessCommand,
   if (input.action === 'revoke') return positions;
   /** Ignore unrelated activity when checking whether the tool can receive a new grant. */
   function changesAvailability(row: StoredEvent) {
-    return ['mcp.server_registered', 'mcp.server_discovered', 'mcp.server_published',
+    return ['mcp.server_registered', 'mcp.server_discovered', ToolReviewEventType.Published,
       'mcp.server_rejected', 'mcp.server_unpublished'].includes(row.event.type);
   }
   const last = server.findLast(changesAvailability)!;
