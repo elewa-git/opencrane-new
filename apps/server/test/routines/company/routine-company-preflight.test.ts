@@ -274,8 +274,8 @@ async function fixture(shouldRecordConfiguration = true, useSavedVerified = fals
   /** Check the saved occurrence against current company access and credentials. */
   async function preflight(reader = useSavedVerified ? savedReader : readProfile)
   {
-    return checkRoutineCompanyPreflight(nats.store, binding, RoutineExample.Silo, run, 1,
-      selected.loadConfiguration, reader);
+    const authority = { store: nats.store, binding, silo: RoutineExample.Silo };
+    return checkRoutineCompanyPreflight(authority, run, 1, selected.loadConfiguration, reader);
   }
   return { preflight, evidence, definition, tool, recover,
     configuration: selected.configuration, loadConfiguration: selected.loadConfiguration,

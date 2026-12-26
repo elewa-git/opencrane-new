@@ -1,7 +1,8 @@
 /** @file Check access to the company tool before a routine can use the saved connection. */
-import { sha256HexOfJson } from '@opencrane/events-digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
+
+import { sha256HexOfJson } from '@opencrane/events-digest';
 import { snapshotPositions } from '@opencrane/event-store/snapshot-positions';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
@@ -29,6 +30,9 @@ import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { groupMembership } from '@opencrane/people/paying-group';
 import { history } from '@opencrane/event-store/event-history';
+
+import { appendTimeoutMs, evidenceTimeoutMs } from '../choices.ts';
+import type { RoutineAuthority } from '../verification.types.ts';
 
 /** Use the same profile evidence contract as the Models account check. */
 type CompanyProfileReader = NonNullable<Parameters<typeof companySelectionFacts>[4]>;
@@ -202,10 +206,10 @@ function foldServerGrants(rows: StoredEvent[], run: Run, serverId: string)
 }
 
 /** Confirm the owner still belongs to a team that grants access. */
-async function requireTeamGrants(store: EventStore, binding: Binding, silo: string,
-  run: Run, deadline: number, saved: ReturnType<typeof foldServerGrants>,
-  positions: Map<string, number>)
+async function requireTeamGrants(authority: RoutineAuthority, run: Run, deadline: number,
+  saved: ReturnType<typeof foldServerGrants>, positions: Map<string, number>)
 {
+  const { store, binding, silo } = authority;
   let ownerGranted = saved.ownerGranted;
   for (const [teamId, granted] of saved.teamGrants) {
     if (!granted)
@@ -225,9 +229,9 @@ async function requireTeamGrants(store: EventStore, binding: Binding, silo: stri
 }
 
 /** Check current permissions and retain their stream positions for the write. */
-async function requireServerGrants(store: EventStore, binding: Binding, silo: string,
-  run: Run, deadline: number)
+async function requireServerGrants(authority: RoutineAuthority, run: Run, deadline: number)
 {
+  const { store, binding, silo } = authority;
   if (binding.silo !== silo)
     refuse();
   const definition = run.definition;
@@ -236,8 +240,7 @@ async function requireServerGrants(store: EventStore, binding: Binding, silo: st
   const rows = await history(store, subject, silo, deadline);
   const positions = new Map([[subject, rows.at(-1)?.sequence ?? 0]]);
   const saved = foldServerGrants(rows, run, serverId);
-  const ownerGranted = await requireTeamGrants(store, binding, silo, run,
-    deadline, saved, positions);
+  const ownerGranted = await requireTeamGrants(authority, run, deadline, saved, positions);
   if (!ownerGranted || !saved.assistantGranted)
     refuse();
   const auth = memberAuthorisation(binding);
@@ -255,7 +258,9 @@ async function requireServerGrants(store: EventStore, binding: Binding, silo: st
   return positions;
 }
 
+/** Require an explicit version when checking a company credential. */
 const custodyVersionText = z.string();
+/** Reject missing or empty custody versions before the sender can use the account. */
 const custodyVersionSchema = z.object({ custodyRecordVersion: custodyVersionText.min(1) });
 
 /** Require the chosen account generation and all saved scopes before trusting its custody version. */
@@ -285,16 +290,17 @@ function requireCompanyAccount(
 }
 
 /** Check the exact company choice and verified profile after the recorded computer wakes. */
-export async function checkRoutineCompanyPreflight(store: EventStore, binding: Binding, silo: string,
-  run: Run, computerGeneration: number, loadConfiguration: OAuthConfigurationLoader,
+export async function checkRoutineCompanyPreflight(authority: RoutineAuthority, run: Run,
+  computerGeneration: number, loadConfiguration: OAuthConfigurationLoader,
   readProfile: CompanyProfileReader)
 {
   try {
+    const { store, silo } = authority;
     const definition = run.definition;
     if (definition.connectionKind !== ToolAccountMode.Company || !definition.serverId ||
         computerGeneration < 1)
       refuse();
-    const deadline = performance.now() + 10_000;
+    const deadline = performance.now() + evidenceTimeoutMs;
     const selectionSubject =
       `connection-selection-${definition.ownerId}-${definition.serverId}`;
     const selectionRows = await history(store, selectionSubject, silo, deadline);
@@ -322,13 +328,14 @@ export async function checkRoutineCompanyPreflight(store: EventStore, binding: B
       facts.oauth.configurationDigest);
     const positions = new Map(facts.positions);
     positions.set(selectionSubject, selected.sequence);
-    const grants = await requireServerGrants(store, binding, silo, run, deadline);
-    for (const [subject, position] of grants) positions.set(subject, position);
+    const grants = await requireServerGrants(authority, run, deadline);
+    for (const [subject, position] of grants)
+      positions.set(subject, position);
     /** Recheck account settings and permissions before the conditional append. */
     async function confirmCurrent()
     {
       try {
-        const currentDeadline = performance.now() + 2_000;
+        const currentDeadline = performance.now() + appendTimeoutMs;
         if (!isDeepStrictEqual(await readProfile(profileRows), profileEvidence) ||
             Date.now() >= facts.expiresAt || !await facts.oauth.configurationCurrent()) {
           refuse();
@@ -379,11 +386,12 @@ export function routineCompanyPreflightFromCustody(store: EventStore, binding: B
   silo: string, loadConfiguration: OAuthConfigurationLoader,
   custody: Parameters<typeof readCurrentCompanyProfile>[0])
 {
+  const authority = { store, binding, silo };
   const readProfile = readCurrentCompanyProfile(custody);
   /** Check one run against the profile in private custody. */
   async function preflight(run: Run, computerGeneration: number)
   {
-    return checkRoutineCompanyPreflight(store, binding, silo, run, computerGeneration,
+    return checkRoutineCompanyPreflight(authority, run, computerGeneration,
       loadConfiguration, readProfile);
   }
   return preflight;
