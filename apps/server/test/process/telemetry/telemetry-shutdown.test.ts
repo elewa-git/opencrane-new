@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { startTelemetry } from '@opencrane/observability/telemetry';
+import { startTelemetry } from '../../../src/telemetry/telemetry.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 import { buildServer } from '../../../src/server.ts';

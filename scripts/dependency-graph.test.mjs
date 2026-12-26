@@ -401,6 +401,24 @@ function checksAdapterLocation() {
 }
 test('keeps the SDK exception in the main adapter alone', checksAdapterLocation);
 
+/** Keep collector startup in the Server process that flushes it on shutdown. */
+function serverOwnsTelemetry()
+{
+  library('observability/main', '@opencrane/observability');
+  const sdk = "import '@opentelemetry/sdk-node';";
+  const exporter = "import '@opentelemetry/exporter-trace-otlp-http';";
+  write('node_modules/@opentelemetry/sdk-node/index.js', 'export class NodeSDK {}');
+  write('node_modules/@opentelemetry/exporter-trace-otlp-http/index.js', 'export class Exporter {}');
+  write('apps/server/src/telemetry/telemetry.ts', sdk + '\n' + exporter);
+  expect(ruleNames(['apps'])).toEqual([]);
+
+  write('libs/observability/main/src/telemetry.ts', sdk);
+  write('apps/ops/src/telemetry/telemetry.ts', exporter);
+  const rule = 'telemetry-sdk-in-adapter';
+  expect(ruleNames(['apps', 'libs'])).toEqual([rule, rule]);
+}
+test('only Server starts the telemetry SDK and exporter', serverOwnsTelemetry);
+
 function protectsExportedHelpers() {
   library('models/main', '@opencrane/models', {
     './image-admission-writer': './src/image-admission-writer.ts',

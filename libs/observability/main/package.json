@@ -13,7 +13,6 @@
     "./logger.types": "./src/logger.types.ts",
     "./redact": "./src/redact.ts",
     "./sanitize": "./src/sanitize.ts",
-    "./telemetry": "./src/telemetry.ts",
     "./testing": "./test/memory-sink.ts"
   },
   "scripts": {
@@ -21,8 +20,6 @@
   },
   "dependencies": {
     "@opentelemetry/api": "1.9.1",
-    "@opentelemetry/exporter-trace-otlp-http": "0.222.0",
-    "@opentelemetry/sdk-node": "0.222.0",
     "pino": "10.3.1",
     "zod": "4.6.6"
   },

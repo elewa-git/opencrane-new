@@ -1799,6 +1799,16 @@ one fixed reason code. API clients still receive 400 JSON. Provider discovery
 failure also reaches that screen. `/auth/me` refuses expired sessions and sessions
 whose organisation no longer matches the configured pin or an exact configured identity.
 
+## Tracing and shutdown
+
+[Server tracing](src/telemetry/README.md) owns the OpenTelemetry SDK.
+`startTelemetry` defaults to disabled unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
+It exports manual spans over OTLP/HTTP. Automatic request tracing stays off.
+Call `shutdownTelemetry` on shutdown and supply an error callback to report failed flushes.
+The callback receives the result of `logCauseSchema`. Keep original errors for
+the logger and redact unsupported causes. If the callback throws, shutdown rejects
+with the callback's error. Without a callback the wrapper ignores a failed flush.
+
 ## Conversation core
 
 With the event store, database and access settings, the server exposes `POST /api/conversations`

@@ -1,7 +1,7 @@
 /** @file Define how services configure tracing and handle a failed flush during shutdown. */
 import type { z } from 'zod';
 
-import type { logCauseSchema } from './sanitize.ts';
+import type { logCauseSchema } from '@opencrane/observability/sanitize';
 
 /** Report a checked failure to the service. Throw only if shutdown should fail. */
 export type ReportFlushFailure = (cause: z.output<typeof logCauseSchema>) => void;

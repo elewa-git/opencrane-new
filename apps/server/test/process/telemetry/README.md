@@ -10,14 +10,15 @@ Keep those replacements local to this test file.
 
 ## Main files
 
+[Collector checks](telemetry.test.ts) verify the service settings and how a failed flush is reported.
 [Shutdown check](telemetry-shutdown.test.ts) collects the server logs and validates
 the error level and message.
 
 ## How it connects
 
 [Server](../../../src/server.ts) runs its shutdown hooks.
-[Observability](../../../../../libs/observability/README.md) handles the collector
-error and writes the structured log.
+The [tracing adapter](../../../src/telemetry/README.md) reports the collector failure.
+[Observability](../../../../../libs/observability/README.md) checks the error before logging.
 
 ## How to run or test it
 

@@ -1,7 +1,7 @@
 /** @file Exercise trace startup and shutdown without contacting a collector. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ReportFlushFailure } from '../src/telemetry.types.ts';
+import type { ReportFlushFailure } from '../../../src/telemetry/telemetry.types.ts';
 
 // Never start a collector. Use the mock's rejected values to cover failures
 // that do not follow the SDK's documented Error convention.
@@ -26,7 +26,7 @@ vi.mock('@opentelemetry/sdk-node', () => ({
 }));
 vi.mock('@opentelemetry/exporter-trace-otlp-http', () => ({ OTLPTraceExporter: class {} }));
 
-const { resolveTelemetryEnabled, shutdownTelemetry, startTelemetry } = await import('../src/telemetry.ts');
+const { resolveTelemetryEnabled, shutdownTelemetry, startTelemetry } = await import('../../../src/telemetry/telemetry.ts');
 
 describe('resolveTelemetryEnabled', () => {
   const service = { serviceName: 'test' };

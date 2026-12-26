@@ -439,7 +439,7 @@ module.exports = {
     { name: 'queue-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/handlers/(main/)?src/queue\\.ts$' }, to: { path: 'node_modules/pg-boss/' } },
     { name: 'postgres-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/projections/(main/)?src/(pg|pglite)\\.ts$' }, to: { path: 'node_modules/(pg/|@electric-sql/pglite/)' } },
     { name: 'oidc-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/auth/(main/)?src/oidc-client\\.ts$' }, to: { path: 'node_modules/openid-client/' } },
-    { name: 'telemetry-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^libs/observability/(main/)?src/telemetry\\.ts$' }, to: { path: 'node_modules/@opentelemetry/(sdk-|exporter-)' } },
+    { name: 'telemetry-sdk-in-adapter', severity: 'error', from: { path: adapterSource, pathNot: '^apps/server/src/telemetry/telemetry\\.ts$' }, to: { path: 'node_modules/@opentelemetry/(sdk-|exporter-)' } },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

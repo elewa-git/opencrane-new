@@ -18,8 +18,6 @@ tracing.
   fields from complete log lines.
   [`sanitize.types.ts`](sanitize.types.ts) describes the nested data that the logger can write.
 - [`redact.ts`](redact.ts) masks private parts of web addresses.
-- [`telemetry.ts`](telemetry.ts) sets up tracing and reports failed flushes to the service.
-  [`telemetry.types.ts`](telemetry.types.ts) describes the options and failure callback.
 
 ## How it connects
 

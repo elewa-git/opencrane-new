@@ -20,7 +20,7 @@ node --experimental-strip-types --input-type=module -e "import { createLogger } 
 The package root loads only the logger and its dependencies. Import the
 [request context](src/context.ts) from `@opencrane/observability/context` and
 the [handler wrapper](src/handler-log.ts) from `@opencrane/observability/handler-log`.
-Only the application that exports traces needs `@opencrane/observability/telemetry`.
+[Server](../../../apps/server/src/telemetry/README.md) owns the trace exporter and its shutdown.
 Use `@opencrane/observability/logger.types` for log destinations,
 `@opencrane/observability/sanitize` for causes and
 `@opencrane/observability/redact` for web addresses.
@@ -63,13 +63,6 @@ removed. Never send the intermediate value to a client or write it elsewhere.
 Redaction is not permission to log secrets.
 An invalid log line is replaced with a fixed error record instead of being emitted raw.
 
-`startTelemetry` defaults to disabled unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
-It creates manual OTLP/HTTP spans; there is no automatic request instrumentation.
-Call `shutdownTelemetry` on shutdown and supply an error callback to report failed flushes.
-The callback receives the result of `logCauseSchema`. Keep original errors for
-the logger and redact unsupported causes. If the callback throws, shutdown rejects
-with the callback's error. Without a callback the wrapper ignores a failed flush.
-
 ## Verification and dependencies
 
 ```sh
@@ -78,9 +71,9 @@ npm run typecheck -w libs/observability/main
 ```
 
 Tests cover nested credential redaction and whole-query removal, context isolation, span identifiers,
-handler success/failure and telemetry shutdown. No live collector is qualified here.
-Runtime dependencies are pino and OpenTelemetry API, Node SDK and OTLP exporter.
-Only the telemetry adapter imports the SDK/exporter; tests may inject disposable providers.
+and handler success and failure. No live collector is qualified here.
+The shared modules use Pino, Zod and the OpenTelemetry API. Only Server imports
+the SDK and OTLP exporter. Tests may inject disposable providers.
 This package owns process-local context only. Restart loses buffered diagnostics;
 event replay and business recovery belong elsewhere.
 See the [architecture and plan](../../../plan.md) and [engineering standard](../../../docs/process/standards.md).
