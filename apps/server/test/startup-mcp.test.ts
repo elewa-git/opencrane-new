@@ -1,200 +1,282 @@
-import { afterEach, expect, it } from 'vitest';
+/** @file Verify which saved tool credentials can reach installation review without a live call. */
+
+import assert from 'node:assert/strict';
 import Fastify from 'fastify';
+import { afterEach, it } from 'vitest';
 import type { z } from 'zod';
-import type { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
-import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
-import { natsFixture } from '@opencrane/event-store/testing';
-import { readToolPolicy } from '@opencrane/models/tool-policy';
-import { envelope } from '@opencrane/event-store/model-event';
+
 import { history } from '@opencrane/event-store/event-history';
-import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
+import { envelope } from '@opencrane/event-store/model-event';
+import { natsFixture } from '@opencrane/event-store/testing';
+import type { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
+import {
+  CredentialDelivery, CredentialMaterial, CredentialMode, CredentialRenewal,
+} from '@opencrane/events-tools-credentials/values';
+import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
+import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { discoveryStatus } from '@opencrane/tools-catalogue/registration';
+
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
+import { AccessRole, WorkStatus } from './conversations/examples.ts';
 
 /** Accept a saved credential declaration even when the installer must reject it. */
 type HostedDeclaration = z.input<typeof hostedCredentialContractSchema>;
 
-const imageDigest = 'a'.repeat(64);
+const digestLength = 64;
+const maxCapabilitySeconds = 30;
+const maxOAuthSeconds = 600;
+const hosted = 'hosted';
+const withoutAccount = 'none';
+const connectionRequired = 'connection_required';
+const lastingSecret = 'lasting_startup_secret_required';
+const unverified = 'startup_contract_unverified';
+const needsInput = 'needs_input';
+const pendingReview = 'pending_review';
+const imageDigest = 'a'.repeat(digestLength);
 const locator = `registry.example.test/startup@sha256:${imageDigest}`;
 const contract: HostedDeclaration = {
-  credentialMode: 'startup_short_lived', materialKind: 'startup_capability',
-  maxLifetimeSeconds: 30, delivery: 'memory_ipc', renewal: 'memory_provider',
+  credentialMode: CredentialMode.ShortLived, materialKind: CredentialMaterial.Capability,
+  maxLifetimeSeconds: maxCapabilitySeconds,
+  delivery: CredentialDelivery.InMemory,
+  renewal: CredentialRenewal.Provider,
   upstreamEnforcesExpiry: true, upstreamEnforcesBinding: true,
-  imageDigest, launcherDigest: 'b'.repeat(64), dependencyDigest: 'c'.repeat(64),
-  configurationDigest: 'd'.repeat(64), upstreamBindingDigest: 'e'.repeat(64),
+  imageDigest, launcherDigest: 'b'.repeat(digestLength), dependencyDigest: 'c'.repeat(digestLength),
+  configurationDigest: 'd'.repeat(digestLength), upstreamBindingDigest: 'e'.repeat(digestLength),
   evidenceRef: 'evidence:synthetic-startup',
 };
 const cleanups: (() => Promise<void>)[] = [];
-async function closeFixtures() {
-  for (const close of cleanups.reverse()) await close();
+
+/** Close the HTTP worker before shutting down its event store. */
+async function closeFixtures()
+{
+  cleanups.reverse();
+  for (const close of cleanups) {
+    await close();
+  }
   cleanups.length = 0;
 }
+
 afterEach(closeFixtures);
 
-async function setup(credentialContract?: HostedDeclaration) {
+/** Register the exact declaration supplied by the test and count attempted network calls. */
+async function setup(credentialContract?: HostedDeclaration)
+{
   const nats = await natsFixture();
-  async function closeNats() {
+
+  /** Release the disposable event store even when installation fails. */
+  async function closeNats()
+  {
     await nats.close();
   }
   cleanups.push(closeNats);
   const app = Fastify();
-  async function closeApp() {
+
+  /** Stop the installation worker before releasing its dependencies. */
+  async function closeApp()
+  {
     await app.close();
   }
   cleanups.push(closeApp);
   let networkRequests = 0;
-  async function refuseNetwork(): Promise<never> {
+
+  /** Fail any attempt to contact a provider during local review. */
+  async function refuseNetwork(): Promise<never>
+  {
     await Promise.resolve();
     networkRequests += 1;
     throw new Error('Hosted review must not contact an upstream');
   }
-  const worker = installWorker(app, nats.store, 'test', { resolve: refuseNetwork });
-  const data = { serverId: 'startup', kind: 'hosted', locator, registeredBy: 'admin',
+  const network = { resolve: refuseNetwork };
+  const worker = installWorker(app, nats.store, 'test', network);
+  const data = { serverId: 'startup', kind: hosted, locator, registeredBy: AccessRole.Admin,
     ...(credentialContract === undefined ? {} : { credentialContract }) };
   const registration = mcpServerRegisteredDataSchema.parse(data);
   const event = envelope('test', 'mcp-startup', 'mcp.server_registered', registration, 'register');
   const registered = await nats.store.append({ event, expectedSequence: 0 });
-  expect(registered.status).toBe('appended');
-  function requests() {
+  assert.equal(registered.status, WorkStatus.Appended);
+
+  /** Expose the number of attempts even if the worker handled the refusal. */
+  function requests()
+  {
     return networkRequests;
   }
   return { store: nats.store, worker, requests };
 }
 
+/** Check the member-facing result separately from the stored event. */
+async function checkDiscovery(
+  fixture: Awaited<ReturnType<typeof setup>>,
+  state: typeof WorkStatus.Failed | typeof needsInput,
+  reason: typeof lastingSecret | typeof unverified | typeof pendingReview,
+)
+{
+  const result = await discoveryStatus(fixture.store, 'test', 'startup');
+  assert.equal(result?.state, state);
+  assert.equal(result?.reason, reason);
+  return result;
+}
+
 const refusedContracts = [
-  { name: 'lasting', value: { credentialMode: 'startup_lasting' },
-    reason: 'lasting_startup_secret_required' },
-  { name: 'environment-only', value: { ...contract, delivery: 'environment' },
-    reason: 'lasting_startup_secret_required' },
-  { name: 'raw bearer', value: { ...contract, materialKind: 'raw_bearer' },
-    reason: 'lasting_startup_secret_required' },
-  { name: 'per-call lease', value: { ...contract, materialKind: 'per_call_lease' },
-    reason: 'startup_contract_unverified' },
-  { name: 'unknown', value: { credentialMode: 'unknown' },
-    reason: 'startup_contract_unverified' },
+  { name: 'lasting', value: { credentialMode: CredentialMode.Lasting },
+    reason: lastingSecret },
+  { name: 'environment-only', value: { ...contract, delivery: CredentialDelivery.Environment },
+    reason: lastingSecret },
+  { name: 'raw bearer', value: { ...contract, materialKind: CredentialMaterial.RawBearer },
+    reason: lastingSecret },
+  { name: 'per-call lease', value: { ...contract, materialKind: CredentialMaterial.Lease },
+    reason: unverified },
+  { name: 'unknown', value: { credentialMode: CredentialMode.Unspecified },
+    reason: unverified },
   { name: 'missing evidence', value: { ...contract, evidenceRef: undefined },
-    reason: 'startup_contract_unverified' },
-  { name: 'changed image', value: { ...contract, imageDigest: 'f'.repeat(64) },
-    reason: 'startup_contract_unverified' },
+    reason: unverified },
+  { name: 'changed image', value: { ...contract, imageDigest: 'f'.repeat(digestLength) },
+    reason: unverified },
   { name: 'unenforced expiry', value: { ...contract, upstreamEnforcesExpiry: false },
-    reason: 'startup_contract_unverified' },
+    reason: unverified },
   { name: 'unbound upstream', value: { ...contract, upstreamEnforcesBinding: false },
-    reason: 'startup_contract_unverified' },
+    reason: unverified },
   { name: 'missing dependencies', value: { ...contract, dependencyDigest: undefined },
-    reason: 'startup_contract_unverified' },
-  { name: 'launch-only capability', value: { ...contract, renewal: 'controlled_restart' },
-    reason: 'startup_contract_unverified' },
-  { name: 'long OAuth access', value: { ...contract, materialKind: 'oauth_access',
-    maxLifetimeSeconds: 601 }, reason: 'startup_contract_unverified' },
-  { name: 'unbounded lifetime', value: { ...contract, maxLifetimeSeconds: 31 },
-    reason: 'startup_contract_unverified' },
+    reason: unverified },
+  { name: 'launch-only capability', value: { ...contract, renewal: CredentialRenewal.Restart },
+    reason: unverified },
+  { name: 'long OAuth access', value: { ...contract, materialKind: CredentialMaterial.OAuth,
+    maxLifetimeSeconds: maxOAuthSeconds + 1 }, reason: unverified },
+  { name: 'unbounded lifetime', value: { ...contract, maxLifetimeSeconds: maxCapabilitySeconds + 1 },
+    reason: unverified },
 ] as const;
-async function refusesContract(testCase: (typeof refusedContracts)[number]) {
+
+/** Require one rejection and no extra events when the worker retries discovery. */
+async function refusesContract(testCase: (typeof refusedContracts)[number])
+{
   const fixture = await setup(testCase.value);
   await fixture.worker.discover('startup');
-  const status = await discoveryStatus(fixture.store, 'test', 'startup');
-  expect(status).toMatchObject({ state: 'failed', reason: testCase.reason });
-  expect(status?.inventory).toBeUndefined();
-  expect(fixture.requests()).toBe(0);
+  const status = await checkDiscovery(fixture, WorkStatus.Failed, testCase.reason);
+  assert.equal(status?.inventory, undefined);
+  assert.equal(fixture.requests(), 0);
   const rows = await history(fixture.store, 'mcp-startup', 'test');
-  expect(rows).toHaveLength(2);
-  expect(rows[1]?.event.type).toBe('mcp.server_rejected');
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1]?.event.type, 'mcp.server_rejected');
   await fixture.worker.discover('startup');
-  expect(await history(fixture.store, 'mcp-startup', 'test')).toHaveLength(2);
+  const recorded = await history(fixture.store, 'mcp-startup', 'test');
+  assert.equal(recorded.length, 2);
 }
+
 it.each(refusedContracts)('refuses $name before offering Connect or publication', refusesContract);
 
-async function acceptsReviewOnly() {
+/** Keep an accepted declaration unpublished until an administrator completes review. */
+async function acceptsReviewOnly()
+{
   const fixture = await setup(contract);
   await fixture.worker.discover('startup');
-  expect(await discoveryStatus(fixture.store, 'test', 'startup')).toMatchObject({
-    state: 'needs_input', reason: 'pending_review',
-  });
-  expect(fixture.requests()).toBe(0);
-  expect(await history(fixture.store, 'mcp-startup', 'test')).toHaveLength(1);
-  expect(await readToolPolicy(fixture.store, 'test', 'startup')).toMatchObject({
-    published: false, connectionId: null,
-  });
+  await checkDiscovery(fixture, needsInput, pendingReview);
+  assert.equal(fixture.requests(), 0);
+  const recorded = await history(fixture.store, 'mcp-startup', 'test');
+  assert.equal(recorded.length, 1);
+  const policy = await readToolPolicy(fixture.store, 'test', 'startup');
+  assert.equal(policy.published, false);
+  assert.equal(policy.connectionId, null);
 }
+
 it('accepts the compatible synthetic contract for review without starting a callable process',
   acceptsReviewOnly);
 
-async function keepsHostedClosed(credentialContract?: HostedDeclaration) {
+/** Check that forged discovery and publication claims cannot enable hosted access. */
+async function keepsHostedClosed(credentialContract?: HostedDeclaration)
+{
   const fixture = await setup(credentialContract);
   await fixture.worker.discover('startup');
   const registrationPosition = await fixture.store.head('mcp-startup');
   const discovered = { serverId: 'startup', toolCount: 0, schemaDigest: imageDigest,
-    connectionId: 'forged-connection', accountMode: 'none', tools: [] };
+    connectionId: 'forged-connection', accountMode: withoutAccount, tools: [] };
   const discovery = envelope('test', 'mcp-startup', 'mcp.server_discovered', discovered, 'discover');
   const discoveredResult = await fixture.store.append({ event: discovery,
     expectedSequence: registrationPosition });
-  expect(discoveredResult.status).toBe('appended');
+  assert.equal(discoveredResult.status, WorkStatus.Appended);
   const publication = envelope('test', 'mcp-startup', 'mcp.server_published',
-    { serverId: 'startup', publishedBy: 'admin' }, 'publish');
+    { serverId: 'startup', publishedBy: AccessRole.Admin }, 'publish');
   const publicationPosition = await fixture.store.head('mcp-startup');
   const publishedResult = await fixture.store.append({ event: publication,
     expectedSequence: publicationPosition });
-  expect(publishedResult.status).toBe('appended');
-  expect(await readToolPolicy(fixture.store, 'test', 'startup')).toMatchObject({ published: false });
+  assert.equal(publishedResult.status, WorkStatus.Appended);
+  const policy = await readToolPolicy(fixture.store, 'test', 'startup');
+  assert.equal(policy.published, false);
   if (credentialContract === undefined) {
-    expect(await discoveryStatus(fixture.store, 'test', 'startup')).toMatchObject({
-      state: 'failed', reason: 'startup_contract_unverified',
-    });
+    await checkDiscovery(fixture, WorkStatus.Failed, unverified);
   }
 }
-async function keepsLegacyClosed() {
+
+/** Withhold hosted access when the old record lacks a credential declaration. */
+async function keepsLegacyClosed()
+{
   const fixture = await setup();
   await fixture.worker.discover('startup');
-  expect(await discoveryStatus(fixture.store, 'test', 'startup')).toMatchObject({
-    state: 'failed', reason: 'startup_contract_unverified',
-  });
+  await checkDiscovery(fixture, WorkStatus.Failed, unverified);
   await keepsHostedClosed();
 }
+
 it('keeps legacy hosted records closed even after a credential-free publication claim',
   keepsLegacyClosed);
-async function keepsCompatibleClosed() {
+
+/** Withhold access even if an otherwise valid declaration accompanies the claim. */
+async function keepsCompatibleClosed()
+{
   await keepsHostedClosed(contract);
 }
+
 it('keeps compatible startup evidence closed even after a publication claim', keepsCompatibleClosed);
 
 const rawFields = ['token', 'bearer', 'refreshToken', 'clientSecret'];
-function rejectsMaterial(field: string) {
-  const data = { serverId: 'startup', kind: 'hosted', locator, registeredBy: 'admin',
+
+/** Refuse raw secrets before a registration can be appended. */
+function rejectsMaterial(field: string)
+{
+  const data = { serverId: 'startup', kind: hosted, locator, registeredBy: AccessRole.Admin,
     credentialContract: { ...contract, [field]: 'synthetic-secret' } };
   const result = mcpServerRegisteredDataSchema.safeParse(data);
-  const rejected = expect(result.success);
-  rejected.toBe(false);
+  assert.equal(result.success, false);
 }
+
 it.each(rawFields)('refuses raw %s material in the saved contract', rejectsMaterial);
 
-async function acceptsBoundedOAuth() {
-  const oauth: HostedDeclaration = { ...contract, materialKind: 'oauth_access', maxLifetimeSeconds: 600 };
+/** Accept the maximum allowed OAuth lifetime for review without contacting the tool. */
+async function acceptsBoundedOAuth()
+{
+  const oauth: HostedDeclaration = {
+    ...contract, materialKind: CredentialMaterial.OAuth, maxLifetimeSeconds: maxOAuthSeconds,
+  };
   const fixture = await setup(oauth);
   await fixture.worker.discover('startup');
-  expect(await discoveryStatus(fixture.store, 'test', 'startup')).toMatchObject({
-    state: 'needs_input', reason: 'pending_review',
-  });
-  expect(fixture.requests()).toBe(0);
+  await checkDiscovery(fixture, needsInput, pendingReview);
+  assert.equal(fixture.requests(), 0);
 }
+
 it('accepts bounded OAuth access for review without delivering material', acceptsBoundedOAuth);
 
-async function leavesPerCallHostedReviewClosed() {
-  const fixture = await setup({ credentialMode: 'per_call' });
+/** Leave per-call credentials to the hosted installer. */
+async function leavesPerCallHostedReviewClosed()
+{
+  const perCall = { credentialMode: CredentialMode.PerCall };
+  const fixture = await setup(perCall);
   await fixture.worker.discover('startup');
-  expect(await history(fixture.store, 'mcp-startup', 'test')).toHaveLength(1);
-  expect(await readToolPolicy(fixture.store, 'test', 'startup')).toMatchObject({ published: false });
+  const recorded = await history(fixture.store, 'mcp-startup', 'test');
+  assert.equal(recorded.length, 1);
+  const policy = await readToolPolicy(fixture.store, 'test', 'startup');
+  assert.equal(policy.published, false);
 }
+
 it('leaves hosted per-call review to the hosted installer without enabling it',
   leavesPerCallHostedReviewClosed);
 
-async function refusesLegacyConnectionRequest() {
+/** Reject an early Connect request without proof of bounded startup access. */
+async function refusesLegacyConnectionRequest()
+{
   const fixture = await setup();
   const rejection = envelope('test', 'mcp-startup', 'mcp.server_rejected',
-    { serverId: 'startup', reason: 'connection_required' }, 'old-discovery');
+    { serverId: 'startup', reason: connectionRequired }, 'old-discovery');
   const rejected = await fixture.store.append({ event: rejection, expectedSequence: 1 });
-  expect(rejected.status).toBe('appended');
-  expect(await discoveryStatus(fixture.store, 'test', 'startup')).toMatchObject({
-    state: 'failed', reason: 'startup_contract_unverified',
-  });
+  assert.equal(rejected.status, WorkStatus.Appended);
+  await checkDiscovery(fixture, WorkStatus.Failed, unverified);
 }
+
 it('refuses an older hosted request for Connect without startup evidence',
   refusesLegacyConnectionRequest);
