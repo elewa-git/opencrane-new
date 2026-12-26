@@ -149,7 +149,7 @@ function checkFixtureArguments(calls, fixture, privateDirectory, renders) {
     if (call.program === 'openssl') {
       for (const [index, argument] of call.args.entries()) {
         if (call.args[index - 1] === '-subj')
-          assert.match(argument, /^\/CN=opencrane-(server|agent-gateway|key-check)$/u);
+          assert.match(argument, /^\/CN=opencrane-(server|agent-gateway|key-check|personal-approval|approver)$/u);
         else
           assert.ok(!isAbsolute(argument), 'OpenSSL arguments must use relative filenames');
       }
@@ -188,13 +188,19 @@ async function checkSuccessfulInstall(directory, fixture, calls, result) {
     if (call.args.includes('secret.json') && call.args.includes('create'))
       writes.push(index);
     if (call.program === 'helm' && call.args[0] === 'install') {
-      const expected = fixture.values.pilotRestore?.enabled ? 0 : 2;
-      assert.equal(writes.length, expected, 'Provision both private TLS roles before Helm');
+      const expected = fixture.values.pilotRestore?.enabled ? 0 : 4;
+      assert.equal(writes.length, expected, 'Provision two separate TLS pairs before Helm');
       function pinned(argument)
       {
         return /^keyCheckFingerprint=[0-9a-f]{64}$/u.test(argument);
       }
+      function approval(argument)
+      {
+        return /^personalApprovalFingerprint=[0-9a-f]{64}$/u.test(argument);
+      }
       assert.equal(call.args.some(pinned), !fixture.values.pilotRestore?.enabled);
+      assert.equal(call.args.some(approval), !fixture.values.pilotRestore?.enabled);
+      assert.doesNotMatch(call.args.join(' '), /BEGIN .*PRIVATE KEY/u);
     }
   }
   checkBootstrapOrder(calls, fixture.values.pilotRestore?.enabled === true);

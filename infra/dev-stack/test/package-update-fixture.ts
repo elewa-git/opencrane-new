@@ -51,6 +51,7 @@ const fixtureSource = `
       const manual = condition?.startsWith('wrong-') || [
         'manual-rollback', 'rollback-error', 'rollback-recovery', 'added-home-manual',
         'key-check-manual', 'key-check-lost-before-rollback',
+        'key-check-approval-lost-before-rollback',
         'fleet-rollback', 'foreign-lock',
       ].includes(condition);
       if (manual) {

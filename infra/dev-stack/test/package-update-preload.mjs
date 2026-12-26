@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { registerHooks, syncBuiltinESMExports } from 'node:module';
@@ -262,6 +263,10 @@ function applyRuntimeSettings(args) {
       values.keyCheckRevision = argument.slice('keyCheckRevision='.length);
     if (argument.startsWith('keyCheckFingerprint='))
       values.keyCheckFingerprint = argument.slice('keyCheckFingerprint='.length);
+    if (argument.startsWith('personalApprovalRevision='))
+      values.personalApprovalRevision = argument.slice('personalApprovalRevision='.length);
+    if (argument.startsWith('personalApprovalFingerprint='))
+      values.personalApprovalFingerprint = argument.slice('personalApprovalFingerprint='.length);
     if (argument.startsWith('runtimeSettings=')) {
       values.runtimeSettings = JSON.parse(argument.slice('runtimeSettings='.length));
     }
@@ -317,7 +322,7 @@ function helm(args) {
 const privateSecrets = new Map();
 function secret(args) {
   const name = args[args.indexOf('secret') + 1];
-  if (name.startsWith('gateway-key-check-'))
+  if (name.startsWith('gateway-key-check-') || name.startsWith('personal-key-approval-'))
     return privateSecrets.get(name) ?? '';
   if (name === secretReferences.runtime)
     return JSON.stringify({ data: originalRuntimeData });
@@ -595,6 +600,12 @@ function addComputerDuringBuild() {
 }
 
 function build(args) {
+  if (condition === 'key-check-approval-target-lost') {
+    for (const name of privateSecrets.keys()) {
+      if (name.startsWith('personal-key-approval-approver-'))
+        privateSecrets.delete(name);
+    }
+  }
   if (condition === 'key-check-target-lost') {
     for (const name of privateSecrets.keys()) {
       if (name.startsWith('gateway-key-check-server-'))
@@ -635,7 +646,9 @@ async function execute(program, args, options) {
     const text = readFileSync(`${options.cwd}/secret.json`, 'utf8');
     const secret = JSON.parse(text);
     const name = secret.metadata.name;
-    if (name.startsWith('gateway-key-check-')) {
+    if (name.startsWith('gateway-key-check-') || name.startsWith('personal-key-approval-')) {
+      assert.equal(privateSecrets.has(name), false);
+      assert.equal(secret.immutable, true);
       privateSecrets.set(name, text);
       return { stdout: '', stderr: '' };
     }
@@ -668,7 +681,7 @@ syncBuiltinESMExports();
 
 let seeding = false;
 if (condition.startsWith('key-check-')) {
-  const { ensureKeyCheckSecrets, upgradeKeyCheckSecrets } =
+  const { ensureKeyCheckSecrets, personalApprovalSecrets, upgradeKeyCheckSecrets } =
     await import('../../package/key-check-secrets.ts');
   async function readRole(name)
   {
@@ -678,13 +691,18 @@ if (condition.startsWith('key-check-')) {
   {
     privateSecrets.set(role.metadata.name, JSON.stringify(role));
   }
-  seeding = true;
+  seeding = condition !== 'key-check-approval-only';
   const active = await ensureKeyCheckSecrets(directory, readRole, issueRole);
+  seeding = condition !== 'key-check-renew';
+  const approvals = personalApprovalSecrets(owner.namespace, owner.namespaceUid);
+  const approval = await approvals.install(directory, readRole, issueRole);
   seeding = false;
-  Object.assign(previousValues, active);
-  Object.assign(values, active);
-  if (condition === 'key-check-prepared')
+  Object.assign(previousValues, active, approval);
+  Object.assign(values, active, approval);
+  if (condition === 'key-check-prepared') {
     await upgradeKeyCheckSecrets(directory, readRole, issueRole, active);
+    await approvals.upgrade(directory, readRole, issueRole, approval);
+  }
   if (condition === 'key-check-foreign-stage') {
     // A different installation has a valid, independent issuer with the same role names.
     const foreign = new Map();
@@ -803,6 +821,8 @@ function replaceUpdateIdentity(selected) {
 }
 
 function prepareRollback() {
+  if (condition === 'key-check-approval-lost-before-rollback')
+    privateSecrets.delete('personal-key-approval-agent-gateway');
   if (condition === 'key-check-lost-before-rollback')
     privateSecrets.delete('gateway-key-check-server');
   if (condition === 'rollback-recovery') {

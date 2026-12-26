@@ -183,7 +183,11 @@ async function operatorCanUpdateAndRollbackSlotTwo() {
   assert.equal(result.revision, '2');
   const upgrade = result.calls.findIndex(isUpgrade);
   const setup = result.calls.slice(0, upgrade);
-  for (const role of ['gateway-key-check-server', 'gateway-key-check-agent-gateway']) {
+  const roles = [
+    'gateway-key-check-server', 'gateway-key-check-agent-gateway',
+    'personal-key-approval-agent-gateway', 'personal-key-approval-approver',
+  ];
+  for (const role of roles) {
     function readsRole(args: string[])
     {
       return args.includes(role) && args.includes('secret') && args.includes('get');
@@ -566,6 +570,16 @@ function selectsRevision(argument: string)
   return argument.startsWith('keyCheckRevision=');
 }
 
+function selectsApprovalRevision(argument: string)
+{
+  return argument.startsWith('personalApprovalRevision=');
+}
+
+function selectsApprovalFingerprint(argument: string)
+{
+  return /^personalApprovalFingerprint=[0-9a-f]{64}$/u.test(argument);
+}
+
 async function preservesHealthyRoles()
 {
   const options = { entry: true };
@@ -573,7 +587,11 @@ async function preservesHealthyRoles()
   assert.equal(result.revision, '3', result.output);
   assert.equal(result.calls.some(createsPrivateSecret), false);
   for (const upgrade of result.calls.filter(isUpgrade))
+  {
     assert.equal(upgrade.some(selectsRevision), false);
+    assert.equal(upgrade.some(selectsApprovalRevision), false);
+    assert.ok(upgrade.some(selectsApprovalFingerprint));
+  }
 }
 
 test('retain a healthy certificate outside the renewal window', preservesHealthyRoles);
@@ -591,6 +609,11 @@ async function renewsKeyChecks()
   assert.ok(first);
   assert.match(first, /^keyCheckRevision=[0-9a-f]{24}$/u);
   assert.equal(upgrades[1]!.find(selectsRevision), first);
+  for (const upgrade of upgrades)
+  {
+    assert.equal(upgrade.some(selectsApprovalRevision), false);
+    assert.ok(upgrade.some(selectsApprovalFingerprint));
+  }
   const suffix = first.slice('keyCheckRevision='.length);
   for (const name of ['gateway-key-check-server', 'gateway-key-check-agent-gateway'])
     assert.ok(result.rendered.includes('secretName: ' + name + '-' + suffix));
@@ -613,7 +636,8 @@ async function restoresKeysOnFailure()
     assert.equal(result.calls.some(isRollback), true);
     assert.ok(result.rendered.includes('secretName: gateway-key-check-server\n'));
     assert.ok(result.rendered.includes('secretName: gateway-key-check-agent-gateway\n'));
-    assert.equal(result.calls.filter(createsPrivateSecret).length, 2);
+    assert.equal(result.calls.filter(createsPrivateSecret).length, 4);
+    assert.doesNotMatch(result.rendered, /personal-key-approval-/u);
   }
 }
 
@@ -640,7 +664,10 @@ async function resumesPreparedUpgrade()
   const upgrades = result.calls.filter(isUpgrade);
   assert.equal(upgrades.length, 2);
   for (const upgrade of upgrades)
+  {
     assert.ok(upgrade.some(selectsRevision));
+    assert.ok(upgrade.some(selectsApprovalRevision));
+  }
 }
 
 test('resume a key check upgrade without issuing a second replacement', resumesPreparedUpgrade);
@@ -668,3 +695,51 @@ async function rejectsForeignStaging()
 }
 
 test('a key check upgrade refuses a foreign pair under the next names', rejectsForeignStaging);
+
+async function renewsOnlyApproval()
+{
+  const options = { entry: true };
+  const result = await updateFixture(false, 'key-check-approval-only', options);
+  assert.equal(result.revision, '3', result.output);
+  const writes = result.calls.filter(createsPrivateSecret);
+  assert.equal(writes.length, 2);
+  const upgrades = result.calls.filter(isUpgrade);
+  assert.equal(upgrades.length, 2);
+  const revision = upgrades[0]!.find(selectsApprovalRevision);
+  const fingerprint = upgrades[0]!.find(selectsApprovalFingerprint);
+  assert.ok(revision && fingerprint);
+  assert.match(revision, /^personalApprovalRevision=[a-f0-9]{24}$/u);
+  for (const upgrade of upgrades)
+  {
+    assert.equal(upgrade.find(selectsApprovalRevision), revision);
+    assert.equal(upgrade.find(selectsApprovalFingerprint), fingerprint);
+    assert.equal(upgrade.some(selectsRevision), false);
+  }
+  assert.doesNotMatch(result.rendered, /personal-key-approval-/u);
+  assert.doesNotMatch(result.output + result.diagnostics + result.rendered, /BEGIN .*PRIVATE KEY/u);
+}
+
+test('renew only the approval pair nearing expiry and leave it unmounted', renewsOnlyApproval);
+
+async function requiresApprovalOnRollback()
+{
+  const options = { entry: true };
+  const result = await updateFixture(false, 'key-check-approval-lost-before-rollback', options);
+  assert.equal(result.revision, '3', result.output);
+  assert.equal(result.calls.some(isRollback), false);
+  assert.match(result.output, /key check/u);
+}
+
+test('missing approval identities block rollback to the affected release', requiresApprovalOnRollback);
+
+async function requiresApprovalAfterBuild()
+{
+  const options = { entry: true };
+  const result = await updateFixture(false, 'key-check-approval-target-lost', options);
+  assert.equal(result.revision, '2', result.output);
+  assert.equal(result.calls.some(isUpgrade), false);
+  assert.match(result.output, /key check/u);
+  assert.equal(result.locked, false);
+}
+
+test('check both approval roles again after the Computer build', requiresApprovalAfterBuild);

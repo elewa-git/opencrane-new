@@ -98,7 +98,9 @@ function kubernetes(args, options) {
     const file = readFileSync(`${options.cwd}/secret.json`, 'utf8');
     const secret = JSON.parse(file);
     const name = secret.metadata.name;
-    assert.match(name, /^gateway-key-check-(server|agent-gateway)$/u);
+    const submission = /^gateway-key-check-(server|agent-gateway)$/u;
+    const approval = /^personal-key-approval-(agent-gateway|approver)$/u;
+    assert(submission.test(name) || approval.test(name));
     assert.equal(secret.immutable, true);
     assert.equal(fixture.secrets[name], undefined);
     fixture.secrets[name] = secret;

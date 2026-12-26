@@ -647,20 +647,27 @@ function readKeyCheckSecret(owner: PackageOwner)
 export async function verifyReleaseKeys(owner: PackageOwner, release: KeyCheckRelease,
   keepRollbackHour: boolean)
 {
-  const { readPinnedKeyChecks, requireRollbackWindow } =
+  const { readPinnedKeyChecks, requireRollbackWindow, personalApprovalSecrets } =
     await import('../package/key-check-secrets.ts');
   const read = readKeyCheckSecret(owner);
-  const keys = await readPinnedKeyChecks(read, release);
-  if (keys && keepRollbackHour)
-    requireRollbackWindow(keys.expiresAt);
+  const approval = personalApprovalSecrets(owner.namespace, owner.namespaceUid);
+  const submission = await readPinnedKeyChecks(read, release);
+  const review = await approval.readPinned(read, release);
+  if (review && !submission)
+    throw new Error('Approval requires the matching release to include key check credentials');
+  if (submission && keepRollbackHour)
+    requireRollbackWindow(submission.expiresAt);
+  if (review && keepRollbackHour)
+    requireRollbackWindow(review.expiresAt);
 }
 
 /** Prepare new credentials only on installation or an explicitly approved application upgrade. */
 async function prepareKeyCheck(owner: PackageOwner, installed?: KeyCheckRelease)
 {
-  const { ensureKeyCheckSecrets, upgradeKeyCheckSecrets } =
+  const { ensureKeyCheckSecrets, upgradeKeyCheckSecrets, personalApprovalSecrets } =
     await import('../package/key-check-secrets.ts');
   const read = readKeyCheckSecret(owner);
+  const approval = personalApprovalSecrets(owner.namespace, owner.namespaceUid);
 
   /** Create with the same namespace and context checks used for scanner updates. */
   function create(secret: ImmutablePackageSecret)
@@ -668,8 +675,14 @@ async function prepareKeyCheck(owner: PackageOwner, installed?: KeyCheckRelease)
     return createImmutableSecret(owner, secret);
   }
   if (installed)
-    return upgradeKeyCheckSecrets(directory, read, create, installed);
-  return ensureKeyCheckSecrets(directory, read, create);
+  {
+    const submission = await upgradeKeyCheckSecrets(directory, read, create, installed);
+    const review = await approval.upgrade(directory, read, create, installed);
+    return { ...submission, ...review };
+  }
+  const submission = await ensureKeyCheckSecrets(directory, read, create);
+  const review = await approval.install(directory, read, create);
+  return { ...submission, ...review };
 }
 
 /** Create a Secret without exposing its value or host directory on the command line. */
@@ -720,15 +733,28 @@ export async function upgradePackage() {
   console.log(`PASS applied application approval from GitHub run ${approval.runId}`);
 }
 
-/** Give both Helm update steps the same pair and keep the previous one for rollback. */
+/** Pass only public fingerprints and their matching version suffixes to Helm. */
+function privateRoleSettings(keys: KeyCheckRelease)
+{
+  const settings: string[] = [];
+  if (keys.keyCheckFingerprint)
+    settings.push(`keyCheckFingerprint=${keys.keyCheckFingerprint}`);
+  if (keys.keyCheckRevision)
+    settings.push(`keyCheckRevision=${keys.keyCheckRevision}`);
+  if (keys.personalApprovalFingerprint)
+    settings.push(`personalApprovalFingerprint=${keys.personalApprovalFingerprint}`);
+  if (keys.personalApprovalRevision)
+    settings.push(`personalApprovalRevision=${keys.personalApprovalRevision}`);
+  return settings;
+}
+
+/** Keep each pair unchanged across the two Helm steps and leave the previous pair for rollback. */
 async function applyPilotUpdate(owner: PackageOwner, previous: string, settings: string[],
   sourceRevision: string, keys?: KeyCheckRelease)
 {
   const { updatePilot } = await import('./pilot-update.ts');
-  if (keys?.keyCheckFingerprint)
-    settings.push(`keyCheckFingerprint=${keys.keyCheckFingerprint}`);
-  if (keys?.keyCheckRevision)
-    settings.push(`keyCheckRevision=${keys.keyCheckRevision}`);
+  if (keys)
+    settings.push(...privateRoleSettings(keys));
   await updatePilot(owner, previous, settings, sourceRevision, keys);
 }
 
@@ -830,7 +856,8 @@ export async function installPackage(valuesFile: string) {
   if (!values.pilotRestore?.enabled)
   {
     const keys = await prepareKeyCheck(owner);
-    keySettings.push('--set-string', `keyCheckFingerprint=${keys.keyCheckFingerprint}`);
+    for (const setting of privateRoleSettings(keys))
+      keySettings.push('--set-string', setting);
   }
   // Save the identity before Helm runs so interrupted cleanup can recognise this install.
   owner.installId = randomUUID();

@@ -283,6 +283,12 @@ Fresh installs refuse private command settings and `MODEL_DECISION_URL` in share
 values and Secrets. Both installs and upgrades refuse shared `GATEWAY_KEY_CHECK_*` and
 `PERSONAL_APPROVAL_*` settings. Neither approval role may be named as another Secret.
 No Pod mounts the approval pair while Gateway and Approver run in the same process.
+Helm records `keyCheckFingerprint` for submission and `personalApprovalFingerprint`
+for approval. An explicit upgrade adds `keyCheckRevision` or `personalApprovalRevision`
+only when that pair needs renewal. Each suffix is the first 24 hex digits of
+the prior pair's public fingerprint. Check the old and proposed versions before
+changing the release. Rollback requires every identity pinned by its target.
+A release that predates approval has no approval pair to verify.
 
 The private models container runs Budget on loopback port 43005
 (`BUDGET_SETTLEMENT_PORT`). Its TCP relay forwards that port through the

@@ -76,6 +76,9 @@ as `runtimeSettings`. It sets them directly on the server, models, workers and b
 containers that read the runtime Secret. These values replace old defaults without
 changing the shared Secret or completed bootstrap Job. Rollback also checks the previous
 [private key check identities](../package/PILOT.md#renew-the-private-key-check-certificates).
+The installer keeps submission and approval credentials in separate immutable Secrets.
+Each pair has its own fingerprint. Renew only the expiring pairs and leave
+both previous versions available. The shared process never mounts approval keys.
 A failed update returns automatically to the recorded images while their scanner
 approval is valid. Before publishing images, writing host preflight results or creating
 scanner Secrets, the update checks that the saved release's approval remains valid for

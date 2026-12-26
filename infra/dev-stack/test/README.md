@@ -25,7 +25,8 @@ user sees in the tests next to each journey.
 - [`demo-recording.ts`](demo-recording.ts) starts a local service that records demo requests.
 - [`rehearsal-page.ts`](rehearsal-page.ts) supplies the page used in browser rehearsal tests.
 - [`personal-oauth-journey.ts`](personal-oauth-journey.ts) exercises the personal account connection.
-- [`package-update-fixture.ts`](package-update-fixture.ts) sets up a package update scenario.
+- [`package-update-fixture.ts`](package-update-fixture.ts) tests both TLS renewals,
+  interrupted staging and rollback to the previous release's private identities.
 
 ## How it connects
 

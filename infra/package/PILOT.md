@@ -100,13 +100,16 @@ backup uses the new image and can be restored into an empty installation.
 ## Renew the private key check certificates
 
 Server and Agent Gateway authenticate each other before checking a personal tool key.
-Their certificates last one year. The operator schedules an approved application
-upgrade during the last 30 days, with more than an hour left for rollback. A restart
-or scanner refresh keeps the same identities.
+The installer also reserves a separate pair for Gateway and Approver. Neither role
+is mounted while those services run together. Each certificate lasts a year. Plan
+an approved application upgrade in the last 30 days of either pair, with more than
+an hour left for rollback. A restart or scanner refresh keeps the same identities.
 
 Use the live installation's recorded connection file, context and slot.
-Check both expiry dates before planning the update and again afterwards.
-This prints dates from the public certificates mounted in each container.
+Check all four expiry dates before planning the update and again afterwards.
+The first two certificates are mounted in the running containers. Use an
+operator account authorised to read the two additional Secrets. The commands
+print only the public certificate dates.
 
 ```sh
 (
@@ -119,6 +122,33 @@ This prints dates from the public certificates mounted in each container.
       -n "opencrane-package-$DEV_STACK_ID" exec deployment/server -c "$service" -- \
       openssl x509 -in /run/gateway-key-check/tls.crt -noout -enddate
   done
+  namespace="opencrane-package-$DEV_STACK_ID"
+  suffix=$(helm get values "$namespace" --namespace "$namespace" \
+    --kube-context "$SOURCE_CONTEXT" -o json | python3 -c '
+import json, re, sys
+values = json.load(sys.stdin)
+revision = values.get("personalApprovalRevision", "")
+if "personalApprovalRevision" in values:
+    if not isinstance(revision, str) or not re.fullmatch("[0-9a-f]{24}", revision):
+        sys.exit("Invalid approval revision")
+if "personalApprovalFingerprint" not in values:
+    if revision:
+        sys.exit("Missing approval fingerprint")
+    print("legacy")
+elif revision:
+    print("-" + revision)
+')
+  if [ "$suffix" = legacy ]
+  then
+    echo "This release predates the separate approval pair."
+    exit 0
+  fi
+  for role in agent-gateway approver
+  do
+    kubectl --context "$SOURCE_CONTEXT" -n "$namespace" get secret \
+      "personal-key-approval-${role}${suffix}" -o 'jsonpath={.data.tls\.crt}' | \
+      openssl base64 -d -A | openssl x509 -noout -enddate
+  done
 )
 ```
 
@@ -126,12 +156,13 @@ Follow [the approved upgrade steps](README.robot.md#update-the-running-pilot)
 from the owning worktree. The command needs a new approved application image,
 a verified backup and a saved scanner approval valid for another hour. It checks
 the existing certificates and private keys before changing the release. During the
-renewal window it stages two new immutable Secrets. Both Helm steps select that
-same pair. Check personal tool setup with an authorised account after restart.
+renewal window it stages two new immutable Secrets for each pair due for renewal.
+Both Helm steps select the same versions. An earlier release without the approval
+pair gets its first pair on upgrade. Check personal tool setup with an authorised account after restart.
 
 If an upgrade stops during staging, repeat the approved upgrade from the same slot.
-Keep the slot's public fingerprint file so the installer can recognise its pending
-pair. Once activated, both services use their Kubernetes Secrets independently.
+Keep the slot's public fingerprint files so the installer can recognise each pending
+pair. The approval pair stays unmounted until the services can run separately.
 The old Secrets stay available for rollback while the certificates are valid. Leave
 all versions intact. If a certificate has expired, a role is missing or the saved
 scanner approval cannot cover rollback, keep the live installation intact. Plan
