@@ -10,6 +10,8 @@ The caller must still check the member’s permission.
 ## Main files
 
 - [memory-context-fold.ts](memory-context-fold.ts) applies one recorded turn event.
+- [Turn state](memory-context-fold.types.ts) names the evidence kept during replay.
+- [Revision metadata](memory-lineage.types.ts) describes facts and their supporting revisions.
 - [memory-lineage.ts](memory-lineage.ts) follows the facts that support a revision.
 
 ## How it connects

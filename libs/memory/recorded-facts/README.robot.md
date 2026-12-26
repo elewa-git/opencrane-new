@@ -5,6 +5,7 @@
 Use `memoryReferences` from `@opencrane/memory-recorded-facts/memory-lineage`
 with stored events for one silo and scope. `checkMemoryReferences` accepts
 a lookup for projected metadata. Both return `current(reference, at)`.
+Import `MemoryReferenceFact` from `@opencrane/memory-recorded-facts/memory-lineage.types`.
 Keep the same revision, expiry, key and dependency checks on both paths.
 
 A missing or expired fact, an invalid supporting revision or a cycle produces
@@ -15,7 +16,8 @@ for callers checking recorded history without consulting a key store.
 ## Turn history
 
 Use `foldMemoryContext` from `@opencrane/memory-recorded-facts/memory-context-fold`.
-Pass `undefined` for the first step, then the previous `MemoryContextState`.
+Import `MemoryContextState` from `@opencrane/memory-recorded-facts/memory-context-fold.types`.
+Pass `undefined` for the first step, then the previous state.
 Reject any change of silo, participants, turn, thread, Computer or generation.
 Keep at most 32 distinct facts across three scopes. Allow one initial load,
 then at most four Recall calls with a combined 65,536 bytes. Recorded history

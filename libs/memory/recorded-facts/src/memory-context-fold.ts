@@ -1,25 +1,8 @@
 /** @file Rebuild the facts supplied to a turn without authorising another call. */
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events/memory-context';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { MemoryContextState, Reference } from './memory-context-fold.types.ts';
 
-type Reference = MemoryContextRecord['additions'][number];
-/** Keep the facts and delivery limits recorded for a turn, without a live permission. */
-export type MemoryContextState = {
-  binding: string;
-  status: MemoryContextRecord['action'];
-  references: Reference[];
-  scopePositions: MemoryContextRecord['scopePositions'];
-  recallCalls: number;
-  recallBytes: number;
-  initialLoaded: boolean;
-  initialBytes: number;
-  reason: MemoryContextRecord['reason'];
-  hasOmissions: boolean;
-  events: Map<string, string>;
-  calls: Set<string>;
-  dispatches: Set<string>;
-  executionAvailable: false;
-};
 /** Tie each saved context to the same turn, requester, computer and generations. */
 function binding(silo: string, data: MemoryContextRecord) {
   return JSON.stringify([silo, data.conversationId, data.turnId, data.requesterId,

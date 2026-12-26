@@ -2,23 +2,16 @@
 import {
   memoryWrittenDataSchema,
   memoryValueEventSchema,
-  type MemoryIdentity,
 } from '@opencrane/events/memory';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryIdentity } from '@opencrane/projections/memory-keys';
 import { shouldReplaceMemoryRevision } from '@opencrane/projections/memory-revision';
+import type { Custody, Lookup, Reference, Status, Write } from './memory-lineage.types.ts';
 
 const changeIdentity = memoryWrittenDataSchema.pick({ scopeId: true, memoryId: true });
 const changeFields = changeIdentity.strip();
-
-type Reference = Pick<MemoryIdentity, 'scopeId' | 'memoryId' | 'revision'>;
-type Status = 'current' | 'erased' | 'superseded' | 'invalid';
-type Write = ReturnType<typeof memoryValueEventSchema.parse>;
-type Custody = 'event-only' | {
-  status: (identity: MemoryIdentity) => 'available' | 'destroyed' | 'missing';
-};
 
 /** Apply the same replacement rule as the projection so replay cannot extend expiry. */
 function newerWrite(previous: Write | undefined, next: Write) {
@@ -90,14 +83,6 @@ function memoryHistory(rows: StoredEvent[], silo: string, scopeId: string) {
   }
   return { latest, historical, hidden };
 }
-
-/** Keep only the metadata needed to decide whether a revision may be used. */
-export type MemoryReferenceFact = {
-  identity: MemoryIdentity;
-  expiresAt: string | null;
-  dependencies: Reference[];
-};
-type Lookup = (memoryId: string) => MemoryReferenceFact | 'erased' | 'superseded' | undefined;
 
 /** Check one revision and its live key at the time chosen for this delivery. */
 function ownStatus(lookup: Lookup, scopeId: string, custody: Custody,

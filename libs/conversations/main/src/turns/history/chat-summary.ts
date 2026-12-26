@@ -1,4 +1,5 @@
-import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold';
+import { foldMemoryContext } from '@opencrane/memory-recorded-facts/memory-context-fold';
+import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
 import {
   readStreamSummary,
   WrongSiloError,

@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { conversationCreatedDataSchema } from '@opencrane/events-conversations-membership';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
-import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold';
+import type { MemoryContextState } from '@opencrane/memory-recorded-facts/memory-context-fold.types';
 
 type Creation = z.infer<typeof conversationCreatedDataSchema>;
 type SharedChat = Extract<Creation, { contextKind: string }>;

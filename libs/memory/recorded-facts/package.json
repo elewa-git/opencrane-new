@@ -6,8 +6,10 @@
   "description": "Check which saved facts an assistant received and whether their revisions are still usable.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./memory-context-fold": "./src/memory-context-fold.ts",
+    "./memory-context-fold.types": "./src/memory-context-fold.types.ts",
     "./memory-lineage": "./src/memory-lineage.ts",
-    "./memory-context-fold": "./src/memory-context-fold.ts"
+    "./memory-lineage.types": "./src/memory-lineage.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
