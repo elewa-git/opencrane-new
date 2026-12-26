@@ -1,3 +1,4 @@
+/** @file Provide disposable event stores, connection controls and clocks for integration tests. */
 export { freePort } from "./ports.ts";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -152,29 +153,128 @@ export async function appendEvent(store: EventStore, options: AppendEventOptions
   return { event: record, sequence: result.sequence };
 }
 
-export async function natsFixture({ provision = true, freshCertificates = false,
-  clock = systemClock }: NatsFixtureOptions = {}) {
-  const directory = await mkdtemp(resolve(".tools/nats-test-"));
-  if (freshCertificates) {
+const commandUser = 'command';
+const projectionUser = 'projection';
+const dispatcherUser = 'dispatcher';
+const nodeUsers = [commandUser, projectionUser, dispatcherUser, 'computer', 'gateway'];
+const loopback = '127.0.0.1';
+const jetStreamFile = 'nats.conf';
+const noJetStreamFile = 'no-js.conf';
+const reconnected = 'reconnect';
+const shuttingDown = 'SIGTERM';
+const fixtureStream = 'EVENTS';
+
+/** Prepare one temporary configuration with the original issuer and server settings. */
+async function fixtureFiles(directory: string, fresh: boolean)
+{
+  if (fresh)
     await certificates(directory);
-  } else {
+  else
     await sharedCertificates(directory);
+
+  /** Report only the public user key to the NATS process. */
+  async function publicKey(role: string)
+  {
+    const key = await readFile(`${directory}/${role}.pub`, 'utf8');
+    return [`NATS_${role.toUpperCase()}_NKEY`, key] as const;
   }
-  const publicKeys = Object.fromEntries(await Promise.all(
-    ["command", "projection", "dispatcher", "computer", "gateway"].map(async (role) =>
-      [`NATS_${role.toUpperCase()}_NKEY`, await readFile(`${directory}/${role}.pub`, "utf8")] as const),
-  ));
-  const config = await readFile(resolve("infra/nats/nats.conf"), "utf8");
-  await writeFile(`${directory}/nats.conf`, config);
-  await writeFile(`${directory}/no-js.conf`, config
-    .replace("jetstream { store_dir: $NATS_STORE_DIR }", "")
-    .replace("jetstream: enabled", "")
-    // Remove service routes too: dormant imports otherwise count as responders.
-    .replace(/^\s*\{ service:.*\n/gm, ""));
+
+  const reads = nodeUsers.map(publicKey);
+  const keys = await Promise.all(reads);
+  const config = await readFile(resolve('infra/nats/nats.conf'), 'utf8');
+  await writeFile(`${directory}/${jetStreamFile}`, config);
+  const withoutStore = config.replace('jetstream { store_dir: $NATS_STORE_DIR }', '');
+  const withoutAccount = withoutStore.replace('jetstream: enabled', '');
+  // Remove service routes too. Dormant imports otherwise count as responders.
+  const disabled = withoutAccount.replace(/^\s*\{ service:.*\n/gm, '');
+  await writeFile(`${directory}/${noJetStreamFile}`, disabled);
+  return Object.fromEntries(keys);
+}
+
+/** Wait for shutdown without exposing the untyped array of child exit arguments. */
+async function waitForExit(child: ChildProcess)
+{
+  await once(child, 'exit');
+}
+
+/** Keep the upstream port private until the test server has confirmed readiness. */
+function fixtureServer(config: string, env: NodeJS.ProcessEnv, listening: (port: number) => void)
+{
+  const options = { env };
+  const child = spawn(resolve('.tools/nats-server'), ['-c', config], options);
+  registerChildCleanup(child);
+  const exited = waitForExit(child);
+  const started = Promise.withResolvers<void>();
+  let output = '';
+
+  /** Wait for both the port number and the broker's startup confirmation. */
+  function receive(chunk: Buffer)
+  {
+    output += chunk.toString();
+    const match = /Listening for client connections on 127\.0\.0\.1:(\d+)/.exec(output);
+    if (match?.[1] && output.includes('Server is ready')) {
+      listening(Number(match[1]));
+      started.resolve();
+    }
+  }
+
+  /** Surface the local broker's diagnostics if it exits before clients can connect. */
+  function failed()
+  {
+    started.reject(new Error(`NATS stopped before ready: ${output}`));
+  }
+
+  child.on('error', started.reject);
+  child.stderr.on('data', receive);
+  child.once('exit', failed);
+  return { process: child, exited, ready: started.promise };
+}
+
+/** Expose one stable loopback address even when a test replaces its broker process. */
+async function fixtureProxy()
+{
   let targetPort = 0;
-  const proxy = await tcpProxy(() => ({ host: "127.0.0.1", port: targetPort }));
-  const url = `127.0.0.1:${proxy.port}`;
-  function env(identity = "command") {
+
+  /** Route each new connection to the most recently started server. */
+  function destination()
+  {
+    return { host: loopback, port: targetPort };
+  }
+
+  /** Update the target only after the broker reports its bound address. */
+  function listening(port: number)
+  {
+    targetPort = port;
+  }
+
+  const proxy = await tcpProxy(destination);
+  return { proxy, listening };
+}
+
+/** Publish known-valid fixture events without command retry lookups. */
+async function seedEvents(connection: NatsConnection, events: EventEnvelope[])
+{
+  const js = jetstream(connection);
+
+  /** Keep the expected stream and event identity on each concurrent publish. */
+  async function publish(event: EventEnvelope)
+  {
+    const options = { msgID: event.id, expect: { streamName: fixtureStream } };
+    await js.publish(wireSubject(event.subject), JSON.stringify(event), options);
+  }
+
+  const writes = events.map(publish);
+  await Promise.all(writes);
+}
+
+/** Give each temporary client the correct files and close every connection during cleanup. */
+function fixtureConnections(directory: string, url: string)
+{
+  const connections: NatsConnection[] = [];
+
+  /** Give a caller the selected identity's own credentials and reply prefix. */
+  function env(identity = commandUser)
+  {
     return {
       NATS_URL: url,
       NATS_NKEY_SEED_FILE: `${directory}/${identity}.seed`,
@@ -184,103 +284,111 @@ export async function natsFixture({ provision = true, freshCertificates = false,
       NATS_KEY_FILE: `${directory}/${identity}.key`,
     };
   }
-  const connections: NatsConnection[] = [];
-  async function client(identity: string) {
+
+  /** Keep track of each connection for cleanup even if the test only uses it once. */
+  async function client(identity: string)
+  {
     const connection = await connectNats(env(identity));
     connections.push(connection);
     return connection;
   }
-  function start(jetstream = true) {
-    const process = spawn(resolve(".tools/nats-server"), [
-      "-c", `${directory}/${jetstream ? "nats" : "no-js"}.conf`,
-    ], { env: { ...globalThis.process.env, ...env("server"), ...publicKeys,
-      NATS_LISTEN: "127.0.0.1:-1", NATS_STORE_DIR: `${directory}/store` } });
-    registerChildCleanup(process);
-    const exited = once(process, "exit");
-    const ready = new Promise<void>((done, reject) => {
-      let output = "";
-      process.on("error", reject);
-      process.stderr.on("data", (chunk: Buffer) => {
-        output += chunk.toString();
-        const port = /Listening for client connections on 127\.0\.0\.1:(\d+)/.exec(output)?.[1];
-        if (port && output.includes("Server is ready")) {
-          targetPort = Number(port);
-          done();
-        }
-      });
-      process.once("exit", () =>
-        reject(new Error(`NATS stopped before ready: ${output}`)),
-      );
-    });
-    return { process, exited, ready };
+
+  /** Stop all test clients before their server and credentials disappear. */
+  async function disconnect()
+  {
+    for (const current of connections)
+      await current.close();
   }
+
+  return { env, client, disconnect };
+}
+
+/** Start an isolated NATS server, clients and optional event stream for one test. */
+export async function natsFixture(options: NatsFixtureOptions = {})
+{
+  const { provision = true, freshCertificates = false, clock = systemClock } = options;
+  const directory = await mkdtemp(resolve('.tools/nats-test-'));
+  const publicKeys = await fixtureFiles(directory, freshCertificates);
+  const { proxy, listening } = await fixtureProxy();
+  const url = `${loopback}:${proxy.port}`;
+  const { env, client, disconnect } = fixtureConnections(directory, url);
+
+  /** Select the same storage directory when restarting a broker during a test. */
+  function start(enabled = true)
+  {
+    const file = enabled ? jetStreamFile : noJetStreamFile;
+    const server = {
+      ...process.env, ...env('server'), ...publicKeys,
+      NATS_LISTEN: '127.0.0.1:-1', NATS_STORE_DIR: `${directory}/store`,
+    };
+    return fixtureServer(`${directory}/${file}`, server, listening);
+  }
+
   let running = start();
   await running.ready;
-  const connection = await client("command");
-  const readerConnection = await client("projection");
-  const dispatcherConnection = await client("dispatcher");
+  const connection = await client(commandUser);
+  const readerConnection = await client(projectionUser);
+  const dispatcherConnection = await client(dispatcherUser);
   const readerStore = await createEventStore(readerConnection, clock);
   const store = await createEventStore(connection, clock);
-  async function close() {
-    for (const connection of connections) {
-      await connection.close();
-    }
+
+  /** Keep the proxy and temporary directory for a potential restart. */
+  async function stop()
+  {
     if (running.process.exitCode === null && running.process.signalCode === null) {
-      running.process.kill("SIGTERM");
+      running.process.kill(shuttingDown);
       await running.exited;
     }
-    await proxy.close();
-    await rm(directory, { recursive: true, force: true });
   }
+
+  /** Release all fixture resources after the last operation. */
+  async function close()
+  {
+    await disconnect();
+    await stop();
+    await proxy.close();
+    const files = { recursive: true, force: true };
+    await rm(directory, files);
+  }
+
+  /** Wait for the existing connection to reach the replacement server. */
+  async function restart(enabled = true)
+  {
+    const statuses = connection.status();
+    running = start(enabled);
+    await running.ready;
+    for await (const status of statuses) {
+      if (status.type === reconnected)
+        break;
+    }
+  }
+
+  /** Read the dispatcher state from this server without exposing its management client. */
+  async function dispatcherInfo()
+  {
+    const manager = await jetstreamManager(connection);
+    return manager.consumers.info(fixtureStream, 'handler-dispatcher');
+  }
+
+  /** Use the fixture's command identity to seed known events. */
+  function seed(events: EventEnvelope[])
+  {
+    return seedEvents(connection, events);
+  }
+
   try {
     if (provision) {
-      await store.ensureStream({ replicas: 1 });
+      const settings = { replicas: 1 };
+      await store.ensureStream(settings);
     }
   } catch (error) {
     await close();
     throw error;
   }
+
   return {
-    store,
-    pauseResponses: proxy.pauseResponses,
-    connection,
-    reader: readerStore,
-    dispatcherConnection,
-    env,
-    client,
-    async dispatcherInfo() {
-      const manager = await jetstreamManager(connection);
-      return manager.consumers.info("EVENTS", "handler-dispatcher");
-    },
-    /** Publish known-valid fixture events without command retry lookups. */
-    async seed(events: EventEnvelope[]) {
-      const js = jetstream(connection);
-      await Promise.all(events.map(async event => {
-        await js.publish(wireSubject(event.subject), JSON.stringify(event), {
-          msgID: event.id, expect: { streamName: "EVENTS" },
-        });
-      }));
-    },
-    async stop() {
-      if (
-        running.process.exitCode === null &&
-        running.process.signalCode === null
-      ) {
-        running.process.kill("SIGTERM");
-        await running.exited;
-      }
-    },
-    async restart(jetstream = true) {
-      const statuses = connection.status();
-      running = start(jetstream);
-      await running.ready;
-      for await (const status of statuses) {
-        if (status.type === "reconnect") {
-          break;
-        }
-      }
-    },
-    close,
+    store, pauseResponses: proxy.pauseResponses, connection, reader: readerStore,
+    dispatcherConnection, env, client, dispatcherInfo, seed, stop, restart, close,
   };
 }
 
