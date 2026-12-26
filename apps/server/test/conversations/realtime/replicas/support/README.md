@@ -12,6 +12,7 @@ cookies and member details out of the test report.
 
 ## Main files
 
+- [Browser examples](examples.ts) name the expected frames and membership changes.
 - [Delivery and process types](replicas.types.ts) describe the evidence gathered
   for each test.
 

@@ -1,10 +1,16 @@
-import type { IncomingMessage } from 'node:http';
+/** @file Start two read-only Server processes that share member events and access rules. */
+
+import type { ClientRequest, IncomingMessage } from 'node:http';
+import { onTestFinished } from 'vitest';
+import { WebSocket } from 'ws';
+
 import { encodeSession } from '@opencrane/auth/session';
 import { loadAuthConfig } from '@opencrane/auth/config';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
 import { groups } from '@opencrane/projections/groups';
@@ -13,28 +19,50 @@ import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
-import { onTestFinished } from 'vitest';
-import { WebSocket } from 'ws';
+
+import {
+  AccessRole, ActorId, MessageField, SessionFrame, SharedEvent, WorkStatus,
+} from './conversations/examples.ts';
+import { MemberExample } from './conversations/realtime/replicas/support/examples.ts';
 import { startServer, TEST_OIDC_ENV } from './support/process/process.ts';
 import { ProcessOutput, type RunningServer } from './support/process/process.types.ts';
-import { checkReplicas } from './conversations/realtime/replicas/realtime-replicas-check.ts';
+import {
+  checkReplicas,
+} from './conversations/realtime/replicas/realtime-replicas-check.ts';
 import type { Delivery } from './conversations/realtime/replicas/support/replicas.types.ts';
 
+const defaultSilo = 'test';
+const defaultOrganisation = 'org-acme';
+const defaultOrigin = 'https://app.example.test';
+const upgradedStatus = 101;
+const socketWaitMs = 5000;
+const cleanupTimeoutMs = 30_000;
+const sessionLifetimeSeconds = 120;
+const frameLimitBytes = 16 * 1024;
+const rejectionLimitBytes = 1024;
+const replyLimit = 64;
+
+/** Give each browser a distinct origin, organisation and silo in isolation tests. */
 interface ReplicaOptions {
   silo?: string;
   organisation?: string;
   origin?: string;
 }
 
-export async function closeReplicas(cleanup: (() => Promise<unknown>)[]) {
-  const failures: unknown[] = [];
+/** Release each resource once in reverse order and report every cleanup error. */
+export async function closeReplicas(cleanup: (() => Promise<void>)[])
+{
+  const failures: Error[] = [];
   const remaining = cleanup.splice(0);
   remaining.reverse();
   for (const stop of remaining) {
     try {
       await stop();
-    } catch (error) {
-      failures.push(error);
+    } catch (cause) {
+      if (cause instanceof Error)
+        failures.push(cause);
+      else
+        failures.push(new Error('A replica cleanup operation rejected', { cause }));
     }
   }
   if (failures.length > 0) {
@@ -42,14 +70,19 @@ export async function closeReplicas(cleanup: (() => Promise<unknown>)[]) {
   }
 }
 
-export async function startReplica(settings: NodeJS.ProcessEnv) {
+/** Start one reader and keep child process output out of startup and shutdown failures. */
+export async function startReplica(settings: NodeJS.ProcessEnv)
+{
   let server: RunningServer;
   try {
     server = await startServer(settings);
   } catch {
     throw new Error('Replica startup failed');
   }
-  async function stop() {
+
+  /** Shut down the reader and report its exit status. */
+  async function stop()
+  {
     try {
       await server.stop(ProcessOutput.ExitOnly);
     } catch (cause) {
@@ -59,7 +92,9 @@ export async function startReplica(settings: NodeJS.ProcessEnv) {
   return { ...server, stop };
 }
 
-export async function replicasFixture(options: ReplicaOptions = {}) {
+/** Start the pair without exposing the browser credentials if setup fails. */
+export async function replicasFixture(options: ReplicaOptions = {})
+{
   try {
     return await createReplicas(options);
   } catch {
@@ -67,19 +102,24 @@ export async function replicasFixture(options: ReplicaOptions = {}) {
   }
 }
 
-async function createReplicas(options: ReplicaOptions) {
-  const silo = options.silo ?? 'test';
-  const organisation = options.organisation ?? 'org-acme';
-  const origin = options.origin ?? 'https://app.example.test';
+/** Share one event store and projection between two independently addressable readers. */
+async function createReplicas(options: ReplicaOptions)
+{
+  const silo = options.silo ?? defaultSilo;
+  const organisation = options.organisation ?? defaultOrganisation;
+  const origin = options.origin ?? defaultOrigin;
   const evidence: { processes: { pid: number; port: number }[];
     connections: { pid: number; messages: Delivery[]; code: number }[] } = {
     processes: [], connections: [],
   };
-  const cleanup: (() => Promise<unknown>)[] = [];
-  async function close() {
+  const cleanup: (() => Promise<void>)[] = [];
+
+  /** Release the sockets before the processes and their services. */
+  async function close()
+  {
     await closeReplicas(cleanup);
   }
-  onTestFinished(close, 30_000);
+  onTestFinished(close, cleanupTimeoutMs);
   const dbs = await databases();
   cleanup.push(dbs.close.bind(dbs));
   const nats = await natsFixture();
@@ -96,34 +136,45 @@ async function createReplicas(options: ReplicaOptions) {
   const config = loadAuthConfig(env);
   let sequence = 0;
 
-  async function append(id: string, type = 'member.joined', data = {}, apply = true) {
+  /** Save a member change and optionally leave the access checks and projection behind. */
+  async function append(id: string, type: string = SharedEvent.MemberJoined,
+    data: EventPayload = {}, apply = true)
+  {
     const raw = event(`replicas-${++sequence}`, `member-${id}`, type);
-    const principal = { kind: 'human', id: `oidc-${id}` };
-    const details: Record<string, unknown> = { ...raw.data };
-    if (type === 'member.invited' || type === 'member.joined') {
-      details['email'] = `${id}@${silo}.example.test`;
+    const principal = { kind: MessageField.Human, id: `oidc-${id}` };
+    const details: { email?: string; displayName?: string } = {};
+    if (type === SharedEvent.MemberInvited || type === SharedEvent.MemberJoined) {
+      details.email = `${id}@${silo}.example.test`;
     }
-    if (type === 'member.joined') details['displayName'] = `${silo} ${id}`;
-    const parsed = parseEventByType({ ...raw, silo, principal, data: { ...details, ...data } });
-    if (!parsed.success) throw new Error('Invalid replica fixture event');
+    if (type === SharedEvent.MemberJoined)
+      details.displayName = `${silo} ${id}`;
+    const fields = { ...raw.data, ...details, ...data };
+    const parsed = parseEventByType({ ...raw, silo, principal, data: fields });
+    if (!parsed.success)
+      throw new Error('Invalid replica fixture event');
     let expectedSequence = 0;
     for await (const stored of nats.store.readStream(raw.subject)) {
       expectedSequence = stored.sequence;
     }
     const result = await nats.store.append({ expectedSequence, event: parsed.event });
-    if (result.status !== 'appended') throw new Error('Fixture append failed');
+    if (result.status !== WorkStatus.Appended)
+      throw new Error('Fixture append failed');
     if (apply) {
-      if (type !== 'member.invited') await authz.handler.handle(parsed.event, database);
+      if (type !== SharedEvent.MemberInvited)
+        await authz.handler.handle(parsed.event, database);
       await runner.run(members);
       await runner.run(groups);
     }
-    return { type: 'member' as const, memberId: id, position: result.sequence, generation: 0 };
+    const delivery: Delivery = {
+      type: MemberExample.Record, memberId: id, position: result.sequence, generation: 0,
+    };
+    return delivery;
   }
   const invitation = { invitationId: 'invite-alice',
     invitedIdentity: { issuer: config.issuerUrl, sub: 'oidc-alice' } };
-  const invited = await append('alice', 'member.invited', invitation);
-  const joined = await append('alice', 'member.joined',
-    { invitationId: 'invite-alice', role: 'admin' });
+  const invited = await append(ActorId.Alice, SharedEvent.MemberInvited, invitation);
+  const joined = await append(ActorId.Alice, SharedEvent.MemberJoined,
+    { invitationId: 'invite-alice', role: AccessRole.Admin });
   const binding = authz.binding;
   // Run only readers; this fixture saves its own events and never runs chat work.
   const settings = {
@@ -135,11 +186,15 @@ async function createReplicas(options: ReplicaOptions) {
     OPENFGA_STORE_ID: binding.storeId,
     OPENFGA_MODEL_ID: binding.authorizationModelId,
   };
-  async function start() {
+
+  /** Record the child process and port for the connection evidence. */
+  async function start()
+  {
     const server = await startReplica(settings);
     cleanup.push(server.stop);
     const pid = server.child.pid;
-    if (pid === undefined) throw new Error('Missing replica process');
+    if (pid === undefined)
+      throw new Error('Missing replica process');
     evidence.processes.push({ pid, port: server.port });
     return { ...server, pid };
   }
@@ -147,51 +202,79 @@ async function createReplicas(options: ReplicaOptions) {
   const second = await start();
   checkReplicas(first, second);
 
-  function headers(orgId = organisation): Record<string, string> {
+  /** Sign a browser session for the selected organisation. */
+  function headers(orgId = organisation): Record<string, string>
+  {
     const now = Math.floor(Date.now() / 1000);
-    const session = { sub: 'oidc-alice', orgId, roles: ['owner'],
-      authTime: now, exp: now + 120 };
+    const session = { sub: 'oidc-alice', orgId, roles: [AccessRole.Owner],
+      authTime: now, exp: now + sessionLifetimeSeconds };
     return { origin, cookie: `${config.cookieName}=${encodeSession(config, session)}` };
   }
 
-  async function connect(server: RunningServer, requestHeaders = headers()) {
-    const socketOptions = { headers: requestHeaders, maxPayload: 16 * 1024 };
+  /** Connect a browser and retain both accepted messages and rejected upgrades. */
+  async function connect(server: RunningServer, requestHeaders = headers())
+  {
+    const socketOptions = { headers: requestHeaders, maxPayload: frameLimitBytes };
     const socket = new WebSocket(`ws://127.0.0.1:${server.port}/ws`, socketOptions);
     const messages: Delivery[] = [];
     const replies: RealtimeMessage[] = [];
-    const upgrade = { status: 101, body: '' };
+    const upgrade = { status: upgradedStatus, body: '' };
     const observed = { pid: server.child.pid ?? 0, messages, code: 0 };
     evidence.connections.push(observed);
     let invalid = false;
-    function received(raw: Buffer) {
+
+    /** Check each reply before recording the cursor required for reconnect. */
+    function received(raw: Buffer)
+    {
       try {
-        if (replies.length >= 64) throw new Error('Too many fixture replies');
+        if (replies.length >= replyLimit)
+          throw new Error('Too many fixture replies');
         const message = realtimeMessageSchema.parse(JSON.parse(raw.toString()));
         replies.push(message);
         const record: Delivery = { type: message.type, position: message.position,
           generation: message.generation };
-        if (message.type === 'member') record.memberId = message.member.memberId;
+        if (message.type === MemberExample.Record)
+          record.memberId = message.member.memberId;
         messages.push(record);
-      } catch { invalid = true; socket.terminate(); }
+      } catch {
+        invalid = true;
+        socket.terminate();
+      }
     }
-    function closed(value: number) {
+
+    /** Keep the final close code for the disconnect checks. */
+    function closed(value: number)
+    {
       observed.code = value;
     }
-    function failed() {
-      if (upgrade.status === 101) invalid = true;
+
+    /** Distinguish socket failures from a rejected HTTP upgrade. */
+    function failed()
+    {
+      if (upgrade.status === upgradedStatus)
+        invalid = true;
     }
     socket.on('unexpected-response', rejected);
-    function rejected(_request: unknown, response: IncomingMessage) {
+
+    /** Collect a bounded reply for a rejected upgrade. */
+    function rejected(_request: ClientRequest, response: IncomingMessage)
+    {
       upgrade.status = response.statusCode ?? 0;
-      function receivedBody(chunk: Buffer) {
+
+      /** Stop reading if the server returns more than a short refusal. */
+      function receivedBody(chunk: Buffer)
+      {
         upgrade.body += chunk.toString();
-        if (upgrade.body.length > 1024) {
+        if (upgrade.body.length > rejectionLimitBytes) {
           invalid = true;
           response.destroy();
           socket.terminate();
         }
       }
-      function ended() {
+
+      /** Close the rejected socket when the full response is available. */
+      function ended()
+      {
         socket.terminate();
       }
       response.on('data', receivedBody);
@@ -200,41 +283,68 @@ async function createReplicas(options: ReplicaOptions) {
     socket.on('message', received);
     socket.on('close', closed);
     socket.on('error', failed);
-    async function waitClosed() {
-      function isClosed() {
+
+    /** Wait for a close code and fail on malformed messages. */
+    async function waitClosed()
+    {
+
+      /** Check whether the peer completed the close. */
+      function isClosed()
+      {
         return socket.readyState === WebSocket.CLOSED;
       }
-      await until(isClosed, 5000);
-      if (invalid) throw new Error('Invalid replica socket reply');
+      await until(isClosed, socketWaitMs);
+      if (invalid)
+        throw new Error('Invalid replica socket reply');
       return observed.code;
     }
-    async function stop() {
+
+    /** Terminate the browser socket and wait for closure. */
+    async function stop()
+    {
       socket.terminate();
       await waitClosed();
     }
     cleanup.push(stop);
-    function connected() {
+
+    /** Wait for the socket to open or for the server to refuse it. */
+    function connected()
+    {
       return socket.readyState !== WebSocket.CONNECTING;
     }
-    await until(connected, 5000);
-    if (socket.readyState !== WebSocket.OPEN && upgrade.status === 101) {
+    await until(connected, socketWaitMs);
+    if (socket.readyState !== WebSocket.OPEN && upgrade.status === upgradedStatus) {
       throw new Error('Replica connection failed');
     }
-    function subscribe(position = 0, generation = 0) {
-      socket.send(JSON.stringify({ type: 'subscribe', topic: 'members',
-        since: position, generation }));
+
+    /** Resume member updates from the last accepted cursor. */
+    function subscribe(position = 0, generation = 0)
+    {
+      const request = {
+        type: SessionFrame.Subscribe, topic: MemberExample.Topic, since: position, generation,
+      };
+      socket.send(JSON.stringify(request));
     }
-    async function waitFor(type: Delivery['type'], position?: number) {
-      function matches(message: Delivery) {
+
+    /** Wait for the requested reply or fail if the peer disconnected first. */
+    async function waitFor(type: Delivery['type'], position?: number)
+    {
+
+      /** Match the message type and, when supplied, the cursor. */
+      function matches(message: Delivery)
+      {
         return message.type === type && (position === undefined || message.position === position);
       }
-      function delivered() {
+
+      /** Report early closure instead of waiting for a message that cannot arrive. */
+      function delivered()
+      {
         if (socket.readyState === WebSocket.CLOSED) {
           throw new Error(`Replica closed before ${type}: ${observed.code}`);
         }
         return messages.some(matches);
       }
-      await until(delivered, 5000);
+      await until(delivered, socketWaitMs);
     }
     return { socket, messages, replies, upgrade, subscribe, waitFor, waitClosed };
   }

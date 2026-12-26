@@ -1,36 +1,57 @@
-import { expect, it } from 'vitest';
-import { checkClosure, checkDelivery, checkReplicas } from './realtime-replicas-check.ts';
+/** @file Reject reused readers, corrupt update sequences and unsafe reconnect responses. */
+
+import assert from 'node:assert/strict';
+import { it } from 'vitest';
+
+import { ActorId, SessionFrame } from '../../examples.ts';
+import { MemberExample } from './support/examples.ts';
+import {
+  checkClosure, checkDelivery, checkReplicas,
+} from './realtime-replicas-check.ts';
 import type { Delivery } from './support/replicas.types.ts';
 
 const first = { pid: 101, port: 8001 };
 const second = { pid: 102, port: 8002 };
-const alice: Delivery = { type: 'member', memberId: 'alice', position: 2, generation: 0 };
-const bob: Delivery = { type: 'member', memberId: 'bob', position: 4, generation: 0 };
-const refused: Delivery = { type: 'refused', position: 0, generation: 0 };
-const resync: Delivery = { type: 'resync', position: 0, generation: 1 };
+const alice: Delivery = { type: MemberExample.Record, memberId: ActorId.Alice, position: 2, generation: 0 };
+const bob: Delivery = { type: MemberExample.Record, memberId: ActorId.Bob, position: 4, generation: 0 };
+const refused: Delivery = { type: SessionFrame.Refused, position: 0, generation: 0 };
+const resync: Delivery = { type: MemberExample.Reset, position: 0, generation: 1 };
 const expected = [alice, bob];
 
-function acceptsValidEvidence() {
+/** Accept position gaps caused by unrelated conversation events. */
+function acceptsValidEvidence()
+{
   checkReplicas(first, second);
   checkDelivery(expected, expected);
-  checkClosure([refused], 1008, 1008, 'refused');
-  checkClosure([resync], 1013, 1013, 'resync');
+  checkClosure([refused], 1008, 1008, SessionFrame.Refused);
+  checkClosure([resync], 1013, 1013, MemberExample.Reset);
 }
 it('accepts distinct processes, ordered delivery with numeric gaps and safe closure',
   acceptsValidEvidence);
 
-function rejectsRepeatedProcess() {
-  function check() {
+/** Detect a second reference to the same process. */
+function rejectsRepeatedProcess()
+{
+
+  /** Exercise the invalid evidence and require the checker to reject it. */
+  function check()
+  {
     checkReplicas(first, { ...second, pid: first.pid });
   }
-  expect(check).toThrow();
+  assert.throws(check);
 }
 it('rejects one process presented as two servers', rejectsRepeatedProcess);
-function rejectsRepeatedPort() {
-  function check() {
+
+/** Detect two process records that share one listener. */
+function rejectsRepeatedPort()
+{
+
+  /** Exercise the invalid evidence and require the checker to reject it. */
+  function check()
+  {
     checkReplicas(first, { ...second, port: first.port });
   }
-  expect(check).toThrow();
+  assert.throws(check);
 }
 it('rejects two identities using one port', rejectsRepeatedPort);
 
@@ -39,62 +60,97 @@ const corruptDeliveries = [
   [alice, { ...bob, generation: 1 }], [alice, { ...bob, position: 5 }],
   [alice, { ...bob, memberId: 'other' }],
 ];
-function rejectsBadDelivery(actual: Delivery[]) {
-  function check() {
+
+/** Detect missed, duplicated and out-of-order updates. */
+function rejectsBadDelivery(actual: Delivery[])
+{
+
+  /** Exercise the invalid evidence and require the checker to reject it. */
+  function check()
+  {
     checkDelivery(actual, expected);
   }
-  expect(check).toThrow();
+  assert.throws(check);
 }
 it.each(corruptDeliveries.map(asCase))('rejects missing, duplicate or changed delivery %#',
   rejectsBadDelivery);
-function asCase(delivery: Delivery[]): [Delivery[]] {
+
+/** Keep each sequence of updates together as one test case. */
+function asCase(delivery: Delivery[]): [Delivery[]]
+{
   return [delivery];
 }
 
-function rejectsStaleGeneration() {
-  function check() {
-    checkClosure([bob], 1013, 1013, 'resync');
+/** Reject private records returned instead of a reset. */
+function rejectsStaleGeneration()
+{
+
+  /** Exercise the invalid evidence and require the checker to reject it. */
+  function check()
+  {
+    checkClosure([bob], 1013, 1013, MemberExample.Reset);
   }
-  expect(check).toThrow();
+  assert.throws(check);
 }
 it('rejects protected delivery instead of a stale-generation reset', rejectsStaleGeneration);
-function rejectsLeak(messages: Delivery[]) {
-  function check() {
-    checkClosure(messages, 1008, 1008, 'refused');
+
+/** Reject private data even when the expected refusal is present. */
+function rejectsLeak(messages: Delivery[])
+{
+
+  /** Exercise the invalid evidence and require the checker to reject it. */
+  function check()
+  {
+    checkClosure(messages, 1008, 1008, SessionFrame.Refused);
   }
-  expect(check).toThrow();
+  assert.throws(check);
 }
 it.each([[refused, bob], [bob, refused]].map(asCase))(
   'rejects protected records around refusal %#', rejectsLeak);
-function rejectsWrongClosure() {
-  function check() {
-    checkClosure([refused], 1000, 1008, 'refused');
+
+/** Detect a normal shutdown after an access refusal. */
+function rejectsWrongClosure()
+{
+
+  /** Exercise the invalid evidence and require the checker to reject it. */
+  function check()
+  {
+    checkClosure([refused], 1000, 1008, SessionFrame.Refused);
   }
-  expect(check).toThrow();
+  assert.throws(check);
 }
 it('rejects an incorrect close outcome', rejectsWrongClosure);
 
-const staleResets = [
+const staleResets: Delivery[][] = [
   [resync, bob], [bob, resync],
   [{ ...resync, generation: 0 }],
   [{ ...resync, position: 9 }],
   [{ ...resync, memberId: 'foreign' }],
-  [{ type: 'ready' as const, position: 0, generation: 1 }],
+  [{ type: SessionFrame.Ready, position: 0, generation: 1 }],
 ];
-function rejectsUnsafeReset(messages: Delivery[]) {
-  function check() {
-    checkClosure(messages, 1013, 1013, 'resync', 1);
+
+/** Detect extra fields or replies alongside a reset. */
+function rejectsUnsafeReset(messages: Delivery[])
+{
+
+  /** Exercise the invalid evidence and require the checker to reject it. */
+  function check()
+  {
+    checkClosure(messages, 1013, 1013, MemberExample.Reset, 1);
   }
-  expect(check).toThrow();
+  assert.throws(check);
 }
 it.each(staleResets.map(asCase))(
   'rejects a foreign record or stale generation during reset %#', rejectsUnsafeReset);
 
-function checksExactReset() {
-  checkClosure([resync], 1013, 1013, 'resync', 1);
-  function wrongCode() {
-    checkClosure([resync], 1008, 1013, 'resync', 1);
+/** Verify that a reset contains only the required cursor fields. */
+function checksExactReset()
+{
+  checkClosure([resync], 1013, 1013, MemberExample.Reset, 1);
+  function wrongCode()
+  {
+    checkClosure([resync], 1008, 1013, MemberExample.Reset, 1);
   }
-  expect(wrongCode).toThrow();
+  assert.throws(wrongCode);
 }
 it('requires the current generation and retry close code', checksExactReset);
