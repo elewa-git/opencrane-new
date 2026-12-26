@@ -137,6 +137,26 @@ it('restores a missing answer job from saved events without duplicate completion
     }
   }, 60_000);
 
+it('refuses a queued welcome job with extra fields even if the answer id matches',
+  async function changedJob()
+  {
+    const worker = runtime();
+    await worker.start();
+    try {
+      expect(await recoverWelcomeCompletion(worker, nats.reader)).toBe(1);
+      const changed = await storage.db.query(
+        `UPDATE pgboss.job SET data = data || '{"extra": true}'::jsonb
+           WHERE name = 'complete-welcome' RETURNING id`,
+      );
+      expect(changed.rows).toHaveLength(1);
+      const recovery = recoverWelcomeCompletion(worker, nats.reader);
+      await expect(recovery).rejects.toThrow('Welcome recovery job differs from saved answer');
+      expect(await completionCount()).toBe(0);
+    } finally {
+      await worker.stop();
+    }
+  });
+
 it('retries a failed welcome job when the real dispatcher worker restarts',
   async function workerStartupRecovery() {
     const setup = await reactionWorker(true);
