@@ -519,6 +519,25 @@ function unrelatedConnectionNames()
 
 test('rejects a profile event imported from the account module', unrelatedConnectionNames);
 
+/** Follow catalogue discovery through the first installation and a later replacement. */
+function discoveryWriters()
+{
+  const owner = "import { ToolDiscoveryEventType as Discovery } from '@opencrane/events-tools-catalogue';";
+  const first = 'appendMemoryPolicy(store, silo, Discovery.Discovered, data, sequence);';
+  const next = 'envelope(silo, subject, Discovery.ToolsChanged, data, id);';
+  const records = eventWriters('catalogue.ts', owner + first + next);
+  expect(records).toMatchObject([
+    { type: 'mcp.server_discovered' },
+    { type: 'mcp.tools_changed' },
+  ]);
+  const wrong = owner.replace('catalogue', 'catalogue/review');
+  expect(recordedType(wrong + first)).toBe('unresolved Discovery.Discovered');
+  const shadowed = owner + 'function send(Discovery) { ' + next + ' }';
+  expect(recordedType(shadowed)).toBe('unresolved Discovery.ToolsChanged');
+}
+
+test('binds both discovery events only to the catalogue module', discoveryWriters);
+
 /** Follow tool event names through the shared writer, including an import alias. */
 function reviewWriters()
 {

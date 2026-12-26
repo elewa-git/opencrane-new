@@ -79,6 +79,8 @@ checks when moving a responsibility between packages.
   `HostedImageEventType` from `@opencrane/events-tools-images`,
   `McpInstanceEventType` from `@opencrane/events-tools-instances`,
   `ApprovalEventType` from `@opencrane/events-tools-approvals/decision`,
+  `ToolDiscoveryEventType` from `@opencrane/events-tools-catalogue`,
+  `ToolReviewEventType` from `@opencrane/events-tools-catalogue/review`,
   `ToolRegistrationEventType` from `@opencrane/events-tools-registration/server` and
   `ToolPermissionEventType` from `@opencrane/events-tools-permissions`.
   Renaming an import still identifies the same recorded event and its owner.
