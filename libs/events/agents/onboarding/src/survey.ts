@@ -9,6 +9,7 @@ import { event } from '@opencrane/events-definitions';
 import type { EventDefinition } from '@opencrane/events-definitions/types';
 import { memoryTextSchema } from '@opencrane/events-memory-text';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EncryptedPersonalAnswer, EncryptedSurveyStep } from './encrypted-answer.types.ts';
 
 const encoder = new TextEncoder();
 const generation = z.int().positive();
@@ -41,7 +42,7 @@ const surveyCiphertext = ciphertextSchema.max(16384);
 const ciphertextDigest = z.string().regex(/^[a-f0-9]{64}$/u);
 
 /** Check the digest against the encrypted bytes so replay needs no private key. */
-function hasMatchingCiphertextDigest(data: { ciphertext: string; ciphertextDigest: string }) {
+function hasMatchingCiphertextDigest(data: EncryptedSurveyStep) {
   if (!surveyCiphertext.safeParse(data.ciphertext).success ||
       !ciphertextDigest.safeParse(data.ciphertextDigest).success) {
     // Let the field schemas report invalid formats before comparing their values.
@@ -72,7 +73,7 @@ export const surveyGenerationDataSchema = z.strictObject(identity);
 export { surveyGenerationDataSchema as surveyRestartedDataSchema };
 
 /** Check an encrypted revision or welcome answer against its recorded digest. */
-function hasMatchingPersonaDigest(data: { encrypted: string; encryptedDigest: string }) {
+function hasMatchingPersonaDigest(data: EncryptedPersonalAnswer) {
   const ciphertext = data.encrypted;
   const ciphertextDigest = data.encryptedDigest;
   return hasMatchingCiphertextDigest({ ciphertext, ciphertextDigest });

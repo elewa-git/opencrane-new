@@ -11,6 +11,7 @@ The caller handles access, encryption and storage.
 
 [Survey](survey.ts) checks personal answers, persona choices and welcome records.
 [Ciphertext](ciphertext.ts) checks the base64 format before comparing digests.
+[Encrypted fields](encrypted-answer.types.ts) list the byte and digest fields for each reader.
 
 ## How it connects
 
