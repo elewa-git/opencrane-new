@@ -45,7 +45,7 @@ and sends a signed request for one member to [Agent Gateway](../gateway-commands
 It leaves the browser cookie in Server and checks each reply against the requested
 operation. A bad usage reading is discarded without hiding an otherwise valid offer.
 The [models process](../../../../../../apps/server/src/models-main.ts) loads the private
-[plan settings](../../../../../../apps/server/src/models-route.ts).
+[plan settings](../../../../../../apps/server/src/models/launch/models-route.ts).
 The [account route](../../chatgpt/route.ts) verifies signed commands.
 [Secrets](../../../../../secrets/main/src/custody/chatgpt/README.md) defines the
 permissions that a grant must cover at sign-in and renewal.

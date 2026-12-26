@@ -15,6 +15,16 @@ change. The server uses the same generation to refuse passes for another backend
 The models process needs the existing `TOKEN_SIGNING_KEY_FILE` to sign each short
 Memory pass. Missing destination or generation refuses startup when either is set.
 
+## Model launch settings
+
+[Launch settings](src/models/launch/README.md) keep the model route and the fixed
+Memory destination separate. When the organisation has configured neither a
+provider directory nor an explicit key, the legacy route resolves
+`.keys/.openai-key` from the installation root. The [package image](../../infra/package/Dockerfile)
+copies the checkout to `/app`, so the same path becomes `/app/.keys/.openai-key`.
+The [path test](test/models/startup/model-key-location.test.ts) checks the selected
+location without opening a key. Managed calls still refuse a configured fallback key.
+
 ## Personal ChatGPT sign-in
 
 After the [session and origin checks](src/providers/README.robot.md#personal-chatgpt-link),
@@ -25,7 +35,8 @@ plan windows and manual reset counts.
 Only the models process reads `CHATGPT_LINK_CONFIG_FILE` and the private credential
 directory. See [setup](../../libs/models/main/README.robot.md#chatgpt-account-linking).
 
-The [models process](src/models-main.ts) calls [personalPlanOptions](src/models-route.ts)
+The [models process](src/models-main.ts) calls
+[personalPlanOptions](src/models/launch/models-route.ts)
 with the environment alone. A configured account can link, but the process has no
 Responses provider for personal calls. In packaged mode the configured directory
 must be `/var/lib/opencrane/chatgpt-secrets/keys`. Only offline tests pass a provider

@@ -38,9 +38,9 @@ import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/w
 
 import type {
   ApproverServices, BudgetLease, GatewayServices, PrivateListeners, RunBudget, StartListeners,
-} from './models-main.types.ts';
-import { memoryModelRoute } from './models-memory.ts';
-import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
+} from './models/launch/models-main.types.ts';
+import { memoryModelRoute } from './models/launch/models-memory.ts';
+import { modelGatewayRoute, personalPlanOptions } from './models/launch/models-route.ts';
 import { readDeploymentQualification } from './qualification/reader.ts';
 import { bindRoutineBudgetOwner } from './routines/delivery/routine-delivery-owner.ts';
 import { routineLifecycle } from './routines/recovery/routine-lifecycle.ts';

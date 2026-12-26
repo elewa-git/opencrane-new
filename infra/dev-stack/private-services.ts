@@ -19,7 +19,7 @@ import { runBudget } from '../../apps/budget/src/main.ts';
 import { startSettlement } from '../../apps/budget/src/settlement.ts';
 import { runPrivateServices } from '../../apps/server/src/models-main.ts';
 
-import type { ApproverServices, PrivateListeners } from '../../apps/server/src/models-main.types.ts';
+import type { ApproverServices, PrivateListeners } from '../../apps/server/src/models/launch/models-main.types.ts';
 
 import { gatewayServices } from './private-gateway.ts';
 

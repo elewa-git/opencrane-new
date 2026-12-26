@@ -18,7 +18,7 @@ It rejects redirects and checks the returned preparation before the access check
 
 ## How it connects
 
-[Memory settings](../../../../apps/server/src/models-memory.ts) use the same
+[Memory settings](../../../../apps/server/src/models/launch/models-memory.ts) use the same
 [identifiers](../../../events/fields/src/ids.ts) as saved tool records.
 
 ## How to run or test it

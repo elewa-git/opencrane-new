@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 import { it } from 'vitest';
 
-import { modelGatewayRoute } from '../../../src/models-route.ts';
+import { modelGatewayRoute } from '../../../src/models/launch/models-route.ts';
 
 /** Check the path without opening or creating any credential file. */
 function preservesDefaultKeyLocation()

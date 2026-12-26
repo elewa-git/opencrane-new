@@ -25,7 +25,8 @@ and reported usage. The request handlers stay grouped by the work people do.
   [Approver](../../approver/src/main.ts), which accepts permission requests.
   The [gateway listener](../../agent-gateway/src/README.md) opens one private port per permitted
   connection to an outside site.
-- [models-route.ts](models-route.ts) keeps personal account setup separate from organisation payment.
+- [Launch settings](models/launch/README.md) separate personal sign-in, payment by the
+  organisation and the private Memory destination.
 - [Routines](routines/README.md) exposes read routes and checks changes to saved work.
 
 | If the request concerns… | Follow these handlers |

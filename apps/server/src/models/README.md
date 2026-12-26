@@ -11,6 +11,9 @@ Owners and admins use these routes to review spending, budget choices and call r
 
 ## Main files
 
+[Launch settings](launch/README.md) configure the private service process.
+The routes below answer requests from the browser.
+
 | File | What it does |
 | --- | --- |
 | [budget-choices.ts](budget-choices.ts) | Ask [Budgets](../../../../libs/budgets/choices/src/budget-choices.ts) which groups and assistants an administrator can give a spending limit. Check access before returning a page. |

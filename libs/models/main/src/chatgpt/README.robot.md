@@ -177,7 +177,7 @@ consent ID, conversation, turn and model. The owner identifies the registration,
 silo and member. The private consent ID stays inside Models. No live transport is enabled.
 
 The [server test](../../../../../apps/server/test/models/plans/personal-plan-turn.test.ts) uses
-[the models process setup](../../../../../apps/server/src/models-route.ts) with a simulated provider.
+[the models process setup](../../../../../apps/server/src/models/launch/models-route.ts) with a simulated provider.
 The Gateway command handler and Approver use the same `chatGptGrants`.
 The fixture replaces the HTTP socket with in-memory requests.
 Signed linking, the first test message, availability and later replies share that store.

@@ -1,3 +1,4 @@
+/** @file Select the organisation’s provider route and configure personal sign-in separately. */
 import { resolve } from 'node:path';
 import { createChatGptGrantsFromFile } from '@opencrane/models/chatgpt-link';
 import type { ChatGptResponses } from '@opencrane/models/chatgpt-responses';
@@ -30,6 +31,6 @@ export function modelGatewayRoute(managedCalls: boolean,
     }
     return { managedCalls: true };
   }
-  const legacyKeyFile = keyFile ?? resolve(import.meta.dirname, '../../../.keys/.openai-key');
+  const legacyKeyFile = keyFile ?? resolve(import.meta.dirname, '../../../../../.keys/.openai-key');
   return { keyFile: legacyKeyFile };
 }

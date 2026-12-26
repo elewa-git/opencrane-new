@@ -11,7 +11,7 @@ or remote adapter saw when it tried to send the request.
 
 This [Tools](../README.md) package checks configuration and sends the
 signed preparation for a Memory call from Gateway. The
-[Server](../../../apps/server/src/models-memory.ts) reads the built-in
+[Server](../../../apps/server/src/models/launch/models-memory.ts) reads the built-in
 Memory destination at startup. [Models](../../models/main/src/mcp-dispatch.ts)
 uses the same fields when it binds an approved request to a destination.
 [Tool calls](../../events/tools/calls/README.md) defines the outcomes a reader can report.
