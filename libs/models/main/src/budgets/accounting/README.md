@@ -50,6 +50,6 @@ database in `PG_TEST_URL`.
 
 ```sh
 nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts apps/server/test/audit-resolution.test.ts
-nice -n 10 npx vitest run apps/server/test/spending.test.ts \
-  apps/server/test/spending-effects.test.ts apps/server/test/current-effects.test.ts
+nice -n 10 npx vitest run apps/server/test/budgets/spending/spending.test.ts \
+  apps/server/test/budgets/spending/spending-effects.test.ts apps/server/test/budgets/spending/current-effects.test.ts
 ```

@@ -75,9 +75,9 @@ the read settles, including on a failed continuation. An authorised reader
 receives 409 to restart on an invalid continuation. A missing projection
 can instead mean 503.
 
-Run the [call](../../../apps/server/test/spending.test.ts),
-[recorded change](../../../apps/server/test/spending-effects.test.ts) and
-[current charge](../../../apps/server/test/current-effects.test.ts) tests
+Run the [call](../../../apps/server/test/budgets/spending/spending.test.ts),
+[recorded change](../../../apps/server/test/budgets/spending/spending-effects.test.ts) and
+[current charge](../../../apps/server/test/budgets/spending/current-effects.test.ts) tests
 with PostgreSQL, NATS and OpenFGA.
 
 ## Private listener

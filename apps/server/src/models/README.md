@@ -41,6 +41,6 @@ Browse [all server entry points and request handlers](../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/server/test/spending.test.ts \
-  apps/server/test/spending-effects.test.ts apps/server/test/current-effects.test.ts
+nice -n 10 npm test -- apps/server/test/budgets/spending/spending.test.ts \
+  apps/server/test/budgets/spending/spending-effects.test.ts apps/server/test/budgets/spending/current-effects.test.ts
 ```

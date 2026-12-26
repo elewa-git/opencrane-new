@@ -11,9 +11,9 @@ if permission has ended or the source cannot confirm a charge.
 
 ## Main files
 
-- [Calls](../../spending.test.ts) check the original billing month, filters and budget totals.
-- [History](../../spending-effects.test.ts) checks each observation and later settlement.
-- [Current charges](../../current-effects.test.ts) check the latest amount and any disagreement
+- [Calls](spending.test.ts) check the original billing month, filters and budget totals.
+- [History](spending-effects.test.ts) checks each observation and later settlement.
+- [Current charges](current-effects.test.ts) check the latest amount and any disagreement
   between the records for one permit.
 - [Examples](examples.ts) name the expected reports, replies and interruptions.
 - [Refusals](refusal.ts) reject a response that reveals charge details after a failed read.
@@ -29,7 +29,5 @@ model call or change the amount held for a permit.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/spending.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/spending-effects.test.ts
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/current-effects.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/budgets/spending
 ```

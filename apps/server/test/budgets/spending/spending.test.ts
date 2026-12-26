@@ -25,14 +25,14 @@ import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import type { OverviewRow } from '@opencrane/admin-overview/types';
 
-import { buildServer } from '../src/server.ts';
-import { loadSource } from '../src/overview/routes.ts';
-import type { IntegrationOptions } from '../src/integrations/routes.ts';
+import { buildServer } from '../../../src/server.ts';
+import { loadSource } from '../../../src/overview/routes.ts';
+import type { IntegrationOptions } from '../../../src/integrations/routes.ts';
 import {
   AccessRole, SharedEvent, MessageField, HttpMethod,
-} from './conversations/examples.ts';
-import { SpendingExample } from './budgets/spending/examples.ts';
-import { refusedReport } from './budgets/spending/refusal.ts';
+} from '../../conversations/examples.ts';
+import { SpendingExample } from './examples.ts';
+import { refusedReport } from './refusal.ts';
 
 const config = testAuthConfig({ expectedOrgId: SpendingExample.Organisation });
 const logger = createLogger('spending-test', { level: 'silent' });

@@ -5460,7 +5460,7 @@ The generation is checked again after the row read to catch a concurrent rebuild
 Ordinary settlements may update later pages; this is not an immutable snapshot.
 GET appends no event and makes no model/tool call or budget change.
 
-`test/spending.test.ts` uses real NATS, PostgreSQL and OpenFGA for paging,
+`test/budgets/spending/spending.test.ts` uses real NATS, PostgreSQL and OpenFGA for paging,
 access races, SQL timeout, continuation restart and replayed accounting evidence.
 Root/routine joins, impact previews and screens remain later work.
 Fresh-install qualification: NOT RUN.
@@ -6352,7 +6352,7 @@ Missing, old, lagging or blocked projections return 503 `{status: "unavailable"}
 Private evidence, usage and error details are excluded. Existing `/api/org/effects`
 reads and writes keep their contracts. GET and replay append and dispatch nothing.
 
-`test/spending-effects.test.ts` checks paging, access races, continuation restart,
+`test/budgets/spending/spending-effects.test.ts` checks paging, access races, continuation restart,
 read deadlines and replay with real NATS, PostgreSQL and OpenFGA. The prerequisite
 internal reader landed in #653 at `f016778fcf0bfc4ed3dd50e469a9729a072f5912`.
 Impact, list replacement, joins and screens remain later work. Live qualification: NOT RUN.
@@ -6656,7 +6656,7 @@ Restart without a continuation. Pages describe current rows, not a frozen snapsh
 Other refusal codes follow the saved effect route. All errors contain fixed statuses.
 GET and replay append nothing and make no settlement, release or upstream calls.
 
-`test/current-effects.test.ts` covers 63 permits across two payers and assistants,
+`test/budgets/spending/current-effects.test.ts` covers 63 permits across two payers and assistants,
 old holds, pending/conflicting amounts, paging, access races, failures and replay.
 The internal reader prerequisite is #663, squash
 `3b623f52a841601a62c99629790cf4f2d08e0839`. Existing `/api/org/effects`, its web
@@ -7885,7 +7885,7 @@ the owning read. The provider's secret reference and private work are omitted.
 
 [Admin Overview](../../libs/admin/overview/README.robot.md) combines the results in memory.
 `test/administration/org-overview.test.ts` checks ordering, cursor and partial states.
-`test/spending.test.ts` checks access, privacy, absence of GET side effects and
+`test/budgets/spending/spending.test.ts` checks access, privacy, absence of GET side effects and
 the same safe rows after an index rebuild against disposable services. A fresh-install journey is still NOT RUN.
 
 ## Saved requester writer lease (Part of #58)
