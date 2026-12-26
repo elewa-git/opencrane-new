@@ -119,7 +119,9 @@ instead of loopback. Each `POST /usage` has a five-second deadline. Send no
 member token, price, tariff or amount. Expect HTTP 200 and exactly one `id`
 matching the permit. Reject a redirect or malformed, oversized or ambiguous
 receipt. On failure leave the cursor at this record. Do not retry within the
-client or switch to a local writer. See [Budget](../budget/README.robot.md#private-provider-evidence).
+client or switch to a local writer. [The client tests](test/commands/README.md)
+count connections and verify service names and refusal of plain HTTP.
+See [Budget](../budget/README.robot.md#private-provider-evidence).
 
 ## Agent Memory preparation
 

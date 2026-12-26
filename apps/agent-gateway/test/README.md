@@ -10,6 +10,8 @@ single use, loss of access, expiry and failed startup.
 
 ## Main files
 
+[Usage reports](commands/README.md) check the destination, port, TLS protocol
+and refusal of untrusted amounts before a request leaves the Gateway.
 [Personal verification](credentials/README.md) checks the private listener with real service certificates.
 
 [Private HTTP](private-http.test.ts) checks that shutdown waits for a saved night to finish.
