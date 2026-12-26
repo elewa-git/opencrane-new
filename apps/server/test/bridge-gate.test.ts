@@ -21,7 +21,7 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { fixture as computerFixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 import type { StopExecution, StopInput } from '@opencrane/computers-viewing/control-options';
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '../src/computers/sandbox.ts';
 import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
 import { takeoverClock, waitForControl } from './support/desktop/takeover-clock.ts';
 import { assistantProcessor } from '../src/chat/turns/bridge-poll.ts';

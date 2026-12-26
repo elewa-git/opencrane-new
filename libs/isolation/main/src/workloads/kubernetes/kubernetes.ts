@@ -1,30 +1,60 @@
-import { spawn, execFile as execFileCallback } from 'node:child_process';
-import { promisify } from 'node:util';
+/** @file Check assistant computer ownership and prepare the commands Server and Ops run. */
+import type { ChildProcessByStdio } from 'node:child_process';
+import type { Readable, Writable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import type { IssuedToken } from '@opencrane/auth/tokens';
 
 import { _PodOwnerReferences, _ReadinessConditions, kubernetesField } from './kubernetes-field.ts';
 
-const execFile = promisify(execFileCallback);
+const commandTimeoutMs = 30_000;
+const queryLimits = { timeout: commandTimeoutMs, maxBuffer: 2_000_000 };
 type Resource = object;
+type QueryResult = { stdout: string };
+type InputProcess = ChildProcessByStdio<Writable, null, Readable>;
 
-export interface SandboxState {
+/** Forward cancellation and stop a stalled write without exposing private data on stdout. */
+function inputOptions(signal?: AbortSignal)
+{
+  const stdio: ['pipe', 'ignore', 'pipe'] = ['pipe', 'ignore', 'pipe'];
+  return { stdio, signal, timeout: commandTimeoutMs, killSignal: 'SIGKILL' } as const;
+}
+
+/** Describe the current Sandbox and any running Pod that belongs to it. */
+export interface SandboxState
+{
+  /** Identify the Sandbox independently of its reusable name. */
   uid: string;
+  /** Confirm that both the Sandbox and the matching Pod report readiness. */
   ready: boolean;
+  /** Confirm that the Pod has stopped for the current Sandbox generation. */
   suspended: boolean;
+  /** Record whether restarting the current template would fail admission, if checked. */
   outdated?: boolean;
+  /** Identify the Pod generation that may receive a credential. */
   podUid?: string;
 }
 
 /** Read computer identity and deliver short-lived grants through authenticated Pod exec. */
-export class SandboxClient {
+export abstract class SandboxClient
+{
   private readonly modes = new Map<string, 'Running' | 'Suspended'>();
   private readonly delivered = new Map<string, IssuedToken>();
+  /** Use the installation's Kubernetes credentials for every operation. */
   readonly kubeconfig: string;
+  /** Limit commands to the configured computer namespace. */
   readonly namespace: string;
+  /** Select the pool that supplies each new computer. */
   readonly pool: string;
+  /** Set the capacity requested for a new home volume. */
   readonly storage: string;
+
+  /** Ask the app to run a query with the same output and time limits in each service. */
+  protected abstract query(args: string[], limits: typeof queryLimits): Promise<QueryResult>;
+
+  /** Ask the app for a process that accepts one payload and reports command errors. */
+  protected abstract openInput(args: string[], options: ReturnType<typeof inputOptions>): InputProcess;
+
   /** Bind lifecycle commands to the configured cluster and computer namespace. */
   constructor(kubeconfig: string, namespace: string, pool = 'computer', storage = '10Gi') {
     this.kubeconfig = kubeconfig;
@@ -42,28 +72,36 @@ export class SandboxClient {
   }
 
   /** Bound the time and output of each kubectl query so a stalled request can be retried. */
-  private async run(...args: string[]): Promise<string> {
-    return (await execFile('kubectl', this.args(args), { timeout: 30_000, maxBuffer: 2_000_000 })).stdout.trim();
+  private async run(...args: string[]): Promise<string>
+  {
+    const response = await this.query(this.args(args), queryLimits);
+    return response.stdout.trim();
   }
 
   /** Pass JSON through standard input to keep credentials out of command arguments. */
-  private input(args: string[], object: Resource, signal?: AbortSignal): Promise<void> {
+  private input(args: string[], object: Resource, signal?: AbortSignal): Promise<void>
+  {
     const commandArgs = this.args(args);
+    const openInput = this.openInput.bind(this);
+
     /** Forward cancellation and write the payload once the child process has started. */
-    function sendInput(resolve: () => void, reject: (error: Error) => void) {
-      const stdio: ['pipe', 'ignore', 'pipe'] = ['pipe', 'ignore', 'pipe'];
-      const options = { stdio, signal,
-        timeout: 30_000, killSignal: 'SIGKILL' as const };
-      const child = spawn('kubectl', commandArgs, options);
+    function sendInput(resolve: () => void, reject: (error: Error) => void)
+    {
+      const options = inputOptions(signal);
+      const child = openInput(commandArgs, options);
       let error = '';
       /** Collect diagnostics across chunks for the caller if the command fails. */
-      function recordError(chunk: Buffer) {
+      function recordError(chunk: Buffer)
+      {
         error += chunk.toString();
       }
       /** Treat a successful exit as confirmation that kubectl accepted the operation. */
-      function finished(code: number | null) {
-        if (code === 0) resolve();
-        else reject(new Error(`kubectl failed: ${error.trim()}`));
+      function finished(code: number | null)
+      {
+        if (code === 0)
+          resolve();
+        else
+          reject(new Error(`kubectl failed: ${error.trim()}`));
       }
       child.stderr.on('data', recordError);
       child.once('error', reject);

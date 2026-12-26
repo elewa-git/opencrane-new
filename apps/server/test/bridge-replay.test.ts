@@ -25,7 +25,7 @@ import { createLogger } from '@opencrane/observability';
 import { conversations } from '@opencrane/projections/conversations';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '../src/computers/sandbox.ts';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';

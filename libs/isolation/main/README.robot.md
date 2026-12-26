@@ -22,10 +22,13 @@ The collector alone runs the journeys and saves the result.
 
 ## Computer lifecycle
 
-Import `SandboxClient` from `@opencrane/isolation/workloads/kubernetes`.
-Pass the kubeconfig path and
-namespace. The pool defaults to `computer` and storage to `10Gi`. The client
-calls `kubectl`. It checks labels before credential delivery and home volume
+Extend `SandboxClient` from `@opencrane/isolation/workloads/kubernetes` in
+[Server](../../../apps/server/src/computers/sandbox.ts) and
+[Ops](../../../apps/ops/src/worker/sandbox.ts). Pass the kubeconfig path and
+namespace. The pool defaults to `computer` and storage to `10Gi`.
+Both apps run `kubectl` with the command arguments and limits supplied by Isolation.
+Queries allow 30 seconds and 2 MB of output. Writes pass JSON on standard input,
+support cancellation and stop after 30 seconds. Isolation checks labels and home volume
 ownership before replacing a suspended computer's template. The caller owns
 the decision to start or pause. See the [client](src/workloads/kubernetes/README.md).
 

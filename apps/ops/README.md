@@ -15,8 +15,9 @@ The workers read them and run the matching
 [reactions](../../GLOSSARY.md#reaction-handler), or background jobs.
 Assistant computers run in [Kubernetes](../../GLOSSARY.md#kubernetes).
 The workers and server share the [Isolation library](../../libs/isolation/README.md)
-to check each computer and give it short-lived access. The worker also uses this
-library to stop a [personal tool server](../../GLOSSARY.md#mcp-server-tool-server).
+to check each computer and give it short-lived access. The [worker](src/worker/README.md)
+runs the Kubernetes commands for computers and stops a
+[personal tool server](../../GLOSSARY.md#mcp-server-tool-server) after checking the saved run.
 
 ```mermaid
 flowchart LR
@@ -26,7 +27,7 @@ flowchart LR
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
   ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership, image checks and gateway settings"]
   ops -.-> agents["libs/agents, libs/computers and libs/memory<br/>welcome, computers and Memory checks"]
-  ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and Kubernetes clients"]
+  ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and workload checks"]
 ```
 
 ## What it is responsible for

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { it } from 'vitest';
 import { z } from 'zod';
 
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '../../src/computers/sandbox.ts';
 
 import { fakeKubectl } from '../../../../tests/fixtures/computer/fake-kubectl.ts';
 

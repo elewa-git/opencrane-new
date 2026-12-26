@@ -12,7 +12,7 @@ import { conversations } from '@opencrane/projections/conversations';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../libs/projections/main/test/database.ts';
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '../../apps/server/src/computers/sandbox.ts';
 import { history, field, lifecycleHandlers, suspendComputer, watchComputers }
   from '@opencrane/computers-lifecycle';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';

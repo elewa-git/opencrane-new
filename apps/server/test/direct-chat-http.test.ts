@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { generateKeyPairSync } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { tokenIssuer } from '@opencrane/auth/tokens';
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '../src/computers/sandbox.ts';
 import { watchBridges } from '../src/chat/bridge.ts';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';

@@ -1,8 +1,8 @@
 # Kubernetes clients
 
-The clients use `kubectl` to manage computers and stop personal tool servers in a
-named Kubernetes namespace. The computer client checks that the Pod belongs to the
-expected computer before sending a short-lived credential.
+Prepare the commands for a named Kubernetes namespace and check the replies.
+The computer client checks that the Pod belongs to the expected computer before
+a caller delivers a short-lived credential.
 
 ## What it is responsible for
 
@@ -23,7 +23,10 @@ that its Pod belongs to the expected run.
 
 ## How it connects
 
-The [workload callers](../README.md) import [computer operations](kubernetes.ts) from
+[Server](../../../../../../apps/server/src/computers/sandbox.ts) and
+[Ops](../../../../../../apps/ops/src/worker/sandbox.ts) run `kubectl` for each
+computer request. They use the command arguments, deadlines and cancellation
+signal that the client supplies. The [workload callers](../README.md) import [computer operations](kubernetes.ts) from
 `@opencrane/isolation/workloads/kubernetes` and [tool operations](mcp-kubernetes.ts) from
 `@opencrane/isolation/workloads/mcp-kubernetes`. The workers decide when a computer should run.
 For a tool server, the worker supplies the saved run and stop request. It starts

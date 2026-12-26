@@ -14,7 +14,7 @@ import { Client } from 'minio/dist/esm/minio.mjs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '../../../src/computers/sandbox.ts';
 import { watchBridges } from '../../../src/chat/bridge.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';

@@ -11,6 +11,7 @@ operator the complete list of choices when the argument is missing or invalid.
 ## Main files
 
 - [Worker modes](modes.ts) names each job and checks the command-line argument.
+- [Computer commands](sandbox.ts) read Pod status and send input for computer changes.
 - [Tool commands](mcp-kubectl.ts) start short Kubernetes commands for the dispatcher.
   Private command errors stay inside the worker.
 
@@ -20,7 +21,7 @@ The [launcher](../worker.ts) supplies the argument. The [projector](../projector
 uses the selected mode to keep related tables up to date.
 The [dispatcher](../dispatcher/README.md) handles events separately.
 [Isolation](../../../../libs/isolation/main/src/workloads/kubernetes/README.md)
-checks the personal tool workload against the saved run before requesting a stop.
+checks computer ownership and the personal tool workload before requesting a change.
 
 ## How to run or test it
 

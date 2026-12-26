@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline';
 import type { Client } from 'minio/dist/esm/minio.mjs';
 
 import { tokenIssuer } from '@opencrane/auth/tokens';
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '../../computers/sandbox.ts';
 import { createLogger } from '@opencrane/observability';
 import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
 

@@ -20,7 +20,8 @@ volume and the request sent when credentials rotate.
 ## How it connects
 
 [Idle checks](../idle.test.ts) and the Pod checks use
-[Isolation](../../../../../libs/isolation/README.md) to send the commands.
+[Isolation](../../../../../libs/isolation/README.md) to prepare the arguments.
+[Ops](../../../src/worker/sandbox.ts) starts each command.
 These tests run without a live cluster.
 
 ## How to run or test it

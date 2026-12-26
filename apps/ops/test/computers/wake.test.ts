@@ -7,7 +7,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { computerTokenAudience, tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '../../src/worker/sandbox.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { history, resumeComputer, watchComputers } from '@opencrane/computers-lifecycle';

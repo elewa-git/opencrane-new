@@ -28,6 +28,7 @@ The server checks that requester's access again after reading the computer. A cl
 | File | What it does |
 | --- | --- |
 | [routes.ts](routes.ts) | Lists computers for organisation admins. |
+| [sandbox.ts](sandbox.ts) | Runs Kubernetes commands to check the Pod and deliver a short-lived credential for chat. |
 | [view.ts](view.ts), [viewer sessions](viewing/README.md), [view-access.ts](../../../../libs/computers/viewing/src/view-access.ts) | Opens desktop views and checks current rights. |
 | [view-session.ts](viewing/view-session.ts), [view-sessions.ts](viewing/view-sessions.ts), [view-lease.ts](../../../../libs/computers/viewing/src/view-lease.ts) | Track opening places, sessions and short access-check lifetimes. |
 | [desktop.ts](desktop/desktop.ts), [rfb.ts](../../../../libs/computers/viewing/src/rfb.ts), [view-delivery.ts](viewing/view-delivery.ts), [view-timing.ts](viewing/view-timing.ts) | Carry read-only desktop pictures, limit waiting data and log timings from the viewing lease. |
@@ -48,6 +49,9 @@ ask the supervisor to stop work. The
 the private Kubernetes connection. The [Computers library](../../../../libs/computers/README.md)
 checks conversation access and computer identity, handles desktop messages
 and captures screenshots. It also reports [when permission expires](../../../../libs/computers/viewing/src/view-lease.ts).
+[Isolation](../../../../libs/isolation/main/src/workloads/kubernetes/README.md)
+prepares the commands and checks Pod ownership. Server opens the command and
+passes the credential through standard input, outside the command arguments.
 [Desktop delivery](viewing/view-delivery.ts) sends a [pause notice](../../../../libs/protocol/computers/viewing/README.md)
 once when access lapses and waits for a new deadline before passing on pictures.
 Server logs the result without recording the ticket or picture. [Files](../files/README.md) scans and saves

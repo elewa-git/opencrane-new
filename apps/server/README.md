@@ -15,12 +15,12 @@ Renewal releases its database connection while the tool provider replies.
 ## Where it fits
 
 [Web](../web/README.md) sends requests to Server and keeps chat connections open.
-[apps/computer](../computer/README.md) runs the assistants' computers.
+[Server](src/computers/sandbox.ts) gives [assistant computers](../computer/README.md) short-lived access.
 The server uses [People](../../libs/people/README.md) to match accounts to members.
 [Conversations](../../libs/conversations/README.md) saves messages and reads chat history.
 [Agents](../../libs/agents/README.md) supplies welcome questions and creates shared assistants.
 [apps/ops](../ops/README.md) updates the read tables from saved events.
-[Isolation](../../libs/isolation/README.md) limits computer access and protects Server from memory dumps.
+[Isolation](../../libs/isolation/README.md) checks Pod ownership and prevents memory dumps.
 [Server checks the installation](src/qualification/README.md) before releasing private Memory.
 [Agent Gateway](../agent-gateway/README.md) supplies the local listener for each
 permitted connection from an assistant to an outside site. Server sends budget

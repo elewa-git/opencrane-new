@@ -18,7 +18,7 @@ import { computers } from '@opencrane/projections/computers';
 import { ProjectionRunner, readEvents } from '@opencrane/projections/runner';
 import { rebuildComputersProjection } from '@opencrane/projections/rebuild';
 import { database } from '../../../libs/projections/main/test/database.ts';
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '../src/worker/sandbox.ts';
 import { field, history, lifecycleHandlers, resumeComputer, suspendComputer, watchComputers }
   from '@opencrane/computers-lifecycle';
 

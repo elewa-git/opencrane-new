@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
+import { SandboxClient } from '../../../src/worker/sandbox.ts';
 import { fakeKubectl } from '../../../../../tests/fixtures/computer/fake-kubectl.ts';
 
 // Keep these wire examples separate from the Isolation client that interprets them.
