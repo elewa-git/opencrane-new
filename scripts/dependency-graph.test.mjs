@@ -145,6 +145,7 @@ test('rejects a later type import even without a package cycle', refusesLaterImp
 /** Exercise the small tool contracts and the higher-level catalogue as distinct packages. */
 function toolPackages()
 {
+  library('tools/credentials/consent', '@opencrane/tools-credentials-consent');
   library('tools/dispatch', '@opencrane/tools-dispatch');
   library('tools/remote', '@opencrane/tools-remote');
   library('tools/catalogue', '@opencrane/tools-catalogue');
@@ -156,6 +157,7 @@ function toolPackages()
 function allowsToolChecks()
 {
   toolPackages();
+  write('libs/models/main/src/release.ts', "import '@opencrane/tools-credentials-consent';");
   write('libs/models/main/src/route.ts', "import '@opencrane/tools-dispatch';");
   write('libs/models/main/src/reply.ts', "import '@opencrane/tools-remote';");
   write('libs/tools/catalogue/src/load.ts', "import '@opencrane/models';");
@@ -171,6 +173,8 @@ function refusesToolCycle(caller, dependency, rule)
   expect(ruleNames(['libs'])).toEqual([rule]);
 }
 test.each([
+  ['tools/credentials/consent', 'models', 'library-order-tools-credentials-consent'],
+  ['tools/credentials/consent', 'tools-catalogue', 'library-order-tools-credentials-consent'],
   ['tools/dispatch', 'models', 'library-order-tools-dispatch'],
   ['tools/remote', 'models', 'library-order-tools-remote'],
   ['tools/remote', 'tools-approvals', 'library-order-tools-remote'],
