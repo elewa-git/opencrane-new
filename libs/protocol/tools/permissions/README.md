@@ -10,7 +10,7 @@ the organisation's policy in force.
 
 These [tool messages](../README.md) connect the
 [settings store](../../../../apps/web/state/tools/personal/tool-permissions.store.ts)
-to the [server route](../../../../apps/server/src/integrations/tool-permissions.ts).
+to the [server route](../../../../apps/server/src/integrations/access/tool-permissions.ts).
 The server identifies the member from the session and the server from the route.
 The checks run in memory and make no requests of their own.
 

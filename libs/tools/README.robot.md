@@ -52,7 +52,7 @@ and installation of the Memory tool policy.
 [Add-on requests](addons/README.robot.md) belong to `@opencrane/tools-addons`.
 
 `extendToolAvailability` adds explanations to the member inventory.
-For one tool, the [Server route](../../apps/server/src/integrations/explanation-routes.ts)
+For one tool, the [Server route](../../apps/server/src/integrations/access/explanation-routes.ts)
 uses the [Catalogue entry](catalogue/README.robot.md#access-explanations) directly.
 Keep the individual policy and grant readers private to their packages.
 

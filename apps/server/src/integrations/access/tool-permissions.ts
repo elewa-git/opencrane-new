@@ -1,3 +1,4 @@
+/** @file Read and save the current member’s permission for each tool on a server. */
 import type { AuthConfig } from '@opencrane/auth/config';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
@@ -10,16 +11,16 @@ import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissio
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { requireMember } from '../members/guard.ts';
+import { requireMember } from '../../members/guard.ts';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
-import type { IntegrationOptions } from './routes.ts';
+import type { IntegrationOptions } from '../routes.ts';
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
   personalConnectionRefusal,
-} from './personal/personal-connection-failure.ts';
-import { PersonalConnectionReason } from './personal/personal-connection.types.ts';
-import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
+} from '../personal/personal-connection-failure.ts';
+import { PersonalConnectionReason } from '../personal/personal-connection.types.ts';
+import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
 
 const parameters = z.strictObject({ serverId: recordIdSchema });
 const emptyQuery = z.strictObject({});

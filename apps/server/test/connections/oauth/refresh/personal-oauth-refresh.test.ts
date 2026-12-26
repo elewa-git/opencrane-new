@@ -21,7 +21,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 
-import { registerMyTools } from '../../../../src/integrations/my-tools.ts';
+import { registerMyTools } from '../../../../src/integrations/access/my-tools.ts';
 import { startConsent, providerDecision } from '../../../support/connections/oauth-consent.ts';
 import { personalOAuthFixture } from '../../../support/connections/personal-oauth.ts';
 import { AccountCommand, AccountHint, AccountReview } from '../../account-examples.ts';

@@ -13,14 +13,14 @@ import { readOwnConnectionChange } from '@opencrane/tools-accounts/own-change';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { readOwnSelectionChange } from '@opencrane/tools-accounts/selection-change';
 
-import { registerMyTools } from '../my-tools.ts';
+import { registerMyTools } from '../access/my-tools.ts';
 import { registerPersonalKeyRoutes } from '../personal/personal-key-routes.ts';
-import { registerPersonalConnectionNeeds } from '../personal-needs-route.ts';
+import { registerPersonalConnectionNeeds } from '../access/personal-needs-route.ts';
 import { registerPersonalOAuthRoutes } from '../personal/personal-oauth-routes.ts';
 import { registerAddonRequests } from '../requests/addon-requests.ts';
 import type { IntegrationOptions } from '../routes.ts';
-import { registerConnectionSelection } from '../selection-route.ts';
-import { registerToolPermissions } from '../tool-permissions.ts';
+import { registerConnectionSelection } from '../access/selection-route.ts';
+import { registerToolPermissions } from '../access/tool-permissions.ts';
 import { registerConnectionProfileList } from './profile-list-route.ts';
 import { emptyQuery, hasGetBody, profileFailure } from './profile-request.ts';
 import { registerConnectionProfileRevoke } from './profile-revoke-route.ts';

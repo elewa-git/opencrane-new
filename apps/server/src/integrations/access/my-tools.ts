@@ -1,3 +1,4 @@
+/** @file List the tools a member may use or disconnect and hide inaccessible account details. */
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import {
   readConnectionSelection,
@@ -16,13 +17,13 @@ import {
   ConnectionOperation,
   logPersonalConnectionFailure,
   personalConnectionRefusal,
-} from './personal/personal-connection-failure.ts';
-import { PersonalConnectionReason } from './personal/personal-connection.types.ts';
-import { integrationFailureSchema } from './integration-failure.ts';
+} from '../personal/personal-connection-failure.ts';
+import { PersonalConnectionReason } from '../personal/personal-connection.types.ts';
+import { integrationFailureSchema } from '../integration-failure.ts';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod }
   from '@opencrane/tools-accounts/personal/setup';
 import { readOwnConnectionServers } from '@opencrane/tools-accounts/profile-list';
-import type { IntegrationOptions } from './routes.ts';
+import type { IntegrationOptions } from '../routes.ts';
 
 const emptyQuery = z.strictObject({});
 type Catalogue = IntegrationOptions['catalogue'];
@@ -88,6 +89,7 @@ async function readMyTools(options: GroupOptions, catalogue: Catalogue, memberId
   return rows;
 }
 
+/** Give a tool a readable label when its only saved name is the registration digest. */
 function displayName({ name, serverId }: IntegrationRow) {
   if (/^[a-f0-9]{64}$/iu.test(name) && name.toLowerCase() === serverId) {
     return 'Unnamed tool';

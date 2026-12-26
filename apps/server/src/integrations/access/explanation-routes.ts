@@ -1,12 +1,13 @@
+/** @file Explain a tool permission without revealing tools the caller cannot see. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth/config';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { toolAccessExplanationSchema } from '@opencrane/protocol-people-inventory';
 import { z } from 'zod';
-import { integrationFailureSchema } from './integration-failure.ts';
+import { integrationFailureSchema } from '../integration-failure.ts';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
-import { requireMember, sameOrigin } from '../members/guard.ts';
+import { requireMember, sameOrigin } from '../../members/guard.ts';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { explanationViewerIsAdmin, loadExplanation } from '@opencrane/tools-catalogue/explanation';
 

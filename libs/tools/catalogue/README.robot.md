@@ -61,7 +61,7 @@ and [local discovery tests](../../../infra/dev-stack/stage-b-local.test.ts).
 
 ## Personal tool choices
 
-The [route](../../../apps/server/src/integrations/tool-permissions.ts) supplies
+The [route](../../../apps/server/src/integrations/access/tool-permissions.ts) supplies
 the signed-in member and the server id. Only this route and the two direct
 tests import `@opencrane/tools-catalogue/tool-permissions`. Server checks the
 body after checking membership, the path and the query. The command uses
@@ -298,7 +298,7 @@ with the local test services.
 requester and assistant checks. A recorded grant still needs a current
 permission check before the server can show private policy details.
 
-Only the [Server route](../../../apps/server/src/integrations/explanation-routes.ts)
+Only the [Server route](../../../apps/server/src/integrations/access/explanation-routes.ts)
 can import `@opencrane/tools-catalogue/explanation`. It checks the session,
 origin and query first. [Catalogue](src/policy/tool-explanation.ts) checks
 the viewer and requires an active admin to read another member’s permissions.

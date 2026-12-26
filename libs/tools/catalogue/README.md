@@ -73,7 +73,7 @@ which tools match the published list,
 the member’s choices and the assistant’s permissions. If a personal account
 is required, the member must have allowed this assistant to use it.
 
-**A member asks to allow a tool.** The [route](../../../apps/server/src/integrations/tool-permissions.ts)
+**A member asks to allow a tool.** The [route](../../../apps/server/src/integrations/access/tool-permissions.ts)
 passes the signed-in member’s choice. If the admin requires approval, the
 member cannot switch to Allow. They can still block the tool for themselves.
 
@@ -98,7 +98,7 @@ registration and checks the publication against the latest policy.
 current access before showing the result. If that person lost access while
 waiting, they see none of the saved details.
 
-**A member asks why a tool is unavailable.** The [Server route](../../../apps/server/src/integrations/explanation-routes.ts)
+**A member asks why a tool is unavailable.** The [Server route](../../../apps/server/src/integrations/access/explanation-routes.ts)
 checks the session and the request. [Catalogue](src/policy/tool-explanation.ts)
 checks who can see the answer before loading private rules. An admin can ask
 about another member. An incomplete inventory cannot prove a grant is missing.

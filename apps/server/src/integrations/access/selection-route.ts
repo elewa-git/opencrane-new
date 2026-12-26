@@ -1,3 +1,4 @@
+/** @file Let a member select or clear the account to use for a tool. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
@@ -10,17 +11,19 @@ import {
 } from '@opencrane/protocol/personal-connections';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { sameOrigin } from '../members/guard.ts';
-import { invalidBody } from './integration-failure.ts';
+import { sameOrigin } from '../../members/guard.ts';
+import { invalidBody } from '../integration-failure.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });
 const emptyQuery = z.strictObject({});
 
+/** Accept a request to choose an account revision or clear a previous choice. */
 export function registerConnectionSelection(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   const postOptions = { bodyLimit: 24 * 1024, errorHandler: invalidBody };
   app.post('/api/my/tools/:serverId/selection', postOptions, handler);
+  /** Check the session, origin and request before asking Tools to save the selection. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());

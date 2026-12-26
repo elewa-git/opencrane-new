@@ -4024,7 +4024,7 @@ fields. When incomplete inventory cannot prove grant absence, the read returns
 a server row also returns 503. Admin detail can still distinguish an IAM
 outage when the recorded server grant row is available.
 
-[Server](src/integrations/explanation-routes.ts) checks the signed-in member,
+[Server](src/integrations/access/explanation-routes.ts) checks the signed-in member,
 origin, server id and query. It stops waiting after ten seconds. Only this
 route can call `@opencrane/tools-catalogue/explanation` to check the viewer
 and [load the explanation](../../libs/tools/catalogue/src/policy/tool-explanation.ts).
@@ -6707,7 +6707,7 @@ The [personal-key API](../../docs/api/personal-keys.md) owns the review, save, s
 recovery and notice contracts. `personal-key-routes.ts` calls
 [savePersonalKey](../../libs/tools/accounts/README.robot.md#saving-a-personal-key)
 with the authenticated member and the storage services.
-[The chat route](src/integrations/personal-needs-route.ts) checks the session,
+[The chat route](src/integrations/access/personal-needs-route.ts) checks the session,
 organisation and silo. [Tools](../../libs/tools/accounts/README.robot.md#missing-accounts-in-chat)
 uses the same readers and builder as turn admission.
 The server, Models and dispatcher use `connectionCustodyFromFile` from

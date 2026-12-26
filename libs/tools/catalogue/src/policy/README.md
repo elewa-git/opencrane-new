@@ -10,7 +10,7 @@ remain distinguishable from a confirmed missing grant.
 ## Main files
 
 - [tool-permissions.ts](tool-permissions.ts) records Allow, Ask or Block for the
-  [member signed in to Server](../../../../../apps/server/src/integrations/tool-permissions.ts).
+  [member signed in to Server](../../../../../apps/server/src/integrations/access/tool-permissions.ts).
   The [choice](../../../../protocol/tools/permissions/src/tool-permissions.types.ts) cannot
   name another member or server.
 - [tool-explanation.ts](tool-explanation.ts) checks the viewer and the
@@ -24,7 +24,7 @@ remain distinguishable from a confirmed missing grant.
 
 ## How it connects
 
-The [Server route](../../../../../apps/server/src/integrations/explanation-routes.ts)
+The [Server route](../../../../../apps/server/src/integrations/access/explanation-routes.ts)
 checks the session and query. Only that route can ask Catalogue to check the
 viewer and load an explanation. [People](../../../../people/README.md) supplies
 the inventory. The [member routes](../../../../../apps/server/src/members/directory/inventory-routes.ts)

@@ -11,7 +11,7 @@ import { createLogger } from '@opencrane/observability';
 import { personalConnectionSettingsSchema } from '@opencrane/protocol/personal-connections';
 
 import { registerPersonalKeyRoutes } from '../../../src/integrations/personal/personal-key-routes.ts';
-import { registerPersonalConnectionNeeds } from '../../../src/integrations/personal-needs-route.ts';
+import { registerPersonalConnectionNeeds } from '../../../src/integrations/access/personal-needs-route.ts';
 import { ActorId, HttpMethod } from '../../conversations/examples.ts';
 import { personalKeyFixture } from '../../support/connections/personal-key.ts';
 import { readFailure } from '../../tools/integrations/support/access-replies.ts';

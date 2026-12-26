@@ -14,7 +14,7 @@ Restrict the command to a single choice and keep the last saved sequence with ea
 ## How it connects
 
 [Tool events](../../../../events/tools/permissions/README.md) supply the shared fields.
-The [server route](../../../../../apps/server/src/integrations/tool-permissions.ts) checks the caller.
+The [server route](../../../../../apps/server/src/integrations/access/tool-permissions.ts) checks the caller.
 
 ## How to run or test it
 

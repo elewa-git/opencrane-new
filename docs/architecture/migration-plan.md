@@ -466,7 +466,7 @@ The inventory proposes moving shared recovery into Handlers. Keep these checks
 together until a shared operation can preserve both the job and receipt checks.
 [Ops](../../apps/ops/src/dispatcher/hosted-image-inputs.ts) supplies the private settings.
 
-The inventory keeps the [tool explanation route](../../apps/server/src/integrations/explanation-routes.ts)
+The inventory keeps the [tool explanation route](../../apps/server/src/integrations/access/explanation-routes.ts)
 in Server. Server checks the session, origin and query and limits the wait.
 [Catalogue](../../libs/tools/catalogue/src/policy/tool-explanation.ts) checks
 the viewer and the requester’s grants before loading private tool rules.

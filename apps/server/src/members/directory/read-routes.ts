@@ -22,7 +22,7 @@ import {
 } from '@opencrane/protocol-people-members';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 
-import { registerToolExplanation } from '../../integrations/explanation-routes.ts';
+import { registerToolExplanation } from '../../integrations/access/explanation-routes.ts';
 import { memberRefused, memberUnavailable } from '../shared/member-http.ts';
 import { registerMemberInventory } from './inventory-routes.ts';
 import { DirectoryError, MemberReadFailure, memberReadFailure } from './read-failure.ts';

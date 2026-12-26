@@ -45,12 +45,12 @@ use local NATS, PostgreSQL and OpenFGA.
 that server and connection without contacting the provider. Missing OAuth
 settings can allow a key when key storage is available. Broken settings, a
 different callback or an unavailable OAuth service cannot trigger a key prompt.
-[Server](../../../apps/server/src/integrations/my-tools.ts) uses the same check as
+[Server](../../../apps/server/src/integrations/access/my-tools.ts) uses the same check as
 the [chat hints](src/personal-connection-needs.ts).
 
 ## Missing accounts in chat
 
-[Server](../../../apps/server/src/integrations/personal-needs-route.ts) resolves the
+[Server](../../../apps/server/src/integrations/access/personal-needs-route.ts) resolves the
 requester from the current session. [personalConnectionNeeds](src/personal-connection-needs.ts)
 reads up to 32 server ids from PostgreSQL with a ten-second deadline.
 The [turn readers](../offers/src/turn-tool-readers.ts) include expired
