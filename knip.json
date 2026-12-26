@@ -16,6 +16,9 @@
         "scripts/private-memory-qualification/native-persistence.ts",
         "scripts/private-memory-qualification/journey.mjs",
         "scripts/private-memory-qualification/*.test.ts",
+        "infra/dev-stack/key-check-certificates.test.ts",
+        "infra/package/key-check-secrets.test.ts",
+        "infra/package/key-check-secrets.ts",
         "infra/package/upgrade-recovery*.test.ts",
         "infra/package/computer-volume-inventory.ts",
         "infra/package/prepare-nats-routes.ts",
@@ -46,6 +49,9 @@
         "scripts/check-private-reply-retention.mjs"
       ],
       "project": [
+        "infra/dev-stack/key-check-certificates*.ts",
+        "infra/dev-stack/test/key-check.ts",
+        "infra/package/key-check-secrets*.ts",
         "scripts/private-memory-qualification/*.ts",
         "scripts/**/*.mjs",
         "*.mjs"
@@ -70,6 +76,7 @@
     "apps/server": {
       "entry": [
         "test/**/*.test.ts",
+        "test/models/startup/final-usage.ts",
         "test/support/process/process-faults.ts",
         "test/support/ephemeral-ports.ts"
       ],
