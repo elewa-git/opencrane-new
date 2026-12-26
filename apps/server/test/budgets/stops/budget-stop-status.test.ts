@@ -1,49 +1,122 @@
+/** @file Verify saved spending stops, call charges and access through the Server status route. */
+
+import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
-import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
-import { connectEventStore } from '@opencrane/event-store/jetstream';
-import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
-import { z } from 'zod';
+
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
 import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { conversations } from '@opencrane/projections/conversations';
-import * as models from '@opencrane/budgets-stops/turn';
-import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
-import { priceTableId } from '@opencrane/models-pricing';
+import * as budgetStops from '@opencrane/budgets-stops/turn';
 import { history } from '@opencrane/event-store/event-history';
-import { fixture } from '@opencrane/models/testing';
-import { buildServer } from '../../../src/server.ts';
-
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import type { SettlementOutcome } from '@opencrane/events-budgets/settlements';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
+import { priceTableId } from '@opencrane/models-pricing';
+import { budgetStopHandler } from '@opencrane/models/budget-stop-handler';
+import { fixture } from '@opencrane/models/testing';
+import { conversations } from '@opencrane/projections/conversations';
+import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
 import type { BudgetStopState } from '@opencrane/protocol-models-spending/values';
+
+import { buildServer } from '../../../src/server.ts';
 
 type StopReport = Extract<BudgetStopStatus, { status: typeof BudgetStopState.Stopped }>;
 type ExpectedCall = Awaited<ReturnType<typeof saveCall>>;
 
+// Independent wire examples keep changed production values visible to these tests.
+const Reply = {
+  Stopped: 'stopped',
+  NotStopped: 'not_stopped',
+  Refused: 'refused',
+  Applying: 'access_applying',
+  Unavailable: 'unavailable',
+} as const;
+const CallState = {
+  Held: 'held',
+  PossiblySent: 'possibly_sent',
+  Charged: 'charged',
+  Released: 'released',
+} as const;
+const StopParser = { Load: 'load', Work: 'work' } as const;
+
+const testSilo = 'test';
+const requester = 'alice';
+const organisation = 'org-test';
+const chatId = 'conversation';
+const assistant = 'assistant';
+const payer = 'personal-default';
+const member = 'member';
+const owner = 'owner';
+const participantRoles = [member, 'admin', owner] as const;
+const humanAuthor = 'human';
+const agentAuthor = 'agent';
+const textContent = 'text';
+const assistantSession = 'agent_session';
+const completedTurn = 'completed';
+const lostComputer = 'computer_lost';
+
+const paidModel = 'gpt-6-luna';
+const freeTool = 'mcp-zero-cost';
+const groupLimit = 'paying_group';
+const siloLimit = 'global';
+const monthly = 'monthly';
+const daily = 'daily';
+const bothPeriods = 'both';
+const uncertainSettlement = 'unknown';
+const neverSent = 'not_dispatched';
+const spendingRestriction = 'budget';
+const computerStream = 'computer-assistant';
+const chatStream = 'conversation-conversation';
+const budgetStream = 'budget-test';
+const stopRequested = 'agent.turn_stop_requested';
+const reserved = 'budget.reserved';
+const settledEvent = 'budget.settled';
+
+const missingStopId = 'unknown';
+const missingTurn = 'unknown';
+const missingStopCase = 'unknown-stop';
+const missingStopFailure = 'missing saved stop';
+const additionalKey = 'extra';
+
 let setup: Awaited<ReturnType<typeof fixture>>;
 let app: ReturnType<typeof buildServer>;
 let turnId: string;
-const config = testAuthConfig({ expectedOrgId: 'org-test' });
-function headers(sub = 'alice', orgId = 'org-test') {
+const config = testAuthConfig({ expectedOrgId: organisation });
+
+function headers(sub = requester, orgId = organisation)
+{
   const session = { sub, orgId, roles: [], authTime: 0,
     exp: Math.floor(Date.now() / 1000) + 3600 };
   return { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
 }
-function memberId(_silo: string, _issuer: string, sub: string) {
+
+function memberId(_silo: string, _issuer: string, sub: string)
+{
   return Promise.resolve(sub);
 }
-async function initialise() {
+
+function statusServer(store: typeof setup.nats.store)
+{
+  const chat = { silo: testSilo, store, db: setup.db, binding: setup.binding, feed: { memberId } };
+  return buildServer(config, { chat });
+}
+
+async function initialise()
+{
   setup = undefined!;
   app = undefined!;
   setup = await fixture();
   await setup.runner.initialise(conversations);
-  const chat = { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding, feed: { memberId } };
-  app = buildServer(config, { chat });
+  app = statusServer(setup.nats.store);
   await finish('turn');
   turnId = await message();
 }
-async function close() {
+
+async function close()
+{
   vi.restoreAllMocks();
   const currentApp = app;
   app = undefined!;
@@ -54,176 +127,233 @@ async function close() {
 }
 beforeEach(initialise);
 afterEach(close);
-async function message(conversationId = 'conversation') {
+
+async function message(conversationId = chatId)
+{
   const saved = await setup.append(`conversation-${conversationId}`, 'message.posted', {
-    conversationId, authorKind: 'human', authorId: 'alice',
-    utterance: 'Saved conversation prose', contentType: 'text' });
+    conversationId, authorKind: humanAuthor, authorId: requester,
+    utterance: 'Saved conversation prose', contentType: textContent });
   return saved.id;
 }
-function read(id = turnId, sub = 'alice', orgId = 'org-test') {
+
+function read(id = turnId, sub = requester, orgId = organisation)
+{
   const request = { url: `/api/conversations/conversation/budget-stops?turnId=${id}`,
     headers: headers(sub, orgId) };
   return app.inject(request);
 }
-async function stop(deliver = true) {
-  await setup.actor.configure({ scope: 'paying_group', scopeId: 'personal-default',
-    ceilingCents: 0, setBy: 'alice' });
-  const rows = await history(setup.nats.store, 'budget-test', 'test');
+
+function stoppedReport(response: Awaited<ReturnType<typeof read>>): StopReport
+{
+  const result = budgetStopStatusSchema.parse(response.json());
+  assert.equal(result.status, Reply.Stopped);
+  return result;
+}
+
+async function stop(deliver = true)
+{
+  await setup.actor.configure({ scope: groupLimit, scopeId: payer,
+    ceilingCents: 0, setBy: requester });
+  const rows = await history(setup.nats.store, budgetStream, testSilo);
   const event = rows.at(-1)!.event;
   if (deliver) {
     await setup.runner.run(conversations);
-    await budgetStopHandler(setup.nats.store, setup.db).handle(event, setup.db);
+    const handler = budgetStopHandler(setup.nats.store, setup.db);
+    await handler.handle(event, setup.db);
   }
   return event.id;
 }
-async function reportsQueuedStop() {
+
+async function reportsQueuedStop()
+{
   const stopId = await stop();
   const response = await read();
-  expect(response.statusCode).toBe(200);
+  assert.equal(response.statusCode, 200);
   const result = budgetStopStatusSchema.parse(response.json());
-  expect(result).toMatchObject({ status: 'stopped', stopId,
-    reasons: [{ scope: 'paying_group', period: 'monthly', cause: 'zero_ceiling',
+  const reportCheck = expect(result);
+  reportCheck.toMatchObject({ status: Reply.Stopped, stopId,
+    reasons: [{ scope: groupLimit, period: monthly, cause: 'zero_ceiling',
       limitCents: 0, remedy: 'ask_admin' }] });
-  if (result.status !== 'stopped') throw new Error('Expected stopped');
-  expect(result.work).toContainEqual({ turnId, execution: 'not_started' });
-  expect(response.headers['cache-control']).toBe('no-store');
+  if (result.status !== Reply.Stopped)
+    throw new Error('Expected stopped');
+  const workCheck = expect(result.work);
+  workCheck.toContainEqual({ turnId, execution: 'not_started' });
+  assert.equal(response.headers['cache-control'], 'no-store');
 }
 it('reads the saved queued stop with its reason and requester limit', reportsQueuedStop);
 
-async function deliverLatest() {
-  const rows = await history(setup.nats.store, 'budget-test', 'test');
+async function deliverLatest()
+{
+  const rows = await history(setup.nats.store, budgetStream, testSilo);
   await setup.runner.run(conversations);
-  await budgetStopHandler(setup.nats.store, setup.db).handle(rows.at(-1)!.event, setup.db);
+  const handler = budgetStopHandler(setup.nats.store, setup.db);
+  await handler.handle(rows.at(-1)!.event, setup.db);
 }
-async function start(id = turnId, payer = 'personal-default') {
-  await setup.append('computer-assistant', 'computer.turn_started', {
-    assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
-    turnId: id, threadId: id, requesterId: 'alice', task: 'chat_turn', payingGroupId: payer });
+
+async function start(id = turnId, payingGroupId = payer)
+{
+  await setup.append(computerStream, 'computer.turn_started', {
+    assistantId: assistant, computerId: 'computer', conversationId: chatId,
+    turnId: id, threadId: id, requesterId: requester, task: 'chat_turn', payingGroupId });
 }
-async function finish(id = turnId) {
-  await setup.append('computer-assistant', 'computer.turn_closed', {
-    assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
-    turnId: id, requesterId: 'alice', task: 'chat_turn', status: 'completed' });
+
+async function finish(id = turnId)
+{
+  await setup.append(computerStream, 'computer.turn_closed', {
+    assistantId: assistant, computerId: 'computer', conversationId: chatId,
+    turnId: id, requesterId: requester, task: 'chat_turn', status: completedTurn });
 }
-async function participant(memberId: string, role: string, add = true) {
+
+async function participant(memberId: string, role: string, add = true)
+{
   const joined = await setup.append(`member-${memberId}`, 'member.joined', {
     memberId, email: `${memberId}@example.test`, displayName: memberId, role });
   await setup.auth.handler.handle(joined, setup.db);
-  if (!add) return;
+  if (!add)
+    return;
   const added = await setup.append('participation-conversation', 'participant.added', {
-    conversationId: 'conversation', participantId: memberId, addedBy: 'alice' });
+    conversationId: chatId, participantId: memberId, addedBy: requester });
   await setup.auth.handler.handle(added, setup.db);
 }
-async function remove(memberId = 'alice') {
+
+async function remove(memberId = requester)
+{
   const removed = await setup.append('participation-conversation', 'participant.removed', {
-    conversationId: 'conversation', participantId: memberId, removedBy: 'alice' });
+    conversationId: chatId, participantId: memberId, removedBy: requester });
   await setup.auth.handler.handle(removed, setup.db);
 }
-async function recordUsage(call: Parameters<typeof setup.actor.beginCall>[0]) {
+
+async function recordUsage(call: Parameters<typeof setup.actor.beginCall>[0])
+{
   const permit = await setup.actor.beginCall(call);
   await setup.actor.effect(permit, { inputTokens: 100_000, outputTokens: 100_000 });
-  const evidence = await history(setup.nats.store, `effect-${permit}`, 'test');
+  const evidence = await history(setup.nats.store, `effect-${permit}`, testSilo);
   await setup.actor.settleRecorded(permit, evidence.at(-1)!.event.id);
 }
-const scopes = ['paying_group', 'assistant', 'monthly', 'daily', 'both'] as const;
-async function reasonsForScope(scope: typeof scopes[number]) {
-  if (scope === 'paying_group' || scope === 'assistant') {
-    const scopeId = scope === 'assistant' ? 'assistant' : 'personal-default';
-    await setup.actor.configure({ scope, scopeId, ceilingCents: 1, setBy: 'alice' });
+const scopes = [groupLimit, assistant, monthly, daily, bothPeriods] as const;
+
+async function reasonsForScope(scope: typeof scopes[number])
+{
+  if (scope === groupLimit || scope === assistant) {
+    const scopeId = scope === assistant ? assistant : payer;
+    await setup.actor.configure({ scope, scopeId, ceilingCents: 1, setBy: requester });
   } else {
-    const ceilingCents = scope === 'daily' ? 20000 : 1;
-    const dailyCeilingCents = scope === 'monthly' ? 2000 : 1;
-    await setup.actor.configure({ scope: 'global', ceilingCents, dailyCeilingCents,
-      defaultPayingGroupId: 'personal-default', setBy: 'alice' });
+    const ceilingCents = scope === daily ? 20000 : 1;
+    const dailyCeilingCents = scope === monthly ? 2000 : 1;
+    await setup.actor.configure({ scope: siloLimit, ceilingCents, dailyCeilingCents,
+      defaultPayingGroupId: payer, setBy: requester });
   }
-  const call = { model: 'gpt-6-luna', priceTableId, computerId: 'computer',
-    assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
-    turnId, threadId: turnId, payingGroupId: 'personal-default', contextDigest: '0'.repeat(64) };
+  const call = { model: paidModel, priceTableId, computerId: 'computer',
+    assistantId: assistant, requesterId: requester, conversationId: chatId,
+    turnId, threadId: turnId, payingGroupId: payer, contextDigest: '0'.repeat(64) };
   await recordUsage(call);
-  await expect(setup.actor.beginCall(call)).rejects.toThrow('spending');
+  await assert.rejects(setup.actor.beginCall(call), /spending/u);
   await deliverLatest();
   const response = await read();
-  expect(response.statusCode).toBe(200);
+  assert.equal(response.statusCode, 200);
   const result = budgetStopStatusSchema.parse(response.json());
-  expect(result.status).toBe('stopped');
-  if (result.status !== 'stopped') throw new Error('Expected stopped');
-  expect(result.reasons).toHaveLength(scope === 'both' ? 2 : 1);
+  assert.equal(result.status, Reply.Stopped);
+  if (result.status !== Reply.Stopped)
+    throw new Error('Expected stopped');
+  assert.equal(result.reasons.length, scope === bothPeriods ? 2 : 1);
   const now = new Date();
   const monthReset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   const dayReset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
   for (const reason of result.reasons) {
-    const expectedReset = reason.period === 'daily' ? dayReset : monthReset;
-    expect(reason).toEqual({ scope: scope === 'paying_group' || scope === 'assistant' ? scope : 'global',
+    const expectedReset = reason.period === daily ? dayReset : monthReset;
+    assert.deepEqual(reason, { scope: scope === groupLimit || scope === assistant ? scope : siloLimit,
       period: reason.period, cause: 'limit_reached', resetAt: expectedReset.toISOString(),
       remedy: 'ask_admin_or_wait', limitCents: 1 });
   }
-  if (scope === 'daily') expect(result.reasons[0]!.period).toBe('daily');
-  if (scope === 'both') expect(result.reasons.map(period)).toEqual(['monthly', 'daily']);
+  if (scope === daily)
+    assert.equal(result.reasons[0]!.period, daily);
+  if (scope === bothPeriods) {
+    const periods = result.reasons.map(period);
+    assert.deepEqual(periods, [monthly, daily]);
+  }
 }
-function period(reason: StopReport['reasons'][number]) { return reason.period; }
+
+function period(reason: StopReport['reasons'][number])
+{
+  return reason.period;
+}
 it.each(scopes)('returns the saved %s reasons, reset and remedy', reasonsForScope);
 
-async function hidesOtherScopes() {
+async function checkNotStopped()
+{
+  const response = await read();
+  assert.deepEqual(response.json(), { status: Reply.NotStopped });
+}
+
+async function hidesOtherScopes()
+{
   await start();
-  for (const scope of ['paying_group', 'assistant']) {
-    await setup.actor.configure({ scope, scopeId: 'other', ceilingCents: 0, setBy: 'alice' });
+  for (const scope of [groupLimit, assistant]) {
+    await setup.actor.configure({ scope, scopeId: 'other', ceilingCents: 0, setBy: requester });
     await deliverLatest();
   }
-  expect((await read()).json()).toEqual({ status: 'not_stopped' });
-  for (const scope of ['paying_group', 'assistant']) {
-    await setup.actor.configure({ scope, scopeId: 'other', ceilingCents: 1, setBy: 'alice' });
+  await checkNotStopped();
+  for (const scope of [groupLimit, assistant]) {
+    await setup.actor.configure({ scope, scopeId: 'other', ceilingCents: 1, setBy: requester });
   }
-  await setup.actor.configure({ scope: 'global', ceilingCents: 1, dailyCeilingCents: 2000,
-    defaultPayingGroupId: 'personal-default', setBy: 'alice' });
-  const call = { model: 'gpt-6-luna', priceTableId, computerId: 'other',
-    assistantId: 'other', requesterId: 'alice', conversationId: 'other', turnId: 'other',
+  await setup.actor.configure({ scope: siloLimit, ceilingCents: 1, dailyCeilingCents: 2000,
+    defaultPayingGroupId: payer, setBy: requester });
+  const call = { model: paidModel, priceTableId, computerId: 'other',
+    assistantId: 'other', requesterId: requester, conversationId: 'other', turnId: 'other',
     threadId: 'other', payingGroupId: 'other', contextDigest: '0'.repeat(64) };
   await recordUsage(call);
-  await expect(setup.actor.beginCall(call)).rejects.toThrow('spending');
+  await assert.rejects(setup.actor.beginCall(call), /spending/u);
   await deliverLatest();
-  expect((await read()).json()).toEqual({ status: 'not_stopped' });
-  const next = { ...call, conversationId: 'conversation', turnId, threadId: turnId,
-    assistantId: 'assistant', payingGroupId: 'personal-default' };
-  await expect(setup.actor.beginCall(next)).rejects.toThrow('spending');
+  await checkNotStopped();
+  const next = { ...call, conversationId: chatId, turnId, threadId: turnId,
+    assistantId: assistant, payingGroupId: payer };
+  await assert.rejects(setup.actor.beginCall(next), /spending/u);
   await deliverLatest();
-  const result = budgetStopStatusSchema.parse((await read()).json());
-  expect(result).toMatchObject({ reasons: [{ scope: 'global' }] });
-  if (result.status === 'stopped') expect(result.reasons).toHaveLength(1);
+  const response = await read();
+  const result = budgetStopStatusSchema.parse(response.json());
+  const reportCheck = expect(result);
+  reportCheck.toMatchObject({ reasons: [{ scope: siloLimit }] });
+  if (result.status === Reply.Stopped)
+    assert.equal(result.reasons.length, 1);
 }
 it('omits stops belonging to another payer or assistant', hidesOtherScopes);
 
-async function hidesAmountsAndRefusesPrivateTurns() {
-  for (const role of ['member', 'admin', 'owner']) await participant(role, role);
+async function hidesAmountsAndRefusesPrivateTurns()
+{
+  for (const role of participantRoles)
+    await participant(role, role);
   const visible = await message();
   await stop();
-  for (const role of ['member', 'admin', 'owner']) {
+  for (const role of participantRoles) {
     const response = await read(visible, role);
-    expect(response.statusCode).toBe(200);
-    expect(response.body).not.toMatch(/cents/iu);
+    assert.equal(response.statusCode, 200);
+    assert.doesNotMatch(response.body, /cents/iu);
     await participant(`outside-${role}`, role, false);
-    expect((await read(visible, `outside-${role}`)).json()).toEqual({ status: 'refused' });
-    expect((await read(visible, `outside-${role}`)).statusCode).toBe(403);
+    const outside = await read(visible, `outside-${role}`);
+    assert.deepEqual(outside.json(), { status: Reply.Refused });
+    assert.equal((await read(visible, `outside-${role}`)).statusCode, 403);
   }
-  for (const [id, sub, org] of [[turnId, 'member', 'org-test'],
-    ['unknown', 'alice', 'org-test'], [visible, 'alice', 'foreign-org']]) {
+  for (const [id, sub, org] of [[turnId, member, organisation],
+    [missingTurn, requester, organisation], [visible, requester, 'foreign-org']]) {
     const response = await read(id, sub, org);
-    expect(response.statusCode).toBe(403);
-    expect(response.json()).toEqual({ status: 'refused' });
+    assert.equal(response.statusCode, 403);
+    assert.deepEqual(response.json(), { status: Reply.Refused });
   }
-  await remove('member');
-  expect((await read(visible, 'member')).statusCode).toBe(403);
-  const agent = await setup.append('conversation-conversation', 'message.posted', {
-    conversationId: 'conversation', authorKind: 'agent', authorId: 'assistant',
-    utterance: 'Saved conversation prose', contentType: 'text' });
-  expect((await read(agent.id)).statusCode).toBe(403);
+  await remove(member);
+  assert.equal((await read(visible, member)).statusCode, 403);
+  const agent = await setup.append(chatStream, 'message.posted', {
+    conversationId: chatId, authorKind: agentAuthor, authorId: assistant,
+    utterance: 'Saved conversation prose', contentType: textContent });
+  assert.equal((await read(agent.id)).statusCode, 403);
 }
 it('limits cents to the author and refuses hidden turns regardless of role',
   hidesAmountsAndRefusesPrivateTurns);
 
-async function reportsWork() {
+async function reportsWork()
+{
   await start();
   await setup.append('conversation-other', 'conversation.created', {
-    conversationId: 'other', assistantId: 'assistant', createdBy: 'alice', mode: 'agent_session' });
+    conversationId: 'other', assistantId: assistant, createdBy: requester, mode: assistantSession });
   await message('other');
   const queued = await message();
   const closedBefore = await message();
@@ -231,84 +361,105 @@ async function reportsWork() {
   await finish(closedBefore);
   await stop();
   const response = await read();
-  expect(response.json()).toMatchObject({ work: [
+  const reportCheck = expect(stoppedReport(response));
+  reportCheck.toMatchObject({ work: [
     { turnId, execution: 'stopping' }, { turnId: queued, execution: 'not_started' }] });
-  expect((await read(closedBefore)).json()).toEqual({ status: 'not_stopped' });
+  const closed = await read(closedBefore);
+  assert.deepEqual(closed.json(), { status: Reply.NotStopped });
   await finish();
-  expect((await read()).json()).toMatchObject({ work: [
+  const finished = await read();
+  const finishedCheck = expect(stoppedReport(finished));
+  finishedCheck.toMatchObject({ work: [
     { turnId, execution: 'ended' }, { turnId: queued, execution: 'not_started' }] });
 }
 it('distinguishes running, queued and ended work without changing an earlier close', reportsWork);
 
-async function hidesWorkBeforeLateJoin() {
+async function hidesWorkBeforeLateJoin()
+{
   const earlierTurn = turnId;
-  await participant('late-member', 'member');
+  await participant('late-member', member);
   const laterTurn = await message();
   const stopId = await stop();
-  await setup.append('conversation-conversation', 'agent.turn_stop_requested', {
-    conversationId: 'conversation', turnId: earlierTurn, reason: 'budget', stopId });
-  await setup.append('conversation-conversation', 'agent.turn_stop_requested', {
-    conversationId: 'conversation', turnId: laterTurn, reason: 'budget', stopId });
+  await setup.append(chatStream, stopRequested, {
+    conversationId: chatId, turnId: earlierTurn, reason: spendingRestriction, stopId });
+  await setup.append(chatStream, stopRequested, {
+    conversationId: chatId, turnId: laterTurn, reason: spendingRestriction, stopId });
 
   const response = await read(laterTurn, 'late-member');
-  expect(response.statusCode).toBe(200);
-  expect(response.json()).toMatchObject({ work: [{ turnId: laterTurn, execution: 'not_started' }] });
-  expect(response.json<StopReport>().work.map(workTurnId))
-    .not.toContain(earlierTurn);
+  assert.equal(response.statusCode, 200);
+  const report = stoppedReport(response);
+  const reportCheck = expect(report);
+  reportCheck.toMatchObject({ work: [{ turnId: laterTurn, execution: 'not_started' }] });
+  const visible = report.work;
+  const turnIds = visible.map(workTurnId);
+  assert.ok(!turnIds.includes(earlierTurn));
 }
-function workTurnId(work: StopReport['work'][number]) {
+
+function workTurnId(work: StopReport['work'][number])
+{
   return work.turnId;
 }
 it('hides saved Stop work from before a participant joined', hidesWorkBeforeLateJoin);
 
-async function rejectsMalformedCallStatus() {
+async function rejectsMalformedCallStatus()
+{
   await saveCall(callCases[2]!);
   await stopSavedCalls();
-  const result = budgetStopStatusSchema.parse((await read()).json());
-  if (result.status !== 'stopped') throw new Error('Expected stopped');
+  const response = await read();
+  const result = budgetStopStatusSchema.parse(response.json());
+  if (result.status !== Reply.Stopped)
+    throw new Error('Expected stopped');
   const validCall = result.calls[0]!;
   const invalidCalls = [
     { ...validCall, reference: '' },
     { ...validCall, chargedCents: 1.5 },
     { ...validCall, chargedCents: -1 },
-    { reference: validCall.reference, status: 'released', heldCents: 1 },
+    { reference: validCall.reference, status: CallState.Released, heldCents: 1 },
     { ...validCall, extra: true },
   ];
   for (const call of invalidCalls) {
     const candidate = { ...result, calls: [call] };
-    expect(budgetStopStatusSchema.safeParse(candidate).success).toBe(false);
+    const parsed = budgetStopStatusSchema.safeParse(candidate);
+    const validity = expect(parsed.success);
+    validity.toBe(false);
   }
 }
 it('rejects empty references, invalid cents, wrong status amounts and extra call fields',
   rejectsMalformedCallStatus);
 
-async function includesChargedCentsForRequester() {
+async function includesChargedCentsForRequester()
+{
   const expected = await saveCall(callCases[2]!);
   await stopSavedCalls();
   const response = await read();
-  expect(response.json<StopReport>().calls).toEqual([expected]);
+  assert.deepEqual(stoppedReport(response).calls, [expected]);
 }
 it('includes charged cents in the requester reply', includesChargedCentsForRequester);
 
-async function routeRejectsMalformedStop(parser: 'load' | 'work') {
+async function routeRejectsMalformedStop(parser: typeof StopParser[keyof typeof StopParser])
+{
   const stopId = await stop();
-  await setup.append('conversation-conversation', 'agent.turn_stop_requested', {
-    conversationId: 'conversation', turnId, reason: 'budget', stopId });
-  const validStop = { conversationId: 'conversation', turnId, reason: 'budget', stopId };
+  await setup.append(chatStream, stopRequested, {
+    conversationId: chatId, turnId, reason: spendingRestriction, stopId });
+  const validStop = { conversationId: chatId, turnId, reason: spendingRestriction, stopId };
   // Make only the selected route step see bad data so the other parser cannot hide its removal.
   const malformedStop = new Proxy(validStop, {
-    ownKeys(target) {
-      const stack = new Error().stack ?? '';
-      const isLoadParser = stack.includes('stopRecord');
-      const isWorkParser = stack.includes('stoppedWork');
-      const shouldFail = (parser === 'load' && isLoadParser) ||
-        (parser === 'work' && isWorkParser);
+    ownKeys(target)
+    {
+      const failure = new Error();
+      const stack = failure.stack;
+      const isLoadParser = stack?.includes('stopRecord');
+      const isWorkParser = stack?.includes('stoppedWork');
+      const shouldFail = (parser === StopParser.Load && isLoadParser) ||
+        (parser === StopParser.Work && isWorkParser);
       const keys = Reflect.ownKeys(target);
-      if (shouldFail) return [...keys, 'extra'];
+      if (shouldFail)
+        return [...keys, additionalKey];
       return keys;
     },
-    getOwnPropertyDescriptor(target, property) {
-      if (property === 'extra') {
+    getOwnPropertyDescriptor(target, property)
+    {
+      if (property === additionalKey) {
         return { configurable: true, enumerable: true, value: true, writable: false };
       }
       return Reflect.getOwnPropertyDescriptor(target, property);
@@ -316,149 +467,178 @@ async function routeRejectsMalformedStop(parser: 'load' | 'work') {
   });
   await finish();
   const original = setup.nats.store.readStream.bind(setup.nats.store);
-  async function* malformedStopRow(stream: string, from?: number, deadline?: number) {
+  async function* malformedStopRow(stream: string, from?: number, deadline?: number)
+  {
     for await (const row of original(stream, from, deadline)) {
-      if (stream === 'conversation-conversation' &&
-          row.event.type === 'agent.turn_stop_requested') {
+      if (stream === chatStream &&
+          row.event.type === stopRequested) {
         yield { ...row, event: { ...row.event, data: malformedStop } };
         continue;
       }
       yield row;
     }
   }
-  vi.spyOn(setup.nats.store, 'readStream').mockImplementation(malformedStopRow);
+  const reader = vi.spyOn(setup.nats.store, 'readStream');
+  reader.mockImplementation(malformedStopRow);
 
   const response = await read();
-  expect(response.statusCode).toBe(503);
-  expect(response.json()).toEqual({ status: 'unavailable' });
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(response.json(), { status: Reply.Unavailable });
 }
-it('validates malformed saved Stop data while loading the record', async () => {
-  await routeRejectsMalformedStop('load');
-});
-it('validates malformed saved Stop data while building work', async () => {
-  await routeRejectsMalformedStop('work');
-});
 
-async function closesWithoutRecord() {
+function invalidStopWhileLoading()
+{
+  return routeRejectsMalformedStop(StopParser.Load);
+}
+it('validates malformed saved Stop data while loading the record', invalidStopWhileLoading);
+
+function invalidStopWhileBuildingWork()
+{
+  return routeRejectsMalformedStop(StopParser.Work);
+}
+it('validates malformed saved Stop data while building work', invalidStopWhileBuildingWork);
+
+async function closesWithoutRecord()
+{
   await start();
   await stop(false);
-  expect((await read()).statusCode).toBe(503);
-  await setup.append('computer-assistant', 'computer.lost', {
-    assistantId: 'assistant', computerId: 'computer' });
-  expect((await read()).json()).toMatchObject({ status: 'stopped', work: [] });
+  assert.equal((await read()).statusCode, 503);
+  await setup.append(computerStream, 'computer.lost', {
+    assistantId: assistant, computerId: 'computer' });
+  const response = await read();
+  const reportCheck = expect(stoppedReport(response));
+  reportCheck.toMatchObject({ status: Reply.Stopped, work: [] });
 }
 it('waits for the handler or a terminal result after the stop', closesWithoutRecord);
 
-const failures = ['budget-test', 'computer-assistant', 'conversation-conversation',
-  'unknown-stop'];
-async function unavailable(subject: string) {
+const failures = [budgetStream, computerStream, chatStream,
+  missingStopCase];
+async function unavailable(subject: string)
+{
   await stop();
-  if (subject === 'unknown-stop') {
+  if (subject === missingStopCase) {
     const next = await message();
-    await setup.append('conversation-conversation', 'agent.turn_stop_requested', {
-      conversationId: 'conversation', turnId: next, reason: 'budget', stopId: 'unknown' });
+    await setup.append(chatStream, stopRequested, {
+      conversationId: chatId, turnId: next, reason: spendingRestriction, stopId: missingStopId });
     turnId = next;
-    const work = { conversationId: 'conversation', turnId, assistantId: 'assistant',
-      payingGroupId: 'personal-default' };
-    const query = { work, admittedAt: 0, recordedStopId: 'unknown' };
+    const work = { conversationId: chatId, turnId, assistantId: assistant,
+      payingGroupId: payer };
+    const query = { work, admittedAt: 0, recordedStopId: missingStopId };
     const deadline = performance.now() + 10_000;
-    const pending = models.turnBudgetStopDetails(setup.nats.store, 'test', query, deadline);
-    const check = expect(pending);
-    await check.rejects.toThrow('Saved stop unavailable');
+    const pending = budgetStops.turnBudgetStopDetails(setup.nats.store, testSilo, query, deadline);
+    await assert.rejects(pending, /Saved stop unavailable/u);
   } else {
     const original = setup.nats.store.readStream.bind(setup.nats.store);
-    async function* fail(stream: string, from?: number, deadline?: number) {
-      if (stream === subject) throw new Error('Unusable saved data');
+    async function* fail(stream: string, from?: number, deadline?: number)
+    {
+      if (stream === subject)
+        throw new Error('Unusable saved data');
       yield* original(stream, from, deadline);
     }
-    vi.spyOn(setup.nats.store, 'readStream').mockImplementation(fail);
+    const reader = vi.spyOn(setup.nats.store, 'readStream');
+    reader.mockImplementation(fail);
   }
   const response = await read();
-  expect(response.statusCode).toBe(503);
-  expect(response.json()).toEqual({ status: 'unavailable' });
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(response.json(), { status: Reply.Unavailable });
 }
 it.each(failures)('fails closed for %s', unavailable);
 
-const outsiderFailures = ['computer read', 'missing saved stop'] as const;
-async function refusesOutsiderBeforeReportingFailure(failure: typeof outsiderFailures[number]) {
+const outsiderFailures = ['computer read', missingStopFailure] as const;
+
+async function refusesOutsiderBeforeReportingFailure(failure: typeof outsiderFailures[number])
+{
   await stop();
-  if (failure === 'missing saved stop') {
+  if (failure === missingStopFailure) {
     turnId = await message();
-    await setup.append('conversation-conversation', 'agent.turn_stop_requested', {
-      conversationId: 'conversation', turnId, reason: 'budget', stopId: 'unknown' });
+    await setup.append(chatStream, stopRequested, {
+      conversationId: chatId, turnId, reason: spendingRestriction, stopId: missingStopId });
   } else {
     const original = setup.nats.store.readStream.bind(setup.nats.store);
-    async function* failComputerRead(stream: string, from?: number, deadline?: number) {
-      if (stream === 'computer-assistant') {
+    async function* failComputerRead(stream: string, from?: number, deadline?: number)
+    {
+      if (stream === computerStream) {
         throw new Error('Unusable saved data');
       }
       yield* original(stream, from, deadline);
     }
-    vi.spyOn(setup.nats.store, 'readStream').mockImplementation(failComputerRead);
+    const reader = vi.spyOn(setup.nats.store, 'readStream');
+    reader.mockImplementation(failComputerRead);
   }
-  const unknown = await read('unknown', 'outsider');
-  expect(unknown.statusCode).toBe(403);
-  expect(unknown.json()).toEqual({ status: 'refused' });
+  const missing = await read(missingTurn, 'outsider');
+  assert.equal(missing.statusCode, 403);
+  assert.deepEqual(missing.json(), { status: Reply.Refused });
   const existing = await read(turnId, 'outsider');
-  expect(existing.statusCode).toBe(unknown.statusCode);
-  expect(existing.body).toBe(unknown.body);
-  expect(existing.headers['cache-control']).toBe('no-store');
+  assert.equal(existing.statusCode, missing.statusCode);
+  assert.equal(existing.body, missing.body);
+  assert.equal(existing.headers['cache-control'], 'no-store');
   const authorised = await read();
-  expect(authorised.statusCode).toBe(503);
-  expect(authorised.json()).toEqual({ status: 'unavailable' });
+  assert.equal(authorised.statusCode, 503);
+  assert.deepEqual(authorised.json(), { status: Reply.Unavailable });
 }
 it.each(outsiderFailures)('refuses an outsider equally for unknown turns and %s failures',
   refusesOutsiderBeforeReportingFailure);
 
-async function slowRead(removal: boolean) {
+async function slowRead(removal: boolean)
+{
   await stop();
   const original = setup.nats.store.readStream.bind(setup.nats.store);
   let delayed = false;
-  async function* slow(subject: string, from?: number, deadline?: number) {
-    if (subject === 'conversation-conversation' && !delayed) {
+  async function* slow(subject: string, from?: number, deadline?: number)
+  {
+    if (subject === chatStream && !delayed) {
       delayed = true;
-      expect(deadline! - performance.now()).toBeGreaterThan(2000);
+      assert.ok(deadline! - performance.now() > 2000);
       await delay(2100);
-      if (removal) await remove();
+      if (removal)
+        await remove();
     }
     yield* original(subject, from, deadline);
   }
-  vi.spyOn(setup.nats.store, 'readStream').mockImplementation(slow);
+  const reader = vi.spyOn(setup.nats.store, 'readStream');
+  reader.mockImplementation(slow);
   const response = await read();
-  expect(response.statusCode).toBe(removal ? 403 : 200);
-  if (removal) expect(response.json()).toEqual({ status: 'refused' });
+  assert.equal(response.statusCode, removal ? 403 : 200);
+  if (removal)
+    assert.deepEqual(response.json(), { status: Reply.Refused });
 }
 it.each([false, true])('loads slow history before checking access (removal: %s)', slowRead);
 
-async function readOnlyAndRestart() {
+async function readOnlyAndRestart()
+{
   const calls: ExpectedCall[] = [];
-  for (const scenario of callCases.slice(0, 4)) calls.push(await saveCall(scenario));
+  for (const scenario of callCases.slice(0, 4)) {
+    const saved = await saveCall(scenario);
+    calls.push(saved);
+  }
   await stopSavedCalls();
   const before = await setup.nats.store.head();
   const append = vi.spyOn(setup.nats.store, 'append');
   const response = await read();
-  expect(response.json()).toMatchObject({ calls });
+  const reportCheck = expect(stoppedReport(response));
+  reportCheck.toMatchObject({ calls });
   await app.close();
-  const restartedChat = { silo: 'test', store: setup.nats.store, db: setup.db, binding: setup.binding, feed: { memberId } };
-  app = buildServer(config, { chat: restartedChat });
-  expect((await read()).json()).toEqual(response.json());
+  app = statusServer(setup.nats.store);
+  const restarted = await read();
+  assert.deepEqual(restarted.json(), response.json());
   const fresh = await connectEventStore(setup.nats.env('command'));
-  const chat = { silo: 'test', store: fresh.store, db: setup.db, binding: setup.binding, feed: { memberId } };
-  const second = buildServer(config, { chat });
+  const second = statusServer(fresh.store);
   try {
     const request = { url: `/api/conversations/conversation/budget-stops?turnId=${turnId}`,
       headers: headers() };
-    expect((await second.inject(request)).json()).toEqual(response.json());
-    expect(append).not.toHaveBeenCalled();
-    expect(await setup.nats.store.head()).toBe(before);
-    expect(setup.received()).toBe(0);
-    expect(response.body).not.toMatch(/configurationId|settled|reserved|attempted|personal-default/u);
+    const connected = await second.inject(request);
+    assert.deepEqual(connected.json(), response.json());
+    assert.equal(append.mock.calls.length, 0);
+    assert.equal(await setup.nats.store.head(), before);
+    assert.equal(setup.received(), 0);
+    assert.doesNotMatch(response.body, /configurationId|settled|reserved|attempted|personal-default/u);
     const result = budgetStopStatusSchema.parse(response.json());
-    expect(result).toMatchObject({ positions: {
-      conversation: await setup.nats.store.head('conversation-conversation'),
-      computer: await setup.nats.store.head('computer-assistant'),
-      budget: await setup.nats.store.head('budget-test') } });
-    expect(budgetStopStatusSchema.safeParse({ ...result, settledCents: 1 }).success).toBe(false);
+    const positionsCheck = expect(result);
+    positionsCheck.toMatchObject({ positions: {
+      conversation: await setup.nats.store.head(chatStream),
+      computer: await setup.nats.store.head(computerStream),
+      budget: await setup.nats.store.head(budgetStream) } });
+    assert.equal(budgetStopStatusSchema.safeParse({ ...result, settledCents: 1 }).success, false);
   } finally {
     await second.close();
     await fresh.close();
@@ -466,14 +646,15 @@ async function readOnlyAndRestart() {
 }
 it('reads without appending or calling upstream and agrees after a fresh connection', readOnlyAndRestart);
 
-async function refusesSessionFirst() {
+async function refusesSessionFirst()
+{
   const readStream = vi.spyOn(setup.nats.store, 'readStream');
   const url = `/api/conversations/conversation/budget-stops?turnId=${turnId}`;
-  expect((await app.inject({ url })).statusCode).toBe(401);
-  expect((await read(turnId, 'alice', 'foreign')).statusCode).toBe(403);
+  assert.equal((await app.inject({ url })).statusCode, 401);
+  assert.equal((await read(turnId, requester, 'foreign')).statusCode, 403);
   setup.binding.silo = 'foreign';
-  expect((await read()).statusCode).toBe(403);
-  expect(readStream).not.toHaveBeenCalled();
+  assert.equal((await read()).statusCode, 403);
+  assert.equal(readStream.mock.calls.length, 0);
 }
 it('refuses missing, foreign organisation and foreign silo sessions before loading', refusesSessionFirst);
 
@@ -487,218 +668,256 @@ interface CallCase {
   free?: boolean;
 }
 const callCases: CallCase[] = [
-  { name: 'unknown settlement with expiry', status: 'possibly_sent', outcome: 'unknown',
+  { name: 'unknown settlement with expiry', status: CallState.PossiblySent, outcome: uncertainSettlement,
     charge: 0, dispatch: true, expired: true },
-  { name: 'confirmed non-dispatch with expiry', status: 'released',
-    outcome: 'not_dispatched', charge: 0, dispatch: true, expired: true },
-  { name: 'settlement with dispatch and expiry', status: 'charged',
+  { name: 'confirmed non-dispatch with expiry', status: CallState.Released,
+    outcome: neverSent, charge: 0, dispatch: true, expired: true },
+  { name: 'settlement with dispatch and expiry', status: CallState.Charged,
     charge: 3, dispatch: true, expired: true },
-  { name: 'open reservation', status: 'held' },
-  { name: 'admitted dispatch', status: 'possibly_sent', dispatch: true },
-  { name: 'expiry after dispatch', status: 'possibly_sent', dispatch: true, expired: true },
-  { name: 'expiry without dispatch', status: 'released', expired: true },
-  { name: 'zero-cent charge', status: 'charged', charge: 0 },
-  { name: 'free dispatch', status: 'possibly_sent', free: true },
+  { name: 'open reservation', status: CallState.Held },
+  { name: 'admitted dispatch', status: CallState.PossiblySent, dispatch: true },
+  { name: 'expiry after dispatch', status: CallState.PossiblySent, dispatch: true, expired: true },
+  { name: 'expiry without dispatch', status: CallState.Released, expired: true },
+  { name: 'zero-cent charge', status: CallState.Charged, charge: 0 },
+  { name: 'free dispatch', status: CallState.PossiblySent, free: true },
 ];
-async function saveCall(scenario: CallCase, conversationId = 'conversation', id = turnId) {
+async function saveCall(scenario: CallCase, conversationId = chatId, id = turnId)
+{
   const reference = crypto.randomUUID();
-  const modelCall = { model: scenario.free ? 'mcp-zero-cost' : 'gpt-6-luna', priceTableId,
-    computerId: 'computer', assistantId: 'assistant', requesterId: 'alice', conversationId,
-    turnId: id, threadId: id, payingGroupId: 'personal-default', contextDigest: '0'.repeat(64) };
+  const modelCall = { model: scenario.free ? freeTool : paidModel, priceTableId,
+    computerId: 'computer', assistantId: assistant, requesterId: requester, conversationId,
+    turnId: id, threadId: id, payingGroupId: payer, contextDigest: '0'.repeat(64) };
   if (!scenario.free) {
-    await setup.append('budget-test', 'budget.reserved', { reservationId: reference,
-      permitId: reference, amountCents: 7, payingGroupId: 'personal-default',
-      assistantId: 'assistant', modelCall });
+    await setup.append(budgetStream, reserved, { reservationId: reference,
+      permitId: reference, amountCents: 7, payingGroupId: payer,
+      assistantId: assistant, modelCall });
   }
   if (scenario.dispatch || scenario.free) {
     const dispatch = { callId: crypto.randomUUID(), decisionId: 'decision',
       bodyDigest: '0'.repeat(64), modelCall,
       ...(scenario.free ? { callId: reference } : { reservationId: reference }) };
-    await setup.append('budget-test', 'budget.call_dispatch_admitted', dispatch);
+    await setup.append(budgetStream, 'budget.call_dispatch_admitted', dispatch);
   }
   if (scenario.expired) {
-    await setup.append('budget-test', 'budget.reservation_expired', { reservationId: reference });
+    await setup.append(budgetStream, 'budget.reservation_expired', { reservationId: reference });
   }
   if (scenario.charge !== undefined) {
-    await setup.append('budget-test', 'budget.settled', { reservationId: reference,
+    await setup.append(budgetStream, settledEvent, { reservationId: reference,
       permitId: reference, settledCents: scenario.charge, outcome: scenario.outcome });
   }
   const result = { reference, status: scenario.status };
-  if (scenario.status === 'charged') return { ...result, chargedCents: scenario.charge };
-  if (scenario.status === 'held' || scenario.status === 'possibly_sent') {
+  if (scenario.status === CallState.Charged)
+    return { ...result, chargedCents: scenario.charge };
+  if (scenario.status === CallState.Held || scenario.status === CallState.PossiblySent) {
     return { ...result, heldCents: 0 };
   }
   return result;
 }
-async function stopSavedCalls() {
+
+async function stopSavedCalls()
+{
   // Reload the writer after seeding events outside its command queue.
   await setup.restartActor();
   return stop();
 }
-async function reportsCall(scenario: CallCase) {
+
+async function reportsCall(scenario: CallCase)
+{
   const expected = await saveCall(scenario);
   await stopSavedCalls();
   const response = await read();
-  expect(response.statusCode).toBe(200);
-  expect(response.json<StopReport>().calls).toEqual([expected]);
-  expect(budgetStopStatusSchema.safeParse(response.json()).success).toBe(true);
-  const extra = { ...response.json<StopReport>(), calls: [{ ...expected, unexpected: true }] };
-  expect(budgetStopStatusSchema.safeParse(extra).success).toBe(false);
+  assert.equal(response.statusCode, 200);
+  const report = stoppedReport(response);
+  assert.deepEqual(report.calls, [expected]);
+  assert.equal(budgetStopStatusSchema.safeParse(response.json()).success, true);
+  const extra = { ...report, calls: [{ ...expected, unexpected: true }] };
+  assert.equal(budgetStopStatusSchema.safeParse(extra).success, false);
 }
 it.each(callCases)('reports $name', reportsCall);
 
-async function keepsClosedChatReservation() {
+const reservationSchema = z.object({ reservationId: z.string() });
+
+async function keepsClosedChatReservation()
+{
   await start();
-  const expected = await saveCall({ name: 'uncertain call', status: 'possibly_sent',
+  const expected = await saveCall({ name: 'uncertain call', status: CallState.PossiblySent,
     dispatch: true });
   await stopSavedCalls();
   const before = await read();
-  expect(before.statusCode).toBe(200);
-  expect(before.json<StopReport>().calls).toEqual([expected]);
-  await setup.append('conversation-conversation', 'conversation.closed', {
-    conversationId: 'conversation', closedBy: 'alice',
+  assert.equal(before.statusCode, 200);
+  assert.deepEqual(stoppedReport(before).calls, [expected]);
+  await setup.append(chatStream, 'conversation.closed', {
+    conversationId: chatId, closedBy: requester,
   });
 
   const response = await read();
-  expect(response.statusCode).toBe(200);
-  expect(response.json<StopReport>().calls).toEqual([expected]);
-  const budgetRows = await history(setup.nats.store, 'budget-test', 'test');
-  function matchesReservation(row: (typeof budgetRows)[number]) {
-    if (row.event.type !== 'budget.reserved' && row.event.type !== 'budget.settled') return false;
-    const data = z.object({ reservationId: z.string() }).parse(row.event.data);
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(stoppedReport(response).calls, [expected]);
+  const budgetRows = await history(setup.nats.store, budgetStream, testSilo);
+  function matchesReservation(row: (typeof budgetRows)[number])
+  {
+    if (row.event.type !== reserved && row.event.type !== settledEvent)
+      return false;
+    const data = reservationSchema.parse(row.event.data);
     return data.reservationId === expected.reference;
   }
-  expect(budgetRows.filter(matchesReservation)).toHaveLength(1);
-  await setup.append('budget-test', 'budget.settled', {
+  const reservations = budgetRows.filter(matchesReservation);
+  assert.equal(reservations.length, 1);
+  await setup.append(budgetStream, settledEvent, {
     reservationId: expected.reference, permitId: expected.reference,
     settledCents: 3,
   });
   const settled = await read();
-  expect(settled.statusCode).toBe(200);
-  expect(settled.json<StopReport>().calls).toEqual([
-    { reference: expected.reference, status: 'charged', chargedCents: 3 },
+  assert.equal(settled.statusCode, 200);
+  assert.deepEqual(stoppedReport(settled).calls, [
+    { reference: expected.reference, status: CallState.Charged, chargedCents: 3 },
   ]);
 }
 it('keeps an uncertain call visible when its conversation closes', keepsClosedChatReservation);
 
-async function isolatesCalls() {
-  await participant('bob', 'member');
+async function isolatesCalls()
+{
+  await participant('bob', member);
   turnId = await message();
   const calls: ExpectedCall[] = [];
   for (const scenario of [callCases[0]!, callCases[8]!, ...callCases.slice(1, 4)]) {
-    calls.push(await saveCall(scenario));
+    const saved = await saveCall(scenario);
+    calls.push(saved);
     await saveCall(scenario, 'other', turnId);
-    await saveCall(scenario, 'conversation', 'other-turn');
+    await saveCall(scenario, chatId, 'other-turn');
   }
   await stopSavedCalls();
-  expect((await read()).json<StopReport>().calls).toEqual(calls);
-  function withoutCents(call: ExpectedCall) {
+  const requesterReply = await read();
+  assert.deepEqual(stoppedReport(requesterReply).calls, calls);
+  function withoutCents(call: ExpectedCall)
+  {
     return { reference: call.reference, status: call.status };
   }
   const response = await read(turnId, 'bob');
-  expect(response.statusCode).toBe(200);
-  expect(response.json<StopReport>().calls).toEqual(calls.map(withoutCents));
-  expect(response.body).not.toMatch(/cents/iu);
+  assert.equal(response.statusCode, 200);
+  const visibleCalls = calls.map(withoutCents);
+  assert.deepEqual(stoppedReport(response).calls, visibleCalls);
+  assert.doesNotMatch(response.body, /cents/iu);
 }
 it('keeps saved call order, joins dispatches once and limits calls and cents to their turn',
   isolatesCalls);
 
-async function manualStopIsNotBudgetStop() {
-  await setup.append('conversation-conversation', 'agent.turn_stop_requested', {
-    conversationId: 'conversation', turnId, requestedBy: 'alice' });
-  expect((await read()).json()).toEqual({ status: 'not_stopped' });
+async function manualStopIsNotBudgetStop()
+{
+  await setup.append(chatStream, stopRequested, {
+    conversationId: chatId, turnId, requestedBy: requester });
+  await checkNotStopped();
 }
 it('does not select a manual stop as the saved spending Stop', manualStopIsNotBudgetStop);
 
-async function earliestEnd() {
+async function earliestEnd()
+{
   await start();
   await finish();
   await stop(false);
-  await setup.append('conversation-conversation', 'agent.turn_failed', {
-    conversationId: 'conversation', turnId, reason: 'computer_lost' });
-  expect((await read()).json()).toEqual({ status: 'not_stopped' });
+  await setup.append(chatStream, 'agent.turn_failed', {
+    conversationId: chatId, turnId, reason: lostComputer });
+  await checkNotStopped();
 }
 it('uses the earlier computer close even when the chat fails after the Stop', earliestEnd);
 
-async function separateStops() {
+async function separateStops()
+{
   const firstTurn = turnId;
   const firstStop = await stop();
-  await setup.actor.configure({ scope: 'paying_group', scopeId: 'personal-default',
-    ceilingCents: 100, setBy: 'alice' });
+  await setup.actor.configure({ scope: groupLimit, scopeId: payer,
+    ceilingCents: 100, setBy: requester });
   turnId = await message();
   const secondStop = await stop();
-  const duplicate = { conversationId: 'conversation', turnId, reason: 'budget', stopId: secondStop };
-  expect(agentTurnStopRequestedDataSchema.safeParse({ ...duplicate, turnId: undefined }).success)
-    .toBe(false);
-  await setup.append('conversation-conversation', 'agent.turn_stop_requested', duplicate);
-  expect((await read(firstTurn)).json()).toMatchObject({ stopId: firstStop,
+  const duplicate = { conversationId: chatId, turnId, reason: spendingRestriction, stopId: secondStop };
+  const missingId = { ...duplicate, turnId: undefined };
+  const check = agentTurnStopRequestedDataSchema.safeParse(missingId);
+  assert.equal(check.success, false);
+  await setup.append(chatStream, stopRequested, duplicate);
+  const first = await read(firstTurn);
+  const firstCheck = expect(stoppedReport(first));
+  firstCheck.toMatchObject({ stopId: firstStop,
     work: [{ turnId: firstTurn, execution: 'not_started' }] });
-  expect((await read()).json()).toMatchObject({ stopId: secondStop,
+  const second = await read();
+  const secondCheck = expect(stoppedReport(second));
+  secondCheck.toMatchObject({ stopId: secondStop,
     work: [{ turnId, execution: 'not_started' }] });
 }
 it('keeps each Stop work list separate and lists a redelivered turn once', separateStops);
 
-async function refusesWrongStart() {
+async function refusesWrongStart()
+{
   await stop();
-  await setup.append('computer-assistant', 'computer.turn_started', {
-    assistantId: 'assistant', computerId: 'computer', conversationId: 'other', turnId,
-    threadId: turnId, requesterId: 'alice', task: 'chat_turn', payingGroupId: 'personal-default' });
+  await setup.append(computerStream, 'computer.turn_started', {
+    assistantId: assistant, computerId: 'computer', conversationId: 'other', turnId,
+    threadId: turnId, requesterId: requester, task: 'chat_turn', payingGroupId: payer });
   const response = await read();
-  expect(response.statusCode).toBe(503);
-  expect(response.json()).toEqual({ status: 'unavailable' });
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(response.json(), { status: Reply.Unavailable });
 }
 it('refuses a saved start naming another conversation', refusesWrongStart);
 
-async function totalDeadline() {
+async function totalDeadline()
+{
   const original = setup.nats.store.readStream.bind(setup.nats.store);
   const now = performance.now.bind(performance);
   let elapsed = 0;
   let loading = true;
-  function time() { return now() + elapsed; }
-  async function* slow(stream: string, from?: number, deadline?: number) {
+  function time()
+  {
+    return now() + elapsed;
+  }
+  async function* slow(stream: string, from?: number, deadline?: number)
+  {
     yield* original(stream, from, deadline);
-    if (loading && (stream === 'conversation-conversation' || stream === 'computer-assistant')) {
+    if (loading && (stream === chatStream || stream === computerStream)) {
       elapsed += 3400;
     }
   }
-  const details = models.turnBudgetStopDetails;
-  async function timedDetails(...args: Parameters<typeof details>) {
+  const details = budgetStops.turnBudgetStopDetails;
+  async function timedDetails(...args: Parameters<typeof details>)
+  {
     const result = await details(...args);
     elapsed += 3400;
     loading = false;
     return result;
   }
-  vi.spyOn(models, 'turnBudgetStopDetails').mockImplementation(timedDetails);
-  vi.spyOn(performance, 'now').mockImplementation(time);
-  vi.spyOn(setup.nats.store, 'readStream').mockImplementation(slow);
+  const detailsReader = vi.spyOn(budgetStops, 'turnBudgetStopDetails');
+  detailsReader.mockImplementation(timedDetails);
+  const clock = vi.spyOn(performance, 'now');
+  clock.mockImplementation(time);
+  const reader = vi.spyOn(setup.nats.store, 'readStream');
+  reader.mockImplementation(slow);
   const response = await read();
-  expect(response.statusCode).toBe(503);
-  expect(response.json()).toEqual({ status: 'unavailable' });
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(response.json(), { status: Reply.Unavailable });
 }
 it('refuses a total history read past ten seconds even when individual reads finish', totalDeadline);
 
-async function pendingAccess() {
-  await participant('bob', 'member', false);
+async function pendingAccess()
+{
+  await participant('bob', member, false);
   await setup.append('participation-conversation', 'participant.added', {
-    conversationId: 'conversation', participantId: 'bob', addedBy: 'alice' });
+    conversationId: chatId, participantId: 'bob', addedBy: requester });
   turnId = await message();
   await stop();
   const response = await read(turnId, 'bob');
-  expect(response.statusCode).toBe(425);
-  expect(response.json()).toEqual({ status: 'access_applying' });
+  assert.equal(response.statusCode, 425);
+  assert.deepEqual(response.json(), { status: Reply.Applying });
 }
 it('withholds Stop data while access is still applying', pendingAccess);
 
-async function roleLoss() {
+async function roleLoss()
+{
   await stop();
   const changed = await setup.append('member-alice', 'member.role_changed', {
-    memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'alice' });
+    memberId: requester, previousRole: owner, newRole: member, changedBy: requester });
   await setup.auth.handler.handle(changed, setup.db);
   const removed = await setup.append('member-alice', 'member.removed', {
-    memberId: 'alice', removedBy: 'alice' });
+    memberId: requester, removedBy: requester });
   await setup.auth.handler.handle(removed, setup.db);
   const response = await read();
-  expect(response.statusCode).toBe(403);
-  expect(response.json()).toEqual({ status: 'refused' });
+  assert.equal(response.statusCode, 403);
+  assert.deepEqual(response.json(), { status: Reply.Refused });
 }
 it('refuses a former owner after losing silo membership', roleLoss);

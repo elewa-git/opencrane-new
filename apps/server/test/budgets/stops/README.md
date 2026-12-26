@@ -14,13 +14,14 @@ chat open.
 - [Restart after refusal](budget-refusal-restart.test.ts) checks that a failed decision
   write leads to one notice and no charge when the Computer reconnects.
 - [budget-stop-socket.test.ts](budget-stop-socket.test.ts)
-- [budget-stop-status.test.ts](budget-stop-status.test.ts)
+- [Spending details](budget-stop-status.test.ts) checks call order, charges and who can read them.
 - [bridge-budget-watcher.test.ts](bridge-budget-watcher.test.ts)
 
 ## How it connects
 
 [Chat budget handling](../../../src/chat/budgets/README.md) connects the saved spending
-decision to the active chat.
+decision to the active chat. [Budget stops](../../../../../libs/budgets/stops/README.md) reads
+the saved charges. The tests use independent examples of the expected replies.
 
 ## How to run or test it
 
