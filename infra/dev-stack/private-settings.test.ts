@@ -6,9 +6,11 @@ import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile }
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 
+const firstCommandPort = '25118';
+const secondCommandPort = '25218';
 const slotPorts = [
-  { id: '1', expected: '25115', dispatch: '25116', maintenance: '25117', command: '25118' },
-  { id: '2', expected: '25215', dispatch: '25216', maintenance: '25217', command: '25218' },
+  { id: '1', expected: '25115', dispatch: '25116', maintenance: '25117', command: firstCommandPort },
+  { id: '2', expected: '25215', dispatch: '25216', maintenance: '25217', command: secondCommandPort },
 ];
 const keyDirectories = [
   { name: 'PERSONAL_KEY_DIRECTORY', suffix: 'personal-keys', projection: false },

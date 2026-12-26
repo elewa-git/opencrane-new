@@ -9,6 +9,8 @@ import {
 } from './support/budgets/spending-journey.ts';
 import { budgetEditor } from './support/budgets/limit-edits.ts';
 import { checkBudgetAccess } from './support/budgets/command-access.ts';
+import { AccessRole, AssistantKind } from './conversations/examples.ts';
+import { catalogueExamples } from './support/tools/catalogue-examples.ts';
 import { integrationSessionHeaders } from './support/tools/integration-session.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2189, skipBlankLines: true, skipComments: true }] */
@@ -147,32 +149,10 @@ async function startIntegrationServices()
   await member('bob', 'member');
   await runner.run(members);
 
-  await mcp('odoo', 'mcp.server_registered', { kind: 'remote', locator: 'https://odoo.example.test/mcp',
-    catalogueRef: 'catalogue:odoo' });
-  await mcp('odoo', 'mcp.server_discovered', { toolCount: 14, schemaDigest: 'a'.repeat(64),
-    serverInfo: { name: 'Odoo Accounting', version: '1.4.2' }, connectionId: 'installed-odoo', accountMode: 'none',
-    tools: [{ name: 'read', revision: 'a'.repeat(64), reviewed: true, readOnly: true, costCents: 0 },
-      { name: 'write', revision: 'b'.repeat(64), reviewed: true, costCents: 0 }, { name: 'new', revision: 'c'.repeat(64), reviewed: false }] });
-  await mcp('odoo', 'mcp.tool_mode_set', { toolName: 'read', mode: 'allow', setBy: 'alice' });
-  await mcp('odoo', 'mcp.tool_mode_set', { toolName: 'write', mode: 'ask', setBy: 'alice' });
-  await mcp('odoo', 'mcp.tool_mode_set', { toolName: 'delete', mode: 'block', setBy: 'alice' });
-  await mcp('odoo', 'mcp.server_published', { publishedBy: 'alice' });
-  await mcp('warehouse', 'mcp.server_registered', { kind: 'hosted',
-    locator: `ghcr.io/kijani/warehouse@sha256:${'b'.repeat(64)}` });
-  await mcp('broken', 'mcp.server_registered', { kind: 'remote', locator: 'https://broken.example.test/mcp' });
-  await mcp('broken', 'mcp.server_rejected', { reason: 'ssrf_guard_failed' });
-  await mcp('pricing', 'mcp.server_registered', { kind: 'remote', locator: 'https://pricing.example.test/mcp' });
-  await mcp('pricing', 'mcp.server_discovered', { toolCount: 3, schemaDigest: 'c'.repeat(64) });
-  await mcp('pricing', 'mcp.tools_changed', { previousSchemaDigest: 'c'.repeat(64), newSchemaDigest: 'd'.repeat(64) });
-  await mcp('review', 'mcp.server_registered', { kind: 'remote', locator: 'https://review.example.test/mcp' });
-  await mcp('review', 'mcp.server_discovered', { toolCount: 4, schemaDigest: 'e'.repeat(64) });
-  await mcp('retired', 'mcp.server_registered', { kind: 'remote', locator: 'https://retired.example.test/mcp' });
-  await mcp('retired', 'mcp.server_published', { publishedBy: 'alice' });
-  await mcp('retired', 'mcp.server_unpublished', { unpublishedBy: 'alice' });
-  await mcp('foreign', 'mcp.server_registered', { kind: 'remote', locator: 'https://foreign.example.test/mcp' }, 'other');
+  await catalogueExamples(mcp);
   await runner.run(mcpCatalogue);
   const assistant = fixture('assistant.created', 'assistant-personal-alice', {
-    assistantId: 'personal-alice', ownerId: 'alice', kind: 'personal',
+    assistantId: 'personal-alice', ownerId: 'alice', kind: AssistantKind.Personal,
   });
   await append(assistant);
   await authorisation.handler.handle(assistant, pgDb(dbs.queue));
@@ -188,7 +168,14 @@ async function startIntegrationServices()
   catalogue = connectMcpCatalogue(connectionString);
   computerRows = connectComputers(connectionString);
   keyDirectory = await mkdtemp(`${tmpdir()}/budget-config-`);
-  const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+  const privateFormat = 'pkcs8';
+  const publicFormat = 'spki';
+  const keyOptions = {
+    namedCurve: 'P-256',
+    privateKeyEncoding: { type: privateFormat, format: 'pem' },
+    publicKeyEncoding: { type: publicFormat, format: 'pem' },
+  } as const;
+  const key = generateKeyPairSync('ec', keyOptions);
   await writeFile(`${keyDirectory}/key.pem`, key.privateKey, { mode: 0o600 });
   tokens = await tokenIssuer({ privateKeyPath: `${keyDirectory}/key.pem`, issuer: 'https://lifecycle.test/' });
   const conversationHistory = conversationHistoryFixture(nats.store, 'test');
@@ -633,7 +620,7 @@ async function checkBudgetChanges()
   });
   await append(group);
   const shared = fixture('assistant.created', 'assistant-shared-sales', {
-    assistantId: 'shared-sales', ownerId: 'sales', kind: 'team', payingGroupId: 'sales',
+    assistantId: 'shared-sales', ownerId: 'sales', kind: AssistantKind.Team, payingGroupId: 'sales',
   });
   await append(shared);
   const budget = budgetEditor(app, config, actor);
@@ -646,7 +633,7 @@ async function checkBudgetChanges()
   await checkBudgetAccess(decision.commandUrl, tokens, payload);
   const eventHead = await nats.store.head();
   const revocation = fixture('member.role_changed', 'member-alice', {
-    memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'amina',
+    memberId: 'alice', previousRole: AccessRole.Owner, newRole: AccessRole.Member, changedBy: 'amina',
   });
   await append(revocation);
   await budget.checkRevocation(payload);

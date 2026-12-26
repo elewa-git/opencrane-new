@@ -9,6 +9,7 @@ without a live provider.
 
 ## Main files
 
+- [Catalogue examples](catalogue-examples.ts) cover reviewed, retired and rejected servers.
 - [addon-requests.ts](addon-requests.ts)
 - [integration-session.ts](integration-session.ts)
 - [publication-fixture.ts](publication-fixture.ts)
