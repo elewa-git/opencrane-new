@@ -13,6 +13,7 @@ existing work without admitting a new turn.
 - [Routine lifecycle](routine-lifecycle.ts) finds saved restrictions on active runs.
 - [Budget stop](routine-stop-budget.ts) applies a restriction to its allocation.
 - [Finish](routine-finish.ts) checks the recorded outcome before releasing the run.
+- [Spending](routine-spending.ts) links a turn to its reservation and final charge.
 - [Evidence](routine-success.ts) matches the approved account, saved response and
   settled charge for an existing run.
 

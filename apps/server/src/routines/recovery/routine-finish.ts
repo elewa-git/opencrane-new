@@ -38,6 +38,7 @@ import { computerReady, isComputerLifecycle } from '@opencrane/events-computers/
 import { AppendRecovery, AppendStatus } from '@opencrane/event-store-receipts';
 
 import { proveRoutineSuccess, successEvidenceSchema } from './routine-success.ts';
+import { reservationRoot, settlementIdentity, turnIdentity } from './routine-spending.ts';
 import { evidenceReference, readyComputer } from '../command-inputs.ts';
 import {
   RoutineOutcome,
@@ -50,11 +51,6 @@ import {
 } from '../choices.ts';
 
 const id = recordIdSchema;
-const text = z.string();
-const optionalRootId = text.optional();
-const turnIdentity = z.object({ rootId: optionalRootId, turnId: text, task: text });
-const reservationRoot = z.object({ rootId: optionalRootId });
-const settlementIdentity = z.object({ reservationId: text });
 const inputSchema = z.strictObject({ routineId: id, occurrenceId: id,
   terminalEvidence: evidenceReference, successEvidence: successEvidenceSchema.optional() });
 type Input = z.infer<typeof inputSchema>;

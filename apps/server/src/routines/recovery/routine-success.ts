@@ -24,6 +24,7 @@ import type {
   RoutineCompanyAccount as Definition,
   RoutineModelCall,
 } from '../verification.types.ts';
+import { reservationRoot, settlementIdentity } from './routine-spending.ts';
 
 const reference = z.strictObject({ eventId: z.string().min(1), position: z.int().positive() });
 /** Match a request and its reservation to the saved result of the tool call. */
@@ -182,7 +183,7 @@ function requireRootedPermit(rows: StoredEvent[], root: Root, evidence: Evidence
   /** Limit the uniqueness check to the routine run being finalised. */
   function belongsToRoot(row: StoredEvent)
   {
-    const data = z.object({ rootId: z.string().optional() }).parse(row.event.data);
+    const data = reservationRoot.parse(row.event.data);
     return data.rootId === root.rootId;
   }
   const reservations = rows.filter(isReservation);
@@ -228,7 +229,7 @@ function requireSettlement(rows: StoredEvent[], root: Root, evidence: Evidence,
   /** Select only the charge for this run’s model reservation. */
   function settlesReservation(row: StoredEvent)
   {
-    const data = z.object({ reservationId: z.string() }).parse(row.event.data);
+    const data = settlementIdentity.parse(row.event.data);
     return data.reservationId === evidence.reservationId;
   }
   const settlements = rows.filter(isSettlement);
