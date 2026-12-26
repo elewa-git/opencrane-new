@@ -42,9 +42,11 @@ async function initialise() {
   fga = await openfga();
   storage = await databases();
   binding = await createStore(fga.apiUrl, 'test');
-  await publishServer();
+  await publishServer(nats);
 }
-async function publishServer(locator = 'https://example.test/mcp') {
+/** Publish the chosen endpoint to the event store used by this case. */
+async function publishServer(nats: Awaited<ReturnType<typeof natsFixture>>,
+  locator = 'https://example.test/mcp') {
   const registration = envelope('test', 'mcp-server', 'mcp.server_registered', {
     serverId: 'server', kind: 'remote', locator, registeredBy: 'admin',
   });
@@ -68,12 +70,14 @@ async function publishServer(locator = 'https://example.test/mcp') {
   const rows = await history(nats.store, 'mcp-server', 'test');
   const policy = toolPolicyFromRows(rows);
   if (policy.driftHeld) {
-    await confirmPublication(policy.sequence);
+    await confirmPublication(nats, policy.sequence);
   } else {
     await nats.seed([publication]);
   }
 }
-async function confirmPublication(reviewRevision: number) {
+/** Record the observation that makes a reviewed replacement available. */
+async function confirmPublication(nats: Awaited<ReturnType<typeof natsFixture>>,
+  reviewRevision: number) {
   const changeRef = `publication-${reviewRevision}`;
   const fragmentDigest = 'a'.repeat(64);
   const publication = envelope('test', 'mcp-server', 'mcp.server_published', {
@@ -362,13 +366,13 @@ async function serverReplacement() {
   const test = await fixture();
   const selected = await test.select();
   try {
-    await publishServer('https://replacement.example.test/mcp');
+    await publishServer(nats, 'https://replacement.example.test/mcp');
     expect(await test.read()).toEqual({ status: 'unavailable', sequence: selected.sequence });
     const input = { ...test.command, expectedSequence: selected.sequence, changeRef: 'replacement' };
     await expect(test.select(input)).rejects.toThrow();
     expect(await nats.store.head(test.subject)).toBe(selected.sequence);
   } finally {
-    await publishServer();
+    await publishServer(nats);
   }
 }
 it('refuses an old profile after the installed endpoint is replaced and reviewed again',
@@ -386,7 +390,7 @@ async function staleReview() {
     await expect(test.select()).rejects.toThrow();
     expect(await nats.store.head(test.subject)).toBe(0);
   } finally {
-    await publishServer();
+    await publishServer(nats);
   }
 }
 it('requires a review of the current catalogue after rediscovery and legacy publication', staleReview);
@@ -420,7 +424,7 @@ async function clearAfterRegistration() {
     expect(await test.select(clear)).toEqual(cleared);
     expect(test.custody.stage).not.toHaveBeenCalled();
   } finally {
-    await publishServer();
+    await publishServer(nats);
   }
 }
 it('clears the saved binding after re-registration before discovery succeeds',
@@ -460,7 +464,7 @@ async function blockedLegacyReview() {
     expect(test.custody.stage).not.toHaveBeenCalled();
     expect(await nats.store.head(test.subject)).toBe(0);
   } finally {
-    await publishServer();
+    await publishServer(nats);
   }
 }
 it('refuses selection and bearer staging after a blocked legacy review and publication',
@@ -673,7 +677,7 @@ async function catalogueBeforeAppend(kind: string) {
     expect(await nats.store.head(test.subject)).toBe(0);
   } finally {
     fault.mockRestore();
-    await publishServer();
+    await publishServer(nats);
   }
 }
 it.each(['registered', 'changed', 'unchanged'])(
@@ -695,7 +699,7 @@ async function catalogueAvailability(kind: string) {
       await expect(test.select(input)).rejects.toThrow('Selection conflict');
     }
   } finally {
-    await publishServer();
+    await publishServer(nats);
   }
 }
 it.each(['unchanged', 'changed'])(
@@ -1192,7 +1196,7 @@ async function invalidatesRelease(kind: string) {
     if (kind === 'expiry') {
       vi.spyOn(Date, 'now').mockReturnValue(test.release.expiresAt);
     } else if (kind === 'policy') {
-      await publishServer();
+      await publishServer(nats);
     } else if (kind === 'selection') {
       const clear = { action: 'clear', serverId: 'server', connectionId: 'installed',
         expectedSequence: test.release.selectionRevision, changeRef: 'clear-release' };
@@ -1527,7 +1531,7 @@ async function releaseReplayAfterRestart() {
   await once(upstream, 'listening');
   const address = upstream.address();
   if (!address || typeof address === 'string') throw new Error('Missing fixture address');
-  await publishServer(`https://127.0.0.1:${address.port}/mcp`);
+  await publishServer(nats, `https://127.0.0.1:${address.port}/mcp`);
   const test = await releaseFixture();
   // Custody uses fetch; access checks use the real OpenFGA adapter separately.
   const custodyReads = vi.spyOn(globalThis, 'fetch');
