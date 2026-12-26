@@ -6,18 +6,38 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { assert, it, onTestFinished } from 'vitest';
 
 import { BudgetActor } from '@opencrane/models/budget-actor';
+import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
 
 import { startToolListener } from '../src/tool-listener.ts';
 
 const temporaryPort = 0;
 
+function toolWriterAccess()
+{
+  const { store, binding } = privateChatHistory();
+  const actor = new BudgetActor(store, binding.silo);
+  const services = toolDispatchServices(actor);
+  const exposed = Reflect.ownKeys(services);
+  assert.sameMembers(exposed, ['store', 'silo', 'admitDispatch']);
+  assert.strictEqual(services.store, store);
+  assert.equal(services.silo, binding.silo);
+  assert.equal(typeof services.admitDispatch, 'function');
+  assert.notProperty(services, 'state');
+  assert.notProperty(services, 'configure');
+  assert.notProperty(services, 'beginCall');
+  assert.notProperty(services, 'settleRecorded');
+}
+
+it('exposes only the silo event log and the tool spending check', toolWriterAccess);
+
 async function privateToolListener()
 {
   const { store, binding } = privateChatHistory();
   const actor = new BudgetActor(store, binding.silo);
   await actor.start();
-  const listener = await startToolListener(actor, temporaryPort);
+  const services = toolDispatchServices(actor);
+  const listener = await startToolListener(services, temporaryPort);
   onTestFinished(listener.close);
   const address = new URL(listener.url);
   assert.equal(address.hostname, '127.0.0.1');

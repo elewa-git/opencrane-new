@@ -327,7 +327,13 @@ Tools & access screen, using the authenticated GET/POST
 
 `startGateway` adds fixed, operator-reviewed `/mcp/:serverId/:connectionId` routes.
 The gateway sends installed tool calls to its private listener at `/dispatch/mcp/...`.
-Models checks the saved permit and access. The [remote tool adapter](../../tools/remote/src/exchange.ts)
+[Models](src/mcp-dispatch.ts) checks the saved permit and access.
+`toolDispatchServices` gives that listener the silo id, event store and
+`admitDispatch` on the current writer. It forwards the same request, access
+check and deadline to the same queue. A personal credential limits the queue
+wait separately from the time allowed for the request. The writer remains
+in the same process and the event store keeps its existing credentials.
+The [remote tool adapter](../../tools/remote/src/exchange.ts)
 attaches any released credential and reports the outcome before sending the reply.
 Only explicitly credential-free, reviewed tools priced at zero can run. Discovery
 and descriptions cannot declare a transport safe. The original JSON bytes stay intact.

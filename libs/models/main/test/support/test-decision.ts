@@ -15,7 +15,7 @@ import type {
 import type { BudgetActor } from '../../src/budgets/actor.ts';
 import { gatewayCommands } from '../../src/admission/gateway-commands.ts';
 import { decisionHandler } from '../../src/decision.ts';
-import { mcpDispatch } from '../../src/mcp-dispatch.ts';
+import { mcpDispatch, toolDispatchServices } from '../../src/mcp-dispatch.ts';
 import type { send } from './model-request.ts';
 
 /** Allow restart tests to reuse a port and provide only the services needed by each scenario. */
@@ -118,7 +118,8 @@ export async function startTestDecision(
 )
 {
   const logger = options.logger ?? createLogger('gateway-decision');
-  const { permits: issuer, receive } = mcpDispatch(actor, options.dispatchOptions);
+  const dispatchServices = toolDispatchServices(actor);
+  const { permits: issuer, receive } = mcpDispatch(dispatchServices, options.dispatchOptions);
   const preparationRoute = memoryPreparation(options.dispatchOptions?.routes ?? []);
   const permits = { ...issuer, preparationRoute };
   const settings = { ...options, permits, logger };

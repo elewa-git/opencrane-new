@@ -9,7 +9,7 @@ import {
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
   BudgetBinding, McpAccessCheck, McpDispatchOptions, MemorySend, Permit,
-  PersonalDispatchRequest, Route, ToolDispatchServices,
+  PersonalDispatchRequest, Route, ToolDispatchServices, ToolEventLog,
 }
   from './mcp-dispatch.types.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
@@ -114,6 +114,20 @@ function dispatchLifetimeMs(policy: Policy) {
     return maximumReleaseLifetimeMs;
   }
   return 2_000;
+}
+
+/** Give the tool listener one spending check without exposing the rest of the writer. */
+export function toolDispatchServices(actor: BudgetActor): ToolDispatchServices
+{
+  const { store, silo } = actor;
+
+  /** Use the same writer and queue that protect spending for the current leader. */
+  function admitDispatch(...request: Parameters<ToolDispatchServices['admitDispatch']>)
+  {
+    return actor.admitDispatch(...request);
+  }
+
+  return { store, silo, admitDispatch };
 }
 
 /** Keep each single-use permit with the gateway that will consume it. */
@@ -503,7 +517,7 @@ function remoteExchange(target: RemoteTarget, permit: ApprovedTool, raw: string,
 }
 
 /** Let the broker release one key only after the matching request has been admitted. */
-function personalDispatch(store: BudgetActor['store'], silo: string,
+function personalDispatch(store: ToolEventLog['store'], silo: string,
   request: PersonalDispatchRequest)
 {
   const { permit, target, dispatch, body, res, deadline, network } = request;

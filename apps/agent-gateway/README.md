@@ -64,7 +64,9 @@ permissions before the budget writer can set an allowance. This starts no turn.
 
 The [tool listener](src/tool-listener.ts) accepts one use of an approved MCP
 request. It gives Approver the operations for issuing a permit. Only the
-gateway keeps the receiver that can consume it. For a Memory request the
+gateway keeps the receiver that can consume it. The listener checks spending
+with the current writer before a call leaves the silo. It cannot change a
+limit or settle a model charge through that check. For a Memory request the
 gateway first binds the installed destination and sends the signed
 [preparation](../../libs/tools/dispatch/src/memory.ts) there. This lets
 Memory load history before the short access check starts.

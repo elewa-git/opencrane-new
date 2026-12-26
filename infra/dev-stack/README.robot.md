@@ -963,6 +963,9 @@ The Approver keeps its own port for permission decisions.
 
 [The private launcher](private-services.ts) binds `TOOL_DISPATCH_PORT` on
 loopback so it cannot take a port needed later by Approver or the gateway.
+[Models](../../libs/models/main/src/mcp-dispatch.ts) supplies only the
+silo id, event store and spending check for the tool listener. Other
+requests in that process still use the same writer under its existing lease.
 Set this port before generating the owner settings to choose a different
 address. Each secondary stack uses its own fixed port in its own network
 namespace. Neither Compose nor the packaged service forwards this port.

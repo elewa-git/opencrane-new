@@ -23,7 +23,9 @@ describes the behaviour.
   it opened its own port, even when another process answers the readiness checks.
   The fixture owner must stop the child.
 - [Decision requests](test-decision.ts) open separate decision, command, settlement and tool
-  listeners. Use `restartPorts` to keep the decision and settlement addresses on restart.
+  listeners. The tool listener receives the same
+  [spending check](../../src/mcp-dispatch.ts) as the private launcher.
+  Use `restartPorts` to keep the decision and settlement addresses on restart.
   The test supplies the budget actor and must close the listeners afterwards. Closing waits for
   pending commands and reports handler failures to the test. The [in-memory helper](model-request.ts)
   awaits the same commands directly. [Failure and shutdown tests](../decision-internal.test.ts)

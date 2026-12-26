@@ -3,6 +3,7 @@
  * Leave each application in charge of its own sockets.
  */
 
+import { toolDispatchServices } from '@opencrane/models/mcp-dispatch';
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 
 import { keyCheckTls } from '@opencrane/tools-credentials-verification/tls';
@@ -58,7 +59,8 @@ async function startGatewayListeners(services: ApproverServices): Promise<Privat
 
   const { maintenancePrepare, dispatchOptions, ...approval } = services;
   const { childStart, ...toolOptions } = dispatchOptions;
-  const tools = await startToolListener(services.actor, port, toolOptions);
+  const toolServices = toolDispatchServices(services.actor);
+  const tools = await startToolListener(toolServices, port, toolOptions);
   const stop = [tools.close];
   try
   {

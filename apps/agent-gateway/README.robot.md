@@ -186,6 +186,11 @@ checks that issuing a permit and replaying it cannot read another key.
 [the launcher](../../infra/dev-stack/private-services.ts) through
 `TOOL_DISPATCH_PORT`. It fails if that port
 is occupied. Only tests ask the operating system to choose a port.
+[The launcher](../../infra/dev-stack/private-services.ts) passes the listener
+the silo id, the event store and one `admitDispatch` operation.
+[Models](../../libs/models/main/src/mcp-dispatch.ts) keeps this call on the
+current writer's queue. The writer runs the access check after the wait.
+The listener receives no reference to the writer or its account state.
 It returns the address, a shutdown function and the three operations that
 Approver may use to check the installed catalogue, bind the policy and issue
 a permit. It keeps the receiver private. Only paths under `/dispatch/mcp/`
