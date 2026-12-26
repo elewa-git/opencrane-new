@@ -8,7 +8,9 @@ original command without asking the person to send it again.
 
 ## Where it fits
 
-This [Protocol](../../README.md) package runs in the browser. The
+[Nightly maintenance](../../../memory/maintenance/README.md) uses a named
+reply value to confirm a saved allowance without starting work.
+The [Protocol](../../README.md) validators also run in the browser. The
 [Web store](../../../../apps/web/state/memory/README.md) chooses the check
 for the operation it requested. [Server](../../../../apps/server/src/memory/README.md)
 checks permission and returns the result. The validators run in memory
@@ -19,6 +21,7 @@ flowchart LR
   panel["Web<br/>Memory panel"] -.-> store["Web state<br/>save, correct or forget"]
   store -->|sends or checks a command| server["Server<br/>Memory routes"]
   store -.-> receipts["Protocol<br/>change receipts"]
+  nightly["Memory<br/>nightly preparation"] -.-> receipts
   receipts -.-> zod["Zod<br/>reply validation"]
 ```
 

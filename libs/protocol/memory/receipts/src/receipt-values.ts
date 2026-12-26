@@ -41,3 +41,6 @@ export const MemoryBusyReply = {
   /** Wait for the supplied delay before sending the original command again. */
   RetryLater: 'memory_busy',
 } as const;
+
+/** A saved binding or allowance is a receipt only. Do not send a turn to the Computer. */
+export const maintenanceDispatch = 'disabled';

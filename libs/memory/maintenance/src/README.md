@@ -15,7 +15,8 @@ actual spending.
 
 [The settings handler](binding.ts) checks the submitted change and the
 history of the scope. It also reads settings and nightly receipts.
-[Response fields](binding.types.ts) keep dispatch disabled on every receipt.
+[Receipt values](../../../protocol/memory/receipts/README.md) keep dispatch
+disabled on every receipt.
 [Preparation](maintenance-preparation.ts) checks the original night and
 recovers a missing receipt if the allowance was already saved.
 [Admission options](maintenance-root.types.ts) describe the supplied budget writer and checks.

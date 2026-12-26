@@ -29,7 +29,9 @@ Import `MaintenanceAdmission` from `@opencrane/memory-maintenance/maintenance-ro
 Read the original night and its scope before checking access. Look for the
 saved result first. Recover a missing receipt from the exact budget event
 before requesting another allowance. If the outcome cannot be checked,
-leave it unconfirmed and keep dispatch disabled. Use the response values
+leave it unconfirmed and keep dispatch disabled. Set `dispatch` to
+`maintenanceDispatch` from `@opencrane/protocol-memory-receipts/values`.
+Use the response values
 from [the private request](../preparation/src/request.ts) to let the
 dispatcher decide when to retry.
 

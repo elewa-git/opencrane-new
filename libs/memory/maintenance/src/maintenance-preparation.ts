@@ -25,8 +25,8 @@ import { ProviderBindingState } from '@opencrane/events-models-providers/choices
 import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { PreparationOutcome } from '@opencrane/memory-preparation/request';
 import { providerTurnAdmission } from '@opencrane/models/provider-turns';
+import { maintenanceDispatch } from '@opencrane/protocol-memory-receipts/values';
 
-import { maintenanceDispatch } from './binding.types.ts';
 import { admitMaintenanceRoot, MaintenanceRootRefused } from './maintenance-root.ts';
 import type { MaintenanceAdmission } from './maintenance-root.types.ts';
 

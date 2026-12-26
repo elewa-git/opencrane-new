@@ -10,6 +10,12 @@ preserves the server's `unknown` reply. The browser keeps its own waiting
 state until the command can be checked. The [wire tests](test/receipt-values.test.ts)
 distinguish completed correction cleanup from a completed removal.
 
+## Nightly settings and preparation
+
+Set `dispatch` to `maintenanceDispatch` from
+`@opencrane/protocol-memory-receipts/values`. Its value stays `disabled`
+whether a setting or spending allowance was saved.
+
 ## Commands and status checks
 
 Both the original POST and the status GET use the same result schema for
