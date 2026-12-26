@@ -16,8 +16,12 @@ import { models } from '@opencrane/models-pricing';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people/group-options';
 import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections/model-access';
-import { modelAccessCandidatesQuerySchema,
-  modelAccessCandidatesResponseSchema, modelAccessResponseSchema } from '@opencrane/protocol-models-access';
+import {
+  modelAccessCandidatesQuerySchema,
+  modelAccessCandidatesResponseSchema,
+  modelAccessResponseSchema,
+  notAvailableYet,
+} from '@opencrane/protocol-models-access';
 import { getDomains, saveDomains } from '../egress/domains.ts';
 import { readToolAccess, readToolCandidates } from '../integrations/access-reads.ts';
 import { writeToolAccess, readToolAccessChange } from '../integrations/access-changes.ts';
@@ -78,14 +82,14 @@ async function readAccess(request: FastifyRequest, reply: FastifyReply,
     canManage: true,
     grants: grantRows,
     grantTotal: grants.total,
-    explanations: { configuredUses: { status: 'not_available_yet' } },
+    explanations: { configuredUses: { status: notAvailableYet } },
     availability: {
       registrySupported: supported,
-      selectedConnection: { status: 'not_available_yet' },
-      enabledModel: { status: 'not_available_yet' },
-      connection: { status: 'not_available_yet' },
-      key: { status: 'not_available_yet' },
-      verification: { status: 'not_available_yet' },
+      selectedConnection: { status: notAvailableYet },
+      enabledModel: { status: notAvailableYet },
+      connection: { status: notAvailableYet },
+      key: { status: notAvailableYet },
+      verification: { status: notAvailableYet },
     },
     projection,
   });
