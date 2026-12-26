@@ -1,11 +1,10 @@
 /** @file Check provider reachability and record consent before sending a priced model test. */
 
+import { CheckAction, type VerificationCommand }
+  from '@opencrane/protocol-models-verification/command.types';
 import {
   ProviderResult,
 } from './requests/provider-api.types';
-import {
-  CheckAction, type VerificationCommand,
-} from './requests/provider-command.types';
 import { ProviderKeyChangesStore } from './provider-key-changes.store';
 import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import type { ProviderRow } from './requests/provider.types';

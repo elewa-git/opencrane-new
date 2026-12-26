@@ -200,6 +200,7 @@
                 "@opencrane/protocol-models-chat-default",
                 "@opencrane/protocol-models-effects",
                 "@opencrane/protocol-models-providers",
+                "@opencrane/protocol-models-verification",
                 "@opencrane/protocol-models-spending",
                 "@opencrane/protocol-organisation-overview",
                 "@opencrane/protocol-people-groups",

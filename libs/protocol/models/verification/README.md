@@ -14,6 +14,7 @@ This [Protocol](../../README.md) package runs in memory and holds no credentials
 
 ```mermaid
 flowchart LR
+  web["Web provider settings"] -.->|choose check| contract
   agent["Verification agent"] -.->|build request| contract["Paid model test"]
   admission["Provider admission"] -.->|check exact body| contract
   agent -->|signed attempt| gateway["Agent Gateway"]
@@ -22,7 +23,8 @@ flowchart LR
 
 ## What it is responsible for
 
-Name the agent on a reservation, limit the time it waits and fix the request fields.
+Describe the [administrator’s choice](src/command.types.ts) of a connection check,
+a paid test or no test. Name the agent on a reservation, limit the time it waits and fix the request fields.
 The caller checks consent, current permissions and the spending limit.
 
 ## Processes it handles

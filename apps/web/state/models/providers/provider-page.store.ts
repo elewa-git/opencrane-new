@@ -1,5 +1,6 @@
 /** @file Keep model provider setup and recovery with the organisation’s checked registry. */
 
+import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import { ProviderFeedbackStore } from './visit/provider-feedback.store';
 import { ProviderKeyInputStore } from './visit/provider-key-input.store';
 import { ProviderCommandsStore } from './visit/provider-commands.store';
@@ -11,7 +12,6 @@ import { formatTime, steps, stepLabels, stepNames } from './setup/provider-displ
 
 import type { PresentationState } from '../../../src/app/core/presentation.types';
 import { ProviderKind, type ProviderRow } from './requests/provider.types';
-import { CheckAction } from './requests/provider-command.types';
 import { ProviderResult, type ApiResult, type ProviderFailure } from './requests/provider-api.types';
 import {
   SetupStep, LoadState, SetupProgress,

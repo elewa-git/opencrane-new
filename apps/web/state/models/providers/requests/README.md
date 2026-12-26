@@ -15,6 +15,8 @@ rows](provider.types.ts) describe what each operation needs.
 
 ## How it connects
 
+[Verification commands](../../../../../../libs/protocol/models/verification/src/command.types.ts)
+keep a paid model check distinct from a free connection check.
 [Shared grants](../../../access/README.md) describe recipients and existing permissions.
 
 The [provider page](../provider-page.store.ts) and [chat store](../chat/provider-chat.store.ts)

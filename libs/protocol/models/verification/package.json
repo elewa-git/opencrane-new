@@ -6,7 +6,8 @@
   "description": "Define the single paid request an administrator can authorise to test a model.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/verification.ts"
+    ".": "./src/verification.ts",
+    "./command.types": "./src/command.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

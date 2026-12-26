@@ -1,5 +1,13 @@
 # Paid model test contract
 
+## Administrator request
+
+Import `CheckAction`, `ReviewedCommand` and `VerificationCommand` from
+`@opencrane/protocol-models-verification/command.types`. Preserve the command ID
+and revision on retry. Only `test` requires a model, a price table and explicit consent.
+The `reachability` check reads the model list. Choosing `skip` records the decision
+without making a call.
+
 ## Fixed verification request
 
 Import `testBody` from `@opencrane/protocol-models-verification`.
