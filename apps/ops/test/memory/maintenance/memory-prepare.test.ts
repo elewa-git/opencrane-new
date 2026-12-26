@@ -7,7 +7,7 @@ import { assert, it, vi } from 'vitest';
 import { event } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections/db';
-import { memoryPrepareHandler } from '@opencrane/handlers/memory-prepare';
+import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
 import type { PrepareNight } from '@opencrane/memory-preparation/types';
 import { preparationReceiver } from '@opencrane/memory-preparation/receiver';
 

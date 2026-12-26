@@ -3,8 +3,7 @@
 ## What this is
 
 Check the saved night requested by the dispatcher before Memory preparation.
-The request
-identifies a saved event. It cannot supply facts, a payer or a spending limit.
+The request identifies a saved event. It cannot supply facts, a payer or a spending limit.
 
 ## Where it fits
 
@@ -16,7 +15,9 @@ to reserve an allowance. No model call starts here.
 
 ```mermaid
 flowchart LR
-  worker["Ops dispatcher"] -->|Scope and night| gateway["Agent Gateway"]
+  worker["Ops dispatcher"] -.-> job["Memory job"]
+  job -.-> queue["Handlers<br/>job registration"]
+  job -->|Scope and night| gateway["Agent Gateway"]
   gateway -.-> receiver["libs/memory/preparation<br/>request checks"]
   receiver -->|Valid reference| memory["Memory checks"]
   memory -->|Check saved night| events["NATS JetStream"]
@@ -24,6 +25,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Register a [job](src/handler.ts) that checks the saved event before sending a due night.
 - Accept only two valid record identifiers on the private preparation route.
 - Keep private receipts out of the reply. Tell the worker when to retry.
 

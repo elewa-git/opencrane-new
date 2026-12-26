@@ -26,7 +26,7 @@ import { memberAuthorisation } from '@opencrane/authz/members';
 import { tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import { scanNightlyMemory } from './nightly-memory.ts';
-import { memoryPrepareHandler } from '@opencrane/handlers/memory-prepare';
+import { memoryPrepareHandler } from '@opencrane/memory-preparation/handler';
 import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { lifecycleHandlers, watchComputers } from '@opencrane/computers-lifecycle';
 import { personalKeyHandler } from '@opencrane/secrets/personal';

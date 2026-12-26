@@ -1415,7 +1415,7 @@ permission to run. No allowance or uncertain call is closed by this check.
 
 Approver returns 404 for this path. The
 [Agent Gateway listener](../../../../../apps/agent-gateway/src/maintenance-listener.ts) accepts only `scopeId` and `nightId`
-on `POST /maintenance/prepare`. The [worker](../../../../handlers/main/src/memory-prepare.ts)
+on `POST /maintenance/prepare`. The [worker](../../../../memory/preparation/src/handler.ts)
 takes both ids from a saved maintenance event. Keep the response body empty of
 private data. Return `503` when the outcome is uncertain, the request is
 invalid or preparation is unavailable. Both this route and the child start route

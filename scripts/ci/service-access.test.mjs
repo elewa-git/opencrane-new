@@ -9,6 +9,7 @@ function violations(source, path = 'apps/server/src/routes.ts')
   const tree = new Map([
     ['libs/budgets/writer/package.json', '{}'],
     ['libs/handlers/main/package.json', '{}'],
+    ['libs/memory/preparation/package.json', '{}'],
     ['libs/models/main/package.json', '{}'],
     ['libs/tools/catalogue/package.json', '{}'],
     ['libs/tools/discovery/package.json', '{}'],
@@ -391,7 +392,9 @@ function maintenanceClients()
     '  return prepare;',
     '}',
   ].join('\n');
-  const path = 'libs/handlers/main/src/memory-prepare.ts';
+  const path = 'libs/memory/preparation/src/handler.ts';
+  const oldPath = 'libs/handlers/main/src/memory-prepare.ts';
+  assert.deepEqual(violations(handler, oldPath), [client]);
   assert.deepEqual(violations(handler, path), []);
   assert.deepEqual(violations(handler, gateway), [client]);
   assert.deepEqual(violations(handler.replace('prepare()', 'send()'), path), [client]);

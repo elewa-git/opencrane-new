@@ -1,8 +1,9 @@
 /** @file Send only saved nightly references to Agent Gateway, never fact text or budget details. */
-import { preparationPath } from '@opencrane/memory-preparation/request';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
-import { registerHandler } from './registration.ts';
+import { registerHandler } from '@opencrane/handlers/registration';
+
+import { preparationPath } from './request.ts';
 
 const preparationTimeoutMs = 10_000;
 

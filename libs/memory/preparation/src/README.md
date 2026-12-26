@@ -9,6 +9,7 @@ preparation result out of the response.
 
 ## Main files
 
+- [Handler](handler.ts) registers the job and sends a due night to Agent Gateway.
 - [Request](request.ts) names the route and checks both identifiers.
 - [Receiver](receiver.ts) tells the dispatcher when it should retry.
 - [Types](preparation.types.ts) describe the installed preparation operation.

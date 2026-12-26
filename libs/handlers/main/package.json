@@ -10,8 +10,7 @@
     "./registration": "./src/registration.ts",
     "./upgrade": "./src/upgrade.ts",
     "./queue": "./src/queue.ts",
-    "./testing": "./test/helpers.ts",
-    "./memory-prepare": "./src/memory-prepare.ts"
+    "./testing": "./test/helpers.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -22,7 +21,6 @@
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/handlers-jobs": "0.1.0",
     "@opencrane/handlers-recovery": "0.1.0",
-    "@opencrane/memory-preparation": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@nats-io/jetstream": "3.4.0",

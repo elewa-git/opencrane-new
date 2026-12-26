@@ -23,7 +23,7 @@ the saved position tells the dispatcher which events it has already queued.
 
 Ops supplies the code for each job. For example, the
 [permission job](../../authz/main/src/members.ts) updates OpenFGA.
-The [nightly Memory job](src/memory-prepare.ts) sends the scope and night
+The [nightly Memory job](../../memory/preparation/src/handler.ts) sends the scope and night
 identifiers to [Agent Gateway](../../../apps/agent-gateway/README.md).
 Its [private route](../../memory/preparation/src/receiver.ts)
 checks the request before allowing preparation.
@@ -37,7 +37,7 @@ flowchart LR
   handlers -.-> store["libs/event-store<br/>event decoding"]
   handlers -->|saves jobs and position| pg["PostgreSQL<br/>job storage"]
   handlers -->|runs registered permission job| authz["libs/authz/main<br/>permission updates"]
-  handlers -->|requests nightly preparation| gateway["apps/agent-gateway<br/>Memory preparation"]
+  handlers -->|runs registered Memory job| memory["libs/memory/preparation<br/>request to Agent Gateway"]
 ```
 
 ## What it is responsible for

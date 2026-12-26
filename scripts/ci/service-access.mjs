@@ -253,7 +253,7 @@ function catalogueClient(binding, path)
 }
 
 const dispatcherNames = 'libs/handlers/main/src/dispatcher/dispatcher-handlers.ts';
-const nightlyReaction = 'libs/handlers/main/src/memory-prepare.ts';
+const nightlyReaction = 'libs/memory/preparation/src/handler.ts';
 const reaction = 'libs/budgets/writer/src/settlement-handler.ts';
 
 /** Other worker modes share the same entry point. Allow only its dispatcher branch. */

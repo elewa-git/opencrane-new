@@ -2,7 +2,7 @@
 
 ## Request and response
 
-The [dispatcher](../../handlers/main/src/memory-prepare.ts) sends
+The [worker reaction](src/handler.ts) in `@opencrane/memory-preparation/handler` sends
 `POST /maintenance/prepare` to `GATEWAY_MAINTENANCE_URL`. The worker waits up
 to 10 seconds. [The reader](../../models/decision-request/README.md) limits
 requests to one mebibyte and requires valid UTF-8 and lossless JSON.
