@@ -5495,7 +5495,7 @@ an earlier event. Progress is loaded again on each GET and is never saved by rep
 
 These reads finish before the route's one current Owner/Admin access check. They do not
 load target-member histories or the member directory. List pages retain event facts only.
-`test/audit-membership.test.ts` covers mixed operations, actors, exact receipts, replay,
+`test/audit/access/audit-membership.test.ts` covers mixed operations, actors, exact receipts, replay,
 blocked reads, access loss and private-value exclusion with NATS, PostgreSQL and OpenFGA.
 It also checks failed progress, list and detail reads for ordinary, demoted and removed
 callers, and fixed loading errors for authorised readers. All loading, successful or
@@ -5516,7 +5516,7 @@ event. Invitation progress, overview and screens remain later work.
 
 The prerequisite for this part of #109 is #633, merged as
 `bae5d496c17e76b27ae4f9dc6af56a303b173453`. The removal cases in
-`test/audit-membership.test.ts` cover safe metadata, forged actors, exact receipts,
+`test/audit/access/audit-membership.test.ts` cover safe metadata, forged actors, exact receipts,
 replay, bounded pages and failed loading for authorised and refused readers.
 
 ## Exact tool-mode change reads (P4-27 PR 7a; Part of #109)
@@ -5605,7 +5605,7 @@ Later joins, role changes and removals cannot complete an earlier admission. Ref
 join commands and invitations have no admission progress. Invitation progress and
 departure cleanup receipts remain outside this part of #109.
 
-`test/audit-membership.test.ts` covers both receipt orders, re-admission, replay,
+`test/audit/access/audit-membership.test.ts` covers both receipt orders, re-admission, replay,
 legacy and forged attribution, more than 50 joins, slow loads with unrelated chat
 activity, reader removal/demotion and safe refusals after load failures. It checks
 fixed error logs without private values. Replay restores metadata, not progress;

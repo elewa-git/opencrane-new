@@ -11,7 +11,7 @@ loses permission during a request must receive no private evidence.
 
 ## Main files
 
-- [Membership changes](../../audit-membership.test.ts) verify the actor, the saved
+- [Membership changes](audit-membership.test.ts) verify the actor, the saved
   position and the page of records that the reader may see.
 
 ## How it connects
@@ -25,5 +25,5 @@ what happens when the authorisation service cannot confirm access.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/audit-membership.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/audit/access
 ```

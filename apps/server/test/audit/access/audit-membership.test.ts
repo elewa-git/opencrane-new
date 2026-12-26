@@ -23,11 +23,11 @@ import { ProjectionRunner } from '@opencrane/projections/runner';
 import { rebuildAuditProjection } from '@opencrane/projections/audit-rebuild';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
 
-import { buildServer } from '../src/server.ts';
-import { Reader, Principal, AuditEvent, AuditOutcome } from './audit/choices.ts';
+import { buildServer } from '../../../src/server.ts';
+import { Reader, Principal, AuditEvent, AuditOutcome } from '../choices.ts';
 import {
   AccessRole, SharedEvent, WorkStatus, MessageField,
-} from './conversations/examples.ts';
+} from '../../conversations/examples.ts';
 
 const missingId = 'unknown';
 const readerId = 'reader';
