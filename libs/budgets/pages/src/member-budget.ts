@@ -1,3 +1,5 @@
+/** @file Show one member's monthly model charges and the limit that applies to their assistant. */
+
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import { totals } from '@opencrane/budgets-replay/totals';
 import type { BudgetState } from '@opencrane/budgets-replay/types';

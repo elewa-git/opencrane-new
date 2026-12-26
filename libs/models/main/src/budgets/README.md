@@ -18,6 +18,7 @@ paid call from starting.
 - [budget-config.ts](budget-config.ts) checks who can change a spending limit.
 - [budget-scope.ts](../../../../budgets/choices/src/budget-scope.ts) checks which payer or assistant the limit covers.
 - [budget-page.types.ts](../../../../budgets/pages/src/budget-page.types.ts) lists what each page needs from the silo.
+- [Member spending](../../../../budgets/pages/src/member-budget.ts) groups personal charges by model.
 - [budget-choices.ts](../../../../budgets/choices/src/budget-choices.ts) lists available groups or assistants and their limits.
 - [budget-resource.ts](../../../../budgets/choices/src/budget-resource.ts) checks that the chosen group or assistant is available.
 - [ceiling-command.ts](../../../../budgets/ceilings/src/ceiling-command.ts) checks for a previous limit change on a retry.

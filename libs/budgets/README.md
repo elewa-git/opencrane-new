@@ -42,7 +42,8 @@ default payer and verifies who can see a saved receipt.
 The [choice reader](choices/README.md) checks which groups and shared
 assistants an administrator can select.
 The [page reader](pages/README.md) reads the saved snapshot and can apply newer
-events before returning the balance.
+events before returning the balance. It also selects one member's charges
+by model for the private chat view.
 [Write recovery](writer/README.md) checks whether a spending change was
 saved when the event log did not reply.
 [Reservations](reservations/README.md) matches a hold to the original payer and call.

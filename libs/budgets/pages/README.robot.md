@@ -17,6 +17,25 @@ from that store's clock. Reject an event whose silo differs. Return the
 updated copy without persisting it. Without a store, return the checked
 snapshot at its saved sequence.
 
+## Member summary
+
+Use [memberBudgetSummary](src/member-budget.ts) from `@opencrane/budgets-pages/member`.
+Supply the checked state, authenticated member ID, personal assistant ID
+or `null`, and the current time. It reads no database or event stream.
+
+- Count reservations by requester and original UTC month. Include a reported
+  amount even if it is disputed. Unsettled calls can show a model with zero
+  cents. Use [replay totals](../replay/src/totals.ts) for each model and the
+  overall total, so an unsafe sum fails.
+- Apply the lowest matching assistant or default paying group ceiling. An
+  assigned assistant with a default payer also inherits the installation
+  ceiling. Never show less than zero remaining.
+- Return `null` for a missing limit and balance. Keep a zero limit and
+  balance as zero. Reset at the first instant of the next UTC month.
+- Follow the [member contract](../../protocol/models/budgets/src/member-budget.ts).
+  [Tests](test/member-budget.test.ts) cover private totals, month changes
+  and absent, inherited and zero limits.
+
 ## Page inputs
 
 Import [BudgetPageOptions](src/budget-page.types.ts) from

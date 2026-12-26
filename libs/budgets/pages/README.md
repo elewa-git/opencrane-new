@@ -21,6 +21,7 @@ flowchart LR
   pages -->|reads snapshot| database["PostgreSQL"]
   pages -.-> events["Event Store"]
   pages -.-> replay["Budget replay"]
+  pages -.-> member["Member budget contract"]
 ```
 
 ## What it is responsible for
@@ -28,12 +29,18 @@ flowchart LR
 - Check that the saved budget exists and matches the expected shape.
 - Apply later events only when the caller supplies the event store.
 - Describe the inputs shared by the spending reports and payer list.
+- Show each member their own charges by model and the monthly limit for their assistant.
 
 ## Processes it handles
 
-[Chat](../../../apps/server/src/chat/live/context-live.ts) reads the saved budget
-and selects the member's share. [Spending settings](../../../apps/server/src/integrations/routes.ts)
-also asks for later changes, so a delayed projection cannot hide a new charge.
+[Chat](../../../apps/server/src/chat/live/context-live.ts) reads the saved budget.
+[The member summary](src/member-budget.ts) selects the signed-in member's
+calls for the current month and applies the tightest limit for that work.
+Its [reply](../../protocol/models/budgets/src/member-budget.ts) distinguishes
+a missing limit from a limit of zero.
+
+[Spending settings](../../../apps/server/src/integrations/routes.ts) also
+asks for later changes, so a delayed projection cannot hide a new charge.
 Neither path writes a snapshot. Server decides which fields the member may see.
 
 ## How to run or test it
@@ -43,6 +50,7 @@ PostgreSQL and NATS services.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/budgets-pages
+nice -n 10 npx vitest run libs/budgets/pages/test
 nice -n 10 npx vitest run apps/ops/test/replay/replay.test.ts -t 'legacy budget projections'
 ```
 
@@ -58,5 +66,5 @@ const current = await readBudget(database, silo, store);
 
 ## Where to read more
 
-Read the [source guide](src/README.md), [deadline rules](README.robot.md)
+Read the [source guide](src/README.md), [tests](test/README.md), [deadline rules](README.robot.md)
 and [Server routes](../../../apps/server/src/models/README.md).

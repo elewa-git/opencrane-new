@@ -1,3 +1,5 @@
+/** @file Check how a member sees their own model charges, limits and monthly reset. */
+
 import { expect, it } from 'vitest';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
@@ -6,6 +8,7 @@ import { memberBudgetSummary } from '../src/member-budget.ts';
 
 const now = new Date('2026-12-10T12:00:00.000Z');
 
+/** Build a settled call for the selected requester and model. */
 function reservation(requesterId: string, model: string, settledCents: number) {
   return {
     id: `${requesterId}-${model}`, amountCents: 100, settledCents,
@@ -18,6 +21,7 @@ function reservation(requesterId: string, model: string, settledCents: number) {
   };
 }
 
+/** Give two assistants different limits under the same payer. */
 function budget(): BudgetState {
   const state = emptyBudget();
   state.ceilingCents = 100_000;
@@ -30,6 +34,7 @@ function budget(): BudgetState {
   return state;
 }
 
+/** Keep other members’ charges out of the summary and sort the models by name. */
 function showsPrivateMonthlyBudget(): void {
   const state = budget();
   state.reservations = [
@@ -50,6 +55,7 @@ function showsPrivateMonthlyBudget(): void {
 it('shows only the member’s monthly charges on two models and their assigned limit',
   showsPrivateMonthlyBudget);
 
+/** Count known costs even when a charge is disputed and clear them at the month boundary. */
 function countsReportedMonthlyCosts(): void {
   const state = budget();
   const pending = { ...reservation('alice', 'gpt-6-luna', 0), settledCents: undefined };
@@ -69,6 +75,7 @@ function countsReportedMonthlyCosts(): void {
 it('counts only reported costs in the current UTC month',
   countsReportedMonthlyCosts);
 
+/** Distinguish a missing limit from a zero allowance. */
 function distinguishesMissingAndZeroLimit(): void {
   const state = budget();
   state.defaultPayingGroupId = 'other-group';
@@ -87,6 +94,7 @@ function distinguishesMissingAndZeroLimit(): void {
 it('distinguishes an absent assigned limit from a zero limit and never shows negative money',
   distinguishesMissingAndZeroLimit);
 
+/** Use the default payer when the assistant has no individual limit. */
 function usesPayingGroupLimit(): void {
   const state = budget();
   expect(memberBudgetSummary(state, 'charlie', 'personal-charlie', now)).toMatchObject({
@@ -95,12 +103,14 @@ function usesPayingGroupLimit(): void {
 }
 it('uses a paying-group limit when no assistant limit is set', usesPayingGroupLimit);
 
+/** Reject a sum too large for exact euro cents. */
 function refusesUnsafeTotal(): void {
   const state = budget();
   state.reservations = [
     reservation('alice', 'gpt-6-luna', Number.MAX_SAFE_INTEGER),
     reservation('alice', 'gpt-6.1-sol', 1),
   ];
+  /** Expose the calculation to the throwing assertion. */
   function calculate(): void {
     memberBudgetSummary(state, 'alice', 'personal-alice', now);
   }
@@ -108,6 +118,7 @@ function refusesUnsafeTotal(): void {
 }
 it('refuses an unsafe sum rather than rounding the member’s money', refusesUnsafeTotal);
 
+/** Keep a larger individual limit within the organisation ceiling. */
 function inheritsInstallationLimit(): void {
   const state = emptyBudget();
   state.ceilingCents = 5000;
