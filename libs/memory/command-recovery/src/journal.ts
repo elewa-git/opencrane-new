@@ -3,18 +3,7 @@ import { closeSync, existsSync, fsyncSync, openSync, readFileSync,
   renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
-
-/**
- * Keep the stored spellings when recovering a write after a restart.
- * Record an unconfirmed append before sending it so a lost reply cannot trigger a second write.
- */
-export const JournalStage = {
-  Prepared: 'prepared',
-  AwaitingConfirmation: 'unknown',
-  Failed: 'failed',
-} as const;
-
-export type JournalStage = typeof JournalStage[keyof typeof JournalStage];
+import { JournalStage } from './command-history.types.ts';
 
 const entrySchema = z.strictObject({
   identity: memoryRevisionIdentitySchema,

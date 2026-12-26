@@ -5,7 +5,7 @@ They do not authorise access or send a new command.
 
 ## Retrying an interrupted command
 
-Import `PrincipalKind` and `CommandLookup` from
+Import `JournalStage`, `PrincipalKind` and `CommandLookup` from
 `@opencrane/memory-command-recovery/command-history.types`.
 Use `@opencrane/memory-command-recovery/command-history` to derive the reference from the silo, principal kind,
 requester, scope and command id. A principal is the person or agent that issued

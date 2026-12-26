@@ -23,3 +23,19 @@ export type CommandLookup = {
   /** Use the human receipt unless the caller identifies an agent. */
   principalKind?: PrincipalKind;
 };
+
+/**
+ * Keep the stored spellings when recovering a write after a restart.
+ * Record an unconfirmed append before sending it so a lost reply cannot trigger a second write.
+ */
+export const JournalStage = {
+  /** Keep the attempt for cleanup before any append is sent. */
+  Prepared: 'prepared',
+  /** Wait for proof that the append succeeded or failed before retrying. */
+  AwaitingConfirmation: 'unknown',
+  /** The append failed and the command can clear its unused key. */
+  Failed: 'failed',
+} as const;
+
+/** Match the stage recorded in a private recovery file. */
+export type JournalStage = typeof JournalStage[keyof typeof JournalStage];

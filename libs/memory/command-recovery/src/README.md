@@ -11,7 +11,7 @@ access checks and the decision to retry to the command handler.
 
 - [Command history](command-history.ts) calculates the reference and
   continues from the caller’s last event.
-- [Lookup types](command-history.types.ts) name the store and the request.
+- [Lookup types](command-history.types.ts) name the store, request and recovery stage.
 - [Journal](journal.ts) reads, replaces and clears one private record.
 
 ## How it connects
