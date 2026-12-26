@@ -32,6 +32,7 @@ import { captureScheduledBackup, listBackups, showBackup } from './scheduled-bac
 import { checkPilotBackup } from './pilot-backup-contract.ts';
 import { captureMemberKeys, currentMemoryArchiveIdentity } from './pilot-member-keys.ts';
 
+const responseFormat = 'json';
 const rawRequest = '--raw';
 /** Check which stage stopped a backup without depending on the production error values. */
 const backupFailure = {
@@ -419,7 +420,6 @@ async function restoresPermissionReplicas()
 {
   const test = await backupFixture();
   const settings = 'admin-api';
-  const responseFormat = 'json';
   const target = 'deployment/admin-api';
   const scale = ['scale', target, '--replicas=0', '--current-replicas=3'];
   async function readDeployment(args: string[])
@@ -492,46 +492,81 @@ for (const brokenPart of [false, true]) {
     });
 }
 
-const violations = ['replicas', 'pods', 'deployment', 'created', 'first_seq', 'last_seq',
-  'messages', 'clients', 'descriptor', ...projectionNames] as const;
+/** Vary one observation at a time while keeping a valid backup everywhere else. */
+const ChangedObservation = {
+  Replicas: 'replicas',
+  Pods: 'pods',
+  Deployment: 'deployment',
+  Created: 'created',
+  FirstSequence: 'first_seq',
+  LastSequence: 'last_seq',
+  Messages: 'messages',
+  Clients: 'clients',
+  Descriptor: 'descriptor',
+} as const;
+
+const violations = [...Object.values(ChangedObservation), ...projectionNames] as const;
 for (const violation of violations) {
   it(`refuses an otherwise valid capture with ${violation} changed and recovers`,
-    async function refusesViolation() {
+    async function refusesViolation()
+    {
       const test = await backupFixture();
       const originalInfo = test.source.eventInfo.bind(test.source);
       let infoReads = 0;
-      async function eventInfo() {
+      const dispatcher = 'worker-dispatcher';
+      const podResource = 'pods';
+      const selector = 'jsonpath=';
+      const changedDescriptor = violation === ChangedObservation.Descriptor;
+
+      async function eventInfo()
+      {
         const info = await originalInfo();
         infoReads += 1;
-        if (infoReads === 1) return info;
-        if (violation === 'created') info.created = '2020-01-01T00:00:00Z';
-        if (violation === 'first_seq') info.state.first_seq += 1;
-        if (violation === 'last_seq') info.state.last_seq += 1;
-        if (violation === 'messages') info.state.messages += 1;
+        if (infoReads === 1)
+          return info;
+        if (violation === ChangedObservation.Created)
+          info.created = '2020-01-01T00:00:00Z';
+        if (violation === ChangedObservation.FirstSequence)
+          info.state.first_seq += 1;
+        if (violation === ChangedObservation.LastSequence)
+          info.state.last_seq += 1;
+        if (violation === ChangedObservation.Messages)
+          info.state.messages += 1;
         return info;
       }
-      async function kube(args: string[]) {
-        if (violation === 'replicas' && args[2] === 'worker-dispatcher' && args[4] === 'json') {
+      async function kube(args: string[])
+      {
+        if (violation === ChangedObservation.Replicas &&
+            args[2] === dispatcher && args[4] === responseFormat)
+        {
           return JSON.stringify({ spec: { replicas: 2 } });
         }
-        if (violation === 'pods' && args[1] === 'pods') return '{"items":[{}]}';
-        if (violation === 'deployment' && args[4]?.startsWith('jsonpath=')) return '1';
+        if (violation === ChangedObservation.Pods && args[1] === podResource)
+          return '{"items":[{}]}';
+        if (violation === ChangedObservation.Deployment && args[4]?.startsWith(selector))
+          return '1';
         return test.kube(args);
       }
-      if (projectionNames.includes(violation)) database.behind = violation;
-      if (violation === 'clients') database.clients = '1';
-      const kubeProbe = vi.spyOn(test.source, 'kube').mockImplementation(kube);
-      vi.spyOn(test.source, 'eventInfo').mockImplementation(eventInfo);
-      if (violation === 'descriptor') {
+      if (projectionNames.includes(violation))
+        database.behind = violation;
+      if (violation === ChangedObservation.Clients)
+        database.clients = '1';
+      const kubeProbe = vi.spyOn(test.source, 'kube');
+      kubeProbe.mockImplementation(kube);
+      const infoProbe = vi.spyOn(test.source, 'eventInfo');
+      infoProbe.mockImplementation(eventInfo);
+      if (changedDescriptor)
+      {
         const capture = test.source.parts.events;
-        async function movedDescriptor(destination: string) {
+        async function movedDescriptor(destination: string)
+        {
           await test.nats.seed([event('later-event')]);
           return capture(destination);
         }
         test.source.parts.events = movedDescriptor;
       }
       const capture = captureScheduledBackup(test.options, test.source);
-      const stage = violation === 'descriptor' ? backupFailure.Parts : backupFailure.Pause;
+      const stage = changedDescriptor ? backupFailure.Parts : backupFailure.Pause;
       await expect(capture).rejects.toMatchObject({
         message: 'Scheduled backup failed',
         cause: { kind: backupFailure.Scheduled, reason: stage },
