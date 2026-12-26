@@ -1,9 +1,13 @@
-import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { once } from 'node:events';
+/** @file Verify that a lost bridge reply cannot expose context from a private Memory turn. */
 
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { WebSocketServer, type RawData } from 'ws';
-import { assert, afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
@@ -12,29 +16,53 @@ import { conversations, readConversation } from '@opencrane/projections/conversa
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { createLogger } from '@opencrane/observability';
-import { connectBridge } from '../src/chat/bridge.ts';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
+import { connectBridge } from '../src/chat/bridge.ts';
 import { recordBridgeReports, reportPosition } from '../src/chat/reports.ts';
+import { ActorId, SharedEvent } from './conversations/examples.ts';
+import { ContextExample } from './memory/context/examples.ts';
+
+const initialLoad = 'initial';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let sockets: WebSocketServer;
 let link: Awaited<ReturnType<typeof connectBridge>>;
 let peer: import('ws').WebSocket;
-let replies: unknown[];
+const messageFrame = z.object({ type: z.string() });
+const bridgeReply = messageFrame.catchall(z.json());
+const closeDetails = z.tuple([z.number(), z.instanceof(Buffer)]);
+let replies: z.output<typeof bridgeReply>[];
 let url: string;
 const canary = 'Private bridge reply canary';
 const context = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };
 
-function receive(raw: RawData) {
+/** Decode the complete bridge reply so the test can detect leaked fields. */
+function receive(raw: RawData)
+{
   if (!Buffer.isBuffer(raw)) {
     throw new Error('Unexpected test frame');
   }
-  const reply: unknown = JSON.parse(raw.toString());
+  const reply = bridgeReply.parse(JSON.parse(raw.toString()));
   replies.push(reply);
 }
-async function connect(store: EventStore = nats.store) {
-  const connected = once(sockets, 'connection');
+/** Start waiting for the socket before Server opens the bridge. */
+async function waitForConnection()
+{
+  await once(sockets, 'connection');
+}
+
+/** Check that a rejected bridge write ends with a WebSocket close frame. */
+async function closeCode()
+{
+  const details = closeDetails.parse(await once(peer, 'close'));
+  return details[0];
+}
+
+/** Connect Server and capture every reply, including fields that must stay private. */
+async function connect(store: EventStore = nats.store)
+{
+  const connected = waitForConnection();
   const options = { ...context, store };
   const input = { ...context, url, bearer: 'test' };
   link = await connectBridge(options, input);
@@ -42,14 +70,17 @@ async function connect(store: EventStore = nats.store) {
   peer = [...sockets.clients][0]!;
   peer.on('message', receive);
 }
-async function prepare() {
+
+/** Save two independent requests and attach Memory to only the first one. */
+async function prepare()
+{
   replies = [];
   nats = await natsFixture();
-  const assistant = { assistantId: 'assistant', kind: 'team', ownerId: 'sales' };
-  const created = { ...event('assistant', 'assistant-assistant', 'assistant.created'),
+  const assistant = { assistantId: 'assistant', kind: ContextExample.Shared, ownerId: 'sales' };
+  const created = { ...event('assistant', 'assistant-assistant', SharedEvent.AssistantCreated),
     data: assistant };
   await nats.seed([created]);
-  for (const memberId of ['alice', 'bob']) {
+  for (const memberId of [ActorId.Alice, ActorId.Bob]) {
 
     const owner = { silo: 'test', memberId };
     const creation = { id: `create-${memberId}`, conversationId: memberId,
@@ -59,12 +90,12 @@ async function prepare() {
       text: `${memberId} independent question` };
     await chatCommand(nats.store, owner, message);
   }
-  const data = { conversationId: 'alice', turnId: 'turn-alice', requesterId: 'alice',
+  const data = { conversationId: ActorId.Alice, turnId: 'turn-alice', requesterId: ActorId.Alice,
     assistantId: 'assistant', computerId: 'computer', generation: 1, threadId: 'thread',
-    inputGeneration: 'input', projectionGeneration: '1', action: 'prepared', delivery: null,
+    inputGeneration: 'input', projectionGeneration: '1', action: ContextExample.Prepared, delivery: null,
     callDigest: null, dispatchDigest: null, additions: [], scopePositions: [],
-    byteCount: 0, hasOmissions: false, reason: 'none' };
-  const saved = { ...event('memory', 'conversation-alice', 'agent.memory_context_recorded'),
+    byteCount: 0, hasOmissions: false, reason: ContextExample.Empty };
+  const saved = { ...event('memory', 'conversation-alice', ContextExample.Recorded),
     source: 'opencrane-server', data };
   await nats.seed([memoryContextRecordedEventSchema.parse(saved)]);
   sockets = new WebSocketServer({ host: '127.0.0.1', port: 0 });
@@ -76,7 +107,10 @@ async function prepare() {
   url = `ws://127.0.0.1:${address.port}`;
   await connect();
 }
-async function close() {
+
+/** Release the socket, bridge and event store after each case. */
+async function close()
+{
   vi.restoreAllMocks();
   link?.socket.terminate();
   peer?.terminate();
@@ -87,117 +121,149 @@ async function close() {
 beforeEach(prepare);
 afterEach(close);
 
-function report(type = 'agent.message_delta', sequence = 1, memberId = 'alice') {
+/** Build a Computer output report containing a recognisable private value. */
+function report(type: string = ContextExample.Delta, sequence = 1, memberId: string = ActorId.Alice)
+{
   return { sequence, previousSequence: sequence - 1, conversationId: memberId,
     turnId: `turn-${memberId}`, assistantId: 'assistant', requesterId: memberId,
     messageId: 'reply', type, text: canary };
 }
-async function send(value: ReturnType<typeof report>) {
+
+/** Wait for the matching acknowledgement or an explicit socket closure. */
+async function send(value: ReturnType<typeof report>)
+{
   const previous = replies.length;
   peer.send(JSON.stringify(value));
-  function replied() {
+
+  /** Check that the reply arrived after the report under test. */
+  function replied()
+  {
     const reply = replies.at(-1);
-    const acknowledged = replies.length > previous && reply !== null &&
-      typeof reply === 'object' && 'type' in reply && reply.type === 'ack';
+    const acknowledged = replies.length > previous && reply?.type === ContextExample.Acknowledged;
     return acknowledged || link.socket.readyState === link.socket.CLOSED;
   }
   await until(replied, 5000);
-  expect(link.rejection).toBeUndefined();
-  expect(replies.at(-1)).toEqual({ type: 'ack', sequence: value.sequence });
+  assert.equal(link.rejection, undefined);
+  const atCheck = expect(replies.at(-1));
+  atCheck.toEqual({ type: ContextExample.Acknowledged, sequence: value.sequence });
 }
-function hasReport(row: Awaited<ReturnType<typeof chatHistory>>[number]) {
+
+/** Select reports recorded for a Computer output sequence. */
+function hasReport(row: Awaited<ReturnType<typeof chatHistory>>[number])
+{
   return row.event.report !== undefined;
 }
-async function savedReports() {
+
+/** Read the reports saved for the selected requester. */
+async function savedReports()
+{
   const cold = await createEventStore(nats.connection);
-  const rows = await chatHistory(cold, 'test', 'alice');
+  const rows = await chatHistory(cold, 'test', ActorId.Alice);
   return rows.filter(hasReport);
 }
-async function acknowledgesUnavailableOutput() {
+
+/** Confirm delivery while replacing private prose with an output loss record. */
+async function acknowledgesUnavailableOutput()
+{
   const value = report();
   await send(value);
   await send(value);
   const saved = await savedReports();
-  expect(saved).toHaveLength(1);
-  expect(saved[0]?.event.type).toBe('agent.output_lost');
-  expect(saved[0]?.event.data).toEqual({ conversationId: 'alice', turnId: 'turn-alice' });
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0]?.event.type, ContextExample.OutputLost);
+  const dataCheck = expect(saved[0]?.event.data);
+  dataCheck.toEqual({ conversationId: ActorId.Alice, turnId: 'turn-alice' });
   // Check the known digest of the text-free report, independent of incoming reply bytes.
   const expectedLossDigest = '4085714351236783928b4bd9f10ec54eba4addeb0ced8cc9dc00d8bf0714a9e5';
-  expect(saved[0]?.event.report?.digest).toBe(expectedLossDigest);
+  assert.equal(saved[0]?.event.report?.digest, expectedLossDigest);
   const hash = createHash('sha256');
   hash.update(JSON.stringify(value));
-  expect(JSON.stringify(saved)).not.toContain(hash.digest('hex'));
-  expect(JSON.stringify([saved, replies])).not.toMatch(/ciphertext|Private bridge reply canary/u);
+  const stringifyCheck = expect(JSON.stringify(saved));
+  stringifyCheck.not.toContain(hash.digest('hex'));
+  assert.doesNotMatch(JSON.stringify([saved, replies]), /ciphertext|Private bridge reply canary/u);
 }
 it('acknowledges private output and duplicate reports with one text-free unavailable record',
   acknowledgesUnavailableOutput);
 
-async function losesEveryMemoryState(action: 'loaded' | 'invalidated' | 'ended') {
-  const rows = await chatHistory(nats.store, 'test', 'alice');
+/** Keep output private after a load, a withdrawal or the end of a turn. */
+async function losesEveryMemoryState(action: typeof ContextExample.Loaded | typeof ContextExample.Invalidated | typeof ContextExample.Ended)
+{
+  const rows = await chatHistory(nats.store, 'test', ActorId.Alice);
   const prepared = memoryContextRecordedEventSchema.parse(rows.at(-1)!.event);
   const data = { ...prepared.data, action };
-  if (action === 'loaded') {
-    data.delivery = 'initial';
+  if (action === ContextExample.Loaded) {
+    data.delivery = initialLoad;
   }
-  if (action === 'invalidated') {
-    data.reason = 'content_changed';
+  if (action === ContextExample.Invalidated) {
+    data.reason = ContextExample.Changed;
   }
-  if (action === 'ended') {
-    data.reason = 'ended';
+  if (action === ContextExample.Ended) {
+    data.reason = ContextExample.Ended;
   }
   const saved = { ...prepared, id: action, commandId: action, data };
   await nats.seed([memoryContextRecordedEventSchema.parse(saved)]);
-  await send(report('agent.message_completed'));
+  await send(report(SharedEvent.MessageCompleted));
   await send(report('agent.reasoning_summarised', 2));
   const reports = await savedReports();
-  expect(reports).toHaveLength(2);
+  assert.equal(reports.length, 2);
   for (const row of reports) {
-    expect(row.event.type).toBe('agent.output_lost');
+    assert.equal(row.event.type, ContextExample.OutputLost);
   }
-  expect(JSON.stringify(reports)).not.toMatch(/ciphertext|Private bridge reply canary/u);
+  assert.doesNotMatch(JSON.stringify(reports), /ciphertext|Private bridge reply canary/u);
 }
-it.each(['loaded', 'invalidated', 'ended'] as const)(
+it.each([ContextExample.Loaded, ContextExample.Invalidated, ContextExample.Ended] as const)(
   'records only unavailable output for %s memory', losesEveryMemoryState);
 
-async function recoversLostAcknowledgement() {
+/** Replay the original output loss after the first acknowledgement goes missing. */
+async function recoversLostAcknowledgement()
+{
   const append = nats.store.append.bind(nats.store);
-  async function loseAcknowledgement(command: Parameters<typeof append>[0]): Promise<never> {
+
+  /** Save the record before simulating a lost reply. */
+  async function loseAcknowledgement(command: Parameters<typeof append>[0]): Promise<never>
+  {
     await append(command);
     throw new Error('Test loses acknowledgement');
   }
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(loseAcknowledgement);
-  const closed = once(peer, 'close');
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementationOnce(loseAcknowledgement);
+  const closed = closeCode();
   peer.send(JSON.stringify(report()));
-  expect((await closed)[0]).toBe(1011);
+  assert.equal(await closed, 1011);
   await link.settled();
   const cold = await createEventStore(nats.connection);
   await connect(cold);
   await send(report());
   const changed = { ...report(), text: 'Different discarded text' };
   await send(changed);
-  expect(await savedReports()).toHaveLength(1);
-  expect(await reportPosition(cold, 'test', 'computer')).toBe(1);
-  expect(JSON.stringify(replies)).not.toMatch(/Private bridge reply canary|Different discarded/u);
+  assert.equal((await savedReports()).length, 1);
+  assert.equal(await reportPosition(cold, 'test', 'computer'), 1);
+  assert.doesNotMatch(JSON.stringify(replies), /Private bridge reply canary|Different discarded/u);
 }
 it('reconciles an uncertain save after reconnect without remembering or hashing private bytes',
   recoversLostAcknowledgement);
 
-async function keepsOtherRequesterDurable() {
+/** Let the other requester retain their own answer. */
+async function keepsOtherRequesterDurable()
+{
   await send(report());
-  const bob = { ...report('agent.message_completed', 2, 'bob'), previousSequence: 0,
+  const bob = { ...report(SharedEvent.MessageCompleted, 2, ActorId.Bob), previousSequence: 0,
     text: 'Bob memory-free answer' };
   await send(bob);
-  const rows = await chatHistory(nats.store, 'test', 'bob');
+  const rows = await chatHistory(nats.store, 'test', ActorId.Bob);
   const saved = rows.filter(hasReport);
   assert.strictEqual(conversationUtteranceSchema.parse(saved[0]!.event.data), 'Bob memory-free answer');
-  const alice = await chatHistory(nats.store, 'test', 'alice');
+  const alice = await chatHistory(nats.store, 'test', ActorId.Alice);
   assert.strictEqual(conversationUtteranceSchema.parse(alice[1]!.event.data), 'alice independent question');
   assert.strictEqual(conversationUtteranceSchema.parse(rows[1]!.event.data), 'bob independent question');
   const storage = await databases();
   try {
     const db = pgDb(storage.queue);
     let logs = '';
-    function write(line: string) {
+
+    /** Record the conversation history for checking which replies survive replay. */
+    function write(line: string)
+    {
       logs += line;
     }
     const loggerOptions = { level: 'info', destination: { write } };
@@ -206,15 +272,19 @@ async function keepsOtherRequesterDurable() {
     await runner.initialise(conversations);
     await runner.run(conversations);
     await runner.rebuild(conversations);
-    const projected = await readConversation(db, 'test', 'alice');
-    expect(projected.rows.at(-1)).toMatchObject({ type: 'agent.output_lost',
-      data: { conversationId: 'alice', turnId: 'turn-alice' } });
+    const projected = await readConversation(db, 'test', ActorId.Alice);
+    const atCheck = expect(projected.rows.at(-1));
+    atCheck.toMatchObject({ type: ContextExample.OutputLost,
+      data: { conversationId: ActorId.Alice, turnId: 'turn-alice' } });
     const serialised = JSON.stringify(projected);
-    expect(serialised).not.toContain(canary);
+    const serialisedCheck = expect(serialised);
+    serialisedCheck.not.toContain(canary);
     const hash = createHash('sha256');
     hash.update(canary);
-    expect(serialised).not.toContain(hash.digest('hex'));
-    expect(logs).not.toContain(canary);
+    const serialisedCheckAgain = expect(serialised);
+    serialisedCheckAgain.not.toContain(hash.digest('hex'));
+    const logsCheck = expect(logs);
+    logsCheck.not.toContain(canary);
   } finally {
     await storage.close();
   }
@@ -222,36 +292,42 @@ async function keepsOtherRequesterDurable() {
 it('keeps human messages and another requester’s memory-free reply durable after projection replay',
   keepsOtherRequesterDurable);
 
-async function consumesQueuedBatchAfterLoss() {
+/** Keep the queued reports in order while the first write is held. */
+async function consumesQueuedBatchAfterLoss()
+{
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const append = nats.store.append.bind(nats.store);
-  async function hold(command: Parameters<typeof append>[0]) {
+
+  /** Delay the selected write until the rest of the batch arrives. */
+  async function hold(command: Parameters<typeof append>[0])
+  {
     entered.resolve();
     await release.promise;
     return append(command);
   }
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(hold);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementationOnce(hold);
   try {
     peer.send(JSON.stringify(report()));
     await entered.promise;
     for (let sequence = 2; sequence <= 4; sequence++) {
-      peer.send(JSON.stringify(report('agent.message_delta', sequence)));
+      peer.send(JSON.stringify(report(ContextExample.Delta, sequence)));
     }
-    const closed = once(peer, 'close');
+    const closed = closeCode();
     peer.close();
     await closed;
     release.resolve();
     await link.settled();
     const cold = await createEventStore(nats.connection);
-    expect(await reportPosition(cold, 'test', 'computer')).toBe(4);
+    assert.equal(await reportPosition(cold, 'test', 'computer'), 4);
     await connect(cold);
     for (let sequence = 1; sequence <= 4; sequence++) {
-      await send(report('agent.message_delta', sequence));
+      await send(report(ContextExample.Delta, sequence));
     }
     const saved = await savedReports();
-    expect(saved).toHaveLength(4);
-    expect(JSON.stringify(saved)).not.toMatch(/ciphertext|Private bridge reply canary/u);
+    assert.equal(saved.length, 4);
+    assert.doesNotMatch(JSON.stringify(saved), /ciphertext|Private bridge reply canary/u);
   } finally {
     release.resolve();
   }
@@ -259,26 +335,34 @@ async function consumesQueuedBatchAfterLoss() {
 it('consumes queued private deltas after socket loss and only restores unavailable records',
   consumesQueuedBatchAfterLoss);
 
-async function refusesInvalidReports() {
+/** Reject malformed reports even when their original output would be hidden. */
+async function refusesInvalidReports()
+{
   const mismatches = [
-    { ...report(), requesterId: 'bob' },
+    { ...report(), requesterId: ActorId.Bob },
     { ...report(), assistantId: 'other' },
     { ...report(), previousSequence: 2 },
-    { ...report('agent.turn_completed') },
+    { ...report(ContextExample.Completed) },
     { ...report(), commandDigest: 'a'.repeat(64) },
   ];
   for (const invalid of mismatches) {
-    await expect(recordBridgeReports(nats.store, context, [invalid])).rejects.toThrow();
+    await assert.rejects(recordBridgeReports(nats.store, context, [invalid]), Error);
   }
-  expect(await savedReports()).toEqual([]);
+  const savedReportsCheck = expect(await savedReports());
+  savedReportsCheck.toEqual([]);
 }
 it('keeps identity, ordering, terminal-text and command-hash refusals', refusesInvalidReports);
 
-async function recoversPartlySavedBatch() {
-  const values = [report(), report('agent.message_delta', 2), report('agent.message_delta', 3)];
+/** Continue from the saved reports after an acknowledgement goes missing. */
+async function recoversPartlySavedBatch()
+{
+  const values = [report(), report(ContextExample.Delta, 2), report(ContextExample.Delta, 3)];
   const append = nats.store.append.bind(nats.store);
   let calls = 0;
-  async function loseSecondAcknowledgement(command: Parameters<typeof append>[0]) {
+
+  /** Save both reports and lose the second acknowledgement. */
+  async function loseSecondAcknowledgement(command: Parameters<typeof append>[0])
+  {
     const saved = await append(command);
     calls++;
     if (calls === 2) {
@@ -286,15 +370,16 @@ async function recoversPartlySavedBatch() {
     }
     return saved;
   }
-  vi.spyOn(nats.store, 'append').mockImplementation(loseSecondAcknowledgement);
-  await expect(recordBridgeReports(nats.store, context, values))
-    .rejects.toThrow('Test loses second acknowledgement');
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementation(loseSecondAcknowledgement);
+  await assert.rejects(recordBridgeReports(nats.store, context, values),
+    /Test loses second acknowledgement/u);
   const cold = await createEventStore(nats.connection);
-  expect(await recordBridgeReports(cold, context, values)).toBe('recorded');
-  expect(await recordBridgeReports(cold, context, values)).toBe('duplicate');
-  expect(await reportPosition(cold, 'test', 'computer')).toBe(3);
+  assert.equal(await recordBridgeReports(cold, context, values), 'recorded');
+  assert.equal(await recordBridgeReports(cold, context, values), 'duplicate');
+  assert.equal(await reportPosition(cold, 'test', 'computer'), 3);
   const saved = await savedReports();
-  expect(saved).toHaveLength(3);
-  expect(JSON.stringify(saved)).not.toMatch(/ciphertext|Private bridge reply canary/u);
+  assert.equal(saved.length, 3);
+  assert.doesNotMatch(JSON.stringify(saved), /ciphertext|Private bridge reply canary/u);
 }
 it('reconciles a partly saved batch without gaps or duplicate loss records', recoversPartlySavedBatch);
