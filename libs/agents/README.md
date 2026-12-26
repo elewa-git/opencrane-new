@@ -24,12 +24,14 @@ individual calls and spending. Creating an assistant does not call a model.
 | --- | --- |
 | [Personal onboarding](personal/onboarding/README.md) | Resume a survey, approve a persona or finish a welcome. |
 | [Shared assistants](shared/README.md) | Check a group’s choices and create its assistant. |
+| [Verification agent](verification/README.md) | Send the fixed model test after an administrator consents and Budget reserves the cost. |
 
 ```mermaid
 flowchart LR
   server["Server"] -.->|checks answers| welcome["Personal onboarding"]
   ops["Ops"] -.->|recovers unfinished welcomes| welcome
   server -.->|creates an assistant| shared["Shared assistants"]
+  verification["Verification agent"] -->|paid connection test| gateway["Agent Gateway"]
   welcome -.->|checks membership and assistant ID| people["People"]
   shared -.->|checks access| people
   welcome -.->|confirms answers| store["Event Store"]

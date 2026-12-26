@@ -10,6 +10,14 @@ export interface ProviderVerificationOptions
   secrets: ProviderSecrets;
   /** Send connection checks through the gateway serving this silo. */
   gatewayUrl: string;
+  /** Give only the verification agent the paid request and its single-use reservation. */
+  sendProviderTest: (
+    gatewayUrl: string,
+    model: string,
+    permission: string,
+    command: string,
+    reservationId: string,
+  ) => Promise<Response>;
 }
 
 /** Use the same token issuer, access rules and key service as the decision listener. */

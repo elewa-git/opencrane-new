@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/agents-verification",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Send one fixed, authorised model test through Agent Gateway.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./agent": "./src/agent.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/protocol-models-providers": "0.1.0"
+  }
+}

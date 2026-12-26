@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { IncomingMessage, ServerResponse, type RequestListener } from 'node:http';
 import { Socket } from 'node:net';
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { computerCredentials } from '@opencrane/auth/credentials';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { exportPKCS8, generateKeyPair } from 'jose';
@@ -79,7 +80,7 @@ export async function managedProvider(directory: string, managed: SignedRequestS
   if (managed.organisationKey !== undefined) {
     await secrets.save(managedKeyReference, managed.organisationKey);
   }
-  return { secrets, gatewayUrl: 'http://unused.test' };
+  return { secrets, sendProviderTest, gatewayUrl: 'http://unused.test' };
 }
 
 /** Issue passes for the recorded computer and turn, using only this test's signing key. */

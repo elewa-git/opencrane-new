@@ -310,8 +310,9 @@ outcome without sending twice. A reachability check reads the model list and
 cannot stand in for a paid model answer.
 
 Today [provider verification](libs/models/main/src/admission/providers/provider-verification.ts)
-still coordinates the request inside the private service. The separate agent and
-the gateway route are part of the [deployment plan](docs/architecture/migration-plan.md#6-five-service-deployments).
+still coordinates the request inside the private service. The [verification agent](libs/agents/verification/README.md)
+owns the paid send through Agent Gateway. Moving the admin command off the shared
+listener remains part of the [deployment plan](docs/architecture/migration-plan.md#6-five-service-deployments).
 
 ### How a policy change reaches Approver
 

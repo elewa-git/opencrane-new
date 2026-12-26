@@ -1,3 +1,4 @@
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { freePort } from '@opencrane/event-store/testing';
 import { z } from 'zod';
@@ -108,6 +109,7 @@ async function initialise() {
   await actor.start(100, 100, 'installation-default');
   secrets = providerSecrets(secretDirectory);
   const verificationOptions = { secrets,
+    sendProviderTest,
     gatewayUrl: `http://127.0.0.1:${port}` };
   const conversationHistory = conversationHistoryFixture(nats.store, 'acme');
   decision = await startTestDecision(actor, { issuer, jwks: tokens.jwks, conversationHistory }, binding,

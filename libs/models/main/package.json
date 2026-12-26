@@ -154,6 +154,7 @@
   "license": "AGPL-3.0-or-later",
   "description": "The AI access and spending library for OpenCrane.",
   "devDependencies": {
+    "@opencrane/agents-verification": "0.1.0",
     "@nats-io/jetstream": "3.4.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
     "@opencrane/tools-accounts": "0.1.0",

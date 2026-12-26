@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type { JSONWebKeySet } from 'jose';
 
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
 import type { Binding } from '@opencrane/authz/client';
@@ -191,6 +192,7 @@ async function runAsLeader(
   if (providerSecretDirectory) {
     verification = {
       secrets: providerSecrets(providerSecretDirectory),
+      sendProviderTest,
       gatewayUrl: `http://127.0.0.1:${required('MODEL_GATEWAY_PORT')}`,
     };
   }

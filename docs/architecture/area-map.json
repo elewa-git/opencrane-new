@@ -120,6 +120,12 @@
           "paths": [
             "libs/agents/shared/src/"
           ]
+        },
+        {
+          "name": "Provider verification agent",
+          "paths": [
+            "libs/agents/verification/src/"
+          ]
         }
       ],
       "events": [

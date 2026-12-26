@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { sendProviderTest } from '@opencrane/agents-verification/agent';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -151,7 +152,7 @@ async function recoversProviderCheck(failure: Failure) {
     throw new Error('No key should be released');
   }
   const secrets = { save: unusedSecret, read: unusedSecret, remove: unusedSecret };
-  const options = { secrets, gatewayUrl: `http://127.0.0.1:${current.options.port}` };
+  const options = { secrets, sendProviderTest, gatewayUrl: `http://127.0.0.1:${current.options.port}` };
   const restore = interruptStore(current, failure, true);
   try {
     try {
@@ -338,7 +339,7 @@ async function waitsForRequestWithoutReservationToAge() {
       throw new Error('No key should be released');
     }
     const secrets = { save: unusedSecret, read: unusedSecret, remove: unusedSecret };
-    const options = { secrets, gatewayUrl: `http://127.0.0.1:${current.options.port}` };
+    const options = { secrets, sendProviderTest, gatewayUrl: `http://127.0.0.1:${current.options.port}` };
     const clock = vi.spyOn(current.actor, 'now');
     try {
       clock.mockReturnValue(new Date(requestedAt + 20_000));

@@ -1,4 +1,3 @@
-import { testBody } from '@opencrane/protocol-models-providers/verification';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
@@ -9,6 +8,11 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { verifyCommand } from '@opencrane/auth/command-capability';
+import {
+  providerCheckTimeoutMs,
+  testBody,
+  verificationAgentId,
+} from '@opencrane/protocol-models-providers/verification';
 import type { DecisionIssuer } from '../decision-operations.types.ts';
 import { BudgetActor } from '../../budgets/actor.ts';
 import { BudgetRefused } from '../../budgets/budget-refusal.ts';
@@ -54,7 +58,6 @@ export const providerVerificationSchema = z.discriminatedUnion('action', [
     priceTableId: id, consent: z.literal(true) }).strict(),
 ]);
 type Verification = z.infer<typeof providerVerificationSchema>;
-const GATEWAY_TIMEOUT_MS = 15_000;
 const RETRY_MARGIN_MS = 5_000;
 /** Bind a retry to the original member, provider revision and verification action. */
 function requestedData(input: Verification, memberId: string) {
@@ -165,7 +168,7 @@ export async function admitProviderVerification(actor: BudgetActor, binding: Bin
   const reservation = actor.state.reservations.find(matchesReservation);
   const modelCall = reservation?.call ?? {
     requestId: requested.event.id, model: 'provider-reachability', priceTableId,
-    computerId: `provider-${input.providerId}`, assistantId: 'provider-verification',
+    computerId: `provider-${input.providerId}`, assistantId: verificationAgentId,
     requesterId: memberId, conversationId: `provider-${input.providerId}`,
     turnId: input.commandId, threadId: input.commandId,
     payingGroupId: actor.state.defaultPayingGroupId, contextDigest: '0'.repeat(64),
@@ -327,7 +330,7 @@ async function finishUndispatchedVerification(actor: BudgetActor, binding: Bindi
     }
     const elapsedMs = actor.now().getTime() - Date.parse(startedAt);
     // Leave time for the first check to finish before a retry closes its attempt.
-    if (elapsedMs <= GATEWAY_TIMEOUT_MS + RETRY_MARGIN_MS) {
+    if (elapsedMs <= providerCheckTimeoutMs + RETRY_MARGIN_MS) {
       return;
     }
     const attempt = rows.filter(matchesAttempt);
@@ -366,7 +369,7 @@ async function beginProviderTest(actor: BudgetActor, binding: Binding, memberId:
   }
   const contextDigest = sha256HexOfJson(raw);
   const call = { requestId: requestedEventId, model: input.model, priceTableId,
-    computerId: `provider-${input.providerId}`, assistantId: 'provider-verification',
+    computerId: `provider-${input.providerId}`, assistantId: verificationAgentId,
     requesterId: memberId, conversationId: `provider-${input.providerId}`,
     turnId: input.commandId, threadId: input.commandId, payingGroupId, contextDigest };
   const reservationId = await actor.beginCall(call, current.fresh);
@@ -402,24 +405,30 @@ async function callProviderGateway(actor: BudgetActor, binding: Binding, memberI
   try {
     const current = await checkRevision(actor.store, binding, memberId, input);
     await current.fresh();
-    const action = input.action === 'reachability' ? 'reachability' : 'test';
-    const headers: Record<string, string> = { 'x-provider-token': authorization,
-      'x-provider-command': Buffer.from(JSON.stringify(input)).toString('base64url'),
-      'content-type': 'application/json' };
-    if (reservationId) {
-      headers['x-provider-reservation'] = reservationId;
+    const signed = JSON.stringify(input);
+    const bytes = Buffer.from(signed);
+    const command = bytes.toString('base64url');
+    if (input.action === 'test')
+    {
+      if (!reservationId)
+        throw new ProviderRefused();
+      response = await options.sendProviderTest(
+        options.gatewayUrl, input.model, authorization, command, reservationId,
+      );
     }
-    // Never follow a redirect. The redirect target is not the provider, and following it
-    // would send our check token and the request body to another server.
-    const request: RequestInit = { method: 'GET', headers, redirect: 'manual',
-      signal: AbortSignal.timeout(GATEWAY_TIMEOUT_MS) };
-    if (input.action === 'test') {
-      const body = testBody(input.model);
-      request.method = 'POST';
-      request.body = JSON.stringify(body);
+    else
+    {
+      const headers = {
+        'x-provider-token': authorization,
+        'x-provider-command': command,
+        'content-type': 'application/json',
+      };
+      // A reachability check can read the model list, but cannot send a model request.
+      const signal = AbortSignal.timeout(providerCheckTimeoutMs);
+      const request: RequestInit = { method: 'GET', headers, redirect: 'manual', signal };
+      const url = `${options.gatewayUrl}/providers/${current.state.provider}/reachability`;
+      response = await fetch(url, request);
     }
-    const url = `${options.gatewayUrl}/providers/${current.state.provider}/${action}`;
-    response = await fetch(url, request);
     if (!response.ok) {
       return gatewayFailure(actor, binding.silo, input, reservationId, response.status);
     }

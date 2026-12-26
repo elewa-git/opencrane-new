@@ -1,3 +1,8 @@
+- Use a dedicated verification agent for a paid model test. It sends the fixed
+  question through Agent Gateway with the signed command and budget reservation.
+  A connection check still only lists models.
+- Inspect large text uploads without holding a second copy of every character.
+  The size limit and the checks for unsafe characters stay the same.
 - Route nightly Memory preparation through a private Agent Gateway port.
   Only the dispatcher receives its address. Approver refuses this request.
 - Run the catalogue installation agent inside Agent Gateway. Server records
