@@ -36,6 +36,7 @@ const conversationParams = z.object({ conversationId: id });
 const viewQuery = z.object({ path: z.string(), preview: z.string().optional() });
 const filename = z.string().regex(/^[\w][\w .()-]{0,119}$/u);
 
+/** Register the conversation file list, upload and download routes with Server. */
 export function registerFileRoutes(
   app: FastifyInstance,
   config: AuthConfig,
@@ -46,6 +47,7 @@ export function registerFileRoutes(
   }
   app.get('/api/conversations/:conversationId/files/view', viewHandler);
 
+  /** Limit the raw upload parser and its refusal responses to this group of file routes. */
   function fileRoutes(scope: FastifyInstance, _settings: unknown, done: () => void) {
     function authenticateUpload(
       request: FastifyRequest,
@@ -204,6 +206,7 @@ async function authorise(options: FileOptions, config: AuthConfig,
 
 type UploadStatus = 'appended' | typeof FileScanResult.Infected | 'unavailable' | 'conflict';
 
+/** Choose the HTTP status for a saved upload, scanner refusal, outage or conflict. */
 function uploadStatus(status: UploadStatus) {
   switch (status) {
     case FileScanResult.Infected:
@@ -250,6 +253,7 @@ function refuse(reply: FastifyReply, error: unknown) {
   return reply.send(response);
 }
 
+/** Reject an unsafe name before accepting the request as a conversation attachment. */
 function parseUploadName(value: unknown) {
   const parsed = filename.safeParse(value);
   if (!parsed.success) {
