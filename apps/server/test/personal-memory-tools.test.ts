@@ -1,7 +1,10 @@
-/** @file Check how a personal assistant gets access to Memory tools. */
+/** @file Check which Memory tools a personal assistant may offer before and after discovery. */
+
+import assert from 'node:assert/strict';
 import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
 import * as crypto from 'node:crypto';
 import * as processes from 'node:child_process';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { TurnSummary } from '@opencrane/auth/computer-summary';
 import { createStore } from '@opencrane/authz/client';
@@ -14,29 +17,53 @@ import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { envelope } from '@opencrane/event-store/model-event';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
-import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events-tools-revisions';
-import { privateToolOffer } from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
-import { initialQualificationFixture } from './support/memory/delivery/initial-qualification.ts';
-import { preparePersonalMemoryTools, preparePersonalRecallLoad }
-  from '../src/chat/personal-memory-tools.ts';
 import { checkPrivateTurnTools } from '@opencrane/tools-offers/turn-tools';
 import type { TurnToolServerState } from '@opencrane/tools-offers/types';
 import {
   correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
 } from '@opencrane/events/memory-recall';
 
-async function cryptoModule() {
+import {
+  memoryJourney,
+} from '../../../scripts/private-memory-qualification/memory-journey.ts';
+import {
+  privateToolOffer,
+} from '../../../tests/fixtures/computer/src/memory/private-catalogue.ts';
+import {
+  initialQualificationFixture,
+} from './support/memory/delivery/initial-qualification.ts';
+import {
+  preparePersonalMemoryTools, preparePersonalRecallLoad,
+} from '../src/chat/personal-memory-tools.ts';
+import {
+  AccessRole, ActorId, SharedEvent, WorkStatus, Execution, MessageField, GrantResource,
+  AssistantKind,
+} from './conversations/examples.ts';
+import { NativeTool } from './memory/tools/native-examples.ts';
+import { ContextExample } from './memory/context/examples.ts';
+import { DeliveryExample } from './memory/delivery/examples.ts';
+import { OfferExample } from './memory/tools/admission/examples.ts';
+
+/** Record attempts to open private content while checking an offer. */
+async function cryptoModule()
+{
   const actual = await vi.importActual<typeof import('node:crypto')>('node:crypto');
   return { ...actual, createDecipheriv: vi.fn(actual.createDecipheriv) };
 }
-async function processModule() {
+
+/** Keep real process methods available while checking for unintended launches. */
+async function processModule()
+{
   const actual = await vi.importActual<typeof import('node:child_process')>('node:child_process');
   return { ...actual };
 }
-async function filesystemModule() {
+
+/** Inspect any file access during a permission check. */
+async function filesystemModule()
+{
   const actual = await vi.importActual<typeof import('node:fs')>('node:fs');
   return { ...actual };
 }
@@ -45,65 +72,96 @@ vi.mock('node:crypto', cryptoModule);
 vi.mock('node:child_process', processModule);
 
 let fga: Awaited<ReturnType<typeof openfga>>;
-async function startServices() { fga = await openfga(); }
-async function stopServices() { await fga?.close(); }
+
+/** Start a disposable permission service for this suite. */
+async function startServices()
+{
+  fga = await openfga();
+}
+
+/** Release the permission service after the final turn. */
+async function stopServices()
+{
+  await fga?.close();
+}
 beforeAll(startServices, 120_000);
 afterAll(stopServices);
 afterEach(vi.restoreAllMocks);
 
-const operations = ['recall', 'remember', 'correct', 'forget'] as const;
+const unavailableContext = /memory_context_unavailable/;
+const operations = [NativeTool.Recall, NativeTool.Remember, NativeTool.Correct, NativeTool.Forget] as const;
 const definitions = { recall: recallTool, remember: rememberTool,
   correct: correctTool, forget: forgetTool };
-const grantSubject = grantStream('mcp_server', 'memory');
-function rejectSql(): never { throw new Error('Unexpected SQL'); }
+const grantSubject = grantStream(GrantResource.ToolServer, DeliveryExample.Server);
+
+/** Fail if tool preparation tries to read a projection. */
+function rejectSql(): never
+{
+  throw new Error('Unexpected SQL');
+}
 const noSql = { query: rejectSql };
-function dropped() { /* No proxy runs in this preparation fixture. */ }
 
-type Operation = typeof operations[number] | 'all';
+/** Accept registration closure without contacting a Computer. */
+function dropped()
+{
+  // No proxy runs in this preparation fixture.
+}
 
-async function fixture(operation: Operation = 'recall', role = 'owner', deploymentReads = false) {
+type Operation = typeof operations[number] | typeof OfferExample.Combined;
+
+/** Register a private turn with a saved catalogue and configurable permissions. */
+async function fixture(operation: Operation = NativeTool.Recall, role: string = AccessRole.Owner,
+  deploymentReads = false)
+{
   const nats = await natsFixture();
   onTestFinished(nats.close);
   const binding = await createStore(fga.apiUrl, 'test');
   const auth = memberAuthorisation(binding);
-  async function save(subject: string, type: string, data: EventPayload, apply = true) {
+  async function save(subject: string, type: string, data: EventPayload, apply = true)
+  {
     const event = envelope('test', subject, type, data);
-    if (type === 'mcp.server_reviewed') event.principal = { kind: 'human', id: 'alice' };
+    if (type === OfferExample.Reviewed)
+      event.principal = { kind: MessageField.Human, id: ActorId.Alice };
     await nats.seed([event]);
-    if (apply) await auth.handler.handle(event, noSql);
+    if (apply)
+      await auth.handler.handle(event, noSql);
     return event;
   }
-  await save('member-alice', 'member.joined', {
-    memberId: 'alice', email: 'alice@example.test', displayName: 'Alice', role,
+  await save('member-alice', SharedEvent.MemberJoined, {
+    memberId: ActorId.Alice, email: 'alice@example.test', displayName: 'Alice', role,
   });
-  await save('assistant-assistant', 'assistant.created', {
-    assistantId: 'assistant', ownerId: 'alice', kind: 'personal',
+  await save('assistant-assistant', SharedEvent.AssistantCreated, {
+    assistantId: NativeTool.Assistant, ownerId: ActorId.Alice, kind: AssistantKind.Personal,
   });
-  for (const [granteeKind, granteeId] of [['member', 'alice'], ['assistant', 'assistant']]) {
-    await save(grantSubject, 'grant.given', {
-      resourceType: 'mcp_server', resourceId: 'memory', granteeKind, granteeId,
-      grantedBy: 'alice',
+  for (const [granteeKind, granteeId] of [[AccessRole.Member, ActorId.Alice], [NativeTool.Assistant,
+    NativeTool.Assistant]]) {
+    await save(grantSubject, SharedEvent.GrantGiven, {
+      resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server, granteeKind, granteeId,
+      grantedBy: ActorId.Alice,
     });
   }
   const callers = privateCallers(dropped);
   onTestFinished(callers.close);
-  const grant = { silo: 'test', requesterId: 'alice', assistantId: 'assistant',
-    computerId: 'computer', conversation: 'conversation', turnId: 'turn', thread: 'thread',
+  const grant = { silo: 'test', requesterId: ActorId.Alice, assistantId: NativeTool.Assistant,
+    computerId: 'computer', conversation: 'conversation', turnId: ContextExample.TurnId,
+      thread: DeliveryExample.Thread,
     generation: 1, inputGeneration: 1, expires: Date.now() + 60_000 };
   const registration = callers.register(grant);
   registration.bind(grant.thread);
-  const data = { conversationId: 'conversation', turnId: 'turn', threadId: 'thread',
-    requesterId: 'alice', assistantId: 'assistant', computerId: 'computer',
-    task: 'chat_turn', executionMode: 'restricted' };
-  const event = envelope('test', 'computer-assistant', 'computer.turn_started', data);
+  const data = { conversationId: 'conversation', turnId: ContextExample.TurnId,
+    threadId: DeliveryExample.Thread,
+    requesterId: ActorId.Alice, assistantId: NativeTool.Assistant, computerId: 'computer',
+    task: 'chat_turn', executionMode: Execution.Restricted };
+  const event = envelope('test', 'computer-assistant', SharedEvent.ComputerStarted, data);
   event.source = 'opencrane-server';
   await nats.seed([event]);
   const sequence = await nats.store.head('computer-assistant');
   const turn: TurnSummary = { hasStart: true, firstStart: { event, sequence },
     firstClose: undefined };
-  const selected = operation === 'all' ? operations : [operation];
+  const selected = operation === OfferExample.Combined ? operations : [operation];
   const state: TurnToolServerState = {
-    serverId: 'memory', connectionId: 'server', published: true, accountMode: 'none',
+    serverId: DeliveryExample.Server, connectionId: 'server', published: true,
+      accountMode: NativeTool.NoAccount,
     serverInfo: { name: 'OpenCrane memory', version: '1' },
     discoveryTools: [], policyTools: [],
   };
@@ -111,9 +169,12 @@ async function fixture(operation: Operation = 'recall', role = 'owner', deployme
     const definition = JSON.stringify(definitions[name]);
     const revision = losslessJson(definition).digest;
     state.discoveryTools.push({ name, definition, revision });
-    state.policyTools.push({ name, revision, reviewed: true, costCents: 0, mode: 'allow' });
+    state.policyTools.push({ name, revision, reviewed: true, costCents: 0, mode: NativeTool.Allow });
   }
-  function readServer() { return Promise.resolve(state); }
+  function readServer()
+  {
+    return Promise.resolve(state);
+  }
   const runtime = { sourceSha: 'a'.repeat(40), imageDigest: `sha256:${'b'.repeat(64)}`,
     environmentId: 'disposable-test-host' };
   const qualification = { ...runtime, result: 'PASS', checks: {
@@ -122,8 +183,8 @@ async function fixture(operation: Operation = 'recall', role = 'owner', deployme
     stopReconnect: 'PASS', replacementReload: 'PASS', persistence: 'PASS',
   } };
   const input = { silo: 'test', store: nats.store, binding, operation,
-    requesterId: 'alice', assistantId: 'assistant',
-    scopeId: memoryScopeId('test', 'person', 'alice'), baseMessageBytes: 100,
+    requesterId: ActorId.Alice, assistantId: NativeTool.Assistant,
+    scopeId: memoryScopeId('test', NativeTool.Person, ActorId.Alice), baseMessageBytes: 100,
     turn, grant, caller: registration.caller, callers, runtime, qualification,
     readServer: vi.fn(readServer) };
   const realCheck = auth.check.bind(auth);
@@ -131,277 +192,365 @@ async function fixture(operation: Operation = 'recall', role = 'owner', deployme
   const check = vi.spyOn(auth, 'check');
   const use = vi.spyOn(auth, 'use');
   const append = vi.spyOn(nats.store, 'append');
-  vi.mocked(crypto.createDecipheriv).mockClear();
+  const decryptions = vi.mocked(crypto.createDecipheriv);
+  decryptions.mockClear();
   const spawned = vi.spyOn(processes, 'spawn');
   spawned.mockClear();
-  function noEffects() {
-    expect(append).not.toHaveBeenCalled();
-    expect(crypto.createDecipheriv).not.toHaveBeenCalled();
-    if (!deploymentReads) expect(spawned).not.toHaveBeenCalled();
+  function noEffects()
+  {
+    const appendCheck = expect(append);
+    appendCheck.not.toHaveBeenCalled();
+    const createDecipherivCheck = expect(crypto.createDecipheriv);
+    createDecipherivCheck.not.toHaveBeenCalled();
+    if (!deploymentReads)
+      assert.equal(spawned.mock.calls.length, 0);
   }
   onTestFinished(noEffects);
   return { input, auth, check, use, realCheck, realUse, save, registration, state, append };
 }
 
-async function preparesOwner(operation: typeof operations[number]) {
+/** Offer only the named tool to the permitted requester. */
+async function preparesOwner(operation: typeof operations[number])
+{
   const { input, check, use } = await fixture(operation);
   const tools = await preparePersonalMemoryTools(input);
-  expect(tools).toHaveLength(1);
-  expect(tools[0]?.definitions).toEqual([JSON.stringify(definitions[operation])]);
-  expect(checkPrivateTurnTools(tools, input)).toBe(true);
-  expect(checkPrivateTurnTools([...tools], input)).toBe(false);
-  expect(check).toHaveBeenCalledExactlyOnceWith('alice', 'member');
-  expect(use.mock.calls).toEqual([
-    ['person', 'alice', 'mcp_server', 'memory'],
-    ['assistant', 'assistant', 'mcp_server', 'memory'],
+  assert.equal(tools.length, 1);
+  const definitionsCheck = expect(tools[0]?.definitions);
+  definitionsCheck.toEqual([JSON.stringify(definitions[operation])]);
+  assert.equal(checkPrivateTurnTools(tools, input), true);
+  assert.equal(checkPrivateTurnTools([...tools], input), false);
+  const membership = expect(check);
+  membership.toHaveBeenCalledExactlyOnceWith(ActorId.Alice, AccessRole.Member);
+  const callsCheck = expect(use.mock.calls);
+  callsCheck.toEqual([
+    [NativeTool.Person, ActorId.Alice, GrantResource.ToolServer, DeliveryExample.Server],
+    [NativeTool.Assistant, NativeTool.Assistant, GrantResource.ToolServer, DeliveryExample.Server],
   ]);
 }
 it.each(operations)('prepares the owner’s original approved %s list without effects', preparesOwner);
 
-async function removal(setup: Awaited<ReturnType<typeof fixture>>) {
+/** Withdraw membership while another access check is pending. */
+async function removal(setup: Awaited<ReturnType<typeof fixture>>)
+{
   await setup.save('member-alice', 'member.removed',
-    { memberId: 'alice', removedBy: 'owner' }, false);
+    { memberId: ActorId.Alice, removedBy: ActorId.Owner }, false);
 }
-async function refusesBeforeFailure(service: 'catalogue' | 'permission',
-  operation: Operation = 'recall') {
+
+/** Check a saved removal before a subsequent service error. */
+async function refusesBeforeFailure(service: typeof NativeTool.Catalogue | typeof OfferExample.Authorisation,
+  operation: Operation = NativeTool.Recall)
+{
   const setup = await fixture(operation);
   await removal(setup);
-  expect((await setup.auth.check('alice', 'member')).allowed).toBe(true);
+  assert.equal((await setup.auth.check(ActorId.Alice, AccessRole.Member)).allowed, true);
   setup.check.mockClear();
   const failure = new Error('private-upstream-canary');
-  if (service === 'catalogue') setup.input.readServer.mockRejectedValue(failure);
-  if (service === 'permission') setup.check.mockRejectedValue(failure);
-  await expect(preparePersonalMemoryTools(setup.input)).rejects.toThrow(MemberAccessRefused);
-  expect(setup.input.readServer).not.toHaveBeenCalled();
-  expect(setup.check).not.toHaveBeenCalled();
-  expect(setup.use).not.toHaveBeenCalled();
+  if (service === NativeTool.Catalogue)
+    setup.input.readServer.mockRejectedValue(failure);
+  if (service === OfferExample.Authorisation)
+    setup.check.mockRejectedValue(failure);
+  await assert.rejects(preparePersonalMemoryTools(setup.input), MemberAccessRefused);
+  const readServerCheck = expect(setup.input.readServer);
+  readServerCheck.not.toHaveBeenCalled();
+  const membershipCheck = expect(setup.check);
+  membershipCheck.not.toHaveBeenCalled();
+  const useCheck = expect(setup.use);
+  useCheck.not.toHaveBeenCalled();
 }
-async function singleFailureBefore(service: 'catalogue' | 'permission') {
+
+/** Keep a membership refusal even when preparing just one tool. */
+async function singleFailureBefore(service: typeof NativeTool.Catalogue | typeof OfferExample.Authorisation)
+{
   await refusesBeforeFailure(service);
 }
-it.each(['catalogue', 'permission'] as const)(
+it.each([NativeTool.Catalogue, OfferExample.Authorisation] as const)(
   'preserves saved removal before the unavailable %s is called', singleFailureBefore);
 
-async function refusesMissingReceipt(subject: 'membership' | 'grant') {
+/** Refuse stale permission data when the latest change has not been applied. */
+async function refusesMissingReceipt(subject: typeof OfferExample.Membership | typeof DeliveryExample.Grant)
+{
   const setup = await fixture();
-  let event;
-  if (subject === 'membership') {
-    event = await setup.save('member-alice', 'member.role_changed', {
-      memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'owner',
+  let event: Awaited<ReturnType<typeof setup.save>>;
+  if (subject === OfferExample.Membership) {
+    event = await setup.save('member-alice', SharedEvent.MemberRoleChanged, {
+      memberId: ActorId.Alice, previousRole: AccessRole.Owner, newRole: AccessRole.Member,
+        changedBy: ActorId.Owner,
     }, false);
   } else {
     event = await setup.save(grantSubject, 'grant.revoked', {
-      resourceType: 'mcp_server', resourceId: 'memory', granteeId: 'alice',
-      granteeKind: 'member', revokedBy: 'owner',
+      resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server, granteeId: ActorId.Alice,
+      granteeKind: AccessRole.Member, revokedBy: ActorId.Owner,
     }, false);
   }
-  expect((await setup.auth.use('person', 'alice', 'mcp_server', 'memory')).allowed).toBe(true);
+  assert.equal((await setup.auth.use(NativeTool.Person, ActorId.Alice, GrantResource.ToolServer,
+    DeliveryExample.Server)).allowed, true);
   setup.use.mockClear();
-  expect(await preparePersonalMemoryTools(setup.input)).toEqual([]);
+  const offeredTools = expect(await preparePersonalMemoryTools(setup.input));
+  offeredTools.toEqual([]);
   await setup.auth.handler.handle(event, noSql);
   const tools = await preparePersonalMemoryTools(setup.input);
-  expect(tools).toHaveLength(subject === 'membership' ? 1 : 0);
+  assert.equal(tools.length, subject === OfferExample.Membership ? 1 : 0);
 }
-it.each(['membership', 'grant'] as const)('refuses an unapplied %s receipt', refusesMissingReceipt);
+it.each([OfferExample.Membership, DeliveryExample.Grant] as const)('refuses an unapplied %s receipt',
+  refusesMissingReceipt);
 
-async function refusesOutage() {
+/** Withhold the offer if the permission service is unavailable. */
+async function refusesOutage()
+{
   const { input } = await fixture();
   input.binding = { ...input.binding, apiUrl: 'http://127.0.0.1:1' };
-  expect(await preparePersonalMemoryTools(input)).toEqual([]);
+  const offeredTools = expect(await preparePersonalMemoryTools(input));
+  offeredTools.toEqual([]);
 }
 it('offers no tools when only IAM is unavailable', refusesOutage);
 
-async function refusesLateReceipt() {
+/** Reject an access check that finishes after its deadline. */
+async function refusesLateReceipt()
+{
   const { input, auth, check, use } = await fixture();
   const applied = auth.applied.bind(auth);
   const now = performance.now();
   const clock = vi.spyOn(performance, 'now');
   // Freeze the start too so service scheduling cannot move the expected expiry.
   clock.mockReturnValue(now);
-  async function late(eventId: string) {
+  async function late(eventId: string)
+  {
     const result = await applied(eventId);
     clock.mockReturnValue(now + 10_001);
     return result;
   }
-  vi.spyOn(auth, 'applied').mockImplementationOnce(late);
-  expect(await preparePersonalMemoryTools(input)).toEqual([]);
-  expect(check.mock.calls.length).toBeLessThanOrEqual(1);
-  expect(use.mock.calls.length).toBeLessThanOrEqual(2);
+  const appliedSpy = vi.spyOn(auth, 'applied');
+  appliedSpy.mockImplementationOnce(late);
+  const offeredTools = expect(await preparePersonalMemoryTools(input));
+  offeredTools.toEqual([]);
+  assert.ok(check.mock.calls.length <= 1);
+  assert.ok(use.mock.calls.length <= 2);
   clock.mockRestore();
 }
 it('does not renew the read deadline for a late applied receipt', refusesLateReceipt);
 
-async function adminScope() {
-  const setup = await fixture('correct', 'admin');
-  setup.input.scopeId = memoryScopeId('test', 'person', 'bob');
-  expect(await preparePersonalMemoryTools(setup.input)).toEqual([]);
-  setup.input.scopeId = memoryScopeId('test', 'person', 'alice');
-  await setup.save('member-alice', 'member.role_changed', {
-    memberId: 'alice', previousRole: 'admin', newRole: 'member', changedBy: 'owner',
+/** Require the assistant grant even after an administrator changes role. */
+async function adminScope()
+{
+  const setup = await fixture(NativeTool.Correct, AccessRole.Admin);
+  setup.input.scopeId = memoryScopeId('test', NativeTool.Person, ActorId.Bob);
+  const offeredTools = expect(await preparePersonalMemoryTools(setup.input));
+  offeredTools.toEqual([]);
+  setup.input.scopeId = memoryScopeId('test', NativeTool.Person, ActorId.Alice);
+  await setup.save('member-alice', SharedEvent.MemberRoleChanged, {
+    memberId: ActorId.Alice, previousRole: AccessRole.Admin, newRole: AccessRole.Member,
+      changedBy: ActorId.Owner,
   });
-  expect(await preparePersonalMemoryTools(setup.input)).toHaveLength(1);
+  assert.equal((await preparePersonalMemoryTools(setup.input)).length, 1);
   await setup.save(grantSubject, 'grant.revoked', {
-    resourceType: 'mcp_server', resourceId: 'memory', granteeKind: 'assistant',
-    granteeId: 'assistant', revokedBy: 'owner',
+    resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server,
+      granteeKind: NativeTool.Assistant,
+    granteeId: NativeTool.Assistant, revokedBy: ActorId.Owner,
   });
-  expect(await preparePersonalMemoryTools(setup.input)).toEqual([]);
+  const repeatedOffer = expect(await preparePersonalMemoryTools(setup.input));
+  repeatedOffer.toEqual([]);
 }
 it('limits admins to their own scope and keeps only granted rights after demotion', adminScope);
 
-const changes = ['removal', 'demotion', 'grant', 'activity', 'caller', 'generation', 'qualification', 'deadline'] as const;
-async function changesDuringRead(change: typeof changes[number], stage: 'catalogue' | 'permission',
-  operation: Operation = 'recall') {
+const changes = [DeliveryExample.Removal, OfferExample.Demotion, DeliveryExample.Grant,
+  OfferExample.Activity, DeliveryExample.Caller, NativeTool.Generation, NativeTool.Qualification,
+  DeliveryExample.Deadline] as const;
+
+/** Alter permissions or the caller while the catalogue is being read. */
+async function changesDuringRead(change: typeof changes[number],
+  stage: typeof NativeTool.Catalogue | typeof OfferExample.Authorisation,
+  operation: Operation = NativeTool.Recall)
+{
   const setup = await fixture(operation);
   const started = Promise.withResolvers<void>();
   const resume = Promise.withResolvers<void>();
-  async function readServer() {
+  async function readServer()
+  {
     started.resolve();
     await resume.promise;
     return setup.state;
   }
   const use = setup.realUse;
-  async function delayedUse(...args: Parameters<typeof use>) {
+  async function delayedUse(...args: Parameters<typeof use>)
+  {
     const permission = await use(...args);
     started.resolve();
     await resume.promise;
     return permission;
   }
-  if (stage === 'catalogue') setup.input.readServer.mockImplementation(readServer);
-  if (stage === 'permission') setup.use.mockImplementationOnce(delayedUse);
+  if (stage === NativeTool.Catalogue)
+    setup.input.readServer.mockImplementation(readServer);
+  if (stage === OfferExample.Authorisation)
+    setup.use.mockImplementationOnce(delayedUse);
   const preparing = preparePersonalMemoryTools(setup.input);
   const result = Promise.allSettled([preparing]);
   await started.promise;
-  if (change === 'removal') await removal(setup);
-  if (change === 'demotion') {
-    await setup.save('member-alice', 'member.role_changed', {
-      memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'owner',
+  if (change === DeliveryExample.Removal)
+    await removal(setup);
+  if (change === OfferExample.Demotion) {
+    await setup.save('member-alice', SharedEvent.MemberRoleChanged, {
+      memberId: ActorId.Alice, previousRole: AccessRole.Owner, newRole: AccessRole.Member,
+        changedBy: ActorId.Owner,
     });
   }
-  if (change === 'grant') {
+  if (change === DeliveryExample.Grant) {
     await setup.save(grantSubject, 'grant.revoked', {
-      resourceType: 'mcp_server', resourceId: 'memory', granteeKind: 'assistant',
-      granteeId: 'assistant', revokedBy: 'owner',
+      resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server,
+        granteeKind: NativeTool.Assistant,
+      granteeId: NativeTool.Assistant, revokedBy: ActorId.Owner,
     }, false);
   }
-  if (change === 'activity') {
-    await setup.save('conversation-conversation', 'agent.turn_started', {
-      conversationId: 'conversation', assistantId: 'assistant', turnId: 'another',
+  if (change === OfferExample.Activity) {
+    await setup.save(OfferExample.Conversation, SharedEvent.TurnStarted, {
+      conversationId: 'conversation', assistantId: NativeTool.Assistant, turnId: 'another',
     }, false);
-    await setup.save('conversation-conversation', 'file.uploaded', {
-      conversationId: 'conversation', fileId: 'file', uploadedBy: 'alice', name: 'safe.txt',
+    await setup.save(OfferExample.Conversation, 'file.uploaded', {
+      conversationId: 'conversation', fileId: 'file', uploadedBy: ActorId.Alice, name: 'safe.txt',
       size: 1, sha256: 'a'.repeat(64), mime: 'text/plain', objectKey: 'test/conversation/file',
     }, false);
   }
-  if (change === 'caller') setup.registration.close();
-  if (change === 'generation') setup.input.grant.inputGeneration += 1;
-  if (change === 'qualification') setup.input.qualification = {
+  if (change === DeliveryExample.Caller)
+    setup.registration.close();
+  if (change === NativeTool.Generation)
+    setup.input.grant.inputGeneration += 1;
+  if (change === NativeTool.Qualification)
+    setup.input.qualification = {
     ...setup.input.qualification, result: 'FAIL',
   };
-  if (change === 'deadline') {
+  if (change === DeliveryExample.Deadline) {
     const late = performance.now() + 10_001;
-    vi.spyOn(performance, 'now').mockReturnValue(late);
+    const clock = vi.spyOn(performance, 'now');
+    clock.mockReturnValue(late);
   }
   resume.resolve();
   const [outcome] = await result;
-  if (change === 'removal') {
-    expect(outcome?.status).toBe('rejected');
-    if (outcome?.status === 'rejected') expect(outcome.reason).toBeInstanceOf(MemberAccessRefused);
+  if (change === DeliveryExample.Removal) {
+    assert.equal(outcome?.status, OfferExample.Rejected);
+    if (outcome?.status === OfferExample.Rejected)
+      assert.ok(outcome.reason instanceof MemberAccessRefused);
   } else {
-    expect(outcome?.status).toBe('fulfilled');
-    if (outcome?.status === 'fulfilled') {
-      expect(outcome.value).toHaveLength(change === 'activity' ? 1 : 0);
-      if (change === 'activity') {
-        expect(checkPrivateTurnTools(outcome.value, setup.input)).toBe(true);
-        if (operation === 'all') expect(outcome.value).toEqual(privateToolOffer('all'));
+    assert.equal(outcome?.status, OfferExample.Fulfilled);
+    if (outcome?.status === OfferExample.Fulfilled) {
+      assert.equal(outcome.value.length, change === OfferExample.Activity ? 1 : 0);
+      if (change === OfferExample.Activity) {
+        assert.equal(checkPrivateTurnTools(outcome.value, setup.input), true);
+        if (operation === OfferExample.Combined)
+          assert.deepEqual(outcome.value, privateToolOffer(OfferExample.Combined));
       }
     }
   }
-  expect(setup.check).toHaveBeenCalledTimes(1);
-  expect(setup.use).toHaveBeenCalledTimes(2);
+  assert.equal(setup.check.mock.calls.length, 1);
+  assert.equal(setup.use.mock.calls.length, 2);
 }
-for (const stage of ['catalogue', 'permission'] as const) {
-  async function checksChange(change: typeof changes[number]) {
+for (const stage of [NativeTool.Catalogue, OfferExample.Authorisation] as const) {
+  async function checksChange(change: typeof changes[number])
+  {
     await changesDuringRead(change, stage);
   }
   it.each(changes)(`confirms %s after a delayed ${stage} read`, checksChange);
 }
 
-async function removalDuringFailure(service: 'catalogue' | 'permission',
-  operation: Operation = 'recall') {
+/** Record membership loss while an access check fails. */
+async function removalDuringFailure(service: typeof NativeTool.Catalogue | typeof OfferExample.Authorisation,
+  operation: Operation = NativeTool.Recall)
+{
   const setup = await fixture(operation);
-  async function failsAfterRemoval(): Promise<never> {
+  async function failsAfterRemoval(): Promise<never>
+  {
     await removal(setup);
     throw new Error('private-upstream-canary');
   }
-  if (service === 'catalogue') setup.input.readServer.mockImplementation(failsAfterRemoval);
-  if (service === 'permission') setup.use.mockImplementationOnce(failsAfterRemoval);
-  await expect(preparePersonalMemoryTools(setup.input)).rejects.toThrow(MemberAccessRefused);
-  expect(setup.check).toHaveBeenCalledTimes(1);
-  expect(setup.use.mock.calls.length).toBeLessThanOrEqual(2);
+  if (service === NativeTool.Catalogue)
+    setup.input.readServer.mockImplementation(failsAfterRemoval);
+  if (service === OfferExample.Authorisation)
+    setup.use.mockImplementationOnce(failsAfterRemoval);
+  await assert.rejects(preparePersonalMemoryTools(setup.input), MemberAccessRefused);
+  assert.equal(setup.check.mock.calls.length, 1);
+  assert.ok(setup.use.mock.calls.length <= 2);
 }
-async function singleFailureDuring(service: 'catalogue' | 'permission') {
+
+/** Preserve the membership refusal when one tool cannot be checked. */
+async function singleFailureDuring(service: typeof NativeTool.Catalogue | typeof OfferExample.Authorisation)
+{
   await removalDuringFailure(service);
 }
-it.each(['catalogue', 'permission'] as const)(
+it.each([NativeTool.Catalogue, OfferExample.Authorisation] as const)(
   'preserves removal saved during a failing %s read without another decision', singleFailureDuring);
 
-async function preservesConfirmedRefusal() {
+/** Keep an earlier refusal if the final history read is unavailable. */
+async function preservesConfirmedRefusal()
+{
   const setup = await fixture();
   const check = setup.realCheck;
   const failure = new Error('private-upstream-canary');
-  function unavailableHistory(): never { throw failure; }
-  async function deny(...args: Parameters<typeof check>) {
+  function unavailableHistory(): never
+  {
+    throw failure;
+  }
+  async function deny(...args: Parameters<typeof check>)
+  {
     await setup.save('member-alice', 'member.removed', {
-      memberId: 'alice', removedBy: 'owner',
+      memberId: ActorId.Alice, removedBy: ActorId.Owner,
     });
     const permission = await check(...args);
-    vi.spyOn(setup.input.store, 'readStream').mockImplementation(unavailableHistory);
+    const readStreamSpy = vi.spyOn(setup.input.store, 'readStream');
+    readStreamSpy.mockImplementation(unavailableHistory);
     return permission;
   }
   setup.check.mockImplementationOnce(deny);
-  await expect(preparePersonalMemoryTools(setup.input)).rejects.toThrow(MemberAccessRefused);
-  expect(setup.check).toHaveBeenCalledTimes(1);
-  expect(setup.input.readServer).not.toHaveBeenCalled();
+  await assert.rejects(preparePersonalMemoryTools(setup.input), MemberAccessRefused);
+  assert.equal(setup.check.mock.calls.length, 1);
+  const readServerCheck = expect(setup.input.readServer);
+  readServerCheck.not.toHaveBeenCalled();
 }
 it('keeps a confirmed membership refusal when further history reads would fail',
   preservesConfirmedRefusal);
 
-async function checksTeamReceipts() {
+/** Require an applied grant for a team assistant. */
+async function checksTeamReceipts()
+{
   const setup = await fixture();
   await setup.save('team-group', 'team.created', {
-    teamId: 'group', name: 'Group', createdBy: 'alice',
+    teamId: NativeTool.Group, name: 'Group', createdBy: ActorId.Alice,
   });
   await setup.save('team-group', 'team.member_added', {
-    teamId: 'group', memberId: 'alice', addedBy: 'alice',
+    teamId: NativeTool.Group, memberId: ActorId.Alice, addedBy: ActorId.Alice,
   });
-  await setup.save(grantSubject, 'grant.given', {
-    resourceType: 'mcp_server', resourceId: 'memory', granteeKind: 'team',
-    granteeId: 'group', grantedBy: 'alice',
+  await setup.save(grantSubject, SharedEvent.GrantGiven, {
+    resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server,
+      granteeKind: AssistantKind.Team,
+    granteeId: NativeTool.Group, grantedBy: ActorId.Alice,
   });
   await setup.save(grantSubject, 'grant.revoked', {
-    resourceType: 'mcp_server', resourceId: 'memory', granteeKind: 'member',
-    granteeId: 'alice', revokedBy: 'alice',
+    resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server,
+      granteeKind: AccessRole.Member,
+    granteeId: ActorId.Alice, revokedBy: ActorId.Alice,
   });
-  expect(await preparePersonalMemoryTools(setup.input)).toHaveLength(1);
+  assert.equal((await preparePersonalMemoryTools(setup.input)).length, 1);
   await setup.save('team-group', 'team.member_removed', {
-    teamId: 'group', memberId: 'alice', removedBy: 'alice',
+    teamId: NativeTool.Group, memberId: ActorId.Alice, removedBy: ActorId.Alice,
   }, false);
-  expect(await preparePersonalMemoryTools(setup.input)).toEqual([]);
+  const offeredTools = expect(await preparePersonalMemoryTools(setup.input));
+  offeredTools.toEqual([]);
 }
 it('requires applied team membership when a team supplies the personal tool grant',
   checksTeamReceipts);
 
-async function changesDuringConfirmation(change: 'caller' | 'generation' | 'qualification' | 'turn') {
+/** Pause the final access read while the turn identity changes. */
+async function changesDuringConfirmation(change: typeof DeliveryExample.Caller | typeof NativeTool.Generation | typeof NativeTool.Qualification | typeof ContextExample.TurnId)
+{
   const setup = await fixture();
   const started = Promise.withResolvers<void>();
   const resume = Promise.withResolvers<void>();
   const readHead = setup.input.store.head.bind(setup.input.store);
   let catalogueRead = false;
-  function readServer() {
+  function readServer()
+  {
     catalogueRead = true;
     return Promise.resolve(setup.state);
   }
-  async function delayedHead(...args: Parameters<typeof readHead>) {
+  async function delayedHead(...args: Parameters<typeof readHead>)
+  {
     const position = await readHead(...args);
     if (catalogueRead) {
       catalogueRead = false;
@@ -411,112 +560,147 @@ async function changesDuringConfirmation(change: 'caller' | 'generation' | 'qual
     return position;
   }
   setup.input.readServer.mockImplementation(readServer);
-  vi.spyOn(setup.input.store, 'head').mockImplementation(delayedHead);
+  const headSpy = vi.spyOn(setup.input.store, 'head');
+  headSpy.mockImplementation(delayedHead);
   const preparing = preparePersonalMemoryTools(setup.input);
   await started.promise;
-  if (change === 'caller') setup.registration.close();
-  if (change === 'generation') setup.input.grant.inputGeneration += 1;
-  if (change === 'qualification') setup.input.qualification.checks.persistence = 'FAIL';
-  if (change === 'turn') {
-    setup.input.turn.firstClose = { sequence: 100, status: 'completed' };
+  if (change === DeliveryExample.Caller)
+    setup.registration.close();
+  if (change === NativeTool.Generation)
+    setup.input.grant.inputGeneration += 1;
+  if (change === NativeTool.Qualification)
+    setup.input.qualification.checks.persistence = 'FAIL';
+  if (change === ContextExample.TurnId) {
+    setup.input.turn.firstClose = { sequence: 100, status: WorkStatus.Completed };
   }
   resume.resolve();
-  expect(await preparing).toEqual([]);
-  expect(setup.check).toHaveBeenCalledTimes(1);
-  expect(setup.use).toHaveBeenCalledTimes(2);
+  const preparingCheck = expect(await preparing);
+  preparingCheck.toEqual([]);
+  assert.equal(setup.check.mock.calls.length, 1);
+  assert.equal(setup.use.mock.calls.length, 2);
 }
-it.each(['caller', 'generation', 'qualification', 'turn'] as const)(
+it.each([DeliveryExample.Caller, NativeTool.Generation, NativeTool.Qualification,
+  ContextExample.TurnId] as const)(
   'rejects changed %s during final access confirmation', changesDuringConfirmation);
 
-async function preparesCombined() {
-  const { input, check, use } = await fixture('all');
+/** Check the catalogue once before offering the full set of permitted tools. */
+async function preparesCombined()
+{
+  const { input, check, use } = await fixture(OfferExample.Combined);
   const tools = await preparePersonalMemoryTools(input);
-  expect(tools).toEqual(privateToolOffer('all'));
-  expect(checkPrivateTurnTools(tools, input)).toBe(true);
-  expect(checkPrivateTurnTools([...tools], input)).toBe(false);
-  expect(check).toHaveBeenCalledExactlyOnceWith('alice', 'member');
-  expect(use.mock.calls).toEqual([
-    ['person', 'alice', 'mcp_server', 'memory'],
-    ['assistant', 'assistant', 'mcp_server', 'memory'],
+  const toolsCheck = expect(tools);
+  toolsCheck.toEqual(privateToolOffer(OfferExample.Combined));
+  assert.equal(checkPrivateTurnTools(tools, input), true);
+  assert.equal(checkPrivateTurnTools([...tools], input), false);
+  const membership = expect(check);
+  membership.toHaveBeenCalledExactlyOnceWith(ActorId.Alice, AccessRole.Member);
+  const callsCheck = expect(use.mock.calls);
+  callsCheck.toEqual([
+    [NativeTool.Person, ActorId.Alice, GrantResource.ToolServer, DeliveryExample.Server],
+    [NativeTool.Assistant, NativeTool.Assistant, GrantResource.ToolServer, DeliveryExample.Server],
   ]);
-  expect(input.readServer).toHaveBeenCalledExactlyOnceWith('memory');
+  const catalogue = expect(input.readServer);
+  catalogue.toHaveBeenCalledExactlyOnceWith(DeliveryExample.Server);
 }
 it('prepares all four approved tools with one membership decision', preparesCombined);
 
-async function refusesCombinedRemoval() {
-  const setup = await fixture('all');
+async function refusesCombinedRemoval()
+{
+  const setup = await fixture(OfferExample.Combined);
   await removal(setup);
-  expect((await setup.realCheck('alice', 'member')).allowed).toBe(true);
-  expect((await setup.realUse('person', 'alice', 'mcp_server', 'memory')).allowed).toBe(true);
-  expect((await setup.realUse('assistant', 'assistant', 'mcp_server', 'memory')).allowed).toBe(true);
-  expect(setup.input.callers.check(setup.input.grant)).toBe(true);
-  await expect(preparePersonalMemoryTools(setup.input)).rejects.toThrow(MemberAccessRefused);
-  expect(setup.check).not.toHaveBeenCalled();
-  expect(setup.use).not.toHaveBeenCalled();
-  expect(setup.input.readServer).not.toHaveBeenCalled();
+  assert.equal((await setup.realCheck(ActorId.Alice, AccessRole.Member)).allowed, true);
+  assert.equal((await setup.realUse(NativeTool.Person, ActorId.Alice, GrantResource.ToolServer,
+    DeliveryExample.Server)).allowed, true);
+  assert.equal((await setup.realUse(NativeTool.Assistant, NativeTool.Assistant,
+    GrantResource.ToolServer, DeliveryExample.Server)).allowed, true);
+  assert.equal(setup.input.callers.check(setup.input.grant), true);
+  await assert.rejects(preparePersonalMemoryTools(setup.input), MemberAccessRefused);
+  const membershipCheck = expect(setup.check);
+  membershipCheck.not.toHaveBeenCalled();
+  const useCheck = expect(setup.use);
+  useCheck.not.toHaveBeenCalled();
+  const readServerCheck = expect(setup.input.readServer);
+  readServerCheck.not.toHaveBeenCalled();
 }
 it('refuses combined preparation after removal despite a live turn and stale grants',
   refusesCombinedRemoval);
 
-async function combinedFailureBefore(service: 'catalogue' | 'permission') {
-  await refusesBeforeFailure(service, 'all');
+/** Refuse all tools if the server cannot confirm membership. */
+async function combinedFailureBefore(service: typeof NativeTool.Catalogue | typeof OfferExample.Authorisation)
+{
+  await refusesBeforeFailure(service, OfferExample.Combined);
 }
-async function combinedFailureDuring(service: 'catalogue' | 'permission') {
-  await removalDuringFailure(service, 'all');
+
+/** Refuse all tools if the member is removed during a failed read. */
+async function combinedFailureDuring(service: typeof NativeTool.Catalogue | typeof OfferExample.Authorisation)
+{
+  await removalDuringFailure(service, OfferExample.Combined);
 }
-it.each(['catalogue', 'permission'] as const)(
+it.each([NativeTool.Catalogue, OfferExample.Authorisation] as const)(
   'preserves combined removal before %s failure', combinedFailureBefore);
-it.each(['catalogue', 'permission'] as const)(
+it.each([NativeTool.Catalogue, OfferExample.Authorisation] as const)(
   'preserves combined removal during %s failure', combinedFailureDuring);
 
-for (const stage of ['catalogue', 'permission'] as const) {
-  async function combinedChange(change: typeof changes[number]) {
-    await changesDuringRead(change, stage, 'all');
+for (const stage of [NativeTool.Catalogue, OfferExample.Authorisation] as const) {
+  async function combinedChange(change: typeof changes[number])
+  {
+    await changesDuringRead(change, stage, OfferExample.Combined);
   }
   it.each(changes)(`confirms combined %s after a delayed ${stage} read`, combinedChange);
 }
 
-async function refusesCombinedPermission(kind: 'person' | 'assistant') {
-  const setup = await fixture('all');
-  const granteeKind = kind === 'person' ? 'member' : 'assistant';
-  const granteeId = kind === 'person' ? 'alice' : 'assistant';
+/** Check both sides of the grant before releasing a combined offer. */
+async function refusesCombinedPermission(kind: typeof NativeTool.Person | typeof NativeTool.Assistant)
+{
+  const setup = await fixture(OfferExample.Combined);
+  const granteeKind = kind === NativeTool.Person ? AccessRole.Member : NativeTool.Assistant;
+  const granteeId = kind === NativeTool.Person ? ActorId.Alice : NativeTool.Assistant;
   await setup.save(grantSubject, 'grant.revoked', {
-    resourceType: 'mcp_server', resourceId: 'memory', granteeKind, granteeId,
-    revokedBy: 'owner',
+    resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server, granteeKind, granteeId,
+    revokedBy: ActorId.Owner,
   });
-  expect((await setup.realUse(kind, granteeId, 'mcp_server', 'memory')).allowed).toBe(false);
-  expect(await preparePersonalMemoryTools(setup.input)).toEqual([]);
-  expect(setup.check).toHaveBeenCalledExactlyOnceWith('alice', 'member');
-  expect(setup.use).toHaveBeenCalledTimes(kind === 'person' ? 1 : 2);
-  expect(setup.input.readServer).not.toHaveBeenCalled();
+  assert.equal((await setup.realUse(kind, granteeId, GrantResource.ToolServer,
+    DeliveryExample.Server)).allowed, false);
+  const offeredTools = expect(await preparePersonalMemoryTools(setup.input));
+  offeredTools.toEqual([]);
+  const membership = expect(setup.check);
+  membership.toHaveBeenCalledExactlyOnceWith(ActorId.Alice, AccessRole.Member);
+  assert.equal(setup.use.mock.calls.length, kind === NativeTool.Person ? 1 : 2);
+  const readServerCheck = expect(setup.input.readServer);
+  readServerCheck.not.toHaveBeenCalled();
 }
-it.each(['person', 'assistant'] as const)(
+it.each([NativeTool.Person, NativeTool.Assistant] as const)(
   'refuses all four tools when the %s permission callback denies access', refusesCombinedPermission);
 
-function rememberOffer() {
-  const tools = privateToolOffer('recall');
-  tools[0]!.definitions.push(...privateToolOffer('remember')[0]!.definitions);
-  tools[0]!.modes['remember'] = 'allow';
-  tools[0]!.definitions.push(...privateToolOffer('correct')[0]!.definitions);
-  tools[0]!.modes['correct'] = 'allow';
-  tools[0]!.definitions.push(...privateToolOffer('forget')[0]!.definitions);
-  tools[0]!.modes['forget'] = 'allow';
+/** Pin the exact tool advertised when earlier facts are loaded. */
+function rememberOffer()
+{
+  const tools = privateToolOffer(NativeTool.Recall);
+  tools[0]!.definitions.push(...privateToolOffer(NativeTool.Remember)[0]!.definitions);
+  tools[0]!.modes[NativeTool.Remember] = NativeTool.Allow;
+  tools[0]!.definitions.push(...privateToolOffer(NativeTool.Correct)[0]!.definitions);
+  tools[0]!.modes[NativeTool.Correct] = NativeTool.Allow;
+  tools[0]!.definitions.push(...privateToolOffer(NativeTool.Forget)[0]!.definitions);
+  tools[0]!.modes[NativeTool.Forget] = NativeTool.Allow;
   return tools;
 }
 
-async function recallLoadFixture() {
-  const setup = await fixture('recall', 'owner', true);
+/** Prepare a reviewed server, private turn and discovery request. */
+async function recallLoadFixture()
+{
+  const setup = await fixture(NativeTool.Recall, ActorId.Owner, true);
   const readyComputer = {
-    assistantId: 'assistant', computerId: 'computer', generation: 1, podUid: 'fixture',
+    assistantId: NativeTool.Assistant, computerId: 'computer', generation: 1, podUid: 'fixture',
   };
-  await setup.save('computer-assistant', 'computer.ready', readyComputer, false);
+  await setup.save('computer-assistant', SharedEvent.ComputerReady, readyComputer, false);
   const createdConversation = {
-    conversationId: 'conversation', mode: 'agent_session', assistantId: 'assistant',
-    createdBy: 'alice',
+    conversationId: 'conversation', mode: OfferExample.PersonalTurn, assistantId: NativeTool.Assistant,
+    createdBy: ActorId.Alice,
   };
-  await setup.save('conversation-conversation', 'conversation.created', createdConversation, false);
+  await setup.save(OfferExample.Conversation, SharedEvent.ConversationCreated, createdConversation, false);
   function evidence(definition: typeof recallTool | typeof rememberTool | typeof correctTool
-    | typeof forgetTool) {
+    | typeof forgetTool)
+  {
     const encoded = JSON.stringify(definition);
     const declared = { name: definition.name, reviewed: true, costCents: 0 };
     return { ...toolEvidence(declared), definition: encoded, revision: losslessJson(encoded).digest };
@@ -524,189 +708,220 @@ async function recallLoadFixture() {
   const tools = [evidence(recallTool), evidence(rememberTool), evidence(correctTool),
     evidence(forgetTool)];
   const catalogue = catalogueEvidence(tools);
-  const registeredServer = { serverId: 'memory',
-    kind: 'hosted', registeredBy: 'alice', locator: `registry.example.test/memory@sha256:${'a'.repeat(64)}` };
-  await setup.save('mcp-memory', 'mcp.server_registered', registeredServer, false);
+  const registeredServer = { serverId: DeliveryExample.Server,
+    kind: OfferExample.Hosted, registeredBy: ActorId.Alice,
+      locator: `registry.example.test/memory@sha256:${'a'.repeat(64)}` };
+  await setup.save(DeliveryExample.Catalogue, 'mcp.server_registered', registeredServer, false);
   const checkedAt = new Date().toISOString();
   const expiresAt = new Date(Date.parse(checkedAt) + 300_000).toISOString();
-  const discoveredServer = { serverId: 'memory',
-    connectionId: 'server', accountMode: 'none', checkedAt, expiresAt,
+  const discoveredServer = { serverId: DeliveryExample.Server,
+    connectionId: 'server', accountMode: NativeTool.NoAccount, checkedAt, expiresAt,
     serverInfo: { name: 'OpenCrane memory', version: '1' }, ...catalogue };
-  await setup.save('mcp-memory', 'mcp.server_discovered', discoveredServer, false);
-  const policy = await readToolPolicy(setup.input.store, 'test', 'memory');
-  function choice(tool: typeof tools[number]) {
+  await setup.save(DeliveryExample.Catalogue, 'mcp.server_discovered', discoveredServer, false);
+  const policy = await readToolPolicy(setup.input.store, 'test', DeliveryExample.Server);
+  function choice(tool: typeof tools[number])
+  {
     return { name: tool.name, revision: tool.revision,
-      reviewDigest: toolReviewDigest(tool), mode: 'allow' };
+      reviewDigest: toolReviewDigest(tool), mode: NativeTool.Allow };
   }
   const choices = tools.map(choice);
-  const reviewedServer = { serverId: 'memory',
-    catalogueDigest: catalogue.schemaDigest, connectionId: 'server', accountMode: 'none',
-    policyRevision: policy.policyRevision, reviewedBy: 'alice', tools: choices };
-  await setup.save('mcp-memory', 'mcp.server_reviewed', reviewedServer, false);
+  const reviewedServer = { serverId: DeliveryExample.Server,
+    catalogueDigest: catalogue.schemaDigest, connectionId: 'server', accountMode: NativeTool.NoAccount,
+    policyRevision: policy.policyRevision, reviewedBy: ActorId.Alice, tools: choices };
+  await setup.save(DeliveryExample.Catalogue, OfferExample.Reviewed, reviewedServer, false);
   const publishedServer = {
-    serverId: 'memory', publishedBy: 'alice',
+    serverId: DeliveryExample.Server, publishedBy: ActorId.Alice,
   };
-  await setup.save('mcp-memory', 'mcp.server_published', publishedServer, false);
+  await setup.save(DeliveryExample.Catalogue, 'mcp.server_published', publishedServer, false);
   setup.append.mockClear();
   const deployment = await initialQualificationFixture();
-  const pending = { type: 'recall_pending', loadId: '11111111-1111-4111-8111-111111111111',
-    silo: 'test', requesterId: 'alice', assistantId: 'assistant', computerId: 'computer',
-    conversationId: 'conversation', turnId: 'turn', threadId: 'thread', generation: 1,
+  const pending = { type: OfferExample.Pending, loadId: '11111111-1111-4111-8111-111111111111',
+    silo: 'test', requesterId: ActorId.Alice, assistantId: NativeTool.Assistant, computerId: 'computer',
+    conversationId: 'conversation', turnId: ContextExample.TurnId, threadId: DeliveryExample.Thread,
+      generation: 1,
     inputGeneration: 1, expiresAt: setup.input.grant.expires };
   return { ...setup, deployment, pending };
 }
 
-async function preparesSavedRecall() {
+/** Deliver a matching load request and consume its receipt only once. */
+async function preparesSavedRecall()
+{
   const setup = await recallLoadFixture();
   const load = await preparePersonalRecallLoad(setup.input, setup.pending);
-  const expected = { ...setup.pending, type: 'recall_load', tools: rememberOffer() };
-  expect(load.request).toEqual(expected);
-  expect(JSON.stringify(load.request)).not.toContain(setup.input.caller);
-  expect(JSON.stringify(load.request)).not.toContain('qualification');
-  const reply = { ...setup.pending, type: 'recall_loaded' };
+  const expected = { ...setup.pending, type: OfferExample.Load, tools: rememberOffer() };
+  const requestCheck = expect(load.request);
+  requestCheck.toEqual(expected);
+  const stringifyCheck = expect(JSON.stringify(load.request));
+  stringifyCheck.not.toContain(setup.input.caller);
+  const stringifyCheckAgain = expect(JSON.stringify(load.request));
+  stringifyCheckAgain.not.toContain(NativeTool.Qualification);
+  const reply = { ...setup.pending, type: OfferExample.Loaded };
   const tools = await load.complete(reply);
-  expect(tools).toEqual(rememberOffer());
-  expect(checkPrivateTurnTools(tools, setup.input)).toBe(true);
-  await expect(load.complete(reply)).rejects.toThrow('memory_context_unavailable');
+  const toolsCheck = expect(tools);
+  toolsCheck.toEqual(rememberOffer());
+  assert.equal(checkPrivateTurnTools(tools, setup.input), true);
+  await assert.rejects(load.complete(reply), unavailableContext);
 }
 it('prepares saved recall and accepts one exact discovery receipt without wire approval',
   preparesSavedRecall);
 
 const changedReceipts = [
   { loadId: '22222222-2222-4222-8222-222222222222' }, { threadId: 'other' },
-  { requesterId: 'bob' }, { conversationId: 'other' }, { turnId: 'other' },
+  { requesterId: ActorId.Bob }, { conversationId: 'other' }, { turnId: 'other' },
   { assistantId: 'other' }, { computerId: 'other' }, { silo: 'other' },
   { generation: 2 }, { inputGeneration: 2 }, { expiresAt: 1 }, { extra: true },
-  { type: 'recall_pending' },
+  { type: OfferExample.Pending },
 ];
-async function refusesDiscoveryReceipt(change: object) {
+
+/** Reject changed identity or expiry values in a discovery receipt. */
+async function refusesDiscoveryReceipt(change: typeof changedReceipts[number])
+{
   const setup = await recallLoadFixture();
   const load = await preparePersonalRecallLoad(setup.input, setup.pending);
-  const reply = { ...setup.pending, type: 'recall_loaded', ...change };
-  await expect(load.complete(reply)).rejects.toThrow('memory_context_unavailable');
-  const correct = { ...setup.pending, type: 'recall_loaded' };
-  await expect(load.complete(correct)).rejects.toThrow('memory_context_unavailable');
+  const reply = { ...setup.pending, type: OfferExample.Loaded, ...change };
+  await assert.rejects(load.complete(reply), unavailableContext);
+  const correct = { ...setup.pending, type: OfferExample.Loaded };
+  await assert.rejects(load.complete(correct), unavailableContext);
 }
 it.each(changedReceipts)('consumes a refused discovery receipt without retry: %j',
   refusesDiscoveryReceipt);
 
-const discoveryChanges = ['removal', 'demotion', 'grant', 'policy', 'qualification',
-  'replacement', 'closure', 'Stop', 'caller', 'activity'] as const;
-async function rechecksAfterDiscovery(change: typeof discoveryChanges[number]) {
+const discoveryChanges = [DeliveryExample.Removal, OfferExample.Demotion, DeliveryExample.Grant,
+  DeliveryExample.Policy, NativeTool.Qualification,
+  DeliveryExample.Replacement, DeliveryExample.Closure, OfferExample.Stop, DeliveryExample.Caller,
+    OfferExample.Activity] as const;
+
+/** Confirm the caller and permissions again after discovery. */
+async function rechecksAfterDiscovery(change: typeof discoveryChanges[number])
+{
   const setup = await recallLoadFixture();
   const load = await preparePersonalRecallLoad(setup.input, setup.pending);
-  if (change === 'removal') await removal(setup);
-  if (change === 'demotion') {
+  if (change === DeliveryExample.Removal)
+    await removal(setup);
+  if (change === OfferExample.Demotion) {
     const demotedMember = {
-      memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'owner',
+      memberId: ActorId.Alice, previousRole: AccessRole.Owner, newRole: AccessRole.Member,
+        changedBy: ActorId.Owner,
     };
-    await setup.save('member-alice', 'member.role_changed', demotedMember);
+    await setup.save('member-alice', SharedEvent.MemberRoleChanged, demotedMember);
   }
-  if (change === 'grant') {
-    const revokedGrant = { resourceType: 'mcp_server', resourceId: 'memory',
-      granteeKind: 'assistant', granteeId: 'assistant', revokedBy: 'owner' };
+  if (change === DeliveryExample.Grant) {
+    const revokedGrant = { resourceType: GrantResource.ToolServer, resourceId: DeliveryExample.Server,
+      granteeKind: NativeTool.Assistant, granteeId: NativeTool.Assistant, revokedBy: ActorId.Owner };
     await setup.save(grantSubject, 'grant.revoked', revokedGrant, false);
   }
-  if (change === 'policy') {
+  if (change === DeliveryExample.Policy) {
     const unpublishedServer = {
-      serverId: 'memory', unpublishedBy: 'alice',
+      serverId: DeliveryExample.Server, unpublishedBy: ActorId.Alice,
     };
-    await setup.save('mcp-memory', 'mcp.server_unpublished', unpublishedServer, false);
+    await setup.save(DeliveryExample.Catalogue, 'mcp.server_unpublished', unpublishedServer, false);
   }
-  if (change === 'qualification') setup.deployment.remove();
-  if (change === 'caller') setup.registration.close();
-  if (change === 'replacement') {
+  if (change === NativeTool.Qualification)
+    setup.deployment.remove();
+  if (change === DeliveryExample.Caller)
+    setup.registration.close();
+  if (change === DeliveryExample.Replacement) {
     const replacedComputer = {
-      assistantId: 'assistant', computerId: 'computer', generation: 2, podUid: 'replacement',
+      assistantId: NativeTool.Assistant, computerId: 'computer', generation: 2,
+        podUid: DeliveryExample.Replacement,
     };
-    await setup.save('computer-assistant', 'computer.ready', replacedComputer, false);
+    await setup.save('computer-assistant', SharedEvent.ComputerReady, replacedComputer, false);
   }
-  if (change === 'closure') {
+  if (change === DeliveryExample.Closure) {
     const closedConversation = {
-      conversationId: 'conversation', closedBy: 'alice',
+      conversationId: 'conversation', closedBy: ActorId.Alice,
     };
-    await setup.save('conversation-conversation', 'conversation.closed', closedConversation, false);
+    await setup.save(OfferExample.Conversation, 'conversation.closed', closedConversation, false);
   }
-  if (change === 'Stop') {
+  if (change === OfferExample.Stop) {
     const stoppedTurn = {
-      conversationId: 'conversation', turnId: 'turn', requestedBy: 'alice',
+      conversationId: 'conversation', turnId: ContextExample.TurnId, requestedBy: ActorId.Alice,
     };
-    await setup.save('conversation-conversation', 'agent.turn_stop_requested', stoppedTurn, false);
+    await setup.save(OfferExample.Conversation, 'agent.turn_stop_requested', stoppedTurn, false);
   }
-  if (change === 'activity') {
+  if (change === OfferExample.Activity) {
     const neighbourTurn = {
-      conversationId: 'conversation', turnId: 'neighbour', assistantId: 'assistant',
+      conversationId: 'conversation', turnId: 'neighbour', assistantId: NativeTool.Assistant,
     };
-    await setup.save('conversation-conversation', 'agent.turn_started', neighbourTurn, false);
+    await setup.save(OfferExample.Conversation, SharedEvent.TurnStarted, neighbourTurn, false);
     const uploadedFile = {
-      conversationId: 'conversation', fileId: 'file', uploadedBy: 'alice', name: 'safe.txt',
+      conversationId: 'conversation', fileId: 'file', uploadedBy: ActorId.Alice, name: 'safe.txt',
       size: 1, sha256: 'a'.repeat(64), mime: 'text/plain', objectKey: 'fixture',
     };
-    await setup.save('conversation-conversation', 'file.uploaded', uploadedFile, false);
+    await setup.save(OfferExample.Conversation, 'file.uploaded', uploadedFile, false);
   }
-  const reply = { ...setup.pending, type: 'recall_loaded' };
-  if (change === 'activity') {
-    expect(await load.complete(reply)).toEqual(rememberOffer());
-  } else if (change === 'removal') {
+  const reply = { ...setup.pending, type: OfferExample.Loaded };
+  if (change === OfferExample.Activity) {
+    const completeCheck = expect(await load.complete(reply));
+    completeCheck.toEqual(rememberOffer());
+  } else if (change === DeliveryExample.Removal) {
     setup.deployment.remove();
-    await expect(load.complete(reply)).rejects.toThrow(MemberAccessRefused);
+    await assert.rejects(load.complete(reply), MemberAccessRefused);
   } else {
-    await expect(load.complete(reply)).rejects.toThrow('memory_context_unavailable');
+    await assert.rejects(load.complete(reply), unavailableContext);
   }
 }
 it.each(discoveryChanges)('rechecks saved access and identity after discovery: %s',
   rechecksAfterDiscovery);
 
-async function refusesInitialReceipt(change: object) {
+/** Reject a mismatched request before reading access data. */
+async function refusesInitialReceipt(change: typeof changedReceipts[number])
+{
   const setup = await recallLoadFixture();
   const pending = { ...setup.pending, ...change };
-  await expect(preparePersonalRecallLoad(setup.input, pending))
-    .rejects.toThrow('memory_context_unavailable');
-  expect(setup.check).not.toHaveBeenCalled();
+  await assert.rejects(preparePersonalRecallLoad(setup.input, pending), unavailableContext);
+  const membershipCheck = expect(setup.check);
+  membershipCheck.not.toHaveBeenCalled();
 }
 const changedPendingReceipts = changedReceipts.slice(1, -1);
 it.each(changedPendingReceipts)('refuses changed pending identity before discovery: %j',
   refusesInitialReceipt);
 
-async function ignoresClaimedPreparation() {
+async function ignoresClaimedPreparation()
+{
   const setup = await recallLoadFixture();
-  setup.input.turn.firstClose = { sequence: 999, status: 'failed' };
+  setup.input.turn.firstClose = { sequence: 999, status: WorkStatus.Failed };
   setup.input.qualification.result = 'FAIL';
-  setup.state.policyTools[0]!.mode = 'block';
+  setup.state.policyTools[0]!.mode = NativeTool.Blocked;
   const load = await preparePersonalRecallLoad(setup.input, setup.pending);
-  const reply = { ...setup.pending, type: 'recall_loaded' };
-  expect(await load.complete(reply)).toEqual(rememberOffer());
-  expect(setup.input.readServer).not.toHaveBeenCalled();
+  const reply = { ...setup.pending, type: OfferExample.Loaded };
+  const completeCheck = expect(await load.complete(reply));
+  completeCheck.toEqual(rememberOffer());
+  const readServerCheck = expect(setup.input.readServer);
+  readServerCheck.not.toHaveBeenCalled();
 }
 it('reads saved admission, policy and deployment instead of supplied preparation objects',
   ignoresClaimedPreparation);
 
-async function refusesLateDiscovery() {
+async function refusesLateDiscovery()
+{
   const setup = await recallLoadFixture();
   const load = await preparePersonalRecallLoad(setup.input, setup.pending);
   const late = performance.now() + 10_001;
   const clock = vi.spyOn(performance, 'now');
   clock.mockReturnValue(late);
-  const reply = { ...setup.pending, type: 'recall_loaded' };
-  await expect(load.complete(reply)).rejects.toThrow('memory_context_unavailable');
+  const reply = { ...setup.pending, type: OfferExample.Loaded };
+  await assert.rejects(load.complete(reply), unavailableContext);
 }
 it('does not extend the preparation deadline while discovery is missing', refusesLateDiscovery);
 
-async function loadedRecallFixture() {
+async function loadedRecallFixture()
+{
   const setup = await recallLoadFixture();
   const journey = memoryJourney(setup.input.store, 'test', 'conversation');
-  const fact = { ...journey.memoryWrittenExample, scopeId: journey.scopeId, memoryId: 'fact' };
+  const fact = { ...journey.memoryWrittenExample, scopeId: journey.scopeId, memoryId: DeliveryExample.Fact };
   await journey.append(`scope-${journey.scopeId}`, 'memory.written', fact);
-  await journey.append('conversation-conversation', 'agent.memory_context_recorded', journey.prepared);
+  await journey.append(OfferExample.Conversation, ContextExample.Recorded, journey.prepared);
   await journey.load();
-  for (const [granteeKind, granteeId] of [['member', 'alice'], ['assistant', 'assistant']]) {
-    const grant = { resourceType: 'memory_read', resourceId: journey.scopeId,
-      granteeKind, granteeId, grantedBy: 'alice' };
-    await setup.save(grantStream('memory_read', journey.scopeId), 'grant.given', grant);
+  for (const [granteeKind, granteeId] of [[AccessRole.Member, ActorId.Alice], [NativeTool.Assistant,
+    NativeTool.Assistant]]) {
+    const grant = { resourceType: DeliveryExample.Read, resourceId: journey.scopeId,
+      granteeKind, granteeId, grantedBy: ActorId.Alice };
+    await setup.save(grantStream(DeliveryExample.Read, journey.scopeId), SharedEvent.GrantGiven, grant);
   }
-  const conversations = setup.input.store.readStream('conversation-conversation');
+  const conversations = setup.input.store.readStream(OfferExample.Conversation);
   for await (const row of conversations) {
-    if (row.event.type === 'conversation.created') {
+    if (row.event.type === SharedEvent.ConversationCreated) {
       await setup.auth.handler.handle(row.event, noSql);
     }
   }
@@ -715,73 +930,82 @@ async function loadedRecallFixture() {
 }
 
 async function invalidateRecall(setup: Awaited<ReturnType<typeof loadedRecallFixture>>,
-  kind: 'corrected' | 'forgotten') {
-  expect(setup.append).not.toHaveBeenCalled();
+  kind: typeof OfferExample.Corrected | typeof OfferExample.Forgotten)
+{
+  const appendCheck = expect(setup.append);
+  appendCheck.not.toHaveBeenCalled();
   await setup.journey.change(kind);
-  expect(await setup.journey.invalidate()).toMatchObject({ status: 'invalidated' });
+  const invalidateCheck = expect(await setup.journey.invalidate());
+  invalidateCheck.toMatchObject({ status: ContextExample.Invalidated });
   setup.append.mockClear();
-  const chat = await readChatFacts(setup.input.store, 'test', 'conversation', 'turn');
-  expect(chat.memoryContext).toMatchObject({ status: 'invalidated',
+  const chat = await readChatFacts(setup.input.store, 'test', 'conversation', ContextExample.TurnId);
+  const memoryContextCheck = expect(chat.memoryContext);
+  memoryContextCheck.toMatchObject({ status: ContextExample.Invalidated,
     references: [setup.journey.reference] });
-  expect(chat.turnEnded).toBe(false);
-  expect(setup.input.callers.check(setup.input.grant)).toBe(true);
+  assert.equal(chat.turnEnded, false);
+  assert.equal(setup.input.callers.check(setup.input.grant), true);
   // Leave the Stop reaction pending so only the saved invalidation can refuse recall.
-  const rows = setup.input.store.readStream('conversation-conversation');
+  const rows = setup.input.store.readStream(OfferExample.Conversation);
   for await (const row of rows) {
-    expect(row.event.type).not.toBe('agent.turn_stop_requested');
+    assert.notEqual(row.event.type, 'agent.turn_stop_requested');
   }
 }
 
-for (const stage of ['before preparation', 'before completion', 'during completion'] as const) {
-  async function refusesInvalidatedRecall(kind: 'corrected' | 'forgotten') {
+for (const stage of [OfferExample.BeforePreparation, OfferExample.BeforeCompletion,
+  OfferExample.DuringCompletion] as const) {
+  async function refusesInvalidatedRecall(kind: typeof OfferExample.Corrected | typeof OfferExample.Forgotten)
+  {
     const setup = await loadedRecallFixture();
-    if (stage === 'before preparation') {
+    if (stage === OfferExample.BeforePreparation) {
       await invalidateRecall(setup, kind);
-      await expect(preparePersonalRecallLoad(setup.input, setup.pending))
-        .rejects.toThrow('memory_context_unavailable');
+      await assert.rejects(preparePersonalRecallLoad(setup.input, setup.pending), unavailableContext);
       return;
     }
     const load = await preparePersonalRecallLoad(setup.input, setup.pending);
-    const reply = { ...setup.pending, type: 'recall_loaded' };
-    if (stage === 'before completion') {
+    const reply = { ...setup.pending, type: OfferExample.Loaded };
+    if (stage === OfferExample.BeforeCompletion) {
       await invalidateRecall(setup, kind);
-      await expect(load.complete(reply)).rejects.toThrow('memory_context_unavailable');
+      await assert.rejects(load.complete(reply), unavailableContext);
     } else {
       const waiting = Promise.withResolvers<void>();
       const resume = Promise.withResolvers<void>();
-      async function delayedPermission(...args: Parameters<typeof setup.realCheck>) {
+      async function delayedPermission(...args: Parameters<typeof setup.realCheck>)
+      {
         waiting.resolve();
         await resume.promise;
         return setup.realCheck(...args);
       }
       setup.check.mockImplementationOnce(delayedPermission);
       const completion = load.complete(reply);
-      const refused = expect(completion).rejects.toThrow('memory_context_unavailable');
+      const refused = assert.rejects(completion, unavailableContext);
       await waiting.promise;
       await invalidateRecall(setup, kind);
       resume.resolve();
       await refused;
     }
-    await expect(load.complete(reply)).rejects.toThrow('memory_context_unavailable');
+    await assert.rejects(load.complete(reply), unavailableContext);
   }
-  it.each(['corrected', 'forgotten'] as const)(
+  it.each([OfferExample.Corrected, OfferExample.Forgotten] as const)(
     `refuses recall when loaded memory is %s ${stage} with Stop delayed`, refusesInvalidatedRecall);
 }
 
-async function refusesEndedMemoryContext() {
+async function refusesEndedMemoryContext()
+{
   const setup = await loadedRecallFixture();
   const load = await preparePersonalRecallLoad(setup.input, setup.pending);
-  expect(setup.append).not.toHaveBeenCalled();
-  const ended = { ...setup.journey.prepared, action: 'ended', reason: 'ended' };
-  await setup.journey.append('conversation-conversation', 'agent.memory_context_recorded', ended);
+  const appendCheck = expect(setup.append);
+  appendCheck.not.toHaveBeenCalled();
+  const ended = { ...setup.journey.prepared, action: ContextExample.Ended, reason: ContextExample.Ended };
+  await setup.journey.append(OfferExample.Conversation, ContextExample.Recorded, ended);
   setup.append.mockClear();
-  const reply = { ...setup.pending, type: 'recall_loaded' };
-  await expect(load.complete(reply)).rejects.toThrow('memory_context_unavailable');
+  const reply = { ...setup.pending, type: OfferExample.Loaded };
+  await assert.rejects(load.complete(reply), unavailableContext);
 }
 it('refuses discovery completion after saved memory ended without a turn-end event',
   refusesEndedMemoryContext);
 
-async function refusesLatePreparationCancellation(stage: 'access' | 'activity') {
+async function refusesLatePreparationCancellation(stage: typeof NativeTool.Access | typeof OfferExample.Activity)
+{
   const setup = await recallLoadFixture();
   const waiting = Promise.withResolvers<void>();
   const resume = Promise.withResolvers<void>();
@@ -789,18 +1013,19 @@ async function refusesLatePreparationCancellation(stage: 'access' | 'activity') 
   let historyDeadline: number | undefined;
   let conversationReads = 0;
   let delayed = false;
-  async function delayedHead(...args: Parameters<typeof readHead>) {
+  async function delayedHead(...args: Parameters<typeof readHead>)
+  {
     const position = await readHead(...args);
     if (args[0] === undefined && historyDeadline === undefined) {
       historyDeadline = args[1];
     }
-    if (args[0] === 'conversation-conversation') {
+    if (args[0] === OfferExample.Conversation) {
       conversationReads += 1;
     }
-    const finalAccess = stage === 'access' && conversationReads === 2
-      && args[0] === 'mcp-memory' && args[1] === historyDeadline;
-    const finalActivity = stage === 'activity' && conversationReads === 3
-      && args[0] === 'conversation-conversation';
+    const finalAccess = stage === NativeTool.Access && conversationReads === 2
+      && args[0] === DeliveryExample.Catalogue && args[1] === historyDeadline;
+    const finalActivity = stage === OfferExample.Activity && conversationReads === 3
+      && args[0] === OfferExample.Conversation;
     if (!delayed && (finalAccess || finalActivity)) {
       delayed = true;
       waiting.resolve();
@@ -808,81 +1033,93 @@ async function refusesLatePreparationCancellation(stage: 'access' | 'activity') 
     }
     return position;
   }
-  vi.spyOn(setup.input.store, 'head').mockImplementation(delayedHead);
+  const headSpy = vi.spyOn(setup.input.store, 'head');
+  headSpy.mockImplementation(delayedHead);
   const preparation = preparePersonalRecallLoad(setup.input, setup.pending);
-  const refused = expect(preparation).rejects.toThrow('memory_context_unavailable');
+  const refused = assert.rejects(preparation, unavailableContext);
   await waiting.promise;
   setup.registration.close();
   resume.resolve();
   await refused;
 }
-it.each(['access', 'activity'] as const)(
+it.each([NativeTool.Access, OfferExample.Activity] as const)(
   'refuses recall preparation when its caller closes during final %s confirmation',
   refusesLatePreparationCancellation);
 
-for (const stage of ['before completion', 'during completion'] as const) {
-  async function refusesChangedReference(kind: 'corrected' | 'forgotten') {
+for (const stage of [OfferExample.BeforeCompletion, OfferExample.DuringCompletion] as const) {
+  async function refusesChangedReference(kind: typeof OfferExample.Corrected | typeof OfferExample.Forgotten)
+  {
     const setup = await loadedRecallFixture();
     const load = await preparePersonalRecallLoad(setup.input, setup.pending);
-    const reply = { ...setup.pending, type: 'recall_loaded' };
-    async function changeReference() {
-      expect(setup.append).not.toHaveBeenCalled();
+    const reply = { ...setup.pending, type: OfferExample.Loaded };
+    async function changeReference()
+    {
+      const appendCheck = expect(setup.append);
+      appendCheck.not.toHaveBeenCalled();
       await setup.journey.change(kind);
       setup.append.mockClear();
-      const chat = await readChatFacts(setup.input.store, 'test', 'conversation', 'turn');
-      expect(chat.memoryContext?.status).toBe('loaded');
+      const chat = await readChatFacts(setup.input.store, 'test', 'conversation', ContextExample.TurnId);
+      assert.equal(chat.memoryContext?.status, ContextExample.Loaded);
     }
-    if (stage === 'before completion') {
+    if (stage === OfferExample.BeforeCompletion) {
       await changeReference();
-      await expect(load.complete(reply)).rejects.toThrow('memory_context_unavailable');
+      await assert.rejects(load.complete(reply), unavailableContext);
       return;
     }
     const waiting = Promise.withResolvers<void>();
     const resume = Promise.withResolvers<void>();
-    async function delayedPermission(...args: Parameters<typeof setup.realCheck>) {
+    async function delayedPermission(...args: Parameters<typeof setup.realCheck>)
+    {
       waiting.resolve();
       await resume.promise;
       return setup.realCheck(...args);
     }
     setup.check.mockImplementationOnce(delayedPermission);
     const completion = load.complete(reply);
-    const refused = expect(completion).rejects.toThrow('memory_context_unavailable');
+    const refused = assert.rejects(completion, unavailableContext);
     await waiting.promise;
     await changeReference();
     resume.resolve();
     await refused;
   }
-  it.each(['corrected', 'forgotten'] as const)(
+  it.each([OfferExample.Corrected, OfferExample.Forgotten] as const)(
     `refuses a loaded reference %s ${stage} while invalidation is pending`, refusesChangedReference);
 }
 
-async function acceptsCurrentLoadedReferences() {
+/** Permit only live references from the current discovery request. */
+async function acceptsCurrentLoadedReferences()
+{
   const setup = await loadedRecallFixture();
   const load = await preparePersonalRecallLoad(setup.input, setup.pending);
-  const reply = { ...setup.pending, type: 'recall_loaded' };
+  const reply = { ...setup.pending, type: OfferExample.Loaded };
   const tools = await load.complete(reply);
-  expect(tools).toEqual(rememberOffer());
-  expect(checkPrivateTurnTools(tools, setup.input)).toBe(true);
+  const toolsCheck = expect(tools);
+  toolsCheck.toEqual(rememberOffer());
+  assert.equal(checkPrivateTurnTools(tools, setup.input), true);
 }
 it('accepts recall discovery while loaded references are still current',
   acceptsCurrentLoadedReferences);
 
-async function refusesCompetingRecallLoad() {
+/** Reject the older snapshot when a second Recall finishes first. */
+async function refusesCompetingRecallLoad()
+{
   const setup = await loadedRecallFixture();
   const load = await preparePersonalRecallLoad(setup.input, setup.pending);
   const waiting = Promise.withResolvers<void>();
   const resume = Promise.withResolvers<void>();
-  async function delayedPermission(...args: Parameters<typeof setup.realCheck>) {
+  async function delayedPermission(...args: Parameters<typeof setup.realCheck>)
+  {
     waiting.resolve();
     await resume.promise;
     return setup.realCheck(...args);
   }
   setup.check.mockImplementationOnce(delayedPermission);
-  const reply = { ...setup.pending, type: 'recall_loaded' };
+  const reply = { ...setup.pending, type: OfferExample.Loaded };
   const completion = load.complete(reply);
-  const refused = expect(completion).rejects.toThrow('memory_context_unavailable');
+  const refused = assert.rejects(completion, unavailableContext);
   await waiting.promise;
-  expect(setup.append).not.toHaveBeenCalled();
+  const appendCheck = expect(setup.append);
+  appendCheck.not.toHaveBeenCalled();
   const otherFact = { ...setup.journey.memoryWrittenExample,
     scopeId: setup.journey.scopeId, memoryId: 'other' };
   await setup.journey.append(`scope-${setup.journey.scopeId}`, 'memory.written', otherFact);
@@ -896,16 +1133,18 @@ async function refusesCompetingRecallLoad() {
 it('refuses completion when another recall loads references after its snapshot',
   refusesCompetingRecallLoad);
 
-async function confirmsRecallBeforeRelease() {
+/** Recheck membership after discovery and before releasing credentials. */
+async function confirmsRecallBeforeRelease()
+{
   const setup = await recallLoadFixture();
   const load = await preparePersonalRecallLoad(setup.input, setup.pending);
-  await expect(load.confirm()).rejects.toThrow('memory_context_unavailable');
-  const reply = { ...setup.pending, type: 'recall_loaded' };
+  await assert.rejects(load.confirm(), unavailableContext);
+  const reply = { ...setup.pending, type: OfferExample.Loaded };
   await load.complete(reply);
-  await expect(load.confirm()).resolves.toBeUndefined();
+  assert.equal(await load.confirm(), undefined);
   await removal(setup);
   setup.deployment.remove();
-  await expect(load.confirm()).rejects.toThrow(MemberAccessRefused);
+  await assert.rejects(load.confirm(), MemberAccessRefused);
 }
 it('requires completed discovery and repeats membership before releasing credentials',
   confirmsRecallBeforeRelease);

@@ -9,6 +9,7 @@ gateway.
 
 ## Main files
 
+- [Preparing an offer](admission/README.md) checks access before and after discovery.
 - [Offer examples](native-examples.ts) describe expected permissions and installation checks.
 - [Offering a built-in tool to a private turn](native/README.md)
 - [personal-correct-forget-native.test.ts](personal-correct-forget-native.test.ts)
