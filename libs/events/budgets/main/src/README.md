@@ -19,11 +19,11 @@ The budget writer owns the running balances and the decision to spend.
 
 ## How it connects
 
-The [budget scope](../../fields/src/budget.types.ts) names the same payers in
+The [budget scope](../../../fields/src/budget.types.ts) names the same payers in
 saved ceilings, spending stops and requests from Web.
-The [event registry](../../main/src/budget-events.ts) checks these records
-against [shared fields](../../fields/README.md) and
-[model usage](../../models/usage/README.md) during replay.
+The [event registry](../../records/src/budget-events.ts) checks these records
+against [shared fields](../../../fields/README.md) and
+[model usage](../../../models/usage/README.md) during replay.
 
 ## How to run or test it
 

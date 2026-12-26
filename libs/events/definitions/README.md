@@ -32,7 +32,7 @@ flowchart LR
 
 ## Processes it handles
 
-When a [budget changes](../main/src/budget-events.ts), the definition explains
+When a [budget changes](../budgets/records/src/budget-events.ts), the definition explains
 what the event means. TypeScript checks the example's fields. The
 [registry tests](../main/test/generated-examples.test.ts) also run the data check
 to catch errors that only show up at runtime.

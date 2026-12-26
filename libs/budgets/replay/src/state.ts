@@ -4,7 +4,8 @@ import { z } from 'zod';
 import {
   readCharge, readOutcome, readReservation, reservationSchema,
 } from '@opencrane/budgets-reservations';
-import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import { budgetCallDispatchAdmittedDataSchema }
+  from '@opencrane/events-budgets-records/reservations';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope, EventInput } from '@opencrane/events-envelope/types';
 import {

@@ -18,7 +18,7 @@ a stop already recorded for another turn.
 ## How it connects
 
 These tests read [limits](../src/limits.ts) and [root allowances](../src/budget-root.ts)
-directly. [Registry tests](../../main/test/budget-receipts.test.ts) check the
+directly. [Registry tests](../../../main/test/budget-receipts.test.ts) check the
 connection between event names and the validators used at replay.
 
 ## How to run or test it
@@ -26,5 +26,5 @@ connection between event names and the validators used at replay.
 Run from the repository root. No budget writer or database is required.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 libs/events/budgets/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/budgets/main/test
 ```

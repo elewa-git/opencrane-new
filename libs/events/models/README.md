@@ -18,7 +18,7 @@ the identifier of the price table.
 ## How it connects
 
 The [reported call](../effects/src/effects.ts) and the
-[final charge](../budgets/src/settlements.ts) use the same fields. The
+[final charge](../budgets/main/src/settlements.ts) use the same fields. The
 [budget reader](../../models/main/src/budgets/README.md) checks those
 fields again when it rebuilds spending from the event log.
 

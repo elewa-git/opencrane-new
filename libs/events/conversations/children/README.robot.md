@@ -12,7 +12,7 @@ after the registry has checked the payload. It leaves other records unchanged.
 The initial participants come from [shared child conversations](../main/src/children.ts).
 They must be distinct, include the creator and have joined the parent before the
 source message. The parent and child must differ. The allowance uses the
-[budget root check](../../budgets/src/budget-root.ts) and is measured in euro cents.
+[budget root check](../../budgets/main/src/budget-root.ts) and is measured in euro cents.
 
 Use `childRequested`, `childStartFailed` and `childRetryRequested` to recognise
 these records. The `ChildStartStage` and `ChildStartReason` values describe the

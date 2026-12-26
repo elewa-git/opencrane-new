@@ -89,6 +89,7 @@
         ["npm", "@opencrane/events", "0.1.0", "AGPL-3.0-or-later", "OpenCrane root LICENSE"],
         ["npm", "@opencrane/events-agents", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/events-budgets", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
+        ["npm", "@opencrane/events-budgets-records", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/events-computers", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/events-computers-control", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],
         ["npm", "@opencrane/events-computers-viewing", "0.1.0", "AGPL-3.0-or-later", "Installed package licence declaration in the all-layer image scan"],

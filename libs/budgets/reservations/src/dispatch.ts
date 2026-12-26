@@ -2,7 +2,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { z } from 'zod';
 
-import type { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import type { budgetCallDispatchAdmittedDataSchema }
+  from '@opencrane/events-budgets-records/reservations';
 
 import type { DispatchBudget } from './dispatch.types.ts';
 

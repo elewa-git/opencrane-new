@@ -5,7 +5,6 @@
   "type": "module",
   "description": "The list of every kind of event OpenCrane records, and the exact data each one carries.",
   "exports": {
-    "./budget-reservations": "./src/budget-reservations.ts",
     "./chat-event-type": "./src/chat-event-type.ts",
     "./conversation": "./src/conversation.ts",
     "./file-delivery": "./src/file-delivery.ts",
@@ -41,7 +40,7 @@
   "dependencies": {
     "@noble/hashes": "2.4.0",
     "@opencrane/events-agents": "0.1.0",
-    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-budgets-records": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-computers-control": "0.1.0",
     "@opencrane/events-computers-viewing": "0.1.0",
@@ -70,5 +69,8 @@
     "@opencrane/events-tools-permissions": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",
     "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/events-budgets": "0.1.0"
   }
 }

@@ -342,12 +342,12 @@ binding. Optional `rootId` equals the hold's root for paid calls and the verifie
 turn's root for zero-cost calls. The actor checks it after refreshing access and
 refuses stopped roots. Old records without this field still replay.
 Import `budgetReservedDataSchema` and `budgetCallDispatchAdmittedDataSchema` from
-`@opencrane/events/budget-reservations`. Both use the optional provider binding.
+`@opencrane/events-budgets-records/reservations`. Both use the optional provider binding.
 Import `providerTurnBindingSchema` and `optionalProviderTurnBindingSchema`
 from `@opencrane/events-models-providers/turn-binding`. The latter also accepts records with
 neither `providerId` nor `bindingSequence`. It rejects either field on its own.
 Import `budgetSettledDataSchema` from `@opencrane/events-budgets/settlements`.
-[Budget events](../budgets/README.robot.md) lists the limits, root and stop checks.
+[Budget events](../budgets/main/README.robot.md) lists the limits, root and stop checks.
 New reservations carry `dispatchGate: 1`; older records remain readable.
 Rooted model holds add optional SHA-256 `retryDigest` and `bodyDigest` fields.
 Native holds also save `accessExpiresAt`, a nonnegative safe integer of Unix milliseconds.
@@ -707,7 +707,7 @@ text and grants no spending authority. Run and dirty-scope contracts remain defe
 reasons. A later refusal uses the strict `{ stopId, work }` shape, with a non-empty
 stop id and conversation/turn ids. It cannot mix that reference with reasons or a
 legacy scope. The fold checks that the referenced stop already exists.
-[Budget refusal tests](../budgets/test/budget-refusal.test.ts) check the reference shape and reject incomplete,
+[Budget refusal tests](../budgets/main/test/budget-refusal.test.ts) check the reference shape and reject incomplete,
 mixed and undeclared fields. The [catalogue](../../../docs/architecture/events.md) owns the contract;
 the [accepted design](../../../docs/specs/phase-3/p3-14-p3-15-budget-stop.md) records later work.
 

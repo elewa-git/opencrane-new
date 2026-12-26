@@ -14,7 +14,7 @@ reference can contain a prefix that the narrower Computer record id would refuse
 ## Budget records
 
 Import `BudgetEventType` from `@opencrane/events-fields/budget`. The writer,
-[registry](../../events/main/src/budget-events.ts) and [replay](../../budgets/replay/README.md)
+[registry](../budgets/records/src/budget-events.ts) and [replay](../../budgets/replay/README.md)
 use the same event names. Use `budgetEventPrefix` when older saved types must still
 advance the replay position. A recognised prefix alone does not authorise a payment.
 

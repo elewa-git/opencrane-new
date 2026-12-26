@@ -8,7 +8,8 @@ import { grantStream } from '@opencrane/authz/members';
 import { envelope } from '@opencrane/event-store/model-event';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import { budgetCallDispatchAdmittedDataSchema }
+  from '@opencrane/events-budgets-records/reservations';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import type { fixture } from '@opencrane/models/testing';
 

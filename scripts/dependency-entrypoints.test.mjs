@@ -125,6 +125,22 @@ function checksChildOwner()
 
 it('publishes child requests, activation and updates from one owner', checksChildOwner);
 
+/** Find the event definitions that bind a reservation to its provider. */
+function checksBudgetEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-budgets-records';
+}
+
+/** The writer and registry should check the same reservation and dispatch fields. */
+function checksBudgetOwner()
+{
+  const records = configuration.forbidden.find(checksBudgetEntrypoints);
+  const names = ['budget-events.ts', 'budget-reservations.ts'];
+  checkFieldOwner(records, 'libs/events/budgets/records/src/', names);
+}
+
+it('publishes reservations and budget registration together', checksBudgetOwner);
+
 /** Find the package shared by turn admission and the budget writer. */
 function checksProviderEntrypoints(rule)
 {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { budgetReservedDataSchema } from '../src/budget-reservations.ts';
+import { budgetReservedDataSchema } from '@opencrane/events-budgets-records/reservations';
 import { budgetSettledDataSchema } from '@opencrane/events-budgets/settlements';
 import { getEventDefinition } from '../src/event-lookup.ts';
 

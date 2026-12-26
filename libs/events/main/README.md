@@ -26,7 +26,7 @@ Use [Assistant turns](../conversations/turns/README.md) for messages, outcomes a
 Use [Conversation text](../conversations/prose/README.md) for saved messages and summaries.
 Use [Grants](../grants/README.md) to check who received or lost access to a resource.
 Use [Budget events](../budgets/README.md) for limits and final charges.
-The [reservation checks](src/budget-reservations.ts) use the
+The [reservation checks](../budgets/records/src/budget-reservations.ts) use the
 [saved provider choice](../models/providers/src/turn-binding.ts) from the turn. Earlier turns
 can lack that choice. A provider ID alone cannot identify the saved selection.
 

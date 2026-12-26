@@ -11,7 +11,7 @@ that saved conversation data keeps private text out of records that must omit it
 ## Main files
 
 - [Budget receipts](budget-receipts.test.ts) compare the registered reservation and
-  settlement checks with their direct imports. [Stop examples](../../budgets/test/README.md)
+  settlement checks with their direct imports. [Stop examples](../../budgets/main/test/README.md)
   check refused turns and the event that stopped a root.
 
 - [Computer profiles](toolset.test.ts) check complete settings and reject repeated tools,

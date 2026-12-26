@@ -14,8 +14,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/events": "0.1.0",
     "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-budgets-records": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",

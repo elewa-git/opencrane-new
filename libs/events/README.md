@@ -11,7 +11,8 @@ rebuilds the chat list must agree on all three.
 
 Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
 Use [Assistant records](agents/README.md) for owners, initial grants and settings.
-Use [Budget events](budgets/README.md) for limits, allowances, stops and final charges.
+[Budget events](budgets/README.md) cover [limits, stops and charges](budgets/main/README.md)
+and [model reservations and registration](budgets/records/README.md).
 [Computer events](computers/README.md) include
 [lifecycle records, profiles and delegated work](computers/main/README.md),
 [desktop views](computers/viewing/README.md) and

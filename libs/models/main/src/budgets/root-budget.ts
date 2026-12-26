@@ -9,7 +9,8 @@ import {
   budgetRootAllowanceSetDataSchema,
   type budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
-import type { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import type { budgetCallDispatchAdmittedDataSchema }
+  from '@opencrane/events-budgets-records/reservations';
 import { applyBudget, budgetStopId, exceededReasons } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import { chatGptPlan, requireDispatchReservation } from '@opencrane/budgets-reservations/dispatch';

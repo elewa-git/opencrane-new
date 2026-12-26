@@ -15,7 +15,8 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import { budgetCallDispatchAdmittedDataSchema }
+  from '@opencrane/events-budgets-records/reservations';
 import { EffectEventType, effectObservedDataSchema } from '@opencrane/events-effects';
 import type { EffectObservedData, EffectUncertainData } from '@opencrane/events-effects/types';
 import { EffectReason, ObservationOutcome } from '@opencrane/events-effects/values';

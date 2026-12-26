@@ -428,7 +428,7 @@ Cancellation, queued messages and participant notices follow later.
 recovery, unchanged edits, settlement, rollover and replay with real NATS. It also
 checks refusal persistence without reads, access rechecks, stale-writer conflicts,
 both configuration/reservation orderings and the first assistant ceiling boundary.
-`libs/events/budgets/test/budget-refusal.test.ts` checks the strict stop-reference shape.
+`libs/events/budgets/main/test/budget-refusal.test.ts` checks the strict stop-reference shape.
 `apps/server/test/integrations.test.ts` checks its PostgreSQL rebuild and admin read.
 
 ## Free tool calls and stopped renewals (P3-14 PR 3; Part of #55)

@@ -25,8 +25,8 @@ producers and readers.
   views and changes of control. [Computer checks](../../computers/README.md)
   validate their fields and the profile of built-in tools.
 
-- [Budget events](budget-events.ts) register the [spending checks](../../budgets/README.md).
-  [Reservations](budget-reservations.ts) bind each model request to its
+- [Budget events](../../budgets/records/src/budget-events.ts) register the [spending checks](../../budgets/README.md).
+  [Reservations](../../budgets/records/src/budget-reservations.ts) bind each model request to its
   [provider choice](../../models/providers/src/turn-binding.ts).
 
 - [Tool catalogue](../../tools/catalogue/README.md) checks tool discovery and hosted runs.
@@ -62,7 +62,6 @@ producers and readers.
   [Turn records](data.ts) check the corresponding reference when work starts.
 - [Effects](../../effects/README.md) checks the outcome of a call and any later resolution.
 - [Model usage](../../models/usage/README.md) checks the counts and price table on a receipt.
-- [`budget-events.ts`](budget-events.ts) defines the data recorded for spending changes.
 - [`digest.ts`](digest.ts) provides the shared digest calculation.
 
 ## How it connects

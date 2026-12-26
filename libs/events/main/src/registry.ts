@@ -51,7 +51,7 @@ import { mcpEvents } from './mcp-events.ts';
 import { mcpInstanceEvents } from './mcp-instance.ts';
 import { decisionEvents } from '@opencrane/events-decisions/definitions';
 import { fileEvents } from './file-events.ts';
-import { budgetEvents } from './budget-events.ts';
+import { budgetEvents } from '@opencrane/events-budgets-records/definitions';
 // The event-type registry: every event type named in
 // docs/architecture/events.md, in code. This is the contract CI checks:
 // scripts/check-event-catalogue.mjs fails the build if this list and the

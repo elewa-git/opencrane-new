@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { budgetReservedDataSchema } from '@opencrane/events/budget-reservations';
+import { budgetReservedDataSchema } from '@opencrane/events-budgets-records/reservations';
 import { parseEventByType } from '@opencrane/events/parse';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

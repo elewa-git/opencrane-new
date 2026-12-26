@@ -130,6 +130,7 @@
                 "@opencrane/events",
                 "@opencrane/events-agents",
                 "@opencrane/events-budgets",
+                "@opencrane/events-budgets-records",
                 "@opencrane/events-computers",
                 "@opencrane/events-computers-control",
                 "@opencrane/events-computers-viewing",
