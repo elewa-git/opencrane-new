@@ -10,6 +10,9 @@ import {
   append, auth, cleanup, config, get, memory, nats, notes, path, projection, runner, setup,
   storage, write,
 } from '../../support/memory/http/server.ts';
+import {
+  FactSample, MemberSample, OutcomeSample, ReasonSample, ScopeSample,
+} from '../../support/memory/http/examples.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -21,9 +24,9 @@ it('offers own, group and assistant scopes with separate read and write rights',
   expect(response.statusCode).toBe(200);
   expect(response.headers['cache-control']).toBe('no-store');
   expect(response.json()).toMatchObject({ scopes: [
-    { scopeKind: 'person', ownerId: 'bob', canRead: true, canWrite: true },
-    { scopeKind: 'group', ownerId: 'sales', canRead: true, canWrite: true },
-    { scopeKind: 'assistant_notes', ownerId: 'shared', canRead: true, canWrite: false },
+    { scopeKind: ScopeSample.Person, ownerId: 'bob', canRead: true, canWrite: true },
+    { scopeKind: ScopeSample.Group, ownerId: 'sales', canRead: true, canWrite: true },
+    { scopeKind: ScopeSample.AssistantNotes, ownerId: 'shared', canRead: true, canWrite: false },
   ], limits: { textBytes: 4096, pageFacts: 20, pageBytes: 16384 } });
 });
 
@@ -40,9 +43,9 @@ it.each([
   const response = await get(`${path(owner, kind)}/facts`, member);
   expect(response.statusCode).toBe(status);
   expect(response.headers['cache-control']).toBe('no-store');
-  if (status === 404) expect(response.json()).toEqual({ status: 'refused' });
+  if (status === 404) expect(response.json()).toEqual({ status: OutcomeSample.Refused });
   else expect(response.json()).toMatchObject({ facts: [
-    { memoryId: id, text: 'Deliveries café 東京', kind: 'fact', revision: 1 },
+    { memoryId: id, text: 'Deliveries café 東京', kind: FactSample.Fact, revision: 1 },
   ] });
 });
 
@@ -53,22 +56,22 @@ it('uses one refusal for unknown, foreign and forbidden ids', async function ref
   for (const url of urls) {
     const response = await get(url);
     expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({ status: 'refused' });
+    expect(response.json()).toEqual({ status: OutcomeSample.Refused });
   }
   expect((await get(`${path('bob')}/facts`, 'bob', 'foreign')).statusCode).toBe(404);
 });
 
 it('ranks a whole invoice number before longer pinned matches in the requested scope', async function search() {
   await append('member-invoice-reader', 'member.joined', {
-    memberId: 'invoice-reader', role: 'member', email: 'invoice@example.test', displayName: 'Reader',
+    memberId: 'invoice-reader', role: MemberSample.Member, email: 'invoice@example.test', displayName: 'Reader',
   });
   await write('invoice-reader', 'person', 'a-prefix', 'inv-121');
   await write('invoice-reader', 'person', 'exact', 'Accounts approved invoice INV-12.');
-  await write('invoice-reader', 'person', 'z-pin', 'Invoice INV-120 covers 12 boxes.', true);
-  await write('invoice-reader', 'person', 'z-extended', 'Invoice INV-12-001 covers 12 boxes.', true);
-  await write('owner', 'person', 'private-invoice', 'INV-12', true);
-  await write('sales', 'group', 'group-invoice', 'INV-12', true);
-  await write('invoice-reader', 'person', 'foreign-invoice', 'INV-12', true, 'foreign');
+  await write('invoice-reader', 'person', 'z-pin', 'Invoice INV-120 covers 12 boxes.', { pinned: true });
+  await write('invoice-reader', 'person', 'z-extended', 'Invoice INV-12-001 covers 12 boxes.', { pinned: true });
+  await write('owner', 'person', 'private-invoice', 'INV-12', { pinned: true });
+  await write('sales', 'group', 'group-invoice', 'INV-12', { pinned: true });
+  await write('invoice-reader', 'person', 'foreign-invoice', 'INV-12', { pinned: true, silo: 'foreign' });
   await runner.run(projection);
   await checkInvoicePages(memory, config.cookieSecret, get);
   expect((await get(`${path('bob')}/facts?q=${encodeURIComponent('café 東京')}`))
@@ -105,7 +108,7 @@ it('returns an unavailable placeholder for one fact that exceeds a page', async 
   expect(response.statusCode).toBe(200);
   expect(Buffer.byteLength(response.body)).toBeLessThanOrEqual(16384);
   expect(response.json()).toMatchObject({ facts: [
-    { memoryId: 'oversize', revision: 1, reason: 'page_limit' },
+    { memoryId: 'oversize', revision: 1, reason: ReasonSample.PageLimit },
     { memoryId: 'oversize_after', text: 'Oversize marker after' },
   ], returnedCount: 2, nextCursor: null });
   expect(response.json<{ facts: object[] }>().facts[0]).not.toHaveProperty('text');
@@ -152,7 +155,7 @@ it('returns unavailable until the projection has caught up', async function lag(
   expect((await get(`${path('bob')}/facts`)).statusCode).toBe(503);
   const scopes = await get('/api/memory/scopes');
   expect(scopes.statusCode).toBe(503);
-  expect(scopes.json()).toEqual({ status: 'unavailable', reason: 'memory_unavailable' });
+  expect(scopes.json()).toEqual({ status: OutcomeSample.Unavailable, reason: ReasonSample.MemoryUnavailable });
   await runner.run(projection);
   expect((await get(`${path('bob')}/facts`)).statusCode).toBe(200);
 });
@@ -163,7 +166,7 @@ it('lists an empty group and refuses notes without a recorded read grant', async
   await append('team-empty', 'team.member_added',
     { teamId: 'empty', memberId: 'bob', addedBy: 'owner' });
   await append('assistant-ungranted', 'assistant.created',
-    { assistantId: 'ungranted', kind: 'personal', ownerId: 'bob' });
+    { assistantId: 'ungranted', kind: ScopeSample.Personal, ownerId: 'bob' });
   await runner.run(groups);
   await runner.run(computers);
   expect((await get(`${path('empty', 'group')}/facts`)).json())
@@ -172,8 +175,8 @@ it('lists an empty group and refuses notes without a recorded read grant', async
 });
 
 it('keeps reads open during long-chat and memory activity without a write fence', async function activity() {
-  const message = { conversationId: 'busy', authorId: 'bob', authorKind: 'human',
-    utterance: 'Saved conversation prose', contentType: 'text' };
+  const message = { conversationId: 'busy', authorId: 'bob', authorKind: MemberSample.Human,
+    utterance: 'Saved conversation prose', contentType: FactSample.Text };
   for (let index = 0; index < 100; index++) {
     await append('conversation-busy', 'message.posted', message);
   }
@@ -234,10 +237,10 @@ it('reads team-kind memory grants and refuses an applied revoke', async function
   const url = `${path('team-grant', 'assistant_notes')}/facts`;
   expect((await get(url)).json()).toMatchObject({ facts: [{ memoryId: 'note' }] });
   await append(grantStream('memory_read', current.scopeId), 'grant.revoked', {
-    resourceType: 'memory_read', resourceId: current.scopeId,
-    granteeKind: 'team', granteeId: 'sales', revokedBy: 'owner',
+    resourceType: ScopeSample.MemoryRead, resourceId: current.scopeId,
+    granteeKind: ScopeSample.Team, granteeId: 'sales', revokedBy: 'owner',
   });
-  const stalePermission = { allowed: true, status: 'ok' as const };
+  const stalePermission = { allowed: true, status: OutcomeSample.Ok };
   const spy = vi.spyOn(auth, 'use').mockResolvedValue(stalePermission);
   try {
     expect((await get(url)).statusCode).toBe(404);
@@ -249,13 +252,13 @@ it('reads team-kind memory grants and refuses an applied revoke', async function
 it.each(['refused', 'unavailable'] as const)('handles actsFor %s',
   async function acting(status) {
     await notes(`acting-${status}`);
-    const result = { allowed: false, status: 'ok' as const };
-    const unavailable = { allowed: false as const, status: 'unavailable' as const,
+    const result = { allowed: false, status: OutcomeSample.Ok };
+    const unavailable = { allowed: false as const, status: OutcomeSample.Unavailable,
       error: new Error('Permissions unavailable') };
-    const response = status === 'refused' ? result : unavailable;
+    const response = status === OutcomeSample.Refused ? result : unavailable;
     const spy = vi.spyOn(auth, 'actsFor').mockResolvedValue(response);
     try {
-      const expected = status === 'refused' ? 404 : 503;
+      const expected = status === OutcomeSample.Refused ? 404 : 503;
       expect((await get(`${path(`acting-${status}`, 'assistant_notes')}/facts`))
         .statusCode).toBe(expected);
     } finally {
@@ -345,14 +348,14 @@ it('refuses mismatched silo bindings and missing member bindings', async functio
 
 it('refuses notes without saved grants even when OpenFGA allows use', async function absentGrant() {
   await append('assistant-without-grant', 'assistant.created',
-    { assistantId: 'without-grant', kind: 'personal', ownerId: 'bob' });
+    { assistantId: 'without-grant', kind: ScopeSample.Personal, ownerId: 'bob' });
   await runner.run(computers);
-  const stalePermission = { allowed: true, status: 'ok' as const };
+  const stalePermission = { allowed: true, status: OutcomeSample.Ok };
   const spy = vi.spyOn(auth, 'use').mockResolvedValue(stalePermission);
   try {
     const response = await get(`${path('without-grant', 'assistant_notes')}/facts`);
     expect(response.statusCode).toBe(404);
-    expect(response.json()).toEqual({ status: 'refused' });
+    expect(response.json()).toEqual({ status: OutcomeSample.Refused });
   } finally {
     spy.mockRestore();
   }
@@ -366,11 +369,11 @@ it('skips stored ids outside the memory format with uniform refusals', async fun
     for (const owner of scopes) {
       const response = await get(`${path(owner)}/facts`);
       expect(response.statusCode).toBe(404);
-      expect(response.json()).toEqual({ status: 'refused' });
+      expect(response.json()).toEqual({ status: OutcomeSample.Refused });
     }
     const unknown = await get(`/api/memory/${'a'.repeat(64)}/facts`);
     expect(unknown.statusCode).toBe(404);
-    expect(unknown.json()).toEqual({ status: 'refused' });
+    expect(unknown.json()).toEqual({ status: OutcomeSample.Refused });
   } finally {
     await storage.queue.query("UPDATE groups SET group_id='sales' WHERE group_id='bad.id'");
     await storage.queue.query("UPDATE computers SET assistant_id='shared' WHERE assistant_id='bad.id'");
@@ -383,11 +386,11 @@ it('reports setup read-table lag for a new empty group or assistant', async func
   await append('team-late', 'team.member_added',
     { teamId: 'late', memberId: 'bob', addedBy: 'owner' });
   await append('assistant-late', 'assistant.created',
-    { assistantId: 'late', kind: 'personal', ownerId: 'bob' });
+    { assistantId: 'late', kind: ScopeSample.Personal, ownerId: 'bob' });
   const scopeId = memoryScopeId('acme', 'assistant_notes', 'late');
   await append(grantStream('memory_read', scopeId), 'grant.given', {
-    resourceType: 'memory_read', resourceId: scopeId,
-    granteeKind: 'member', granteeId: 'bob', grantedBy: 'owner',
+    resourceType: ScopeSample.MemoryRead, resourceId: scopeId,
+    granteeKind: MemberSample.Member, granteeId: 'bob', grantedBy: 'owner',
   });
   for (const kind of ['group', 'assistant_notes'] as const) {
     expect((await get(`${path('late', kind)}/facts`)).statusCode).toBe(503);
@@ -407,11 +410,11 @@ it('ignores unapplied grants and revokes for unrelated people and groups', async
   await runner.run(groups);
   for (const [granteeKind, granteeId] of [['member', 'admin'], ['team', 'other'],
     ['assistant', 'another-assistant']]) {
-    const grant = { resourceType: 'memory_read', resourceId: current.scopeId,
+    const grant = { resourceType: ScopeSample.MemoryRead, resourceId: current.scopeId,
       granteeKind, granteeId, grantedBy: 'owner' };
     await append(grantStream('memory_read', current.scopeId), 'grant.given', grant, false);
     expect((await get(`${path('unrelated', 'assistant_notes')}/facts`)).statusCode).toBe(200);
-    const revoke = { resourceType: 'memory_read', resourceId: current.scopeId,
+    const revoke = { resourceType: ScopeSample.MemoryRead, resourceId: current.scopeId,
       granteeKind, granteeId, revokedBy: 'owner' };
     await append(grantStream('memory_read', current.scopeId), 'grant.revoked', revoke, false);
     expect((await get(`${path('unrelated', 'assistant_notes')}/facts`)).statusCode).toBe(200);
@@ -423,7 +426,7 @@ it.each(['member', 'team', 'assistant'] as const)('waits for a relevant %s grant
     const current = await notes(`relevant-${kind}`);
     const granteeIds = { member: 'bob', team: 'sales', assistant: `relevant-${kind}` };
     await append(grantStream('memory_read', current.scopeId), 'grant.given', {
-      resourceType: 'memory_read', resourceId: current.scopeId,
+      resourceType: ScopeSample.MemoryRead, resourceId: current.scopeId,
       granteeKind: kind, granteeId: granteeIds[kind], grantedBy: 'owner',
     }, false);
     expect((await get(`${path(`relevant-${kind}`, 'assistant_notes')}/facts`)).statusCode).toBe(503);
@@ -432,12 +435,12 @@ it.each(['member', 'team', 'assistant'] as const)('waits for a relevant %s grant
 it('keeps grant kinds separate when their ids match', async function sameIds() {
   const current = await notes('same-ids', 'team', 'sales');
   await append(grantStream('memory_read', current.scopeId), 'grant.given', {
-    resourceType: 'memory_read', resourceId: current.scopeId,
-    granteeKind: 'assistant', granteeId: 'sales', grantedBy: 'owner',
+    resourceType: ScopeSample.MemoryRead, resourceId: current.scopeId,
+    granteeKind: ScopeSample.Assistant, granteeId: 'sales', grantedBy: 'owner',
   });
   await append(grantStream('memory_read', current.scopeId), 'grant.revoked', {
-    resourceType: 'memory_read', resourceId: current.scopeId,
-    granteeKind: 'assistant', granteeId: 'sales', revokedBy: 'owner',
+    resourceType: ScopeSample.MemoryRead, resourceId: current.scopeId,
+    granteeKind: ScopeSample.Assistant, granteeId: 'sales', revokedBy: 'owner',
   });
   expect((await get(`${path('same-ids', 'assistant_notes')}/facts`)).statusCode).toBe(200);
 });
@@ -478,8 +481,8 @@ it('reuses applied membership checks across scopes only within one request',
       const response = await get(url);
       expect(response.statusCode).toBe(200);
       expect(response.json()).toMatchObject({ scopes: [
-        { scopeKind: 'person' }, { scopeKind: 'group' },
-        { scopeKind: 'assistant_notes', canRead: true },
+        { scopeKind: ScopeSample.Person }, { scopeKind: ScopeSample.Group },
+        { scopeKind: ScopeSample.AssistantNotes, canRead: true },
       ] });
       const seen = new Set<string>();
       for (const [eventId] of appliedSpy.mock.calls) {
@@ -495,8 +498,7 @@ it('reuses applied membership checks across scopes only within one request',
 
 it('treats equal expiry instants with different timestamp text as expired',
   async function equalExpiry() {
-    await write('bob', 'person', 'equal_expiry', 'Equal expiry marker', false, 'acme', [],
-      '2026-10-09T11:00:00.000999999Z');
+    await write('bob', 'person', 'equal_expiry', 'Equal expiry marker', { expiresAt: '2026-10-09T11:00:00.000999999Z' });
     await runner.run(projection);
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
@@ -515,7 +517,7 @@ it('compares expiry as an instant and keeps the first page time', async function
     if (index === 0 || index === 21) expiry = '2026-10-09T12:00:00Z';
     if (index === 1) expiry = '2026-10-09T12:00:02.000Z';
     const id = `expiry_${String(index).padStart(2, '0')}`;
-    await write('bob', 'person', id, 'Expiry marker', false, 'acme', [], expiry);
+    await write('bob', 'person', id, 'Expiry marker', { expiresAt: expiry });
   }
   await runner.run(projection);
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -545,7 +547,7 @@ it('compares expiry as an instant and keeps the first page time', async function
 it('refuses grants for outsiders, inactive assistants and unapplied revocations', async function revoke() {
   const scopeId = memoryScopeId('acme', 'assistant_notes', 'shared');
   await append(grantStream('memory_read', scopeId), 'grant.given', {
-    resourceType: 'memory_read', resourceId: scopeId, granteeKind: 'member',
+    resourceType: ScopeSample.MemoryRead, resourceId: scopeId, granteeKind: MemberSample.Member,
     granteeId: 'admin', grantedBy: 'owner',
   });
   expect((await get(`${path('shared', 'assistant_notes')}/facts`, 'admin')).statusCode).toBe(404);
@@ -554,7 +556,7 @@ it('refuses grants for outsiders, inactive assistants and unapplied revocations'
   }, false);
   expect((await get(`${path('personal', 'assistant_notes')}/facts`)).statusCode).toBe(404);
   await append(grantStream('memory_read', scopeId), 'grant.revoked', {
-    resourceType: 'memory_read', resourceId: scopeId, granteeId: 'bob', revokedBy: 'owner',
+    resourceType: ScopeSample.MemoryRead, resourceId: scopeId, granteeId: 'bob', revokedBy: 'owner',
   }, false);
   expect((await get(`${path('shared', 'assistant_notes')}/facts`)).statusCode).toBe(503);
   await append('team-sales', 'team.member_removed',

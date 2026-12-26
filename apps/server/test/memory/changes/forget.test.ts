@@ -12,6 +12,9 @@ import {
   app, append, cleanup, config, forget, forgetTarget, get, keys, memory, nats, nextNumber,
   path, projection, remember, runner, setup, useApp, write,
 } from '../../support/memory/http/server.ts';
+import {
+  EventSample, FactSample, MemberSample, OutcomeSample, Scenario, ScopeSample,
+} from '../../support/memory/http/examples.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -21,7 +24,7 @@ afterAll(cleanup);
 async function forgetReceipt() {
   const memoryId = await forgetTarget('forget-receipt');
   const scopeId = memoryScopeId('acme', 'person', 'bob');
-  keys.delete({ silo: 'acme', scopeId, scopeKind: 'person', ownerId: 'bob', memoryId, revision: 1 });
+  keys.delete({ silo: 'acme', scopeId, scopeKind: ScopeSample.Person, ownerId: 'bob', memoryId, revision: 1 });
   function refuseKeys(): never {
     throw new Error('Forget must not open custody');
   }
@@ -40,9 +43,9 @@ async function forgetReceipt() {
     keySpy.mockRestore();
   }
   const receipt = response.json<{ changeId: string }>();
-  expect(receipt).toMatchObject({ operation: 'forget', outcome: 'accepted', memoryId,
-    scopeId, audience: { kind: 'person', ownerId: 'bob' }, revision: 2,
-    hidden: true, cleanupStatus: 'pending' });
+  expect(receipt).toMatchObject({ operation: Scenario.Forget, outcome: OutcomeSample.Accepted, memoryId,
+    scopeId, audience: { kind: ScopeSample.Person, ownerId: 'bob' }, revision: 2,
+    hidden: true, cleanupStatus: OutcomeSample.Pending });
   expect(receipt).toHaveProperty('acceptedAt');
   for (const field of ['text', 'ciphertext', 'keyId']) expect(receipt).not.toHaveProperty(field);
   const rows: StoredEvent[] = [];
@@ -50,14 +53,14 @@ async function forgetReceipt() {
     if (row.event.id === receipt.changeId) rows.push(row);
   }
   expect(rows).toHaveLength(1);
-  expect(rows[0]?.event).toMatchObject({ type: 'memory.forgotten',
+  expect(rows[0]?.event).toMatchObject({ type: EventSample.MemoryForgotten,
     data: { schemaVersion: 1, memoryId, expectedRevision: 1, revision: 2 } });
   await runner.run(projection);
   const detail = await get(`${path('bob')}/facts/${memoryId}`);
   expect(detail.statusCode).toBe(200);
-  expect(detail.json()).toMatchObject({ status: 'unavailable', reason: 'forgotten' });
+  expect(detail.json()).toMatchObject({ status: OutcomeSample.Unavailable, reason: FactSample.Forgotten });
   const statusPath = `${path('bob')}/changes/forget-receipt`;
-  for (const [changeId, outcome, expected, ownerId = 'bob'] of [
+  for (const [changeId, outcome, expected, ownerId = MemberSample.Bob] of [
     ['another-change', 'completed', 'pending'],
     [receipt.changeId, 'completed', 'pending', 'admin'],
     [receipt.changeId, 'unavailable', 'unavailable'],
@@ -65,11 +68,11 @@ async function forgetReceipt() {
     [receipt.changeId, 'unavailable', 'forgotten'],
   ]) {
     const id = `cleanup-http-${nextNumber()}`;
-    const data = { schemaVersion: 1, scopeId, scopeKind: 'person', ownerId,
-      changeId, outcome, ...(outcome === 'unavailable' ? { failureCode: 'retry_exhausted' } : {}) };
+    const data = { schemaVersion: 1, scopeId, scopeKind: ScopeSample.Person, ownerId,
+      changeId, outcome, ...(outcome === OutcomeSample.Unavailable ? { failureCode: 'retry_exhausted' } : {}) };
     const record = { ...event(id, `scope-${scopeId}`, 'memory.cleanup_recorded'),
       silo: 'acme', source: 'opencrane-worker', commandId: id,
-      principal: { kind: 'system' as const, id: 'opencrane-worker' }, data };
+      principal: { kind: MemberSample.System, id: 'opencrane-worker' }, data };
     await nats.store.append({ event: record, expectedSequence: await nats.store.head(record.subject) });
     const withoutCustody: MemoryOptions = { ...memory };
     delete withoutCustody.keyDirectory;
@@ -78,7 +81,7 @@ async function forgetReceipt() {
     const status = await get(statusPath);
     expect(status.statusCode).toBe(200);
     expect(status.json()).toMatchObject({ ...receipt, hidden: true, cleanupStatus: expected });
-    if (expected === 'forgotten') expect(status.json()).toHaveProperty('forgottenAt');
+    if (expected === FactSample.Forgotten) expect(status.json()).toHaveProperty('forgottenAt');
   }
   await app.close();
   useApp(buildServer(config, { memory }));
@@ -94,29 +97,29 @@ async function retryForget(mode: string) {
   let delayed: Parameters<typeof original>[0] | undefined;
   async function lose(command: Parameters<typeof original>[0]) {
     delayed = command;
-    if (mode !== 'delayed') await original(command);
-    if (mode === 'throw') throw new Error('Lost reply');
-    return { status: 'unavailable' as const, cause: new Error('Lost reply') };
+    if (mode !== Scenario.Delayed) await original(command);
+    if (mode === Scenario.ThrowError) throw new Error('Lost reply');
+    return { status: OutcomeSample.Unavailable, cause: new Error('Lost reply') };
   }
   const spy = vi.spyOn(nats.store, 'append').mockImplementation(lose);
   try {
-    expect((await forget(memoryId, commandId)).json()).toMatchObject({ outcome: 'unknown' });
+    expect((await forget(memoryId, commandId)).json()).toMatchObject({ outcome: OutcomeSample.Unknown });
     await app.close();
     useApp(buildServer(config, { memory }));
     await app.ready();
     const retry = await forget(memoryId, commandId);
-    expect(retry.json()).toMatchObject({ outcome: mode === 'delayed' ? 'unknown' : 'accepted' });
+    expect(retry.json()).toMatchObject({ outcome: mode === Scenario.Delayed ? OutcomeSample.Unknown : OutcomeSample.Accepted });
     expect(spy).toHaveBeenCalledTimes(1);
     expect((await forget(memoryId, commandId, 2)).statusCode).toBe(409);
     expect((await forget('own', commandId)).statusCode).toBe(409);
     expect((await remember('bob', 'person', commandId)).statusCode).toBe(409);
-    if (mode === 'delayed') {
+    if (mode === Scenario.Delayed) {
       // Commit the publish already waiting at NATS after the caller has timed out.
       const { deadline: _deadline, ...serverCommand } = delayed!;
       expect((await original(serverCommand)).status).toBe('appended');
     }
     const status = await get(`${path('bob')}/changes/${commandId}`);
-    expect(status.json()).toMatchObject({ outcome: 'accepted', hidden: true });
+    expect(status.json()).toMatchObject({ outcome: OutcomeSample.Accepted, hidden: true });
     expect((await forget(memoryId, commandId)).json()).toEqual(status.json());
     expect(spy).toHaveBeenCalledTimes(1);
   } finally {
@@ -157,8 +160,8 @@ async function forgetDenials() {
       ['owner', 'bob', 'private'], ['bob', 'admin', 'own'], ['bob', 'owner', 'own'],
       ['unknown', 'bob', 'own'], ['bob', 'bob', 'unknown'], ['bob', 'bob', 'foreign'],
       ['bob', 'bob', 'bad.id'],
-    ]) {
-      expect((await forget(memoryId!, 'denied-forget', 1, owner, member)).statusCode).toBe(404);
+    ] as const) {
+      expect((await forget(memoryId, 'denied-forget', 1, owner, { member })).statusCode).toBe(404);
     }
     expect(appendSpy).not.toHaveBeenCalled();
   } finally {
@@ -173,7 +176,7 @@ async function forgetRights() {
   await runner.run(projection);
   const response = await get('/api/memory/scopes?groupId=sales&assistantId=personal');
   const scopes = response.json<{ scopes: { scopeKind: string; canForget: boolean }[] }>().scopes;
-  for (const scope of scopes) expect(scope.canForget).toBe(scope.scopeKind === 'person');
+  for (const scope of scopes) expect(scope.canForget).toBe(scope.scopeKind === ScopeSample.Person);
   const detail = await get(`${path('bob')}/facts/own`);
   expect(detail.json()).toHaveProperty('canForget', true);
 }
@@ -182,9 +185,9 @@ it('exposes forget rights only for permitted scopes', forgetRights);
 
 async function forgetBoundary() {
   const memoryId = await forgetTarget('forget-validation');
-  expect((await forget(memoryId, 'invalid-forget', 1, 'bob', 'bob', { text: 'private' })).statusCode)
+  expect((await forget(memoryId, 'invalid-forget', 1, 'bob', { extra: { text: 'private' } })).statusCode)
     .toBe(422);
-  expect((await forget(memoryId, 'invalid-forget', 1, 'bob', 'bob', { text: 'a'.repeat(17000) }))
+  expect((await forget(memoryId, 'invalid-forget', 1, 'bob', { extra: { text: 'a'.repeat(17000) } }))
     .statusCode).toBe(422);
   const url = `${path('bob')}/facts/${memoryId}/forget`;
   const payload = { commandId: 'invalid-forget', expectedRevision: 1 };
@@ -211,7 +214,7 @@ async function forgetRace() {
   const memoryId = await forgetTarget('forget-race');
   const scopeId = memoryScopeId('acme', 'person', 'bob');
   const child = await remember('bob', 'person', 'forget-dependent', 'bob',
-    { dependsOn: [{ scopeId, memoryId, revision: 1 }] });
+    { extra: { dependsOn: [{ scopeId, memoryId, revision: 1 }] } });
   await runner.run(projection);
   const childId = child.json<{ memoryId: string }>().memoryId;
   const first = forget(memoryId, 'forget-race-one');
@@ -232,8 +235,8 @@ async function forgetRace() {
   expect(await nats.store.head(`scope-${scopeId}`)).toBe(position);
   let tombstones = 0;
   for await (const row of nats.store.readStream(`scope-${scopeId}`)) {
-    if (row.event.type === 'memory.forgotten' &&
-      (row.event.commandId === 'forget-race-one' || row.event.commandId === 'forget-race-two')) {
+    if (row.event.type === EventSample.MemoryForgotten &&
+      (row.event.commandId === Scenario.ForgetRaceOne || row.event.commandId === Scenario.ForgetRaceTwo)) {
       tombstones++;
     }
   }
@@ -242,7 +245,7 @@ async function forgetRace() {
 
 it('keeps forgotten dependents hidden and accepts only one competing forget', forgetRace);
 
-async function forgetRecheck(change: 'other' | 'original' | 'removed' | 'removed-late') {
+async function forgetRecheck(change: typeof MemberSample.Other | typeof FactSample.Original | typeof Scenario.Removed | typeof Scenario.RemovedLate) {
   const memoryId = await forgetTarget(`forget-recheck-${change}`);
   const commandId = `forget-recheck-${change}`;
   const scopeId = memoryScopeId('acme', 'person', 'bob');
@@ -251,11 +254,11 @@ async function forgetRecheck(change: 'other' | 'original' | 'removed' | 'removed
   async function* read(subject: string, from?: number, deadline?: number) {
     yield* original(subject, from, deadline);
     if (subject !== `scope-${scopeId}` || changed) return;
-    if (change === 'removed-late') return;
+    if (change === Scenario.RemovedLate) return;
     changed = true;
-    if (change === 'other') {
+    if (change === MemberSample.Other) {
       await write('bob', 'person', 'forget-concurrent-write');
-    } else if (change === 'original') {
+    } else if (change === FactSample.Original) {
       const response = await forget(memoryId, commandId);
       expect(response.statusCode).toBe(200);
     } else {
@@ -265,7 +268,7 @@ async function forgetRecheck(change: 'other' | 'original' | 'removed' | 'removed
   const originalHead = nats.store.head.bind(nats.store);
   async function head(subject?: string, deadline?: number) {
     const position = await originalHead(subject, deadline);
-    if (change === 'removed-late' && subject === `scope-${scopeId}` && !changed) {
+    if (change === Scenario.RemovedLate && subject === `scope-${scopeId}` && !changed) {
       changed = true;
       await append('member-bob', 'member.removed', { memberId: 'bob', removedBy: 'owner' });
     }
@@ -283,8 +286,8 @@ async function forgetRecheck(change: 'other' | 'original' | 'removed' | 'removed
     spy.mockRestore();
     headSpy.mockRestore();
     appendSpy.mockRestore();
-    if (change === 'removed' || change === 'removed-late') {
-      await append('member-bob', 'member.joined', { memberId: 'bob', role: 'member',
+    if (change === Scenario.Removed || change === Scenario.RemovedLate) {
+      await append('member-bob', 'member.joined', { memberId: 'bob', role: MemberSample.Member,
         email: 'bob@example.test', displayName: 'Bob' });
     }
   }

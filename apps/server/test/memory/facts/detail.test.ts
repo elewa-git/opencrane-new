@@ -10,6 +10,9 @@ import {
   runner, setup, storage, write,
 } from '../../support/memory/http/server.ts';
 import { interruptMessageReads } from '../source-outage.ts';
+import {
+  FactSample, MemberSample, OutcomeSample, ScopeSample,
+} from '../../support/memory/http/examples.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -25,7 +28,7 @@ it('returns authorised fact detail within 16 KiB and uses uniform refusals', asy
   expect(Buffer.byteLength(response.body)).toBeLessThanOrEqual(16384);
   for (const url of [`${path('bob')}/facts/unseen`, `${path('owner')}/facts/private`,
     `/api/memory/${memoryScopeId('foreign', 'person', 'bob')}/facts/foreign`]) {
-    expect((await get(url)).json()).toEqual({ status: 'refused' });
+    expect((await get(url)).json()).toEqual({ status: OutcomeSample.Refused });
   }
   await storage.queue.query('UPDATE memory_facts SET search_text=$1 WHERE memory_id=$2',
     ['\u0001'.repeat(4096), 'own']);
@@ -35,37 +38,37 @@ it('returns authorised fact detail within 16 KiB and uses uniform refusals', asy
 it('resolves source status separately and hides denied source references', async function sources() {
   await createSourceConversation('detail_chat');
   const message = await append('conversation-detail_chat', 'message.posted', {
-    conversationId: 'detail_chat', authorId: 'bob', authorKind: 'human',
-    utterance: 'Saved conversation prose', contentType: 'text',
+    conversationId: 'detail_chat', authorId: 'bob', authorKind: MemberSample.Human,
+    utterance: 'Saved conversation prose', contentType: FactSample.Text,
   });
   const references = [{ conversationId: 'detail_chat', messageId: message.id }];
-  await write('bob', 'person', 'with_source', 'A sourced fact', false, 'acme', references);
+  await write('bob', 'person', 'with_source', 'A sourced fact', { sources: references });
   await runner.run(projection);
   await runner.run(conversations);
   const url = `${path('bob')}/facts/with_source`;
-  expect((await get(url)).json()).toMatchObject({ sources: [{ status: 'available',
+  expect((await get(url)).json()).toMatchObject({ sources: [{ status: FactSample.Available,
     reference: references[0] }] });
-  const denied = { allowed: false, status: 'ok' as const };
+  const denied = { allowed: false, status: OutcomeSample.Ok };
   const permission = vi.spyOn(auth, 'conversation').mockResolvedValue(denied);
   let refused: Awaited<ReturnType<typeof get>>;
   try { refused = await get(url); }
   finally { permission.mockRestore(); }
   expect(refused.statusCode).toBe(200);
   expect(refused.json()).toMatchObject({ fact: { text: 'A sourced fact' },
-    sources: [{ status: 'refused' }] });
+    sources: [{ status: OutcomeSample.Refused }] });
   expect(refused.body).not.toContain('detail_chat');
 });
 
 it('returns a typed unavailable result after a fact key is destroyed', async function destroyedDetail() {
   await write('bob', 'person', 'detail-destroyed', 'Destroyed private text');
   const identity = { silo: 'acme', scopeId: memoryScopeId('acme', 'person', 'bob'),
-    scopeKind: 'person' as const, ownerId: 'bob', memoryId: 'detail-destroyed', revision: 1 };
+    scopeKind: ScopeSample.Person, ownerId: 'bob', memoryId: 'detail-destroyed', revision: 1 };
   keys.delete(identity);
   await runner.rebuild(projection);
   const response = await get(`${path('bob')}/facts/detail-destroyed`);
   expect(response.statusCode).toBe(200);
-  expect(response.json()).toMatchObject({ status: 'unavailable', memoryId: 'detail-destroyed',
-    revision: 1, reason: 'destroyed' });
+  expect(response.json()).toMatchObject({ status: OutcomeSample.Unavailable, memoryId: 'detail-destroyed',
+    revision: 1, reason: FactSample.Destroyed });
   expect(response.body).not.toContain('Destroyed private text');
   expect(response.json()).not.toHaveProperty('fact');
 });
@@ -77,8 +80,8 @@ it('returns quarantined fact detail without any text', async function quarantine
     ['detail-quarantined']);
   const response = await get(`${path('bob')}/facts/detail-quarantined`);
   expect(response.statusCode).toBe(200);
-  expect(response.json()).toMatchObject({ status: 'unavailable', memoryId: 'detail-quarantined',
-    revision: 1, reason: 'quarantined' });
+  expect(response.json()).toMatchObject({ status: OutcomeSample.Unavailable, memoryId: 'detail-quarantined',
+    revision: 1, reason: OutcomeSample.Quarantined });
   expect(response.body).not.toContain('Quarantined private text');
   expect(response.json()).not.toHaveProperty('fact');
 });
@@ -98,10 +101,10 @@ it('checks read grants for notes detail separately from write grants', async fun
   for (const operation of ['memory_read', 'memory_write']) {
     const assistantId = `detail-${operation}`;
     await append(`assistant-${assistantId}`, 'assistant.created',
-      { assistantId, kind: 'personal', ownerId: 'bob' });
+      { assistantId, kind: ScopeSample.Personal, ownerId: 'bob' });
     const scopeId = memoryScopeId('acme', 'assistant_notes', assistantId);
     await append(grantStream(operation, scopeId), 'grant.given', {
-      resourceType: operation, resourceId: scopeId, granteeKind: 'member', granteeId: 'bob',
+      resourceType: operation, resourceId: scopeId, granteeKind: MemberSample.Member, granteeId: 'bob',
       grantedBy: 'owner',
     });
     await write(assistantId, 'assistant_notes', 'detail-note');
@@ -113,7 +116,7 @@ it('checks read grants for notes detail separately from write grants', async fun
   expect(readable.json()).toMatchObject({ fact: { memoryId: 'detail-note' } });
   const writeOnly = await get(`${path('detail-memory_write', 'assistant_notes')}/facts/detail-note`);
   expect(writeOnly.statusCode).toBe(404);
-  expect(writeOnly.json()).toEqual({ status: 'refused' });
+  expect(writeOnly.json()).toEqual({ status: OutcomeSample.Refused });
 });
 
 it('keeps memory source links within the latest participation period',
@@ -121,10 +124,10 @@ it('keeps memory source links within the latest participation period',
     const conversationId = 'detail-late-source';
     const subject = `conversation-${conversationId}`;
     await append(subject, 'conversation.created', {
-      conversationId, createdBy: 'owner', mode: 'group', participantIds: ['owner', 'admin'],
+      conversationId, createdBy: 'owner', mode: ScopeSample.Group, participantIds: ['owner', 'admin'],
     });
-    const messageData = { conversationId, authorId: 'owner', authorKind: 'human',
-      utterance: 'Saved conversation prose', contentType: 'text' };
+    const messageData = { conversationId, authorId: 'owner', authorKind: MemberSample.Human,
+      utterance: 'Saved conversation prose', contentType: FactSample.Text };
     const older = await append(subject, 'message.posted', messageData);
     await append(`participation-${conversationId}`, 'participant.added', {
       conversationId, participantId: 'bob', addedBy: 'owner',
@@ -132,14 +135,14 @@ it('keeps memory source links within the latest participation period',
     const newer = await append(subject, 'message.posted', messageData);
     const sources = [{ conversationId, messageId: older.id },
       { conversationId, messageId: newer.id }];
-    await write('bob', 'person', 'detail-late-links', 'Readable fact', false, 'acme', sources);
+    await write('bob', 'person', 'detail-late-links', 'Readable fact', { sources });
     await runner.run(projection);
     await runner.run(conversations);
     const url = `${path('bob')}/facts/detail-late-links`;
     const response = await get(url);
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({ sources: [
-      { status: 'refused' }, { status: 'available', reference: sources[1] },
+      { status: OutcomeSample.Refused }, { status: FactSample.Available, reference: sources[1] },
     ] });
     expect(response.body).not.toContain(older.id);
   });
@@ -147,14 +150,14 @@ it('keeps memory source links within the latest participation period',
 it('checks chat access first and looks up only the selected source message', async function boundedSources() {
   const conversationId = 'detail-source-only-chat';
   await createSourceConversation(conversationId);
-  const messageData = { conversationId, authorId: 'bob', authorKind: 'human',
-    utterance: 'Saved conversation prose', contentType: 'text' };
+  const messageData = { conversationId, authorId: 'bob', authorKind: MemberSample.Human,
+    utterance: 'Saved conversation prose', contentType: FactSample.Text };
   const message = await append(`conversation-${conversationId}`, 'message.posted', messageData);
   for (let index = 0; index < 100; index++) {
     await append(`conversation-${conversationId}`, 'message.posted', messageData);
   }
   const sources = [{ conversationId, messageId: message.id }];
-  await write('bob', 'person', 'detail-bounded', 'Readable sourced text', false, 'acme', sources);
+  await write('bob', 'person', 'detail-bounded', 'Readable sourced text', { sources });
   await runner.run(projection);
   await runner.run(conversations);
   const original = nats.store.readStream.bind(nats.store);
@@ -171,16 +174,16 @@ it('checks chat access first and looks up only the selected source message', asy
   const querySpy = vi.spyOn(memory.db, 'query');
   try {
     const url = `${path('bob')}/facts/detail-bounded`;
-    expect((await get(url)).json()).toMatchObject({ sources: [{ status: 'available',
+    expect((await get(url)).json()).toMatchObject({ sources: [{ status: FactSample.Available,
       reference: sources[0] }] });
-    const denied = { allowed: false, status: 'ok' as const };
+    const denied = { allowed: false, status: OutcomeSample.Ok };
     const permission = vi.spyOn(auth, 'conversation').mockResolvedValue(denied);
     querySpy.mockClear();
     let refused: Awaited<ReturnType<typeof get>>;
     try { refused = await get(url); }
     finally { permission.mockRestore(); }
     expect(refused.statusCode).toBe(200);
-    expect(refused.json()).toMatchObject({ sources: [{ status: 'refused' }] });
+    expect(refused.json()).toMatchObject({ sources: [{ status: OutcomeSample.Refused }] });
     expect(refused.body).not.toContain(conversationId);
     for (const [sql] of querySpy.mock.calls) expect(sql).not.toContain('conversation_feed');
   } finally {
@@ -194,21 +197,21 @@ it('hides missing messages and keeps readable facts available during source outa
     const conversationId = 'detail-missing-source';
     await createSourceConversation(conversationId);
     const sources = [{ conversationId, messageId: 'missing-message' }];
-    await write('bob', 'person', 'detail-missing', 'Fact with a missing source', false, 'acme', sources);
+    await write('bob', 'person', 'detail-missing', 'Fact with a missing source', { sources });
     await runner.run(projection);
     await runner.run(conversations);
     const url = `${path('bob')}/facts/detail-missing`;
     const missing = await get(url);
     expect(missing.statusCode).toBe(200);
     expect(missing.json()).toMatchObject({ fact: { text: 'Fact with a missing source' },
-      sources: [{ status: 'refused' }] });
+      sources: [{ status: OutcomeSample.Refused }] });
     expect(missing.body).not.toContain('missing-message');
     const spy = interruptMessageReads(memory.db);
     try {
       const response = await get(url);
       expect(response.statusCode).toBe(200);
       expect(response.json()).toMatchObject({ fact: { text: 'Fact with a missing source' },
-        sources: [{ status: 'unavailable' }] });
+        sources: [{ status: OutcomeSample.Unavailable }] });
       expect(response.body).not.toContain(conversationId);
       expect(response.body).not.toContain('missing-message');
     } finally { spy.mockRestore(); }
@@ -217,17 +220,17 @@ it('hides missing messages and keeps readable facts available during source outa
 it('labels a departed member statement without exposing their identity or command',
   async function neutralStatement() {
     await append('member-statement-author', 'member.joined', {
-      memberId: 'statement-author', role: 'member', email: 'author@example.test',
+      memberId: 'statement-author', role: MemberSample.Member, email: 'author@example.test',
       displayName: 'Former author',
     });
     const sources = [{ memberId: 'statement-author', commandId: 'private-statement-command' }];
-    await write('bob', 'person', 'detail-statement', 'A saved member statement', false, 'acme', sources);
+    await write('bob', 'person', 'detail-statement', 'A saved member statement', { sources });
     await append('member-statement-author', 'member.removed',
       { memberId: 'statement-author', removedBy: 'owner' });
     await runner.run(projection);
     const response = await get(`${path('bob')}/facts/detail-statement`);
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ sources: [{ status: 'available',
+    expect(response.json()).toMatchObject({ sources: [{ status: FactSample.Available,
       label: "a member's statement" }] });
     expect(response.body).not.toContain('statement-author');
     expect(response.body).not.toContain('private-statement-command');
@@ -243,8 +246,8 @@ it('returns unavailable legacy metadata without decoding fact text', async funct
     revision=NULL, kind=NULL, pinned=NULL WHERE memory_id=$1`, ['detail-legacy']);
   const response = await get(`${path('bob')}/facts/detail-legacy`);
   expect(response.statusCode).toBe(200);
-  expect(response.json()).toMatchObject({ status: 'unavailable', memoryId: 'detail-legacy',
-    revision: null, reason: 'quarantined' });
+  expect(response.json()).toMatchObject({ status: OutcomeSample.Unavailable, memoryId: 'detail-legacy',
+    revision: null, reason: OutcomeSample.Quarantined });
   expect(response.body).not.toContain('Legacy private text');
   expect(response.json()).not.toHaveProperty('fact');
 });

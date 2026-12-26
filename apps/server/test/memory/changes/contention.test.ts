@@ -14,6 +14,9 @@ import {
   setup, storage, useApp, writeGrant,
 } from '../../support/memory/http/server.ts';
 import type { FactReference } from '../../support/memory/http/server.types.ts';
+import {
+  MemberSample, OutcomeSample, ReasonSample, Scenario, ScopeSample,
+} from '../../support/memory/http/examples.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -32,7 +35,7 @@ it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as cons
     const assistantSubjects = new Set<string>();
     for (const assistantId of assistants) {
       await append(`assistant-${assistantId}`, 'assistant.created',
-        { assistantId, kind: 'personal', ownerId: 'bob' });
+        { assistantId, kind: ScopeSample.Personal, ownerId: 'bob' });
       await writeGrant(assistantId);
       assistantSubjects.add(`assistant-${assistantId}`);
     }
@@ -66,7 +69,7 @@ it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as cons
     const reads = new Map<string, number>();
     const originalRead = nats.store.readStream.bind(nats.store);
     async function* slowRead(subject: string, from?: number, deadline?: number) {
-      if (stage === 'permission history' && assistantSubjects.has(subject)) {
+      if (stage === Scenario.PermissionHistory && assistantSubjects.has(subject)) {
         const visits = (reads.get(subject) ?? 0) + 1;
         reads.set(subject, visits);
         // Stall the final permission check, after the first check has allowed the writer.
@@ -79,7 +82,7 @@ it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as cons
     const permissionCalls = new Map<string, number>();
     const originalPermission = auth.actsFor.bind(auth);
     async function slowPermission(requester: string, assistantId: string) {
-      if (stage === 'OpenFGA' && assistants.includes(assistantId)) {
+      if (stage === Scenario.OpenFGA && assistants.includes(assistantId)) {
         const visits = (permissionCalls.get(assistantId) ?? 0) + 1;
         permissionCalls.set(assistantId, visits);
         if (visits === 2) {
@@ -104,7 +107,7 @@ it.each(['permission history', 'OpenFGA', 'append', 'same-scope append'] as cons
     }
     function send(assistantId: string) {
       let ownerId = assistantId;
-      if (stage === 'same-scope append') {
+      if (stage === Scenario.SameScopeAppend) {
         ownerId = assistants[0]!;
       }
       const commandId = `pool-${commandStage}-${assistantId}`;
@@ -157,12 +160,12 @@ async function prepareFairWriteServices() {
   await setup();
 }
 
-async function fairWrites(stage: 'scope history' | 'append') {
+async function fairWrites(stage: typeof Scenario.ScopeHistory | typeof OutcomeSample.Append) {
   await prepareFairWriteServices();
   const commandStage = stage.replaceAll(' ', '-');
   const assistantId = `fair-${commandStage}`;
   await append(`assistant-${assistantId}`, 'assistant.created',
-    { assistantId, kind: 'personal', ownerId: 'bob' });
+    { assistantId, kind: ScopeSample.Personal, ownerId: 'bob' });
   await writeGrant(assistantId);
   await runner.run(computers);
   const poolOptions = { ...storage.queue.options, max: 2, connectionTimeoutMillis: 300 };
@@ -183,7 +186,7 @@ async function fairWrites(stage: 'scope history' | 'append') {
   }
   const originalRead = nats.store.readStream.bind(nats.store);
   async function* slowHistory(subject: string, from?: number, deadline?: number) {
-    if (stage === 'scope history' && subject === `scope-${bobScope}`) {
+    if (stage === Scenario.ScopeHistory && subject === `scope-${bobScope}`) {
       await pause();
     }
     yield* originalRead(subject, from, deadline);
@@ -191,7 +194,7 @@ async function fairWrites(stage: 'scope history' | 'append') {
   const originalAppend = nats.store.append.bind(nats.store);
   async function slowAppend(command: Parameters<typeof originalAppend>[0]) {
     const record = memoryWrittenEventSchema.safeParse(command.event);
-    if (stage === 'append' && record.success && record.data.principal?.id === 'bob') {
+    if (stage === OutcomeSample.Append && record.success && record.data.principal?.id === MemberSample.Bob) {
       await pause();
     }
     return originalAppend(command);
@@ -212,7 +215,7 @@ async function fairWrites(stage: 'scope history' | 'append') {
     for (let index = 0; index < floodCount; index++) {
       const commandId = `fair-flood-${commandStage}-${index}`;
       let request: ReturnType<typeof remember>;
-      if (stage === 'append' && index === 0) {
+      if (stage === OutcomeSample.Append && index === 0) {
         request = remember(assistantId, 'assistant_notes', commandId);
       } else {
         request = remember('bob', 'person', commandId);
@@ -222,12 +225,12 @@ async function fairWrites(stage: 'scope history' | 'append') {
     const start = performance.now();
     const response = await remember('owner', 'person', `fair-other-${commandStage}`, 'owner');
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ outcome: 'saved' });
+    expect(response.json()).toMatchObject({ outcome: OutcomeSample.Saved });
     otherMemoryId = response.json<{ memoryId: string }>().memoryId;
     expect(performance.now() - start).toBeLessThan(1500);
     const query = await pool.query('SELECT 1 AS available');
     expect(query.rows).toEqual([{ available: 1 }]);
-    if (stage === 'append') {
+    if (stage === OutcomeSample.Append) {
       function allFloodWritesReachedAppendOrFinished() {
         expect(delayed + completed).toBe(floodCount + 1);
       }
@@ -247,10 +250,10 @@ async function fairWrites(stage: 'scope history' | 'append') {
     useApp(previousApp);
     await pool.end();
   }
-  if (stage === 'append') {
+  if (stage === OutcomeSample.Append) {
     for (const response of responses) {
       if (response.statusCode === 503) {
-        expect(response.json()).toEqual({ status: 'unavailable', reason: 'memory_busy' });
+        expect(response.json()).toEqual({ status: OutcomeSample.Unavailable, reason: ReasonSample.MemoryBusy });
         expect(response.headers['retry-after']).toBe('1');
       }
     }
@@ -299,7 +302,7 @@ async function fairQueueAcrossScopesAndSessions() {
   let admittedCount = 0;
   const originalAcquire = memoryAdmission.acquireMemoryWrite;
   async function coordinatedAdmission(silo: string, memberId: string, scopeId: string) {
-    const isFlood = memberId === 'bob' && floodScopes.has(scopeId);
+    const isFlood = memberId === MemberSample.Bob && floodScopes.has(scopeId);
     if (isFlood) {
       readyCount++;
       if (readyCount === 8) {
@@ -307,7 +310,7 @@ async function fairQueueAcrossScopesAndSessions() {
       }
       await floodGate.promise;
     }
-    if (memberId === 'owner') {
+    if (memberId === MemberSample.Owner) {
       ownerReady.resolve();
       await ownerGate.promise;
     }
@@ -318,7 +321,7 @@ async function fairQueueAcrossScopesAndSessions() {
         floodAdmitted.resolve();
       }
     }
-    if (memberId === 'owner') {
+    if (memberId === MemberSample.Owner) {
       ownerAdmitted.resolve();
     }
     return admission;
@@ -326,7 +329,7 @@ async function fairQueueAcrossScopesAndSessions() {
   const originalAppend = nats.store.append.bind(nats.store);
   async function slowAppend(command: Parameters<typeof originalAppend>[0]) {
     const record = memoryWrittenEventSchema.safeParse(command.event);
-    if (record.success && record.data.commandId === 'queue-bob-active') {
+    if (record.success && record.data.commandId === Scenario.QueueBobActive) {
       stalled.resolve();
       await appendGate.promise;
     }
@@ -342,7 +345,7 @@ async function fairQueueAcrossScopesAndSessions() {
     for (let index = 0; index < groupsToWrite.length; index++) {
       const commandId = `queue-bob-${index}`;
       const expiry = 2000000001 + index;
-      const request = remember(groupsToWrite[index]!, 'group', commandId, 'bob', {}, expiry);
+      const request = remember(groupsToWrite[index]!, 'group', commandId, 'bob', { sessionExpiry: expiry });
       requests.push(request);
     }
     const otherRequest = remember('owner', 'person', 'queue-owner', 'owner');
@@ -358,14 +361,14 @@ async function fairQueueAcrossScopesAndSessions() {
     releaseSlot();
     const response = await otherRequest;
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ outcome: 'saved' });
+    expect(response.json()).toMatchObject({ outcome: OutcomeSample.Saved });
     otherMemoryId = response.json<{ memoryId: string }>().memoryId;
     // Keep Bob's first write stalled while every further request receives its busy reply.
     const floodRequests = requests.slice(1, 9);
     const responses = await Promise.all(floodRequests);
     for (const busy of responses) {
       expect(busy.statusCode).toBe(503);
-      expect(busy.json()).toEqual({ status: 'unavailable', reason: 'memory_busy' });
+      expect(busy.json()).toEqual({ status: OutcomeSample.Unavailable, reason: ReasonSample.MemoryBusy });
       expect(busy.headers['retry-after']).toBe('1');
     }
   } finally {

@@ -10,6 +10,9 @@ Give the test members different rights. Close the services and remove the keys a
 ## Main files
 
 - [Server setup](server.ts) creates the members, stores facts and sends signed requests.
+- [Request types](server.types.ts) describe the caller, source references and revision data.
+- [Examples](examples.ts) give the expected wire values independently of the production code.
+- [Journal fields](journal.ts) preserve the saved input when simulating a crash.
 
 ## How it connects
 

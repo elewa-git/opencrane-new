@@ -10,6 +10,7 @@ import {
   append, cleanup, directory, forget, get, keys, nats, path, projection, remember, runner,
   setup, write,
 } from '../../support/memory/http/server.ts';
+import { FactSample, OutcomeSample, ScopeSample } from '../../support/memory/http/examples.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -36,13 +37,13 @@ async function lineageFact(memoryId: string, dependsOn: { scopeId: string;
   return { scopeId: data.scopeId, memoryId, revision: 1 };
 }
 
-async function ancestor(kind: 'destroyed' | 'missing') {
+async function ancestor(kind: typeof FactSample.Destroyed | typeof FactSample.Missing) {
   const root = await lineageFact(`root-${kind}`, []);
   const child = await lineageFact(`child-${kind}`, [root]);
   const leaf = await lineageFact(`leaf-${kind}`, [child]);
-  const identity = { silo: 'acme', scopeKind: 'person' as const, ownerId: 'bob', ...root };
+  const identity = { silo: 'acme', scopeKind: ScopeSample.Person, ownerId: 'bob', ...root };
   let missingPath: string | undefined;
-  if (kind === 'destroyed') {
+  if (kind === FactSample.Destroyed) {
     keys.delete(identity);
   } else {
     const keyId = keys.provision(identity);
@@ -51,11 +52,11 @@ async function ancestor(kind: 'destroyed' | 'missing') {
   }
   const before = await nats.store.head(`scope-${root.scopeId}`);
   const response = await remember('bob', 'person', `derived-${kind}`, 'bob',
-    { dependsOn: [leaf] });
+    { extra: { dependsOn: [leaf] } });
   if (missingPath !== undefined) {
     await rename(`${directory}/ancestor-backup`, missingPath);
   }
-  const expectedStatus = kind === 'destroyed' ? 409 : 503;
+  const expectedStatus = kind === FactSample.Destroyed ? 409 : 503;
   expect(response.statusCode).toBe(expectedStatus);
   expect(await nats.store.head(`scope-${root.scopeId}`)).toBe(before);
 }
@@ -64,8 +65,8 @@ async function history() {
   const root = await lineageFact('historical-root', []);
   const child = await lineageFact('historical-child', [root]);
   await lineageFact('historical-child', []);
-  keys.delete({ silo: 'acme', scopeKind: 'person', ownerId: 'bob', ...root });
-  const response = await remember('bob', 'person', 'historical-copy', 'bob', { dependsOn: [child] });
+  keys.delete({ silo: 'acme', scopeKind: ScopeSample.Person, ownerId: 'bob', ...root });
+  const response = await remember('bob', 'person', 'historical-copy', 'bob', { extra: { dependsOn: [child] } });
   expect(response.statusCode).toBe(409);
 }
 
@@ -73,12 +74,12 @@ async function erased() {
   const saved = await remember('bob', 'person', 'erased-command');
   const receipt = z.object({ memoryId: z.string() }).parse(saved.json());
   const scopeId = memoryScopeId('acme', 'person', 'bob');
-  keys.delete({ silo: 'acme', scopeId, scopeKind: 'person', ownerId: 'bob',
+  keys.delete({ silo: 'acme', scopeId, scopeKind: ScopeSample.Person, ownerId: 'bob',
     memoryId: receipt.memoryId, revision: 1 });
   await runner.run(projection);
   const status = await get(`${path('bob')}/changes/erased-command`);
-  expect(status.json()).toMatchObject({ outcome: 'saved', contentStatus: 'erased' });
-  const changed = await remember('bob', 'person', 'erased-command', 'bob', { text: 'New text' });
+  expect(status.json()).toMatchObject({ outcome: OutcomeSample.Saved, contentStatus: FactSample.Erased });
+  const changed = await remember('bob', 'person', 'erased-command', 'bob', { extra: { text: 'New text' } });
   expect(changed.json()).toEqual(status.json());
 }
 
@@ -87,22 +88,22 @@ async function superseded() {
   await runner.run(projection);
   const receipt = z.object({ memoryId: z.string() }).parse(saved.json());
   const scopeId = memoryScopeId('acme', 'person', 'bob');
-  const identity = { silo: 'acme', scopeId, scopeKind: 'person' as const, ownerId: 'bob',
+  const identity = { silo: 'acme', scopeId, scopeKind: ScopeSample.Person, ownerId: 'bob',
     memoryId: receipt.memoryId, revision: 1 };
   const encrypted = keys.encrypt(identity, 'Superseded text stays private');
   await append(`scope-${scopeId}`, 'memory.corrected', { scopeId,
     memoryId: receipt.memoryId, ...encrypted });
   const dependency = { scopeId, memoryId: receipt.memoryId, revision: 1 };
-  const copy = await remember('bob', 'person', 'superseded-copy', 'bob', { dependsOn: [dependency] });
+  const copy = await remember('bob', 'person', 'superseded-copy', 'bob', { extra: { dependsOn: [dependency] } });
   expect(copy.statusCode).toBe(409);
   const repeat = await remember('bob', 'person', 'superseded-command');
-  expect(repeat.json()).toMatchObject({ outcome: 'saved', contentStatus: 'superseded' });
+  expect(repeat.json()).toMatchObject({ outcome: OutcomeSample.Saved, contentStatus: FactSample.Superseded });
   expect((await forget(receipt.memoryId, 'legacy-correction-forget')).statusCode).toBe(409);
 }
 
 async function repeatedExpiry() {
   const record = await write('bob', 'person', 'expired-repeat', undefined,
-    false, 'acme', [], '2029-01-01T00:00:00Z');
+    { expiresAt: '2029-01-01T00:00:00Z' });
   const saved = memoryWrittenEventSchema.parse(record);
   const data = { ...saved.data, expiresAt: null };
   await append(saved.subject, 'memory.written', data);
@@ -112,11 +113,11 @@ async function repeatedExpiry() {
     vi.setSystemTime(new Date('2030-01-01T00:00:00Z'));
     const dependency = { scopeId: data.scopeId, memoryId: data.memoryId, revision: 1 };
     const copy = await remember('bob', 'person', 'expired-repeat-copy', 'bob',
-      { dependsOn: [dependency] });
+      { extra: { dependsOn: [dependency] } });
     expect(copy.statusCode).toBe(409);
     const status = await get(`${path('bob')}/changes/${record.commandId}`);
-    expect(status.json()).toMatchObject({ outcome: 'saved', contentStatus: 'invalid' });
-    const retry = await remember('bob', 'person', record.commandId, 'bob', { text: 'Changed text' });
+    expect(status.json()).toMatchObject({ outcome: OutcomeSample.Saved, contentStatus: OutcomeSample.Invalid });
+    const retry = await remember('bob', 'person', record.commandId, 'bob', { extra: { text: 'Changed text' } });
     expect(retry.json()).toEqual(status.json());
   } finally {
     vi.useRealTimers();

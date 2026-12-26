@@ -25,6 +25,9 @@ import {
 import type {
   EncryptedFact, LockOptions, SharedForgetKind, SharedForgetTarget,
 } from '../../support/memory/http/server.types.ts';
+import {
+  FactSample, MemberSample, OutcomeSample, Scenario, ScopeSample,
+} from '../../support/memory/http/examples.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -40,7 +43,7 @@ async function acceptedSharedCleanup(kind: SharedForgetKind, mode: string) {
   const response = await sharedForget(target);
   expect(response.statusCode).toBe(200);
   const receipt = response.json<{ changeId: string }>();
-  expect(receipt).toMatchObject({ outcome: 'accepted', hidden: true, cleanupStatus: 'pending' });
+  expect(receipt).toMatchObject({ outcome: OutcomeSample.Accepted, hidden: true, cleanupStatus: OutcomeSample.Pending });
   let tombstone: StoredEvent['event'] | undefined;
   for await (const row of nats.store.readStream(`scope-${target.scopeId}`)) {
     if (row.event.id === receipt.changeId) tombstone = row.event;
@@ -55,7 +58,7 @@ it.each(['command', 'fact'] as const)(
     const target = await sharedForgetTarget('group', `lock-${kind}`);
     const reference = commandReference('acme', target.scopeId, 'bob', 'forget');
     let lockName = `memory-command:${reference}`;
-    if (kind === 'fact') {
+    if (kind === FactSample.Fact) {
       lockName = `memory-fact:acme:${target.scopeId}:target`;
     }
     const databaseLockName = `opencrane:projection:${lockName}`;
@@ -83,7 +86,7 @@ it.each(['command', 'fact'] as const)(
       await client.query('SELECT pg_advisory_unlock(hashtextextended($1, 0))', [databaseLockName]);
       const response = await pending;
       expect(response.statusCode, response.body).toBe(200);
-      expect(response.json()).toMatchObject({ outcome: 'accepted', hidden: true });
+      expect(response.json()).toMatchObject({ outcome: OutcomeSample.Accepted, hidden: true });
       expect(appendSpy).toHaveBeenCalledTimes(1);
     } finally {
       await client.query('SELECT pg_advisory_unlock_all()');
@@ -127,10 +130,10 @@ async function expectSharedCleanupStatus(target: SharedForgetTarget, cleanupStat
   const status = await get(`${target.url}/changes/forget`);
   expect(status.statusCode).toBe(200);
   expect(status.json()).toMatchObject({ hidden: true, cleanupStatus });
-  if (cleanupStatus === 'forgotten') expect(status.json()).toHaveProperty('forgottenAt');
+  if (cleanupStatus === FactSample.Forgotten) expect(status.json()).toHaveProperty('forgottenAt');
   const detail = await get(`${target.url}/facts/target`);
   expect(detail.statusCode).toBe(200);
-  expect(detail.json()).toMatchObject({ status: 'unavailable', reason: 'forgotten' });
+  expect(detail.json()).toMatchObject({ status: OutcomeSample.Unavailable, reason: FactSample.Forgotten });
   const list = await get(`${target.url}/facts`);
   expect(list.statusCode).toBe(200);
   expect(list.json()).toMatchObject({ facts: [] });
@@ -148,23 +151,23 @@ for (const kind of ['group', 'personal', 'team'] as const) {
       const keyId = keys.provision(identity);
       const keyFile = `${directory}/${keyId.slice(4)}`;
       const keyBytes = await readFile(keyFile);
-      if (mode === 'exhaustion') await rm(keyFile);
+      if (mode === Scenario.Exhaustion) await rm(keyFile);
       async function enqueue(transaction: Parameters<typeof reaction.handle>[1]) {
         await runtime.enqueue(reaction, tombstone, transaction);
       }
       async function completed() {
         const status = await get(`${target.url}/changes/forget`);
-        return status.json<{ cleanupStatus: string }>().cleanupStatus === 'forgotten';
+        return status.json<{ cleanupStatus: string }>().cleanupStatus === FactSample.Forgotten;
       }
       async function unavailable() {
         const status = await get(`${target.url}/changes/forget`);
-        return status.json<{ cleanupStatus: string }>().cleanupStatus === 'unavailable';
+        return status.json<{ cleanupStatus: string }>().cleanupStatus === OutcomeSample.Unavailable;
       }
       try {
         await runtime.start();
         await db.transaction(enqueue);
         await runtime.work(1);
-        if (mode === 'exhaustion') {
+        if (mode === Scenario.Exhaustion) {
           await until(unavailable);
           await runner.run(projection);
           await expectSharedCleanupStatus(target, 'unavailable');
@@ -215,11 +218,11 @@ it('loads shared forget history before the write deadline and keeps replay hidde
     const receipt = response.json<{ changeId: string }>();
     const cleanupId = `shared-cleanup-${nextNumber()}`;
     const data = { schemaVersion: 1, scopeId: target.scopeId, scopeKind: target.scopeKind,
-      ownerId: target.ownerId, changeId: receipt.changeId, outcome: 'unavailable',
+      ownerId: target.ownerId, changeId: receipt.changeId, outcome: OutcomeSample.Unavailable,
       failureCode: 'retry_exhausted' };
     const record = { ...event(cleanupId, `scope-${target.scopeId}`, 'memory.cleanup_recorded'),
       silo: 'acme', source: 'opencrane-worker', commandId: cleanupId,
-      principal: { kind: 'system' as const, id: 'opencrane-worker' }, data };
+      principal: { kind: MemberSample.System, id: 'opencrane-worker' }, data };
     await nats.store.append({ event: record, expectedSequence: await nats.store.head(record.subject) });
     const position = await nats.store.head();
     function checkedDecrypt(identity: MemoryIdentity, encrypted: EncryptedFact) {
@@ -236,9 +239,9 @@ it('loads shared forget history before the write deadline and keeps replay hidde
         ownerId: target.ownerId, memoryId: 'target', revision: 1 };
       expect(keys.status(identity)).toBe('available');
       const detail = await get(`${target.url}/facts/target`);
-      expect(detail.json()).toMatchObject({ reason: 'forgotten', canForget: true });
+      expect(detail.json()).toMatchObject({ reason: FactSample.Forgotten, canForget: true });
       const status = await get(`${target.url}/changes/forget`);
-      expect(status.json()).toMatchObject({ hidden: true, cleanupStatus: 'unavailable' });
+      expect(status.json()).toMatchObject({ hidden: true, cleanupStatus: OutcomeSample.Unavailable });
       expect((await get(`${target.url}/facts`)).json()).toMatchObject({ facts: [] });
     } finally { appendSpy.mockRestore(); }
   });
@@ -249,86 +252,88 @@ for (const kind of ['group', 'personal', 'team'] as const) {
     'fga-read', 'fga-write',
     'pending-read', 'pending-write', 'inaccessible-source', 'foreign', 'unknown'])(`checks shared forget ${kind} rights: %s`,
     async function sharedRights(condition) {
-      const rights = ['read', 'write', 'neither', 'team-grants'].includes(condition)
-        ? condition : 'both';
+      const grants: string[] = [
+        ScopeSample.Read, ScopeSample.Write, ScopeSample.Neither, ScopeSample.TeamGrants,
+      ];
+      const rights = grants.includes(condition) ? condition : ScopeSample.Both;
       const target = await sharedForgetTarget(kind, condition, rights);
-      let expected = ['both', 'team-grants'].includes(condition) ? 200 : 404;
+      const complete: string[] = [ScopeSample.Both, ScopeSample.TeamGrants];
+      let expected = complete.includes(condition) ? 200 : 404;
       let permissionSpy: MockInstance<typeof auth.use> | undefined;
       if (condition.startsWith('revoked-') || condition.startsWith('unapplied-')) {
-        const operation = condition.endsWith('read') ? 'read' : 'write';
+        const operation = condition.endsWith('read') ? ScopeSample.Read : ScopeSample.Write;
         await revokeShared(target, operation, !condition.startsWith('unapplied-'));
         if (condition.startsWith('unapplied-')) expected = 503;
       }
       if (condition.startsWith('pending-')) {
-        const resourceType = condition.endsWith('read') ? 'memory_read' : 'memory_write';
+        const resourceType = condition.endsWith('read') ? ScopeSample.MemoryRead : ScopeSample.MemoryWrite;
         await append(grantStream(resourceType, target.scopeId), 'grant.given', {
-          resourceType, resourceId: target.scopeId, granteeKind: 'member', granteeId: 'bob',
+          resourceType, resourceId: target.scopeId, granteeKind: MemberSample.Member, granteeId: 'bob',
           grantedBy: 'owner' }, false);
         expected = 503;
       }
-      if (condition === 'removed') {
+      if (condition === Scenario.Removed) {
         await append('member-bob', 'member.removed', { memberId: 'bob', removedBy: 'owner' });
       }
-      if (condition === 'iam') {
-        const unavailable = { status: 'unavailable' as const, allowed: false as const,
+      if (condition === Scenario.Iam) {
+        const unavailable = { status: OutcomeSample.Unavailable, allowed: false as const,
           error: new Error('Private IAM failure') };
         permissionSpy = vi.spyOn(auth, 'use').mockResolvedValue(unavailable);
         expected = 503;
       }
-      if (condition === 'fga-read' || condition === 'fga-write') {
+      if (condition === Scenario.FgaRead || condition === Scenario.FgaWrite) {
         const originalUse = auth.use.bind(auth);
-        const deniedOperation = condition === 'fga-read' ? 'memory_read' : 'memory_write';
+        const deniedOperation = condition === Scenario.FgaRead ? ScopeSample.MemoryRead : ScopeSample.MemoryWrite;
         function use(...args: Parameters<typeof auth.use>) {
           if (args[2] === deniedOperation) {
-            return Promise.resolve({ status: 'ok' as const, allowed: false });
+            return Promise.resolve({ status: OutcomeSample.Ok, allowed: false });
           }
           return originalUse(...args);
         }
         permissionSpy = vi.spyOn(auth, 'use').mockImplementation(use);
       }
-      if (condition === 'fga-denied') {
-        const denied = { status: 'ok' as const, allowed: false };
-        if (kind === 'group') permissionSpy = vi.spyOn(auth, 'team').mockResolvedValue(denied);
+      if (condition === Scenario.FgaDenied) {
+        const denied = { status: OutcomeSample.Ok, allowed: false };
+        if (kind === ScopeSample.Group) permissionSpy = vi.spyOn(auth, 'team').mockResolvedValue(denied);
         else permissionSpy = vi.spyOn(auth, 'actsFor').mockResolvedValue(denied);
       }
-      if (condition === 'inaccessible-source') {
+      if (condition === FactSample.InaccessibleSource) {
         const sources = [{ conversationId: 'private-chat', messageId: 'private-message' }];
-        await write(target.ownerId, target.scopeKind, 'target', 'Private source', false,
-          'acme', sources);
+        await write(target.ownerId, target.scopeKind, 'target', 'Private source', { sources });
       }
-      if (condition === 'foreign') {
+      if (condition === MemberSample.Foreign) {
         await write(target.ownerId, target.scopeKind, 'foreign', 'Foreign private memory',
-          false, 'foreign');
+          { silo: 'foreign' });
       }
       const position = await nats.store.head(`scope-${target.scopeId}`);
       const appendSpy = vi.spyOn(nats.store, 'append');
       try {
-        const member = condition === 'admin' ? 'admin' : 'bob';
+        const member = condition === MemberSample.Admin ? MemberSample.Admin : MemberSample.Bob;
         let memoryId = 'target';
-        if (condition === 'foreign' || condition === 'unknown') memoryId = condition;
+        if (condition === MemberSample.Foreign || condition === OutcomeSample.Unknown) memoryId = condition;
         const response = await sharedForget(target, 'forget', member, memoryId);
         expect(response.statusCode).toBe(expected);
         expect(response.body).not.toMatch(/Shared private|Foreign private|Private source|ciphertext|keyId|IAM failure/u);
         if (expected === 200) {
           let accepted = response;
-          if (response.json<{ outcome: string }>().outcome === 'unknown') {
+          if (response.json<{ outcome: string }>().outcome === OutcomeSample.Unknown) {
             // Check the original result after a lost reply; never send the request again.
             accepted = await get(`${target.url}/changes/forget`);
             expect(accepted.statusCode).toBe(200);
           }
-          expect(accepted.json()).toMatchObject({ hidden: true, cleanupStatus: 'pending',
+          expect(accepted.json()).toMatchObject({ hidden: true, cleanupStatus: OutcomeSample.Pending,
             audience: target.audience });
           expect(appendSpy).toHaveBeenCalledTimes(1);
         } else {
           expect(appendSpy).not.toHaveBeenCalled();
-          if (expected === 404) expect(response.json()).toEqual({ status: 'refused' });
+          if (expected === 404) expect(response.json()).toEqual({ status: OutcomeSample.Refused });
           expect(await nats.store.head(`scope-${target.scopeId}`)).toBe(position);
         }
       } finally {
         appendSpy.mockRestore();
         permissionSpy?.mockRestore();
-        if (condition === 'removed') {
-          await append('member-bob', 'member.joined', { memberId: 'bob', role: 'member',
+        if (condition === Scenario.Removed) {
+          await append('member-bob', 'member.joined', { memberId: 'bob', role: MemberSample.Member,
             email: 'bob@example.test', displayName: 'Bob' });
         }
       }
@@ -344,9 +349,9 @@ for (const kind of ['group', 'personal', 'team'] as const) {
       const originalHead = nats.store.head.bind(nats.store);
       let changed = false;
       async function removeAccess() {
-        if (change === 'grant') {
+        if (change === ScopeSample.Grant) {
           await revokeShared(target);
-        } else if (kind === 'personal') {
+        } else if (kind === ScopeSample.Personal) {
           await append(`assistant-${target.ownerId}`, 'assistant.settings_changed', {
             assistantId: target.ownerId, active: false, changedBy: 'owner',
             changedFields: ['active'] }, false);
@@ -357,14 +362,14 @@ for (const kind of ['group', 'personal', 'team'] as const) {
       }
       async function* read(stream: string, from?: number, deadline?: number) {
         yield* originalRead(stream, from, deadline);
-        if (stage === 'history' && stream === subject && !changed) {
+        if (stage === Scenario.History && stream === subject && !changed) {
           changed = true;
           await removeAccess();
         }
       }
       async function head(stream?: string, deadline?: number) {
         const result = await originalHead(stream, deadline);
-        if (stage === 'final' && stream === subject && !changed) {
+        if (stage === Scenario.Final && stream === subject && !changed) {
           changed = true;
           await removeAccess();
         }
@@ -374,7 +379,7 @@ for (const kind of ['group', 'personal', 'team'] as const) {
       const headSpy = vi.spyOn(nats.store, 'head').mockImplementation(head);
       try {
         const response = await sharedForget(target);
-        expect(response.statusCode).toBe(stage === 'history' ? 404 : 503);
+        expect(response.statusCode).toBe(stage === Scenario.History ? 404 : 503);
         expect(changed).toBe(true);
         expect(await originalHead(subject)).toBe(position);
         expect((await sharedForget(target)).statusCode).toBe(404);
@@ -395,7 +400,7 @@ for (const kind of ['group', 'personal', 'team'] as const) {
     }
     const appendSpy = vi.spyOn(nats.store, 'append').mockImplementation(lostReply);
     try {
-      expect((await sharedForget(target)).json()).toEqual({ outcome: 'unknown' });
+      expect((await sharedForget(target)).json()).toEqual({ outcome: OutcomeSample.Unknown });
       await app.close();
       useApp(buildServer(config, { memory }));
       await app.ready();
@@ -412,7 +417,7 @@ for (const kind of ['group', 'personal', 'team'] as const) {
       expect((await sharedForget(target)).statusCode).toBe(404);
       await append(grantStream(`memory_${operation}`, target.scopeId), 'grant.given', {
         resourceType: `memory_${operation}`, resourceId: target.scopeId,
-        granteeKind: 'member', granteeId: 'bob', grantedBy: 'owner' });
+        granteeKind: MemberSample.Member, granteeId: 'bob', grantedBy: 'owner' });
     }
   });
 }

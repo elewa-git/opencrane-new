@@ -2,7 +2,6 @@ import { access, readFile, rm, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { afterAll, beforeAll, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { z } from 'zod';
 
 import { encodeSession } from '@opencrane/auth/session';
 import {
@@ -14,13 +13,17 @@ import { reconcileCommands } from '@opencrane/memory-changes/commands';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';
 
+import { journalFields } from '../../support/memory/http/journal.ts';
 import { buildServer } from '../../../src/server.ts';
 import { memoryKeyFiles } from '../../support/memory/facts/memory-key-files.ts';
 import {
   app, append, cleanup, config, directory, forget, get, keys, memory, nats, path, projection,
   remember, runner, setup, useApp, write,
 } from '../../support/memory/http/server.ts';
-import type { EncryptedFact, FactInput } from '../../support/memory/http/server.types.ts';
+import type { CorrectionCaller, EncryptedFact, FactInput } from '../../support/memory/http/server.types.ts';
+import {
+  EventSample, FactSample, MemberSample, OutcomeSample, Scenario, ScopeSample,
+} from '../../support/memory/http/examples.ts';
 
 vi.mock('node:fs', { spy: true });
 
@@ -30,29 +33,30 @@ afterAll(cleanup);
 describe('personal HTTP correction', function correctionCases() {
 
   function correct(memoryId: string, commandId: string, expectedRevision = 3,
-    extra: FactInput = {}, prefix = path('bob'), member = 'bob') {
+    extra: FactInput = {}, caller: CorrectionCaller = {}) {
+    const { prefix = path('bob'), member = MemberSample.Bob } = caller;
     const session = { sub: `idp-${member}`, orgId: 'org-acme', roles: ['owner'],
       authTime: 1790856000, exp: 2000000000 };
     const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}`,
       origin: new URL(config.redirectUri).origin };
-    const payload = { commandId, expectedRevision, text: 'Correct replacement', kind: 'fact',
+    const payload = { commandId, expectedRevision, text: 'Correct replacement', kind: FactSample.Fact,
       pinned: true, expiresAt: null, ...extra };
     return app.inject({ method: 'POST', url: `${prefix}/facts/${memoryId}/correct`, headers, payload });
   }
   async function correctionTarget(label: string) {
     const memoryId = `correct-${label}`;
     const sources = [{ memberId: 'bob', commandId: `source-${label}` }];
-    const written = await write('bob', 'person', memoryId, 'Old fact', false, 'acme', sources);
+    const written = await write('bob', 'person', memoryId, 'Old fact', { sources });
     const saved = memoryWrittenEventSchema.parse(written);
     if (!('schemaVersion' in saved.data)) throw new Error('Expected versioned fact');
     const identity: MemoryIdentity = { silo: 'acme', scopeId: saved.data.scopeId,
-      scopeKind: 'person', ownerId: 'bob', memoryId, revision: 3 };
+      scopeKind: ScopeSample.Person, ownerId: 'bob', memoryId, revision: 3 };
     for (const revision of [2, 3]) {
       const next = { ...identity, revision };
       keys.provision(next);
       const encrypted = keys.encrypt(next, `Old revision ${revision}`);
       const data = { ...saved.data, revision, expectedRevision: revision - 1,
-        supersedes: { memoryId, revision: revision - 1 }, reason: 'human', ...encrypted };
+        supersedes: { memoryId, revision: revision - 1 }, reason: MemberSample.Human, ...encrypted };
       await append(`scope-${identity.scopeId}`, 'memory.corrected', data);
     }
     await runner.run(projection);
@@ -63,10 +67,10 @@ describe('personal HTTP correction', function correctionCases() {
       const identity = await correctionTarget('receipt');
       const { memoryId, scopeId } = identity;
       const dependency = { scopeId, memoryId, revision: 3 };
-      const child = await remember('bob', 'person', 'correct-child', 'bob', { dependsOn: [dependency] });
+      const child = await remember('bob', 'person', 'correct-child', 'bob', { extra: { dependsOn: [dependency] } });
       const childId = child.json<{ memoryId: string }>().memoryId;
       const grandchild = { scopeId, memoryId: childId, revision: 1 };
-      const derived = await remember('bob', 'person', 'correct-grandchild', 'bob', { dependsOn: [grandchild] });
+      const derived = await remember('bob', 'person', 'correct-grandchild', 'bob', { extra: { dependsOn: [grandchild] } });
       const derivedId = derived.json<{ memoryId: string }>().memoryId;
       await runner.run(projection);
       const before = await get(`${path('bob')}/facts/${memoryId}`);
@@ -75,14 +79,14 @@ describe('personal HTTP correction', function correctionCases() {
       expect(response.statusCode).toBe(200);
       expect(response.headers['cache-control']).toBe('no-store');
       const receipt = response.json<{ changeId: string }>();
-      expect(receipt).toMatchObject({ operation: 'correct', outcome: 'accepted', memoryId,
-        revision: 4, scopeId, contentStatus: 'current', cleanupStatus: 'pending' });
+      expect(receipt).toMatchObject({ operation: Scenario.Correct, outcome: OutcomeSample.Accepted, memoryId,
+        revision: 4, scopeId, contentStatus: FactSample.Current, cleanupStatus: OutcomeSample.Pending });
       expect(JSON.stringify(receipt)).not.toMatch(/Correct replacement|ciphertext|keyId/);
       await runner.run(projection);
       expect((await get(`${path('bob')}/facts/${memoryId}`)).json()).toMatchObject({
         fact: { revision: 4, text: 'Correct replacement', pinned: true }, canCorrect: true });
       expect((await get(`${path('bob')}/facts/${childId}`)).json()).toMatchObject({
-        status: 'unavailable', canCorrect: false });
+        status: OutcomeSample.Unavailable, canCorrect: false });
       for await (const row of nats.store.readStream(`scope-${scopeId}`)) {
         if (row.event.id === receipt.changeId) {
           expect(row.event.data).toMatchObject({ sources: [{ memberId: 'bob', commandId: 'source-receipt' }] });
@@ -101,7 +105,7 @@ describe('personal HTTP correction', function correctionCases() {
       await runner.rebuild(memoryProjection({ decrypt: currentOnly }));
       expect(await nats.store.head()).toBe(position);
       expect((await get(`${path('bob')}/changes/correct-receipt`)).json()).toMatchObject({
-        ...receipt, cleanupStatus: 'completed' });
+        ...receipt, cleanupStatus: OutcomeSample.Completed });
     });
 
   const recoveryModes = ['saved', 'concurrent', 'delayed', 'forgotten'] as const;
@@ -109,7 +113,7 @@ describe('personal HTTP correction', function correctionCases() {
     async function correctionRecovery(mode) {
       const identity = await correctionTarget(`recovery-${mode}`);
       const commandId = `recovery-${mode}`;
-      const saved = mode === 'saved' || mode === 'concurrent';
+      const saved = mode === OutcomeSample.Saved || mode === Scenario.Concurrent;
       const recoveryEntered = Promise.withResolvers<void>();
       const originalLock = memory.db.lock!;
       let recoveryLock: MockInstance<typeof originalLock> | undefined;
@@ -140,11 +144,11 @@ describe('personal HTTP correction', function correctionCases() {
           const savedResult = await original(command);
           expect(savedResult.status).toBe('appended');
         }
-        return { status: 'unavailable' as const, cause: new Error('Lost reply') };
+        return { status: OutcomeSample.Unavailable, cause: new Error('Lost reply') };
       }
       const spy = vi.spyOn(nats.store, 'append').mockImplementation(lose);
       try {
-        expect((await correct(identity.memoryId, commandId)).json()).toEqual({ outcome: 'unknown' });
+        expect((await correct(identity.memoryId, commandId)).json()).toEqual({ outcome: OutcomeSample.Unknown });
         const attemptedEvent = memoryCorrectedEventSchema.parse(attempted!.event);
         const journalPath = `${directory}/command-${attemptedEvent.id}.json`;
         const reservationId = commandReference('acme', identity.scopeId, 'bob', identity.memoryId);
@@ -152,18 +156,18 @@ describe('personal HTTP correction', function correctionCases() {
         await expect(access(reservationPath)).resolves.toBeUndefined();
         const raw = await readFile(journalPath, 'utf8');
         expect(raw).not.toMatch(/Correct replacement|ciphertext|keyId/);
-        const entry = z.record(z.string(), z.unknown()).parse(JSON.parse(raw));
+        const entry = journalFields.parse(JSON.parse(raw));
         const expiredAttempt = JSON.stringify({ ...entry, appendUntil: 0 });
         await writeFile(journalPath, expiredAttempt);
         await writeFile(reservationPath, expiredAttempt);
         await app.close();
-        if (mode === 'concurrent') {
+        if (mode === Scenario.Concurrent) {
           recoveryLock = vi.spyOn(memory.db, 'lock');
           recoveryLock.mockImplementation(holdRecovery);
         }
         useApp(buildServer(config, { memory }));
         await app.ready();
-        if (mode === 'concurrent') await recoveryEntered.promise;
+        if (mode === Scenario.Concurrent) await recoveryEntered.promise;
         await reconcileCommands(memory);
         const statusUrl = `${path('bob')}/changes/${commandId}`;
         if (saved) {
@@ -172,7 +176,7 @@ describe('personal HTTP correction', function correctionCases() {
         } else {
           await expect(access(reservationPath)).resolves.toBeUndefined();
         }
-        if (mode === 'forgotten') {
+        if (mode === FactSample.Forgotten) {
           spy.mockRestore();
           const response = await forget(identity.memoryId, 'forget-uncertain', 3);
           expect(response.statusCode).toBe(200);
@@ -191,8 +195,8 @@ describe('personal HTTP correction', function correctionCases() {
           return;
         }
 
-        if (mode === 'delayed') {
-          expect((await get(statusUrl)).json()).toEqual({ outcome: 'unknown' });
+        if (mode === Scenario.Delayed) {
+          expect((await get(statusUrl)).json()).toEqual({ outcome: OutcomeSample.Unknown });
           expect((await correct(identity.memoryId, `${commandId}-other`)).statusCode).toBe(409);
           expect(keys.status({ ...identity, revision: 4 })).toBe('available');
           const { deadline: _deadline, ...delayed } = attempted!;
@@ -202,8 +206,8 @@ describe('personal HTTP correction', function correctionCases() {
           await expect(access(reservationPath)).rejects.toMatchObject({ code: 'ENOENT' });
         }
         const status = await get(statusUrl);
-        expect(status.json()).toMatchObject({ operation: 'correct', revision: 4,
-          contentStatus: 'current', cleanupStatus: 'pending' });
+        expect(status.json()).toMatchObject({ operation: Scenario.Correct, revision: 4,
+          contentStatus: FactSample.Current, cleanupStatus: OutcomeSample.Pending });
         expect((await correct(identity.memoryId, commandId)).json()).toEqual(status.json());
         expect((await correct(identity.memoryId, commandId, 3, { text: 'Changed input' })).statusCode)
           .toBe(409);
@@ -217,10 +221,10 @@ describe('personal HTTP correction', function correctionCases() {
       }
       keys.delete({ ...identity, revision: 4 });
       expect((await get(`${path('bob')}/changes/${commandId}`)).json()).toMatchObject({
-        revision: 4, contentStatus: 'unavailable' });
+        revision: 4, contentStatus: OutcomeSample.Unavailable });
       expect((await forget(identity.memoryId, `${commandId}-forget`, 4)).statusCode).toBe(200);
       expect((await get(`${path('bob')}/changes/${commandId}`)).json()).toMatchObject({
-        revision: 4, contentStatus: 'erased' });
+        revision: 4, contentStatus: FactSample.Erased });
     });
 
   it.each(['correct', 'forget'] as const)('allows one change when correction races %s',
@@ -255,7 +259,7 @@ describe('personal HTTP correction', function correctionCases() {
       const readSpy = vi.spyOn(nats.store, 'readStream').mockImplementation(secondHistory);
       try {
         let second: ReturnType<typeof correct>;
-        if (operation === 'forget') second = forget(identity.memoryId, 'race-forget-second', 3);
+        if (operation === Scenario.Forget) second = forget(identity.memoryId, 'race-forget-second', 3);
         else second = correct(identity.memoryId, 'race-correct-second');
         const replies = await Promise.all([firstResult, second]);
         expect(replies[0].statusCode).toBe(200);
@@ -308,10 +312,10 @@ describe('personal HTTP correction', function correctionCases() {
     async function competing(command: Parameters<typeof original>[0]) {
       const saved = memoryCorrectedEventSchema.parse(command.event);
       const unrelated = { ...saved, id: 'unrelated-change', commandId: 'unrelated-change',
-        type: 'memory.cleanup_recorded', source: 'opencrane-worker',
-        principal: { kind: 'system' as const, id: 'opencrane-worker' },
-        data: { schemaVersion: 1, scopeId: identity.scopeId, scopeKind: 'person', ownerId: 'bob',
-          changeId: 'older-change', outcome: 'completed' } };
+        type: EventSample.MemoryCleanupRecorded, source: 'opencrane-worker',
+        principal: { kind: MemberSample.System, id: 'opencrane-worker' },
+        data: { schemaVersion: 1, scopeId: identity.scopeId, scopeKind: ScopeSample.Person, ownerId: 'bob',
+          changeId: 'older-change', outcome: OutcomeSample.Completed } };
       const competingCommand = { event: unrelated, expectedSequence: command.expectedSequence };
       expect((await original(competingCommand)).status).toBe('appended');
       return original(command);
@@ -335,7 +339,7 @@ describe('personal HTTP correction', function correctionCases() {
       const identity = await correctionTarget('refusals');
       const scopes = await get('/api/memory/scopes?groupId=sales&assistantId=personal');
       for (const scope of scopes.json<{ scopes: { scopeKind: string; canCorrect: boolean }[] }>().scopes) {
-        expect(scope.canCorrect).toBe(scope.scopeKind === 'person');
+        expect(scope.canCorrect).toBe(scope.scopeKind === ScopeSample.Person);
       }
       const cases: [string, string, string, FactInput, number][] = [
         ['unknown', path('bob'), 'bob', {}, 404],
@@ -351,10 +355,10 @@ describe('personal HTTP correction', function correctionCases() {
         [identity.memoryId, path('bob'), 'bob', { expiresAt: '2000-01-01T00:00:00Z' }, 422],
       ];
       for (const [memoryId, prefix, member, extra, status] of cases) {
-        const reply = await correct(memoryId, 'refused-correct', 3, extra, prefix, member);
+        const reply = await correct(memoryId, 'refused-correct', 3, extra, { prefix, member });
         expect(reply.statusCode).toBe(status);
         expect(reply.headers['cache-control']).toBe('no-store');
-        expect(reply.json()).toEqual({ status: 'refused' });
+        expect(reply.json()).toEqual({ status: OutcomeSample.Refused });
       }
     });
 
@@ -374,22 +378,22 @@ describe('personal HTTP correction', function correctionCases() {
       finally { spy.mockRestore(); }
     });
 
-  async function correctionAvailability(mode: 'expired' | 'destroyed') {
+  async function correctionAvailability(mode: typeof OutcomeSample.Expired | typeof FactSample.Destroyed) {
     const expiresAt = new Date(Date.now() + 60_000).toISOString();
     const parentId = `availability-parent-${mode}`;
-    await write('bob', 'person', parentId, 'Supporting fact', false, 'acme', [], expiresAt);
+    await write('bob', 'person', parentId, 'Supporting fact', { expiresAt });
     const scopeId = memoryScopeId('acme', 'person', 'bob');
     const dependency = { scopeId, memoryId: parentId, revision: 1 };
     const child = await remember('bob', 'person', `availability-child-${mode}`, 'bob',
-      { dependsOn: [dependency] });
+      { extra: { dependsOn: [dependency] } });
     expect(child.statusCode).toBe(200);
     const childId = child.json<{ memoryId: string }>().memoryId;
     const plain = await correctionTarget(`availability-plain-${mode}`);
     await runner.run(projection);
     expect((await get(`${path('bob')}/facts/${childId}`)).json()).toHaveProperty('canCorrect', true);
-    const identity = { silo: 'acme', scopeKind: 'person' as const, ownerId: 'bob', ...dependency };
+    const identity = { silo: 'acme', scopeKind: ScopeSample.Person, ownerId: 'bob', ...dependency };
     let clock: MockInstance<typeof Date.now> | undefined;
-    if (mode === 'expired') {
+    if (mode === OutcomeSample.Expired) {
       clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse(expiresAt) + 1);
     } else {
       keys.delete(identity);
@@ -410,10 +414,10 @@ describe('personal HTTP correction', function correctionCases() {
     'advertises correction only while the target and its dependencies are available: %s',
     correctionAvailability);
 
-  async function interruptedProvision(mode: 'recovery' | 'later-command') {
+  async function interruptedProvision(mode: typeof Scenario.Recovery | typeof Scenario.SubsequentRequest) {
     const label = `interrupted-${mode}`;
     const identity: MemoryIdentity = { silo: 'acme', scopeId: memoryScopeId('acme', 'person', 'bob'),
-      scopeKind: 'person', ownerId: 'bob', memoryId: `correct-${label}`, revision: 3 };
+      scopeKind: ScopeSample.Person, ownerId: 'bob', memoryId: `correct-${label}`, revision: 3 };
     const filesystem = memoryKeyFiles(directory, identity);
     try {
       await correctionTarget(label);
@@ -424,7 +428,7 @@ describe('personal HTTP correction', function correctionCases() {
       expect(keys.status({ ...identity, revision: 4 })).toBe('missing');
       expect((await get(`${path('bob')}/facts/${identity.memoryId}`)).json())
         .toMatchObject({ fact: { revision: 3, text: 'Old revision 3' } });
-      if (mode === 'recovery') {
+      if (mode === Scenario.Recovery) {
         await reconcileCommands(memory);
         expect(filesystem.pending()).toBe(false);
         expect(keys.status({ ...identity, revision: 4 })).toBe('missing');

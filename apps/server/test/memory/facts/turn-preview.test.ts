@@ -17,10 +17,13 @@ import {
 } from '../../support/memory/http/server.ts';
 import { directChatExample } from '../examples.ts';
 import type { FactReference } from '../../support/memory/http/server.types.ts';
+import {
+  EventSample, FactSample, MemberSample, OutcomeSample, ReasonSample, ScopeSample,
+} from '../../support/memory/http/examples.ts';
 
 vi.mock('node:fs', { spy: true });
 
-beforeAll(setup, 120_000);
+beforeAll(previewSetup, 120_000);
 afterAll(cleanup);
 
 const previewUrl = '/api/memory/turns/preview-chat/preview-turn';
@@ -38,7 +41,7 @@ async function previewGrant(resourceType: string, resourceId: string, revoke = f
     const fields = { resourceType, resourceId, granteeKind, granteeId };
     let actor = { grantedBy: 'owner' } as { grantedBy?: string; revokedBy?: string };
     if (revoke) actor = { revokedBy: 'owner' };
-    await append(grantStream(resourceType, resourceId), revoke ? 'grant.revoked' : 'grant.given',
+    await append(grantStream(resourceType, resourceId), revoke ? ScopeSample.GrantRevoked : ScopeSample.GrantGiven,
       { ...fields, ...actor });
   }
 }
@@ -50,48 +53,49 @@ async function previewFact(id: string, text: string, category = 0, apply = true)
   keys.provision(identity);
   const encrypted = keys.encrypt(identity, text);
   await append(`scope-${scope.scopeId}`, 'memory.written', { schemaVersion: 1, ...scope,
-    memoryId: id, revision, kind: category === 0 ? 'preference' : 'fact',
+    memoryId: id, revision, kind: category === 0 ? FactSample.Preference : FactSample.Fact,
     pinned: category !== 0, expiresAt: null, sources: [], dependsOn: [], ...encrypted });
   if (apply) await runner.run(projection);
 }
 
 async function previewSetup() {
-  await append('member-preview', 'member.joined', { memberId: 'preview', role: 'member',
+  await setup();
+  await append('member-preview', 'member.joined', { memberId: 'preview', role: MemberSample.Member,
     email: 'preview@example.test', displayName: 'Preview' });
   await append('team-preview-team', 'team.created',
     { teamId: 'preview-team', name: 'Preview', createdBy: 'owner' });
   await append('team-preview-team', 'team.member_added',
     { teamId: 'preview-team', memberId: 'preview', addedBy: 'owner' });
   await append('assistant-preview-assistant', 'assistant.created',
-    { assistantId: 'preview-assistant', kind: 'team', ownerId: 'preview-team' });
+    { assistantId: 'preview-assistant', kind: ScopeSample.Team, ownerId: 'preview-team' });
   await append('conversation-preview-chat', 'conversation.created', {
-    conversationId: 'preview-chat', mode: 'agent_session', createdBy: 'preview',
+    conversationId: 'preview-chat', mode: MemberSample.AgentSession, createdBy: 'preview',
     assistantId: 'preview-assistant', payingGroupId: 'preview-team' });
   await append('computer-preview-assistant', 'computer.ready',
     { assistantId: 'preview-assistant', computerId: 'preview-computer', generation: 1 });
   await append('computer-preview-assistant', 'computer.turn_started', {
     assistantId: 'preview-assistant', computerId: 'preview-computer',
     conversationId: 'preview-chat', turnId: 'preview-turn', threadId: 'preview-thread',
-    requesterId: 'preview', task: 'chat_turn', executionMode: 'restricted' });
-  await append('mcp-memory', 'mcp.server_registered', { serverId: 'memory', kind: 'hosted',
+    requesterId: 'preview', task: 'chat_turn', executionMode: ScopeSample.Restricted });
+  await append('mcp-memory', 'mcp.server_registered', { serverId: 'memory', kind: EventSample.Hosted,
     locator: `registry.example.test/opencrane/server@sha256:${'a'.repeat(64)}`, registeredBy: 'owner' });
   const definition = losslessJson('{"name":"recall","inputSchema":{"type":"object"}}');
   const tool = { name: 'recall', revision: definition.digest, definition: definition.canonical,
     reviewed: true, costCents: 0,
-    review: { action: 'Recall saved memory', consequence: 'Return facts to the requester',
+    review: { action: FactSample.RecallDescription, consequence: 'Return facts to the requester',
       targetArgument: 'scopeId', fields: ['scopeId'], stepUp: false } };
   const tools = [tool];
   const checkedAt = new Date().toISOString();
   const expiresAt = new Date(Date.parse(checkedAt) + 300_000).toISOString();
   await append('mcp-memory', 'mcp.server_discovered', { serverId: 'memory', connectionId: 'server',
-    accountMode: 'none', schemaDigest: catalogueDigest(tools), toolCount: 1, tools,
+    accountMode: FactSample.None, schemaDigest: catalogueDigest(tools), toolCount: 1, tools,
     checkedAt, expiresAt });
   const state = await readToolPolicy(nats.store, 'acme', 'memory');
   const choice = { name: tool.name, revision: tool.revision,
-    reviewDigest: toolReviewDigest(tool), mode: 'allow' };
+    reviewDigest: toolReviewDigest(tool), mode: ScopeSample.Allow };
   const review = { commandId: `preview-review-${nextNumber()}`, expectedSequence: state.sequence,
     policyRevision: state.policyRevision, catalogueDigest: catalogueDigest(tools),
-    connectionId: 'server', accountMode: 'none', tools: [choice] };
+    connectionId: 'server', accountMode: FactSample.None, tools: [choice] };
   const result = await reviewToolPolicy(nats.store, auth.binding, 'owner', 'memory', review);
   expect(result.status).toBe('appended');
   await append('mcp-memory', 'mcp.server_published', { serverId: 'memory', publishedBy: 'owner' });
@@ -102,12 +106,11 @@ async function previewSetup() {
 
 it('previews empty private memory without dispatch or another owner reading it',
   async function emptyPreview() {
-    await previewSetup();
     const position = await nats.store.head();
     const response = await get(previewUrl, 'preview');
     expect(response.statusCode).toBe(200);
     expect(await nats.store.head()).toBe(position);
-    expect(response.json()).toMatchObject({ status: 'preview', dispatch: 'disabled',
+    expect(response.json()).toMatchObject({ status: EventSample.Preview, dispatch: 'disabled',
       references: [], hasOmissions: false, limits: { bytes: 16384, references: 32 } });
     expect(response.headers['cache-control']).toBe('no-store');
     expect((await get(previewUrl, 'admin')).statusCode).toBe(404);
@@ -118,7 +121,7 @@ async function savePreviewDependency(label: string) {
   const expiresAt = new Date(Date.now() + 60_000).toISOString();
   const ancestorInput = { text: 'A live supporting fact', expiresAt };
   const ancestorReply = await remember('preview', 'person', `${label}-ancestor`,
-    'preview', ancestorInput);
+    'preview', { extra: ancestorInput });
   expect(ancestorReply.statusCode).toBe(200);
   const ancestor = ancestorReply.json<{ memoryId: string; revision: number }>();
   const scope = previewScopes[0]!;
@@ -127,7 +130,7 @@ async function savePreviewDependency(label: string) {
   const dependentInput = { text: 'A pinned dependent fact', pinned: true,
     dependsOn: [dependency] };
   const dependentReply = await remember('preview', 'person', `${label}-dependent`,
-    'preview', dependentInput);
+    'preview', { extra: dependentInput });
   expect(dependentReply.statusCode).toBe(200);
   const dependent = dependentReply.json<{ memoryId: string; revision: number }>();
   await runner.run(projection);
@@ -147,14 +150,14 @@ async function invalidPreviewDependency(reason: string) {
   const saved = await savePreviewDependency(reason);
   const clock = vi.spyOn(Date, 'now');
   try {
-    if (reason === 'expired') {
+    if (reason === OutcomeSample.Expired) {
       clock.mockReturnValue(Date.parse(saved.expiresAt) + 1);
-    } else if (reason === 'destroyed') {
+    } else if (reason === FactSample.Destroyed) {
       keys.delete(saved.ancestorIdentity);
     } else {
       const keyId = keys.provision(saved.ancestorIdentity);
       const keyPath = `${directory}/${keyId.slice('key:'.length)}`;
-      if (reason === 'missing') {
+      if (reason === FactSample.Missing) {
         await rm(keyPath);
       } else {
         await writeFile(keyPath, 'damaged');
@@ -216,19 +219,19 @@ async function uniformConversationRefusals() {
   const directConversation = { conversationId: 'preview-direct', mode: directChatExample,
     createdBy: 'preview', participantIds: ['preview', 'bob'] };
   await append('conversation-preview-direct', 'conversation.created', directConversation);
-  const foreignConversation = { conversationId: 'preview-foreign', mode: 'agent_session',
+  const foreignConversation = { conversationId: 'preview-foreign', mode: MemberSample.AgentSession,
     createdBy: 'bob', assistantId: 'personal' };
   await append('conversation-preview-foreign', 'conversation.created', foreignConversation);
   const foreign = await get('/api/memory/turns/preview-foreign/anything', 'preview');
   expect(foreign.statusCode).toBe(404);
-  expect(foreign.json()).toEqual({ status: 'refused' });
+  expect(foreign.json()).toEqual({ status: OutcomeSample.Refused });
   for (const conversation of ['preview-absent', 'preview-direct']) {
     const response = await get(`/api/memory/turns/${conversation}/anything`, 'preview');
     expect(response.statusCode).toBe(foreign.statusCode);
     expect(response.body).toBe(foreign.body);
     expect(response.headers['cache-control']).toBe('no-store');
   }
-  const denied = { allowed: false, status: 'ok' as const };
+  const denied = { allowed: false, status: OutcomeSample.Ok };
   const permission = vi.spyOn(auth, 'conversation');
   permission.mockResolvedValue(denied);
   try {
@@ -246,7 +249,7 @@ it('returns the same refusal for absent, foreign, forbidden and unsuitable conve
 async function unavailableConversationHistory() {
   const original = nats.store.readStream.bind(nats.store);
   async function* unavailable(subject: string, from?: number, deadline?: number) {
-    if (subject === 'conversation-preview-chat') {
+    if (subject === EventSample.ConversationPreviewChat) {
       throw new Error('Event store unavailable');
     }
     yield* original(subject, from, deadline);
@@ -256,7 +259,7 @@ async function unavailableConversationHistory() {
   try {
     const response = await get(previewUrl, 'preview');
     expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'unavailable', reason: 'memory_unavailable' });
+    expect(response.json()).toEqual({ status: OutcomeSample.Unavailable, reason: ReasonSample.MemoryUnavailable });
   } finally {
     reading.mockRestore();
   }
@@ -310,7 +313,7 @@ it.each([['JSON', '"'.repeat(4096)], ['UTF-8', '界'.repeat(1365)]])(
   'counts %s bytes, stops at the first overflow and never backfills',
   async function byteCap(_label, text) {
     let prefix = 'B';
-    if (_label === 'UTF-8') prefix = 'C';
+    if (_label === EventSample.Utf8) prefix = 'C';
     for (let index = 0; index < 4; index++) await previewFact(`${prefix}${index}`, text);
     const response = await get(previewUrl, 'preview');
     expect(response.statusCode).toBe(200);
@@ -319,7 +322,7 @@ it.each([['JSON', '"'.repeat(4096)], ['UTF-8', '界'.repeat(1365)]])(
     expect(Buffer.byteLength(body.block)).toBe(body.bytes);
     expect(body.bytes).toBeLessThanOrEqual(16384);
     expect(body.hasOmissions).toBe(true);
-    expect(body.references.at(-1)?.memoryId).toBe(text.startsWith('"') ? 'B0' : 'C2');
+    expect(body.references.at(-1)?.memoryId).toBe(text.startsWith('"') ? EventSample.QuotedMatch : EventSample.UnquotedMatch);
     for (let index = 0; index < 4; index++) {
       const identity = { silo: 'acme', ...previewScopes[0]!,
         memoryId: `${prefix}${index}`, revision: 1 };
@@ -382,10 +385,10 @@ it('reads long chat history before the two-second authority check', async functi
   const original = nats.store.readStream.bind(nats.store);
   let delayed = false;
   async function* slow(subject: string, from?: number, deadline?: number) {
-    if (subject === 'conversation-preview-chat' && from === 1) {
+    if (subject === EventSample.ConversationPreviewChat && from === 1) {
       expect(deadline! - performance.now()).toBeGreaterThan(2000);
     }
-    if (subject === 'conversation-preview-chat' && !delayed) {
+    if (subject === EventSample.ConversationPreviewChat && !delayed) {
       delayed = true;
       await new Promise<void>(function wait(resolve) { setTimeout(resolve, 2100); });
     }
