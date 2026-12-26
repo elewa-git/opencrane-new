@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
-import { fakeKubectl } from './fake-kubectl.ts';
+import { fakeKubectl } from '../../../../../tests/fixtures/computer/fake-kubectl.ts';
 
 // Keep these wire examples separate from the Isolation client that interprets them.
 const Resource = { Sandbox: 'Sandbox', Claim: 'SandboxClaim', Pod: 'Pod' } as const;

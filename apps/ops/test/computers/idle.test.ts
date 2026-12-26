@@ -7,7 +7,7 @@ import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { envelope } from '@opencrane/event-store/model-event';
 import { event } from '@opencrane/event-store/testing';
 import { expect, it, vi } from 'vitest';
-import { fakeKubectl } from './kubernetes/fake-kubectl.ts';
+import { fakeKubectl } from '../../../../tests/fixtures/computer/fake-kubectl.ts';
 import { SandboxClient } from '@opencrane/isolation/workloads/kubernetes';
 import { history, suspendComputer, watchComputers } from '@opencrane/computers-lifecycle';
 

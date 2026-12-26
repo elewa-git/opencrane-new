@@ -1,4 +1,4 @@
-/** @file Record the commands and input that Ops sends to kubectl without contacting a cluster. */
+/** @file Record the commands and input that Server and Ops send to kubectl without contacting a cluster. */
 
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

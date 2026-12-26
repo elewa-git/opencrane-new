@@ -21,6 +21,9 @@ The [Computer fixture](src/upload-computer.ts) starts the container and
 opens an authenticated bridge. See the [source guide](src/README.md)
 for the settings and cleanup responsibilities.
 
+The [substitute kubectl](fake-kubectl.ts) records command arguments and input without
+contacting a cluster. Call `close` after each test to restore the search path.
+
 ## How it connects
 
 [Server upload tests](../../../apps/server/test/files/delivery/upload.test.ts) deliver a file.
