@@ -1,4 +1,7 @@
-import { expect, it } from 'vitest';
+/** @file Keep shared identifiers compatible with earlier grants and model references. */
+
+import { assert, it } from 'vitest';
+
 import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
 import { providerKeySchema } from '@opencrane/events-models-providers';
 import { recordIdPattern, recordIdSchema } from '@opencrane/events-fields/ids';
@@ -23,28 +26,33 @@ const cases = [
   { value: 'e\u0301', accepted: false },
 ];
 
-function preservesOldIdPatterns() {
-  for (const { value, accepted } of cases) {
-    for (const oldPattern of oldPatterns) {
-      expect(oldPattern.test(value), value).toBe(accepted);
-      expect(recordIdPattern.test(value), value).toBe(oldPattern.test(value));
-      expect(recordIdSchema.safeParse(value).success, value).toBe(oldPattern.test(value));
+function preservesOldIdPatterns()
+{
+  for (const { value, accepted } of cases)
+  {
+    for (const oldPattern of oldPatterns)
+    {
+      const legacy = oldPattern.test(value);
+      assert.strictEqual(legacy, accepted, value);
+      assert.strictEqual(recordIdPattern.test(value), legacy, value);
+      assert.strictEqual(recordIdSchema.safeParse(value).success, legacy, value);
     }
   }
 }
 
-function sharesProviderIdSchema() {
-  const providerId = expect(providerKeySchema.shape.providerId);
-  providerId.toBe(recordIdSchema);
+function sharesProviderIdSchema()
+{
+  assert.strictEqual(providerKeySchema.shape.providerId, recordIdSchema);
 }
 
-function distinguishesModelGrantIds() {
-  expect(assistantGrantSchema.safeParse({ resourceType: 'model', resourceId: 'model.v1' })
-    .success).toBe(true);
-  expect(assistantGrantSchema.safeParse({ resourceType: 'mcp_server', resourceId: 'server-1' })
-    .success).toBe(true);
-  expect(assistantGrantSchema.safeParse({ resourceType: 'mcp_server', resourceId: 'server.v1' })
-    .success).toBe(false);
+function distinguishesModelGrantIds()
+{
+  const model = { resourceType: 'model', resourceId: 'model.v1' };
+  const server = { resourceType: 'mcp_server', resourceId: 'server-1' };
+  const invalid = { resourceType: 'mcp_server', resourceId: 'server.v1' };
+  assert.isTrue(assistantGrantSchema.safeParse(model).success);
+  assert.isTrue(assistantGrantSchema.safeParse(server).success);
+  assert.isFalse(assistantGrantSchema.safeParse(invalid).success);
 }
 
 it('preserves both old ID patterns at length and character boundaries', preservesOldIdPatterns);
@@ -66,10 +74,10 @@ function distinguishesSavedReferences()
   ];
   for (const example of examples)
   {
-    expect(legacyIdentifierTextSchema.parse(example.saved)).toBe(example.text);
-    expect(recordIdSchema.safeParse(example.saved).success).toBe(false);
+    assert.strictEqual(legacyIdentifierTextSchema.parse(example.saved), example.text);
+    assert.isFalse(recordIdSchema.safeParse(example.saved).success);
   }
-  expect(legacyIdentifierTextSchema.parse('team-17')).toBe('team-17');
+  assert.strictEqual(legacyIdentifierTextSchema.parse('team-17'), 'team-17');
 }
 
 it('preserves earlier identifier conversions only for the original readers',

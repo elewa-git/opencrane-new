@@ -1,3 +1,5 @@
+/** @file Check the member, bounded answers and encrypted bytes of a saved survey step. */
+
 import { createHash } from 'node:crypto';
 import { assert, it } from 'vitest';
 import {
@@ -28,6 +30,7 @@ function savedStep()
 function validatesPrivateIdentity()
 {
   const saved = savedStep();
+  const oversized = Buffer.alloc(16_385);
   assert.strictEqual(parseEventByType(saved).success, true);
   const refused = [
     { ...saved, subject: 'personal-bob' },
@@ -39,7 +42,7 @@ function validatesPrivateIdentity()
     { ...saved, data: { ...saved.data, generation: 0 } },
     { ...saved, data: { ...saved.data, step: 5 } },
     { ...saved, data: { ...saved.data, text: 'unencrypted' } },
-    { ...saved, data: { ...saved.data, ciphertext: Buffer.alloc(16385).toString('base64') } },
+    { ...saved, data: { ...saved.data, ciphertext: oversized.toString('base64') } },
     { ...saved, correlation: { request: 'a'.repeat(16384) } },
   ];
   for (const record of refused) {

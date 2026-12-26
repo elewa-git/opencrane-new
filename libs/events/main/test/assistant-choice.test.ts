@@ -1,13 +1,22 @@
-import { expect, it } from 'vitest';
+/** @file Keep invitation choices distinct from the automatic setup for the first owner. */
+
+import { assert, it } from 'vitest';
+
 import { getEventDefinition } from '../src/event-lookup.ts';
 import { parseEventByType } from '../src/parse.ts';
 
-function membershipEvent(type: string, personalAssistant?: unknown) {
+const membershipTypes = ['member.invited', 'member.joined'];
+const choices = ['provision', 'none', undefined] as const;
+const invalidChoices = ['owner', '', true, null] as const;
+type AssistantChoiceExample = (typeof choices)[number] | (typeof invalidChoices)[number];
+
+function membershipEvent(type: string, personalAssistant: AssistantChoiceExample)
+{
   const definition = getEventDefinition(type);
   const example = definition?.example;
-  if (!example || typeof example !== 'object') {
+  if (!example || typeof example !== 'object')
     throw new Error('Membership example missing');
-  }
+
   const data = { ...example, personalAssistant };
   return {
     id: 'membership-choice', commandId: 'membership-choice', type, data,
@@ -16,29 +25,36 @@ function membershipEvent(type: string, personalAssistant?: unknown) {
   };
 }
 
-const membershipTypes = ['member.invited', 'member.joined'];
-const choices = ['provision', 'none', undefined];
-function acceptsAssistantChoices(type: string) {
-  for (const choice of choices) {
+function acceptsAssistantChoices(type: string)
+{
+  for (const choice of choices)
+  {
     const input = membershipEvent(type, choice);
     const result = parseEventByType(input);
-    expect(result.success, `${type}: ${String(choice)}`).toBe(true);
+    assert.isTrue(result.success, `${type}: ${String(choice)}`);
   }
 }
-it.each(membershipTypes)('%s accepts an assistant choice and older events without it',
-  acceptsAssistantChoices);
 
-function refusesInvalidChoices(type: string) {
-  for (const choice of ['owner', '', true, null]) {
+const checkChoice = it.each(membershipTypes);
+checkChoice('%s accepts an assistant choice and older events without it', acceptsAssistantChoices);
+
+function refusesInvalidChoices(type: string)
+{
+  for (const choice of invalidChoices)
+  {
     const input = membershipEvent(type, choice);
-    expect(parseEventByType(input).success).toBe(false);
+    const result = parseEventByType(input);
+    assert.isFalse(result.success);
   }
 }
-it.each(membershipTypes)('%s refuses an invalid assistant choice', refusesInvalidChoices);
 
-function keepsBootstrapChoiceUnavailable() {
+checkChoice('%s refuses an invalid assistant choice', refusesInvalidChoices);
+
+function keepsBootstrapChoiceUnavailable()
+{
   const input = membershipEvent('silo.owner_bootstrapped', 'none');
-  expect(parseEventByType(input).success).toBe(false);
+  assert.isFalse(parseEventByType(input).success);
 }
+
 it('keeps the first owner bootstrap separate from invitation assistant choices',
   keepsBootstrapChoiceUnavailable);

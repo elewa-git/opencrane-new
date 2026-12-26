@@ -1,3 +1,5 @@
+/** @file Check group membership limits and assistant ownership during replay. */
+
 import { assert, it } from 'vitest';
 import { assistantCreatedDataSchema, sessionAssistantSchema } from '@opencrane/events-agents';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
