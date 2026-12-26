@@ -10,6 +10,7 @@ scenario choose whether to update the personal settings projection.
 
 ## Main files
 
+- [Survey server](survey-server.ts) runs real routes and coordinates writes from two devices.
 - [Sign-in](onboarding-login.ts) returns the destination chosen by the authentication callback.
 - [Completed welcome](completed-welcome.ts) saves answers and the final completion receipt.
 - [Welcome fields](welcome-example.types.ts) link those examples to one survey and final answer.
@@ -26,5 +27,6 @@ and the same survey history reader as Server.
 Run the survey and ordering checks with the test services available.
 
 ```sh
-nice -n 10 npm test -- apps/server/test/{survey-http,welcome-ordering}.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/survey-http.test.ts \
+  apps/server/test/identity/welcome/welcome-ordering.test.ts
 ```

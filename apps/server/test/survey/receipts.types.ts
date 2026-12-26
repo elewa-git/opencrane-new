@@ -1,4 +1,10 @@
-/** @file Describe the survey and persona replies checked by the HTTP tests. */
+/** @file Keep the shape of bad survey and welcome examples while testing Server’s validation. */
+
+import type { z } from 'zod';
+
+import type { SurveyOperation } from '@opencrane/protocol-agents-survey/choices';
+import type { SurveyCommand } from '@opencrane/protocol-agents-survey/types';
+import type { WelcomeCommand } from '@opencrane/protocol-agents-welcome/types';
 
 /** Identify the saved revision so a retry can check the same result. */
 export type RevisionReceipt =
@@ -11,29 +17,24 @@ export type RevisionReceipt =
   revisionId: string;
 };
 
-/** Show the saved text and whether a later change has replaced it. */
-export type RevisionDetail = RevisionReceipt & {
-  /** Text returned for this particular revision. */
-  replacement: string;
-  /** True while this revision is still the latest one. */
-  current: boolean;
+/** Keep the command fields but allow malformed answers or a forged identity. */
+export type SurveyRequest = Pick<SurveyCommand, 'commandId' | 'generation' | 'expectedPosition'> & {
+  /** Save a step, skip setup or start over. */
+  operation: SurveyCommand['operation'] | typeof SurveyOperation.Restart;
+  /** Send unchecked fields to exercise bounds, control characters and unknown groups. */
+  answers?: Record<string, z.core.util.JSONType | undefined>;
 };
 
-/** List revision numbers in the order returned by the server. */
-export type RevisionList =
-{
-  /** Identify each revision on this page. */
-  revisions: {
-    /** Number assigned when the revision was saved. */
-    revision: number;
-  }[];
-  /** Fetch older revisions before this number, or stop at the end. */
-  nextBefore: number | null;
-};
+/** Deliberately send a stale script version to the start route. */
+type WelcomeStart = Extract<WelcomeCommand, { variant: string }>;
+/** Deliberately send the wrong step number to the answer route. */
+type WelcomeAnswer = Extract<WelcomeCommand, { stepNumber: number }>;
 
-/** Pass the position of a saved command to the next conditional write. */
-export type PositionReceipt =
-{
-  /** Position returned by the last successful command. */
-  position: number;
+/** Only relax the two fields used for malformed welcome examples. */
+export type WelcomeRequest = Omit<WelcomeStart, 'scriptVersion'> & {
+  /** A current or deliberately stale version of the script. */
+  scriptVersion: string;
+} | Omit<WelcomeAnswer, 'stepNumber'> & {
+  /** The expected first step or an invalid later step. */
+  stepNumber: number;
 };

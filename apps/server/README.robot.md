@@ -863,6 +863,8 @@ No model call, computer wake or spending path is used.
 `test/survey-http.test.ts` covers real NATS/PostgreSQL/OpenFGA requests, reload,
 replay, edited progress, strict fields, lost replies, same-id races, two-device
 restart, slow history, unrelated activity, missing keys and removal during reads.
+The survey reply readers validate the Onboarding, Persona, Survey and Welcome contracts
+used by Web. They retain extra fields when comparing retries and checking for private text.
 Run it with the supplied `PG_TEST_URL`, `nice -n 10` and one Vitest worker.
 Persona approval selects the exact current revision with its number, id,
 generation and expected personal position. It uses the same conditional append
