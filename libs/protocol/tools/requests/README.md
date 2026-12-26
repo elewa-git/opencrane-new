@@ -30,6 +30,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check a tool name before a caller uses it in a catalogue or identity request.
 - Identify the two requests that can read a catalogue before any tool is called.
 - Check the protocol version, request identifier, operation and client metadata.
 - Require an object of named arguments. Preserve how each number was written.

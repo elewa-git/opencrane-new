@@ -1,5 +1,12 @@
 # Agent tool request contracts
 
+## Tool names
+
+Import `toolNameSchema` from `@opencrane/protocol-tools-requests/name`.
+A name contains one to 128 ASCII letters, digits, underscores, dots or hyphens.
+Reject `constructor` and `__proto__`. Keep the exact case and spelling. A valid
+name does not grant access to the tool.
+
 ## Catalogue discovery
 
 `InventoryMethod` from `@opencrane/protocol-tools-requests/inventory` names

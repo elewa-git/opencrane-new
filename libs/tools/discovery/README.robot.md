@@ -35,8 +35,9 @@ The discovery reply is limited to 64 KiB. Count accepted and rejected
 definitions towards the 512 KiB total and limit each to 32 KiB. The full
 snapshot must fit within 900 KiB. Keep the exact definition and its digest
 for each accepted tool. A refusal carries the revision, the reason and a
-name only if the name itself passed validation. A supplied cost must be
-exactly zero, even when decoding a small exponent would round it to zero.
+name only if it passed `toolNameSchema` from `@opencrane/protocol-tools-requests/name`.
+A supplied cost must be exactly zero, even when decoding a small exponent
+would round it to zero.
 
 ## Verification
 
