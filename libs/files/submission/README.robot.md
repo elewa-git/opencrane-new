@@ -45,7 +45,9 @@ attempt has a 60-second limit. The complete JSON reply must fit in 4 KiB.
 The result must match the upload and the approved virus list.
 
 Await `scanFile` to obtain a validation function. After rechecking access,
-await that function to get a `ScanVerdict`. A clean result changes from
+await that function to get a `ScanVerdict`. Import this type from
+`@opencrane/files-submission/options`. It follows the [recorded scan
+results](../../events/files/src/file-event-type.ts). A clean result changes from
 `clean` to `outdated` when the list reaches 24 hours old. Malware still gives
 `infected`. [Scanner tests](../../../scripts/upload-scanner.test.mjs) exercise
 mismatched replies and changes to the approved digests.

@@ -9,7 +9,8 @@ scan. Give the server a safe reason to return if a check fails.
 
 ## Main files
 
-- [options.types.ts](options.types.ts) limits upload access to the scanner, stored bytes and event history.
+- [Upload options](options.types.ts) describe the scan verdict and limit access
+  to the scanner, stored bytes and event history.
 - [assistant-file.ts](assistant-file.ts) checks the bytes the assistant supplied for this turn.
 - [upload.ts](upload.ts) checks for a saved result, inspects the file and saves a clean upload.
 - [commands.ts](commands.ts) checks session access and records a file outcome in the chat.

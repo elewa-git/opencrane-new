@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { z } from 'zod';
+import type { ScanVerdict } from './options.types.ts';
 import { FileUnavailable } from './refusals.ts';
 
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
@@ -33,13 +34,11 @@ interface ScannerSettings {
 interface UploadBinding { silo: string; fileId: string }
 
 /** Stop the upload when a required scanner check fails. */
-function requireScan(condition: unknown): asserts condition {
+function requireScan(condition: boolean | string | undefined): asserts condition {
   if (!condition) {
     throw new FileUnavailable('scanner');
   }
 }
-
-export type ScanVerdict = 'clean' | 'infected' | 'outdated';
 
 /** Warn about an overdue list only when a verified scan found no malware. */
 function uploadVerdict(verdict: z.infer<typeof resultSchema>['verdict'], age: number): ScanVerdict {
@@ -133,7 +132,11 @@ export async function scanFile(settings: ScannerSettings, bytes: Buffer, binding
     return validate;
   }
   /** Reject the waiting operation when the scan is cancelled. */
-  function aborted(_resolve: unknown, reject: (error: Error) => void) {
+  function aborted(
+    _resolve: (value: never | PromiseLike<never>) => void,
+    reject: (error: Error) => void,
+  )
+  {
     /** Expose the same fixed failure for a cancelled scan. */
     function fail() {
       reject(new FileUnavailable('scanner'));

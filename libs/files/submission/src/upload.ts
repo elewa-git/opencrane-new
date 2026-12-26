@@ -7,8 +7,7 @@ import type { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import { FileRefusal, FileUnavailable, isDependencyOutage } from './refusals.ts';
 import { inspectionReason } from './inspection-refusal.ts';
-import type { ScanVerdict } from './scanner.ts';
-import type { FileOptions, InspectedFileOptions } from './options.types.ts';
+import type { FileOptions, InspectedFileOptions, ScanVerdict } from './options.types.ts';
 
 const limit = 20 * 1024 * 1024;
 export { limit as uploadLimit };
