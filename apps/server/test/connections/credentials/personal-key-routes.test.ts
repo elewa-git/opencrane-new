@@ -8,6 +8,7 @@ import { it, onTestFinished, vi } from 'vitest';
 import { encodeSession, type SessionData } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createLogger } from '@opencrane/observability';
+import { personalConnectionSettingsSchema } from '@opencrane/protocol/personal-connections';
 
 import { registerPersonalKeyRoutes } from '../../../src/integrations/personal-key-routes.ts';
 import { registerPersonalConnectionNeeds } from '../../../src/integrations/personal-needs-route.ts';
@@ -319,3 +320,47 @@ async function keepsNeedsFailurePrivate()
 
 it('classifies needs failures without exposing lookup messages',
   keepsNeedsFailurePrivate, fixtureTimeoutMs);
+
+/** Require one bounded read of the signed-in member’s choice before returning key settings. */
+async function checksSavedSelection()
+{
+  const test = await routeFixture();
+  const { serverId, nats, remote } = test.setup;
+  const url = `/api/my/tools/${serverId}/connection`;
+  const headers = test.headers();
+  const request = { method: HttpMethod.Read, url, headers };
+  const target = `connection-selection-${ActorId.Alice}-${serverId}`;
+  const before = remote.connections();
+  const reads = vi.spyOn(nats.store, 'readStream');
+  const started = performance.now();
+  try
+  {
+    const reply = await test.app.inject(request);
+    const finished = performance.now();
+    assert.equal(reply.statusCode, 200, reply.body);
+    const settings = personalConnectionSettingsSchema.parse(JSON.parse(reply.body));
+    assert.equal(settings.serverId, serverId);
+    assert.equal(settings.selectionRevision, 0);
+    assert.equal(settings.selectedProfileId, undefined);
+    const allowedMs = 10_000;
+    let matched = 0;
+    for (const [subject, first, deadline] of reads.mock.calls)
+    {
+      if (subject !== target)
+        continue;
+      matched++;
+      assert.equal(first, 1);
+      assert.ok(deadline !== undefined && deadline >= started + allowedMs);
+      assert.ok(deadline <= finished + allowedMs);
+    }
+    assert.equal(matched, 1);
+    assert.equal(remote.connections(), before);
+    assert.equal(test.stage.mock.calls.length, 0);
+  }
+  finally
+  {
+    reads.mockRestore();
+  }
+}
+it('reads the member selection exactly once without testing or storing a key',
+  checksSavedSelection, fixtureTimeoutMs);
