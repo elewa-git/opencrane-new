@@ -50,11 +50,11 @@ request when Server receives a Memory tool call. Models checks current access.
 
 ```mermaid
 flowchart LR
-  gateway["Agent Gateway<br/>agent requests"] -->|submits permission checks| approver["apps/approver<br/>private listener"]
+  gateway["Agent Gateway<br/>agent requests"] ---|permission checks| approver["apps/approver<br/>private listener"]
   approver -.-> models["libs/models/main<br/>permissions and spending"]
   owner["apps/budget<br/>budget writer"] -.-> models
   conversations["libs/conversations<br/>turn preparation"] -.-> models
-  models -.-> access["libs/authz and libs/people<br/>access and membership"]
+  models -.-> access["Authz, People and Tools<br/>grants, membership and assistant consent"]
   models -.-> history["libs/budgets, libs/events, libs/event-store and libs/projections<br/>limits, receipts and usage"]
   models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
@@ -65,6 +65,7 @@ flowchart LR
 - Report [provider readiness and saved changes](src/selection/providers/provider-change.ts)
   when an administrator opens settings or checks a lost reply.
 - Check current membership, model grants, permissions and the payer for the turn.
+- Check [assistant consent](../../tools/credentials/consent/README.md) before releasing a personal key.
 - Ask [Authz](../../authz/main/src/checks/mcp-position.ts) to check for changes before
   releasing a tool credential or sending a call.
 - Keep earlier [prices](../pricing/src/pricing.ts) for calls made before a model was retired.

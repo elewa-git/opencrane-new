@@ -20,6 +20,8 @@ site and the original session can finish it.
 ## How it connects
 
 [Tools](../../../../../libs/tools/credentials/personal/README.md) coordinates a save.
+[Assistant consent](../../../../../libs/tools/credentials/consent/README.md) reads the
+member's saved list without granting access to a newly connected account.
 The [verification agent](../../../../../libs/agents/personal/verification/README.md)
 can request only the approved identity check through Agent Gateway.
 A failed check leaves the existing key active. The event contains a reference to the key.

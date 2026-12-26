@@ -30,7 +30,7 @@ import type {
 } from './connection-selection.types.ts';
 import { data } from '@opencrane/events-envelope/fields';
 import { selectedPersonalAccount } from './personal-account.ts';
-import { savedAssistantConsent } from './personal-key-consent.ts';
+import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 
 export class SelectionInputInvalid extends Error {}

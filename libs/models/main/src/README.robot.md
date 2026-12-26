@@ -405,7 +405,8 @@ expectedSequence. Select also requires profileId and the checked profileRevision
 Personal selection accepts `allowedAssistantIds` (at most 100). Each change uses the
 same conditional append and raises the selection revision. Omitted lists preserve
 the existing consent on a new selection; original retries preserve their saved fields.
-`assistantMayUsePersonalKey` interprets an absent list as the owner’s own personal
+[Assistant consent](../../../tools/credentials/consent/README.robot.md) interprets
+an absent list as the owner’s own personal
 assistant only, using its saved creation event. An empty list allows nobody.
 Tool preparation, personal call preparation and final release share that decision.
 `personal-tool-context.ts` prepares the route, policy and signed selection before

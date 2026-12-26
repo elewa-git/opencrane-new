@@ -4,7 +4,7 @@ import { AssistantGrantResource } from '@opencrane/events-agents/kinds';
 import { memberAuthorisation } from '@opencrane/authz/members';
 import { ConnectionSelectionStatus, readConnectionSelection } from '@opencrane/models/connection-selection';
 import { assistantMayUsePersonalKey, readPersonalKeyAssistant }
-  from '@opencrane/models/personal-key-consent';
+  from '@opencrane/tools-credentials-consent';
 import { readPersonalToolChoice } from '@opencrane/models/tool-permissions';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';

@@ -10,7 +10,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from './bearer-connections.ts';
 import { readConnectionSelection } from './connection-selection.ts';
 import { selectedPersonalAccount, type PersonalToolContext } from './personal-account.ts';
-import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from './personal-key-consent.ts';
+import { assistantMayUsePersonalKey, readPersonalKeyAssistant } from '@opencrane/tools-credentials-consent';
 import { connectionAccount } from './connection-account.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { readToolPolicy, toolPolicyFromRows } from './tool-policy.ts';

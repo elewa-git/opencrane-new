@@ -121,6 +121,7 @@
     "@opencrane/tools-addons": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
     "@opencrane/tools-discovery": "0.1.0",
+    "@opencrane/tools-credentials-consent": "0.1.0",
     "@opencrane/tools-credentials-personal": "0.1.0",
     "@opencrane/tools-credentials-verification": "0.1.0",
     "@opencrane/tools-dispatch": "0.1.0",

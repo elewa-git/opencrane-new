@@ -12,7 +12,7 @@ import {
   foldConnectionSelection,
   requirePersonalConnectionAccess,
 } from '@opencrane/models/connection-selection';
-import { savedAssistantConsent } from '@opencrane/models/personal-key-consent';
+import { savedAssistantConsent } from '@opencrane/tools-credentials-consent';
 import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

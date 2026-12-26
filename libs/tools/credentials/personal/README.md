@@ -69,4 +69,4 @@ nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/connections/credential
 See [Tool credentials](../README.md), the [source guide](src/README.md),
 [save contract](README.robot.md),
 [member API](../../../../docs/api/personal-keys.md) and
-[planned Gateway verification](../../../../ARCHITECTURE.md#who-sets-a-personal-mcp-key-and-who-uses-it).
+[Gateway verification](../../../../ARCHITECTURE.md#who-sets-a-personal-mcp-key-and-who-uses-it).

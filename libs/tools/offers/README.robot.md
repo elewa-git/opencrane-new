@@ -35,7 +35,8 @@ access binding. The policy and assistant reads each have a ten-second deadline.
 The caller checks the requester and assistant grants separately.
 
 Personal tool preparation and missing-key notices share `turnToolReaders`. Its selection
-reader checks `assistantMayUsePersonalKey` before an offer or signed selection. Missing
+reader calls [assistantMayUsePersonalKey](../credentials/consent/README.robot.md)
+before an offer or signed selection. Missing
 lists allow only the owner’s personal assistant. Explicit empty lists allow none.
 Trusted turn preparation refreshes a selected OAuth account before the selected account
 check and assistant creation read run together. Missing-account status reads do not refresh.

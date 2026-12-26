@@ -20,6 +20,7 @@ flowchart LR
   server["Server"] -->|requester and assistant| offers["Tool offers"]
   accounts["Accounts"] -->|check missing connections| offers
   offers -->|check both grants| access["OpenFGA"]
+  offers -.-> consent["Personal account consent"]
   offers -->|read saved choices and policy| log["NATS JetStream"]
   offers -->|reviewed definitions| server
   server -->|deliver turn| computer["Assistant computer"]
@@ -27,7 +28,9 @@ flowchart LR
 
 ## What it is responsible for
 
-Check grants for the member and assistant separately. Compare each saved
+Check grants for the member and assistant separately. Check
+[personal account consent](../credentials/consent/README.md) for the selected assistant.
+Compare each saved
 definition with the administrator’s review and apply the member’s choices.
 Keep the list within the computer’s message limit. For private Memory,
 check the caller and the installation’s test results before and after

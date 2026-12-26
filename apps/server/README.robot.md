@@ -62,6 +62,8 @@ Keep OAuth configuration independent. An absent verifier or a read-only restore
 disables key saves. No direct MCP call is available as a fallback.
 [Personal keys](../../libs/tools/credentials/personal/README.robot.md) checks
 the profile and stages the candidate only after Gateway returns a verified subject.
+Read the [assistant list](../../libs/tools/credentials/consent/README.robot.md)
+from the saved selection. Preserve an explicit empty list in the settings reply.
 
 ## Personal tool choices
 

@@ -149,7 +149,7 @@ The app then supplies an answer or operation.
    Events, [turn endings](../../libs/conversations/turns/README.md), Observability, Protocol, Event Store, Auth
 2. Projections, Handlers, Authz
 3. Isolation, People, credential storage (`libs/secrets/main`), shared Memory (`libs/memory/main`),
-   personal account consent (`libs/tools/credentials/consent`) and tool checks
+   [personal account consent](../../libs/tools/credentials/consent/README.md) and tool checks
    (`libs/tools/dispatch` and `libs/tools/remote`)
 4. [Model pricing](../../libs/models/pricing/README.md),
    [private request checks](../../libs/models/decision-request/README.md),
