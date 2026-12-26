@@ -20,6 +20,8 @@ or forgetting a fact. Each test still chooses who has access.
 
 - [Memory dispatch checks](dispatch/README.md) save changes between preparation and final permission checks.
 
+- [Memory gateway fixtures](mcp/README.md) prepare and check signed requests for one assistant turn.
+
 - [Memory delivery fixtures](delivery/README.md) connect a Computer to a real gateway and Memory service.
 
 - [Personal plan fixtures](private/README.md) test a subscription that uses a private Memory tool.
