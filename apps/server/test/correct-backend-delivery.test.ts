@@ -13,7 +13,7 @@ import { Client } from 'pg';
 import { setTimeout as delay } from 'node:timers/promises';
 import { memoryScopeId, type Db } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { subscribePrivateOutput } from '../src/chat/live/private-output.ts';
+import { subscribePrivateOutput } from '../src/chat/private-output.ts';
 import { correctTool } from '@opencrane/events/memory-recall';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';

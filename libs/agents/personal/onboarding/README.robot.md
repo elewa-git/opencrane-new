@@ -26,7 +26,7 @@ cannot confirm a retry, so it produces the same conflict as a changed answer.
 Restarting does not erase an earlier approved revision.
 
 `approvedPersonaReader` verifies the personal assistant and checks membership
-before returning the approved revision. The [chat bridge](../../../../apps/server/src/chat/turns/bridge-conversation.ts)
+before returning the approved revision. The [chat bridge](../../../../apps/server/src/chat/bridge-conversation.ts)
 supplies this reader for the eligible turn. Approval changes neither tool grants
 nor assistant settings.
 

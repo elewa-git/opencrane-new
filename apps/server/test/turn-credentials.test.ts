@@ -3,12 +3,12 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
-import { fixture } from '../../../../../computer/test/bridge/bridge-gate-fixture.ts';
+import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { recordReport } from '../../../../src/chat/reports.ts';
-import type { TurnCredentials } from '../../../../src/chat/credentials/turn-credentials.types.ts';
-import { releaseTurnCredentials } from '../../../../src/chat/credentials/turn-credentials.ts';
+import { recordReport } from '../src/chat/reports.ts';
+import type { TurnCredentials } from '../src/chat/credentials/turn-credentials.types.ts';
+import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let computer: Awaited<ReturnType<typeof fixture>>;

@@ -22,7 +22,7 @@ import {
   shouldRead,
 } from '@opencrane/tools-approvals/waiting';
 
-import { sendBudgetStops } from '../budgets/bridge-budget-stops.ts';
+import { sendBudgetStops } from './budgets/bridge-budget-stops.ts';
 
 const maximumWaitingCalls = 64;
 const approvalReadTimeoutMs = 10_000;

@@ -1,3 +1,4 @@
+import { strictEqual } from 'node:assert/strict';
 import codexFollowUp from './fixtures/codex-0.159.2-follow-up.json' with { type: 'json' };
 import { existsSync } from 'node:fs';
 import { z } from 'zod';
@@ -19,8 +20,9 @@ import { BudgetActor, budgets, ingestUsage } from '../src/index.ts';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { costCents, models } from '@opencrane/models-pricing';
-import { startTestDecision } from './support/test-decision.ts';
+import { restartPorts, startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store/model-event';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { history } from '@opencrane/event-store/event-history';
 
 import { reviewCatalogue, catalogueEvidence, fixture, fga, toolEvidence, waitForModelGrants } from './fixture.ts';
@@ -346,61 +348,120 @@ it('refuses a grant revocation arriving while the command report is read', async
   finally { race.mockRestore(); duringRead.mockRestore(); await f.close(); }
 }, 40_000);
 
-it('releases undispatched reservations when authority is revoked after the allow audit', async () => {
-  const f = await fixture(50, 50);
-  // Expiry crosses both UTC midnight and the month boundary.
-  f.advance(Date.parse('2026-10-31T23:59:00Z') - f.actor.now().getTime());
-  let replacement: Awaited<ReturnType<typeof startTestDecision>> | undefined;
-  const append = f.nats.store.append.bind(f.nats.store);
+type GatewayFixture = Awaited<ReturnType<typeof fixture>>;
+type Reservation = BudgetActor['state']['reservations'][number];
+
+const modelResource = 'model';
+const memberGrant = 'member';
+const decisionRecorded = 'decision.recorded';
+const approved = 'allow';
+const settlementRecorded = 'budget.settled';
+const undispatched = 'not_dispatched';
+
+/** Revoke access just after recording the allow decision, then restore it for another attempt. */
+async function revokeAfterAllow(setup: GatewayFixture)
+{
+  const append = setup.nats.store.append.bind(setup.nats.store);
+  const decision = z.object({ type: z.literal(decisionRecorded) });
+  const allowed = z.object({ outcome: z.literal(approved) });
+  const grant = { resourceType: modelResource, resourceId: 'gpt-6-luna', granteeId: 'alice' } as const;
+  const subject = grantStream(grant.resourceType, grant.resourceId);
+
+  async function appendThenRevoke(command: Parameters<typeof append>[0])
+  {
+    const result = await append(command);
+    if (typeof command.event === 'object' && command.event !== null && 'type' in command.event &&
+        decision.safeParse(command.event).success && 'data' in command.event &&
+        allowed.safeParse(command.event.data).success)
+    {
+      const withdrawal = { ...grant, revokedBy: 'alice' };
+      const revoked = await setup.append(subject, 'grant.revoked', withdrawal);
+      await setup.auth.handler.handle(revoked, setup.db);
+    }
+    return result;
+  }
+
+  const race = vi.spyOn(setup.nats.store, 'append');
+  race.mockImplementation(appendThenRevoke);
   try {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const race = vi.spyOn(f.nats.store, 'append').mockImplementation(async command => {
-        const result = await append(command);
-        if (typeof command.event === 'object' && command.event !== null && 'type' in command.event &&
-            z.object({ type: z.literal('decision.recorded') }).safeParse(command.event).success && 'data' in command.event &&
-            z.object({ outcome: z.literal('allow') }).safeParse(command.event.data).success) {
-          const revoked = await f.append(grantStream('model', 'gpt-6-luna'), 'grant.revoked', {
-            resourceType: 'model', resourceId: 'gpt-6-luna', granteeId: 'alice', revokedBy: 'alice',
-          });
-          await f.auth.handler.handle(revoked, f.db);
-        }
-        return result;
-      });
-      try { expect((await f.call()).status).toBe(503); }
-      finally { race.mockRestore(); }
-      const restored = await f.append(grantStream('model', 'gpt-6-luna'), 'grant.given', {
-        resourceType: 'model', resourceId: 'gpt-6-luna', granteeId: 'alice', granteeKind: 'member', grantedBy: 'alice',
-      });
-      await f.auth.handler.handle(restored, f.db);
-    }
-    expect(f.received()).toBe(0);
-    const settlements = (await history(f.nats.store, 'budget-test', 'test')).filter(r => r.event.type === 'budget.settled');
-    expect(settlements.map(r => r.event.data)).toEqual(f.actor.state.reservations.map(r => ({
-      reservationId: r.id, permitId: r.id, settledCents: 0, outcome: 'not_dispatched',
-    })));
-    f.advance(); await f.actor.expire();
-    expect.soft(totals(f.actor.state, f.actor.now())).toMatchObject({ reservedCents: 0, todayCents: 0, monthCents: 0 });
-    for (const r of f.actor.state.reservations) {
-      expect.soft(await history(f.nats.store, `effect-${r.id}`, 'test')).toEqual([]);
-    }
-    await f.decisionDown();
-    const recovered = new BudgetActor(f.nats.store, 'test', f.actor.now); await recovered.start();
-    replacement = await startTestDecision(recovered, f.identity, f.binding,
-      { port: Number(new URL(f.options.decisionUrl).port) });
+    strictEqual((await setup.call()).status, 503);
+  } finally {
+    race.mockRestore();
+  }
+  const restoration = { ...grant, granteeKind: memberGrant, grantedBy: 'alice' } as const;
+  const restored = await setup.append(subject, 'grant.given', restoration);
+  await setup.auth.handler.handle(restored, setup.db);
+}
+
+function isSettled(reservation: Reservation)
+{
+  return reservation.settledCents !== undefined;
+}
+
+async function checkReleasedReservations(setup: GatewayFixture)
+{
+  strictEqual(setup.received(), 0);
+  const entries = await history(setup.nats.store, 'budget-test', 'test');
+  const settlements: StoredEvent['event']['data'][] = [];
+  for (const entry of entries)
+    if (entry.event.type === settlementRecorded)
+      settlements.push(entry.event.data);
+  const expected: StoredEvent['event']['data'][] = [];
+  for (const { id } of setup.actor.state.reservations)
+    expected.push({ reservationId: id, permitId: id, settledCents: 0, outcome: undispatched });
+  const recorded = expect(settlements);
+  recorded.toEqual(expected);
+  setup.advance();
+  await setup.actor.expire();
+  const released = expect.soft(totals(setup.actor.state, setup.actor.now()));
+  released.toMatchObject({ reservedCents: 0, todayCents: 0, monthCents: 0 });
+  for (const reservation of setup.actor.state.reservations) {
+    const effects = expect.soft(await history(setup.nats.store, `effect-${reservation.id}`, 'test'));
+    effects.toEqual([]);
+  }
+}
+
+async function releasesUndispatchedReservations()
+{
+  const setup = await fixture(50, 50);
+  // Expiry crosses both UTC midnight and the month boundary.
+  const now = setup.actor.now();
+  setup.advance(Date.parse('2026-10-31T23:59:00Z') - now.getTime());
+  let replacement: Awaited<ReturnType<typeof startTestDecision>> | undefined;
+  try {
+    for (let attempt = 0; attempt < 2; attempt++)
+      await revokeAfterAllow(setup);
+    await checkReleasedReservations(setup);
+    await setup.decisionDown();
+    const recovered = new BudgetActor(setup.nats.store, 'test', setup.actor.now);
+    await recovered.start();
+    const ports = restartPorts(setup.options.decisionUrl, setup.budgetUrl);
+    replacement = await startTestDecision(recovered, setup.identity, setup.binding, ports);
     await recovered.expire();
-    expect.soft(totals(recovered.state, recovered.now())).toEqual({ reservedCents: 0, todayCents: 0, monthCents: 0,
-      dailyCeilingCents: 50, ceilingCents: 50 });
-    expect((await f.call()).status).toBe(200);
-    await until(async () => {
-      await ingestUsage(recovered, f.options.usageFile);
-      return recovered.state.reservations.every(r => r.settledCents !== undefined);
-    });
-    expect(f.received()).toBe(1);
-    expect(totals(recovered.state, recovered.now())).toMatchObject({ reservedCents: 0, todayCents: 1, monthCents: 1,
-      dailyCeilingCents: 50, ceilingCents: 50 });
-    await f.runner.rebuild(budgets); expect(await readBudget(f.db, 'test')).toEqual(recovered.state);
-  } finally { await replacement?.close(); await f.close(); }
-}, 40_000);
+    const limits = { dailyCeilingCents: 50, ceilingCents: 50 };
+    const restored = expect.soft(totals(recovered.state, recovered.now()));
+    restored.toEqual({ reservedCents: 0, todayCents: 0, monthCents: 0, ...limits });
+    strictEqual((await setup.call()).status, 200);
+    async function allSettled()
+    {
+      await ingestUsage(recovered, setup.options.usageFile);
+      return recovered.state.reservations.every(isSettled);
+    }
+    await until(allSettled);
+    strictEqual(setup.received(), 1);
+    const charged = expect(totals(recovered.state, recovered.now()));
+    charged.toMatchObject({ reservedCents: 0, todayCents: 1, monthCents: 1, ...limits });
+    await setup.runner.rebuild(budgets);
+    const replayed = expect(await readBudget(setup.db, 'test'));
+    replayed.toEqual(recovered.state);
+  } finally {
+    await replacement?.close();
+    await setup.close();
+  }
+}
+
+it('releases undispatched reservations when authority is revoked after the allow audit',
+  releasesUndispatchedReservations, 40_000);
 
 it('refuses gpt-5.5 for a chat turn before reserving or reaching the provider', async () => {
   const f = await fixture(20000, 20000, false, 'gpt-6.1-sol');
@@ -543,50 +604,109 @@ it('retains an in-flight reservation across gateway kill and actor recovery, rec
     await f.runner.rebuild(budgets); expect(totals(await readBudget(f.db, 'test')).reservedCents).toBe(0);
   } finally { await f.close(); }
 }, 40_000);
-it('recovers old-tariff usage after an upgrade and continues past an unknown model', async () => {
-  const f = await fixture(20000, 20000, false, 'gpt-6.1-sol');
+const retiredPriceTable = 'openai-2026-10-02-eur95';
+const missingModel = 'unknown-model';
+const failedUsage = 'error';
+const uncertainEffect = 'effect.uncertain';
+const observedEffect = 'effect.observed';
+const missingTariff = 'unknown_tariff';
+
+async function saveOldUsage(setup: GatewayFixture)
+{
+  const pending = [
+    { id: randomUUID(), model: 'gpt-5-nano', amountCents: 50, expectedCents: 43 },
+    { id: randomUUID(), model: missingModel, amountCents: 100, expectedCents: undefined },
+    { id: randomUUID(), model: missingModel, amountCents: 100,
+      expectedCents: undefined, outcome: failedUsage },
+    { id: randomUUID(), model: 'gpt-5-mini', amountCents: 250, expectedCents: 214 },
+  ];
+  const lines: string[] = [];
+  for (const row of pending) {
+    const modelCall = {
+      model: row.model, priceTableId: retiredPriceTable, computerId: 'computer',
+      assistantId: 'assistant', requesterId: 'alice', conversationId: 'conversation',
+      turnId: 'turn', threadId: 'thread', contextDigest: '0'.repeat(64),
+    };
+    const reservation = { reservationId: row.id, permitId: row.id, amountCents: row.amountCents,
+      payingGroupId: 'test', assistantId: 'assistant', modelCall };
+    await setup.append('budget-test', 'budget.reserved', reservation);
+    const usage = 'outcome' in row ? { id: row.id, outcome: row.outcome } :
+      { id: row.id, inputTokens: 1_000_000, outputTokens: 1_000_000 };
+    lines.push(JSON.stringify(usage));
+  }
+  await writeFile(setup.options.usageFile, lines.join('\n') + '\n');
+  return pending;
+}
+
+type OldUsage = Awaited<ReturnType<typeof saveOldUsage>>[number];
+
+async function checkOldUsage(setup: GatewayFixture, recovered: BudgetActor, row: OldUsage)
+{
+  function sameReservation(reservation: Reservation)
+  {
+    return reservation.id === row.id;
+  }
+  const reservation = recovered.state.reservations.find(sameReservation);
+  strictEqual(reservation?.settledCents, row.expectedCents);
+  const effects = await history(setup.nats.store, `effect-${row.id}`, 'test');
+  strictEqual(effects.length, 1);
+  strictEqual(effects[0]?.event.type, row.expectedCents === undefined ? uncertainEffect : observedEffect);
+  const details = expect(effects[0]?.event.data);
+  if (row.expectedCents === undefined)
+    details.toMatchObject({ reason: missingTariff });
+  else
+    details.toMatchObject({ costCents: row.expectedCents, usage: { priceTableId: retiredPriceTable } });
+}
+
+async function recoversOldTariffUsage()
+{
+  const setup = await fixture(20000, 20000, false, 'gpt-6.1-sol');
   let replacement: Awaited<ReturnType<typeof startTestDecision>> | undefined;
   try {
-    const pending = [
-      { id: randomUUID(), model: 'gpt-5-nano', amountCents: 50, expectedCents: 43 },
-      { id: randomUUID(), model: 'unknown-model', amountCents: 100, expectedCents: undefined },
-      { id: randomUUID(), model: 'unknown-model', amountCents: 100, expectedCents: undefined, outcome: 'error' as const },
-      { id: randomUUID(), model: 'gpt-5-mini', amountCents: 250, expectedCents: 214 },
-    ];
-    for (const row of pending) await f.append('budget-test', 'budget.reserved', {
-      reservationId: row.id, permitId: row.id, amountCents: row.amountCents, payingGroupId: 'test', assistantId: 'assistant',
-      modelCall: { model: row.model, priceTableId: 'openai-2026-10-02-eur95', computerId: 'computer', assistantId: 'assistant',
-        requesterId: 'alice', conversationId: 'conversation', turnId: 'turn', threadId: 'thread', contextDigest: '0'.repeat(64) },
-    });
-    await writeFile(f.options.usageFile, pending.map(row => JSON.stringify('outcome' in row ? { id: row.id, outcome: row.outcome } : { id: row.id, inputTokens: 1_000_000, outputTokens: 1_000_000 })).join('\n') + '\n');
-    await f.decisionDown();
-    const recovered = new BudgetActor(f.nats.store, 'test'); await recovered.start();
-    replacement = await startTestDecision(recovered, f.identity, f.binding,
-      { port: Number(new URL(f.options.decisionUrl).port) });
-    await ingestUsage(recovered, f.options.usageFile);
-    await until(() => recovered.state.reservations.filter(r => r.call.model !== 'unknown-model').every(r => r.settledCents !== undefined));
-    for (const row of pending) {
-      expect(recovered.state.reservations.find(r => r.id === row.id)?.settledCents).toBe(row.expectedCents);
-      const effects = await history(f.nats.store, `effect-${row.id}`, 'test');
-      expect(effects.map(r => r.event.type)).toEqual([row.expectedCents === undefined ? 'effect.uncertain' : 'effect.observed']);
-      if (row.expectedCents === undefined) expect(effects[0]?.event.data).toMatchObject({ reason: 'unknown_tariff' });
-      else expect(effects[0]?.event.data).toMatchObject({ costCents: row.expectedCents, usage: { priceTableId: 'openai-2026-10-02-eur95' } });
+    const pending = await saveOldUsage(setup);
+    await setup.decisionDown();
+    const recovered = new BudgetActor(setup.nats.store, 'test');
+    await recovered.start();
+    const ports = restartPorts(setup.options.decisionUrl, setup.budgetUrl);
+    replacement = await startTestDecision(recovered, setup.identity, setup.binding, ports);
+    await ingestUsage(recovered, setup.options.usageFile);
+    function knownChargesSettled()
+    {
+      for (const reservation of recovered.state.reservations)
+        if (reservation.call.model !== missingModel && !isSettled(reservation))
+          return false;
+      return true;
     }
-    expect(totals(recovered.state).reservedCents).toBe(0);
+    await until(knownChargesSettled);
+    for (const row of pending)
+      await checkOldUsage(setup, recovered, row);
+    strictEqual(totals(recovered.state).reservedCents, 0);
     for (const model of ['gpt-5-nano', 'gpt-5-mini']) {
-      expect((await f.call({ 'x-turn-token': await f.sign({ ...f.t, model }, 'decision-service') }, { model })).status).toBe(403);
+      const token = await setup.sign({ ...setup.t, model }, 'decision-service');
+      strictEqual((await setup.call({ 'x-turn-token': token }, { model })).status, 403);
     }
-    expect((await f.call()).status).toBe(200);
-    await until(async () => {
-      await ingestUsage(recovered, f.options.usageFile);
+    strictEqual((await setup.call()).status, 200);
+    async function latestSettled()
+    {
+      await ingestUsage(recovered, setup.options.usageFile);
       return recovered.state.reservations.at(-1)?.settledCents !== undefined;
-    });
-    expect(recovered.state.reservations.at(-1)?.settledCents).toBe(1);
-    expect(totals(recovered.state)).toMatchObject({ reservedCents: 0, todayCents: 257 });
-    expect(f.received()).toBe(1);
-    await f.runner.rebuild(budgets); expect(await readBudget(f.db, 'test')).toEqual(recovered.state);
-  } finally { await replacement?.close(); await f.close(); }
-}, 40_000);
+    }
+    await until(latestSettled);
+    strictEqual(recovered.state.reservations.at(-1)?.settledCents, 1);
+    const charged = expect(totals(recovered.state));
+    charged.toMatchObject({ reservedCents: 0, todayCents: 257 });
+    strictEqual(setup.received(), 1);
+    await setup.runner.rebuild(budgets);
+    const replayed = expect(await readBudget(setup.db, 'test'));
+    replayed.toEqual(recovered.state);
+  } finally {
+    await replacement?.close();
+    await setup.close();
+  }
+}
+
+it('recovers old-tariff usage after an upgrade and continues past an unknown model',
+  recoversOldTariffUsage, 40_000);
 it('keeps the configured zero-ceiling stop when decision audits fail and callers retry', async () => {
   const f = await fixture(0, 0);
   const append = f.nats.store.append.bind(f.nats.store);

@@ -30,7 +30,7 @@ does not reserve or spend money.
 
 [Turn admission](child-turn.ts) checks the requester, computer and thread before
 accepting the payer. [The start details](child-turn.types.ts) also carry the deadline
-for rechecking access. [Server](../../../../../../apps/server/src/chat/children/child-routes.ts)
+for rechecking access. [Server](../../../../../../apps/server/src/chat/child-routes.ts)
 uses the [request checks](child-requests.ts) when someone starts or retries a chat.
 
 [Publication](publications.ts) checks who can see a reviewed answer and
@@ -49,7 +49,7 @@ reader still has access through the parent conversation.
 
 ## How it connects
 
-The [chat routes](../../../../../../apps/server/src/chat/children/child-routes.ts) let a person
+The [chat routes](../../../../../../apps/server/src/chat/child-routes.ts) let a person
 review and confirm who will see the message. After an interruption,
 [Server](../../../../../../apps/server/src/chat/children/child-recovery.ts) schedules
 another check. [Recovery](recover-child-requests.ts) finds unfinished requests
@@ -60,7 +60,7 @@ the same conversation. It leaves the request queued if a check is unavailable.
 computer and thread for a new turn. [Routine preparation](../../../../../../apps/server/src/routine-root.ts)
 uses the same model and computer checks.
 
-[Server](../../../../../../apps/server/src/chat/turns/bridge-conversation.ts) checks whether
+[Server](../../../../../../apps/server/src/chat/bridge-conversation.ts) checks whether
 to release the first input to the assistant's computer. When the computer reports
 a start, [Server checks again](../../../../../../apps/server/src/chat/turns/bridge-turn-admission.ts)
 before asking for permission to spend. A mismatched activation leaves the work waiting.

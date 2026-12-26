@@ -9,7 +9,7 @@ Send the saved stop to the computer before it accepts more work.
 
 ## Main files
 
-[The status route](budget-stops.ts) checks membership after loading the
+[The status route](../budget-stops.ts) checks membership after loading the
 turn and its spending record. [The bridge](bridge-budget-stops.ts) sends
 a stop for each affected turn.
 

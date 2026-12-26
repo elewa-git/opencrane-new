@@ -12,7 +12,7 @@ the number of reads needed to start a turn stays bounded as chat history grows.
 
 - [Admission cost](turn-admission-cost.test.ts) counts reads at several
   conversation lengths.
-- [Credentials](turn-credentials.test.ts) checks when the selected account
+- [Credentials](../../../turn-credentials.test.ts) checks when the selected account
   is ready and when access must be checked.
 - [Failure reports](turn-failure-report.test.ts) check that saved reasons
   survive replay and raw model errors stay private.

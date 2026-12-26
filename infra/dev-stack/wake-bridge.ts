@@ -18,9 +18,9 @@ function markBridge(source: string)
 {
   const connected = 'initialised = true;';
   const ready = insertMarker(source, connected, 'codex_ready', connected + ' $marker');
-  const listen = "}).listen(8081, '0.0.0.0');";
+  const listen = "server.listen(healthPort, '0.0.0.0');";
   const listening = insertMarker(ready, listen, 'process_ready',
-    "}).listen(8081, '0.0.0.0', function processReady() { $marker });");
+    "server.listen(healthPort, '0.0.0.0', function processReady() { $marker });");
   const reported = 'reported = true;';
   const healthy = insertMarker(listening, reported, 'health_ready', reported + ' $marker');
   const notify = '\n  channel.notification(message);';

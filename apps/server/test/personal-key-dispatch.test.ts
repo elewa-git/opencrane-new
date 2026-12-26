@@ -67,7 +67,7 @@ async function releaseOwnVerifiedKey() {
   expect(permitted.status, await permitted.text()).toBe(200);
   const permit = permitted.headers.get('x-opencrane-mcp-permit');
   expect(permit).toBeTruthy();
-  const sent = await fetch(`${base}/dispatch${path}`, { method: 'POST', body,
+  const sent = await fetch(`${runtime.options.dispatchUrl}/dispatch${path}`, { method: 'POST', body,
     headers: { 'content-type': 'application/json', 'x-opencrane-mcp-permit': permit! } });
   expect(sent.status).toBe(200);
   expect(await sent.json()).toMatchObject({ result: {
@@ -79,7 +79,7 @@ async function releaseOwnVerifiedKey() {
   for await (const row of setup.nats.store.readStream('credential-*')) records.push(row);
   expect(records).toHaveLength(1);
   expect(JSON.stringify(records)).not.toContain(setup.accounts[0].key);
-  const replay = await fetch(`${base}/dispatch${path}`, { method: 'POST', body,
+  const replay = await fetch(`${runtime.options.dispatchUrl}/dispatch${path}`, { method: 'POST', body,
     headers: { 'content-type': 'application/json', 'x-opencrane-mcp-permit': permit! } });
   expect(replay.status).toBe(403);
   expect((await history(setup.nats.store, `mcp-${setup.serverId}`, 'test')).length).toBeGreaterThan(4);

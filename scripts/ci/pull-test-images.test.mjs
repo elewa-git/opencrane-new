@@ -9,11 +9,9 @@ const minio = 'mirror.gcr.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:' 
   'f93b327d2d9a81ef9d9a966d2c7fbe3ea4d657d23ed412566c20d488e9f73332';
 const clamav = 'mirror.gcr.io/clamav/clamav-debian:1.5.2@sha256:' +
   '24b4b24c303efed21633b29d61096fab4a8a7e158a595149238c7bef7b39873c';
-const node = 'mirror.gcr.io/library/node:22.23.1-bookworm-slim@sha256:' +
-  '8607a9064d4a571140998ae9e52a3b3fcf9cff361d04642d5971e6cd76d39e27';
 const openfga = 'ghcr.io/openfga/openfga:v1.21.0@sha256:' +
   '51bece5c31783bfeb150eae0f1c818ae804c50d39e0a311c43ff5357fed6debd';
-const images = [minio, clamav, node, openfga];
+const images = [minio, clamav, openfga];
 
 function writeFakeCommands(directory) {
   const docker = `#!/usr/bin/env node

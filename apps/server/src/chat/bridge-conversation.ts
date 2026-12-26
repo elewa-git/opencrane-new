@@ -1,3 +1,4 @@
+/** @file Deliver a chat's files, turns and stops to its Computer. */
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import type { PreparePersonalOAuth } from '@opencrane/models';
 import { prepareOAuthToolServers } from '@opencrane/tools-accounts/prepare-oauth-tool-servers';
@@ -8,10 +9,10 @@ import {
 } from '@opencrane/agents-personal-onboarding/persona/approved-persona';
 import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
-import type { createRoutineWake } from '../routines/routine-wake.ts';
+import type { createRoutineWake } from './routines/routine-wake.ts';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
 import { pendingBudgetStops } from '@opencrane/models';
-import { sendBudgetStops } from '../budgets/bridge-budget-stops.ts';
+import { sendBudgetStops } from './budgets/bridge-budget-stops.ts';
 import { chatMembership } from '@opencrane/conversations/participation';
 import { readComputerControl } from '@opencrane/auth/computer-summary';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
@@ -29,25 +30,34 @@ import { TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { requiredExecutionMode } from '@opencrane/conversations/admission';
 import type { ExecutionMode } from '@opencrane/conversations/admission/types';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { agentSession } from '../reports.ts';
-import type { ChatOptions } from '../options.ts';
+import { agentSession } from './reports.ts';
+import type { ChatOptions } from './options.ts';
 import { buildTurnTools } from '@opencrane/tools-offers/turn-tools';
 import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/tool-delivery';
-import { cleanClosedConversation, recoverTerminalTurns } from '../commands/close-cleanup.ts';
-import type { CloseCleanupCursor, TurnRecovery } from '../commands/close-cleanup.types.ts';
+import { cleanClosedConversation, recoverTerminalTurns } from './close-cleanup.ts';
+import type { CloseCleanupCursor, TurnRecovery } from './commands/close-cleanup.types.ts';
 
 import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input/types';
 
 type Tokens = Parameters<typeof resumeComputer>[1];
+/** List the services available to the watcher and its optional features. */
 export type WatchOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store' | 'db'> &
   Partial<Pick<ChatOptions, 'binding' | 'feed' | 'memoryDb' | 'readApprovedPersona'>> & {
+    /** Read Memory keys here when Memory is enabled. */
     keyDirectory?: string;
+    /** Ask this private address to start the first turn of a side conversation. */
     childStartUrl?: string;
+    /** Read the files attached to a message. */
     objects?: Client;
+    /** List the tool servers published in this silo. */
     catalogue?: Pick<ReturnType<typeof connectMcpCatalogue>, 'rows'>;
+    /** Renew a member's sign-in before offering their tools. */
     preparePersonalOAuth?: PreparePersonalOAuth;
+    /** Read the current sign-in settings for a tool service. */
     loadOAuthConfiguration?: OAuthConfigurationLoader;
+    /** Give approval routes a way to ask about a waiting call. */
     installRetainedCall?: (read: NonNullable<ChatOptions['retainedCall']>) => void;
+    /** Give due routines a way to wake their Computer. */
     installRoutineWake?: (wake: ReturnType<typeof createRoutineWake>) => void;
   };
 type BridgeLink = {
@@ -61,17 +71,23 @@ type BridgeLink = {
 };
 type ControlCheck = () => Promise<boolean>;
 type Connection = (computerId: string, assistantId: string) => Promise<BridgeLink>;
+/** Say whether a chat still has work and when to look at it again. */
 export type ConversationProgress = {
+  /** Keep the chat active while a turn, file or stop is unfinished. */
   pending: boolean;
   // Recheck an unchanged chat while delivery or recovery still needs work.
+  /** Ask for another check even when no new event arrives. */
   retry: boolean;
+  /** Notice when the Computer has reconnected since this delivery. */
   connectionId?: number;
+  /** Continue closing a long conversation from the last checked turn. */
   cursor?: CloseCleanupCursor;
 };
 const computerData = z.object({ computerId: z.string() });
 const logger = createLogger('bridge');
 const toolBuildLimitMs = 1000;
 
+/** Send each file once and stop when a person takes control. */
 async function deliverUploads(options: WatchOptions, link: BridgeLink, uploads: Upload[],
   controlPending: ControlCheck) {
   const objects = options.objects;
@@ -88,6 +104,7 @@ async function deliverUploads(options: WatchOptions, link: BridgeLink, uploads: 
   }
 }
 
+/** Rebuild the assistant's current Computer and the state of its turns. */
 export function assistantSnapshot(lifecycle: ChatRows, kind: string | undefined, silo: string) {
   let current: ChatRows[number]['event'] | undefined;
   const closed = new Set<string>();
@@ -143,11 +160,13 @@ export function assistantSnapshot(lifecycle: ChatRows, kind: string | undefined,
     computerStartHead, controlPending };
 }
 
+/** Recognise a session that only prepares a routine. */
 function isRoutinePreparation(created: ReturnType<typeof agentSession>) {
   const configuration = sessionConfiguration({ conversation: created, memoryEnabled: false });
   return configuration.kind === 'routine';
 }
 
+/** Hold work for a Computer that is not ready or was rejected. */
 function computerUnavailable(type: string, computerId: string, refused: Set<string>) {
   return type !== 'computer.ready' || refused.has(computerId);
 }
@@ -164,16 +183,19 @@ function turnRecovery(conversation: AgentSession, computerId: string,
   };
 }
 
+/** Bring one chat up to date and report whether to check it again. */
 export async function processConversation(options: WatchOptions, tokens: Tokens,
   conversation: AgentSession, assistant: ReturnType<typeof assistantSnapshot>,
   refused: Set<string>, connection: Connection,
   computerHistoryUnavailable = false, checkControl?: ControlCheck,
   closeCursor?: CloseCleanupCursor): Promise<ConversationProgress> {
   const rows = await chatHistory(options.store, options.silo, conversation.conversationId);
+  /** Read new messages and pass on any spending stop first. */
   async function refreshStops(beforeTurn = false) {
     await readNewConversationRows(options, conversation.conversationId, rows, beforeTurn);
     sendBudgetStops(link, pendingBudgetStops(rows, assistant.closed));
   }
+  /** Check for control, then catch stops saved during that check. */
   async function controlPending() {
     let control: boolean;
     if (checkControl) {
@@ -192,6 +214,7 @@ export async function processConversation(options: WatchOptions, tokens: Tokens,
   if (isRoutinePreparation(created)) {
     return { pending: false, retry: false };
   }
+  /** Recognise the record that closes a conversation. */
   function isConversationClosed(row: ChatRows[number]) {
     return row.event.type === 'conversation.closed';
   }
@@ -246,6 +269,7 @@ export async function processConversation(options: WatchOptions, tokens: Tokens,
   return { pending: true, retry, connectionId: link.connectionId };
 }
 
+/** Find the next message and the spending stops still to send. */
 function pendingConversationWork(rows: ChatRows, closedTurns: Set<string>) {
   const message = pendingMessage(rows);
   const stops = pendingBudgetStops(rows, closedTurns);
@@ -253,6 +277,7 @@ function pendingConversationWork(rows: ChatRows, closedTurns: Set<string>) {
   return { message, stops, waitingWork };
 }
 
+/** Add only the rows saved since the last read. */
 async function readNewConversationRows(options: WatchOptions, conversationId: string,
   rows: ChatRows, beforeTurn = false) {
   const subject = `conversation-${conversationId}`;
@@ -271,12 +296,14 @@ async function readNewConversationRows(options: WatchOptions, conversationId: st
   }
 }
 
+/** Keep checking while a delivery or an accepted turn is outstanding. */
 function needsDeliveryRetry(message: ChatRows[number] | undefined,
   started: Set<string>, pendingDeliveries: number) {
   const unacceptedMessage = message !== undefined && !started.has(message.event.id);
   return pendingDeliveries > 0 || unacceptedMessage;
 }
 
+/** Offer the next turn after checking membership, control and stops. */
 async function sendWaitingTurn(options: WatchOptions, link: BridgeLink,
   conversation: AgentSession, rows: ChatRows, uploads: Upload[],
   message: ChatRows[number], kind: string, started: Set<string>, controlPending: ControlCheck,
@@ -301,6 +328,7 @@ async function sendWaitingTurn(options: WatchOptions, link: BridgeLink,
   const identity = await assistantTurnIdentity(options.readApprovedPersona, turn, kind);
   Object.assign(turn, identity);
   const baseMessageBytes = Buffer.byteLength(JSON.stringify(turn));
+  /** Leave out tools when the member asked for a turn without them. */
   async function buildTools() {
     if (requested.executionMode === 'memory_free') return [];
     return toolsForTurn(options, turn, kind, mode, link.approvalWaiting === true);
@@ -319,12 +347,14 @@ async function sendWaitingTurn(options: WatchOptions, link: BridgeLink,
   link.socket.send(JSON.stringify(turn));
 }
 
+/** Keep the time and limits of the offer for a later retry. */
 function rememberTurnDelivery(sentTurns: Map<string, TurnDelivery>, conversationId: string,
   turn: ReturnType<typeof turnMessage> & { assistantKind?: string }, baseMessageBytes: number) {
   const delivery = sentTurns.get(conversationId);
   if (!delivery) {
     return;
   }
+  /** Recognise the built-in Memory tools. */
   function isMemoryTool(tool: TurnDelivery['tools'][number]) {
     return tool.serverId === 'memory';
   }
@@ -336,6 +366,7 @@ function rememberTurnDelivery(sentTurns: Map<string, TurnDelivery>, conversation
   sentTurns.set(conversationId, updated);
 }
 
+/** Send the turn without tools when their list cannot be built. */
 async function toolsForMessageOrEmpty(sentTurns: Map<string, TurnDelivery>,
   conversationId: string, turnId: string,
   build: () => Promise<Awaited<ReturnType<typeof buildTurnTools>>>) {
@@ -348,6 +379,7 @@ async function toolsForMessageOrEmpty(sentTurns: Map<string, TurnDelivery>,
   }
 }
 
+/** Stop waiting for a tool list after a fixed time. */
 async function withToolBuildLimit<T>(build: () => Promise<T>, limitMs = toolBuildLimitMs) {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_resolve, reject) => {
@@ -360,17 +392,21 @@ async function withToolBuildLimit<T>(build: () => Promise<T>, limitMs = toolBuil
   }
 }
 
+/** Create the timer callback that ends the wait. */
 function toolBuildDeadline(reject: (reason: Error) => void) {
+  /** End the wait with a fixed error. */
   function rejectToolBuildDeadline() {
     reject(new Error('Tool list build deadline exceeded'));
   }
   return rejectToolBuildDeadline;
 }
 
+/** Offer no tools for this turn. */
 function emptyTools() {
   return Promise.resolve([]);
 }
 
+/** Offer only the reviewed tools that this requester may use. */
 async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnMessage>, kind: string, mode: ExecutionMode,
   approvalWaiting: boolean) {
   const contextKind = 'sharingClass' in turn ? 'shared_child' as const : undefined;
@@ -385,6 +421,7 @@ async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnM
     return [];
   }
 
+  /** Read the silo's published tool catalogue. */
   const readCatalogue = async function readCatalogue() {
     return catalogue.rows(options.silo);
   };
@@ -394,6 +431,7 @@ async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnM
   const { preparePersonalOAuth, ...readOptions } = options;
   const readers = turnToolReaders({ ...readOptions, binding: options.binding });
   const serializedMessageBytes = Buffer.byteLength(JSON.stringify(turn), 'utf8');
+  /** Keep only the server id for the account checks. */
   function serverReference(row: (typeof catalogueRows)[number]) {
     return { serverId: row.serverId };
   }
@@ -410,22 +448,26 @@ async function toolsForTurn(options: WatchOptions, turn: ReturnType<typeof turnM
     approvalWaiting,
     ...readers,
   };
+  /** Build the offer from the servers that are ready for this member. */
   function build() {
     return buildTurnTools(toolInput, configuration.memory === 'personal');
   }
   return withToolBuildLimit(build, remainingReadMs);
 }
 
+/** Recognise a server that has finished its review. */
 function isPublishedServer(
   row: Awaited<ReturnType<NonNullable<WatchOptions['catalogue']>['rows']>>[number],
 ) {
   return row.status.kind === 'ready';
 }
 
+/** Pass on a member's request to stop the current turn. */
 function sendStop(socket: WebSocket, rows: ChatRows,
   message: ChatRows[number] | undefined, conversationId: string) {
   if (!message) return;
   const turnId = message.event.id;
+  /** Match a manual stop for this turn, not a spending stop. */
   function isStopRequest(row: ChatRows[number]) {
     if (row.event.type !== 'agent.turn_stop_requested') return false;
     const stop = agentTurnStopRequestedDataSchema.parse(row.event.data);
@@ -436,6 +478,7 @@ function sendStop(socket: WebSocket, rows: ChatRows,
   }
 }
 
+/** Read a checked file and refuse more bytes than were recorded. */
 async function promotedBytes(objects: Client, file: z.infer<typeof fileUploadedDataSchema>) {
   const stream = await objects.getObject('files', file.objectKey);
   const parts: Buffer[] = [];

@@ -23,10 +23,10 @@ import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
 import type { Inputs, Scan, ScanResult } from '@opencrane/tools-images-contracts/scan';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
-import { trustedHostedImageInputs } from '../../src/dispatcher/hosted-image-inputs.ts';
-import { sharedCertificates } from '../../../../libs/event-store/main/test/certificates.ts';
-import { createScannerService } from '../../../../infra/clamav/service.mjs';
-import { runAndWriteHostedImageCheck } from '../../../../infra/clamav/image-worker.mjs';
+import { trustedHostedImageInputs } from '../src/dispatcher/hosted-image-inputs.ts';
+import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
+import { createScannerService } from '../../../infra/clamav/service.mjs';
+import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 
 const digest = 'a'.repeat(64);
 const serverId = 'saved-image';

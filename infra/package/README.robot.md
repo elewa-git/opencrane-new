@@ -260,6 +260,10 @@ The private models container runs Budget on loopback port 43005
 policy admits only dispatcher Pods in the same namespace on this port.
 Both settings are forbidden in shared runtime values and Secrets.
 
+Only the models container gets `TOOL_DISPATCH_PORT`. Each installation binds
+port 43006 on its own Pod's loopback interface. The relay and Server Service
+do not forward it. Shared runtime values and Secrets cannot set it.
+
 The packaged computer keeps the development template's complete volume list and mounts.
 Its web exchange uses an 8 MiB memory volume at `/run/computer-web`. Private, Codex,
 control and desktop memory volumes remain 16 MiB each. The root filesystem stays read-only.
@@ -812,7 +816,12 @@ It checks out `github.sha` without persisted credentials and builds the package 
 with that source label. It inspects the immutable image, runs the saved-layer/bootstrap
 checks and scans every shipped layer using the pinned Syft downloader. The existing
 `check-licences.py` inventory and `check_package_promotion` rules must pass unchanged.
-Changed components require a reviewed inventory; CI never invents licence decisions.
+Review changed components before updating the inventory. Run
+`nice -n 10 python3 infra/package/check-application.test.py` to compare the
+names and versions of shipped OpenCrane workspaces with the Server inventory.
+The image excludes test fixtures and copies selected Computer files without
+its package manifest. The all-layer scan still checks every installed component
+and its licence before approval.
 
 `check-application.py` authenticates all three snapshot indexes named in
 `package-debian-main.json`. It reads the keyring from the pinned image and requires its

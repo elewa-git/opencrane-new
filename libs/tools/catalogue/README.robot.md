@@ -397,7 +397,7 @@ with different data stops recovery. A matching entry or a handler receipt
 prevents another enqueue. Failed image jobs are retried separately.
 Recovery itself never runs the scanner.
 
-Run the [queue tests](../../../apps/ops/test/tools/hosted-image-check.test.ts)
+Run the [queue tests](../../../apps/ops/test/hosted-image-check.test.ts)
 and [scanner tests](../../../scripts/clamav-image-client.test.mjs).
 See the [private settings](../../../apps/ops/README.robot.md#hosted-image-check-jobs)
 for the local tools and fixture.

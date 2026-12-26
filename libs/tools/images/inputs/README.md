@@ -57,7 +57,7 @@ disposable database and the scanner tools described in the [Ops guide](../../../
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/images/inputs
 nice -n 10 npx vitest run --maxWorkers=1 libs/tools/images/inputs/test
-nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/tools/hosted-image-check.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/hosted-image-check.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/tools/hosted-image-local-tools.test.ts
 ```
 

@@ -8,8 +8,6 @@ images=(
   'mirror.gcr.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:f93b327d2d9a81ef9d9a966d2c7fbe3ea4d657d23ed412566c20d488e9f73332'
   # Index: sha256:14e2e0805c6a5ff6728ea591c05565e0f0954d93e8701919012c3a8c44e20674
   'mirror.gcr.io/clamav/clamav-debian:1.5.2@sha256:24b4b24c303efed21633b29d61096fab4a8a7e158a595149238c7bef7b39873c'
-  # Index: sha256:6c74791e557ce11fc957704f6d4fe134a7bc8d6f5ca4403205b2966bd488f6b3
-  'mirror.gcr.io/library/node:22.23.1-bookworm-slim@sha256:8607a9064d4a571140998ae9e52a3b3fcf9cff361d04642d5971e6cd76d39e27'
   # Index: sha256:2113c664a486b5da8d7a2cdab479e0d4e30639c80fd2c000540f645c1dbc1e55
   'ghcr.io/openfga/openfga:v1.21.0@sha256:51bece5c31783bfeb150eae0f1c818ae804c50d39e0a311c43ff5357fed6debd'
 )

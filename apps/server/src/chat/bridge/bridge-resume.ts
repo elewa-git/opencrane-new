@@ -1,21 +1,26 @@
+/** @file Recover saved reports before the Computer sends new ones. */
 import type { WebSocket } from 'ws';
 import type { ChatOptions } from '../options.ts';
 import { bridgeControl } from './bridge-control.ts';
 import { recoverBudgetRefusals } from '@opencrane/conversations/budget-refusal';
-import { requireWakeLive, type WakeControl } from './bridge-opening.ts';
+import { requireWakeLive } from './bridge-opening.ts';
+import type { WakeControl } from '../reports.types.ts';
 import { reportPosition } from '../reports.ts';
 
 type ResumeOptions = Pick<ChatOptions, 'silo' | 'store'>;
 type ResumeInput = { computerId: string; assistantId: string };
 
+/** Finish recovery and then ask for reports after the last saved position. */
 export async function resumeBridgeReports(options: ResumeOptions, input: ResumeInput,
   socket: WebSocket, control: ReturnType<typeof bridgeControl>,
   recoverRoutines: () => Promise<void>, wakeControl?: WakeControl) {
+  /** Send any waiting control request while recovery is still reading. */
   function pollControl() {
     void control.send();
   }
   // Check this socket while setup is still reading reports. The watcher takes over afterwards.
   const timer = setInterval(pollControl, 250);
+  /** Leave later control requests to the bridge watcher. */
   function stopPolling() {
     clearInterval(timer);
   }

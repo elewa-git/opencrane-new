@@ -7,9 +7,35 @@ import type { ChatOptions } from './options.ts';
 
 /** Give each socket access to its silo and only the services available for this connection. */
 export type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &
-  Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & { keyDirectory?: string } &
-  { childStartUrl?: string } &
+  Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & {
+    /** Read Memory keys here when Memory is enabled. */
+    keyDirectory?: string;
+    /** Ask this private address to start the first turn of a side conversation. */
+    childStartUrl?: string;
+  } &
   Pick<Parameters<typeof bridgeControl>[0], 'stopExecution'>;
+
+/** Identify the Computer and the pass used to reach it. */
+export type BridgeInput = {
+  /** Reach the Computer through the private Kubernetes proxy. */
+  url: string;
+  /** Connect only to the Computer named in the pass. */
+  computerId: string;
+  /** Keep the connection with the assistant that owns the Computer. */
+  assistantId: string;
+  /** Present the short-lived pass installed on the Computer. */
+  bearer: string;
+  /** Refuse a Computer that has been replaced since the pass was issued. */
+  generation?: number;
+};
+
+/** Bound a wake by its deadline and by cancellation. */
+export type WakeControl = {
+  /** End the wake when its caller no longer needs it. */
+  signal: AbortSignal;
+  /** Stop at this time on the process clock. */
+  deadline: number;
+};
 
 /** Accumulate compatible report frames until the first write starts. */
 export type ReportBatch = {

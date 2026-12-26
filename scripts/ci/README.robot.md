@@ -95,13 +95,13 @@ for database creation and cleanup. Run test commands under `nice -n 10`.
 ## Test image downloads
 
 `pull-test-images.sh` runs once before Vitest in each shard and both fixture jobs.
-It pulls the existing MinIO, ClamAV base, Node base and OpenFGA digest pins from
+It pulls the MinIO, ClamAV base and OpenFGA digest pins from
 exactly the registries used by the test helpers. Each pin selects the linux/amd64
 image manifest rather than its multi-platform index. The adjacent comments keep
 the original index digests. The manifests came from each exact index using
 `docker buildx imagetools inspect --raw <registry/image:tag@index-digest>` and
 selecting the entry with `platform.os: linux` and `platform.architecture: amd64`.
-The helper-pin test checks all four selected digests against the pull commands,
+The helper-pin test checks all three selected digests against the pull commands,
 test helpers and ClamAV Dockerfile. Docker then reuses those images
 for container starts and local builds. The locally built computer and ClamAV
 images keep their existing build steps. PostgreSQL still uses the workflow's

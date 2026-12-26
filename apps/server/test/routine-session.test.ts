@@ -58,7 +58,7 @@ import { pauseRoutine } from '../src/routine-pause.ts';
 import { retireRoutine } from '../src/routine-retire.ts';
 import { requestRoutineStop } from '../src/routine-stop.ts';
 import { prepareRoutineSession } from '../src/routine-session.ts';
-import { assistantSnapshot, processConversation } from '../src/chat/turns/bridge-conversation.ts';
+import { assistantSnapshot, processConversation } from '../src/chat/bridge-conversation.ts';
 import { agentSession } from '../src/chat/reports.ts';
 import { prepareRoutineInput } from '../src/routine-input.ts';
 import { admitRoutineActivation } from '../src/routine-activation.ts';

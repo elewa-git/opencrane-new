@@ -43,7 +43,7 @@ function createSigningKey()
   return generateKeyPairSync('ec', options);
 }
 
-/** Exercise both private ports before pausing the writer's connection to NATS. */
+/** Exercise the private ports before pausing the writer's connection to NATS. */
 async function survivesSlowReply()
 {
   const nats = await natsFixture();
@@ -59,6 +59,10 @@ async function survivesSlowReply()
     assert.equal(budget.status, 403);
     const approver = await fetch(`http://127.0.0.1:${fixture.decisionPort}/settle`, invalidCharge);
     assert.equal(approver.status, 404);
+    const toolUrl = `http://127.0.0.1:${fixture.dispatchPort}/dispatch/mcp/fixture/installed`;
+    const tool = await fetch(toolUrl, invalidCharge);
+    assert.equal(tool.status, 403);
+    assert.equal(tool.headers.get('x-opencrane-decision'), 'refused');
     nats.pauseResponses(true);
     await delay(600);
     assert.equal(fixture.child.exitCode, null);
@@ -124,6 +128,7 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
   await appendUsage(usageFile, { id: initialUsageId, outcome: ObservationOutcome.Error });
   const decisionPort = await freePort();
   const settlementPort = await freePort();
+  const dispatchPort = await freePort();
   const gatewayPort = await freePort();
   const readinessPort = await freePort();
   const controlPort = await freePort();
@@ -139,6 +144,7 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
       MODEL_JWKS_FILE: `${directory}/jwks.json`,
       MODEL_DECISION_PORT: String(decisionPort),
       BUDGET_SETTLEMENT_PORT: String(settlementPort),
+      TOOL_DISPATCH_PORT: String(dispatchPort),
       MODEL_GATEWAY_PORT: String(gatewayPort),
       MODEL_READINESS_PORT: String(readinessPort),
       MODEL_GATEWAY_CONTROL_PORT: String(controlPort),
@@ -155,7 +161,7 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
   await waitForReadiness(child, readinessPort);
   return {
     child, directory, usageFile, readinessPort, gatewayPort, controlPort, initialUsageId,
-    decisionPort, settlementPort,
+    decisionPort, settlementPort, dispatchPort,
   };
 }
 
@@ -212,8 +218,10 @@ async function rejectedStartup(env: NodeJS.ProcessEnv): Promise<string>
 {
   try
   {
+    const dispatchPort = await freePort();
+    const environment = { ...env, TOOL_DISPATCH_PORT: String(dispatchPort) };
     await runProcess(process.execPath, ['--experimental-strip-types', modelsMain], {
-      timeout: 20_000, env,
+      timeout: 20_000, env: environment,
     });
   }
   catch (error)

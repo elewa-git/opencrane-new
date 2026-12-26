@@ -1208,8 +1208,8 @@ conversation closure, changed generation, spending stops, harmless updates, narr
 private directories, retained-file refusal, restart deduplication and permit reuse.
 Fresh-install qualification: NOT RUN. Outage tests use recording sockets, fake clocks,
 barriers and disposable NATS, PostgreSQL, OpenFGA and gateway fixtures. The SDK-outage
-regression uses the existing Apache-2.0 `@openfga/sdk` 0.9.7 as a declared test dependency;
-no runtime dependency or installed version changes.
+regression uses the existing Apache-2.0 `@openfga/sdk` 0.9.8 as a declared test dependency;
+no runtime dependency was added for it.
 
 ## Agent correction and forget decisions (Part of #97)
 

@@ -14,16 +14,16 @@ import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane
 import { database } from '@opencrane/projections/testing';
 import { createLogger } from '@opencrane/observability';
 import { event } from '@opencrane/event-store/testing';
-import { openfga } from '../../../../../libs/authz/main/test/services.ts';
-import { routine, joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
+import { openfga } from '../../../libs/authz/main/test/services.ts';
+import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from '../../../../server/test/support/duplicate-window.ts';
+  from '../../server/test/support/duplicate-window.ts';
 import * as gateway from '@opencrane/models/gateway';
-import * as tools from '../../../../../libs/models/main/src/mcp-dispatch.ts';
+import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import { SandboxClient } from '@opencrane/isolation';
-import { withRoutineLeadership } from '../../../src/routines/dispatch/routine-leadership.ts';
-import { dispatchRoutineCandidates, scanRoutineCandidates } from '../../../src/routines/dispatch/routine-scan.ts';
-import { runRoutineScheduler } from '../../../src/routines/dispatch/routine-production.ts';
+import { withRoutineLeadership } from '../src/routines/dispatch/routine-leadership.ts';
+import { dispatchRoutineCandidates, scanRoutineCandidates } from '../src/routines/dispatch/routine-scan.ts';
+import { runRoutineScheduler } from '../src/routines/dispatch/routine-production.ts';
 
 let storage: Awaited<ReturnType<typeof database>>;
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;

@@ -62,6 +62,7 @@ export async function memoryRights(store: EventStore, binding: Binding,
   }
   return { ...rights, confirm, writeAuthority };
 
+  /** Read current access and keep the first write check for later confirmation. */
   async function check(checkDeadline = deadline) {
     const started = memoryAccessStart(parsed, permissions);
     const authority = writeAuthority ?? await decisionAuthorityFence(store, started, [],

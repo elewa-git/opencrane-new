@@ -1,3 +1,4 @@
+/** @file End a takeover request that does not pause the Computer in time. */
 import { setTimeout as delay } from 'node:timers/promises';
 import { readComputerControl, type ComputerControl } from '@opencrane/auth/computer-summary';
 import type { Logger } from '@opencrane/observability';
@@ -5,6 +6,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { pauseTimeRemaining, forgetPauseDeadline } from '@opencrane/computers-viewing/pause-time';
 import { saveFailed } from '@opencrane/computers-viewing/pausing';
 
+/** Follow one pause request until it settles or its time runs out. */
 export async function watchTakeoverDeadline(store: EventStore, silo: string,
   assistantId: string, signal: AbortSignal, logger: Logger) {
   let logged = false;

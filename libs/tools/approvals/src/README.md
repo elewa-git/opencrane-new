@@ -20,7 +20,7 @@ reached the service and whether the same call can still be retried.
 
 ## How it connects
 
-[Server](../../../../apps/server/src/chat/approvals/approvals.ts) checks access before
+[Server](../../../../apps/server/src/chat/approvals.ts) checks access before
 showing a saved result. [Models](../../../models/main/src/approvals.ts)
 reads the approval and decides any request to try again.
 

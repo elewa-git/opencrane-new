@@ -7,6 +7,7 @@ import { discoveryStatus, registerRemote } from '@opencrane/tools-catalogue/regi
 
 import { startToolListener } from '../../src/tool-listener.ts';
 
+const temporaryPort = 0;
 const silo = 'test';
 const target = 'mcp.example.test';
 const registration = { locator: 'https://mcp.example.test/mcp' };
@@ -45,7 +46,7 @@ async function installsOnGateway()
   try
   {
     const prior = vi.getTimerCount();
-    const listener = await startToolListener(writer, options);
+    const listener = await startToolListener(writer, temporaryPort, options);
     try
     {
       assert.isAbove(vi.getTimerCount(), prior);

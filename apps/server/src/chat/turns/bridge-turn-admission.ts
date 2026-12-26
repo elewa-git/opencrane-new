@@ -1,3 +1,4 @@
+/** @file Decide whether a Computer may start or finish the reported turn. */
 import type { tokenIssuer } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { routineStartRefusal } from '../../routine-bridge.ts';
@@ -16,6 +17,7 @@ type Report = Omit<Parameters<typeof turnCommand>[2], 'status'> & { type: string
 type Context = Parameters<typeof turnCommand>[1];
 type Stage = Awaited<ReturnType<typeof childRequestStage>>;
 
+/** Hold the first turn of a side conversation until it is activated. */
 export async function checkedReportStage(options: Options, report: Report): Promise<Stage> {
   if (report.type !== 'agent.turn_started') return 'legacy';
   const facts = await readChatFacts(options.store, options.silo,
@@ -27,6 +29,7 @@ export async function checkedReportStage(options: Options, report: Report): Prom
   return stage;
 }
 
+/** Save the turn and explain a refusal without exposing its cause. */
 export async function admitBridgeTurn(options: Options, computer: Computer,
   context: Context, report: Report, status: Parameters<typeof turnCommand>[2]['status'],
   replay: boolean, stage: Stage, tokens: Tokens | undefined,

@@ -13,12 +13,17 @@ import { createLocalJWKSet, exportJWK, importPKCS8, importSPKI, jwtVerify, SignJ
 /** Limit the account selections signed into one turn pass. */
 export const maximumPersonalSelections = 20;
 
+const selectionRevision = z.int();
+const personalSelectionSchema = z.object({ serverId: recordIdSchema,
+  profileId: recordIdSchema,
+  selectionRevision: selectionRevision.positive() });
+const selectionList = z.array(personalSelectionSchema);
+const personalSelectionsSchema = selectionList.max(maximumPersonalSelections);
+
 const turnClaimsSchema = optionalProviderTurnBindingSchema.safeExtend({
   useChatGptPlan: z.literal(true).optional(),
   sharingClass: z.literal('shared_only').optional(),
-  personalSelections: z.array(z.object({ serverId: recordIdSchema,
-    profileId: recordIdSchema,
-    selectionRevision: z.int().positive() })).max(maximumPersonalSelections).optional(),
+  personalSelections: personalSelectionsSchema.optional(),
 });
 export type PersonalTurnSelection = NonNullable<z.infer<typeof turnClaimsSchema>['personalSelections']>[number];
 

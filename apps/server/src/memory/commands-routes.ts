@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readActiveMember } from '@opencrane/people';
-import { memoryHttpFailure } from './http-failure.ts';
+import { memoryFailureSchema, memoryHttpFailure } from './http-failure.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused,
   type MemoryOptions } from '@opencrane/memory';
@@ -73,7 +73,7 @@ export function registerMemoryCommands(app: FastifyInstance, config: AuthConfig,
         reply.header('retry-after', '1');
         return reply.code(503).send({ status: 'unavailable', reason: 'memory_busy' });
       }
-      const cause = error instanceof Error ? error : undefined;
+      const cause = memoryFailureSchema.parse(error);
       const failure = memoryHttpFailure(cause);
       return reply.code(failure.statusCode).send(failure.body);
     }

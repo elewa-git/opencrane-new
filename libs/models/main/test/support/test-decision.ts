@@ -18,6 +18,16 @@ import { mcpDispatch } from '../../src/mcp-dispatch.ts';
 /** Allow restart tests to reuse a port and provide only the services needed by each scenario. */
 type TestOptions = Partial<DecisionHandlerOptions> & { port?: number; budgetPort?: number };
 
+/** Keep both addresses only when a restarting caller still has clients for them. */
+export function restartPorts(decisionUrl: string, budgetUrl: string)
+{
+  const decision = new URL(decisionUrl);
+  const budget = new URL(budgetUrl);
+  const port = Number(decision.port);
+  const budgetPort = Number(budget.port);
+  return { port, budgetPort };
+}
+
 /** Open a disposable loopback socket for a single HTTP handler. */
 async function listen(handler: RequestListener, port = 0)
 {
@@ -62,11 +72,9 @@ export async function startTestDecision(
   const settings = { ...options, permits, logger };
   const handler = decisionHandler(actor, identity, binding, settings);
   const decision = await listen(handler, options.port);
-  let tools: Awaited<ReturnType<typeof listen>> | undefined;
+  let budget: Awaited<ReturnType<typeof listen>> | undefined;
   try
   {
-    tools = await listen(receive);
-    const closeTools = tools.close;
     const settle = settlementReceiver(actor);
 
     /** Serve settlement on its own port while the fixture controls the writer lifetime. */
@@ -74,18 +82,20 @@ export async function startTestDecision(
     {
       void settle(request, response);
     }
-    const budget = await listen(handleSettlement, options.budgetPort);
+    budget = await listen(handleSettlement, options.budgetPort);
+    const closeBudget = budget.close;
+    const tools = await listen(receive);
 
     /** Release all three test ports before the fixture restarts with a new writer. */
     async function close(): Promise<void>
     {
-      await Promise.all([closeTools(), decision.close(), budget.close()]);
+      await Promise.all([tools.close(), decision.close(), closeBudget()]);
     }
     return { url: decision.url, dispatchUrl: tools.url, budgetUrl: budget.url, close };
   }
   catch (error)
   {
-    await Promise.all([tools?.close(), decision.close()]);
+    await Promise.all([budget?.close(), decision.close()]);
     throw error;
   }
 }

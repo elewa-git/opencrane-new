@@ -138,7 +138,7 @@ when a write fails. Keep the cause and recovery details out of the body.
 
 ## Closed chat private process recovery
 
-`src/chat/commands/close-cleanup.ts` keeps an admitted restricted turn pending while its
+`src/chat/close-cleanup.ts` keeps an admitted restricted turn pending while its
 original computer is ready and no `agent.private_exited` record exists. A saved
 terminal or Stop send alone cannot complete this check. The bridge checks a saved
 computer binding when one exists. It also accepts an exit that overtakes the separate
@@ -625,7 +625,7 @@ checks that all 64 accepted reports are saved after the connection closes.
 
 The bridge polls closed agent sessions as well as open ones. It reads the saved
 conversation and computer events on every needed pass, including after a restart.
-`chat/commands/close-cleanup.ts` gives each waiting input a stable system
+`chat/close-cleanup.ts` gives each waiting input a stable system
 `agent.turn_failed` with reason `conversation_closed`. An admitted turn gets a
 conversation-bound Stop while its original computer is ready. The Stop retries
 after an uncertain send; it does not send the input again or wake a suspended
@@ -1505,6 +1505,7 @@ one of its required settings is missing.
 | `MODEL_JWKS_FILE` | Models | Yes | None | Path to the [public keys](../../libs/auth/workloads/README.robot.md) used to check signed tokens. |
 | `DEFAULT_PAYING_GROUP_ID` | Models | No | `installation-default` | Group charged for personal assistant use by default. |
 | `MODEL_DECISION_PORT` | Models | Yes | None | Port for model budget decisions. |
+| `TOOL_DISPATCH_PORT` | Models | Yes | None | Dedicated loopback port for approved tool calls. |
 | `MODEL_GATEWAY_PORT` | Models | Yes | None | Local port for the AI gateway. |
 | `AGENTGATEWAY_BINARY` | Models | Yes | None | Path to the agentgateway program. |
 | `MODEL_KEY_FILE` | Models | No; refused after switch-on | `.keys/.openai-key` in the repository root | Legacy gateway key file. Any configured value after switch-on stops startup. A custody directory without a static key selects the managed route before switch-on; it never resolves the default path. |
@@ -2881,7 +2882,7 @@ than 320 characters, also fails sign-in before a session cookie is written.
 The bridge advertises `approvalWaiting: true` in `resume`. Older computers ignore
 this extra field. A new computer can treat its absence as no approval-signal
 support, so it never sends an unknown message to an older server.
-The [bridge](src/chat/approvals/bridge-approvals.ts) checks each hint with
+The [bridge](src/chat/bridge-approvals.ts) checks each hint with
 [Tools](../../libs/tools/approvals/src/waiting.ts).
 The bridge accepts a strict `approval_waiting` message before parsing stored reports.
 It has a lower-case 64-hex `approvalId`, plus `conversationId` and `turnId` of
@@ -4366,7 +4367,7 @@ Its final write check includes `inheritedChildSubjects` alongside caller, target
 and child participation streams. `test/conversations/children/requests/child-participants.test.ts` uses real NATS,
 PostgreSQL and OpenFGA to check invitations, refusals, replay, saved retries and
 socket removal. The fixture follows `childSession` in the access regression tests.
-The tests declare the existing OpenFGA SDK 0.9.7, licensed Apache-2.0, as a development dependency.
+The tests declare the existing OpenFGA SDK 0.9.8, licensed Apache-2.0, as a development dependency.
 Origin, summaries, child creation and fresh-install qualification remain NOT RUN.
 
 Saved child self-removal retries are checked before conversation participation. Only the

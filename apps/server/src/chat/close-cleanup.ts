@@ -20,7 +20,7 @@ import { history } from '@opencrane/computers';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
-import type { ClosedChat, CloseCleanupCursor, TurnRecovery } from './close-cleanup.types.ts';
+import type { ClosedChat, CloseCleanupCursor, TurnRecovery } from './commands/close-cleanup.types.ts';
 
 type Link = { socket: WebSocket; connectionId: number; sentStops: Map<string, number> };
 type Options = { silo: string; store: EventStore };

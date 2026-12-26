@@ -119,6 +119,22 @@ async function checksPrivateMount()
 test('verifies the optional private mount before Helm without returning any credentials',
   checksPrivateMount);
 
+function rejectsSharedToolPort()
+{
+  const values = { mode: ModelMode.Provider } as const;
+  const stored = { data: { TOOL_DISPATCH_PORT: 'NDMwMDY=' } };
+  for (const name of ['runtime', 'runtimeFiles']) {
+    function check()
+    {
+      checkModelSecrets(name, stored, values);
+    }
+
+    assert.throws(check, /Tool dispatch must stay out of shared runtime Secrets/u);
+  }
+}
+
+test('a shared Secret cannot set the tool dispatch port', rejectsSharedToolPort);
+
 function rejectsSharedBudgetDestination()
 {
   const values = { mode: ModelMode.Provider } as const;

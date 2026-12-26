@@ -12,7 +12,7 @@ connection read-only. Both operations are available from this package.
 Use this [Computers](../README.md) entry point for lifecycle and viewing.
 The web settings route calls [Destinations](../destinations/README.md) directly.
 The [Ops worker](../../../apps/ops/src/worker.ts) imports the background jobs
-and watches the running computers. The [chat bridge](../../../apps/server/src/chat/turns/bridge-conversation.ts)
+and watches the running computers. The [chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
 requests a wake-up. The [desktop route](../../../apps/server/src/computers/view.ts)
 asks Viewing who may watch before connecting the viewer.
 

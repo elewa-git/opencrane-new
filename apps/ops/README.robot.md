@@ -1178,7 +1178,7 @@ The append receives the same lease signal, so its final check immediately before
 publication refuses cancellation received during or after its access callback.
 Pending reads keep their existing deadlines; cancellation does not detach them.
 
-`test/routines/occurrences/routine-due.test.ts` uses disposable NATS and OpenFGA for claims, access
+`test/routine-due.test.ts` uses disposable NATS and OpenFGA for claims, access
 removal, missing membership, permission loss, races and recovery.
 Ticks, catch-up, manual runs, activation,
 deployment and fresh-install execution qualification remain later work.
@@ -1214,7 +1214,7 @@ Each invocation has its own cancellation state. Old callbacks cannot use a later
 session, including after a normal return or a thrown callback. Errors contain no
 database address or callback error details. No routine history enters this check.
 
-`test/routines/dispatch/routine-leadership.test.ts` uses real PostgreSQL, NATS and OpenFGA. It covers
+`test/routine-leadership.test.ts` uses real PostgreSQL, NATS and OpenFGA. It covers
 competing sessions, other silos and budgets, terminated sessions during preparation,
 replacement sessions, shutdown, callback failure, deadline expiry and draining a
 pending check. A controlled-clock test sends a real query beyond one second while
@@ -1364,14 +1364,14 @@ Each call inspects a routine once; further bounded downtime ranges need another 
 Read-only calls retain their ten-second read deadline. No tick, process setting,
 sender, wake or enable switch is registered. Fresh-install live qualification is NOT RUN.
 
-`test/routines/dispatch/routine-scan.test.ts` uses disposable PostgreSQL/NATS with real leadership,
+`test/routine-scan.test.ts` uses disposable PostgreSQL/NATS with real leadership,
 projection and history reads. It covers 51-row pagination, silo exclusion, updates
 between pages, insertion before the previous id, retained-cursor restart, replay,
 old-table refusal, lag, changed events after selection, unavailable history after
 progress, slow-read continuation, cancellation, backwards clocks, Brussels/Apia
 and the sixty-second limit.
 Replay and the read-only scan append no events and call no execution service.
-`test/routines/dispatch/routine-dispatch.test.ts` adds real OpenFGA and checked writes, racing scans,
+`test/routine-dispatch.test.ts` adds real OpenFGA and checked writes, racing scans,
 restart/dedupe recovery, changed access, lease loss, shutdown and page-budget checks.
 Both paths keep execution unavailable. The read-only scan has no IAM port.
 
@@ -1403,9 +1403,9 @@ leadership cancellation and original turn id into that composition. The test run
 this callback through `runRoutineScheduler`; the worker still supplies none of its
 runtime dependencies. Public routine reads still report `executionAvailable: false`. See
 [the build record](../../docs/process/p4-24-pr10i/README.robot.md).
-`test/routines/dispatch/routine-dispatch.test.ts` checks that an enabled worker refuses a missing silo
+`test/routine-dispatch.test.ts` checks that an enabled worker refuses a missing silo
 and still makes no claim, hold or send when the silo is present.
-`test/routines/dispatch/routine-dispatch.test.ts` starts the real worker with absent, false, true
+`test/routine-dispatch.test.ts` starts the real worker with absent, false, true
 and invalid settings. It checks continued projection work when off and startup
 refusal without claims when on or invalid. It also checks the helper's exact
 missing-delivery error without the leadership wrapper.

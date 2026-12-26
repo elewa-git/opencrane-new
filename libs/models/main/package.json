@@ -108,6 +108,6 @@
     "@opencrane/protocol-tools-permissions": "0.1.0",
     "@opencrane/tools-accounts": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
-    "@openfga/sdk": "0.9.7"
+    "@openfga/sdk": "0.9.8"
   }
 }

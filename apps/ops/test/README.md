@@ -20,7 +20,7 @@ have additional prerequisites in the [operations guide](../README.md).
 - [People](people/README.md) checks which permissions change when a member leaves.
 - [Projector startup](projector/README.md) checks table order, locking and setup failures.
 - [Replay](replay/README.md) checks the read boundary, interrupted workers and rebuilt projections.
-- [routine-leadership.test.ts](routines/dispatch/routine-leadership.test.ts) checks who runs the routine scan.
+- [routine-leadership.test.ts](routine-leadership.test.ts) checks who runs the routine scan.
 - [Dispatcher tests](workers/dispatch/README.md) check how workers respond to saved changes.
 - [kubernetes.test.ts](kubernetes.test.ts) checks which Pod can receive a computer credential.
 - [mcp-kubernetes.test.ts](tools/mcp-kubernetes.test.ts) checks that a personal tool server
@@ -45,5 +45,5 @@ scheduling decisions.
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/ops/test/routines/dispatch/routine-leadership.test.ts
+nice -n 10 npm test -- apps/ops/test/routine-leadership.test.ts
 ```

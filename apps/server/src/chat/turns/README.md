@@ -11,7 +11,7 @@ before sending the turn.
 ## Main files
 
 [Polling](bridge-poll.ts) finds sessions with work to do.
-[Conversation delivery](bridge-conversation.ts) checks saved messages and
+[Conversation delivery](../bridge-conversation.ts) checks saved messages and
 Computer reports before sending another turn.
 [Admission](bridge-turn-admission.ts) checks a Computer’s request to start work.
 

@@ -33,6 +33,7 @@ type DueReceipt = Awaited<ReturnType<typeof claimRoutineDue>>;
 type Handoff = (due: DueReceipt & { routineId: string },
   leadership: Pick<Worker, 'signal' | 'checkCurrent'>) => Promise<{ status: 'sent' | 'unknown' }>;
 
+/** Refuse an invalid clock, silo or continuation before reading any routine. */
 function requireInput(worker: Worker, checkedAt: number) {
   const continuation = worker.continuation;
   if (!Number.isFinite(checkedAt) || !recordIdPattern.test(worker.silo) ||
@@ -44,6 +45,7 @@ function requireInput(worker: Worker, checkedAt: number) {
   }
 }
 
+/** Replay one routine and require its history to reach the projected position. */
 async function readCandidate(store: EventStore, silo: string, routineId: string,
   projectedPosition: number, deadline: number, check: () => void) {
   let state: RoutineState | undefined;
@@ -79,6 +81,7 @@ async function readCandidate(store: EventStore, silo: string, routineId: string,
   return { state, position, claims };
 }
 
+/** Decide whether the next saved slot is due, late, skipped or still to come. */
 function observation(state: RoutineState, now: number) {
   if (state.status !== 'active') {
     return { category: 'inactive' as const, occurrence: null };
@@ -141,6 +144,7 @@ export function dispatchRoutineCandidates(db: Query, store: EventStore,
   return inspectPage(db, store, worker, worker.binding, handoff);
 }
 
+/** Record the observed slot once and hand a claimed run to its delivery. */
 async function dispatchCandidate(store: EventStore, worker: Worker, binding: Binding,
   candidate: Awaited<ReturnType<typeof readCandidate>>, observed: ReturnType<typeof observation>,
   handoff?: Handoff) {
@@ -184,6 +188,7 @@ async function dispatchCandidate(store: EventStore, worker: Worker, binding: Bin
 }
 
 type Page = Awaited<ReturnType<typeof routineCandidatePage>>;
+/** Save where the next page starts, or nothing when every routine was read. */
 function pageContinuation(page: Page, examined: number, lastCompleted: Page['rows'][number] | undefined,
   silo: string, checkedAt: number): Continuation | null {
   if (examined === page.rows.length && page.rows.length < 50) {
@@ -197,6 +202,7 @@ function pageContinuation(page: Page, examined: number, lastCompleted: Page['row
     generation: page.generation, checkedAt };
 }
 
+/** Check the lease around each routine and report only the completed ones. */
 async function inspectPage(db: Query, store: EventStore, worker: Worker, binding?: Binding,
   handoff?: Handoff) {
   try {
@@ -206,6 +212,7 @@ async function inspectPage(db: Query, store: EventStore, worker: Worker, binding
     const continuation = worker.continuation;
     let checkedAt = continuation?.checkedAt ?? now();
     requireInput(worker, checkedAt);
+    /** Refuse a cancelled scan or a clock that has moved backwards. */
     function checkTime() {
       const current = now();
       if (worker.signal.aborted ||
@@ -214,12 +221,14 @@ async function inspectPage(db: Query, store: EventStore, worker: Worker, binding
       }
       checkedAt = current;
     }
+    /** Refuse to continue once the whole scan has used its time. */
     function check() {
       checkTime();
       if (performance.now() >= deadline) {
         throw new Error('Routine scan refused');
       }
     }
+    /** Confirm the lease, with a fresh limit when finishing a dispatch. */
     async function requireLeadership(finishing = false) {
       checkTime();
       let expires = Math.min(deadline, performance.now() + 1000);

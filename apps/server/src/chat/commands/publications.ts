@@ -1,3 +1,4 @@
+/** @file Review and publish a reply from a side conversation to its parent. */
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply, FastifyError } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
