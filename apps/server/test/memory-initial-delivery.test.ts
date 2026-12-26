@@ -27,7 +27,9 @@ import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures'
 import { buildServer } from '../src/server.ts';
 import { completeWelcome } from './support/onboarding/completed-welcome.ts';
 import { seedMemoryHistory } from './support/memory/facts/memory-history-seed.ts';
-import { claims, evidence } from './support/memory/delivery/initial-delivery-example.ts';
+import {
+  bridgeContext, canary, claims, evidence, releaseChanges, scopeId, slowAccessSubjects,
+} from './support/memory/delivery/initial-delivery-example.ts';
 import { initialMemoryTiming } from './support/memory/timing/initial-memory-timing.ts';
 import * as memoryOperations from '@opencrane/memory/operations';
 
@@ -46,7 +48,6 @@ vi.mock('@opencrane/observability', async function memoryLogging(importOriginal)
 let setup: Awaited<ReturnType<typeof fixture>>;
 let options: MemoryOptions;
 let keys: ReturnType<typeof personalMemoryKeysFixture>;
-const scopeId = memoryScopeId('test', 'person', 'alice');
 vi.mock('node:fs', async function filesystem(importOriginal) {
   const original = await importOriginal<typeof import('node:fs')>();
   return { ...original };
@@ -56,7 +57,6 @@ vi.mock('node:child_process', async function processes(importOriginal) {
   return { ...original };
 });
 
-const canary = 'Initial personal memory canary';
 function memberId() {
   return Promise.resolve('alice');
 }
@@ -183,8 +183,6 @@ async function boundedAccessHistory(subject: string) {
   expect(await state()).toMatchObject({ initialLoaded: true,
     references: [{ scopeId, memoryId: 'fact', revision: 1 }] });
 }
-const slowAccessSubjects = ['member-alice', grantStream('mcp_server', 'memory'),
-  grantStream('memory_read', scopeId)];
 it.each(slowAccessSubjects)(
   'loads initial memory within the access deadline when %s history is slow', boundedAccessHistory);
 function chargeAccessPositions(includeMembership: boolean, latencyMs: number) {
@@ -706,8 +704,6 @@ async function refusesRelease(kind: string, during: boolean) {
   await expect(pending.consume(receive)).rejects.toThrow();
   expect(receive).not.toHaveBeenCalled();
 }
-const releaseChanges = ['missing', 'directory', 'corrected', 'forgotten', 'removed',
-  'closed', 'replacement', 'expired'];
 for (const during of [false, true]) {
   async function refuses(kind: string) {
     await refusesRelease(kind, during);
@@ -927,7 +923,6 @@ it.each(['removed', 'corrected', 'forgotten', 'closed', 'replacement',
 const admitted = { conversationId: 'conversation', turnId: 'turn', threadId: 'thread',
   requesterId: 'alice', model: 'gpt-6-luna', task: 'chat_turn' as const,
   executionMode: 'restricted' as const };
-const bridgeContext = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };
 async function credentialMessage(text = 'New question') {
   const data = { conversationId: 'conversation', authorId: 'alice', authorKind: 'human',
     contentType: 'text', ...({ utterance: text }) };

@@ -1,4 +1,6 @@
-/** @file Supply an independent private turn and the earlier caller-provided readiness claim. */
+/** @file Provide a private turn, the affected grants and the changes that stop delivery. */
+import { grantStream } from '@opencrane/authz';
+import { memoryScopeId } from '@opencrane/projections';
 
 /** Identify the test member, their Computer and the chat about to receive Memory. */
 export const claims = { silo: 'test', requester: 'alice', assistant: 'assistant', computer: 'computer',
@@ -12,3 +14,20 @@ const qualification = { ...runtime, result: 'PASS', checks: { privateTurns: 'PAS
   replacementReload: 'PASS', persistence: 'PASS' } };
 /** Model an older caller claiming success without the required local checks. */
 export const evidence = { runtime, qualification };
+
+/** Use Alice’s private Memory scope to check which facts the Computer receives. */
+export const scopeId = memoryScopeId('test', 'person', 'alice');
+
+/** Identify the private text that can only appear in an authorised response. */
+export const canary = 'Initial personal memory canary';
+
+/** Delay each source of permission independently to exercise the access deadline. */
+export const slowAccessSubjects = ['member-alice', grantStream('mcp_server', 'memory'),
+  grantStream('memory_read', scopeId)];
+
+/** Exercise every change that invalidates a prepared block before the Computer receives it. */
+export const releaseChanges = ['missing', 'directory', 'corrected', 'forgotten', 'removed',
+  'closed', 'replacement', 'expired'];
+
+/** Identify the Computer and assistant that receive the initial context. */
+export const bridgeContext = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };

@@ -10,6 +10,7 @@ check that a later request handles an outdated revision correctly.
 
 ## Main files
 
+[answers.ts](answers.ts) supplies an example member session and the four survey steps.
 [receipts.types.ts](receipts.types.ts) identifies a revision, its text and its
 place in the list of earlier revisions.
 
