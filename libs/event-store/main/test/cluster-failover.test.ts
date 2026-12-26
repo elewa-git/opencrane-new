@@ -3,7 +3,7 @@ import { expect, it, onTestFinished, vi, type TestContext } from 'vitest';
 import { createEventStore, type EventStore } from '../src/jetstream.ts';
 import type { AppendResult } from '../src/contract.ts';
 import { clusterFixture, waitForClusterStream, type Peer } from './cluster-fixture.ts';
-import { checkSurvival, type Receipt } from './failover-check.ts';
+import { checkSurvival, type Receipt } from '../../../../tests/fixtures/nats/src/failover-check.ts';
 import { event, lostReplyStore } from './testing.ts';
 
 function receipt(input: ReturnType<typeof event>, result: AppendResult): Receipt {

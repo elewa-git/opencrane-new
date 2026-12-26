@@ -13,6 +13,8 @@ Test duplicate detection, ambiguous writes and recovery when a server in the clu
 - [Fixture settings](fixture/README.md) select the local clock, test certificates and optional Budget identity.
 - [Permission tests](security.test.ts) verify real broker refusals for unrelated writes
   and check which replies reach a subscriber that asks for every inbox.
+- [Shared history checks](../../../../tests/fixtures/nats/README.md) compare saved receipts
+  after losing the leader or a majority of the cluster.
 - [`cluster-fixture.ts`](cluster-fixture.ts) sets up a NATS cluster for tests.
 - [`cluster-failover.test.ts`](cluster-failover.test.ts) covers loss of a cluster member.
 - [`event-restore.test.ts`](event-restore.test.ts) checks recovery from a saved copy.

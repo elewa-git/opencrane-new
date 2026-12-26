@@ -20,6 +20,7 @@ flowchart LR
   stack -->|build a document| pdf["Example PDF"]
   server["Server tests"] -->|upload| pdf
   server -->|deliver| computer["Disposable Computer"]
+  cluster["NATS cluster tests"] -->|receipts and retained events| history["History checks"]
   checks["Computer and Memory tests"] -->|bridge| computer
   computer -->|model request| stub["Local model stub"]
 ```
@@ -31,6 +32,9 @@ test credentials and counts accepted changes. Its data lasts for one process.
 
 The [local identity provider](auth/README.md) signs in a test user and answers
 requests from the real OpenID Connect client.
+
+[NATS history checks](nats/README.md) compare receipts and saved events after
+a cluster loses its leader or temporarily stops accepting writes.
 
 The [file examples](files/README.md) build the same PDF for uploads and
 download comparisons.

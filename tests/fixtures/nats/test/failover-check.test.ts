@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { checkQuorumLoss, checkSurvival, type Receipt } from './failover-check.ts';
+import { checkQuorumLoss, checkSurvival, type Receipt } from '../src/failover-check.ts';
 
 const first: Receipt = { id: 'first', commandId: 'first', subject: 'member-alice', sequence: 1 };
 const second: Receipt = { id: 'second', commandId: 'second', subject: 'member-bob', sequence: 2 };

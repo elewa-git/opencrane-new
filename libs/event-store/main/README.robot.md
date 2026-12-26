@@ -610,7 +610,7 @@ compares retained history, subject positions, the returning replica's current fl
 and its local message count and sequence range. Repeating the recovered command,
 including with another event id, must leave history unchanged.
 
-`failover-check.test.ts` first rejects missing, repeated, reordered or moved records
+[The shared history test](../../../tests/fixtures/nats/test/failover-check.test.ts) first rejects missing, repeated, reordered or moved records
 and changed subject positions. The checker keeps acknowledgements and unresolved
 outcomes separate, including when an unresolved event is visible in history. An
 unseen timeout never becomes a claim of safe absence. The real test adds a safe
@@ -639,7 +639,7 @@ monitor, and client reads must agree with the final history and subject position
 The test rejects copied, unowned peer objects before stop or restart. Cleanup
 targets the fixture and preserves an earlier test failure if cleanup also fails.
 
-`failover-check.test.ts` isolates contiguous duplicate events and commands,
+[The shared history test](../../../tests/fixtures/nats/test/failover-check.test.ts) isolates contiguous duplicate events and commands,
 repeated acknowledgements, changed or missing acknowledgement metadata and a
 missing final event. It also rejects claimed success without quorum and an
 unavailable request labelled absent. An unavailable result proves no absence.
