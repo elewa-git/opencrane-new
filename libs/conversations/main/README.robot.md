@@ -114,7 +114,7 @@ Desktop control checks the saved join within the caller's deadline.
 Run the Account and group tests from the repository root with NATS and PostgreSQL.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/account-http.test.ts apps/server/test/direct-chat-http.test.ts
+nice -n 10 npx vitest run apps/server/test/identity/account/account-http.test.ts apps/server/test/direct-chat-http.test.ts
 ```
 
 ## Posting a chat command

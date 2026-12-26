@@ -10,7 +10,7 @@ guess missing identity details from the original invitation.
 
 ## Main files
 
-- [Account requests](../../account-http.test.ts) compare HTTP replies with the saved
+- [Account requests](account-http.test.ts) compare HTTP replies with the saved
   membership, assistant and group records. They also check that reads never write events.
 - [Examples](examples.ts) name the expected account states and replies independently
   of the route.
@@ -27,5 +27,5 @@ response and sets the result of the permission check.
 Use the [Server test services](../../README.md) and run from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/account-http.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/identity/account
 ```

@@ -50,7 +50,7 @@ requests, dispatch attempts and how uncertain costs were settled.
 - [Permission calls](../../../libs/admin/requests/test/permission-calls.test.ts) check caller identity, operation selection and public errors.
 - [Permission routes](tools/access/permission-routes.test.ts) check the session and request size
   limits for model access, tool access and network destinations in a separate Fastify instance.
-- [account-http.test.ts](account-http.test.ts) checks the current member’s Account read.
+- [account-http.test.ts](identity/account/account-http.test.ts) checks the current member’s Account read.
 - [chat-http.test.ts](conversations/messages/chat-http.test.ts) checks conversation requests.
 - [Saved messages](conversations/summary/chat-message-facts.test.ts) check the session default and malformed fields.
 - [Computer messages](../../../libs/conversations/frames/test/computer-frame.test.ts) keep unexpected fields visible to strict checks.

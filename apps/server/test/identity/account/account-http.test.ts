@@ -19,11 +19,11 @@ import { memberGroupLimit, accountResponseSchema } from '@opencrane/protocol-peo
 import { conversationKeys } from '@opencrane/projections/keys';
 import { QueryDeadlineExceeded, type Query } from '@opencrane/projections/db';
 
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 import {
   AccessRole, ActorId, SharedEvent, MessageField, HttpMethod, AssistantKind,
-} from './conversations/examples.ts';
-import { AccountExample } from './identity/account/examples.ts';
+} from '../../conversations/examples.ts';
+import { AccountExample } from './examples.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const binding = {
