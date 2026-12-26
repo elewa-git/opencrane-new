@@ -1,4 +1,9 @@
+/** @file Authorise a provider check and account for its single attempt, including uncertain usage. */
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import {
+  ProviderCheckKind, ProviderCheckOutcome, ProviderEventType, ProviderService,
+} from '@opencrane/events-models-providers/choices';
+import { CheckAction } from '@opencrane/protocol-models-verification/command.types';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { providerVerificationSchema } from '@opencrane/protocol-models-verification/request';
 import { z } from 'zod';
@@ -50,13 +55,21 @@ const providerModelListSchema = z.object({
   data: z.array(z.object({ id: z.string().min(1) })),
 });
 type Verification = z.infer<typeof providerVerificationSchema>;
+type PricedCheck = Extract<Verification, { action: typeof CheckAction.Test }>;
+type ProviderAnswer = z.infer<typeof providerResponseSchema>;
+type CheckOutcome = typeof ProviderCheckOutcome[keyof typeof ProviderCheckOutcome];
+type AttemptOutcome = Exclude<CheckOutcome, typeof ProviderCheckOutcome.Skipped>;
+type PaidOutcome = Exclude<AttemptOutcome, typeof ProviderCheckOutcome.BudgetRefused>;
+type FailureOutcome = Exclude<AttemptOutcome, typeof ProviderCheckOutcome.Pass>;
+type UnsentOutcome = Exclude<FailureOutcome, typeof ProviderCheckOutcome.Fail>;
+
 const RETRY_MARGIN_MS = 5_000;
 /** Bind a retry to the original member, provider revision and verification action. */
 function requestedData(input: Verification, memberId: string) {
   const base = { providerId: input.providerId, revision: input.expectedRevision,
     changedBy: memberId, attemptId: input.commandId,
-    kind: input.action === 'reachability' ? 'reachability' as const : 'model' as const };
-  if (input.action === 'test') {
+    kind: input.action === CheckAction.Reachability ? ProviderCheckKind.Reachability : ProviderCheckKind.Model };
+  if (input.action === CheckAction.Test) {
     return { ...base, model: input.model };
   }
   return base;
@@ -72,8 +85,8 @@ async function checkRevision(store: EventStore, binding: Binding,
     throw new ProviderConflict('Configuration changed');
   }
   await providerPermission(binding, memberId, current.rows);
-  if (input.action === 'test') {
-    if (current.state.provider !== 'openai' || !isActiveModel(input.model)) {
+  if (input.action === CheckAction.Test) {
+    if (current.state.provider !== ProviderService.OpenAI || !isActiveModel(input.model)) {
       throw new ProviderUnpriced('Unknown or unpriced model');
     }
     if (priceTableId !== input.priceTableId) {
@@ -88,11 +101,12 @@ export async function requestProviderVerification(store: EventStore, binding: Bi
   const input = providerVerificationSchema.parse(raw);
   const current = await checkRevision(store, binding, memberId, input);
   const data = requestedData(input, memberId);
-  let type = 'provider.verification_requested';
+  let type: typeof ProviderEventType.VerificationRequested |
+    typeof ProviderEventType.VerificationRecorded = ProviderEventType.VerificationRequested;
   let payload: EventPayload = data;
-  if (input.action === 'skip') {
-    type = 'provider.verification_recorded';
-    payload = { ...data, outcome: 'skipped' };
+  if (input.action === CheckAction.Skip) {
+    type = ProviderEventType.VerificationRecorded;
+    payload = { ...data, outcome: ProviderCheckOutcome.Skipped };
   }
   /** Find an earlier use of this command ID before appending another request. */
   function matches(row: (typeof current.rows)[number]) {
@@ -128,7 +142,7 @@ export async function admitProviderVerification(actor: BudgetActor, binding: Bin
   memberId: string, raw: UnverifiedCommand, options: ProviderVerificationOptions,
   path: string, body: string, reservationId?: string) {
   const input = providerVerificationSchema.parse(raw);
-  if (input.action === 'skip') {
+  if (input.action === CheckAction.Skip) {
     throw new ProviderRefused();
   }
   const current = await checkRevision(actor.store, binding, memberId, input);
@@ -139,13 +153,13 @@ export async function admitProviderVerification(actor: BudgetActor, binding: Bin
     return row.event.commandId === input.commandId;
   }
   const requested = current.rows.find(matches);
-  if (requested?.event.type !== 'provider.verification_requested' ||
+  if (requested?.event.type !== ProviderEventType.VerificationRequested ||
     JSON.stringify(requested.event.data) !== JSON.stringify(data)) {
     throw new ProviderRefused();
   }
   for (const row of current.rows) {
-    if ((row.event.type === 'provider.verification_dispatched' ||
-      row.event.type === 'provider.verification_recorded') &&
+    if ((row.event.type === ProviderEventType.VerificationDispatched ||
+      row.event.type === ProviderEventType.VerificationRecorded) &&
       eventData(row.event)['attemptId'] === input.commandId) {
       throw new ProviderRefused('Attempt already consumed');
     }
@@ -171,28 +185,28 @@ export async function admitProviderVerification(actor: BudgetActor, binding: Bin
   await actor.admitDispatch(dispatch, current.fresh);
   const payload = { ...data, ...(reservationId ? { reservationId } : {}) };
   await appendProvider(actor.store, binding.silo, input.providerId, memberId,
-    `internal:provider:${input.commandId}:dispatch`, 'provider.verification_dispatched', payload,
+    `internal:provider:${input.commandId}:dispatch`, ProviderEventType.VerificationDispatched, payload,
     current.rows.at(-1)?.sequence ?? 0, current.fresh);
   return key;
 }
 /** Reject attempts to reuse a verification pass for a different route or prompt. */
 function checkGatewayRequest(input: Verification, provider: string, path: string, body: string) {
-  const routeAction = input.action === 'test' ? 'test' : 'reachability';
+  const routeAction = input.action === CheckAction.Test ? CheckAction.Test : CheckAction.Reachability;
   const expectedPath = `/authorize/providers/${provider}/${routeAction}`;
   if (path !== expectedPath) {
     throw new ProviderRefused();
   }
-  if (input.action === 'test' && body !== JSON.stringify(testBody(input.model))) {
+  if (input.action === CheckAction.Test && body !== JSON.stringify(testBody(input.model))) {
     throw new ProviderRefused('Test body changed');
   }
-  if (input.action === 'reachability' && body) {
+  if (input.action === CheckAction.Reachability && body) {
     throw new ProviderRefused();
   }
 }
 /** Require a permit for paid tests and reject one on a reachability check. */
 function checkReservation(actor: BudgetActor, input: Verification, requestedEventId: string,
   memberId: string, reservationId?: string) {
-  if (input.action !== 'test') {
+  if (input.action !== CheckAction.Test) {
     if (reservationId) {
       throw new ProviderRefused();
     }
@@ -212,14 +226,14 @@ function checkReservation(actor: BudgetActor, input: Verification, requestedEven
 }
 /** Keep the result on its original revision even if settings or permissions have changed. */
 async function recordResult(actor: BudgetActor, binding: Binding, memberId: string,
-  input: Verification, outcome: 'pass' | 'fail' | 'unknown' | 'budget_refused',
+  input: Verification, outcome: AttemptOutcome,
   reservationId?: string, settledCents?: number) {
   const payload = { ...requestedData(input, memberId), outcome, reservationId, settledCents };
   for (let retry = 0; retry < 3; retry++) {
     const rows = await history(actor.store, `provider-${input.providerId}`, binding.silo);
     try {
       return await appendProvider(actor.store, binding.silo, input.providerId, memberId,
-        `internal:provider:${input.commandId}:result`, 'provider.verification_recorded',
+        `internal:provider:${input.commandId}:result`, ProviderEventType.VerificationRecorded,
         payload, rows.at(-1)?.sequence ?? 0, skipAuthorityForAdmittedAttempt);
     } catch (error) {
       if (!(error instanceof ProviderConflict)) {
@@ -235,7 +249,7 @@ export async function runProviderVerification(actor: BudgetActor, binding: Bindi
   options: ProviderVerificationOptions) {
   const requested = await requestProviderVerification(actor.store, binding, memberId, raw);
   const { input, receipt } = requested;
-  if (input.action === 'skip') {
+  if (input.action === CheckAction.Skip) {
     return receipt;
   }
   if (!requested.created) {
@@ -244,7 +258,7 @@ export async function runProviderVerification(actor: BudgetActor, binding: Bindi
   }
   let reservationId: string | undefined;
   try {
-    if (input.action === 'test') {
+    if (input.action === CheckAction.Test) {
       const reservation = await beginProviderTest(actor, binding, memberId, input,
         receipt.changeId, raw);
       reservationId = reservation.reservationId;
@@ -253,7 +267,7 @@ export async function runProviderVerification(actor: BudgetActor, binding: Bindi
     }
   } catch (error) {
     if (error instanceof BudgetRefused) {
-      await recordResult(actor, binding, memberId, input, 'budget_refused');
+      await recordResult(actor, binding, memberId, input, ProviderCheckOutcome.BudgetRefused);
       return receipt;
     }
     // No request reached the gateway. Close any call record before returning the refusal.
@@ -262,7 +276,7 @@ export async function runProviderVerification(actor: BudgetActor, binding: Bindi
       await actor.releaseUndispatched(reservationId);
       settledCents = 0;
     }
-    await recordResult(actor, binding, memberId, input, 'unknown', reservationId, settledCents);
+    await recordResult(actor, binding, memberId, input, ProviderCheckOutcome.Unknown, reservationId, settledCents);
     throw error;
   }
   const observed = await callProviderGateway(actor, binding, memberId, input,
@@ -273,17 +287,17 @@ export async function runProviderVerification(actor: BudgetActor, binding: Bindi
 }
 /** Report a budget refusal only when a saved stop matches a call proven unsent. */
 function undispatchedOutcome(actor: BudgetActor,
-  reservation?: BudgetActor['state']['reservations'][number]): 'budget_refused' | 'unknown' {
+  reservation?: BudgetActor['state']['reservations'][number]): UnsentOutcome {
   if (reservation?.dispatchGate !== 1 || reservation.outcome !== 'not_dispatched') {
-    return 'unknown';
+    return ProviderCheckOutcome.Unknown;
   }
   const call = reservation.call;
   for (const work of actor.state.stoppedWork) {
     if (work.conversationId === call.conversationId && work.turnId === call.turnId) {
-      return 'budget_refused';
+      return ProviderCheckOutcome.BudgetRefused;
     }
   }
-  return 'unknown';
+  return ProviderCheckOutcome.Unknown;
 }
 /** Close timed-out attempts on the provider stream to prevent a late dispatch. */
 async function finishUndispatchedVerification(actor: BudgetActor, binding: Binding,
@@ -303,11 +317,11 @@ async function finishUndispatchedVerification(actor: BudgetActor, binding: Bindi
   }
   /** Leave dispatched attempts to the original caller for settlement. */
   function isDispatch(row: StoredEvent) {
-    return row.event.type === 'provider.verification_dispatched';
+    return row.event.type === ProviderEventType.VerificationDispatched;
   }
   /** Avoid recording a second result when another retry finishes first. */
   function isResult(row: StoredEvent) {
-    return row.event.type === 'provider.verification_recorded';
+    return row.event.type === ProviderEventType.VerificationRecorded;
   }
   /** Find the start time when the original check never reached budget admission. */
   function isRequest(row: StoredEvent) {
@@ -334,7 +348,7 @@ async function finishUndispatchedVerification(actor: BudgetActor, binding: Bindi
         // Finish on the same provider stream as dispatch, so only one can be saved.
         // Prevent gateway admission from releasing the key after the attempt finishes.
         await appendProvider(actor.store, binding.silo, input.providerId, memberId,
-          `internal:provider:${input.commandId}:result`, 'provider.verification_recorded',
+          `internal:provider:${input.commandId}:result`, ProviderEventType.VerificationRecorded,
           payload, rows.at(-1)?.sequence ?? 0, skipAuthorityForAdmittedAttempt);
       } catch (error) {
         if (error instanceof ProviderConflict) {
@@ -353,7 +367,7 @@ function skipAuthorityForAdmittedAttempt() {
 }
 /** Record the paid test against the default payer before the gateway can dispatch it. */
 async function beginProviderTest(actor: BudgetActor, binding: Binding, memberId: string,
-  input: Extract<Verification, { action: 'test' }>, requestedEventId: string, raw: UnverifiedCommand) {
+  input: PricedCheck, requestedEventId: string, raw: UnverifiedCommand) {
   const current = await checkRevision(actor.store, binding, memberId, input);
   const payingGroupId = actor.state.defaultPayingGroupId;
   if (!payingGroupId) {
@@ -380,27 +394,20 @@ async function recordVerificationDecision(actor: BudgetActor, silo: string,
     throw new Error('Verification audit unavailable');
   }
 }
-/** Only a model list proves reachability. An unexpected reply leaves key validity unknown. */
-function reachabilityOutcome(body: unknown): 'pass' | 'unknown' {
-  if (providerModelListSchema.safeParse(body).success) {
-    return 'pass';
-  }
-  return 'unknown';
-}
 /** Recheck access before sending and settle paid usage separately from reachability. */
 async function callProviderGateway(actor: BudgetActor, binding: Binding, memberId: string,
   input: Verification, authorization: string, options: ProviderVerificationOptions,
   reservationId?: string
-): Promise<{ outcome: 'pass' | 'fail' | 'unknown' | 'budget_refused'; settledCents?: number }> {
+): Promise<{ outcome: AttemptOutcome; settledCents?: number }> {
   let response: Response;
-  let body: unknown;
+  let answer: ProviderAnswer | undefined;
   try {
     const current = await checkRevision(actor.store, binding, memberId, input);
     await current.fresh();
     const signed = JSON.stringify(input);
     const bytes = Buffer.from(signed);
     const command = bytes.toString('base64url');
-    if (input.action === 'test')
+    if (input.action === CheckAction.Test)
     {
       if (!reservationId)
         throw new ProviderRefused();
@@ -424,26 +431,32 @@ async function callProviderGateway(actor: BudgetActor, binding: Binding, memberI
     if (!response.ok) {
       return gatewayFailure(actor, binding.silo, input, reservationId, response.status);
     }
-    body = await response.json();
+    if (input.action === CheckAction.Reachability)
+    {
+      const list = providerModelListSchema.safeParse(await response.json());
+      const outcome = list.success ? ProviderCheckOutcome.Pass : ProviderCheckOutcome.Unknown;
+      return { outcome };
+    }
+    const result = providerResponseSchema.safeParse(await response.json());
+    if (result.success)
+      answer = result.data;
   } catch {
     return gatewayFailure(actor, binding.silo, input, reservationId);
   }
-  if (input.action === 'reachability') {
-    return { outcome: reachabilityOutcome(body) };
-  }
-  if (!reservationId || input.action !== 'test') {
+  if (!reservationId || input.action !== CheckAction.Test) {
     throw new ProviderRefused();
   }
-  return settleProviderResponse(actor, binding.silo, input.model, reservationId, body);
+  // Keep settlement outside the transport error handler. A failed write cannot undo a call.
+  return settleProviderResponse(actor, binding.silo, input.model, reservationId, answer);
 }
 /** Use dispatch evidence to distinguish an unsent test from a call with unknown cost. */
 async function gatewayFailure(actor: BudgetActor, silo: string, input: Verification,
   reservationId?: string, responseStatus?: number
-): Promise<{ outcome: 'fail' | 'unknown' | 'budget_refused'; settledCents?: number }> {
+): Promise<{ outcome: FailureOutcome; settledCents?: number }> {
   const rows = await history(actor.store, `provider-${input.providerId}`, silo);
   /** Require dispatch evidence for this exact check before attributing a provider refusal. */
   function dispatchedAttempt(row: (typeof rows)[number]) {
-    if (row.event.type !== 'provider.verification_dispatched') {
+    if (row.event.type !== ProviderEventType.VerificationDispatched) {
       return false;
     }
     return providerDispatchedSchema.parse(row.event.data).attemptId ===
@@ -471,28 +484,27 @@ async function gatewayFailure(actor: BudgetActor, silo: string, input: Verificat
     if (dispatched && definiteRejection) {
       await actor.effect(reservationId, undefined, 'error');
       await settleRecordedProviderEffect(actor, silo, reservationId);
-      return { outcome: 'fail', settledCents: 0 };
+      return { outcome: ProviderCheckOutcome.Fail, settledCents: 0 };
     }
     // Admission may finish after the gateway gives up, so a stored dispatch alone
     // cannot distinguish a gateway outage from an upstream call with unknown cost.
     await actor.uncertain(reservationId, 'transport_failure');
   }
-  if (dispatched && keyRejected && input.action === 'reachability') {
-    return { outcome: 'fail' };
+  if (dispatched && keyRejected && input.action === CheckAction.Reachability) {
+    return { outcome: ProviderCheckOutcome.Fail };
   }
-  return { outcome: 'unknown' };
+  return { outcome: ProviderCheckOutcome.Unknown };
 }
 /** Charge reported usage even if the provider failed to return a usable answer. */
 async function settleProviderResponse(actor: BudgetActor, silo: string, model: string,
-  reservationId: string, body: unknown): Promise<{
-    outcome: 'pass' | 'fail' | 'unknown'; settledCents?: number;
+  reservationId: string, reply: ProviderAnswer | undefined): Promise<{
+    outcome: PaidOutcome; settledCents?: number;
   }> {
-  const responseBody = providerResponseSchema.safeParse(body);
-  if (!responseBody.success) {
+  if (!reply) {
     await actor.uncertain(reservationId, 'missing_usage');
-    return { outcome: 'unknown' };
+    return { outcome: ProviderCheckOutcome.Unknown };
   }
-  const answer = responseBody.data;
+  const answer = reply;
   /** Ignore whitespace and metadata when testing for visible model output. */
   function hasText(content: NonNullable<(typeof answer.output)[number]['content']>[number]) {
     return content.type === 'output_text' && Boolean(content.text?.trim());
@@ -508,7 +520,7 @@ async function settleProviderResponse(actor: BudgetActor, silo: string, model: s
     cacheWriteTokens: answer.usage.input_tokens_details?.cache_write_tokens ?? 0 };
   await actor.effect(reservationId, usage);
   await settleRecordedProviderEffect(actor, silo, reservationId);
-  return { outcome: answered ? 'pass' : 'fail', settledCents: costCents(model,
+  return { outcome: answered ? ProviderCheckOutcome.Pass : ProviderCheckOutcome.Fail, settledCents: costCents(model,
     usage.inputTokens, usage.outputTokens, usage.cachedInputTokens, usage.cacheWriteTokens) };
 }
 /** Tie settlement to a stored usage receipt so retries can identify the same charge. */
