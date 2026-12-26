@@ -9,6 +9,7 @@ external replies within the test providers.
 
 ## Main files
 
+- [Account examples](account-examples.ts) pin the expected tool policies, consent and replies.
 - [Personal credentials](credentials/README.md)
 - [OAuth consent and delivery](oauth/README.md)
 - [Connection profiles](profiles/README.md)

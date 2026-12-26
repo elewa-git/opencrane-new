@@ -1,45 +1,61 @@
+/** @file Check that retries and slow account selection cannot bypass the turn credential checks. */
 
+import assert from 'node:assert/strict';
 import { setTimeout as pause } from 'node:timers/promises';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store/model-event';
-import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
+import { afterEach, beforeEach, it, vi } from 'vitest';
 
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { recordReport } from '../src/chat/reports.ts';
-import type { TurnCredentials } from '../src/chat/credentials/turn-credentials.types.ts';
+import { envelope } from '@opencrane/event-store/model-event';
+import { natsFixture } from '@opencrane/event-store/testing';
+
+import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials.ts';
+import type { TurnCredentials, TurnCredentialDelivery }
+  from '../src/chat/credentials/turn-credentials.types.ts';
+import { recordReport } from '../src/chat/reports.ts';
+import { AccessRole, ActorId, AssistantKind, Execution, MessageField, SessionContext, SharedEvent }
+  from './conversations/examples.ts';
+
+type Catalogue = NonNullable<Parameters<typeof releaseTurnCredentials>[0]['catalogue']>;
+const chatTask = 'chat_turn' as const;
+const duplicate = 'duplicate';
+const noMemory = 'memory_context_unavailable';
+const selectionDelayMs = 2200;
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let computer: Awaited<ReturnType<typeof fixture>>;
 const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };
 const turn = { conversationId: 'chat', turnId: 'turn', threadId: 'thread',
-  requesterId: 'alice', task: 'chat_turn' as const, executionMode: 'restricted' as const };
+  requesterId: ActorId.Alice, task: chatTask, executionMode: Execution.Restricted };
 
-async function setup() {
+/** Seed the exact conversation and Computer state required to admit the turn. */
+async function setup()
+{
   nats = await natsFixture();
   computer = await fixture(false);
 
-  const member = envelope('test', 'member-alice', 'member.joined', { memberId: 'alice',
-    email: 'alice@example.test', displayName: 'Alice', role: 'member' });
-  const assistant = envelope('test', 'assistant-assistant', 'assistant.created', {
-    assistantId: 'assistant', ownerId: 'alice', kind: 'personal' });
-  const claimed = envelope('test', 'computer-assistant', 'computer.claimed', {
+  const member = envelope('test', 'member-alice', SharedEvent.MemberJoined, { memberId: ActorId.Alice,
+    email: 'alice@example.test', displayName: 'Alice', role: AccessRole.Member });
+  const assistant = envelope('test', 'assistant-assistant', SharedEvent.AssistantCreated, {
+    assistantId: 'assistant', ownerId: ActorId.Alice, kind: AssistantKind.Personal });
+  const claimed = envelope('test', 'computer-assistant', SharedEvent.ComputerClaimed, {
     assistantId: 'assistant', computerId: 'computer', generation: 1,
     sandboxUid: 'sandbox', tokenId: 'token:fixture' });
-  const ready = envelope('test', 'computer-assistant', 'computer.ready', {
+  const ready = envelope('test', 'computer-assistant', SharedEvent.ComputerReady, {
     assistantId: 'assistant', computerId: 'computer', generation: 1 });
-  const created = envelope('test', 'conversation-chat', 'conversation.created', {
-    conversationId: 'chat', createdBy: 'alice', assistantId: 'assistant', mode: 'agent_session' });
-  const message = envelope('test', 'conversation-chat', 'message.posted', {
-    conversationId: 'chat', authorId: 'alice', authorKind: 'human', contentType: 'text',
+  const created = envelope('test', 'conversation-chat', SharedEvent.ConversationCreated, {
+    conversationId: 'chat', createdBy: ActorId.Alice, assistantId: 'assistant', mode: SessionContext.Agent });
+  const message = envelope('test', 'conversation-chat', SharedEvent.MessagePosted, {
+    conversationId: 'chat', authorId: ActorId.Alice, authorKind: MessageField.Human, contentType: MessageField.Text,
     ...({ utterance: 'New question' }) }, 'turn');
-  const admitted = envelope('test', 'computer-assistant', 'computer.turn_started', {
+  const admitted = envelope('test', 'computer-assistant', SharedEvent.ComputerStarted, {
     ...turn, assistantId: 'assistant', computerId: 'computer' });
   await nats.seed([member, assistant, claimed, ready, created, message, admitted]);
 }
 
-async function cleanup() {
+/** Release the test Computer and event store after each scenario. */
+async function cleanup()
+{
   vi.restoreAllMocks();
   await computer?.close();
   await nats?.close();
@@ -47,56 +63,64 @@ async function cleanup() {
 beforeEach(setup);
 afterEach(cleanup);
 
-async function refusesRetryWithoutInitialDependencies(retrySequence: number) {
+/** Reject a repeated start when the original private input could not be delivered. */
+async function refusesRetryWithoutInitialDependencies(retrySequence: number)
+{
   const options = { silo: 'test', store: nats.store };
   const signed = vi.spyOn(computer.issuer, 'turn');
-  const delivered = vi.fn();
+  const delivered = vi.fn<TurnCredentialDelivery['deliverInitial']>();
   for (const sequence of [1, retrySequence]) {
     const report = { conversationId: turn.conversationId, turnId: turn.turnId,
-      threadId: turn.threadId, assistantId: 'assistant', type: 'agent.turn_started',
+      threadId: turn.threadId, assistantId: 'assistant', type: SharedEvent.TurnStarted,
       executionMode: turn.executionMode, sequence, previousSequence: sequence - 1 };
     const result = await recordReport(nats.store, context, report);
-    const delivery = { ...report, replay: result === 'duplicate' };
+    const delivery = { ...report, replay: result === duplicate };
     const acknowledgement: TurnCredentials = {};
     const credentialDelivery = {
       report: delivery, binding: turn,
       acknowledgement, deliverInitial: delivered,
     };
     await releaseTurnCredentials(options, context, computer.issuer, credentialDelivery);
-    expect(acknowledgement).toEqual({ refused: 'memory_context_unavailable' });
+    assert.deepEqual(acknowledgement, { refused: noMemory });
     const facts = await readChatFacts(nats.store, 'test', 'chat', 'turn');
-    expect(facts.memoryContext).toBeUndefined();
+    assert.equal(facts.memoryContext, undefined);
   }
-  expect(signed).not.toHaveBeenCalled();
-  expect(delivered).not.toHaveBeenCalled();
+  assert.equal(signed.mock.calls.length, 0);
+  assert.equal(delivered.mock.calls.length, 0);
 }
 it.each([1, 2])('refuses report %i after initial delivery lacked its dependencies',
   refusesRetryWithoutInitialDependencies);
 
-async function selectsProfilesBeforeStartingTheShortAccessCheck() {
-  const memoryFreeTurn = { ...turn, executionMode: 'memory_free' as const };
+/** Verify account selection finishes before the short access check starts. */
+async function selectsProfilesBeforeStartingTheShortAccessCheck()
+{
+  const memoryFreeTurn = { ...turn, executionMode: Execution.MemoryFree };
   const report = { conversationId: turn.conversationId, turnId: turn.turnId,
     threadId: turn.threadId };
-  function loadOAuthConfiguration() {
+  /** Keep the test independent of any configured sign-in provider. */
+  function loadOAuthConfiguration()
+  {
     return Promise.resolve(undefined);
   }
   const binding = { apiUrl: 'http://127.0.0.1:0', storeId: 'test',
     authorizationModelId: 'test', silo: 'test' };
-  const options = { silo: 'test', store: nats.store, binding,
-    catalogue: { async rows() {
-      await pause(2_200);
-      return [];
-    } },
+  /** Hold the catalogue read beyond the two-second window and return no profiles. */
+  async function rows(): ReturnType<Catalogue['rows']>
+  {
+    await pause(selectionDelayMs);
+    return [];
+  }
+  const options = { silo: 'test', store: nats.store, binding, catalogue: { rows },
     loadOAuthConfiguration };
   const acknowledgement: TurnCredentials = {};
-  const delivered = vi.fn();
+  const delivered = vi.fn<TurnCredentialDelivery['deliverInitial']>();
   const credentialDelivery = {
     report, binding: memoryFreeTurn,
     acknowledgement, deliverInitial: delivered,
   };
   await releaseTurnCredentials(options, context, computer.issuer, credentialDelivery);
-  expect(acknowledgement.refused).toBeUndefined();
-  expect(acknowledgement.token).toBeTruthy();
+  assert.equal(acknowledgement.refused, undefined);
+  assert.ok(acknowledgement.token);
 }
 it('finishes slow account selection before the two-second turn access check',
   selectsProfilesBeforeStartingTheShortAccessCheck, 30_000);

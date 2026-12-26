@@ -1,20 +1,28 @@
-import { expect, it } from 'vitest';
+/** @file Check which connection method and setup hint a member sees for a remote tool. */
+
+import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { sha256HexOfJson } from '@opencrane/events/digest';
-import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
-import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
+import { it } from 'vitest';
+
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { envelope } from '@opencrane/event-store/model-event';
-import { connectionCustody } from '@opencrane/secrets/connection-custody';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import {
   myToolsSchema,
   personalConnectionNeedsSchema,
 } from '@opencrane/protocol/personal-connections';
-import { personalConnectionHint } from '@opencrane/tools-accounts/testing/needs';
+import { connectionCustody } from '@opencrane/secrets/connection-custody';
+import { oauthConfigurationFromFile } from '@opencrane/tools-accounts/configuration';
 import { personalConnectionMethod } from '@opencrane/tools-accounts/personal/setup';
-import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
+import { personalConnectionHint } from '@opencrane/tools-accounts/testing/needs';
+
+import { AccountHint, AccountReview } from './connections/account-examples.ts';
+
+const catalogueLifetimeMs = 60_000;
 
 const target = { serverId: 'orders', connectionId: 'installed' };
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
@@ -27,43 +35,53 @@ const oauth = { ...target, issuer: 'https://accounts.example.test/',
   tokenEndpoint: 'https://accounts.example.test/token',
   identityVerification: { algorithm: 'RS256' as const, publicKey: 'test' } };
 
-function readCatalogue() {
+/** Offer one reviewed identity tool on the published account service. */
+function readCatalogue()
+{
   const policy = emptyToolPolicy();
   const tool = { name: 'read', revision: 'a'.repeat(64), reviewed: true, readOnly: true,
-    suggestion: 'allow' as const, mode: 'allow' as const };
-  const expiresAt = new Date(Date.now() + 60_000).toISOString();
+    suggestion: AccountReview.Allow, mode: AccountReview.Allow };
+  const expiresAt = new Date(Date.now() + catalogueLifetimeMs).toISOString();
   const review = { ...policy, ...target, policyRevision: 1, published: true,
-    accountMode: 'personal' as const, identityTool: tool.name, tools: [tool], expiresAt };
-  const registration = { serverId: target.serverId, kind: 'remote', locator, registeredBy: 'admin' };
+    accountMode: AccountReview.Personal, identityTool: tool.name, tools: [tool], expiresAt };
+  const registration = { serverId: target.serverId, kind: AccountReview.Remote, locator, registeredBy: 'admin' };
   const event = envelope('test', 'mcp-orders', 'mcp.server_registered', registration);
   return Promise.resolve({ policy: review, registration: { sequence: 1, event } });
 }
 const setup = { config, readCatalogue };
 
-function noWrite(): never {
+/** Fail if a read tries to start a credential change. */
+function noWrite(): never
+{
   throw new Error('A settings read must not start a connection');
 }
 const keyring = { currentKeyId: 'test', keys: { test: Buffer.alloc(32, 7) } };
 const custody = connectionCustody('http://127.0.0.1:1', 'custody', keyring, '/unused');
 const dependencies = { custody, db: { lock: noWrite } };
 
-async function keySupport() {
-  expect(await personalConnectionMethod(setup, target)).toBeUndefined();
+/** Require a working credential store and profile lock before accepting keys. */
+async function keySupport()
+{
+  assert.equal(await personalConnectionMethod(setup, target), undefined);
   const noLock = { ...setup, personalKeys: { custody, db: {} } };
-  expect(await personalConnectionMethod(noLock, target)).toBeUndefined();
+  assert.equal(await personalConnectionMethod(noLock, target), undefined);
   const keys = { ...setup, personalKeys: dependencies };
-  expect(await personalConnectionMethod(keys, target)).toBe('key');
+  assert.equal(await personalConnectionMethod(keys, target), 'key');
 }
 
-async function oauthSupport() {
+/** Reject incomplete or mismatched sign-in settings without falling back to keys. */
+async function oauthSupport()
+{
   let settings: Awaited<ReturnType<OAuthConfigurationLoader>> = oauth;
-  function loadOAuthConfiguration() {
+  /** Read the current settings after each deliberate configuration fault. */
+  function loadOAuthConfiguration()
+  {
     return Promise.resolve(settings);
   }
   const keyOnly = { ...setup, personalKeys: dependencies, loadOAuthConfiguration };
-  expect(await personalConnectionMethod(keyOnly, target)).toBeUndefined();
+  assert.equal(await personalConnectionMethod(keyOnly, target), undefined);
   const both = { ...keyOnly, personalOAuth: dependencies };
-  expect(await personalConnectionMethod(both, target)).toBe('oauth');
+  assert.equal(await personalConnectionMethod(both, target), 'oauth');
   for (const change of [{ connectionId: 'old' }, { serverId: 'other' },
     { redirectUri: 'https://other.example.test/' }, { tokenEndpoint: undefined },
     { tokenEndpoint: 'http://issuer.example.test/token' },
@@ -71,28 +89,32 @@ async function oauthSupport() {
     { policyRevision: 2 }, { toolScopes: {} }, { toolScopes: { write: [] } },
     { issuer: 'http://issuer.example.test' }, { consentEndpoint: 'bad' }]) {
     settings = { ...oauth, ...change };
-    expect(await personalConnectionMethod(both, target)).toBeUndefined();
+    assert.equal(await personalConnectionMethod(both, target), undefined);
   }
   settings = undefined;
-  expect(await personalConnectionMethod(both, target)).toBe('key');
+  assert.equal(await personalConnectionMethod(both, target), 'key');
 }
 
-async function chatHints() {
+/** Keep setup and assistant consent failures distinct in chat. */
+async function chatHints()
+{
   const server = { ...target, serverInfo: { name: 'Orders', version: '1' } };
   const displayed = { serverId: server.serverId, name: server.serverInfo.name };
   const missing = await personalConnectionHint(setup, server);
   const checked = personalConnectionNeedsSchema.parse({ rows: [missing] });
-  expect(checked.rows).toEqual([{ ...displayed, reason: 'setup_required' }]);
+  assert.deepEqual(checked.rows, [{ ...displayed, reason: AccountHint.Setup }]);
   const keys = { ...setup, personalKeys: dependencies };
   const ready = await personalConnectionHint(keys, server);
-  expect(ready).toEqual(displayed);
-  const blocked = await personalConnectionHint(setup, server, 'assistant_not_allowed');
-  expect(blocked).toEqual({ ...displayed, reason: 'setup_required' });
-  const withheld = await personalConnectionHint(keys, server, 'assistant_not_allowed');
-  expect(withheld).toEqual({ ...displayed, reason: 'assistant_not_allowed' });
+  assert.deepEqual(ready, displayed);
+  const blocked = await personalConnectionHint(setup, server, AccountHint.Withheld);
+  assert.deepEqual(blocked, { ...displayed, reason: AccountHint.Setup });
+  const withheld = await personalConnectionHint(keys, server, AccountHint.Withheld);
+  assert.deepEqual(withheld, { ...displayed, reason: AccountHint.Withheld });
 }
 
-async function isolatedConfiguration() {
+/** Check a malformed configuration cannot disable unrelated accounts. */
+async function isolatedConfiguration()
+{
   const directory = await mkdtemp(join(tmpdir(), 'connection-test-'));
   try {
     const file = join(directory, 'configuration.json');
@@ -100,12 +122,12 @@ async function isolatedConfiguration() {
     const options = { ...setup, personalKeys: dependencies, personalOAuth: dependencies,
       loadOAuthConfiguration: oauthConfigurationFromFile(file) };
     const broken = { ...target, serverId: 'invalid' };
-    expect(await personalConnectionMethod(options, broken)).toBeUndefined();
+    assert.equal(await personalConnectionMethod(options, broken), undefined);
     const hint = await personalConnectionHint(options, broken);
-    expect(hint).toEqual({ serverId: 'invalid', name: 'invalid', reason: 'setup_required' });
-    expect(await personalConnectionMethod(options, target)).toBe('oauth');
-    expect(await personalConnectionHint(options, target)).toEqual({ serverId: 'orders', name: 'orders' });
-    expect(await personalConnectionMethod(options, { ...target, serverId: 'other' })).toBe('key');
+    assert.deepEqual(hint, { serverId: 'invalid', name: 'invalid', reason: AccountHint.Setup });
+    assert.equal(await personalConnectionMethod(options, target), 'oauth');
+    assert.deepEqual(await personalConnectionHint(options, target), { serverId: 'orders', name: 'orders' });
+    assert.equal(await personalConnectionMethod(options, { ...target, serverId: 'other' }), 'key');
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -114,13 +136,15 @@ it('isolates a malformed OAuth record without offering a key or losing other app
 
 it('offers connection only after setup and keeps assistant consent private', chatHints);
 
-function replyShape() {
-  const row = { serverId: 'orders', name: 'Orders', status: 'unavailable',
+/** Reject contradictory account status and setup advice. */
+function replyShape()
+{
+  const row = { serverId: 'orders', name: 'Orders', status: AccountHint.Unavailable,
     setupRequired: true, canManageConnection: true };
   const reply = { rows: [row] };
-  expect(myToolsSchema.parse(reply)).toEqual(reply);
-  const contradictory = { rows: [{ ...row, status: 'needs_account' }] };
-  expect(myToolsSchema.safeParse(contradictory).success).toBe(false);
+  assert.deepEqual(myToolsSchema.parse(reply), reply);
+  const contradictory = { rows: [{ ...row, status: AccountHint.NeedsAccount }] };
+  assert.equal(myToolsSchema.safeParse(contradictory).success, false);
 }
 
 it('only offers key entry when the server can stage a key', keySupport);
