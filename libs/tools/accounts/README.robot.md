@@ -33,7 +33,7 @@ carries the services needed to save the member's credential.
 PostgreSQL supplies the references. A new profile missing from the index stops the page.
 Models supplies the saved selection. Tools reads profile metadata. People checks current
 membership once after preparation, including for failed or empty pages.
-The [Server route](../../../apps/server/src/integrations/profile-list-route.ts)
+The [Server route](../../../apps/server/src/integrations/profiles/profile-list-route.ts)
 returns 403 on refusal, 409 when the member needs to restart paging, and 503 on
 dependency failure. The [profile tests](../../../apps/server/test/connections/profiles/connection-profile-list.test.ts)
 use local NATS, PostgreSQL and OpenFGA.
@@ -67,7 +67,7 @@ exercise the shared reader.
 
 ## Own saved profile metadata
 
-The [Server routes](../../../apps/server/src/integrations/profile-routes.ts) supply
+The [Server routes](../../../apps/server/src/integrations/profiles/profile-routes.ts) supply
 the signed-in member and the requested profile.
 The [profile tests](../../../apps/server/test/connections/access/connection-profile-read.test.ts) use
 local NATS and OpenFGA. The [shared checks in Models](../../models/main/src/README.robot.md#shared-account-checks)
@@ -355,7 +355,7 @@ Fresh-install and live provider qualification: NOT RUN.
 
 ## Local OAuth revocation
 
-The authenticated [profile route](../../../apps/server/src/integrations/profile-revoke-route.ts)
+The authenticated [profile route](../../../apps/server/src/integrations/profiles/profile-revoke-route.ts)
 asks [revokePersonalOAuth](src/oauth/revoke-account.ts) to disconnect an account locally.
 It records the change under the profile lock. A member can disconnect their own
 profile. Admin access does not let anyone revoke a different member’s account.

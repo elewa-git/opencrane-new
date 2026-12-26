@@ -48,8 +48,8 @@ import { registerMemberRoutes, type MembershipOptions } from './members/routes.t
 import { registerIntegrationRoutes, type IntegrationOptions } from './integrations/routes.ts';
 import { registerMcpInstanceRoutes } from './integrations/instances/instance-routes.ts';
 import type { McpInstanceOptions } from './integrations/instances/instance.types.ts';
-import { registerConnectionProfileDisable } from './integrations/profile-disable-route.ts';
-import { registerConnectionProfileRead } from './integrations/profile-routes.ts';
+import { registerConnectionProfileDisable } from './integrations/profiles/profile-disable-route.ts';
+import { registerConnectionProfileRead } from './integrations/profiles/profile-routes.ts';
 import { registerMcpInstanceWorkerRoutes } from './integrations/instances/instance-worker.ts';
 import { registerComputerRoutes, type ComputerOptions } from './computers/routes.ts';
 

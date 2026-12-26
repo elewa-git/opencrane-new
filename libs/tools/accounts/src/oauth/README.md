@@ -48,7 +48,7 @@ refuses an unfinished settings change. The [Event Store](../../../../event-store
 keeps both records on the tool server’s stream.
 
 [Account storage](../release/README.md) keeps access tokens private. A
-[disconnection request](../../../../../apps/server/src/integrations/profile-revoke-route.ts)
+[disconnection request](../../../../../apps/server/src/integrations/profiles/profile-revoke-route.ts)
 blocks further use even if a renewal reply arrives later.
 
 ## How to run or test it

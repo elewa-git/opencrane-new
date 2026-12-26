@@ -26,10 +26,10 @@ The [personal key route](../../../apps/server/src/integrations/personal-key-rout
 uses [Personal keys](../credentials/personal/README.md) to check access and verify the account.
 [Secrets](../../secrets/README.md) holds the key. Only its reference and the
 result of the check go into the saved profile.
-The [profile list route](../../../apps/server/src/integrations/profile-list-route.ts)
+The [profile list route](../../../apps/server/src/integrations/profiles/profile-list-route.ts)
 supplies the signed-in member. Tools finds the profile references in PostgreSQL
 and reads their current status from the event log before checking membership.
-The [profile routes](../../../apps/server/src/integrations/profile-routes.ts) also use Tools to
+The [profile routes](../../../apps/server/src/integrations/profiles/profile-routes.ts) also use Tools to
 look up the original result of a change. [Models](../../models/main/src/README.robot.md#shared-account-checks)
 provides the same account and server checks used when saving a profile.
 The [routine check](../../../apps/server/src/routine-company-preflight.ts) also uses this package
@@ -77,7 +77,7 @@ service or the member’s access before the final check prevents a link being re
 request. If the service may already have received the code, Tools checks for
 a saved reply. It cannot send the same code again.
 
-**A member disconnects a service.** The [profile route](../../../apps/server/src/integrations/profile-revoke-route.ts)
+**A member disconnects a service.** The [profile route](../../../apps/server/src/integrations/profiles/profile-revoke-route.ts)
 checks who made the request. Once Tools records the change, a reply from a
 renewal already in progress cannot restore the connection. The receipt
 confirms the local change only.

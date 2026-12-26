@@ -1,8 +1,9 @@
+/** @file Disconnect a member’s own profile using its current saved revision. */
 import {
   ConnectionOperation,
   logPersonalConnectionFailure,
-} from './personal-connection-failure.ts';
-import { integrationFailureSchema, invalidBody } from './integration-failure.ts';
+} from '../personal-connection-failure.ts';
+import { integrationFailureSchema, invalidBody } from '../integration-failure.ts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
@@ -14,7 +15,7 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { sameOrigin } from '../members/guard.ts';
+import { sameOrigin } from '../../members/guard.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id, profileId: id });
@@ -74,6 +75,7 @@ export function registerConnectionProfileRevoke(app: FastifyInstance, config: Au
   }
 }
 
+/** Resolve the saved account and check its generation before revoking an OAuth profile. */
 async function revokeProfile(options: GroupOptions, memberId: string,
   reference: z.infer<typeof parameters>, body: z.infer<typeof bodySchema>) {
   const input = { ...reference, ...body, userId: memberId, action: 'revoke' };

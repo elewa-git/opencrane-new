@@ -1,3 +1,4 @@
+/** @file List a member’s own profiles and require a fresh page when the list changes. */
 import { hasGetBody } from './profile-request.ts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -12,9 +13,11 @@ import { profileListQuery, readOwnConnectionList } from '@opencrane/tools-accoun
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id });
 
+/** Expose only the profiles owned by the signed-in member. */
 export function registerConnectionProfileList(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   app.get('/api/my/tools/:serverId/profiles', handler);
+  /** Check the session and page cursor before returning this member’s profiles. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());

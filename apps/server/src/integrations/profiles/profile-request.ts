@@ -1,3 +1,4 @@
+/** @file Check that a profile read carries no request body. */
 import type { FastifyRequest } from 'fastify';
 
 /** Reject payloads on profile reads even when Fastify leaves the body unparsed. */

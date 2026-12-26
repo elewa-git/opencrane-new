@@ -1,3 +1,4 @@
+/** @file Accept a request from an administrator to block a member’s personal profile. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
@@ -7,19 +8,21 @@ import { MemberAccessRefused } from '@opencrane/people/member-authority';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { sameOrigin } from '../members/guard.ts';
-import { invalidBody } from './integration-failure.ts';
+import { sameOrigin } from '../../members/guard.ts';
+import { invalidBody } from '../integration-failure.ts';
 
 const id = recordIdSchema;
 const parameters = z.strictObject({ serverId: id, userId: id, profileId: id });
 const emptyQuery = z.strictObject({});
 const bodySchema = z.strictObject({ changeRef: id, expectedSequence: z.int().nonnegative() });
 
+/** Accept administrator requests to block a profile without deleting the saved key. */
 export function registerConnectionProfileDisable(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   const postOptions = { bodyLimit: 4096, errorHandler: invalidBody };
   const path = '/api/integrations/:serverId/members/:userId/profiles/:profileId/disable';
   app.post(path, postOptions, handler);
+  /** Verify the session, site and request before asking Tools to check administrator access. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
