@@ -76,10 +76,9 @@ The following work remains outside the local trial.
 7. **A host timer checks for updates twice a day.** It switches to an approved
    replacement only when it is ready. If a refresh fails, scans continue with the
    installed list. Image checks, assistant files and screenshots need a current list.
-8. **A backup runs.** It stops writes and saves matching events, databases, files and
-   encrypted member keys. It checks that the same Gateway finished saving usage before
-   it reads the event log. It checks that every saved object has an event reference.
-   The backup becomes available only after services restart successfully.
+8. **A backup runs.** It stops writes and waits for the original Gateway to confirm
+   it saved all usage. It captures events, databases, files and encrypted member keys.
+   It checks every object has an event reference and publishes only after services restart.
    Operators keep database backups, including readable Memory search text, private.
 9. **A developer restores a pilot.** An empty installation checks the backup and current
    Memory deletion evidence, returns the encrypted keys to private storage, and

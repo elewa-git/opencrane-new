@@ -4,7 +4,9 @@ import { z } from 'zod';
 type Kubectl = (args: string[]) => Promise<string>;
 type Writer = { deployment: string; container: string; receipt: string };
 
+/** Follow changes to the observed Pod through its final deletion. */
 const WatchEvent = { Change: 'MODIFIED', Delete: 'DELETED' } as const;
+/** Require a running writer before shutdown and a terminal phase before capture. */
 const PodPhase = { Running: 'Running', Succeeded: 'Succeeded', Failed: 'Failed' } as const;
 const completed = 'Completed';
 const replaySeconds = 2;
@@ -55,6 +57,7 @@ const update = z.object({ type: z.enum(WatchEvent), object: pod });
 /** Ignore other containers and never accept the previous process's lastState as evidence. */
 function currentProcess(writer: Writer, current: z.infer<typeof pod>)
 {
+  /** Ignore sidecars when selecting the process that must confirm its final write. */
   function matches(entry: z.infer<typeof container>)
   {
     return entry.name === writer.container;

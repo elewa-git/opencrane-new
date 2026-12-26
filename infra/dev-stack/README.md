@@ -62,10 +62,9 @@ flowchart LR
   local host-risk exception. Back up before operator updates, return failed updates to the
   saved images while their scanner approval is valid, and let the operator resume an
   interrupted rollback. Refuse fleet maintenance and updates whose installed scanner
-  approval cannot support rollback. Use the same generated runtime defaults for fresh installs
-  and updates. Wait for read tables
-  and event delivery, run one backup, warm sign-in and check computer images before
-  a package install or update reports ready. The packaged Gateway reports a clean
+  approval cannot support rollback. Use the same defaults for installs and updates.
+  Wait for read tables and event delivery, run a backup, warm sign-in and check
+  computer images before reporting ready. The packaged Gateway reports a clean
   stop only after saving its last usage records. Updates copy temporary volumes
   and mounts from the installed computer template and keep each member's home.
   They check running computers are ready and restore the previous template on failure.
