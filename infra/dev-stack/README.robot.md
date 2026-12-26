@@ -78,7 +78,8 @@ changing the shared Secret or completed bootstrap Job. Rollback also checks the 
 [private key check identities](../package/PILOT.md#renew-the-private-key-check-certificates).
 The installer keeps submission and approval credentials in separate immutable Secrets.
 Each pair has its own fingerprint. Renew only the expiring pairs and leave
-both previous versions available. The shared process never mounts approval keys.
+both previous versions available. In the packaged models container, mount only
+Gateway's approval client identity. Keep the listener key with Approver.
 A failed update returns automatically to the recorded images while their scanner
 approval is valid. Before publishing images, writing host preflight results or creating
 scanner Secrets, the update checks that the saved release's approval remains valid for
@@ -924,7 +925,22 @@ with `CN=opencrane-agent-gateway`. Approver receives the listener certificate fo
 the installer supplies an owned namespace, allow exactly `approver.<namespace>.svc`
 and no loopback address. The [role tests](key-check-certificates.test.ts)
 exercise TLS 1.3 and reject the other direction, a foreign installation and both
-candidate submission identities. The shared launcher does not issue or mount this pair.
+candidate submission identities.
+
+[Select the check](private-approval.ts) by launch mode before opening the key
+listener. Both the packaged model stub and provider use `--report-gateway-exit`.
+Do not combine this with `--forward-gateway-commands`. The owner and Compose
+stacks run the check in process and refuse remote approval settings.
+
+In the models container supply `GATEWAY_KEY_CHECK_PORT`, `PERSONAL_APPROVAL_PORT`,
+`PERSONAL_APPROVAL_NAMESPACE`, `PERSONAL_APPROVAL_CA_FILE`,
+`PERSONAL_APPROVAL_CERT_FILE` and `PERSONAL_APPROVAL_KEY_FILE`.
+Keep `PERSONAL_APPROVAL_POD_IP` on the [Approver process](../../apps/approver/README.robot.md#standalone-process).
+Missing files, an invalid port, a malformed namespace or the wrong role block startup.
+Gateway connects to `approver.<namespace>.svc` for each saved reference. A failure
+ends the request without retrying or checking permission inside the models process.
+The [exchange tests](../../apps/approver/test/approval-exchange.test.ts) cover the
+same two launch modes and a stopped listener.
 
 Agent Gateway binds `GATEWAY_MAINTENANCE_PORT` on loopback. The secondary
 stack publishes the same port on host loopback. Only the dispatcher receives

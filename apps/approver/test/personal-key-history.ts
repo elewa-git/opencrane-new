@@ -58,7 +58,7 @@ export async function accountReview(team = false)
 {
   const { store, binding, permissions } = privateChatHistory();
   const review = await saveAccountReview(store, binding, team);
-  return { ...review, permissions };
+  return { ...review, binding, permissions };
 }
 
 /** Publish the same reviewed tool for the in-memory checks and the independent process test. */

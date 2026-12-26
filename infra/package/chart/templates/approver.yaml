@@ -1,0 +1,101 @@
+{{- if not .Values.pilotRestore.enabled -}}
+{{- $replicas := .Values.approver.replicas -}}
+{{- if or (not (regexMatch "^[1-9][0-9]*$" (toString $replicas))) (gt (int64 $replicas) (int64 2147483647)) -}}
+  {{- fail "Approver replicas must be a positive Kubernetes replica count" -}}
+{{- end -}}
+{{- $runtime := required "runtime secret" .Values.secrets.runtime -}}
+{{- $settings := list "SILO_ID" "OPENFGA_API_URL" "OPENFGA_STORE_ID" "OPENFGA_MODEL_ID" "NATS_URL" -}}
+{{- $port := include "opencrane.approvalPort" . -}}
+{{- $role := include "opencrane.approvalListener" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: approver
+spec:
+  replicas: {{ ternary 0 (int $replicas) .Values.pilotUpdatePaused }}
+  selector:
+    matchLabels: { app: approver }
+  template:
+    metadata:
+      labels: { app: approver }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        {{- include "opencrane.waitForBinding" . | nindent 8 }}
+      containers:
+        - name: approver
+          image: {{ .Values.images.server | quote }}
+          command: [node, --experimental-strip-types, apps/approver/src/personal-main.ts]
+          ports: [{ containerPort: {{ $port }} }]
+          readinessProbe:
+            tcpSocket: { port: {{ $port }} }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          env:
+            - { name: NODE_ENV, value: production }
+            - name: PERSONAL_APPROVAL_POD_IP
+              valueFrom:
+                fieldRef: { fieldPath: status.podIP }
+            {{- include "opencrane.approvalEnvironment" . | nindent 12 }}
+            - { name: NATS_CA_FILE, value: /run/opencrane/files/ca.crt }
+            - { name: NATS_CERT_FILE, value: /run/opencrane/files/projection.crt }
+            - { name: NATS_KEY_FILE, value: /run/opencrane/files/projection.key }
+            - { name: NATS_NKEY_SEED_FILE, value: /run/opencrane/files/projection.seed }
+            - { name: NATS_INBOX_PREFIX, value: _INBOX.projection }
+            {{- range $key := $settings }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef: { name: {{ $runtime | quote }}, key: {{ $key }} }
+            {{- end }}
+          volumeMounts:
+            - { name: events, mountPath: /run/opencrane/files, readOnly: true }
+            - { name: {{ $role }}, mountPath: /run/personal-approval, readOnly: true }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+      volumes:
+        {{- include "opencrane.bindingReady" $runtime | nindent 8 }}
+        {{- include "opencrane.keyCheckVolume" $role | nindent 8 }}
+        - name: events
+          secret:
+            secretName: {{ .Values.secrets.runtimeFiles | quote }}
+            defaultMode: 0440
+            items:
+              {{- range $file := list "ca.crt" "projection.crt" "projection.key" "projection.seed" }}
+              - { key: {{ $file }}, path: {{ $file }} }
+              {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: approver
+spec:
+  type: ClusterIP
+  selector: { app: approver }
+  ports: [{ port: {{ $port }}, targetPort: {{ $port }} }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: approver
+spec:
+  podSelector:
+    matchLabels: { app: approver }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        # Gateway still runs in the models container. Only it holds the client certificate.
+        - podSelector:
+            matchLabels: { app: server }
+      ports:
+        - { protocol: TCP, port: {{ $port }} }
+{{- end }}

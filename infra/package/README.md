@@ -20,6 +20,7 @@ flowchart LR
   package -->|starts services and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Agent Gateway<br/>Commands, personal key checks, model and Memory calls"]
   package -->|independent replicas| admin["Admin API<br/>permission settings"]
+  models ---|personal connection reference| approver["Approver<br/>independent replicas"]
   package -.-> isolation["libs/isolation<br/>computer and volume checks"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
 ```
@@ -29,7 +30,9 @@ flowchart LR
 - Install approved apps, computers, core services, file storage and upload scanning.
 - Check image licences, host protection, production sign-in and cluster ownership.
 - Run [Admin API](../../apps/admin-api/README.md) privately. Pause every replica for backup.
-- Keep approvals in the Server Pod and check the pilot route before switching HTTPS.
+- Run [Approver](../../apps/approver/README.md) separately for personal key checks.
+  Ordinary tool permits still share a process with Agent Gateway.
+- Check the pilot route before switching HTTPS.
 - Prepare databases, events, personal Memory calls and first-owner claims.
 - Check event delivery, backup, sign-in and the shared database connection limit.
 - Keep provider and [optional personal ChatGPT credentials](README.robot.md#optional-hosted-chatgpt-link) private.
@@ -39,12 +42,9 @@ flowchart LR
 - Restore into empty storage, applying later Memory deletions before opening reading.
 - Remove only the install owned by the claimed stack, including after interruption.
 
-The following work remains outside the local trial.
-
-- Installation on a customer’s system.
-- A live PostgreSQL standby, database backup and recovery.
-- Approval of the images for a three-peer event log.
-- Full recovery of computer homes onto live mounted volumes.
+The local trial excludes customer installation, a live PostgreSQL standby,
+database backup and recovery, image approval for a three-peer event log and
+full recovery of computer homes onto mounted volumes.
 
 ## Processes it handles
 

@@ -4,8 +4,9 @@
 
 The [private approval channel](src/approval.ts) is exercised by the
 [exchange tests](../../../../apps/approver/test/approval-exchange.test.ts).
-The current production launcher uses an in-process check. Submission certificates
-are never accepted for this exchange. Require TLS 1.3, a dedicated installation
+The [packaged launcher](../../../../infra/dev-stack/private-approval.ts) requires
+the Gateway role. Owner and Compose launches use an in-process check.
+Submission certificates are never accepted for this exchange. Require TLS 1.3, a dedicated installation
 CA, both role certificates and a fresh connection. Reject resumed TLS sessions.
 
 Use [approvalSettings](src/settings.ts) to require the dedicated port and

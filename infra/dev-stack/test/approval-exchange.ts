@@ -43,6 +43,15 @@ export async function approvalFixture(store: EventStore, review: ReviewIdentity,
   }
   const listener = await replica();
   const port = listener.port;
+  const files = join(directory, 'personal-key-approval');
+  const env = {
+    GATEWAY_KEY_CHECK_PORT: '43009',
+    PERSONAL_APPROVAL_NAMESPACE: namespace,
+    PERSONAL_APPROVAL_PORT: String(port),
+    PERSONAL_APPROVAL_CA_FILE: join(files, 'ca.crt'),
+    PERSONAL_APPROVAL_CERT_FILE: join(files, 'gateway.crt'),
+    PERSONAL_APPROVAL_KEY_FILE: join(files, 'gateway.key'),
+  };
 
   /** Test how the client handles other credentials and a different listener. */
   function client(identity: ApprovalCredentials = roles.gateway, destination = port,
@@ -82,7 +91,7 @@ export async function approvalFixture(store: EventStore, review: ReviewIdentity,
     return { verify, requests: upstream.requests };
   }
 
-  return { roles, listener, replica, client, submission, foreign, mcp };
+  return { env, roles, listener, replica, client, submission, foreign, mcp };
 }
 
 const missingHeader = 'missing';

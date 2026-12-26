@@ -282,7 +282,21 @@ Restarts reuse the same pair. The issuer destroys the signing key for its ten-ye
 Fresh installs refuse private command settings and `MODEL_DECISION_URL` in shared
 values and Secrets. Both installs and upgrades refuse shared `GATEWAY_KEY_CHECK_*` and
 `PERSONAL_APPROVAL_*` settings. Neither approval role may be named as another Secret.
-No Pod mounts the approval pair while Gateway and Approver run in the same process.
+The [Approver Deployment](chart/templates/approver.yaml) serves personal key checks
+on `approver.<namespace>.svc:43010`. Set `approver.replicas` to a positive integer
+independently of `adminApi.replicas`. A paused update sets the replica count to zero.
+Read-only restore omits this Deployment, Service, ingress policy and both role mounts.
+Only the `models` container mounts the Gateway client role. Only `approver` mounts
+the listener role. Both use `/run/personal-approval`. The ingress policy sees the
+Server Pod, so the listener also requires the Gateway certificate on every request.
+Server does not receive that certificate.
+
+Approver waits for the bootstrap receipt before opening the listener. It uses the
+projection NATS account and the bound OpenFGA model. It receives no database URL,
+provider key, member secrets or writer identity. Its TCP readiness check starts
+passing after it has read both services. Each request checks the current grants.
+The ordinary dispatch permit still belongs to the private models process.
+
 Helm records `keyCheckFingerprint` for submission and `personalApprovalFingerprint`
 for approval. An explicit upgrade adds `keyCheckRevision` or `personalApprovalRevision`
 only when that pair needs renewal. Each suffix is the first 24 hex digits of

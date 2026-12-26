@@ -15,6 +15,8 @@ user sees in the tests next to each journey.
   [Server integration tests](verify-personal.ts) use Approver and a local MCP.
   [Approval exchange tests](approval-exchange.ts) use a separate client identity,
   an independently authenticated listener and an HTTPS identity tool.
+  They also supply Gateway's packaged settings so the launcher can select its
+  client role without gaining access to the listener key.
 
 - [Private forwarding](budget-forwarding.mjs) tests the TCP relay on two loopback
   addresses. It checks Budget forwarding, the Compose command route and the

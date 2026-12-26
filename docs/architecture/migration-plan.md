@@ -325,6 +325,13 @@ budget actor. Agent Gateway now owns the [MCP receiver](../../apps/agent-gateway
 and gives the handler only the operations to issue a permit. The two ports
 share a process until a permit can be checked safely across replicas.
 
+Personal key approval has its own [process](../../apps/approver/src/personal-main.ts)
+and [Deployment](../../infra/package/chart/templates/approver.yaml). Gateway sends
+the reference and final confirmation on one mutually authenticated connection.
+An interrupted exchange cannot move to another replica. Verify the independent
+replica counts and certificate rotation on a fresh installation before treating
+this path as qualified.
+
 1. **Route admin traffic separately.** Authenticate admin commands at Admin API.
    Check the right to change policy through Agent Gateway. Record the accepted
    change as a conditional append to its owning stream. Every Approver replica

@@ -80,7 +80,8 @@ Not built yet:
 ## Processes it handles
 
 The [private launcher](private-services.ts) starts [Budget](../../apps/budget/README.md),
-[Agent Gateway](../../apps/agent-gateway/README.md) and Approver in the models process.
+[Agent Gateway](../../apps/agent-gateway/README.md) and Approver. Only the package
+requires a [separate Approver](private-approval.ts) for personal keys.
 
 1. **A developer claims a stack.** A claim reserves one of two spare copies.
    Each copy has its own ports, data and private keys. Cleanup removes only that copy.

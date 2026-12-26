@@ -20,7 +20,7 @@ Close after one request. Do not send diagnostics or the key in a reply. The
 
 [Gateway](src/credentials/identity.ts) removes the candidate, validates the
 remaining identifiers and sequence and rejects extra fields before asking
-[Approver](../approver/src/personal-key.ts) for the saved destination and tool.
+[Approver](../approver/src/personal-key.ts) for permission to use the saved registration.
 The [agent](../../libs/agents/personal/verification/README.robot.md) receives
 only the tool name. It requests that tool with empty arguments. Resolve the pinned
 address and confirm permission before building the bearer header. Start
@@ -36,9 +36,16 @@ here. Return an empty failure response so Server cannot log the underlying reply
 
 ## Reference-only approval client
 
-The [test connection](src/credentials/approval.ts) uses the dedicated approval
-identity. Without a namespace, use the private loopback port. For a packaged
-installation derive `approver.<namespace>.svc` from the verified namespace.
+The [packaged launcher](../../infra/dev-stack/private-approval.ts) requires
+`PERSONAL_APPROVAL_PORT` and `PERSONAL_APPROVAL_NAMESPACE` alongside the
+existing `GATEWAY_KEY_CHECK_PORT`. Load only the approval authority and Gateway
+client identity from `PERSONAL_APPROVAL_CA_FILE`, `PERSONAL_APPROVAL_CERT_FILE`
+and `PERSONAL_APPROVAL_KEY_FILE`. Keep `PERSONAL_APPROVAL_POD_IP` with the
+Approver listener. Refuse incomplete settings and combined launch modes.
+
+The [client](src/credentials/approval.ts) derives `approver.<namespace>.svc`
+from the verified namespace. Only isolated test clients may omit the namespace
+when connecting to a private loopback port.
 Reject malformed names before DNS. Require that name in Approver's certificate
 before sending a member reference. Verify the echoed nonce and look up
 the reviewed tool in this silo's saved registration. Compare the complete
@@ -48,9 +55,10 @@ expiry before releasing the pending send. A stalled or closed connection must
 abort the lookup. Never resume a failed exchange or fall back to a local check.
 
 [The protocol](../../libs/tools/credentials/approval/README.robot.md#reference-approval-between-separate-services)
-carries no credential or address. The [shared launcher](../../infra/dev-stack/private-services.ts)
-continues to inject the in-process check. The separate client is exercised only
-by the [exchange tests](../approver/test/approval-exchange.test.ts).
+carries no credential or address. The [launcher](../../infra/dev-stack/private-services.ts)
+uses an in-process check only on the owner and Compose stacks. The
+[exchange tests](../approver/test/approval-exchange.test.ts) cover both
+packaged model modes, listener loss and incorrect identities.
 
 ## Signed service commands
 

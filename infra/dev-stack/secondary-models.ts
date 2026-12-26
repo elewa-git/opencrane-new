@@ -3,12 +3,14 @@
 import { recordGatewayExit } from '../package/pilot-writers.ts';
 import { requireFleetStandInProvider } from './journey-guard.ts';
 import { requirePackageProviderDestination } from '../package/model-settings.ts';
+import { privateLaunch } from './private-approval.ts';
 import { startConnectionCustodyBridge } from './connection-custody-bridge.ts';
 // The pinned gateway binds wildcard sockets. Keep them inside Compose; only
 // loopback Docker publications and the private k3d relay can reach this stack.
 import { networkInterfaces } from 'node:os';
 import { createConnection, createServer, type Socket, type Server } from 'node:net';
 
+const { packaged, forward } = privateLaunch(process.argv);
 const sockets = new Set<Socket>();
 const servers: Server[] = [];
 const realProvider = process.env['DEV_REAL_PROVIDER'] === '1';
@@ -22,7 +24,7 @@ const forwardedPorts = [
 ];
 // Only Compose needs to reach Server across network namespaces. The packaged
 // containers already share loopback. Never relay the Approver listener.
-if (process.argv.includes('--forward-gateway-commands'))
+if (forward)
   forwardedPorts.push('GATEWAY_COMMAND_PORT', 'GATEWAY_KEY_CHECK_PORT');
 if (localStandIn) {
   forwardedPorts.push('MODEL_STUB_PORT');
@@ -45,7 +47,6 @@ for (const name of forwardedPorts) {
     servers.push(server);
   }
 }
-const reportExit = process.argv.includes('--report-gateway-exit');
 let terminating = false;
 
 /** Stop accepting private traffic before the writer releases its database session. */
@@ -80,5 +81,5 @@ if (localStandIn) {
   startModelStub();
 }
 await import('./private-services.ts');
-if (reportExit)
+if (packaged)
   await recordGatewayExit('/dev/termination-log', terminating, process.exitCode);

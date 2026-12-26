@@ -249,6 +249,7 @@ class ImageLayerTests(unittest.TestCase):
                     "infra/dev-stack/chat-links-model.ts", "infra/dev-stack/file-sharing-model.ts",
                     "infra/dev-stack/exec-tool-call.ts", "infra/dev-stack/terminal-masking-example.ts",
                     "infra/dev-stack/private-services.ts", "infra/dev-stack/private-gateway.ts",
+                    "infra/dev-stack/private-approval.ts",
                     "apps/admin-api/src/main.ts", "apps/approver/src/main.ts",
                     "apps/approver/src/personal-main.ts",
                     "apps/agent-gateway/src/main.ts", "apps/agent-gateway/src/relay-listener.ts",
@@ -300,7 +301,7 @@ class ImageLayerTests(unittest.TestCase):
                    "chat-links-model.ts", "file-sharing-model.ts", "exec-tool-call.ts",
                    "memory-tool-model.ts",
                    "terminal-masking-example.ts",
-                   "secondary-models.ts", "private-services.ts", "private-gateway.ts",
+                   "secondary-models.ts", "private-services.ts", "private-gateway.ts", "private-approval.ts",
                    "journey-guard.ts", "zitadel.json"}
         package_files = {"bootstrap.ts", "web.mjs", "web-page.mjs", "worker.mjs", "kubeconfig.mjs",
                          "scanner.mjs", "object-credentials.mjs", "object-lease-ready.mjs",

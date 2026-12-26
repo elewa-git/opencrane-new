@@ -8,15 +8,15 @@ Approver checks that the member still has access to the saved connection.
 
 ## Where it fits
 
-The [current launcher](../../infra/dev-stack/private-services.ts) runs Approver
-in the same process as the budget writer. [Models](../../libs/models/main/README.md)
+The [current launcher](../../infra/dev-stack/private-services.ts) checks ordinary
+tool permits in the same process as the budget writer. [Models](../../libs/models/main/README.md)
 checks permissions and spending. The [budget leader](../server/src/models-main.ts)
 supplies the writer and starts the gateway after the listener is ready.
 
-The [personal approval process](src/personal-main.ts) can also run on its own.
+The [personal approval process](src/personal-main.ts) has a
+[private Service](../../infra/package/chart/templates/approver.yaml) in the package.
 It needs read access to the event log and the permission store. It holds no budget
-lease and accepts only personal connection references. The current stack still
-checks these references in the shared process.
+lease and accepts only personal connection references. Compose keeps this check local.
 
 ```mermaid
 flowchart LR
@@ -24,7 +24,7 @@ flowchart LR
   listener -->|Issue a tool permit| gateway
   listener -->|Check the turn and policy| handler["Models"]
   handler -->|Check available funds| writer["Budget writer"]
-  gateway -.->|Personal reference in isolated tests| personal["Standalone Approver"]
+  gateway ---|Personal reference over mutual TLS| personal["Standalone Approver"]
   personal -->|Read registration| events["NATS JetStream"]
   personal -->|Check access| rights["OpenFGA"]
 ```

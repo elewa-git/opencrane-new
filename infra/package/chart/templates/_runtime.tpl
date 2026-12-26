@@ -49,3 +49,50 @@ gateway-key-check-agent-gateway{{ include "opencrane.keyCheckSuffix" . }}
       - { key: tls.crt, path: tls.crt }
       - { key: tls.key, path: tls.key }
 {{- end -}}
+
+{{- /* Both permission services wait for the bootstrap receipt without mounting any other keys. */ -}}
+{{- define "opencrane.waitForBinding" -}}
+- name: wait-for-binding
+  image: {{ .Values.images.server | quote }}
+  command: [sh, -c, 'until [ "$(cat /run/opencrane/OWNER_BOOTSTRAP_READY)" = ready ]; do sleep 2; done']
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: { drop: [ALL] }
+  volumeMounts:
+    - { name: binding, mountPath: /run/opencrane, readOnly: true }
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 50m, memory: 64Mi }
+{{- end -}}
+
+{{- define "opencrane.bindingReady" -}}
+- name: binding
+  secret:
+    secretName: {{ . | quote }}
+    defaultMode: 0440
+    items:
+      - { key: OWNER_BOOTSTRAP_READY, path: OWNER_BOOTSTRAP_READY }
+{{- end -}}
+
+{{- /* Gateway sends only the saved reference to the installation's permission service. */ -}}
+{{- define "opencrane.approvalPort" -}}43010{{- end -}}
+{{- define "opencrane.approvalSuffix" -}}
+{{- with .Values.personalApprovalRevision -}}{{ printf "-%s" . }}{{- end -}}
+{{- end -}}
+{{- define "opencrane.approvalClient" -}}
+personal-key-approval-agent-gateway{{ include "opencrane.approvalSuffix" . }}
+{{- end -}}
+{{- define "opencrane.approvalListener" -}}
+personal-key-approval-approver{{ include "opencrane.approvalSuffix" . }}
+{{- end -}}
+
+{{- define "opencrane.approvalEnvironment" -}}
+- { name: PERSONAL_APPROVAL_PORT, value: {{ include "opencrane.approvalPort" . | quote }} }
+- name: PERSONAL_APPROVAL_NAMESPACE
+  valueFrom:
+    fieldRef: { fieldPath: metadata.namespace }
+- { name: PERSONAL_APPROVAL_CA_FILE, value: /run/personal-approval/ca.crt }
+- { name: PERSONAL_APPROVAL_CERT_FILE, value: /run/personal-approval/tls.crt }
+- { name: PERSONAL_APPROVAL_KEY_FILE, value: /run/personal-approval/tls.key }
+{{- end -}}

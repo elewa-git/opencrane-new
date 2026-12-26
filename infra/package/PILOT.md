@@ -100,16 +100,18 @@ backup uses the new image and can be restored into an empty installation.
 ## Renew the private key check certificates
 
 Server and Agent Gateway authenticate each other before checking a personal tool key.
-The installer also reserves a separate pair for Gateway and Approver. Neither role
-is mounted while those services run together. Each certificate lasts a year. Plan
+The installer supplies a second pair so Gateway can submit the saved connection
+reference to Approver. Gateway receives the client role and Approver receives the
+listener role. Each certificate lasts a year. Plan
 an approved application upgrade in the last 30 days of either pair, with more than
 an hour left for rollback. A restart or scanner refresh keeps the same identities.
 
 Use the live installation's recorded connection file, context and slot.
 Check all four expiry dates before planning the update and again afterwards.
-The first two certificates are mounted in the running containers. Use an
-operator account authorised to read the two additional Secrets. The commands
-print only the public certificate dates.
+Read the first two certificates from the running containers. Use an operator
+account authorised to read the approval Secrets pinned by the release. This also
+works on older releases that staged these roles. The commands print only the
+public certificate dates.
 
 ```sh
 (
@@ -162,7 +164,7 @@ pair gets its first pair on upgrade. Check personal tool setup with an authorise
 
 If an upgrade stops during staging, repeat the approved upgrade from the same slot.
 Keep the slot's public fingerprint files so the installer can recognise each pending
-pair. The approval pair stays unmounted until the services can run separately.
+pair. Verify that the Gateway and Approver Pods use the same approval revision.
 The old Secrets stay available for rollback while the certificates are valid. Leave
 all versions intact. If a certificate has expired, a role is missing or the saved
 scanner approval cannot cover rollback, keep the live installation intact. Plan

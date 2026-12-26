@@ -371,14 +371,19 @@ allowed for that check include the time to authenticate the MCP over HTTPS.
 If the check takes too long or the catalogue expires, the adapter closes the
 connection without sending the key. The overall request timeout still applies.
 
-The installed stack still runs Gateway, its adapter and Approver in the budget
-leader's process. The [separate listener tests](apps/approver/test/approval-exchange.test.ts)
-give [Gateway](apps/agent-gateway/src/credentials/approval.ts) and
-[Approver](apps/approver/src/approval.ts) their own certificates. Approver sees
+The [package chart](infra/package/chart/templates/approver.yaml) gives personal
+approval its own Deployment and private Service. Set `approver.replicas`
+independently of Server and Admin API. Gateway still runs in the Server Pod.
+The ingress rule admits that Pod, but the [listener](apps/approver/src/approval.ts)
+requires the client certificate mounted only in the Gateway container.
+[Gateway](apps/agent-gateway/src/credentials/approval.ts) keeps the key. Approver sees
 the silo, member, server, connection and saved revision. Both services look up
 the reviewed tool independently. They compare its digest and finish the check
 on the same encrypted connection. A lost connection cancels the request.
-Those tests run on loopback. Separate Pods still need live qualification.
+The [exchange tests](apps/approver/test/approval-exchange.test.ts) and
+[process tests](apps/approver/test/personal-main.test.ts) run locally. Ordinary
+dispatch permits still share a process with the budget writer. The separate
+Pods need live qualification.
 
 For ordinary agent requests the
 [credential broker](libs/models/main/src/credential-broker.ts) already checks

@@ -13,7 +13,6 @@ import { startCommands } from '../../apps/agent-gateway/src/commands/listener.ts
 import { startMaintenance } from '../../apps/agent-gateway/src/maintenance-listener.ts';
 import { createRelayListener } from '../../apps/agent-gateway/src/relay-listener.ts';
 import { startToolListener } from '../../apps/agent-gateway/src/tool-listener.ts';
-import { personalKeyApproval } from '../../apps/approver/src/personal-key.ts';
 import { startDecision } from '../../apps/approver/src/main.ts';
 import { runBudget } from '../../apps/budget/src/main.ts';
 import { startSettlement } from '../../apps/budget/src/settlement.ts';
@@ -21,11 +20,15 @@ import { runPrivateServices } from '../../apps/server/src/models-main.ts';
 
 import type { ApproverServices, PrivateListeners } from '../../apps/server/src/models/launch/models-main.types.ts';
 
+import { gatewayApproval } from './private-approval.ts';
 import { gatewayServices } from './private-gateway.ts';
 
 /** Accept private key checks only when the installation has assigned its Gateway port. */
 async function keyListener(services: ApproverServices)
 {
+  const approve = await gatewayApproval(
+    process.env, process.argv, services.actor.store, services.binding,
+  );
   const setting = process.env['GATEWAY_KEY_CHECK_PORT'];
   if (setting === undefined)
     return undefined;
@@ -34,7 +37,6 @@ async function keyListener(services: ApproverServices)
     throw new Error('Personal key checks need a dedicated Gateway port');
 
   const tls = await keyCheckTls(process.env);
-  const approve = personalKeyApproval(services.actor.store, services.binding);
   const verify = gatewayIdentity(approve, services.dispatchOptions.remoteNetwork);
   return startKeyChecks(port, tls, verify);
 }

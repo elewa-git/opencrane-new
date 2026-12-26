@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import dns from 'node:dns';
 import { once } from 'node:events';
+import { dirname, join } from 'node:path';
 import type { LookupFunction } from 'node:net';
 import { connect } from 'node:tls';
 
@@ -14,6 +15,7 @@ import {
 } from '@opencrane/tools-credentials-approval/channel';
 import type { KeyCheckReference } from '@opencrane/tools-credentials-verification/check.types';
 
+import { gatewayApproval } from '../../../infra/dev-stack/private-approval.ts';
 import { approvalFixture } from '../../../infra/dev-stack/test/approval-exchange.ts';
 import { accountReview } from './personal-key-history.ts';
 
@@ -339,3 +341,81 @@ async function interruptedLookup()
   }
 }
 it('stops DNS resolution when Approver leaves the exchange', interruptedLookup);
+
+const packagedGateway = '--report-gateway-exit';
+const composeGateway = '--forward-gateway-commands';
+
+/** Exercise both packaged model modes and prove a stopped listener cannot trigger local approval. */
+async function packagedChecks()
+{
+  const { store, binding, approve, reference } = await accountReview();
+  const review = vi.fn(approve);
+  const peers = await approvalFixture(store, review, testNamespace);
+  const queries = localService();
+  const modes = [peers.env, { ...peers.env, PACKAGE_PROVIDER_MODE: '1' }];
+  const args = [packagedGateway];
+  for (const env of modes) {
+    const request = await gatewayApproval(env, args, store, binding);
+    const permit = await request(reference);
+    await permit.confirm();
+  }
+  assert.deepEqual(review.mock.calls, [[reference], [reference]]);
+  await peers.listener.close();
+  const stopped = await gatewayApproval(peers.env, args, store, binding);
+  await assert.rejects(stopped(reference));
+  assert.deepEqual(queries, [serviceAddress, serviceAddress, serviceAddress]);
+}
+
+it('uses only the remote Approver in both packaged model modes', packagedChecks);
+
+/** Missing fields or a wrong role must not quietly restore the shared check. */
+async function requiresClientRole()
+{
+  const { store, binding, approve } = await accountReview();
+  const peers = await approvalFixture(store, approve, testNamespace);
+  const env = peers.env;
+  const directory = dirname(env.PERSONAL_APPROVAL_CERT_FILE);
+  const wrongIdentity = {
+    PERSONAL_APPROVAL_CERT_FILE: join(directory, 'approver.crt'),
+    PERSONAL_APPROVAL_KEY_FILE: join(directory, 'approver.key'),
+  };
+  const invalid: NodeJS.ProcessEnv[] = [
+    { PERSONAL_APPROVAL_PORT: '0' },
+    { PERSONAL_APPROVAL_PORT: '1.5' },
+    { PERSONAL_APPROVAL_PORT: '65536' },
+    { PERSONAL_APPROVAL_NAMESPACE: 'approver.another.svc' },
+    { PERSONAL_APPROVAL_POD_IP: '127.0.0.1' },
+    { PERSONAL_APPROVAL_KEY_FILE: wrongIdentity.PERSONAL_APPROVAL_KEY_FILE },
+    wrongIdentity,
+  ];
+  const args = [packagedGateway];
+  for (const name of Object.keys(env))
+    invalid.push({ [name]: undefined });
+  for (const change of invalid) {
+    const configuration = { ...env, ...change };
+    await assert.rejects(gatewayApproval(configuration, args, store, binding));
+  }
+  const absent = { GATEWAY_KEY_CHECK_PORT: '43009' };
+  await assert.rejects(gatewayApproval(absent, args, store, binding));
+  await assert.rejects(gatewayApproval(env, [packagedGateway, composeGateway], store, binding));
+  await assert.rejects(gatewayApproval(env, [composeGateway], store, binding));
+  await assert.rejects(gatewayApproval(env, [], store, binding));
+}
+
+it('refuses missing or mixed deployment settings and a wrong approval role', requiresClientRole);
+
+/** Preserve the owner stack and Compose without requiring the installation's remote identity. */
+async function localChecks()
+{
+  const { store, binding, reference } = await accountReview();
+  const queries = localService();
+  const env = { GATEWAY_KEY_CHECK_PORT: '43009' };
+  for (const flags of [[], [composeGateway]]) {
+    const request = await gatewayApproval(env, flags, store, binding);
+    const permit = await request(reference);
+    await permit.confirm();
+  }
+  assert.deepEqual(queries, []);
+}
+
+it('keeps owner and Compose checks local without making any DNS request', localChecks);

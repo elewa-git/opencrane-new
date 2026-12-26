@@ -744,7 +744,9 @@ async function restoresKeysOnFailure()
     assert.ok(result.rendered.includes('secretName: gateway-key-check-server\n'));
     assert.ok(result.rendered.includes('secretName: gateway-key-check-agent-gateway\n'));
     assert.equal(result.calls.filter(createsPrivateSecret).length, 4);
-    assert.doesNotMatch(result.rendered, /personal-key-approval-/u);
+    assert.ok(result.rendered.includes('secretName: personal-key-approval-agent-gateway\n'));
+    assert.ok(result.rendered.includes('secretName: personal-key-approval-approver\n'));
+    assert.doesNotMatch(result.rendered, /secretName: personal-key-approval-\S+-[0-9a-f]{24}/u);
   }
 }
 
@@ -822,11 +824,17 @@ async function renewsOnlyApproval()
     assert.equal(upgrade.find(selectsApprovalFingerprint), fingerprint);
     assert.equal(upgrade.some(selectsRevision), false);
   }
-  assert.doesNotMatch(result.rendered, /personal-key-approval-/u);
+  const suffix = revision.slice('personalApprovalRevision='.length);
+  for (const role of ['agent-gateway', 'approver'])
+  {
+    const original = `secretName: personal-key-approval-${role}`;
+    assert.ok(result.rendered.includes(`${original}-${suffix}\n`));
+    assert.equal(result.rendered.includes(`${original}\n`), false);
+  }
   assert.doesNotMatch(result.output + result.diagnostics + result.rendered, /BEGIN .*PRIVATE KEY/u);
 }
 
-test('renew only the approval pair nearing expiry and leave it unmounted', renewsOnlyApproval);
+test('renew only the approval pair and mount its exact new revision', renewsOnlyApproval);
 
 async function requiresApprovalOnRollback()
 {

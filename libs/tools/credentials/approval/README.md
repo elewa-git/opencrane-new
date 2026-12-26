@@ -33,7 +33,8 @@ flowchart LR
 The [exchange tests](../../../../apps/approver/test/approval-exchange.test.ts)
 run separate listeners. Any replica can handle a new request. A pending
 review belongs to one connection. After a disconnect, the caller needs a
-fresh review. The shared launcher still checks permission in the same process.
+fresh review. The [launcher](../../../../infra/dev-stack/private-approval.ts)
+uses a separate connection in a package. Owner and Compose stacks keep their local check.
 
 ## How to run or test it
 

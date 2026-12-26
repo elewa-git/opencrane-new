@@ -249,6 +249,7 @@ spec:
             {{- include "opencrane.runtimeEnvironment" . | nindent 12 }}
             - { name: GATEWAY_KEY_CHECK_PORT, value: {{ include "opencrane.keyCheckPort" . | quote }} }
             {{- include "opencrane.keyCheckFiles" . | nindent 12 }}
+            {{- include "opencrane.approvalEnvironment" . | nindent 12 }}
             - { name: GATEWAY_COMMAND_PORT, value: {{ include "opencrane.commandPort" . | quote }} }
             - { name: GATEWAY_MAINTENANCE_PORT, value: {{ $maintenancePort | quote }} }
             - { name: TOOL_DISPATCH_PORT, value: "43006" }
@@ -281,6 +282,9 @@ spec:
             - name: {{ include "opencrane.keyCheckListener" . }}
               mountPath: /run/gateway-key-check
               readOnly: true
+            - name: {{ include "opencrane.approvalClient" . }}
+              mountPath: /run/personal-approval
+              readOnly: true
 {{- if eq (toString .Values.models.mode) "provider" }}
             - { name: provider-secrets, mountPath: /var/lib/opencrane/provider-secrets, readOnly: true }
 {{- end }}
@@ -305,6 +309,7 @@ spec:
         {{- if not .Values.pilotRestore.enabled }}
         {{- include "opencrane.keyCheckVolume" (include "opencrane.keyCheckClient" .) | nindent 8 }}
         {{- include "opencrane.keyCheckVolume" (include "opencrane.keyCheckListener" .) | nindent 8 }}
+        {{- include "opencrane.keyCheckVolume" (include "opencrane.approvalClient" .) | nindent 8 }}
         {{- end }}
         {{- if .Values.exposure.public.enabled }}
         - name: bootstrap-token

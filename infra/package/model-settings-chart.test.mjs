@@ -414,7 +414,7 @@ function usesVersionedRoles()
 test('a certificate revision selects both Secret names and refuses aliases', usesVersionedRoles);
 
 
-/** Pinned approval identities remain unmounted until Gateway and Approver have separate Pods. */
+/** Require the installer’s pinned roles and refuse aliases through shared settings. */
 function keepsApprovalPrivate()
 {
   const version = 'b'.repeat(24);
@@ -425,10 +425,11 @@ function keepsApprovalPrivate()
   {
     const release = renderChart(values, 'infra/package/chart', flags);
     assert.equal(release.status, 0, release.stderr);
-    assert.doesNotMatch(release.stdout, /personal-key-approval-|PERSONAL_APPROVAL_/u);
     const names = ['personal-key-approval-agent-gateway', 'personal-key-approval-approver'];
     for (const name of names)
     {
+      assert.ok(release.stdout.includes(`secretName: ${name}-${version}\n`));
+      assert.equal(release.stdout.includes(`secretName: ${name}\n`), false);
       for (const suffix of ['', '-' + version])
       {
         const shared = chartValues();
@@ -456,4 +457,4 @@ function keepsApprovalPrivate()
   assert.notEqual(renderChart(values).status, 0);
 }
 
-test('no workload can inherit staged personal approval identities', keepsApprovalPrivate);
+test('pin both approval identities and exclude them from shared settings', keepsApprovalPrivate);

@@ -14,7 +14,7 @@ before handing the request to the verifier. It returns a checked subject only.
 [Identity verification](identity.ts) passes the reference to Approver and the
 reviewed tool name to the verification agent. It checks permission again after
 resolving the address, then attaches the key to one outgoing HTTPS request.
-The [approval client](approval.ts) tests a separate Approver connection. It
+The [approval client](approval.ts) connects to the separate Approver in a package. It
 checks the certificate for the installation’s Approver Service before sending a
 reference. It compares the two reviews before looking up the MCP destination.
 
@@ -23,6 +23,8 @@ reference. It compares the two reviews before looking up the MCP destination.
 The [private listener](../private-http.ts) handles shutdown.
 The [client and contract](../../../../libs/tools/credentials/verification/README.md)
 define the private exchange with Server.
+The [launcher](../../../../infra/dev-stack/private-approval.ts) selects local
+checks for developer stacks or the dedicated client role in a package.
 
 ## How to run or test it
 

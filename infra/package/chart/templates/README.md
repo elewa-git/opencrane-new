@@ -31,6 +31,7 @@ an exact log position. It keeps the existing database users and emits no backup 
 | --- | --- |
 | `files.yaml` | Runs MinIO and the scanner, and supplies the checked list of scanner hashes. |
 | `admin-api.yaml` | Runs the permission setter with its own replica count and accepts traffic only from Web. |
+| `approver.yaml` | Checks personal connection references for Gateway with read-only access to events and permissions. |
 | `apps.yaml` | Runs the website, Server, Agent Gateway and permissions service. |
 | `_runtime.tpl` | Sets private command ports and TLS mounts. Hides the old Approver address on upgrade. |
 | `workers.yaml` | Runs background jobs and connects gateway preparation to content storage. |

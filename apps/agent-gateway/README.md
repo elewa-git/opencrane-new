@@ -23,7 +23,7 @@ flowchart LR
   dispatcher["Ops dispatcher"] -->|Saved scope and night| gateway
   server["Server"] -->|Signed commands| gateway
   server -->|Separate TLS socket for a key check| gateway
-  gateway ---|Check permission| approver["Approver"]
+  gateway -->|Check a turn or a personal reference| approver["Approver"]
   events["Silo event log"] -->|Registration| gateway
   gateway -->|Startup refusal, discovery or catalogue change| events
   gateway -->|Signed preparation| memory["Silo Memory"]
@@ -39,9 +39,10 @@ The [verification agent](../../libs/agents/personal/verification/README.md)
 requests the approved tool once. Only Gateway adds the key to the outgoing request.
 If the site takes too long to verify its identity over TLS, Gateway cancels
 the request before sending the key. Server receives just the account identifier.
-The launcher still supplies the permission check directly. Tests also use
-[a private approval client](src/credentials/approval.ts) that reads the address
-from the registered tool and checks the review with Approver over mutual TLS.
+On developer stacks the launcher supplies the permission check directly.
+The packaged launcher requires a [private approval client](src/credentials/approval.ts).
+Gateway checks the saved reference with Approver over mutual TLS, then reads
+the address from the same registration. A failed exchange cancels the request.
 
 Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)
 checks its executable and writes the approved routes. Send usage reports back to

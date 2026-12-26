@@ -16,9 +16,11 @@ model list and close function. Binding errors reject startup.
 
 ## Personal key approval
 
-The [launcher](../../infra/dev-stack/private-services.ts) plugs
-[personalKeyApproval](src/personal-key.ts) into Agent Gateway. This check runs
-in the current shared process. It receives the member, silo, MCP server,
+The [launcher](../../infra/dev-stack/private-approval.ts) supplies
+[personalKeyApproval](src/personal-key.ts) directly on owner and Compose stacks.
+The packaged Gateway sends a reference to the standalone listener using its
+[client role](../agent-gateway/README.robot.md#reference-only-approval-client).
+The check receives the member, silo, MCP server,
 connection and saved stream sequence. Validate this [reference](../../libs/tools/credentials/verification/src/check.ts)
 before looking up any grant. Reject another silo, a stale or expired
 catalogue, a lost grant and any tool outside the published read-only review.

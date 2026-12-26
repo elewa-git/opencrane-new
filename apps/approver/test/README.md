@@ -24,6 +24,8 @@ single successful delivery to a local MCP, lost connections, altered reviews,
 timeouts, challenges replayed on another replica and a replaced grant during DNS.
 Two Service names resolve to the same local listener. Only the installation named
 in the certificate can complete a check.
+The packaged launcher must refuse missing role files or a stopped listener in
+both model modes. The owner and Compose stacks still check locally.
 
 [Process tests](personal-main.test.ts) start the real listener in a child process,
 check a reference and replace the process with a fresh one on the same port.

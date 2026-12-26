@@ -984,6 +984,7 @@ const keySettings = ['PERSONAL_KEY_DIRECTORY', 'MEMORY_KEY_DIRECTORY', 'MEMORY_P
 const changedResources = [
   // The separate permission service has its own deployment, network and credential checks.
   'Deployment/admin-api', 'Service/admin-api', 'NetworkPolicy/admin-api',
+  'Deployment/approver', 'Service/approver', 'NetworkPolicy/approver',
   'Deployment/worker-routines',
   'PersistentVolumeClaim/personal-secrets', 'PersistentVolumeClaim/memory-secrets',
   'ServiceAccount/package-worker', 'Role/package-worker', 'RoleBinding/package-worker',
@@ -1267,6 +1268,7 @@ function addExpectedKeyChecks(resources)
   const pod = resources.get('Deployment/server').spec.template.spec;
   const client = 'gateway-key-check-server';
   const endpoint = 'gateway-key-check-agent-gateway';
+  const approval = 'personal-key-approval-agent-gateway';
   const files = [
     { name: 'GATEWAY_KEY_CHECK_CA_FILE', value: '/run/gateway-key-check/ca.crt' },
     { name: 'GATEWAY_KEY_CHECK_CERT_FILE', value: '/run/gateway-key-check/tls.crt' },
@@ -1278,7 +1280,7 @@ function addExpectedKeyChecks(resources)
     { key: 'tls.key', path: 'tls.key' },
   ];
   const volumes = [];
-  for (const name of [client, endpoint]) {
+  for (const name of [client, endpoint, approval]) {
     const secret = { secretName: name, defaultMode: 288, items };
     volumes.push({ name, secret });
   }
@@ -1293,6 +1295,20 @@ function addExpectedKeyChecks(resources)
     const port = { name: 'GATEWAY_KEY_CHECK_PORT', value: '43009' };
     const url = { name: 'GATEWAY_KEY_CHECK_URL', value: 'https://127.0.0.1:43009' };
     container.env.unshift(gateway ? port : url, ...files);
+    if (gateway)
+    {
+      const role = { name: approval, mountPath: '/run/personal-approval', readOnly: true };
+      container.volumeMounts.splice(3, 0, role);
+      const namespace = { fieldRef: { fieldPath: 'metadata.namespace' } };
+      const settings = [
+        { name: 'PERSONAL_APPROVAL_PORT', value: '43010' },
+        { name: 'PERSONAL_APPROVAL_NAMESPACE', valueFrom: namespace },
+        { name: 'PERSONAL_APPROVAL_CA_FILE', value: '/run/personal-approval/ca.crt' },
+        { name: 'PERSONAL_APPROVAL_CERT_FILE', value: '/run/personal-approval/tls.crt' },
+        { name: 'PERSONAL_APPROVAL_KEY_FILE', value: '/run/personal-approval/tls.key' },
+      ];
+      container.env.splice(files.length + 1, 0, ...settings);
+    }
   }
 }
 
