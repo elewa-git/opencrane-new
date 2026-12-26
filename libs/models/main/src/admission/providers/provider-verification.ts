@@ -1,7 +1,6 @@
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
-import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { providerVerificationSchema } from '@opencrane/protocol-models-verification/request';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
@@ -50,14 +49,6 @@ const providerResponseSchema = z.object({
 const providerModelListSchema = z.object({
   data: z.array(z.object({ id: z.string().min(1) })),
 });
-const id = recordIdSchema;
-const modelId = providerModelIdSchema;
-const common = { providerId: id, commandId: id, expectedRevision: z.int().positive() };
-export const providerVerificationSchema = z.discriminatedUnion('action', [
-  z.object({ ...common, action: z.enum(['reachability', 'skip']) }).strict(),
-  z.object({ ...common, action: z.literal('test'), model: modelId,
-    priceTableId: id, consent: z.literal(true) }).strict(),
-]);
 type Verification = z.infer<typeof providerVerificationSchema>;
 const RETRY_MARGIN_MS = 5_000;
 /** Bind a retry to the original member, provider revision and verification action. */

@@ -8,6 +8,10 @@ and revision on retry. Only `test` requires a model, a price table and explicit 
 The `reachability` check reads the model list. Choosing `skip` records the decision
 without making a call.
 
+Import `providerVerificationSchema` from `@opencrane/protocol-models-verification/request`.
+Validate the complete request including the provider ID after authenticating a private
+command. Never replace the original signed input with a parsed object before that check.
+
 ## Fixed verification request
 
 Import `testBody` from `@opencrane/protocol-models-verification`.

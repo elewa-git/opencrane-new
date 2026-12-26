@@ -7,7 +7,13 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/verification.ts",
-    "./command.types": "./src/command.types.ts"
+    "./command.types": "./src/command.types.ts",
+    "./request": "./src/request.ts"
+  },
+  "dependencies": {
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
+    "zod": "4.6.6"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

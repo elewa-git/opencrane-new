@@ -22,10 +22,8 @@ import { providerDrainCommand, providerDrainStatus } from '@opencrane/models/pro
 import { providerSwitchOn } from '@opencrane/models/provider-switch-on';
 import { providerBindingCommand, providerDependencies } from '@opencrane/models/provider-bindings';
 import { providerRetirementPreview } from '@opencrane/models/provider-retirement-preview';
-import {
-  requestProviderVerification,
-  providerVerificationSchema,
-} from '@opencrane/models/provider-verification';
+import { requestProviderVerification } from '@opencrane/models/provider-verification';
+import { providerVerificationSchema } from '@opencrane/protocol-models-verification/request';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-authority';
 import { AuthorityApplying } from '@opencrane/people/paying-group';
 import { type ProviderSecrets } from '@opencrane/secrets/provider-secrets';

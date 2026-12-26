@@ -1,4 +1,4 @@
-import { providerVerificationSchema } from '@opencrane/models/provider-verification';
+import { providerVerificationSchema } from '@opencrane/protocol-models-verification/request';
 import { z } from 'zod';
 
 export function acceptsProviderVerification(body: unknown, providerId: string): boolean {

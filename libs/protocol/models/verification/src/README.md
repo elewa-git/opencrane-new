@@ -9,6 +9,7 @@ Construct the fixed body and name the agent and the gateway timeout.
 ## Main files
 
 [Commands](command.types.ts) name the checks Web offers and the consent fields for a paid test.
+[Request checks](request.ts) validate the action and its fields before admission.
 [Verification](verification.ts) accepts the model name as its only variable input.
 
 ## How it connects

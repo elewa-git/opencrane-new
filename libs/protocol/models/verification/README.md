@@ -15,6 +15,8 @@ This [Protocol](../../README.md) package runs in memory and holds no credentials
 ```mermaid
 flowchart LR
   web["Web provider settings"] -.->|choose check| contract
+  server["Provider settings API"] -.->|validate command| contract
+  contract -.-> fields["Event identifiers and model names"]
   agent["Verification agent"] -.->|build request| contract["Paid model test"]
   admission["Provider admission"] -.->|check exact body| contract
   agent -->|signed attempt| gateway["Agent Gateway"]
