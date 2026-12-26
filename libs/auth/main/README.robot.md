@@ -113,6 +113,8 @@ identity boundaries and [server](../../../apps/server/README.md) for the logout 
 
 ## Computer and turn credentials
 
+Use the [provider choice](../../events/models/providers/src/turn-binding.ts) to keep a
+provider ID paired with its saved position on the turn credential.
 The Computer image tests import the issuer from `@opencrane/auth/tokens`.
 The issuer and verifier import the [workload signature algorithm](../workloads/src/public-keys.ts)
 from `@opencrane/auth-workloads/public-keys`.

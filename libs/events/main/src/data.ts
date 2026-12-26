@@ -9,8 +9,8 @@ import {
 } from '@opencrane/events-conversations-turns/fields';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { optionalProviderTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 import { artifactRefusalSchema } from './file-events.ts';
-import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
 import {
   groupConversationSchema,
   hasDirectParticipants,

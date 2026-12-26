@@ -1,7 +1,7 @@
 /** @file Check the call behind each saved hold before applying its charge or outcome. */
 
 import { z } from 'zod';
-import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
+import { optionalProviderTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 import { SettlementOutcome } from '@opencrane/events-budgets/settlements';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventInput } from '@opencrane/events-envelope/types';

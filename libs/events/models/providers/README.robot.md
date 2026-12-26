@@ -12,6 +12,16 @@ Use [the saved choices](src/choices.ts) through
 the two records that trigger the first default selection. The service name,
 binding target and state schemas expose lower-case keys for Protocol.
 
+## Saved provider choice
+
+Import `providerTurnBindingSchema` and `optionalProviderTurnBindingSchema`
+from [`@opencrane/events-models-providers/turn-binding`](src/turn-binding.ts).
+Require the provider ID and the positive integer `bindingSequence` together
+when signing a choice. The optional check also accepts older turn and budget
+records with both fields absent. It rejects a record with only one field.
+The [replay tests](../../main/test/provider-turn-validation.test.ts) exercise
+the event definitions that use this pair.
+
 ## Provider settings
 
 - Provider IDs use [recordIdSchema](../../fields/src/ids.ts) from `@opencrane/events-fields/ids`.

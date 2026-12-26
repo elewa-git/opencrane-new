@@ -18,6 +18,7 @@
     "@opencrane/events-budgets": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
+    "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-models-usage": "0.1.0",
     "zod": "4.6.6"
   }

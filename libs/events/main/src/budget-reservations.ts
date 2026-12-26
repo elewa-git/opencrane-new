@@ -3,8 +3,7 @@ import { z } from 'zod';
 
 import { budgetCallRetrySchema } from '@opencrane/events-budgets/roots';
 import { centsSchema, digestSchema, id } from '@opencrane/events-fields';
-
-import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
+import { optionalProviderTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 
 // A single call identity binds later usage to the original paying group and assistant.
 // Earlier events carried a hold in amountCents. New calls always record zero.

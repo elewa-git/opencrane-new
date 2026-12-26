@@ -4,7 +4,7 @@ import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { egressDestinationSchema } from '@opencrane/events-egress';
-import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
+import { optionalProviderTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { readFile } from 'node:fs/promises';
 import { createPublicKey, randomUUID } from 'node:crypto';

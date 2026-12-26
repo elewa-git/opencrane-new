@@ -56,6 +56,22 @@ function checksPublicReportFields()
 it('publishes failure reasons and command labels only with Computer reports',
   checksPublicReportFields);
 
+/** Find the package shared by turn admission and the budget writer. */
+function checksProviderEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-models-providers';
+}
+
+/** Require a direct import of the two fields that identify a recorded provider. */
+function checksProviderSelection()
+{
+  const rule = configuration.forbidden.find(checksProviderEntrypoints);
+  const names = ['turn-binding.ts'];
+  checkFieldOwner(rule, 'libs/events/models/providers/src/', names);
+}
+
+it('publishes the provider selection through model provider records', checksProviderSelection);
+
 /** Match the four declared Memory contracts and reject private paths with the same name. */
 function allowsTheSharedMemoryContract()
 {

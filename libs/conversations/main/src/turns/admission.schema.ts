@@ -1,5 +1,5 @@
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
-import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
+import { optionalProviderTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 import { z } from 'zod';
 
 const bindingFields = optionalProviderTurnBindingSchema.safeExtend({

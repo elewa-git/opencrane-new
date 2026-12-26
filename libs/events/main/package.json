@@ -22,7 +22,6 @@
     "./memory-server-id": "./src/memory-server-id.ts",
     "./memory-recall": "./src/memory-recall.ts",
     "./decision-recorded": "./src/decision-recorded.ts",
-    "./turn-binding": "./src/turn-binding.ts",
     "./tool-dispatch": "./src/tool-dispatch.ts",
     "./tool-call": "./src/tool-call.ts",
     "./lossless-json.types": "./src/lossless-json.types.ts",

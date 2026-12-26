@@ -32,7 +32,7 @@ older reservations without a dispatch marker, expiry or retry hashes.
 
 Use `@opencrane/events/budget-reservations` for `budgetReservedDataSchema`
 and `budgetCallDispatchAdmittedDataSchema`. Both need the
-[provider binding](../main/src/turn-binding.ts) from Events. A model request
+[provider binding](../models/providers/src/turn-binding.ts). A model request
 can omit that binding or carry both the provider and its positive sequence.
 
 Use `@opencrane/events-budgets/settlements` for `budgetReservationExpiredDataSchema`

@@ -17,13 +17,12 @@ and [event definitions](../../definitions/README.md).
 
 ```mermaid
 flowchart LR
-  computer["Computer<br/>saved reports"] -.-> reports
-  server["Server<br/>turn checks"] -.-> reports["Computer reports<br/>saved names"]
+  computer["Computer<br/>saved reports"] -.-> reports["Computer reports<br/>names and fields"]
+  server["Server<br/>turn checks"] -.-> reports
   conversations["Conversations<br/>incoming reports"] -.-> reports
-  events["Events<br/>conversation records"] -.-> private["Private reports<br/>loss and exit"]
-  private -.-> reports
-  private -.-> turns["Turns<br/>report fields"]
-  private -.-> definitions["Definitions<br/>typed examples"]
+  events["Events<br/>conversation records"] -.-> reports
+  reports -.-> turns["Turns<br/>report fields"]
+  reports -.-> definitions["Definitions<br/>typed examples"]
   protocol["Protocol<br/>chat replies"] -.-> reports
 ```
 

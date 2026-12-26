@@ -9,6 +9,7 @@ Check provider records before use. The caller checks current permissions and ava
 ## Main files
 
 [Choices](choices.ts) names the saved settings, verification results and event types.
+[turn-binding.ts](turn-binding.ts) checks the provider ID and the position that selected it.
 [Model IDs](ids.ts) accepts the dots in model names that ordinary record IDs exclude.
 [Providers](providers.ts) defines the settings, verification, retirement and managed call records.
 

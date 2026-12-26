@@ -37,7 +37,8 @@ child waiting until its request is active. `@opencrane/conversations/budget-refu
 checks a saved budget refusal before trying to record it again.
 
 Use `binding` from `@opencrane/conversations/admission/schema` to validate
-the saved request. `@opencrane/conversations/admission` supplies `requiredExecutionMode`,
+the saved request. Check its [provider choice](../../events/models/providers/src/turn-binding.ts)
+against the turn. `@opencrane/conversations/admission` supplies `requiredExecutionMode`,
 `requestedTurn`, `decideTurn`, `startAuthority` and `isFinalAdmissionRefusal`.
 Import the checked input, history options, execution mode and authority types
 from `@opencrane/conversations/admission/types`.

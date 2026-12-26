@@ -343,7 +343,7 @@ refuses stopped roots. Old records without this field still replay.
 Import `budgetReservedDataSchema` and `budgetCallDispatchAdmittedDataSchema` from
 `@opencrane/events/budget-reservations`. Both use the optional provider binding.
 Import `providerTurnBindingSchema` and `optionalProviderTurnBindingSchema`
-from `@opencrane/events/turn-binding`. The latter also accepts records with
+from `@opencrane/events-models-providers/turn-binding`. The latter also accepts records with
 neither `providerId` nor `bindingSequence`. It rejects either field on its own.
 Import `budgetSettledDataSchema` from `@opencrane/events-budgets/settlements`.
 [Budget events](../budgets/README.robot.md) lists the limits, root and stop checks.

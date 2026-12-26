@@ -7,7 +7,7 @@ Import `readReservation`, `checkedManagedReservation`, `callSchema` and
 event from the intended silo and reservation. These functions check
 fields after the caller has selected the event.
 
-A managed call needs the dispatch marker, provider, binding sequence,
+A managed call needs the dispatch marker, [provider and binding sequence](../../events/models/providers/src/turn-binding.ts),
 request identifier and Computer generation. The payer recorded on the
 reservation takes precedence over a nested or missing payer on the call.
 

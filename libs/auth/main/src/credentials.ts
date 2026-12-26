@@ -1,5 +1,5 @@
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
-import { providerTurnBindingSchema } from '@opencrane/events/turn-binding';
+import { providerTurnBindingSchema } from '@opencrane/events-models-providers/turn-binding';
 import type { IncomingHttpHeaders } from 'node:http';
 import { readStreamSummary, WrongSiloError } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';

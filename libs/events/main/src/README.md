@@ -25,7 +25,7 @@ producers and readers.
 
 - [Budget events](budget-events.ts) register the [spending checks](../../budgets/README.md).
   [Reservations](budget-reservations.ts) bind each model request to its
-  [provider choice](turn-binding.ts).
+  [provider choice](../../models/providers/src/turn-binding.ts).
 
 - [Tool catalogue](../../tools/catalogue/README.md) checks tool discovery and hosted runs.
 - [Hosted images](hosted-image.ts) identify requests, claims and the four receipts for a tool image.
