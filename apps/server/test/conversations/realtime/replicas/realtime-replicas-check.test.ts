@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { checkClosure, checkDelivery, checkReplicas, type Delivery } from './realtime-replicas-check.ts';
+import { checkClosure, checkDelivery, checkReplicas } from './realtime-replicas-check.ts';
+import type { Delivery } from './support/replicas.types.ts';
 
 const first = { pid: 101, port: 8001 };
 const second = { pid: 102, port: 8002 };

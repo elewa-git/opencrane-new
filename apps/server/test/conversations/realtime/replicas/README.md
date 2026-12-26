@@ -10,15 +10,17 @@ process.
 ## Main files
 
 - [Member readers](realtime-replicas-readers.test.ts) stop even if chat cleanup stalls.
-- [realtime-replicas.test.ts](realtime-replicas.test.ts)
-- [realtime-replicas-check.ts](realtime-replicas-check.ts)
-- [realtime-replicas-check.test.ts](realtime-replicas-check.test.ts)
-- [realtime-replicas-isolation.test.ts](realtime-replicas-isolation.test.ts)
+- [Reconnects](realtime-replicas.test.ts) check the saved cursor on a different process.
+- [Checks](realtime-replicas-check.ts) compare process identities, updates and close codes.
+- [Bad evidence](realtime-replicas-check.test.ts) must fail those checks.
+- [Isolation](realtime-replicas-isolation.test.ts) keeps one browser out of another silo.
+- [Evidence](support/README.md) records the processes and updates behind these checks.
 
 ## How it connects
 
-[Socket fixtures](../../../support/sockets/README.md) check incoming messages before a test
-makes assertions about them.
+Two Server processes read the same event store, directory projection and permission
+store. Tests can interrupt a connection or rebuild the directory while the browser is
+disconnected.
 
 ## How to run or test it
 

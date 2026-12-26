@@ -7,7 +7,8 @@ import { members } from '@opencrane/projections/members';
 import { pgDb } from '@opencrane/projections/postgres';
 import { rebuildMemberProjection } from '@opencrane/projections/rebuild';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
-import { checkClosure, checkDelivery, checkReplicas, type Delivery } from './realtime-replicas-check.ts';
+import { checkClosure, checkDelivery, checkReplicas } from './realtime-replicas-check.ts';
+import type { Delivery } from './support/replicas.types.ts';
 import { closeReplicas, replicasFixture, startReplica } from '../../../realtime-replicas-fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof replicasFixture>>;

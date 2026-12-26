@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
 
-export interface Delivery {
-  type: 'member' | 'ready' | 'resync' | 'refused';
-  position: number;
-  generation: number;
-  memberId?: string;
-}
-export interface Replica { pid: number; port: number }
+import type { Delivery, Replica } from './support/replicas.types.ts';
 
 export function checkReplicas(first: Replica, second: Replica): void {
   assert.ok(first.pid > 0 && second.pid > 0, 'Missing process identity');
