@@ -13,7 +13,7 @@ scan. Give the server a safe reason to return if a check fails.
 - [assistant-file.ts](assistant-file.ts) checks the bytes the assistant supplied for this turn.
 - [upload.ts](upload.ts) checks for a saved result, inspects the file and saves a clean upload.
 - [commands.ts](commands.ts) checks session access and records a file outcome in the chat.
-- [index.ts](index.ts) lists the checks, errors and verdict type available to callers.
+- [Inspection refusals](inspection-refusal.ts) explain why the file could not be checked.
 - [File format checks](types-worker.ts) open the document inside a worker supplied by Server.
 - [inspection-refusal.ts](inspection-refusal.ts) checks the failure code from the worker.
 - [scanner.ts](scanner.ts) sends bytes over HTTPS and checks the identity of the reply.

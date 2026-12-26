@@ -3,7 +3,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { expect, it } from 'vitest';
 import { fileCommand } from '@opencrane/files-submission/commands';
-import { FileRefusal } from '@opencrane/files';
+import { FileRefusal } from '@opencrane/files-submission/refusals';
 
 async function malformedCommand() {
   const store = {

@@ -3,12 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Give Server and infrastructure one place to import file checks and storage.",
+  "description": "List the files a member can see and match each request to its saved upload.",
   "license": "AGPL-3.0-or-later",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
     "./delivery": "./src/delivery/list.ts"
   },
   "scripts": {
@@ -17,7 +14,6 @@
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
-    "@opencrane/files-storage": "0.1.0",
     "@opencrane/files-submission": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0"

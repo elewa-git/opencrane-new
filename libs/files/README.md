@@ -12,7 +12,7 @@ making the attachment available.
 The [upload route](../../apps/server/src/files/routes.ts) checks who may attach
 a file. Three packages help the server and the recovery tools handle its contents.
 
-- [Main](main/README.md) lists the operations that callers import from `@opencrane/files`.
+- [Delivery](main/README.md) matches each request to an upload the member can see.
 - [Submission](submission/README.md) inspects documents and verifies the scan
   returned by the [ClamAV service](../../infra/clamav/service.mjs).
 - [Storage](storage/README.md) connects to MinIO for uploads, downloads and backups.
@@ -24,10 +24,10 @@ because replaying events cannot recreate the original bytes.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat attachments"] -.-> files["Files · main"]
-  backup["infra/package<br/>backup and restore"] -.-> files
+  server["apps/server<br/>chat attachments"] -.-> files["File delivery"]
+  backup["infra/package<br/>backup and restore"] -.-> storage["Storage"]
+  server -.-> storage
   files -.-> submission["Submission"]
-  files -.-> storage["Storage"]
   submission -->|requests a virus scan| scan["ClamAV<br/>virus scanner"]
   storage -->|reads and writes files| objects["MinIO<br/>attachment storage"]
   server -.->|checks access and saves the result| submission

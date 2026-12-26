@@ -13,7 +13,7 @@ import { history } from '@opencrane/event-store/event-history';
 import { sharedCertificates } from '../../libs/event-store/main/test/certificates.ts';
 import { launchScanner } from '../../infra/clamav/launch.mjs';
 import { createScannerService } from '../../infra/clamav/service.mjs';
-import { scanFile } from '@opencrane/files';
+import { scanFile } from '@opencrane/files-submission/scanner';
 import { uploadFile } from '../../apps/server/src/files/inspection/upload.ts';
 
 const silos = ['silo-one', 'silo-two'];

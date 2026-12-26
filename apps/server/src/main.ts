@@ -10,8 +10,8 @@ import { seedOwnership } from '@opencrane/people';
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { desktopConnection } from '@opencrane/computers-viewing/desktop';
-import { storageClient } from '@opencrane/files';
-import { scanFile } from '@opencrane/files';
+import { storageClient } from '@opencrane/files-storage';
+import { scanFile } from '@opencrane/files-submission/scanner';
 import type { FileOptions } from './files/routes.ts';
 // Entry point: starts the Fastify server and attaches the WebSocket
 // server to its underlying HTTP server. Run with:

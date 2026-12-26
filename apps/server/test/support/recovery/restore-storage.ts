@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { AssumeRoleProvider } from 'minio/dist/esm/AssumeRoleProvider.mjs';
 import { until } from '@opencrane/authz/testing';
-import { storageClient } from '@opencrane/files';
+import { storageClient } from '@opencrane/files-storage';
 
 const execute = promisify(execFile);
 export async function restoreStorage(registerClose?: (close: () => Promise<void>) => void) {

@@ -5,7 +5,7 @@ import { Readable } from 'node:stream';
 import { z } from 'zod';
 import { AssumeRoleProvider } from 'minio/dist/esm/AssumeRoleProvider.mjs';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { storageClient } from '@opencrane/files';
+import { storageClient } from '@opencrane/files-storage';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { natsFixture } from '@opencrane/event-store/testing';

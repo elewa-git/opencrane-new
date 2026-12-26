@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { createServer, type Socket } from 'node:net';
 import { expect, it, vi } from 'vitest';
-import { FileUnavailable } from '@opencrane/files';
+import { FileUnavailable } from '@opencrane/files-submission/refusals';
 import { scanFile } from '../../support/uploads/clamd.ts';
 
 async function scannerTimeout() {

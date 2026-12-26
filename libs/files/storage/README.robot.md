@@ -1,8 +1,9 @@
 # Storage client contract
 
 [storageClient(url, leaseFile)](src/storage.ts) is the sole export of
-`@opencrane/files-storage`. [Files](../main/README.robot.md) makes the same
-function available to Server and the backup and restore tools.
+`@opencrane/files-storage`. Server and the backup and restore tools import
+the client directly. It shares `FileUnavailable` with upload routes through
+`@opencrane/files-submission/refusals`.
 
 ## Configuration
 

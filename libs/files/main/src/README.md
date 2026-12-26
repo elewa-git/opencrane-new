@@ -1,23 +1,21 @@
 # File operations
 
-Give applications a shared set of file operations and help Server decide
-which saved files it can return.
+Help Server decide which saved attachments it can return to a member.
 
 ## What it is responsible for
 
-Keep the same error classes for Server and the infrastructure tools.
 Check the file list and the requested upload after Server checks chat access.
 
 ## Main files
 
-- [index.ts](index.ts) lists the public operations in `@opencrane/files`.
 - [Delivery](delivery/README.md) checks file list progress, finds saved uploads
   and limits the list for participants other than the creator.
 
 ## How it connects
 
-[Submission](../../submission/src/README.md) checks the document and the scan.
-[Storage](../../storage/src/README.md) supplies the MinIO client.
+Read the projected file list and check it against the upload events.
+Return the [shared refusal](../../submission/src/refusals.ts) if access fails.
+Server uses [Storage](../../storage/src/README.md) to retrieve the authorised bytes.
 
 ## How to run or test it
 

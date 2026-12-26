@@ -8,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { storageClient } from '@opencrane/files';
+import type { storageClient } from '@opencrane/files-storage';
 import { captureBounds, descriptorSchema } from './event-backup.ts';
 import { checkHistory, readBackupKey, readPrivateFile, restoreEventBackup } from './event-restore.ts';
 

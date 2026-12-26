@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
 import { Client } from 'minio';
 import { until } from '@opencrane/authz/testing';
-import { storageClient } from '@opencrane/files';
+import { storageClient } from '@opencrane/files-storage';
 import { issueObjectLease } from '../infra/package/object-credentials.mjs';
 
 const execute = promisify(execFile);

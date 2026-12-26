@@ -22,13 +22,13 @@ Server supplies a [storage client](../storage/README.md) for MinIO.
 records the result through [Event Store](../../event-store/README.md).
 The event in NATS JetStream identifies the file. MinIO holds its contents.
 The [development stack](../../../infra/dev-stack/scanner-settings.ts) uses
-[Files](../main/README.md) to send a sample through the same scanner client
+[the scanner](src/scanner.ts) to send a sample through the same client
 before declaring the service ready.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>upload routes"] -.-> submission["libs/files/submission<br/>checks and uploads"]
-  files["libs/files/main<br/>shared file operations"] -.-> submission
+  setup["Development stack<br/>scanner check"] -.-> submission
   submission -.-> chat["libs/conversations<br/>chat participation"]
   submission -.-> store["libs/event-store<br/>saved upload results"]
   submission -->|checks file format| worker["Worker thread<br/>document inspection"]

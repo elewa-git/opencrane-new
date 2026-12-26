@@ -15,7 +15,7 @@ import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { MemberRole, teamCreated } from '@opencrane/events-people-membership';
-import { FileUnavailable } from '@opencrane/files';
+import { FileUnavailable } from '@opencrane/files-submission/refusals';
 import { inspectFile } from '../src/files/inspection/inspect-file.ts';
 import { uploadFile } from '../src/files/inspection/upload.ts';
 import { uploadPdf } from '../../../tests/fixtures/files/src/upload-pdf.ts';

@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import type { Query } from '@opencrane/projections/db';
-import type { storageClient } from '@opencrane/files';
+import type { storageClient } from '@opencrane/files-storage';
 
 const sequenceSchema = z.number().int().nonnegative().safe();
 const digestSchema = z.string().regex(/^[a-f0-9]{64}$/);

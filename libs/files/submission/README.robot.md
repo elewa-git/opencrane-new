@@ -1,6 +1,8 @@
 # File inspection and scanning
 
-Use `@opencrane/files-submission` from [Files](../main/README.robot.md).
+Use `@opencrane/files-submission/scanner` for the ClamAV request and verdict,
+`@opencrane/files-submission/inspection-refusal` for the reason a file failed
+inspection and `@opencrane/files-submission/refusals` for shared failures.
 [Storage](../storage/README.robot.md) imports the same `FileUnavailable`
 constructor from this package. Neither operation starts when the package loads.
 

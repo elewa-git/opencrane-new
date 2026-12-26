@@ -1,6 +1,6 @@
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { listFiles } from '@opencrane/projections/files';
-import { FileRefusal } from '@opencrane/files-submission';
+import { FileRefusal } from '@opencrane/files-submission/refusals';
 import { WrongSiloError } from '@opencrane/event-store/stream-summary';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 

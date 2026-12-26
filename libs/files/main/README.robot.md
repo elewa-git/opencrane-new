@@ -1,7 +1,8 @@
 # Public file operations
 
-Use `@opencrane/files` in Server, the development stack and the package tools.
-The [public entry point](src/index.ts) only re-exports named bindings.
+Server imports the [list and path checks](src/delivery/list.ts) from
+`@opencrane/files/delivery`. It supplies the member and conversation after
+checking access. The result describes saved uploads and contains no file bytes.
 
 ## Package contracts
 
@@ -14,8 +15,7 @@ The [public entry point](src/index.ts) only re-exports named bindings.
 [Server](../../../apps/server/src/files/README.robot.md) also imports the
 [conversation commands](../submission/README.robot.md#conversation-records)
 directly from Submission. Recovery tools can use the storage client without
-loading chat history code. Importing the public entry point starts no worker
-or service.
+loading chat history code.
 
 ## Delivery
 

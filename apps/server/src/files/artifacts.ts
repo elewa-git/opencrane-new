@@ -5,7 +5,7 @@ import {
 import type { WebSocket, RawData } from 'ws';
 import { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/files-submission/commands';
-import { FileRefusal } from '@opencrane/files';
+import { FileRefusal } from '@opencrane/files-submission/refusals';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import type { FileOptions } from '@opencrane/files-submission/options';
 import { withInspection } from './inspection/upload.ts';

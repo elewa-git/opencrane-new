@@ -22,7 +22,7 @@ import { readEventFields } from '@opencrane/events-envelope/fields';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
-import { FileRefusal } from '@opencrane/files';
+import { FileRefusal } from '@opencrane/files-submission/refusals';
 import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
 import { readEvents } from '@opencrane/projections/runner';
 

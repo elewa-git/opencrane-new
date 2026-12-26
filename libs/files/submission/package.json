@@ -5,16 +5,15 @@
   "type": "module",
   "description": "Check incoming files and record uploads, refusals and deliveries in the chat.",
   "license": "AGPL-3.0-or-later",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
     "./assistant-file": "./src/assistant-file.ts",
     "./commands": "./src/commands.ts",
     "./format": "./src/types-worker.ts",
     "./inspection-refusal": "./src/inspection-refusal.ts",
     "./options": "./src/options.types.ts",
-    "./upload": "./src/upload.ts"
+    "./upload": "./src/upload.ts",
+    "./refusals": "./src/refusals.ts",
+    "./scanner": "./src/scanner.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
