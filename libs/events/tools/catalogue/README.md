@@ -29,7 +29,8 @@ flowchart LR
 - Check the identifiers, counts, tool definitions and rejection codes.
 - Bind a hosted run to one container, one workload generation and a
   [supported image platform](../registration/src/platform.ts).
-- Check the dates supplied with an inspection.
+- Accept an inspection lasting at most five minutes. A failed check records
+  a reason and cannot extend the previous expiry.
 - Define the [account and access modes](src/modes.ts) used during review and replay.
 - Check the review revision and settings digest attached to a publication request.
 

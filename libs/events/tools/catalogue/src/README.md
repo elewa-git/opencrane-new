@@ -9,7 +9,8 @@ Check the tool list, dates, review and publication without connecting to a serve
 ## Main files
 
 [Discovery](discovery.ts) names both catalogue changes and inspections. It
-checks the reported tools and the inspection window.
+checks the reported tools and the inspection window. A failed inspection
+cannot extend the previous expiry.
 [Modes](modes.ts) defines the account choices and when a tool needs approval.
 [Review](review.ts) checks the account and access mode recorded for a tool.
 [Publication](publication.ts) checks the command to publish or withdraw a tool server.

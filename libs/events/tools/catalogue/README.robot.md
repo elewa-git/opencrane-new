@@ -12,9 +12,11 @@ requests a Gateway update. The [Gateway receipt](../gateway/README.md) confirms 
 
 Use `ToolDiscoveryEventType.Discovered` and `ToolDiscoveryEventType.ToolsChanged`
 from `@opencrane/events-tools-catalogue` to identify new catalogue revisions.
-`ToolDiscoveryEventType.Checked` records an inspection. An inspection that
-confirms the same catalogue does not replace the review. A failed inspection
-cannot supply a new expiry.
+`ToolDiscoveryEventType.Checked` records an inspection. For
+`ToolInspectionOutcome.Unchanged`, provide the digest, start and expiry.
+The current review still applies to the same catalogue. For
+`ToolInspectionOutcome.Failed`, provide the start and a reason code.
+A failure cannot supply a new expiry.
 
 Check the platform in `mcpHostedRunSchema` with the same [platform check](../registration/src/platform.ts)
 that registration and scanning use.
@@ -47,7 +49,8 @@ server and the person who published it.
 ## Time and identity
 
 Discovery accepts two dates or neither. The interval from inspection to
-expiry is between zero and 300,000 milliseconds inclusive.
+expiry is between zero and `maxCatalogueLifetimeMs` (300,000 milliseconds)
+inclusive. The clock starts with the first request, before any tool pages arrive.
 `mcpCatalogueCheckedDataSchema` distinguishes an unchanged result from a
 failed inspection with a short reason. `mcpHostedRunSchema` identifies the
 image, platform, Pod and workload generation. `mcpHostedStartObservedSchema`
