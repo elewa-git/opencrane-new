@@ -19,12 +19,12 @@ import { storageClient } from '@opencrane/files-storage';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 
-import { collectEventBackup } from '../../../infra/package/event-backup.ts';
-import { readBackupObject } from '../../../infra/package/event-restore.ts';
-import { stalledStorage } from './support/recovery/stalled-storage.ts';
-import { collectObjectBackup } from '../../../infra/package/object-backup.ts';
-import { uploadServices } from './support/uploads/upload-services.ts';
-import { MessageField } from './conversations/examples.ts';
+import { collectEventBackup } from '../../../../../infra/package/event-backup.ts';
+import { readBackupObject } from '../../../../../infra/package/event-restore.ts';
+import { stalledStorage } from '../../support/recovery/stalled-storage.ts';
+import { collectObjectBackup } from '../../../../../infra/package/object-backup.ts';
+import { uploadServices } from '../../support/uploads/upload-services.ts';
+import { MessageField } from '../../conversations/examples.ts';
 
 /** Select a single fault in the event log, storage or local backup directory. */
 const BackupFault = {

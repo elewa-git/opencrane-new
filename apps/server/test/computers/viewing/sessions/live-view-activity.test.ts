@@ -19,12 +19,12 @@ import { history } from '@opencrane/event-store/event-history';
 import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import { conversations } from '@opencrane/projections/conversations';
 
-import { reviewedRemoval } from './support/people/reviewed-removal.ts';
-import { viewFixture } from './support/viewing/view-fixture.ts';
-import { recordLeaseNotices } from './support/viewing/viewer-messages.ts';
+import { reviewedRemoval } from '../../../support/people/reviewed-removal.ts';
+import { viewFixture } from '../../../support/viewing/view-fixture.ts';
+import { recordLeaseNotices } from '../../../support/viewing/viewer-messages.ts';
 import {
   AccessRole, ActorId, SharedEvent, SessionContext,
-} from './conversations/examples.ts';
+} from '../../../conversations/examples.ts';
 
 const chatRead = 'chat creation read';
 const computerRead = 'computer read';

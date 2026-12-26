@@ -2700,7 +2700,7 @@ Reports send `previousSequence`, so the old-journal whole-log read is excluded.
 Each measured admission rejects whole-stream reads and checks that rows at 500
 are no more than rows at 10 plus two. Times are logged, with no timing assertion.
 
-`test/computer-turns.test.ts` covers warm starts, closes and repeats after 500
+`test/computers/computer-turns.test.ts` covers warm starts, closes and repeats after 500
 turns, unchanged refusal messages, first bindings, newest execution modes and
 missing or different read-back events. It also injects suspension during admission
 to prove the append still uses the position read with the facts.

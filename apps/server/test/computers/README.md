@@ -11,7 +11,7 @@ when the relevant permission ends.
 ## Main files
 
 - [Computer commands](sandbox.test.ts) check Pod lookups and short-lived credential delivery.
-- [Turn requests](../computer-turns.test.ts) exercise admission, repeated starts and closure.
+- [Turn requests](computer-turns.test.ts) exercise admission, repeated starts and closure.
 - [Computer control](control/README.md)
 - [Computer desktop](desktop/README.md)
 - [Viewing permissions](viewing/README.md)

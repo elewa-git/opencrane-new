@@ -67,7 +67,7 @@ original deadline and after a conditional conflict that rules out publication.
 Check access before writing and confirm spending after the write. A saved
 refusal remains a refusal even if the original acknowledgement was lost.
 
-Run [computer turns](../../../apps/server/test/computer-turns.test.ts)
+Run [computer turns](../../../apps/server/test/computers/computer-turns.test.ts)
 and [turn admission costs](../../../apps/server/test/conversations/turns/admission/turn-admission-cost.test.ts)
 with the Server test services.
 

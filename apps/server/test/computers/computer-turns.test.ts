@@ -12,11 +12,11 @@ import {
 import { requiredExecutionMode } from '@opencrane/conversations/admission';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
-import { personalMemoryKeysFixture } from './support/memory/delivery/personal-memory-keys.ts';
+import { personalMemoryKeysFixture } from '../support/memory/delivery/personal-memory-keys.ts';
 import {
   AccessRole, ActorId, SharedEvent, WorkStatus, Execution, MessageField, AssistantKind,
   AccessCase, SessionContext,
-} from './conversations/examples.ts';
+} from '../conversations/examples.ts';
 
 const missingPosition = 'missing';
 const differentPosition = 'different';

@@ -14,7 +14,7 @@ a turn starts or a file arrives.
 
 - [Session checks](view-sessions.test.ts) advance a simulated clock to each limit
   and verify the exact stop reason.
-- [Access during activity](../../../live-view-activity.test.ts) measures when a viewer
+- [Access during activity](live-view-activity.test.ts) measures when a viewer
   disconnects after a member is removed or a conversation closes.
 
 ## How it connects

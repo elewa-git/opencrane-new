@@ -59,7 +59,7 @@ the conditional append to the computer stream.
 personal work. Missing or insecure keys leave Memory off. Verify access,
 replay and charging with [turn costs](../../../apps/server/test/conversations/turns/admission/turn-admission-cost.test.ts),
 [personal payers](../../../apps/server/test/conversations/turns/admission/personal-payer.test.ts) and
-[computer turns](../../../apps/server/test/computer-turns.test.ts).
+[computer turns](../../../apps/server/test/computers/computer-turns.test.ts).
 
 ## Assistant sessions
 

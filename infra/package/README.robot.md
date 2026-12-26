@@ -2131,7 +2131,7 @@ file must still match that hash before completion, including after later files c
 An optional final callback receives each filename and original encrypted hash after
 its copy finishes. Combined capture keeps these hashes for its final comparison.
 
-`apps/server/test/object-backup.test.ts` runs in the existing CI test glob with
+`apps/server/test/recovery/objects/object-backup.test.ts` runs in the existing CI test glob with
 real disposable NATS and scoped MinIO. Selected stream faults are injected after
 opening a real object response. The [receipt](../../docs/process/p5-7-pr2/receipt.md)
 records local checks. P5-7 remains PARTIAL: CNPG/WAL, computer volumes,

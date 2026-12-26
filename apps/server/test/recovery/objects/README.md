@@ -11,7 +11,7 @@ paths and access keys out of the descriptor.
 ## Main files
 
 - [disposable-object-target.test.ts](disposable-object-target.test.ts)
-- [Backup checks](../../object-backup.test.ts) exercise the archive and the refusal cases.
+- [Backup checks](object-backup.test.ts) exercise the archive and the refusal cases.
 - [object-restore.test.ts](object-restore.test.ts)
 
 ## How it connects
