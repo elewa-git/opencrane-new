@@ -7,7 +7,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 
 import { admitBridgeTurn } from '../../src/chat/turns/bridge-turn-admission.ts';
 
-import { SharedEvent } from '../conversations/examples.ts';
+import { SharedEvent, WorkStatus } from '../conversations/examples.ts';
 
 const computer = { computerId: 'computer', assistantId: 'assistant' };
 const context = { ...computer, silo: 'test' };
@@ -24,7 +24,7 @@ async function checkRefusals()
     const options = { silo: context.silo, store: fixture.store };
     const attempt = { ...report, senderAttemptId: 'attempt' };
     const reply = {};
-    const start = { context, report: attempt, status: 'started', replay: false,
+    const start = { context, report: attempt, status: WorkStatus.Started, replay: false,
       stage: 'legacy' } as const;
     await admitBridgeTurn(options, computer, start, undefined, reply);
     assert.deepEqual(reply, { refused: 'Routine start unavailable' });
@@ -35,7 +35,7 @@ async function checkRefusals()
     await refusal.rejects.toBe(failure);
 
     const completion = { ...attempt, type: SharedEvent.TurnCompleted };
-    const finish = { ...start, report: completion, status: 'completed' } as const;
+    const finish = { ...start, report: completion, status: WorkStatus.Completed } as const;
     const closing = admitBridgeTurn(options, computer, finish, undefined, {});
     const closureFailure = expect(closing);
     await closureFailure.rejects.toBe(failure);
