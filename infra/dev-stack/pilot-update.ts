@@ -1,4 +1,5 @@
 /** @file Replace the installed application images while the services that write events are stopped. */
+import type { KeyCheckRelease } from '../package/key-check-secrets.types.ts';
 import { ComputerImagePullRefused } from './package-error.ts';
 import { warmUpPackage } from './package-warm-up.ts';
 import { computerPullArguments, computerPullNodes, computerPullProcessTimeout, type NodeIdentity }
@@ -18,7 +19,7 @@ import { modelRuntimeSettings } from '../package/model-settings.ts';
 import { checkComputerImages, recordComputers, refreshComputers, replaceComputerTemplates,
   type SavedComputer } from './pilot-computers.ts';
 import { command, configureComputerGateway, installedValues, ownedKubectl,
-  releaseCommand, waitForPilot, type PackageOwner } from './packaged.ts';
+  releaseCommand, verifyReleaseKeys, waitForPilot, type PackageOwner } from './packaged.ts';
 
 type UpdateRecord = {
   id: string;
@@ -131,6 +132,8 @@ async function restoreRelease(owner: PackageOwner, record: UpdateRecord) {
   await checkRecordedTarget(owner, record);
   await requireIdleBackup(owner, record.id);
   await checkScanner(owner, record.revision);
+  const rollback = await installedValues(owner, record.revision);
+  await verifyReleaseKeys(owner, rollback, false);
   await releaseCommand(owner, ['rollback', owner.release, record.revision, '--history-max', '0',
     '--wait=false'], 180_000);
   await configureComputerGateway(owner);
@@ -183,8 +186,10 @@ async function applyUpdateImages(owner: PackageOwner, record: UpdateRecord,
   return planned;
 }
 
+/** Check the old and new identities again after the build, before pausing any writers. */
 export async function updatePilot(owner: PackageOwner, previous: string, settings: string[],
-  sourceRevision: string) {
+  sourceRevision: string, keys?: KeyCheckRelease)
+{
   await requireUpdateSource(sourceRevision);
   await requireIdleBackup(owner);
   const record = await recordUpdate(owner, previous, sourceRevision);
@@ -205,6 +210,9 @@ export async function updatePilot(owner: PackageOwner, previous: string, setting
     await requireUpdateSource(sourceRevision);
     // Override old Secret defaults in every process with the settings from fresh preparation.
     const values = await installedValues(owner);
+    await verifyReleaseKeys(owner, values, true);
+    if (keys)
+      await verifyReleaseKeys(owner, keys, true);
     const runtimeSettings = modelRuntimeSettings(values.models);
     // Keep the original release Secret and the completed bootstrap Job for rollback.
     const chart = resolve(root, 'infra/package/chart');

@@ -189,7 +189,7 @@ async function operatorCanUpdateAndRollbackSlotTwo() {
       return args.includes(role) && args.includes('secret') && args.includes('get');
     }
     const reads = setup.filter(readsRole);
-    assert.equal(reads.length, 2, 'Verify credentials after creating both roles');
+    assert.equal(reads.length, 3, 'Check before creation, after writing and after the build');
   }
 }
 
@@ -555,3 +555,116 @@ async function explainsSavedApprovalAndRecovery() {
 }
 test('a refreshed scanner does not renew the saved approval and the refusal names recovery',
   explainsSavedApprovalAndRecovery);
+
+function createsPrivateSecret(args: string[])
+{
+  return args.includes('create') && args.includes('secret.json');
+}
+
+function selectsRevision(argument: string)
+{
+  return argument.startsWith('keyCheckRevision=');
+}
+
+async function preservesHealthyRoles()
+{
+  const options = { entry: true };
+  const result = await updateFixture(false, 'key-check-healthy', options);
+  assert.equal(result.revision, '3', result.output);
+  assert.equal(result.calls.some(createsPrivateSecret), false);
+  for (const upgrade of result.calls.filter(isUpgrade))
+    assert.equal(upgrade.some(selectsRevision), false);
+}
+
+test('retain a healthy certificate outside the renewal window', preservesHealthyRoles);
+
+async function renewsKeyChecks()
+{
+  const options = { entry: true };
+  const result = await updateFixture(false, 'key-check-renew', options);
+  assert.equal(result.revision, '3', result.output);
+  const writes = result.calls.filter(createsPrivateSecret);
+  assert.equal(writes.length, 2);
+  const upgrades = result.calls.filter(isUpgrade);
+  assert.equal(upgrades.length, 2);
+  const first = upgrades[0]!.find(selectsRevision);
+  assert.ok(first);
+  assert.match(first, /^keyCheckRevision=[0-9a-f]{24}$/u);
+  assert.equal(upgrades[1]!.find(selectsRevision), first);
+  const suffix = first.slice('keyCheckRevision='.length);
+  for (const name of ['gateway-key-check-server', 'gateway-key-check-agent-gateway'])
+    assert.ok(result.rendered.includes('secretName: ' + name + '-' + suffix));
+  assert.doesNotMatch(result.output + result.diagnostics + result.rendered, /BEGIN .*PRIVATE KEY/u);
+}
+
+test('pin one versioned key check pair across both Helm upgrade steps', renewsKeyChecks);
+
+async function restoresKeysOnFailure()
+{
+  const options = { entry: true };
+  const rollbacks = [
+    { fail: true, scenario: 'key-check-automatic' },
+    { fail: false, scenario: 'key-check-manual' },
+  ];
+  for (const { fail, scenario } of rollbacks)
+  {
+    const result = await updateFixture(fail, scenario, options);
+    assert.equal(result.revision, '2', result.output);
+    assert.equal(result.calls.some(isRollback), true);
+    assert.ok(result.rendered.includes('secretName: gateway-key-check-server\n'));
+    assert.ok(result.rendered.includes('secretName: gateway-key-check-agent-gateway\n'));
+    assert.equal(result.calls.filter(createsPrivateSecret).length, 2);
+  }
+}
+
+test('key check renewal keeps the previous roles for manual and automatic rollback',
+  restoresKeysOnFailure);
+
+async function refusesLostRollbackKeys()
+{
+  const options = { entry: true };
+  const result = await updateFixture(false, 'key-check-lost-before-rollback', options);
+  assert.equal(result.revision, '3', result.output);
+  assert.equal(result.calls.some(isRollback), false);
+  assert.match(result.output, /key check/u);
+}
+
+test('key check renewal refuses a rollback with a missing original role', refusesLostRollbackKeys);
+
+async function resumesPreparedUpgrade()
+{
+  const options = { entry: true };
+  const result = await updateFixture(false, 'key-check-prepared', options);
+  assert.equal(result.revision, '3', result.output);
+  assert.equal(result.calls.some(createsPrivateSecret), false);
+  const upgrades = result.calls.filter(isUpgrade);
+  assert.equal(upgrades.length, 2);
+  for (const upgrade of upgrades)
+    assert.ok(upgrade.some(selectsRevision));
+}
+
+test('resume a key check upgrade without issuing a second replacement', resumesPreparedUpgrade);
+
+async function rechecksPreparedRoles()
+{
+  const options = { entry: true };
+  const result = await updateFixture(false, 'key-check-target-lost', options);
+  assert.equal(result.revision, '2', result.output);
+  assert.equal(result.calls.some(isUpgrade), false);
+  assert.match(result.output, /key check/u);
+  assert.equal(result.locked, false);
+}
+
+test('a key check upgrade rechecks both roles after the Computer build', rechecksPreparedRoles);
+
+async function rejectsForeignStaging()
+{
+  const options = { entry: true };
+  const result = await updateFixture(false, 'key-check-foreign-stage', options);
+  assert.equal(result.revision, '2', result.output);
+  assert.equal(result.calls.some(isUpgrade), false);
+  assert.equal(result.calls.some(createsPrivateSecret), false);
+  assert.match(result.output, /key check/u);
+}
+
+test('a key check upgrade refuses a foreign pair under the next names', rejectsForeignStaging);

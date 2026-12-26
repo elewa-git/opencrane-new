@@ -74,8 +74,8 @@ Both update steps use `modelRuntimeSettings` from `infra/package/model-settings.
 the same function used by fresh preparation. Helm receives these generated defaults
 as `runtimeSettings`. It sets them directly on the server, models, workers and backup
 containers that read the runtime Secret. These values replace old defaults without
-changing credentials, the Secret reference or the completed bootstrap Job. Rollback
-restores the earlier container settings from the saved Helm revision.
+changing the shared Secret or completed bootstrap Job. Rollback also checks the previous
+[private key check identities](../package/PILOT.md#renew-the-private-key-check-certificates).
 A failed update returns automatically to the recorded images while their scanner
 approval is valid. Before publishing images, writing host preflight results or creating
 scanner Secrets, the update checks that the saved release's approval remains valid for

@@ -269,8 +269,8 @@ Only Server gets `GATEWAY_COMMAND_URL` (`http://127.0.0.1:43008`) and
 `GATEWAY_COMMAND_PORT` and `GATEWAY_KEY_CHECK_PORT`. Approver still checks permission
 and signing keys on `MODEL_DECISION_PORT` (43001). All three ports stay on Pod loopback.
 Each TLS role mounts only its CA, certificate and key read-only at `/run/gateway-key-check`.
-Restarts reuse the same pair. The CA lasts ten years. Replace both role Secrets together
-before their one-year certificates expire. The issuer never retains the signing key.
+Restarts reuse the same pair. The issuer destroys the signing key for its ten-year CA.
+[Plan renewal](PILOT.md#renew-the-private-key-check-certificates) in the last 30 days.
 Fresh installs refuse private command settings and `MODEL_DECISION_URL` in shared
 values and Secrets. Upgrades also refuse shared `GATEWAY_KEY_CHECK_*` settings.
 
@@ -1489,8 +1489,8 @@ Fresh preparation and in-place updates use `modelRuntimeSettings` from
 `model-settings.ts` for generated runtime defaults, including `MEMORY_MCP_UPSTREAM`.
 Preparation writes them into the runtime Secret. Updates pass the complete result
 through `runtimeSettings` into every server, model, worker and backup container that
-reads that Secret. These values override old defaults without changing credentials
-or the completed bootstrap Job. A saved Helm revision retains its earlier environment.
+reads that Secret. These values override old defaults and keep the completed bootstrap Job.
+Helm pins the three public certificates in `keyCheckFingerprint` for upgrade and rollback.
 
 Update the chart and the Server and models images together. A previous
 release may have saved `MODEL_DECISION_URL=http://server:43001` in the shared
@@ -1498,9 +1498,9 @@ runtime Secret and Helm values. On upgrade the chart drops that value and
 sets an empty `MODEL_DECISION_URL` for each running container that reads the
 Secret. This overrides the inherited address without editing the Secret
 needed for rollback. The completed bootstrap Job stays unchanged.
-The regression tests compare each container's full environment with actual public
-preparation output in all three model modes. They also render a future setting and
-check that bootstrap is unchanged.
+Only an operator upgrade stages renewal. The first 24 hex digits of the old fingerprint
+form `keyCheckRevision`. Both new Secret names carry that suffix. Keep every previous pair.
+Missing roles, changed fingerprints and less than an hour of rollback time block upgrades.
 
 Both CI image approvals must cover the exact checkout and still have their
 artifacts. Tracked changes and any untracked chart file refuse the update. The

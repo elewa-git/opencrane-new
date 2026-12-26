@@ -1,11 +1,12 @@
 /** @file Check that an interrupted package install can finish without changing either TLS role. */
 import assert from 'node:assert/strict';
+import { X509Certificate } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { ensureKeyCheckSecrets } from './key-check-secrets.ts';
+import { ensureKeyCheckSecrets, upgradeKeyCheckSecrets } from './key-check-secrets.ts';
 import type { immutableSecret } from './immutable-secret.ts';
 
 const server = 'gateway-key-check-server';
@@ -124,3 +125,51 @@ async function rejectsInvalidSecrets()
 }
 
 test('refuse a substituted role or issuer without replacing either Secret', rejectsInvalidSecrets);
+
+async function refusesUntrustedRevision()
+{
+  const root = await mkdtemp(join(tmpdir(), 'key-check-revision-'));
+  const original = Date.now;
+  const other = cluster(root);
+  try
+  {
+    const fixture = cluster(root);
+    const revision = await ensureKeyCheckSecrets(root, fixture.read, fixture.create);
+    await other.install();
+    const first = fixture.secrets.get(server)!;
+    const second = fixture.secrets.get(gateway)!;
+    fixture.secrets.set(server, other.secrets.get(server)!);
+    fixture.secrets.set(gateway, other.secrets.get(gateway)!);
+    await assert.rejects(upgradeKeyCheckSecrets(root, fixture.read, fixture.create, revision));
+    fixture.secrets.clear();
+    await assert.rejects(upgradeKeyCheckSecrets(root, fixture.read, fixture.create, revision));
+    fixture.secrets.set(server, first);
+    fixture.secrets.set(gateway, second);
+    const bytes = Buffer.from(first.data['tls.crt']!, 'base64');
+    const certificate = new X509Certificate(bytes);
+    const expiry = certificate.validToDate.getTime();
+    const halfHour = 30 * 60 * 1000;
+    function duringMaintenance()
+    {
+      return expiry - halfHour;
+    }
+    Date.now = duringMaintenance;
+    await assert.rejects(upgradeKeyCheckSecrets(root, fixture.read, fixture.create, revision),
+      /rollback/u);
+    function afterExpiry()
+    {
+      return expiry + halfHour;
+    }
+    Date.now = afterExpiry;
+    await assert.rejects(upgradeKeyCheckSecrets(root, fixture.read, fixture.create, revision));
+    assert.deepEqual(fixture.created, [server, gateway]);
+  }
+  finally
+  {
+    Date.now = original;
+    await rm(root, cleanup);
+  }
+}
+
+test('never renew a substituted, missing, nearly expired or expired pinned pair',
+  refusesUntrustedRevision);

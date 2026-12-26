@@ -74,6 +74,8 @@ export function verifyKeyCheckCredentials(server: Material, gateway: Material)
   const endpoint = checkLeaf(authority, gateway, listener, serverAuth);
   assert(!peer.publicKey.equals(endpoint.publicKey), refused);
   assert(endpoint.checkIP('127.0.0.1') && endpoint.checkHost('agent-gateway'), refused);
+  return Math.min(authority.validToDate.getTime(), peer.validToDate.getTime(),
+    endpoint.validToDate.getTime());
 }
 
 /** Create a dedicated authority in private scratch space, unrelated to the NATS issuer. */

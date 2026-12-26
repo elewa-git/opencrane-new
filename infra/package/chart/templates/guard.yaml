@@ -144,8 +144,21 @@
 {{- end -}}
 {{- end -}}
 {{- $references := concat $shared (values .Values.secrets) .Values.natsCluster.peerCertificateSecrets -}}
-{{- range $role := list (include "opencrane.keyCheckClient" .) (include "opencrane.keyCheckListener" .) -}}
-{{- if has $role (prepend $references $link) -}}
+{{- if hasKey .Values "keyCheckRevision" -}}
+{{- if not (and (kindIs "string" .Values.keyCheckRevision)
+                (regexMatch "^[a-f0-9]{24}$" .Values.keyCheckRevision)
+                (hasKey .Values "keyCheckFingerprint")) -}}
+{{- fail "Invalid key check revision" -}}
+{{- end -}}
+{{- end -}}
+{{- if hasKey .Values "keyCheckFingerprint" -}}
+{{- if not (and (kindIs "string" .Values.keyCheckFingerprint)
+                (regexMatch "^[a-f0-9]{64}$" .Values.keyCheckFingerprint)) -}}
+{{- fail "Invalid key check fingerprint" -}}
+{{- end -}}
+{{- end -}}
+{{- range $reference := prepend $references $link -}}
+{{- if regexMatch "^gateway-key-check-(server|agent-gateway)(-[a-f0-9]{24})?$" (toString $reference) -}}
 {{- fail "Gateway key checks require dedicated Secrets" -}}
 {{- end -}}
 {{- end -}}

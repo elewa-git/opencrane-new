@@ -381,3 +381,34 @@ function rejectsSharedKeySettings()
 }
 
 test('role aliases and shared settings cannot redirect a personal key check', rejectsSharedKeySettings);
+
+function usesVersionedRoles()
+{
+  const revision = '1'.repeat(24);
+  const values = chartValues();
+  values.keyCheckRevision = revision;
+  values.keyCheckFingerprint = 'a'.repeat(64);
+  const resources = renderedResources(values, ['--is-upgrade']);
+  const pod = resources.get('Deployment/server').spec.template.spec;
+  const names = [];
+  for (const volume of pod.volumes) {
+    const role = volume.secret?.secretName;
+    if (role?.startsWith('gateway-key-check-'))
+      names.push(role);
+  }
+  assert.deepEqual(names, [roleNames[0] + '-' + revision, roleNames[1] + '-' + revision]);
+  values.secrets.runtimeFiles = names[0];
+  assert.notEqual(renderChart(values).status, 0);
+  values.secrets.runtimeFiles = roleNames[1];
+  assert.notEqual(renderChart(values).status, 0);
+  values.secrets.runtimeFiles = 'chart-test-runtimefiles';
+  for (const invalid of [null, 7, 'unreviewed', '../other', 'a'.repeat(25)]) {
+    values.keyCheckRevision = invalid;
+    assert.notEqual(renderChart(values).status, 0);
+  }
+  values.keyCheckRevision = revision;
+  delete values.keyCheckFingerprint;
+  assert.notEqual(renderChart(values).status, 0);
+}
+
+test('a certificate revision selects both Secret names and refuses aliases', usesVersionedRoles);

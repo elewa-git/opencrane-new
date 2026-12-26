@@ -23,8 +23,15 @@ Secret. Override the inherited address without editing the Secret needed for rol
 
 {{- /* Keep the TLS endpoint and its two persistent Secrets private to this installation. */ -}}
 {{- define "opencrane.keyCheckPort" -}}43009{{- end -}}
-{{- define "opencrane.keyCheckClient" -}}gateway-key-check-server{{- end -}}
-{{- define "opencrane.keyCheckListener" -}}gateway-key-check-agent-gateway{{- end -}}
+{{- define "opencrane.keyCheckSuffix" -}}
+{{- with .Values.keyCheckRevision -}}{{ printf "-%s" . }}{{- end -}}
+{{- end -}}
+{{- define "opencrane.keyCheckClient" -}}
+gateway-key-check-server{{ include "opencrane.keyCheckSuffix" . }}
+{{- end -}}
+{{- define "opencrane.keyCheckListener" -}}
+gateway-key-check-agent-gateway{{ include "opencrane.keyCheckSuffix" . }}
+{{- end -}}
 
 {{- define "opencrane.keyCheckFiles" -}}
 - { name: GATEWAY_KEY_CHECK_CA_FILE, value: /run/gateway-key-check/ca.crt }

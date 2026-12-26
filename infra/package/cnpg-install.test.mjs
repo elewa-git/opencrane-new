@@ -190,6 +190,11 @@ async function checkSuccessfulInstall(directory, fixture, calls, result) {
     if (call.program === 'helm' && call.args[0] === 'install') {
       const expected = fixture.values.pilotRestore?.enabled ? 0 : 2;
       assert.equal(writes.length, expected, 'Provision both private TLS roles before Helm');
+      function pinned(argument)
+      {
+        return /^keyCheckFingerprint=[0-9a-f]{64}$/u.test(argument);
+      }
+      assert.equal(call.args.some(pinned), !fixture.values.pilotRestore?.enabled);
     }
   }
   checkBootstrapOrder(calls, fixture.values.pilotRestore?.enabled === true);
