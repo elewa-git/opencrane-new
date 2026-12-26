@@ -6,6 +6,7 @@ progress or the original result of a save.
 
 ## What it is responsible for
 
+- Register the paths from [Protocol](../../../../libs/protocol/agents/onboarding/src/routes.ts).
 - Check the session and request origin before passing a command to Agents.
 - Read account details and show when group membership is still updating.
 - Return an authorised reply for a saved step, revision or welcome answer.

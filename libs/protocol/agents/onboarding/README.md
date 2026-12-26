@@ -9,6 +9,9 @@ chat only needs the step numbers, so the checks can leave out private answers.
 
 ## Where it fits
 
+The [route names](src/routes.ts) connect each Web store to the matching Server handler.
+The store sends the request. Server checks the member before reading or changing a record.
+
 This package belongs to [assistant messages](../README.md).
 [Server](../../../../apps/server/src/onboarding/routes.ts) checks access.
 [Personal onboarding](../../../agents/personal/onboarding/README.md) reads the
@@ -20,6 +23,8 @@ for the content of each answer.
 flowchart LR
   web["Web<br/>progress store"] -->|asks for progress| server["Server<br/>onboarding"]
   server -.-> personal["Personal onboarding<br/>saved changes"]
+  server -.->|register paths| paths["Onboarding routes"]
+  web -.->|select path| paths
   web -.-> checks["Onboarding<br/>progress and entry"]
   chat["Welcome chat"] -.-> checks
   review["Persona review"] -.-> checks

@@ -6,6 +6,7 @@ import type { WelcomeArchiveCommand } from '@opencrane/protocol-agents-welcome/t
 import { postOnboardingCommand } from '../requests/onboarding-command';
 import { ConversationSection } from '@opencrane/protocol-conversations-list/sections';
 import { welcomeRowKind } from '../../conversations/list/conversation-list.types';
+import { onboardingReceiptPath } from '@opencrane/protocol-agents-onboarding/routes';
 import { ArchiveState } from './welcome-chat.types';
 
 const listSections = [ConversationSection.Recent, ConversationSection.Archived];
@@ -93,7 +94,7 @@ export class WelcomeArchiveStore
     this.stateValue.set(ArchiveState.Saving);
     try {
       const response = await this.fetcher(
-        `/api/personal/changes/${encodeURIComponent(pending.commandId)}`,
+        onboardingReceiptPath(pending.commandId),
         { cache: 'no-store', signal });
       if (this.checkDenied(response.status) || signal.aborted)
         return;

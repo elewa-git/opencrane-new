@@ -18,6 +18,7 @@ import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { SurveyChoicesStore, sameStyleAnswers, sameTaskAnswers } from './drafts/survey-choices.store';
 import { SurveyNameStore } from './drafts/survey-name.store';
 import { SurveyWorkStore } from './drafts/survey-work.store';
+import { onboardingReceiptPath } from '@opencrane/protocol-agents-onboarding/routes';
 import { SaveSubject, SurveyState, WorkDecision } from './survey.types';
 
 
@@ -478,7 +479,7 @@ export class SurveyStore
     this.stateValue.set(SurveyState.Saving);
     const request = this.request;
     try {
-      const response = await fetch(`/api/personal/changes/${command.commandId}`, {
+      const response = await fetch(onboardingReceiptPath(command.commandId), {
         cache: 'no-store', signal: request.signal,
       });
       if (request.signal.aborted || request !== this.request)

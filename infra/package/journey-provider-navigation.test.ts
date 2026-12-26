@@ -74,6 +74,7 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
       <button>Accept invitation</button>
       </form><script type="importmap">{"imports":{
         "zod":"/fixture-zod/index.js",
+        "@opencrane/protocol-agents-onboarding/routes":"${onboardingRoutesPath}",
         "@opencrane/protocol-agents-onboarding/entry":"${entryCheckPath}",
         "@opencrane/protocol-conversations-list/sections":"${sectionPath}"
       }}</script>
@@ -496,6 +497,7 @@ test('an unreadable browser reply fails the disclosure check even when the page 
   refusesUnreadableDeliveredBody);
 
 const welcomeEntryPath = '/fixture-welcome-entry.js';
+const onboardingRoutesPath = '/fixture-onboarding-routes.js';
 const entryCheckPath = '/fixture-entry-check.js';
 const sectionPath = '/fixture-conversation-sections.js';
 const disclosureMarker = 'synthetic-fixture-credential';
@@ -511,12 +513,14 @@ const membershipRefusals = 6;
 const membershipRefusal = '{"status":"refused"}';
 // Load the real browser request and its validator without serving unrelated application code.
 const welcomeEntrySource = new URL('../../apps/web/state/onboarding/entry.ts', import.meta.url);
+const onboardingRoutesModule = import.meta.resolve('@opencrane/protocol-agents-onboarding/routes');
 const entryModulePath = import.meta.resolve('@opencrane/protocol-agents-onboarding/entry');
 const sectionModulePath = import.meta.resolve('@opencrane/protocol-conversations-list/sections');
 const zodRoot = new URL('./', import.meta.resolve('zod'));
 const entrySources = new Map<string, URL>([
   [welcomeEntryPath, welcomeEntrySource],
   [entryCheckPath, new URL(entryModulePath)],
+  [onboardingRoutesPath, new URL(onboardingRoutesModule)],
   ['/entry.types', new URL('./entry.types.ts', welcomeEntrySource)],
   [
     '/navigation/workspace/workspace-addresses',

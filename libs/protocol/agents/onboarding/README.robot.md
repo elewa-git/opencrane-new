@@ -4,6 +4,14 @@ Use the [progress check](src/progress.ts) to read the reply from
 `GET /api/onboarding`. It checks the step number and validates answers with
 [Survey](../survey/README.robot.md). Persona and welcome need only the step numbers.
 
+## HTTP paths
+
+Import `OnboardingRoute` from `@opencrane/protocol-agents-onboarding/routes`.
+Use the `Revision` and `Receipt` patterns when registering routes. In Web, use
+`personaRevisionPath` and `onboardingReceiptPath` with the original identifier.
+Each helper encodes the identifier as a single path segment. Send no private text
+or credentials in the URL.
+
 ## Entry
 
 Import `onboardingEntrySchema` directly from

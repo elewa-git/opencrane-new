@@ -10,6 +10,7 @@ restore and give later screens only the step numbers.
 
 ## Main files
 
+- [routes.ts](routes.ts) gives Web and Server the same command paths and receipt addresses.
 - [entry.ts](entry.ts) names the saved welcome states and checks the next page without loading answers.
 - [progress.types.ts](progress.types.ts) describes the survey Web can restore.
 - [progress.ts](progress.ts) checks the current state, saved steps, their times and the next step.

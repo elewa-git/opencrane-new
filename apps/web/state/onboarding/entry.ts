@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/entry';
 import { WorkspaceAddress } from '../navigation/workspace/workspace-addresses';
+import { OnboardingRoute } from '@opencrane/protocol-agents-onboarding/routes';
 import { EntryKind, type EntryPage, type EntryResult } from './entry.types';
 
 /** Bound the initial check, retries and body reads together. */
@@ -71,7 +72,7 @@ async function readEntry(signal: AbortSignal, justJoined: boolean): Promise<Entr
 {
   for (;;) {
     signal.throwIfAborted();
-    const response = await fetch('/api/onboarding/entry', { cache: 'no-store', signal });
+    const response = await fetch(OnboardingRoute.Entry, { cache: 'no-store', signal });
     signal.throwIfAborted();
     if (response.status === EntryStatus.Pending || (justJoined && response.status === EntryStatus.Denied)) {
       // Let Fetch finish the request before the browser checks membership again.

@@ -19,6 +19,10 @@ import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { WorkspaceAddress } from '../../navigation/workspace/workspace-addresses';
 import { WelcomeArchiveStore } from './welcome-archive.store';
 import {
+  OnboardingRoute,
+  onboardingReceiptPath,
+} from '@opencrane/protocol-agents-onboarding/routes';
+import {
   ChatAccess, type ChatReadiness, type PendingWelcome, WelcomeRead,
   WelcomeState,
 } from './welcome-chat.types';
@@ -128,7 +132,7 @@ export class WelcomeChatStore
     this.clearPrivateWords();
     this.stateValue.set(WelcomeState.Loading);
     try {
-      const response = await fetch('/api/onboarding/welcome', {
+      const response = await fetch(OnboardingRoute.Welcome, {
         cache: 'no-store', signal: request.signal,
       });
       if (request.signal.aborted || this.denied(response.status))
@@ -447,7 +451,7 @@ export class WelcomeChatStore
     const request = this.request;
     this.stateValue.set(WelcomeState.Saving);
     try {
-      const response = await fetch(`/api/personal/changes/${commandId}`, {
+      const response = await fetch(onboardingReceiptPath(commandId), {
         cache: 'no-store', signal: request.signal,
       });
       if (request.signal.aborted || this.denied(response.status))

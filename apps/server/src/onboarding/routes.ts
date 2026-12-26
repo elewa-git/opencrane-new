@@ -1,3 +1,4 @@
+/** @file Check the member before reading saved onboarding progress or accepting a command. */
 import type { OnboardingOptions } from './options.ts';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest, FastifyError } from 'fastify';
@@ -10,6 +11,7 @@ import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
 import { ParticipationApplying as ChatAccessApplying }
   from '@opencrane/conversations/participation';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { OnboardingRoute } from '@opencrane/protocol-agents-onboarding/routes';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { onboardingDestination } from '@opencrane/agents-personal-onboarding-welcome/entry';
@@ -45,20 +47,24 @@ const parameters = z.strictObject({ commandId: idSchema });
 const revisionParameters = z.strictObject({ revisionId: idSchema });
 const pageParameters = z.strictObject({ limit: z.coerce.number().int().min(1).max(50).optional(),
   before: z.coerce.number().int().positive().optional() });
-export function registerSurveyRoutes(app: FastifyInstance, config: AuthConfig, options?: OnboardingOptions) {
+/** Expose the member’s saved progress, revisions, receipts and welcome commands. */
+export function registerSurveyRoutes(app: FastifyInstance, config: AuthConfig, options?: OnboardingOptions)
+{
   registerEntryRoute(app, config, options);
-  app.get('/api/onboarding', handler);
-  app.get('/api/personal/changes/:commandId', handler);
-  app.get('/api/onboarding/persona/revisions', handler);
-  app.get('/api/onboarding/persona/revisions/:revisionId', handler);
-  app.get('/api/onboarding/welcome', handler);
-  const writeRoute = { method: 'POST' as const, url: '/api/onboarding/survey',
+  app.get(OnboardingRoute.Progress, handler);
+  app.get(OnboardingRoute.Receipt, handler);
+  app.get(OnboardingRoute.Revisions, handler);
+  app.get(OnboardingRoute.Revision, handler);
+  app.get(OnboardingRoute.Welcome, handler);
+  const writeRoute = { method: 'POST' as const, url: OnboardingRoute.Survey,
     bodyLimit: 16384, errorHandler: bodyRefusal, handler };
   app.route(writeRoute);
-  app.route({ ...writeRoute, url: '/api/onboarding/persona' });
-  app.route({ ...writeRoute, url: '/api/onboarding/welcome' });
-  app.route({ ...writeRoute, url: '/api/onboarding/welcome/archive' });
-  async function handler(request: FastifyRequest, reply: FastifyReply) {
+  app.route({ ...writeRoute, url: OnboardingRoute.Persona });
+  app.route({ ...writeRoute, url: OnboardingRoute.Welcome });
+  app.route({ ...writeRoute, url: OnboardingRoute.Archive });
+  /** Check access before routing a write and again before returning private content. */
+  async function handler(request: FastifyRequest, reply: FastifyReply)
+  {
     try {
       const checks = { write: request.method === 'POST' };
       const context = await requireMember(request, reply, config, options, checks);
@@ -68,7 +74,7 @@ export function registerSurveyRoutes(app: FastifyInstance, config: AuthConfig, o
         return await writeOnboardingRoute(request, configured, memberId);
       }
       const history = await surveyHistory(configured, memberId);
-      if (request.routeOptions.url === '/api/onboarding/persona/revisions/:revisionId') {
+      if (request.routeOptions.url === OnboardingRoute.Revision) {
         return await readRevision(request, reply, configured, memberId, history);
       }
       const assistantAssigned = await readWelcomeAssignment(request, configured,
@@ -76,11 +82,12 @@ export function registerSurveyRoutes(app: FastifyInstance, config: AuthConfig, o
       // Check membership again after slow content reads, before returning private text.
       const accessRequest = { memberId };
       await chatAccess(configured, accessRequest);
-      if (request.routeOptions.url === '/api/onboarding/welcome') {
+      if (request.routeOptions.url === OnboardingRoute.Welcome) {
         return readWelcome(configured, memberId, history, assistantAssigned);
       }
       const special = await readSpecial(request, configured, memberId, history);
-      if (special !== undefined) return special;
+      if (special !== undefined)
+        return special;
       return readProgress(configured, memberId, history);
     } catch (error) {
       return surveyRefusal(request, reply, error);
@@ -88,9 +95,13 @@ export function registerSurveyRoutes(app: FastifyInstance, config: AuthConfig, o
   }
 }
 
-function registerEntryRoute(app: FastifyInstance, config: AuthConfig, options?: OnboardingOptions) {
-  app.get('/api/onboarding/entry', entry);
-  async function entry(request: FastifyRequest, reply: FastifyReply) {
+/** Let Web restore the next step without loading private survey answers. */
+function registerEntryRoute(app: FastifyInstance, config: AuthConfig, options?: OnboardingOptions)
+{
+  app.get(OnboardingRoute.Entry, entry);
+  /** Return no destination when this installation does not offer onboarding. */
+  async function entry(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     if (!options) {
       return reply.code(204).send();
@@ -105,17 +116,20 @@ function registerEntryRoute(app: FastifyInstance, config: AuthConfig, options?: 
   }
 }
 
+/** Choose the command that belongs to the authenticated request path. */
 function writeOnboardingRoute(request: FastifyRequest, options: OnboardingOptions,
-  memberId: string) {
+  memberId: string)
+{
   const path = request.routeOptions.url;
-  if (path === '/api/onboarding/welcome/archive') {
+  if (path === OnboardingRoute.Archive) {
     return welcomeArchiveCommand(options, memberId, request.body);
   }
-  if (path === '/api/onboarding/welcome') {
+  if (path === OnboardingRoute.Welcome) {
     return welcomeCommand(options, memberId, request.body);
   }
   let route: 'survey' | 'persona' = 'survey';
-  if (path === '/api/onboarding/persona') route = 'persona';
+  if (path === OnboardingRoute.Persona)
+    route = 'persona';
   return surveyCommand(options, memberId, request.body, route);
 }
 
@@ -131,16 +145,23 @@ function readProgress(options: OnboardingOptions, memberId: string, history: His
   }
   const steps = history.steps.map(readStep);
   let state = 'survey';
-  if (history.position === 0) state = 'not_started';
-  if (steps.length === 4) state = 'review';
+  if (history.position === 0)
+    state = 'not_started';
+  if (steps.length === 4)
+    state = 'review';
   if (history.welcome) {
-    if (history.welcome.completion) state = 'completed';
-    else state = history.welcome.answers.length ? 'completion_pending' : 'welcome_active';
+    if (history.welcome.completion)
+      state = 'completed';
+    else
+      state = history.welcome.answers.length ? 'completion_pending' : 'welcome_active';
   }
   let nextStep: number | null = steps.length + 1;
-  if (steps.length === 4) nextStep = null;
+  if (steps.length === 4)
+    nextStep = null;
   const references = [...history.commands.values()];
-  function receiptFor(reference: typeof references[number]) {
+  /** Leave the internal stream positions and generation out of the recent receipt list. */
+  function receiptFor(reference: typeof references[number])
+  {
     const { sequence: _sequence, previousPosition: _previous, generation: _generation,
       ...receipt } = reference;
     return receipt;
@@ -159,19 +180,24 @@ function readProgress(options: OnboardingOptions, memberId: string, history: His
     currentRevision: history.currentRevision, approval: history.approval };
 }
 
+/** Check the current assignment only when no saved welcome has fixed the choice. */
 async function readWelcomeAssignment(request: FastifyRequest, options: OnboardingOptions,
-  memberId: string, history: History): Promise<boolean | null> {
-  if (request.routeOptions.url !== '/api/onboarding/welcome' || history.welcome) return null;
+  memberId: string, history: History): Promise<boolean | null>
+{
+  if (request.routeOptions.url !== OnboardingRoute.Welcome || history.welcome)
+    return null;
   return welcomeAssistantAssigned(options, memberId);
 }
 /** Look up a saved change or a persona revision before serving the general progress view. */
 async function readSpecial(request: FastifyRequest, options: OnboardingOptions,
-  memberId: string, history: History) {
+  memberId: string, history: History)
+{
   const path = request.routeOptions.url;
-  if (path === '/api/personal/changes/:commandId') {
+  if (path === OnboardingRoute.Receipt) {
     const { commandId } = parameters.parse(request.params);
     const saved = await savedCommand(options, memberId, commandId, history);
-    if (!saved) return { status: 'unknown' };
+    if (!saved)
+      return { status: 'unknown' };
     if (saved.row.event.type === OnboardingEventType.PersonaRevised ||
         saved.row.event.type === OnboardingEventType.PersonaApproved) {
       return personaReceipt(saved.row);
@@ -185,16 +211,19 @@ async function readSpecial(request: FastifyRequest, options: OnboardingOptions,
     }
     return surveyReceipt(saved.row);
   }
-  if (path === '/api/onboarding/persona/revisions') {
+  if (path === OnboardingRoute.Revisions) {
     return listRevisions(request, history);
   }
   return undefined;
 }
+/** Return the saved question, answer and completion for this member. */
 function readWelcome(options: OnboardingOptions, memberId: string, history: History,
-  assistantAssigned: boolean | null) {
+  assistantAssigned: boolean | null)
+{
   const welcome = history.welcome;
   if (!welcome) {
-    if (assistantAssigned === null) throw new Error('Missing assistant assignment');
+    if (assistantAssigned === null)
+      throw new Error('Missing assistant assignment');
     const requiredStep = welcomeRequiredStep(history, assistantAssigned);
     return { status: 'not_started', nextStep: null, answered: 0,
       assistantAssigned, requiredStep };
@@ -209,7 +238,8 @@ function readWelcome(options: OnboardingOptions, memberId: string, history: Hist
       { ciphertext: data.encrypted, keyId: data.keyRef });
   }
   let status = answer ? 'completion_pending' : 'welcome_active';
-  if (welcome.completion) status = 'completed';
+  if (welcome.completion)
+    status = 'completed';
   const nextStep = answer ? null : question.stepId;
   return { status, welcomeId: welcome.start.event.id, scriptVersion: start.scriptVersion,
     variant: start.variant, revision: start.revision, revisionId: start.revisionId,
@@ -219,14 +249,20 @@ function readWelcome(options: OnboardingOptions, memberId: string, history: Hist
     position: history.position, answered: welcome.answers.length, nextStep,
     question: answer ? null : question.question, answer: savedAnswer };
 }
-function listRevisions(request: FastifyRequest, history: History) {
+/** Page through the member’s drafts without opening any private text. */
+function listRevisions(request: FastifyRequest, history: History)
+{
   const { limit = 20, before } = pageParameters.parse(request.query);
-  function isBefore(reference: typeof history.revisions[number]) {
+  /** Omit revisions already returned on a newer page. */
+  function isBefore(reference: typeof history.revisions[number])
+  {
     return before === undefined || reference.revision < before;
   }
   const selected = history.revisions.filter(isBefore);
   const page = selected.slice(-limit).reverse();
-  function metadata(reference: typeof page[number]) {
+  /** Show which revision is current and when it was approved. */
+  function metadata(reference: typeof page[number])
+  {
     return { revision: reference.revision, revisionId: reference.eventId,
       position: reference.sequence, generation: reference.generation,
       time: reference.time, current: reference.revision === history.currentRevision,
@@ -237,14 +273,19 @@ function listRevisions(request: FastifyRequest, history: History) {
   const revisions = page.map(metadata);
   const last = page.at(-1);
   let nextBefore: number | null = null;
-  if (last && selected.length > page.length) nextBefore = last.revision;
+  if (last && selected.length > page.length)
+    nextBefore = last.revision;
   return { revisions, nextBefore, currentRevision: history.currentRevision,
     approval: history.approval };
 }
+/** Check access after loading the selected record and before opening its text. */
 async function readRevision(request: FastifyRequest, reply: FastifyReply,
-  options: OnboardingOptions, memberId: string, history: History) {
+  options: OnboardingOptions, memberId: string, history: History)
+{
   const { revisionId } = revisionParameters.parse(request.params);
-  function matchesId(reference: typeof history.revisions[number]) {
+  /** Support an event identifier or the original numeric revision. */
+  function matchesId(reference: typeof history.revisions[number])
+  {
     return reference.eventId === revisionId || String(reference.revision) === revisionId;
   }
   const reference = history.revisions.find(matchesId);
@@ -252,7 +293,8 @@ async function readRevision(request: FastifyRequest, reply: FastifyReply,
   // Check membership after the selected record loads, before opening its private text.
   const accessRequest = { memberId };
   await chatAccess(options, accessRequest);
-  if (!reference || !row) return reply.code(404).send({ status: 'not_found' });
+  if (!reference || !row)
+    return reply.code(404).send({ status: 'not_found' });
   const replacement = decryptPersona(options, memberId, row.event);
   return { ...personaReceipt(row), generation: reference.generation,
     current: reference.revision === history.currentRevision,
@@ -261,30 +303,37 @@ async function readRevision(request: FastifyRequest, reply: FastifyReply,
       history.approval.time : null, replacement };
 }
 
-function surveyRefusal(request: FastifyRequest, reply: FastifyReply, error: unknown) {
+/** Translate an access or save failure into a safe response for the member. */
+function surveyRefusal(request: FastifyRequest, reply: FastifyReply, error: unknown)
+{
   if (error instanceof MemberRefusal) {
     if (error.statusCode === 503) {
       request.log.error({ err: error }, 'Could not check onboarding access');
     }
     return reply.code(error.statusCode).send({ status: error.status });
   }
-  if (error instanceof z.ZodError) return reply.code(422).send({ status: 'invalid' });
+  if (error instanceof z.ZodError)
+    return reply.code(422).send({ status: 'invalid' });
   if (error instanceof SurveyConflict || isAuthorityChanged(error)) {
     return reply.code(409).send({ status: 'conflict' });
   }
   if (error instanceof WelcomeNotFound) {
     return reply.code(404).send({ status: 'not_found' });
   }
-  if (isChatRefused(error)) return reply.code(403).send({ status: 'refused' });
+  if (isChatRefused(error))
+    return reply.code(403).send({ status: 'refused' });
   if (error instanceof ChatAccessApplying || error instanceof AuthorityApplying) {
     return reply.code(425).send({ status: 'access_applying' });
   }
   request.log.error({ err: error }, 'Could not read or save onboarding');
-  if (error instanceof SurveyUnknown) return reply.code(503).send({ status: 'unknown' });
+  if (error instanceof SurveyUnknown)
+    return reply.code(503).send({ status: 'unknown' });
   return reply.code(503).send({ status: 'unavailable' });
 }
 
-function bodyRefusal(error: FastifyError, _request: FastifyRequest, reply: FastifyReply) {
+/** Reject invalid or oversized input without echoing the submitted text. */
+function bodyRefusal(error: FastifyError, _request: FastifyRequest, reply: FastifyReply)
+{
   reply.header('cache-control', 'no-store');
   if (error.statusCode === 400 || error.statusCode === 413) {
     return reply.code(422).send({ status: 'invalid' });

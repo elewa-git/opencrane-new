@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./entry": "./src/entry.ts",
+    "./routes": "./src/routes.ts",
     "./progress": "./src/progress.ts",
     "./types": "./src/progress.types.ts"
   },

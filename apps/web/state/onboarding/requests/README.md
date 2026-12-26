@@ -10,7 +10,8 @@ route even though it appears on the welcome screen.
 
 ## Main files
 
-[The sender](onboarding-command.ts) submits the command once.
+[The sender](onboarding-command.ts) selects the [shared route](../../../../../libs/protocol/agents/onboarding/src/routes.ts)
+and submits the command once.
 [The reply reader](onboarding-reply.ts) returns only checked data.
 A malformed reply leaves the outcome uncertain.
 

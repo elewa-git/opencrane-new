@@ -18,6 +18,11 @@ import { postOnboardingCommand } from '../requests/onboarding-command';
 import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { personaEditError } from './persona-edit-text';
+import {
+  OnboardingRoute,
+  onboardingReceiptPath,
+  personaRevisionPath,
+} from '@opencrane/protocol-agents-onboarding/routes';
 import { pendingStates, PendingKind, ReviewState } from './persona-review.types';
 
 /** Keep the reviewed revision, unsaved words and active command together for one visit. */
@@ -177,7 +182,7 @@ export class PersonaReviewStore
   /** Skip generation when setup can proceed without a personal assistant. */
   private async checkAssistantAvailability(request: AbortController): Promise<boolean>
   {
-    const response = await this.read('/api/onboarding/welcome', request);
+    const response = await this.read(OnboardingRoute.Welcome, request);
     if (!this.checkAccess(response) || !this.active(request))
       return false;
     const availability = welcomeAvailabilitySchema.parse(await response.json());
@@ -199,7 +204,7 @@ export class PersonaReviewStore
   /** Confirm the selected revision still belongs to the latest survey before showing it. */
   private async loadCurrentRevision(progress: PersonaProgress, request: AbortController): Promise<void>
   {
-    const listResponse = await this.read('/api/onboarding/persona/revisions', request);
+    const listResponse = await this.read(OnboardingRoute.Revisions, request);
     if (!this.checkAccess(listResponse) || !this.active(request))
       return;
     const list = personaRevisionListSchema.parse(await listResponse.json());
@@ -215,7 +220,7 @@ export class PersonaReviewStore
       this.stateValue.set(ReviewState.Stale);
       return;
     }
-    const detailUrl = `/api/onboarding/persona/revisions/${selected.revisionId}`;
+    const detailUrl = personaRevisionPath(selected.revisionId);
     const detailResponse = await this.read(detailUrl, request);
     if (!this.checkAccess(detailResponse) || !this.active(request))
       return;
@@ -526,7 +531,7 @@ export class PersonaReviewStore
     this.stateValue.set(pendingStates[kind].busy);
     const request = this.request;
     try {
-      const response = await this.read(`/api/personal/changes/${commandId}`, request);
+      const response = await this.read(onboardingReceiptPath(commandId), request);
       if (response.status === 401 || response.status === 403) {
         this.clearAccess(response.status);
       } else if (!this.active(request)) {
