@@ -14,13 +14,15 @@ export function toolPolicyExpiryMs(expiresAt: string | null): number
 }
 
 /** Include current publication availability with the saved tool choices. */
-export function toolPolicyFromRows(rows: StoredEvent[]) {
+export function toolPolicyFromRows(rows: StoredEvent[])
+{
   const policy = foldPolicy(rows);
   return { ...policy, published: isToolPolicyAvailable(policy) };
 }
 
 /** Apply policy events in stream order so that each choice keeps its revision. */
-export function foldPolicy(rows: StoredEvent[]) {
+export function foldPolicy(rows: StoredEvent[])
+{
   let policy = emptyToolPolicy();
   for (const row of rows) {
     policy = applyToolPolicy(policy, row.event, row.sequence);
@@ -29,7 +31,12 @@ export function foldPolicy(rows: StoredEvent[]) {
 }
 
 /** Load the tool policy and its saved position for the next command. */
-export async function readToolPolicy(store: EventStore, silo: string, serverId: string,
-  deadline = Infinity) {
+export async function readToolPolicy(
+  store: EventStore,
+  silo: string,
+  serverId: string,
+  deadline = Infinity,
+)
+{
   return readCataloguePolicy(store, silo, serverId, deadline);
 }

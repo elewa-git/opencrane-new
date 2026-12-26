@@ -1,4 +1,4 @@
-/** @file Describe the tool change a caller checked before asking Models to save it. */
+/** @file Describe the tool change a caller checked before asking Tool review to save it. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 
