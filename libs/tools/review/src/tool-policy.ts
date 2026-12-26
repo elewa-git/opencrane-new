@@ -1,5 +1,6 @@
 /** @file Check and save administrative tool reviews, publications and mode changes. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import { digestSchema } from '@opencrane/events-fields';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { readActiveMember } from '@opencrane/people/member-authority';
@@ -24,22 +25,25 @@ import { history } from '@opencrane/event-store/event-history';
 import { foldPolicy, toolPolicyExpiryMs, toolPolicyFromRows } from './choices.ts';
 import { saveToolCommand } from './hosted-tool-command.ts';
 
-const id = recordIdSchema;
-const commandFields = { commandId: id, expectedSequence: z.int().nonnegative() };
-const input = z.strictObject({
+const integer = z.int();
+const commandFields = { commandId: recordIdSchema, expectedSequence: integer.nonnegative() };
+
+/** Validate the tool, connection and revision shown when the administrator chose a mode. */
+export const toolModeCommandSchema = z.strictObject({
   ...commandFields,
-  connectionId: id,
+  connectionId: recordIdSchema,
   toolName: toolChoiceNameSchema,
-  toolRevision: z.string().regex(/^[a-f0-9]{64}$/u),
+  toolRevision: digestSchema,
   mode: toolModeSchema,
 });
 const reviewFields = mcpServerReviewedDataSchema.omit({ serverId: true, reviewedBy: true });
-const reviewInput = reviewFields.extend(commandFields);
+/** Accept only the choices the administrator can supply for this catalogue. */
+export const toolReviewCommandSchema = reviewFields.extend(commandFields);
 
 /** Save the administrator’s review against the definitions they inspected. */
 export async function reviewToolPolicy(store: EventStore, binding: Binding, memberId: string,
   serverId: string, raw: unknown) {
-  const command = reviewInput.parse(raw);
+  const command = toolReviewCommandSchema.parse(raw);
   const { commandId, expectedSequence, ...review } = command;
   const payload = { ...review, serverId, reviewedBy: memberId };
   // Read definitions before starting the short access check.
@@ -59,12 +63,16 @@ export async function reviewToolPolicy(store: EventStore, binding: Binding, memb
     ToolReviewEventType.Reviewed, payload, rows, result.sequence);
 }
 
-const publicationInput = z.strictObject({ ...commandFields, reviewRevision: z.int().positive() });
+/** Require a saved review before Server can request publication of the catalogue. */
+export const toolPublicationCommandSchema = z.strictObject({
+  ...commandFields,
+  reviewRevision: integer.positive(),
+});
 
 /** Record the intent to publish a reviewed catalogue. */
 export async function publishToolPolicy(store: EventStore, binding: Binding, memberId: string,
   serverId: string, raw: unknown) {
-  const command = publicationInput.parse(raw);
+  const command = toolPublicationCommandSchema.parse(raw);
   const rows = await history(store, `mcp-${serverId}`, binding.silo, performance.now() + 10_000);
   const state = foldPolicy(rows);
   const entry = publicationEntry(state);
@@ -96,7 +104,7 @@ export async function publishToolPolicy(store: EventStore, binding: Binding, mem
 /** Save a mode change for the reviewed revision, requiring explicit evidence to allow or ask. */
 export async function setToolPolicy(store: EventStore, binding: Binding, memberId: string,
   serverId: string, raw: unknown) {
-  const command = input.parse(raw);
+  const command = toolModeCommandSchema.parse(raw);
   const deadline = performance.now() + 10_000;
   const rows = await history(store, `mcp-${serverId}`, binding.silo, deadline);
   const state = foldPolicy(rows);

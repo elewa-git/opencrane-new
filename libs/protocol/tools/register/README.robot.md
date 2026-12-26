@@ -21,6 +21,8 @@ and an optional boolean `safeToRetry`. These objects reject additional fields.
 
 ## Refusal
 
+Use `integrationRefused` and `IntegrationRefusal` in Server replies. Use
+`integrationAdminRequired` when the member needs an administrator or owner role.
 `integrationsRefusalSchema` requires `status` equal to `refused` and a reason of
 `no_session`, `wrong_silo` or `admin_required`. The optional `requiredRole` is
 `Owner or Admin`. The [route](../../../../apps/server/src/integrations/routes.ts)

@@ -12,7 +12,8 @@ const sources = {
   package: 'package',
 } as const;
 
-const refusalReasons = {
+/** Tell a caller why the organisation register is unavailable to this session. */
+export const IntegrationRefusal = {
   /** The caller has no active session. */
   no_session: 'no_session',
   /** The session belongs to a different silo. */
@@ -21,8 +22,21 @@ const refusalReasons = {
   admin_required: 'admin_required',
 } as const;
 
-const refused = 'refused';
+/** Refuse a register read or tool change when the request lacks the required access. */
+export const integrationRefused = 'refused';
+
 const administrator = 'Owner or Admin';
+
+/** Require an administrator or owner for a read or change outside a member's personal settings. */
+export const integrationAdminRequired = {
+  /** Refuse to return any installation details. */
+  status: integrationRefused,
+  /** Report that the session lacks an administrative role. */
+  reason: IntegrationRefusal.admin_required,
+  /** Tell the caller which roles have access. */
+  requiredRole: administrator,
+} as const;
+
 const requiredRole = z.literal(administrator);
 const text = z.string();
 const nonEmptyText = text.min(1);
@@ -62,7 +76,7 @@ export const integrationsResponseSchema = z.strictObject({
 
 /** Explain a refused register read without exposing the integration list. */
 export const integrationsRefusalSchema = z.strictObject({
-  status: z.literal(refused),
-  reason: z.enum(refusalReasons),
+  status: z.literal(integrationRefused),
+  reason: z.enum(IntegrationRefusal),
   requiredRole: requiredRole.optional(),
 });
