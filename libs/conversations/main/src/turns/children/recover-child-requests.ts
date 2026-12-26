@@ -1,3 +1,4 @@
+/** @file Resume unfinished side conversations after checking the original request. */
 import { z } from 'zod';
 import { childRequestedEventSchema, type ChildRequest } from '@opencrane/events/child-request';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
@@ -117,5 +118,4 @@ async function recoverPage(options: Options, after: number, logger: Logger, sign
   return { after: position, retry };
 }
 
-export type { Options };
 export { recoverPage };

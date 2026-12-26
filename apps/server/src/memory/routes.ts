@@ -9,8 +9,9 @@ import { history } from '@opencrane/event-store/event-history';
 import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { isMemoryDenial, memoryFailureSchema, memoryHttpFailure } from './http-failure.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused,
-  type MemoryOptions, type Scope } from '@opencrane/memory';
+import { scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused }
+  from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { detailFact, listFacts, memorySnapshot, readInput, readParams,
   scopeInput, limits } from '@opencrane/memory-history';
 

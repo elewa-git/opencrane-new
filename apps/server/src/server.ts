@@ -70,7 +70,7 @@ export interface BuildServerOptions {
   ownership?: GroupOptions;
   providers?: ProviderOptions;
   modelAccess?: ModelAccessOptions;
-  memory?: import('@opencrane/memory').MemoryOptions;
+  memory?: import('@opencrane/memory/access/types').MemoryOptions;
   audit?: AuditOptions;
   chat?: ChatOptions;
   readOnly?: boolean;

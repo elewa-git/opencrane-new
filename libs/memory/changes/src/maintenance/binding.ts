@@ -14,8 +14,8 @@ import {
 import { parseEventByType } from '@opencrane/events/parse';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { selectMaintenanceInputs, type MaintenanceFact } from '@opencrane/projections/memory-maintenance';
-import { memoryAccessChecks, scopeAccess, readAssistant, MemoryRefused,
-  type MemoryOptions, type Scope } from '@opencrane/memory';
+import { memoryAccessChecks, scopeAccess, readAssistant, MemoryRefused } from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { MemoryConflict, memorySnapshot, pageCursor, readCursor } from '@opencrane/memory-history';
 
 const identifier = recordIdSchema;

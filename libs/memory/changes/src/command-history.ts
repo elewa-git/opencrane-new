@@ -1,8 +1,7 @@
+/** @file Find the original Memory command when a caller retries a write. */
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { CommandLookup, CommandSource, PrincipalKind } from './command-history.types.ts';
-
-export type { CommandLookup, PrincipalKind } from './command-history.types.ts';
 
 /** Keep human and agent commands separate even when their identifiers match. */
 export function commandReference(silo: string, scopeId: string, requester: string, commandId: string,

@@ -5,7 +5,8 @@
 Import from `@opencrane/memory`. [access.ts](src/access.ts) exports
 `scopeFor`, `resolveScope`, `scopeAccess`, `requireForgetAccess`,
 `readAssistant`, `memoryAccessChecks` and the shared `MemoryRefused` class.
-[access.types.ts](src/access.types.ts) defines `Scope` and `MemoryOptions`.
+Import `Scope` and `MemoryOptions` from
+[`@opencrane/memory/access/types`](src/access.types.ts).
 A scope id must match the current silo, scope kind and owner. Matching an id
 alone does not authorise a read. Pass the resolved scope and requester to
 `scopeAccess`. Use `describeRights` to check removal rights. A write-only

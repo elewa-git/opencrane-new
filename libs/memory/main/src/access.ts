@@ -13,8 +13,6 @@ import {
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import type { MemoryOptions, Scope } from './access.types.ts';
 
-export type { MemoryOptions, Scope } from './access.types.ts';
-
 export class MemoryRefused extends Error {}
 
 /** Derive the same scope id for every request by this owner in the silo. */

@@ -28,7 +28,7 @@ import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEv
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { readToolPolicy, reviewToolPolicy } from '@opencrane/models/tool-policy';
-import type { MemoryOptions } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { commandReference } from '@opencrane/memory-changes/command-history';
 import { reconcileCommands } from '@opencrane/memory-changes/commands';
 import * as memoryAdmission from '@opencrane/memory-changes';

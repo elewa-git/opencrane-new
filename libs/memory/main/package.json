@@ -15,7 +15,8 @@
     "./timing": "./src/memory-timing.ts",
     "./references": "./src/memory-lineage.ts",
     "./tool-context": "./src/tool-context.ts",
-    "./turn-context": "./src/memory-context-fold.ts"
+    "./turn-context": "./src/memory-context-fold.ts",
+    "./access/types": "./src/access.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

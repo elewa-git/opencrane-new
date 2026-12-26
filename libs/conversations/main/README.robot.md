@@ -516,6 +516,8 @@ parent or a different audience can stop a new write. See
 ### Recovering an unfinished request
 
 Use [`@opencrane/conversations/child-recovery`](src/turns/children/recover-child-requests.ts).
+Import `ChildRequestOptions` from
+[`@opencrane/conversations/children/requests/types`](src/turns/children/child-requests.types.ts).
 `recoverPage` reads up to 32 rows from `child_requests_v4` in PostgreSQL.
 It returns the last position for a full page and zero after a shorter page.
 An abort stops the scan before the next request. The projection only tells

@@ -1,4 +1,4 @@
-import type { MemoryOptions, Scope } from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import type { memorySnapshot } from '@opencrane/memory-history';
 import type { MemoryReferenceFact } from '@opencrane/memory/references';
 

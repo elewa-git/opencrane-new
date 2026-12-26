@@ -28,7 +28,7 @@ import { memoryAdmission } from '@opencrane/conversations/memory-admission';
 import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
 import { personalMemoryKeysFixture } from './support/memory/delivery/personal-memory-keys.ts';
-import type { MemoryOptions } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { buildServer } from '../src/server.ts';
 import { completeWelcome } from './support/onboarding/completed-welcome.ts';

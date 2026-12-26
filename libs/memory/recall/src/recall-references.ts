@@ -2,7 +2,7 @@ import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencran
 import { checkMemoryReferences } from '@opencrane/memory/references';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { z } from 'zod';
-import type { Scope } from '@opencrane/memory';
+import type { Scope } from '@opencrane/memory/access/types';
 import type {
   Options, Batch, Fact, Selected, Snapshot, FactRow, LinkRow, LinkParameter,
 } from './recall-references.types.ts';

@@ -10,7 +10,8 @@ import { memoryRights } from '@opencrane/models/memory-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { creationEvent } from '@opencrane/conversations/private-session';
-import { MemoryRefused, scopeFor, type MemoryOptions, type Scope } from '@opencrane/memory';
+import { MemoryRefused, scopeFor } from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { memorySnapshot } from '@opencrane/memory-history';
 
 const identifier = recordIdSchema;

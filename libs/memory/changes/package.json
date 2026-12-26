@@ -22,7 +22,10 @@
     "./commands": "./src/commands.ts",
     "./tool-receipts": "./src/tool-receipts.types.ts",
     "./agent-lineage": "./src/agent/lineage.ts",
-    "./remember-tool": "./src/agent/remember.ts"
+    "./remember-tool": "./src/agent/remember.ts",
+    "./agent-admission/types": "./src/agent/admission.types.ts",
+    "./change-authority/types": "./src/change-authority.types.ts",
+    "./command-history/types": "./src/command-history.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

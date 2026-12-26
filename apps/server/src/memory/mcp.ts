@@ -7,12 +7,14 @@ import { MemoryToolRefused, type MemoryContext, verifyMemoryContext }
 import { memoryRights } from '@opencrane/models/memory-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import type { AuthConfig } from '@opencrane/auth/config';
-import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
+import { MemoryRefused } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget } from '@opencrane/memory-changes/forget';
 import { recallProof } from '@opencrane/memory-recall/proof';
 import { memoryPreparations } from '@opencrane/memory-recall/preparation';
-import { checkAgentChange, type AgentChangeAdmission } from '@opencrane/memory-changes/agent-lineage';
+import { checkAgentChange } from '@opencrane/memory-changes/agent-lineage';
+import type { AgentChangeAdmission } from '@opencrane/memory-changes/agent-admission/types';
 import { readRecallContext, recordRecall } from '@opencrane/memory-recall/delivery';
 import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 import { rememberToolResult } from '@opencrane/memory-changes/remember-tool';

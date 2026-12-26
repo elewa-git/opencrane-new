@@ -1,3 +1,4 @@
+/** @file Describe the access checks, allowance and events for a side conversation. */
 import type { z } from 'zod';
 import type { authorityFence } from '@opencrane/authz/checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';

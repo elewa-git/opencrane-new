@@ -4,8 +4,8 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { readActiveMember } from '@opencrane/people/member-authority';
 import { memoryFailureSchema, memoryHttpFailure } from './http-failure.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused,
-  type MemoryOptions } from '@opencrane/memory';
+import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { remember, readCommand, changeParams, reconcileCommands } from '@opencrane/memory-changes/commands';
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget, readAgentChange } from '@opencrane/memory-changes/forget';

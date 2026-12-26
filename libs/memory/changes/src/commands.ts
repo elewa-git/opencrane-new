@@ -21,14 +21,15 @@ import { isAuthorityChanged, authorityFence } from '@opencrane/authz/checks/auth
 import { memoryKeys, memoryIdentity } from '@opencrane/projections/memory-keys';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
-import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
-  type Scope } from '@opencrane/memory';
+import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused }
+  from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { bindingReceipt } from './maintenance/binding.ts';
 import { limits, MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
 import { checkSources } from './sources.ts';
 import { commandJournal, JournalStage } from './journal.ts';
-import { commandReference, commandHistory, type PrincipalKind }
-  from './command-history.ts';
+import { commandReference, commandHistory } from './command-history.ts';
+import type { PrincipalKind } from './command-history.types.ts';
 import { changeReceipt } from './forget.ts';
 import { acquireMemoryWrite } from './admission.ts';
 import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/memory/operations';

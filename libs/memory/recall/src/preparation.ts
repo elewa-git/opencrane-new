@@ -7,7 +7,7 @@ import { memoryRights } from '@opencrane/models/memory-context';
 import { prepareMemoryReads } from '@opencrane/models/memory-preparation';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import type { parseMemoryRequest } from '@opencrane/models/mcp';
-import type { MemoryOptions } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 
 import { listFacts } from '@opencrane/memory-history';
 import { readRecallContext } from './recall-delivery.ts';

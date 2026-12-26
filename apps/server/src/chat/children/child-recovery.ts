@@ -1,7 +1,10 @@
 /** @file Resume side conversations left incomplete by an earlier failure. */
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Logger } from '@opencrane/observability';
-import { recoverPage, type Options } from '@opencrane/conversations/child-recovery';
+import { recoverPage } from '@opencrane/conversations/child-recovery';
+import type {
+  ChildRequestOptions as Options,
+} from '@opencrane/conversations/children/requests/types';
 
 /** Wait between pages and slow down when the outcome is uncertain. */
 export async function watchChildRequests(options: Options, logger: Logger,

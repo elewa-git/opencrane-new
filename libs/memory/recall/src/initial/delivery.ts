@@ -23,7 +23,8 @@ import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renew
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { personalMemoryReadiness } from '@opencrane/isolation/workloads/package-readiness';
-import { scopeFor, type MemoryOptions } from '@opencrane/memory';
+import { scopeFor } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { initialMemoryAccess, refuseInitialMemory } from './access.ts';
 import { memorySnapshot } from '@opencrane/memory-history';
 import { turnMemoryPreview } from './preview.ts';

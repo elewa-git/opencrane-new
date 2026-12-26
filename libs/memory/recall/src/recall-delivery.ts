@@ -8,7 +8,7 @@ import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/tu
 import type { MemoryContext } from '@opencrane/memory/tool-context';
 import type { memoryRights } from '@opencrane/models/memory-context';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import type { MemoryOptions } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { memorySnapshot, type listFacts } from '@opencrane/memory-history';
 
 type Rights = Awaited<ReturnType<typeof memoryRights>>;

@@ -61,7 +61,8 @@ settings used to sign the next page reference. Check access again before
 following that reference.
 
 ```ts
-import { scopeAccess, scopeFor, type MemoryOptions } from '@opencrane/memory';
+import { scopeAccess, scopeFor } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { listFacts, readInput, type MemoryPageSettings } from '@opencrane/memory-history';
 
 export async function findInvoice(options: MemoryOptions, memberId: string,

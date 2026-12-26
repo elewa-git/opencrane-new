@@ -1,13 +1,12 @@
+/** @file Save an assistant’s fact and check access again before returning the receipt. */
 import type { RememberReply } from '../tool-receipts.types.ts';
 import type { MemoryContext } from '@opencrane/memory/tool-context';
-import type { MemoryOptions } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import type { RememberAdmission, RememberInput } from './admission.types.ts';
 import { confirmRememberLineage } from './lineage.ts';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { remember } from '../commands.ts';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
-
-export type { RememberAdmission } from './admission.types.ts';
 
 /** Withhold the saved receipt if the requester lost access during the append. */
 export async function rememberToolResult(options: MemoryOptions, secret: string,

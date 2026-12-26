@@ -19,7 +19,7 @@ import { readActiveMember, MemberAccessRefused } from '@opencrane/people/member-
 import { groupMembership, PayingGroupRefused } from '@opencrane/people/paying-group';
 import { type ProviderSecrets } from '@opencrane/secrets/provider-secrets';
 import { history } from '@opencrane/event-store/event-history';
-import type { MemoryOptions } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 import { readAssistant, MemoryRefused } from '@opencrane/memory';
 
 type Binding = z.infer<typeof memoryMaintenanceBoundDataSchema>;

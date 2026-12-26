@@ -15,14 +15,15 @@ import { memoryIdentity, memoryKeys } from '@opencrane/projections/memory-keys';
 import { memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,
   memoryValueEventSchema, memoryCorrectedEventSchema, memoryWrittenEventSchema } from '@opencrane/events/memory';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused,
-  type MemoryOptions, type Scope } from '@opencrane/memory';
+import { memoryAccessChecks, resolveScope, scopeAccess, requireForgetAccess, MemoryRefused }
+  from '@opencrane/memory';
+import type { MemoryOptions, Scope } from '@opencrane/memory/access/types';
 import { MemoryConflict } from '@opencrane/memory-history';
 import { commandJournal, JournalStage } from './journal.ts';
 import { commandReference, commandHistory } from './command-history.ts';
 import { acquireMemoryWrite } from './admission.ts';
-import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
-  from './change-authority.ts';
+import { confirmChange, changeRefused } from './change-authority.ts';
+import type { AgentChange, WriteAuthority } from './change-authority.types.ts';
 
 /** Read the saved change and refuse revisions without the required identity fields. */
 function changeEvent(row: StoredEvent) {

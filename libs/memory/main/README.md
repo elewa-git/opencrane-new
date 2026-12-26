@@ -73,7 +73,8 @@ does not grant access. [Server](../../../apps/server/src/memory/routes.ts)
 checks the rights before reading any text.
 
 ```ts
-import { scopeAccess, scopeFor, type MemoryOptions } from '@opencrane/memory';
+import { scopeAccess, scopeFor } from '@opencrane/memory';
+import type { MemoryOptions } from '@opencrane/memory/access/types';
 
 export function personalRights(options: MemoryOptions, memberId: string)
 {
