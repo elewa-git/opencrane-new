@@ -1,8 +1,12 @@
 /** @file Show one member's monthly model charges and the limit that applies to their assistant. */
 
-import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import { totals } from '@opencrane/budgets-replay/totals';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
+import { BudgetScope } from '@opencrane/events-fields/budget';
+import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
+
+/** Select the year and month from a UTC timestamp before grouping calls. */
+const utcMonthLength = 7;
 
 type Reservation = BudgetState['reservations'][number];
 
@@ -10,15 +14,17 @@ type Reservation = BudgetState['reservations'][number];
  * Use the tightest monthly limit that applies to personal work. Keep an unassigned limit distinct
  * from zero.
  */
-function assignedLimit(state: BudgetState, assistantId: string | null): number | null {
+function assignedLimit(state: BudgetState, assistantId: string | null): number | null
+{
   // Inherit the installation limit because personal work uses the default paying group.
   let limitCents: number | null = null;
   if (assistantId !== null && state.defaultPayingGroupId !== undefined) {
     limitCents = state.ceilingCents;
   }
   for (const ceiling of state.ceilings) {
-    const assistantMatches = ceiling.scope === 'assistant' && ceiling.scopeId === assistantId;
-    const payerMatches = ceiling.scope === 'paying_group'
+    const assistantMatches = ceiling.scope === BudgetScope.Assistant
+      && ceiling.scopeId === assistantId;
+    const payerMatches = ceiling.scope === BudgetScope.PayingGroup
       && ceiling.scopeId === state.defaultPayingGroupId;
     if (!assistantMatches && !payerMatches) {
       continue;
@@ -37,7 +43,8 @@ function assignedLimit(state: BudgetState, assistantId: string | null): number |
  * Keep the member’s model list in a consistent order even when receipts arrive out of sequence.
  */
 function modelNameOrder(first: MemberBudget['models'][number],
-  second: MemberBudget['models'][number]): number {
+  second: MemberBudget['models'][number]): number
+{
   return first.model.localeCompare(second.model);
 }
 
@@ -46,14 +53,16 @@ function modelNameOrder(first: MemberBudget['models'][number],
  * assistant.
  */
 export function memberBudgetSummary(state: BudgetState, memberId: string,
-  assistantId: string | null, now: Date): MemberBudget {
+  assistantId: string | null, now: Date): MemberBudget
+{
   const timestamp = now.toISOString();
-  const month = timestamp.slice(0, 7);
+  const month = timestamp.slice(0, utcMonthLength);
   /**
    * Count calls by requester and original UTC month, even when someone else uses the same
    * assistant.
    */
-  function belongsToMember(reservation: Reservation): boolean {
+  function belongsToMember(reservation: Reservation): boolean
+  {
     return reservation.call.requesterId === memberId && reservation.time.startsWith(month);
   }
   const reservations = state.reservations.filter(belongsToMember);
@@ -79,6 +88,8 @@ export function memberBudgetSummary(state: BudgetState, memberId: string,
     models.push(modelUsage);
   }
   models.sort(modelNameOrder);
-  const reset = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-  return { limitCents, usedCents, leftCents, resetAt: reset.toISOString(), models };
+  const nextMonth = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
+  const reset = new Date(nextMonth);
+  const resetAt = reset.toISOString();
+  return { limitCents, usedCents, leftCents, resetAt, models };
 }

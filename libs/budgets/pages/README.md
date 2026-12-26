@@ -22,6 +22,7 @@ flowchart LR
   pages -.-> events["Event Store"]
   pages -.-> replay["Budget replay"]
   pages -.-> member["Member budget contract"]
+  pages -.-> scope["Budget scopes"]
 ```
 
 ## What it is responsible for
@@ -36,7 +37,8 @@ flowchart LR
 [Chat](../../../apps/server/src/chat/live/context-live.ts) reads the saved budget.
 [The member summary](src/member-budget.ts) selects the signed-in member's
 calls for the current month and applies the tightest limit for that work.
-Its [reply](../../protocol/models/budgets/src/member-budget.ts) distinguishes
+[Budget scopes](../../events/fields/src/budget.types.ts) distinguish an assistant
+limit from the group limit. The [reply](../../protocol/models/budgets/src/member-budget.ts) distinguishes
 a missing limit from a limit of zero.
 
 [Spending settings](../../../apps/server/src/integrations/routes.ts) also
