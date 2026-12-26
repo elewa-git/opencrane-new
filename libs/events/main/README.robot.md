@@ -132,6 +132,12 @@ Use [File events](../files/README.robot.md) for the records and scan warnings.
 Import `@opencrane/events-files/delivery` directly in Server and Computer.
 A stored upload can be read before the Computer acknowledges delivery.
 
+## Fact changes
+
+Use `MemoryChangeEventType` from `@opencrane/events-memory-changes` in the
+registry, parser, event checks and cleanup subscription. Keep the
+[wire examples](test/memory-cleanup.test.ts) independent.
+
 ## Nightly Memory review
 
 [Memory](src/memory.ts) supplies the example for a review that found no changes.

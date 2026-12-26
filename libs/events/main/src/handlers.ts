@@ -1,4 +1,5 @@
 /** @file Map each background handler to the event names that can schedule its work. */
+import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import { OnboardingEventType } from '@opencrane/events-agents-onboarding/names';
 import { ToolReviewEventType } from '@opencrane/events-tools-catalogue/review';
 import { ProviderEventType } from '@opencrane/events-models-providers/choices';
@@ -27,7 +28,7 @@ export const handlerSubscriptions = {
   /** Clean up credentials after a connection changes or is revoked. */
   "cleanup-connection": ["connection.revoked", "connection.refreshed"],
   /** Clean up obsolete Memory data after a correction or removal. */
-  [memoryCleanupQueue]: ["memory.forgotten", "memory.corrected"],
+  [memoryCleanupQueue]: [MemoryChangeEventType.Forgotten, MemoryChangeEventType.Corrected],
   /** Process the work recorded for Memory maintenance. */
   "dream-memory": ["memory.maintenance_recorded"],
   /** Check active turns when a spending limit changes or is reached. */

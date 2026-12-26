@@ -1,4 +1,5 @@
 /** @file Validate memory revisions, removal requests and nightly maintenance records. */
+import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import { DIGEST_EXAMPLE } from '@opencrane/events-definitions/example';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 /// <reference lib="dom" />
@@ -85,7 +86,7 @@ function dataIdentity(data: Omit<MemoryIdentity, 'silo'>) {
   };
 }
 const writtenEnvelope = eventEnvelopeSchema(replayWritten);
-const writtenType = writtenEnvelope.extend({ type: z.literal('memory.written') });
+const writtenType = writtenEnvelope.extend({ type: z.literal(MemoryChangeEventType.Written) });
 /** Read a saved memory while preserving support for records from before versioning. */
 export const memoryWrittenEventSchema = writtenType
   .refine(validWritten, 'Invalid memory scope, metadata or event size');
@@ -112,9 +113,9 @@ function validCorrection(event: z.infer<typeof correctedEnvelope>): boolean {
     data.supersedes.memoryId === data.memoryId &&
     data.supersedes.revision === data.expectedRevision && validWritten(event);
 }
+const correctedType = correctedEnvelope.extend({ type: z.literal(MemoryChangeEventType.Corrected) });
 /** Check that the corrected memory and the revision it replaces agree. */
-export const memoryCorrectedEventSchema = correctedEnvelope
-  .extend({ type: z.literal('memory.corrected') }).refine(validCorrection);
+export const memoryCorrectedEventSchema = correctedType.refine(validCorrection);
 /** Read either a new memory or a correction when retrieving its saved value. */
 export const memoryValueEventSchema = z.union([memoryWrittenEventSchema, memoryCorrectedEventSchema]);
 /** Parse a value event and return null for older entries without a revision identity. */
@@ -170,9 +171,10 @@ function validForgotten(event: z.infer<typeof forgottenEnvelope>): boolean {
   return event.subject === `scope-${data.scopeId}` &&
     data.revision === data.expectedRevision + 1 && size <= 16384;
 }
+const forgottenType = forgottenEnvelope.extend({ type: z.literal(MemoryChangeEventType.Forgotten) });
 /** Read the removal record even if the earlier memory value has already been deleted. */
-export const memoryForgottenEventSchema = forgottenEnvelope
-  .extend({ type: z.literal('memory.forgotten') }).refine(validForgotten, 'Invalid memory tombstone');
+export const memoryForgottenEventSchema = forgottenType
+  .refine(validForgotten, 'Invalid memory tombstone');
 
 const cleanupData = z.strictObject({
   schemaVersion: z.literal(1), scopeId: digest, scopeKind, ownerId: identifier,
@@ -194,9 +196,9 @@ function validCleanup(event: z.infer<typeof cleanupEnvelope>): boolean {
     event.principal.id === EventSource.Worker && identifier.safeParse(event.id).success &&
     event.commandId === event.id;
 }
+const cleanupType = cleanupEnvelope.extend({ type: z.literal(MemoryChangeEventType.CleanupRecorded) });
 /** Check the worker’s cleanup record before using it to complete a change. */
-export const memoryCleanupRecordedEventSchema = cleanupEnvelope
-  .extend({ type: z.literal('memory.cleanup_recorded') }).refine(validCleanup);
+export const memoryCleanupRecordedEventSchema = cleanupType.refine(validCleanup);
 
 /** Identify the two records that describe a scope's nightly review and who agreed to it. */
 export const MaintenanceEventType = {

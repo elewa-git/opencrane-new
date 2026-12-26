@@ -1,4 +1,5 @@
 /** @file Validate saved event metadata and payloads against the registered event type. */
+import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { validAddonEvent } from '@opencrane/events-tools-requests';
 import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
@@ -136,13 +137,13 @@ function validReportBatch(event: EventEnvelope) {
 /** Choose the full record check when a Memory payload must match its event metadata. */
 function memoryEventSchema(type: string): z.ZodType<EventEnvelope> | undefined {
   switch (type) {
-    case 'memory.written':
+    case MemoryChangeEventType.Written:
       return memoryWrittenEventSchema;
-    case 'memory.corrected':
+    case MemoryChangeEventType.Corrected:
       return memoryCorrectedEventSchema;
-    case 'memory.forgotten':
+    case MemoryChangeEventType.Forgotten:
       return memoryForgottenEventSchema;
-    case 'memory.cleanup_recorded':
+    case MemoryChangeEventType.CleanupRecorded:
       return memoryCleanupRecordedEventSchema;
     default:
       return undefined;

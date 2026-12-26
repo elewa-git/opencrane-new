@@ -7,7 +7,6 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { memoryCleanupQueue } from '@opencrane/events/handlers';
 import {
-  memoryWrittenEventSchema,
   memoryForgottenEventSchema,
   memoryCorrectedEventSchema,
   memoryCleanupRecordedEventSchema,
@@ -17,6 +16,7 @@ import {
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { EventSource as EventOrigin, PrincipalKind } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import type { HandlerRuntime } from '@opencrane/handlers/queue';
 import { registerHandler, type Handler } from '@opencrane/handlers/registration';
 import { memoryIdentity, MemoryKeyStatus, type memoryKeys } from '@opencrane/projections/memory-keys';
@@ -24,10 +24,6 @@ import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
 import { readEvents, type EventSource } from '@opencrane/projections/runner';
 import type { Query } from '@opencrane/projections/db';
 
-const written = memoryWrittenEventSchema.shape.type.value;
-const corrected = memoryCorrectedEventSchema.shape.type.value;
-const forgotten = memoryForgottenEventSchema.shape.type.value;
-const cleanedUp = memoryCleanupRecordedEventSchema.shape.type.value;
 const cleanupFields = memoryCleanupRecordedDataSchema.shape;
 const outcomes = cleanupFields.outcome.enum;
 const failureCodes = cleanupFields.failureCode.unwrap().enum;
@@ -47,7 +43,7 @@ type MemoryChange = ReturnType<typeof memoryForgottenEventSchema.parse> |
 /** Allow cleanup only for a saved correction or deletion. */
 function parseChange(event: EventEnvelope)
 {
-  if (event.type === corrected) {
+  if (event.type === MemoryChangeEventType.Corrected) {
     return memoryCorrectedEventSchema.parse(event);
   }
   return memoryForgottenEventSchema.parse(event);
@@ -56,7 +52,7 @@ function parseChange(event: EventEnvelope)
 /** Match a receipt to the change and owner before skipping work. */
 function recordedFor(event: EventEnvelope, saved: MemoryChange, outcome: Outcome)
 {
-  if (event.type !== cleanedUp || !('schemaVersion' in saved.data))
+  if (event.type !== MemoryChangeEventType.CleanupRecorded || !('schemaVersion' in saved.data))
     return false;
   const record = memoryCleanupRecordedEventSchema.parse(event);
   return record.data.outcome === outcome &&
@@ -103,7 +99,7 @@ function cleanupRecord(saved: MemoryChange, outcome: Outcome)
   if (!('schemaVersion' in target)) {
     throw new Error('Memory change needs recorded ownership');
   }
-  const reference = [saved.silo, saved.id, cleanedUp];
+  const reference = [saved.silo, saved.id, MemoryChangeEventType.CleanupRecorded];
   if (outcome === outcomes.unavailable)
     reference.push(outcomes.unavailable);
   const id = sha256HexOfJson(reference);
@@ -122,7 +118,7 @@ function cleanupRecord(saved: MemoryChange, outcome: Outcome)
   const event = {
     id,
     commandId: id,
-    type: cleanedUp,
+    type: MemoryChangeEventType.CleanupRecorded,
     source: EventOrigin.Worker,
     subject: saved.subject,
     silo: saved.silo,
@@ -160,7 +156,8 @@ function cleanupIdentities(
   const identities: MemoryIdentity[] = [];
   const latest = new Map<string, MemoryIdentity>();
   for (const row of rows) {
-    if (row.event.type !== written && row.event.type !== corrected) {
+    if (row.event.type !== MemoryChangeEventType.Written &&
+        row.event.type !== MemoryChangeEventType.Corrected) {
       continue;
     }
     const identity = memoryIdentity(row.event);
@@ -383,7 +380,8 @@ export async function recoverMemoryCleanup(
       const event = row.event;
       if (event.silo !== runtime.options.silo)
         throw new Error('Cleanup recovery silo mismatch');
-      if (event.type === forgotten || event.type === corrected) {
+      if (event.type === MemoryChangeEventType.Forgotten ||
+          event.type === MemoryChangeEventType.Corrected) {
         const saved = parseChange(event);
         if (!('schemaVersion' in saved.data))
           continue;
@@ -391,7 +389,7 @@ export async function recoverMemoryCleanup(
           changes.set(event.id, saved);
         }
       }
-      if (event.type === cleanedUp) {
+      if (event.type === MemoryChangeEventType.CleanupRecorded) {
         rememberCompletion(event, changes, failedChanges, completed);
       }
     }

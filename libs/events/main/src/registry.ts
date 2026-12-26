@@ -1,4 +1,5 @@
 /** @file Collect the event definitions used for validation, replay and catalogue checks. */
+import { MemoryChangeEventType } from '@opencrane/events-memory-changes';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { ConversationEventType } from '@opencrane/events-conversations/names';
@@ -401,28 +402,28 @@ export const eventRegistry: readonly EventDefinition[] = [
 
   // Company brain
   event(
-    'memory.written',
+    MemoryChangeEventType.Written,
     'scope',
     'The brain MCP wrote a memory into a permission scope.',
     memoryWrittenDataSchema,
     memoryWrittenExample,
   ),
   event(
-    'memory.corrected',
+    MemoryChangeEventType.Corrected,
     'scope',
     'The brain MCP corrected an existing memory.',
     memoryCorrectedDataSchema,
     { scopeId: 'scope_1', memoryId: 'memory_1', ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0', keyId: 'key:2' },
   ),
   event(
-    'memory.forgotten',
+    MemoryChangeEventType.Forgotten,
     'scope',
     "A memory was hidden by a tombstone before its revision keys are deleted.",
     memoryForgottenDataSchema,
     { schemaVersion: 1, scopeId: memoryWrittenExample.scopeId, scopeKind: 'person',
       ownerId: 'alice', memoryId: 'memory_1', expectedRevision: 1, revision: 2 },
   ),
-  event('memory.cleanup_recorded', 'scope',
+  event(MemoryChangeEventType.CleanupRecorded, 'scope',
     'The worker verified memory cleanup or recorded that retries ran out.',
     memoryCleanupRecordedDataSchema,
     { schemaVersion: 1, scopeId: memoryWrittenExample.scopeId, scopeKind: 'person',
