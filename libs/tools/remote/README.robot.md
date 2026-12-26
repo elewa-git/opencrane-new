@@ -2,6 +2,9 @@
 
 ## Imports and execution
 
+Import the approved tool, destination and outcome types from `@opencrane/tools-remote/exchange.types`.
+Keep the account, permission and budget with the caller.
+
 Call `requireRemoteRevision` from `@opencrane/tools-remote/revision` before sending.
 Call `requireRemoteReply` from `@opencrane/tools-remote/reply` with the received
 buffer, content type, original JSON and optional credential. The caller owns

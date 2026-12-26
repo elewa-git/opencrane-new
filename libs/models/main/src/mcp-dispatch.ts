@@ -9,7 +9,7 @@ import {
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type {
   BudgetBinding, McpAccessCheck, McpDispatchOptions, MemorySend, Permit,
-  PersonalDispatchRequest, RemoteTarget, Route,
+  PersonalDispatchRequest, Route,
 }
   from './mcp-dispatch.types.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
@@ -17,6 +17,7 @@ import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
   from './mcp-dispatch-request.ts';
 import { toolGenerationHeader, toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
+import type { ApprovedTool, RemoteObserver, RemoteTarget } from '@opencrane/tools-remote/exchange.types';
 import { requireRemoteReply } from '@opencrane/tools-remote/reply';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
 import { createLogger } from '@opencrane/observability';
@@ -37,9 +38,6 @@ import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 
 type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
-/** Allow one outcome for the start saved by this dispatch. */
-type RemoteObserver = (outcome: Parameters<typeof remoteEvidence>[0],
-  deadline?: number) => Promise<void>;
 function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) {
   if (policy.policy.accountMode === 'none') return true;
   return policy.policy.accountMode === 'personal' && Boolean(policy.personal) &&
@@ -492,7 +490,7 @@ function forward(route: Route, permit: Permit, body: string, res: ServerResponse
 }
 
 /** Forward the authorised bytes once and save evidence before replying to the gateway. */
-async function forwardRemote(target: RemoteTarget, permit: Permit,
+async function forwardRemote(target: RemoteTarget, permit: ApprovedTool,
   raw: string, res: ServerResponse, network: RemoteNetwork, observe: RemoteObserver,
   material?: string)
 {
