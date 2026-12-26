@@ -12,8 +12,20 @@ const memberId = 'alice';
 const serverId = 'reviews';
 const connectionId = 'personal';
 const toolName = 'identity';
-const resourceType = 'mcp_server';
-const accountMode = 'personal';
+/** Spell the reviewed wire values independently of production grant and policy constants. */
+const ReviewExample = {
+  Server: 'mcp_server',
+  Personal: 'personal',
+  Read: 'Read identity',
+  Allowed: 'allow',
+  Remote: 'remote',
+  Member: 'member',
+  Team: 'team',
+  Human: 'human',
+  Administrator: 'admin',
+} as const;
+const resourceType = ReviewExample.Server;
+const accountMode = ReviewExample.Personal;
 const reviewer = 'admin';
 const locator = 'https://mcp.example.test/identity';
 const subject = 'mcp-reviews';
@@ -23,20 +35,20 @@ const revision = '0f62da70c943d3d1ec7f50026d0123b9ec96689f4e6959d492d6aa0b398ae3
 const reviewDigest = '32a2d0d3a24ea2d39692f8c00528c98e045db888fcc1e9437fdb02089b5847aa';
 const catalogueLifetimeMs = 300_000;
 const review = {
-  action: 'Read identity', consequence: 'Confirm the account',
+  action: ReviewExample.Read, consequence: 'Confirm the account',
   targetArgument: 'id', fields: ['id'], stepUp: false,
 };
 const tool = {
   name: toolName, revision, reviewed: false, readOnly: true, review, costCents: 0,
   definition: '{"name":"identity","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}}',
 };
-const choice = { name: toolName, revision, reviewDigest, mode: 'allow' };
-const registration = { serverId, kind: 'remote', locator, registeredBy: reviewer };
+const choice = { name: toolName, revision, reviewDigest, mode: ReviewExample.Allowed };
+const registration = { serverId, kind: ReviewExample.Remote, locator, registeredBy: reviewer };
 const publication = { serverId, publishedBy: reviewer };
 const withdrawal = { serverId, unpublishedBy: reviewer };
-const direct = { granteeKind: 'member', granteeId: memberId };
+const direct = { granteeKind: ReviewExample.Member, granteeId: memberId };
 const teamId = 'sales';
-const viaTeam = { granteeKind: 'team', granteeId: teamId };
+const viaTeam = { granteeKind: ReviewExample.Team, granteeId: teamId };
 const resource = { resourceType, resourceId: serverId };
 
 /** Advance individual event streams while the projected permission still reports access. */
@@ -51,7 +63,7 @@ export async function accountReview(team = false)
   async function save(stream: string, type: string, data: Parameters<typeof envelope>[3])
   {
     const event = envelope(silo, stream, type, data);
-    event.principal = { kind: 'human', id: reviewer };
+    event.principal = { kind: ReviewExample.Human, id: reviewer };
     const expectedSequence = await store.head(stream);
     const command = { event, expectedSequence };
     const saved = await store.append(command);
@@ -92,8 +104,9 @@ export async function accountReview(team = false)
   /** Restore Alice's original role at a new membership position. */
   async function restoreRole()
   {
-    const promotion = { memberId, previousRole: 'member', newRole: 'admin', changedBy: reviewer };
-    const returnToMember = { memberId, previousRole: 'admin', newRole: 'member', changedBy: reviewer };
+    const { Member, Administrator } = ReviewExample;
+    const promotion = { memberId, previousRole: Member, newRole: Administrator, changedBy: reviewer };
+    const returnToMember = { memberId, previousRole: Administrator, newRole: Member, changedBy: reviewer };
     await save('member-alice', 'member.role_changed', promotion);
     await save('member-alice', 'member.role_changed', returnToMember);
   }

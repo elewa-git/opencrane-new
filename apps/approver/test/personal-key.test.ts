@@ -163,7 +163,8 @@ async function finalDeadline()
   const fixture = await accountReview();
   const permit = await fixture.approve(fixture.reference);
   const time = vi.spyOn(fixture.store.clock, 'now');
-  const granted = { status: 'ok', allowed: true } as const;
+  const permissionGranted = 'ok';
+  const granted = { status: permissionGranted, allowed: true } as const;
   function lateReply()
   {
     time.mockReturnValue(performance.now() + 2_000);
