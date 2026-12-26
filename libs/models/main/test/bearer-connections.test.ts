@@ -648,24 +648,39 @@ it.each(membershipChanges)(
   'rechecks membership after profile history for $action (retry: $retry)',
   losesMembershipDuringHistory);
 
-async function lateAppendCannotFollowDeletion(next: 'rotate' | 'revoke' | 'race' | 'create') {
+/** Keep the lost-reply scenarios independent of production command names. */
+const LostSave = {
+  Rotate: 'rotate',
+  Revoke: 'revoke',
+  Race: 'race',
+  Create: 'create',
+} as const;
+
+type LostSave = typeof LostSave[keyof typeof LostSave];
+
+async function lateAppendCannotFollowDeletion(next: LostSave)
+{
+  const stageRetained = 'retained';
+  const stageDeleted = 'deleted';
   const memberId = `late-append-${next}`;
   await joinMember(memberId);
   const test = fixture(memberId);
   let sequence = 0;
   let generation = 0;
-  if (next !== 'create') {
+  if (next !== LostSave.Create)
+  {
     const created = await test.save();
     sequence = created.sequence;
     generation = created.generation;
   }
-  const action = next === 'create' ? 'create' : 'rotate';
+  const action = next === LostSave.Create ? LostSave.Create : LostSave.Rotate;
   const rotation: SaveCommand = { ...test.input, action, changeRef: 'late',
     expectedSequence: sequence, expectedGeneration: generation };
   const stage = test.custody.stage;
   let candidate: ConnectionStage | undefined;
   let staged: Awaited<ReturnType<typeof stage>> | undefined;
-  async function captureStage(input: ConnectionStage, supplied: string) {
+  async function captureStage(input: ConnectionStage, supplied: string)
+  {
     candidate = input;
     staged = await stage(input, supplied);
     return staged;
@@ -673,7 +688,8 @@ async function lateAppendCannotFollowDeletion(next: 'rotate' | 'revoke' | 'race'
   test.custody.stage = captureStage;
   const append = nats.store.append.bind(nats.store);
   let delayed: AppendCommand | undefined;
-  function loseAppend(command: AppendCommand) {
+  function loseAppend(command: AppendCommand)
+  {
     delayed = command;
     const result = { status: 'unavailable' as const, cause: new Error(material) };
     return Promise.resolve(result);
@@ -683,42 +699,50 @@ async function lateAppendCannotFollowDeletion(next: 'rotate' | 'revoke' | 'race'
   await expect(test.save(rotation)).rejects.toThrow('Connection append unconfirmed');
   fault.mockRestore();
   let deletes = 0;
-  function recover() {
+  function recover()
+  {
     const result = { ...staged!, status: 'recovered' as const };
     return Promise.resolve(result);
   }
-  async function remove() {
+  async function remove()
+  {
     // Deliver the lost publish just before deletion; the closure must already refuse it.
     const result = await append(delayed!);
     expect(result.status).toBe('conflict');
     deletes += 1;
-    return { status: 'deleted' as const };
+    return { status: stageDeleted } as const;
   }
   const custody = { recover, remove, retire: remove };
   const db = pgDb(storage.queue);
   expect(await reconcileConnectionStage(nats.store, db, custody, candidate!))
-    .toEqual({ status: 'retained' });
-  async function saveBeforeClosure(command: AppendCommand) {
+    .toEqual({ status: stageRetained });
+  async function saveBeforeClosure(command: AppendCommand)
+  {
     expect((await append(delayed!)).status).toBe('appended');
     return append(command);
   }
   const closureAppend = vi.spyOn(nats.store, 'append');
-  if (next === 'race') {
+  if (next === LostSave.Race)
+  {
     closureAppend.mockImplementationOnce(saveBeforeClosure);
   }
   const now = vi.spyOn(Date, 'now');
   now.mockReturnValue(candidate!.appendUntil + 1);
-  try {
-    const expected = next === 'race' ? 'retained' : 'deleted';
+  try
+  {
+    const expected = next === LostSave.Race ? stageRetained : stageDeleted;
     expect(await reconcileConnectionStage(nats.store, db, custody, candidate!))
       .toEqual({ status: expected });
-  } finally {
+  }
+  finally
+  {
     now.mockRestore();
     closureAppend.mockRestore();
   }
   const rows = await history(nats.store, test.subject, 'test');
   const state = foldConnection(rows);
-  if (next === 'race') {
+  if (next === LostSave.Race)
+  {
     expect(deletes).toBe(0);
     expect(rows.at(-1)!.event.type).toBe('connection.refreshed');
     expect(state.data?.activation.generation).toBe(2);
@@ -728,14 +752,16 @@ async function lateAppendCannotFollowDeletion(next: 'rotate' | 'revoke' | 'race'
   await continueAfterClosure(test, memberId, next, rotation, rows);
 }
 async function continueAfterClosure(test: ReturnType<typeof fixture>, memberId: string,
-  next: 'rotate' | 'revoke' | 'create', rotation: SaveCommand, rows: StoredEvent[]) {
+  next: Exclude<LostSave, typeof LostSave.Race>, rotation: SaveCommand, rows: StoredEvent[])
+{
   const state = foldConnection(rows);
   expect(rows.at(-1)!.event.type).toBe('connection.operation_closed');
   const staging = vi.spyOn(test.custody, 'stage');
   const retry = { ...rotation, expectedSequence: state.sequence };
   await expect(test.save(retry)).rejects.toThrow('Connection conflict');
   expect(staging).not.toHaveBeenCalled();
-  if (next === 'create') {
+  if (next === LostSave.Create)
+  {
     const freshReference = { ...test.input, changeRef: 'new', expectedSequence: state.sequence };
     await expect(test.save(freshReference)).rejects.toThrow('Connection conflict');
     expect((await fixture(memberId).save()).generation).toBe(1);
@@ -744,7 +770,8 @@ async function continueAfterClosure(test: ReturnType<typeof fixture>, memberId: 
   expect(state).toMatchObject({ status: 'saved_unverified',
     data: { secretRef: `secret:mcp-${test.input.profileId}-g1`, activation: { generation: 1 } } });
   assertInvalidClosuresUnavailable(rows);
-  if (next === 'revoke') {
+  if (next === LostSave.Revoke)
+  {
     const revoke = { ...controlInput(test, state.sequence), userId: memberId };
     expect((await changePersonalConnection(nats.store, binding, memberId, revoke)).status)
       .toBe('revoked');
@@ -759,7 +786,7 @@ async function continueAfterClosure(test: ReturnType<typeof fixture>, memberId: 
   const replayed = foldConnection(await history(nats.store, test.subject, 'test'));
   expect(replayed.data?.activation.generation).toBe(3);
 }
-it.each(['rotate', 'revoke', 'race', 'create'] as const)(
+it.each(Object.values(LostSave))(
   'orders a lost save against closure and supports the next %s', lateAppendCannotFollowDeletion);
 
 function assertInvalidClosuresUnavailable(rows: StoredEvent[]) {

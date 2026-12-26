@@ -177,30 +177,49 @@ it.each(['foreign', 'legacy', 'incomplete', 'company', 'validation',
   'server', 'profile', 'installation', 'endpoint'])(
   'refuses a profile with only the %s fault', invalidProfile);
 
-type ProfileChange = 'rotate' | 'revoke' | 'disable' | 'remove';
+/** Include member removal only for checks that can lose membership before appending. */
+const ProfileChange = {
+  Rotate: 'rotate',
+  Revoke: 'revoke',
+  Disable: 'disable',
+  Remove: 'remove',
+} as const;
 
-async function changeProfile(test: Awaited<ReturnType<typeof fixture>>, action: ProfileChange) {
-  if (action === 'rotate') {
+const changesToAccount = [
+  ProfileChange.Rotate, ProfileChange.Revoke, ProfileChange.Disable,
+] as const;
+type ProfileChange = typeof ProfileChange[keyof typeof ProfileChange];
+
+async function changeProfile(test: Awaited<ReturnType<typeof fixture>>, action: ProfileChange)
+{
+  if (action === ProfileChange.Rotate)
+  {
     const rotation = { ...test.input, action, changeRef: action,
       expectedSequence: test.created.sequence, expectedGeneration: 1 };
     await test.save(rotation);
-  } else if (action === 'remove') {
+  }
+  else if (action === ProfileChange.Remove)
+  {
     const event = envelope('test', `member-${test.userId}`, 'member.removed', {
       memberId: test.userId, removedBy: test.userId,
     });
     await nats.seed([event]);
-  } else {
-    const expectedSequence = action === 'disable' ? 0 : test.created.sequence;
+  }
+  else
+  {
+    const expectedSequence = action === ProfileChange.Disable ? 0 : test.created.sequence;
     const input = { action, userId: test.userId, serverId: 'server', profileId: 'personal',
       changeRef: action, expectedSequence };
     await changePersonalConnection(nats.store, binding, test.userId, input);
   }
 }
-async function staleSelection(action: Exclude<ProfileChange, 'remove'>) {
+async function staleSelection(action: typeof changesToAccount[number])
+{
   const test = await fixture();
   const selected = await test.select();
   await changeProfile(test, action);
-  if (action !== 'disable') {
+  if (action !== ProfileChange.Disable)
+  {
     const replacement = { ...test.input, profileId: 'replacement', changeRef: 'replacement' };
     await test.save(replacement);
   }
@@ -209,27 +228,32 @@ async function staleSelection(action: Exclude<ProfileChange, 'remove'>) {
   await expect(test.select(command)).rejects.toThrow();
   expect(await nats.store.head(test.subject)).toBe(selected.sequence);
 }
-it.each(['rotate', 'revoke', 'disable'] as const)(
+it.each(changesToAccount)(
   'makes a selection unavailable after %s without choosing another profile', staleSelection);
 
-async function preAppendChange(action: ProfileChange) {
+async function preAppendChange(action: ProfileChange)
+{
   const test = await fixture();
   const append = nats.store.append.bind(nats.store);
-  async function changeThenAppend(command: AppendCommand) {
+  async function changeThenAppend(command: AppendCommand)
+  {
     fault.mockRestore();
     await changeProfile(test, action);
     return append(command);
   }
   const fault = vi.spyOn(nats.store, 'append');
   fault.mockImplementationOnce(changeThenAppend);
-  try {
+  try
+  {
     await expect(test.select()).rejects.toThrow();
-  } finally {
+  }
+  finally
+  {
     fault.mockRestore();
   }
   expect(await nats.store.head(test.subject)).toBe(0);
 }
-it.each(['rotate', 'revoke', 'disable', 'remove'] as const)(
+it.each(Object.values(ProfileChange))(
   'refuses %s saved at the pre-append barrier', preAppendChange);
 
 async function retries() {
@@ -279,7 +303,7 @@ it('converges concurrent identical commands, replays the choice and leaves grant
   concurrentSelection);
 async function rotationDoesNotSelect() {
   const test = await fixture();
-  await changeProfile(test, 'rotate');
+  await changeProfile(test, ProfileChange.Rotate);
   expect(await test.read()).toEqual({ status: 'unavailable', sequence: 0 });
   expect(await nats.store.head(test.subject)).toBe(0);
   const clear = { action: 'clear', serverId: 'server', connectionId: 'installed',
@@ -858,7 +882,7 @@ async function readMembershipDenial(state: string) {
       await test.select(clear);
     }
   }
-  await changeProfile(test, 'remove');
+  await changeProfile(test, ProfileChange.Remove);
   await expect(test.read()).rejects.toThrow('Active silo membership required');
 }
 it.each(['saved', 'absent', 'cleared'])(
