@@ -1,11 +1,29 @@
+/** @file Control how an approved site is resolved, reached and sent a single HTTPS request. */
+
 // Adapted from OpenCrane 1 commit 10abd0ef6182f36bec13d8f1358e43b15ead7cd5.
 import type { IncomingMessage, ClientRequest } from 'node:http';
 import type { RequestOptions } from 'node:https';
 
+/** Stop a pending TLS handshake when either the permission or the saved review expires. */
+export interface RemoteSendDeadline
+{
+  /** Bound the time spent checking permission and connecting on the local performance clock. */
+  readonly deadline: number;
+  /** Refuse to send at or after this UTC time in milliseconds since the Unix epoch. */
+  readonly expiresAt: number;
+}
+
 /** Use the caller's resolver, HTTPS connection and time limit for one remote service. */
-export interface RemoteNetwork {
+export interface RemoteNetwork
+{
+  /** Return every address so a rejected answer cannot be hidden behind a safe one. */
   resolve?: (hostname: string) => Promise<{ address: string; family: number }[]>;
-  request?: (url: URL, options: RequestOptions,
-    callback: (response: IncomingMessage) => void) => ClientRequest;
+  /** Start one HTTPS request to the pinned address using the original hostname. */
+  request?: (
+    url: URL, options: RequestOptions, callback: (response: IncomingMessage) => void,
+  ) => ClientRequest;
+  /** Set the overall limit on the remote call, including the response. */
   deadlineMs?: number;
+  /** Require TLS authentication before the shorter permission to start a send expires. */
+  sendDeadline?: RemoteSendDeadline;
 }
