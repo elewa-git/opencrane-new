@@ -11,7 +11,8 @@ function labelled(label: string, value: ReturnType<typeof decryptAnswers>)
 }
 
 /** Check the text size and reject invalid characters before using a persona. */
-export function checkedPersona(value: string) {
+export function checkedPersona(value: string)
+{
   return memoryTextSchema.parse(value);
 }
 

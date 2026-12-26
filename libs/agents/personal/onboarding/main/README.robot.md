@@ -9,6 +9,9 @@ check the member before decrypting it. Use the keys for the stream's silo.
 
 ## Conditional write
 
+Use `SurveySaveStatus.Confirmed` for the receipt. Web checks the same status when
+resuming an interrupted save. Limit history and receipt reads to ten seconds each.
+
 Pass the original deadline and checked history position to `appendOnboarding`.
 A rejected or conflicting append cannot be confirmed. After a successful append,
 the handler reads back the command and verifies that its position matches the reply.
