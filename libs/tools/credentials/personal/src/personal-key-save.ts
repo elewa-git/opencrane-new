@@ -7,7 +7,9 @@ import { saveBearerConnection } from '@opencrane/models/bearer-connections';
 import {
   identityEvidence, reviewedIdentity,
 } from '@opencrane/tools-credentials-registration/identity';
-import { BearerIdentityRefused } from '@opencrane/tools-credentials-registration/refusal';
+import {
+  BearerIdentityRefused, unavailableIdentity,
+} from '@opencrane/tools-credentials-registration/refusal';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 
@@ -29,7 +31,7 @@ export function savePersonalKey(
   {
     const review = reviewedIdentity(rows);
     if (!review || review.serverId !== serverId)
-      throw new BearerIdentityRefused('Identity check unavailable');
+      throw new BearerIdentityRefused(unavailableIdentity);
 
     await requirePersonalConnectionAccess(store, binding, memberId, serverId);
     const request = {

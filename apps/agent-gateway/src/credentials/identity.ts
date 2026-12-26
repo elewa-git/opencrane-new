@@ -14,6 +14,7 @@ import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
 import { jsonRpcVersion, toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
 import { confirmationWindowMs } from '@opencrane/tools-credentials-approval/channel';
+import { unavailableIdentity } from '@opencrane/tools-credentials-registration/refusal';
 import { keyCheckReference } from '@opencrane/tools-credentials-verification/check';
 import type { ApproveIdentity } from '@opencrane/tools-credentials-approval/approval.types';
 import type { CheckPersonalKey, KeyCheck } from '@opencrane/tools-credentials-verification/check.types';
@@ -21,7 +22,6 @@ import { toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 
 const identityTimeoutMs = 10_000;
 const maximumReplyBytes = 16_384;
-const unavailable = 'Identity check unavailable';
 
 const identityFields = { subject: connectionSubjectSchema };
 const identityResultFields = {
@@ -47,7 +47,7 @@ export function gatewayIdentity(
     const { material, ...fields } = input;
     const reference = keyCheckReference.safeParse(fields);
     if (!reference.success)
-      throw new Error(unavailable);
+      throw new Error(unavailableIdentity);
     const permit = await approve(reference.data);
     let requested = false;
 
@@ -56,7 +56,7 @@ export function gatewayIdentity(
     {
       const supplied = Object.keys(call.arguments);
       if (requested || call.name !== permit.toolName || supplied.length > 0)
-        throw new Error(unavailable);
+        throw new Error(unavailableIdentity);
       requested = true;
       const timeout = AbortSignal.timeout(network.deadlineMs ?? identityTimeoutMs);
       const signal = permit.signal ? AbortSignal.any([permit.signal, timeout]) : timeout;
@@ -96,7 +96,7 @@ function checkedSubject(bytes: Uint8Array, requestId: string, material: string):
   const subject = reply.result.structuredContent.subject;
   const patterns = credentialPatterns(material);
   if (reply.id !== requestId || containsCredentialText(subject, patterns))
-    throw new Error(unavailable);
+    throw new Error(unavailableIdentity);
   return subject;
 }
 

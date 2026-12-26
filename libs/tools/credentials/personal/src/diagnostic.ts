@@ -2,6 +2,8 @@
 
 import { z } from 'zod';
 
+import { unavailableIdentity } from '@opencrane/tools-credentials-registration/refusal';
+
 const messageLabels = [
   ['Selection conflict', 'selection_conflict'],
   ['Selection unavailable', 'selection_unavailable'],
@@ -43,7 +45,7 @@ const messageLabels = [
   ['OAuth activation unconfirmed', 'oauth_activation_unconfirmed'],
   ['Connection coordination unavailable', 'coordination_unavailable'],
 
-  ['Identity not verified', 'identity_unverified'], ['Identity check unavailable', 'identity_invalid'],
+  ['Identity not verified', 'identity_unverified'], [unavailableIdentity, 'identity_invalid'],
   ['Connection custody unavailable', 'custody_unavailable'], ['network_refused', 'network_refused'],
   ['connection_required', 'connection_required'], ['redirect_refused', 'redirect_refused'],
   ['protocol_refused', 'protocol_refused'], ['response_limit', 'response_limit'],

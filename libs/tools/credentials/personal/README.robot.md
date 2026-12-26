@@ -26,6 +26,10 @@ A concurrent revocation prevents the new key from becoming active.
 
 ## Failure reporting
 
+Map the [safe refusal](../registration/README.robot.md#safe-refusal) to
+`identity_invalid`. A tool that rejects the candidate uses the distinct
+`identity_unverified` label.
+
 [Diagnostic labels](src/diagnostic.ts) translate at most eight causes to fixed
 values. Stop at a cycle. Gateway records remote verification failures locally.
 Server sees a failed check and handles errors from its own TLS and custody calls.

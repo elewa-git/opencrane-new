@@ -31,7 +31,9 @@ uses the original request timeout. Never retry.
 Reject more than 16,384 bytes, invalid UTF-8, ambiguous JSON, a different request
 id, a failed result, a malformed subject or an echo of the key. Record only
 [known failure labels](../../libs/tools/credentials/personal/src/diagnostic.ts)
-here. Return an empty failure response so Server cannot log the underlying reply.
+here. Use the [shared refusal](../../libs/tools/credentials/registration/README.robot.md#safe-refusal)
+internally when the identity check is unavailable. Return an empty failure
+response so Server cannot log the underlying reply.
 [Protocol tests](test/credentials/bearer-identity.test.ts) use a local HTTPS MCP.
 
 ## Reference-only approval client

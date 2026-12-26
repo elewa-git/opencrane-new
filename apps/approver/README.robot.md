@@ -16,6 +16,10 @@ model list and close function. Binding errors reject startup.
 
 ## Personal key approval
 
+Reject an unavailable identity check with the
+[shared refusal](../../libs/tools/credentials/registration/README.robot.md#safe-refusal).
+The refusal module does not load a profile or contact a tool.
+
 The [launcher](../../infra/dev-stack/private-approval.ts) supplies
 [personalKeyApproval](src/personal-key.ts) directly on owner and Compose stacks.
 The packaged Gateway sends a reference to the standalone listener using its
