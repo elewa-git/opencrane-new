@@ -1,6 +1,6 @@
 /** @file Rebuild ownership from member events and recognise only confirmed changes of owner. */
 import { id } from '@opencrane/events-fields';
-import { memberStateTypes } from '@opencrane/authz';
+import { memberStateTypes } from '@opencrane/authz/checks/member-state-types';
 import { registerHandler } from '@opencrane/handlers';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';

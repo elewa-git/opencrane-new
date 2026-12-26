@@ -271,8 +271,8 @@ const replacements = new Map([
 const packages = new Map([
   ['minio', 'export class Client { async bucketExists() { return true; } async setBucketLifecycle() {} }'],
   ['pg', 'export class Pool {}'],
-  ['@opencrane/auth', 'export async function tokenIssuer() { return { jwks: {} }; }'],
-  ['@opencrane/authz', 'export async function createStore() { return { silo: "fixture", apiUrl: "https://fga.invalid", storeId: "fixture", authorizationModelId: "fixture" }; }'],
+  ['@opencrane/auth/tokens', 'export async function tokenIssuer() { return { jwks: {} }; }'],
+  ['@opencrane/authz/client', 'export async function createStore() { return { silo: "fixture", apiUrl: "https://fga.invalid", storeId: "fixture", authorizationModelId: "fixture" }; }'],
   ['@opencrane/event-store/model-event', `export function envelope(silo, subject, type, data) {
       return { silo, subject, type, data };
     }`],

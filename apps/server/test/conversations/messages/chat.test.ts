@@ -142,7 +142,8 @@ type AccessChange =
 async function checkParticipantAccess()
 {
   const { openfga } = await import('@opencrane/authz/testing');
-  const { createStore, memberAuthorisation } = await import('@opencrane/authz');
+  const { createStore } = await import('@opencrane/authz/client');
+  const { memberAuthorisation } = await import('@opencrane/authz/members');
   const fga = await openfga();
   try {
     const binding = await createStore(fga.apiUrl, 'test');
@@ -294,7 +295,8 @@ async function bindPayingGroup()
   const { BudgetActor } = await import('@opencrane/models/budget-actor');
   const { envelope } = await import('@opencrane/event-store/model-event');
   const { history } = await import('@opencrane/event-store/event-history');
-  const { createStore, memberAuthorisation } = await import('@opencrane/authz');
+  const { createStore } = await import('@opencrane/authz/client');
+  const { memberAuthorisation } = await import('@opencrane/authz/members');
   const { openfga, databases } = await import('@opencrane/authz/testing');
   const { pgDb } = await import('@opencrane/projections/postgres');
   const { readEvents } = await import('@opencrane/projections/runner');

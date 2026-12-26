@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { chromium } from 'playwright';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

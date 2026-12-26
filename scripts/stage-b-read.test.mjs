@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture, reviewCatalogue, catalogueEvidence } from '@opencrane/models/testing';

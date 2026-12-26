@@ -23,7 +23,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 
 import { expect, it, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 async function exactReviewFixture() {
   const setup = await approvalFixture();

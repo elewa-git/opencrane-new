@@ -3,9 +3,10 @@ import { createHmac } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest, FastifyReply, RouteOptions } from 'fastify';
 import { z } from 'zod';
 
-import type { AuthConfig, SessionData } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
+import type { SessionData } from '@opencrane/auth/session';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { currentAuthority } from '@opencrane/authz';
+import { currentAuthority } from '@opencrane/authz/checks/authority';
 import { ParticipationApplying as ChatAccessApplying }
   from '@opencrane/conversations/participation';
 import {

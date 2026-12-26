@@ -4,7 +4,7 @@ import {
   conversationClosed, participationChanges, ParticipationApplying as ChatAccessApplying,
 } from '@opencrane/conversations/participation';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
-import { AuthorisationUnavailable } from '@opencrane/authz';
+import { AuthorisationUnavailable } from '@opencrane/authz/client';
 import { AuthorityApplying } from '@opencrane/people';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { WrongSiloError } from '@opencrane/event-store/stream-summary';

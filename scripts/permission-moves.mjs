@@ -14,7 +14,7 @@ const modelImports = `import { serverEvent } from '@opencrane/event-store/server
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';

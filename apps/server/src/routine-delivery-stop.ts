@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { isDeepStrictEqual } from 'node:util';
-import { foldRoutineHistory } from '@opencrane/authz';
+import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { affectedRoutineOccurrence } from './routine-bridge.ts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { routineActivationSchema, routineStopSchema } from '@opencrane/events/routines';

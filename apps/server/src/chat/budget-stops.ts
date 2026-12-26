@@ -8,7 +8,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import { BudgetStopExecution, BudgetStopRemedy, BudgetStopState }
   from '@opencrane/protocol-models-spending/values';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import {
   conversationCreatedDataSchema,

@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import type { ClientRequest, IncomingMessage } from 'node:http';
 import { Duplex, PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { until } from '@opencrane/authz/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventPayload } from '@opencrane/events-definitions/types';

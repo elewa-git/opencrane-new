@@ -6,7 +6,7 @@ import { request } from 'node:https';
 import { EventEmitter, once } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { spawn } from 'node:child_process';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { sharedCertificates } from '../libs/event-store/main/test/certificates.ts';
 import { createScanOperation } from '../infra/clamav/scan.mjs';
 import { createScannerService } from '../infra/clamav/service.mjs';

@@ -8,13 +8,13 @@ import { once } from 'node:events';
 import { setTimeout as pause } from 'node:timers/promises';
 import { localTestProxy } from '../../computer/test/support/bridge/local-proxy.ts';
 import type { MemoryIdentity } from '@opencrane/events/memory';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { catalogueEvidence, fixture, reviewCatalogue } from '@opencrane/models/testing';
 import {
   correctTool,

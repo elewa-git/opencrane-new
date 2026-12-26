@@ -11,7 +11,7 @@ import { states as jobStates } from 'pg-boss';
 import { it } from 'vitest';
 import { z } from 'zod';
 
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { databases, until } from '@opencrane/authz/testing';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
 import { AppendStatus } from '@opencrane/event-store-receipts';

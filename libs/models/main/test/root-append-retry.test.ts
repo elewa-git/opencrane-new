@@ -6,7 +6,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let client: JetStreamClient;

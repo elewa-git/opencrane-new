@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { expect } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
-import type { Binding } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import type { Binding } from '@opencrane/authz/client';
 import { envelope } from '@opencrane/event-store/model-event';
 import { connectMemberFeed } from '@opencrane/projections/postgres';
 import type { Db } from '@opencrane/projections/db';

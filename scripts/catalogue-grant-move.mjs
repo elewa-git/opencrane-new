@@ -18,7 +18,7 @@ const routeImports = `import { serverEvent } from '@opencrane/event-store/server
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { providerAuthority, ProviderConflict }
   from '@opencrane/models/providers';

@@ -39,7 +39,7 @@ import { registerFileRoutes, type FileOptions } from './files/routes.ts';
 // build a server without binding a real port.
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance,
   type FastifyRequest, type FastifyReply } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { shutdownTelemetry } from '@opencrane/observability/telemetry';
 import type { LogDestination } from '@opencrane/observability/logger.types';
 import { registerAuthRoutes } from './auth/routes.ts';

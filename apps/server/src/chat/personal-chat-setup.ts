@@ -1,5 +1,5 @@
 import type { FastifyBaseLogger } from 'fastify';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { chatModel, modelAccess, payerChoices } from '@opencrane/conversations/personal-chat';
 import type { ChatContext } from '@opencrane/protocol/chat';
 import { surveyHistory } from '@opencrane/agents-personal-onboarding/survey/history';

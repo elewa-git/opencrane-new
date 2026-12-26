@@ -4,7 +4,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { Db } from '@opencrane/projections/db';
 import type { connectionCustody } from '@opencrane/secrets';
 import { foldConnection } from '@opencrane/models/bearer-connections';

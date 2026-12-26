@@ -1,4 +1,4 @@
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { requirePersonalConnectionAccess } from '@opencrane/models/connection-selection';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
 import { MemberAccessRefused } from '@opencrane/people';

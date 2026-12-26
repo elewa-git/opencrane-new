@@ -9,7 +9,7 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memoryReferences } from '@opencrane/memory/references';
 import { readActiveMember } from '@opencrane/people';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { memoryErasureHistory } from '@opencrane/projections/memory-erasure';
 import { memoryIdentity, memoryKeys } from '@opencrane/projections/memory-keys';
 import { memoryForgottenEventSchema, memoryCleanupRecordedEventSchema,

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { failingPublishStore } from '@opencrane/event-store/testing';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import {

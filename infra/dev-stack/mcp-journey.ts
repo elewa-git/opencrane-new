@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
-import { loadAuthConfig } from '@opencrane/auth';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';
 import { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections/postgres';

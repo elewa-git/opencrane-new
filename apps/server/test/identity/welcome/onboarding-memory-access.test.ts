@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { grantStream, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { grantGivenDataSchema } from '@opencrane/events-grants';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';

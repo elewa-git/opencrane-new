@@ -1,4 +1,6 @@
-import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
 

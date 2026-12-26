@@ -1,4 +1,5 @@
-import { encodeSession, type AuthConfig } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
+import type { AuthConfig } from '@opencrane/auth/config';
 
 export function integrationSessionHeaders(config: AuthConfig) {
   function headers(sub: string, orgId = 'org-acme') {

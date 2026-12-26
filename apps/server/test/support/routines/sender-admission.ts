@@ -6,7 +6,7 @@ import { until } from '@opencrane/authz/testing';
 import { input, selection, SenderIdentity, SenderTurn } from './sender-identity.ts';
 import { advanceRoutineFixtureClock, sendWithFixtureTime } from './delivery/routine-sender-clock.ts';
 import { createRoutineSender, inspectRoutineSender } from '../../../src/routine-sender.ts';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { admitRoutineActivation, readRoutineActivation } from '../../../src/routine-activation.ts';

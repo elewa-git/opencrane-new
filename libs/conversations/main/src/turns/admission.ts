@@ -1,6 +1,6 @@
 /** @file Check conversation access, restrictions and budget before a Computer starts a turn. */
 import type { TurnSummary } from '@opencrane/auth/computer-summary';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { sessionAssistantSchema } from '@opencrane/events-agents';

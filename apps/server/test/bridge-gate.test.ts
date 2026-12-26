@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { afterEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { computerTokenAudience } from '@opencrane/auth';
+import { computerTokenAudience } from '@opencrane/auth/tokens';
 import { readComputerControl, computerSummary } from '@opencrane/auth/computer-summary';
 import { databases, until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';

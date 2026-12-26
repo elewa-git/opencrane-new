@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { encodeSession } from '@opencrane/auth';
-import { grantStream } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { grantStream } from '@opencrane/authz/members';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';

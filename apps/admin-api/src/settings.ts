@@ -1,5 +1,5 @@
 /** @file Check the installation settings before opening the Admin API's connections. */
-import { loadAuthConfig } from '@opencrane/auth';
+import { loadAuthConfig } from '@opencrane/auth/config';
 
 const maximumPort = 65_535;
 const enabled = 'true';

@@ -3,7 +3,8 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
-import { memberAuthorisation, authorityFence } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store/event-history';
 import {

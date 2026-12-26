@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { authorityFence } from '@opencrane/authz';
+import type { authorityFence } from '@opencrane/authz/checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ChildRequest, childRetryRequestedDataSchema } from '@opencrane/events/child-request';
 import type { childActivatedDataSchema } from '@opencrane/events/child-activation';

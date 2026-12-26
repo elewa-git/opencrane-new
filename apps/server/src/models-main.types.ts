@@ -1,6 +1,6 @@
 /** @file Describe the installed services supplied by the current budget leader to Approver. */
 
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { PrepareNight } from '@opencrane/memory-preparation/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type {

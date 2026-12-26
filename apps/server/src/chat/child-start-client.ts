@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth';
+import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth/tokens';
 import { readyBridgePass } from './bridge/bridge-control.ts';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 

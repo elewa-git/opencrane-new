@@ -12,7 +12,7 @@ const wiring = vi.hoisted(() => {
   };
 });
 
-vi.mock('@opencrane/auth', () => ({ loadAuthConfig: () => ({ expectedOrgId: 'org' }) }));
+vi.mock('@opencrane/auth/config', () => ({ loadAuthConfig: () => ({ expectedOrgId: 'org' }) }));
 // Keep the real member ID schema used by onboarding when the entry point loads.
 type ImportOriginal = <T>() => Promise<T>;
 

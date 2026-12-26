@@ -2,7 +2,7 @@ import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection
 import { unknownOAuthResult } from './oauth-failure.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events/connections';

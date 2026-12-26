@@ -12,7 +12,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
-import { rebuildMembers, grantStream } from '@opencrane/authz';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
+import { grantStream } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
 import { auditTrail, readAudit } from '@opencrane/projections/audit';
 import { conversations, readConversation } from '@opencrane/projections/conversations';

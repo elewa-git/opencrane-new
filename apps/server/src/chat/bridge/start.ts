@@ -2,7 +2,7 @@
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { SandboxClient } from '@opencrane/isolation';

@@ -3,7 +3,8 @@ import { systemClock } from '@opencrane/event-store/clock';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';
-import { grantStream, readDecisionGrants } from '../src/index.ts';
+import { grantStream } from '../src/members.ts';
+import { readDecisionGrants } from '../src/checks/decision-grants.ts';
 
 const silo = 'test';
 const modelId = '17';

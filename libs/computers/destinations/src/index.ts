@@ -8,7 +8,7 @@ import { readEgressDomains } from '@opencrane/isolation';
 import { ProviderConflict } from '@opencrane/models/providers';
 import { activeMember, readActiveMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
-import { ownershipWriteAccess } from '@opencrane/authz';
+import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 import type { EgressDomainsCommand, EgressOptions } from './destinations.types.ts';
 
 export type { EgressOptions } from './destinations.types.ts';

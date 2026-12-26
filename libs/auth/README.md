@@ -63,7 +63,7 @@ nice -n 10 npx vitest run libs/auth/main/test/return-to.test.ts
 A return path on the current site remains usable. Here the result is `/workspace`.
 
 ```ts
-import { sanitizeReturnTo } from '@opencrane/auth';
+import { sanitizeReturnTo } from '@opencrane/auth/return-to';
 
 const returnPath = sanitizeReturnTo('/workspace');
 ```

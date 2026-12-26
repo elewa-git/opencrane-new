@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { Page, Response, WebSocket as BrowserWebSocket } from 'playwright';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { namespace, stackId } from './identity.ts';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { history } from '@opencrane/event-store/event-history';

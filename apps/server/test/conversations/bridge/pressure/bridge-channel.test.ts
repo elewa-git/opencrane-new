@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { assert, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';

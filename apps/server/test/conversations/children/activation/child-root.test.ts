@@ -1,6 +1,6 @@
 /** @file Check that a side chat can reserve only the reviewed spending allowance. */
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { readBudget } from '@opencrane/budgets-pages';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';
 import type { ChildBudget } from '@opencrane/conversations/children/requests/types';

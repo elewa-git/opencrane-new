@@ -1,7 +1,8 @@
 /** @file Send new messages while the member can still read the conversation. */
 import { subscribePrivateOutput } from '../private-output.ts';
 import type { WebSocket } from 'ws';
-import type { AuthConfig, SessionData } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
+import type { SessionData } from '@opencrane/auth/session';
 import { validChatSession } from '@opencrane/conversations/session-auth';
 import { chatMessageSchema, type ChatRow } from '@opencrane/protocol/chat';
 import { AuthorityApplying } from '@opencrane/people';

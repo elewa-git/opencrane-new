@@ -2,7 +2,7 @@ import { spawn, execFile as execFileCallback } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import type { IssuedToken } from '@opencrane/auth';
+import type { IssuedToken } from '@opencrane/auth/tokens';
 
 import { _PodOwnerReferences, _ReadinessConditions, kubernetesField } from './kubernetes-field.ts';
 

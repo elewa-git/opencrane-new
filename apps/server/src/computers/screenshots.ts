@@ -4,7 +4,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { viewRequestHeader, viewRequestMarker } from '@opencrane/protocol-computers-viewing/values';
 import { sameOrigin } from '../members/guard.ts';

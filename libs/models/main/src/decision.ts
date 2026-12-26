@@ -5,11 +5,13 @@ import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http
 
 import { z } from 'zod';
 
-import { computerCredentials, tokenVerifier } from '@opencrane/auth';
-import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz';
-import { readDecisionGrants, type Binding } from '@opencrane/authz';
+import { computerCredentials } from '@opencrane/auth/credentials';
+import { tokenVerifier } from '@opencrane/auth/tokens';
+import { AuthorityRefused, decisionAuthorityFence } from '@opencrane/authz/checks/authority';
+import { readDecisionGrants } from '@opencrane/authz/checks/decision-grants';
+import type { Binding } from '@opencrane/authz/client';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
-  from '@opencrane/authz';
+  from '@opencrane/authz/checks/turn-binding-check';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { readEventFields } from '@opencrane/events-envelope/fields';

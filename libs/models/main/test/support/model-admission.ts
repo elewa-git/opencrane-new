@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { vi } from 'vitest';
-import { memberAuthorisation, decisionAuthorityFence, readDecisionGrants } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { decisionAuthorityFence } from '@opencrane/authz/checks/authority';
+import { readDecisionGrants } from '@opencrane/authz/checks/decision-grants';
 import { EventStore } from '@opencrane/event-store/jetstream';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { systemClock } from '@opencrane/event-store/clock';
@@ -15,7 +17,7 @@ import { confirmDecisionAccess, decisionActivity, queuedPosition, requireActiveC
 import { decisionIdentity, modelAdmission, type DecisionIdentity } from '../../src/decision-context.ts';
 import { modelPermission } from '../../src/admission/providers/decision-provider.ts';
 import { providerSecretRef } from '../../src/selection/providers/providers.ts';
-import { requireCurrentComputer, requireRecordedActiveTurn } from '@opencrane/authz';
+import { requireCurrentComputer, requireRecordedActiveTurn } from '@opencrane/authz/checks/turn-binding-check';
 
 const silo = 'one';
 const model = 'gpt-6.1-sol';

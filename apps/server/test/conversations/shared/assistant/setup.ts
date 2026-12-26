@@ -9,7 +9,8 @@ import { expect, vi } from 'vitest';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';

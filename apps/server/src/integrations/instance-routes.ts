@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { PersonalConnectionReason } from './personal-connection-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { z } from 'zod';
 import { integrationFailureSchema } from './integration-failure.ts';
 import { McpInstanceRefusal, McpInstanceRefused } from '@opencrane/tools-catalogue/instances/refusal';

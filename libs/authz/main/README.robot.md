@@ -57,7 +57,7 @@ access. Check the current policy through the original deadline on renewal.
 For people, read [README.md](README.md) first.
 
 `@opencrane/authz` projects member events into OpenFGA. Hosts register the
-`update-openfga` handler from [the package entry point](src/index.ts) with
+`update-openfga` handler from [the membership module](src/members.ts) with
 [`HandlerRuntime`](../../handlers/README.md). Commands only append events.
 The [catalogue](../../../docs/architecture/events.md) owns the subscriptions and
 [plan](../../../plan.md) owns the architecture. The server and models process use its
@@ -70,7 +70,8 @@ It removes and then restores the receipt for a saved conversation. A request
 must stay queued while the receipt is missing.
 
 ```ts
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 
 const binding = await createStore('http://127.0.0.1:8080', 'acme');
 const authz = memberAuthorisation(binding, eventStore);

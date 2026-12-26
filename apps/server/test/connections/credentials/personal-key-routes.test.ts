@@ -1,6 +1,6 @@
 import Fastify, { type FastifyBaseLogger } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { createLogger } from '@opencrane/observability';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { registerPersonalKeyRoutes } from '../../../src/integrations/personal-key-routes.ts';

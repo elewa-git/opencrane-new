@@ -24,7 +24,7 @@ import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { routineCompanyAskFacts, routineCompanyReleaseFacts }
   from './routine-company-release.ts';
 import type { CompanyProfileReader } from './company-selection.ts';
-import { requireTrackedPosition } from '@opencrane/authz';
+import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
 type Access = { deadline: number; checkAccess: () => Promise<void> };
 type Activation = NonNullable<ReturnType<typeof foldConnection>['data']>['activation'];

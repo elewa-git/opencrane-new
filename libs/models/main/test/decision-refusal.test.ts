@@ -2,7 +2,7 @@ import { assert, expect, it, onTestFinished, vi } from 'vitest';
 import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { z } from 'zod';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';

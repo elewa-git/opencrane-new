@@ -1,5 +1,5 @@
 import { toolDecision } from '@opencrane/models/mcp';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ToolPermissionEventType } from '@opencrane/events-tools-permissions';

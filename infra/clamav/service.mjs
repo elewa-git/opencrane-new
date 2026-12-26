@@ -1,5 +1,5 @@
 import { createServer } from 'node:https';
-import { tokenVerifier } from '@opencrane/auth';
+import { tokenVerifier } from '@opencrane/auth/tokens';
 
 const refusal = 'Scanner request refused';
 const maximumBytes = 20 * 1024 * 1024;

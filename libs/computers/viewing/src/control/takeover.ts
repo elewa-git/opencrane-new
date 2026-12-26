@@ -3,7 +3,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';

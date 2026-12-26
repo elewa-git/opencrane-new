@@ -1,5 +1,5 @@
 import { setTimeout as pause } from 'node:timers/promises';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { onTestFinished, vi } from 'vitest';
 import type { fixture } from '../fixture.ts';
 

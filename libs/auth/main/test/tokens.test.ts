@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { decodeJwt, decodeProtectedHeader, jwtVerify, createLocalJWKSet } from 'jose';
 import { afterEach, expect, it } from 'vitest';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { CommandAccessRefused, computerTokenAudience, tokenIssuer, turnTokenAudience,
-  verifyCommand } from '../src/index.ts';
+import { CommandAccessRefused, verifyCommand } from '../src/command-capability.ts';
+import { computerTokenAudience, tokenIssuer, turnTokenAudience } from '../src/tokens.ts';
 
 let directory: string | undefined;
 afterEach(async () => { if (directory) await rm(directory, { recursive: true, force: true }); });

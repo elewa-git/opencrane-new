@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterEach, beforeEach, it, vi } from 'vitest';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { emptyToolPolicy } from '@opencrane/projections/tool-policy';
 import { registrySearchReplySchema } from '@opencrane/protocol-tools-installation';
 import { registerIntegrationRoutes } from '../../../src/integrations/routes.ts';

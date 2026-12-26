@@ -1,6 +1,7 @@
 /** @file Prepare signed viewing requests and the memberships used by shared desktop tests. */
 
-import { encodeSession, type AuthConfig } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';

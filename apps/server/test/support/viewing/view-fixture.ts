@@ -2,7 +2,8 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { LiveViewOptions } from '@opencrane/computers';
 import { createEventStore } from '@opencrane/event-store/jetstream';

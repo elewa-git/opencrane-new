@@ -2,9 +2,9 @@
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { recordIdSchema } from '@opencrane/events-fields/ids';

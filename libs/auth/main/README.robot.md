@@ -12,7 +12,11 @@ current library keeps the sign-in and pass functions used by the server and work
 
 ## Public contract
 
-Import `@opencrane/auth`; [src/index.ts](src/index.ts) is the public entrypoint.
+Import the [settings](src/config.ts) from `@opencrane/auth/config` and
+the [session codec](src/session.ts) from `@opencrane/auth/session`.
+The browser sign-in and logout routes use `@opencrane/auth/oidc-client`
+for [provider requests](src/oidc-client.ts). Import `LoginRedirect` from
+`@opencrane/auth/oidc-client.types` when storing the pending sign-in.
 
 Import `sessionFor` from `@opencrane/auth/request-session`.
 [`sessionFor(request, config, now)`](src/request-session.ts) returns the session
@@ -31,7 +35,7 @@ sign-in for these tests. The test that starts the provider closes it.
 From the repository root, this example demonstrates same-origin return-path handling:
 
 ```sh
-node --experimental-strip-types --input-type=module -e "import { sanitizeReturnTo } from '@opencrane/auth'; console.log(sanitizeReturnTo('https://untrusted.example/'))"
+node --experimental-strip-types --input-type=module -e "import { sanitizeReturnTo } from '@opencrane/auth/return-to'; console.log(sanitizeReturnTo('https://untrusted.example/'))"
 ```
 
 It prints `/`. Callers must load validated settings with `loadAuthConfig`, preserve the
@@ -52,7 +56,8 @@ clearing its cookie. `/auth/me` exposes only public identity fields.
 
 ## Storage credentials
 
-`readStorageLease(path)` (also exported through `@opencrane/auth/storage-lease`) reads the current JSON file on every call. It requires
+Import `readStorageLease` from `@opencrane/auth/storage-lease`.
+Each call reads the current JSON file at the supplied path. It requires
 non-empty access key, secret key and session token strings and an integer expiry
 in milliseconds. Expired leases and leases more than 15 minutes into the future
 refuse. The package's readiness probe and server's storage client share this rule.

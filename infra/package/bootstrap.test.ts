@@ -22,7 +22,7 @@ import { clusterFixture, waitForClusterStream }
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';
 import { packageDatabaseRoles, grantPackageReads } from './package-database.ts';
@@ -183,7 +183,7 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
     '@opencrane/event-store/nats-connection': { connectNats: connection, isEventStoreUnavailable },
     '@opencrane/event-store/jetstream': { createEventStore },
     '@opencrane/handlers/dispatcher': { provisionDispatcher },
-    '@opencrane/authz': {}, pg: { Pool },
+    '@opencrane/authz/client': {}, pg: { Pool },
     'node:timers/promises': { setTimeout: readiness ? advanceClock : delay },
   };
   const file = 'infra/package/bootstrap.ts';
@@ -757,7 +757,7 @@ async function waitsForOwnershipPermission(): Promise<void> {
       '@opencrane/events/event-lookup': { getEventDefinition },
       '@opencrane/events-people-membership': { memberInvitedDataSchema, memberJoinedDataSchema },
       '@opencrane/events/parse': { parseEventByType },
-      '@opencrane/authz': { memberAuthorisation },
+      '@opencrane/authz/members': { memberAuthorisation },
       '@opencrane/people': { currentMembership, seedDevelopmentOwnership },
     };
     const fixtureRequire = fixtureLoader(replacements);

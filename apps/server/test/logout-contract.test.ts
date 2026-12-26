@@ -4,12 +4,18 @@ import { record as asRecord } from './support/requests/record.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 
-vi.mock('@opencrane/auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@opencrane/auth')>()),
-  buildLogoutUrl: vi.fn(),
-}));
+/** Override only the provider response so the real session still authorises logout. */
+async function logoutProvider()
+{
+  const provider = await vi.importActual<typeof import('@opencrane/auth/oidc-client')>(
+    '@opencrane/auth/oidc-client');
+  return { ...provider, buildLogoutUrl: vi.fn() };
+}
 
-const { buildLogoutUrl, encodeSession } = await import('@opencrane/auth');
+vi.mock('@opencrane/auth/oidc-client', logoutProvider);
+
+const { buildLogoutUrl } = await import('@opencrane/auth/oidc-client');
+const { encodeSession } = await import('@opencrane/auth/session');
 const { buildServer } = await import('../src/server.ts');
 const { testAuthConfig } = await import('@opencrane/auth/testing/fixtures');
 const authConfig = testAuthConfig({ expectedOrgId: 'org' });

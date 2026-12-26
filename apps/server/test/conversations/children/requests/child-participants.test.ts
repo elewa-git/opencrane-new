@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { OpenFgaClient } from '@openfga/sdk';
-import { rebuildMembers } from '@opencrane/authz';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { until } from '@opencrane/authz/testing';
 import { conversations } from '@opencrane/projections/conversations';
 import { members } from '@opencrane/projections/members';

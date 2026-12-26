@@ -8,7 +8,8 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { grantStream, type Binding } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
@@ -17,7 +18,7 @@ import type { MemoryIdentity } from '@opencrane/events/memory';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
   currentAuthority, AuthorityRefused, type InitialMemoryReadStart,
-  type RememberWriteStart } from '@opencrane/authz';
+  type RememberWriteStart } from '@opencrane/authz/checks/authority';
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy, parseMemoryRequest, toolDecision } from './mcp.ts';

@@ -3,7 +3,7 @@
 import { spawn, type SpawnOptionsWithStdioTuple } from 'node:child_process';
 import { createPrivateKey, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import type { InstallationCredential } from './upload-computer.types.ts';
 
 const credentialLifetimeSeconds = 600;

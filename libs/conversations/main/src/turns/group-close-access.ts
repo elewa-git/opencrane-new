@@ -2,7 +2,7 @@ import { activeMember, readActiveMember,
   MemberAccessRefused }
   from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
-import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
+import { isAuthorityChanged, authorityFence } from '@opencrane/authz/checks/authority';
 import { ChatRefused } from '../participation/access.ts';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { ChatConflict } from './messages/commands.ts';

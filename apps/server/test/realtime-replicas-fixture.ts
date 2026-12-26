@@ -1,6 +1,8 @@
 import type { IncomingMessage } from 'node:http';
-import { encodeSession, loadAuthConfig } from '@opencrane/auth';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { loadAuthConfig } from '@opencrane/auth/config';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { parseEventByType } from '@opencrane/events/parse';

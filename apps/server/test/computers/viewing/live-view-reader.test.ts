@@ -3,7 +3,7 @@ import { PassThrough } from 'node:stream';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { until } from '@opencrane/authz/testing';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { conversations } from '@opencrane/projections/conversations';
 import { objectId, TupleClient } from '@opencrane/authz/client';
 import { buildServer } from '../../../src/server.ts';

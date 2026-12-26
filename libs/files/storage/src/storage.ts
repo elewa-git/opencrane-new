@@ -5,7 +5,7 @@ import { urlToHttpOptions } from 'node:url';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { CredentialProvider } from 'minio/dist/esm/CredentialProvider.mjs';
 import { Credentials } from 'minio/dist/esm/Credentials.mjs';
-import { readStorageLease } from '@opencrane/auth';
+import { readStorageLease } from '@opencrane/auth/storage-lease';
 import { FileUnavailable } from '@opencrane/files-submission';
 
 type ResponseCallback = (response: IncomingMessage) => void;

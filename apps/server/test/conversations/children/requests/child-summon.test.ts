@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
-import * as authz from '@opencrane/authz';
+import * as authz from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';

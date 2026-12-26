@@ -900,7 +900,8 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';`;
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
-import { type Binding, authorityFence } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
@@ -997,6 +998,10 @@ const optInErrors = [
     fold: nextFold.replace(optInExport, 'export { id, type Choice, subjectFor, validIdentity };'),
   }],
   ['history import', { command: nextCommand.replace('{ history }', '{ read as history }') }],
+  ['retired authorisation check', {
+    command: nextCommand.replace('authz/checks/authority', 'authz'),
+  }],
+  ['retired client type', { command: nextCommand.replace('authz/client', 'authz') }],
   ['access check', { command: nextCommand.replace('await authorityFence(store);', '') }],
   ['read argument', { command: nextCommand.replace("'receipt'", "'other'") }],
   ['type binding', { fold: nextFold.replace('import type { EventEnvelope', 'import { EventEnvelope') }],

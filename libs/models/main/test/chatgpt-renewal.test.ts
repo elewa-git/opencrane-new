@@ -12,7 +12,7 @@ import { memberBudgetSummary } from '../src/budgets/member-budget.ts';
 import { totals } from '@opencrane/budgets-replay/totals';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
 import { envelope } from '@opencrane/event-store/model-event';
-import { AuthorityRefused, ModelAccessRefused } from '@opencrane/authz';
+import { AuthorityRefused, ModelAccessRefused } from '@opencrane/authz/checks/authority';
 import { modelAdmission } from '../src/decision-context.ts';
 import * as loadedMemory from '../src/loaded-memory.ts';
 import { MemberAccessRefused } from '@opencrane/people';

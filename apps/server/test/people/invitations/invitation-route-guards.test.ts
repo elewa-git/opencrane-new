@@ -2,7 +2,7 @@ import Fastify from 'fastify';
 import type { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from 'fastify';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MemberRole } from '@opencrane/events-people-membership';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { MemberRefusal, MemberReply } from '../wire/membership.ts';
 import { registerInvitations } from '../../../src/members/invitations/invitation-routes.ts';

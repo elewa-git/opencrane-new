@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { modelGrantHandler } from '../src/grants.ts';
 import { history } from '@opencrane/event-store/event-history';
 import { fixture } from './fixture.ts';

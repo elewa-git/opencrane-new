@@ -2,7 +2,7 @@ import { sha256Hex as hash } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { request } from 'node:https';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { z } from 'zod';
 import { FileUnavailable } from './refusals.ts';
 

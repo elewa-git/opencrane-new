@@ -20,7 +20,7 @@ import { BudgetActor } from '../src/budgets/actor.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
 import { restartPorts, startTestDecision } from './support/test-decision.ts';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 

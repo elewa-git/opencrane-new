@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
 import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencrane/events/survey';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { isAuthorityChanged } from '@opencrane/authz';
+import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversations/access';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { welcomeArchiveCommandSchema as archiveInput }

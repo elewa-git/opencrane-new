@@ -6,7 +6,7 @@ import { mkdtemp, readFile, writeFile, rm, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import { tokenIssuer, type IssuedToken } from '@opencrane/auth';
+import { tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { conversations } from '@opencrane/projections/conversations';
 import { ProjectionRunner } from '@opencrane/projections/runner';

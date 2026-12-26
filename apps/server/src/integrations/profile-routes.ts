@@ -6,7 +6,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { registerPersonalConnectionNeeds } from './personal-needs-route.ts';
 import { registerPersonalKeyRoutes } from './personal-key-routes.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { readAdminConnectionProfile } from '@opencrane/tools-accounts/admin-profile';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { readOwnConnectionChange } from '@opencrane/tools-accounts/own-change';

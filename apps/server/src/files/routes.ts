@@ -9,7 +9,7 @@ import type {
 } from 'fastify';
 import type { Client } from 'minio/dist/esm/minio.mjs';
 import { z } from 'zod';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import type { ChatOptions } from '../chat/options.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { MemberRefusal } from '@opencrane/people/member-refusal';

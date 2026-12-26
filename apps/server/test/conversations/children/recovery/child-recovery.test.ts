@@ -2,7 +2,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import * as authz from '@opencrane/authz';
+import * as authz from '@opencrane/authz/members';
 import { objectId, TupleClient } from '@opencrane/authz/client';
 import { recoverChildRequest, type ChildRecoveryRow } from '@opencrane/conversations/child-recovery';
 import { recordChildStartFailure } from '@opencrane/conversations/children/failure';

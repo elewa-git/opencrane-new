@@ -2,8 +2,8 @@ import { seedMemoryHistory } from './support/memory/facts/memory-history-seed.ts
 import { initialMemoryTiming } from './support/memory/timing/initial-memory-timing.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
-import { encodeSession } from '@opencrane/auth';
+import { grantStream } from '@opencrane/authz/members';
+import { encodeSession } from '@opencrane/auth/session';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';

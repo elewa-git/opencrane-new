@@ -1,7 +1,7 @@
 /** @file Prepare the assistant and the access evidence used by connection release checks. */
 
 import { createHash } from 'node:crypto';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';

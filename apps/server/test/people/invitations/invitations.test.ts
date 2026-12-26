@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { history } from '@opencrane/event-store/event-history';
 import { event } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';

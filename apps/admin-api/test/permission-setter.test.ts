@@ -4,9 +4,10 @@ import { rejects } from 'node:assert/strict';
 
 import { assert, it, onTestFinished } from 'vitest';
 
-import { loadAuthConfig } from '@opencrane/auth';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';

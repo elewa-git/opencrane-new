@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
-import { tokenIssuer, tokenVerifier } from '@opencrane/auth';
+import { tokenIssuer, tokenVerifier } from '@opencrane/auth/tokens';
 import { prepareScannerFiles, scannerReady,
   scannerSettings } from './scanner-settings.ts';
 

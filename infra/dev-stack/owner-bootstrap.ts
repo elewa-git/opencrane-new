@@ -7,7 +7,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people';
 import { readEnv, readOwnerEmail, root } from './config.ts';
 

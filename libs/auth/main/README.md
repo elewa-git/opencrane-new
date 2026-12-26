@@ -93,7 +93,7 @@ nice -n 10 npm run typecheck -w libs/auth/main
 A small example checks that a return link stays on this website:
 
 ```ts
-import { sanitizeReturnTo } from '@opencrane/auth';
+import { sanitizeReturnTo } from '@opencrane/auth/return-to';
 
 const returnPath = sanitizeReturnTo('https://outside.example/');
 ```

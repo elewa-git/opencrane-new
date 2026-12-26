@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { Locator, Page, Request as BrowserRequest, Response as BrowserResponse }
   from 'playwright';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { models } from '@opencrane/models-pricing';
 import { ownershipSubject } from '@opencrane/people';
 import { modelForTask } from '@opencrane/models/routing';

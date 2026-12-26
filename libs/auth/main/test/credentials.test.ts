@@ -3,7 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { countReads, event, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
-import { computerCredentials, tokenIssuer } from '../src/index.ts';
+import { computerCredentials } from '../src/credentials.ts';
+import { tokenIssuer } from '../src/tokens.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 async function close() {

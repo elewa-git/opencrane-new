@@ -4,8 +4,9 @@ import { MessageContentType } from '@opencrane/events-conversations-turns/fields
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';

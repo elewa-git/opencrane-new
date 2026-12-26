@@ -1,10 +1,11 @@
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { BudgetActor } from '../budgets/actor.ts';
 import { authoriseEgress, requireEgressTurn, requireSavedEgressTurn } from './egress-admission.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { computerCredentials, tokenVerifier, type tokenIssuer } from '@opencrane/auth';
+import { computerCredentials } from '@opencrane/auth/credentials';
+import { tokenVerifier, type tokenIssuer } from '@opencrane/auth/tokens';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { egressDestinationSchema } from '@opencrane/events-egress';
 import { sessionAssistantSchema } from '@opencrane/events-agents';

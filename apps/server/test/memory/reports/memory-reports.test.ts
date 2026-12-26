@@ -4,7 +4,7 @@ import * as crypto from 'node:crypto';
 import { dirname } from 'node:path';
 import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { envelope } from '@opencrane/event-store/model-event';

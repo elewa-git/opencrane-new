@@ -10,11 +10,11 @@ import {
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { readToolPolicy } from '@opencrane/models/tool-policy';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import Fastify from 'fastify';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { registerMemoryCommands } from '../src/memory/commands-routes.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { memoryClock, startMemoryFixture } from './support/memory/timing/memory-clock.ts';

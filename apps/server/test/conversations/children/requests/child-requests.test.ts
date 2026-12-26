@@ -4,8 +4,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { reviewChildRequest, requestChild, createRequestedChild }
   from '@opencrane/conversations/children/requests';

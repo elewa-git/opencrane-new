@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { toolPolicySchema } from '@opencrane/protocol/integrations';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import type { Query } from '@opencrane/projections/db';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

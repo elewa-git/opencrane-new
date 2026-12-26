@@ -1,11 +1,12 @@
 import { confirmDecisionAccess, type decisionActivity } from './decision-activity.ts';
 import type { prepareLoadedMemory } from './loaded-memory.ts';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { decisionAuthorityFence, prepareAuthorityFacts, checkAuthorityPermissions, requirePermissions,
   type authorityFence }
-  from '@opencrane/authz';
+  from '@opencrane/authz/checks/authority';
 
 export interface ToolAuthorityRequest {
   requesterId: string;

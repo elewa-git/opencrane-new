@@ -2,7 +2,7 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { foldRoutineHistory } from '@opencrane/authz';
+import { foldRoutineHistory } from '@opencrane/authz/routines';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { routineStopSchema } from '@opencrane/events/routines';

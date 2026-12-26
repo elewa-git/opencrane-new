@@ -1,6 +1,6 @@
 /** @file Identify the organisation and services that one Admin API listener can use. */
 
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import type { GroupOptions } from '@opencrane/people';
 
 /** Supply the session checks and current permission history for a single installation. */

@@ -1,7 +1,7 @@
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { z } from 'zod';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { BudgetActor } from '@opencrane/models/budget-actor';
 import { budgets } from '@opencrane/models/accounting';
 import { rootTotals } from '@opencrane/models/root-budget';

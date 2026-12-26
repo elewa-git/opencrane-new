@@ -5,7 +5,7 @@ import { checkNativeCall } from '../src/native-call-check.ts';
 import { parseTurnToken } from '../src/admission/decision-turn-token.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
-import { tokenVerifier } from '@opencrane/auth';
+import { tokenVerifier } from '@opencrane/auth/tokens';
 import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { admitDescendant, descendantId } from '../src/admission/descendant-admission.ts';
 import { history } from '@opencrane/event-store/event-history';

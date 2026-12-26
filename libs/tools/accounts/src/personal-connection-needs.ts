@@ -1,5 +1,5 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import type {
   PersonalConnectionNeed as Hint,
 } from '@opencrane/protocol/personal-connections/types';

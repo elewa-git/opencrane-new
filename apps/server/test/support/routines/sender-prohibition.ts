@@ -12,7 +12,7 @@ import { pauseRoutineAsAdmin } from '../../../src/routine-admin-pause.ts';
 import { pauseRoutine } from '../../../src/routine-pause.ts';
 import { retireRoutine } from '../../../src/routine-retire.ts';
 import { requestRoutineStop } from '../../../src/routine-stop.ts';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { event } from '@opencrane/event-store/testing';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { history } from '@opencrane/event-store/event-history';

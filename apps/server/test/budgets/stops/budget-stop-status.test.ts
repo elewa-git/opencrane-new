@@ -4,7 +4,7 @@ import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { conversations } from '@opencrane/projections/conversations';
 import * as models from '@opencrane/models/budget-turn';

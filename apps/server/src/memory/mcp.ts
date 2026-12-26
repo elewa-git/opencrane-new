@@ -6,7 +6,7 @@ import { MemoryToolRefused, type MemoryContext, verifyMemoryContext }
   from '@opencrane/memory/tool-context';
 import { memoryRights } from '@opencrane/models/memory-context';
 import { parseMemoryRequest } from '@opencrane/models/mcp';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget } from '@opencrane/memory-changes/forget';

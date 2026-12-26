@@ -1,7 +1,7 @@
 /** @file Check the saved reason for stopping spending on a root task and its children. */
 import { isDeepStrictEqual } from 'node:util';
 import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
-import { foldRoutineHistory } from '@opencrane/authz';
+import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

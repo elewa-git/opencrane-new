@@ -2,8 +2,9 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JSONWebKeySet } from 'jose';
-import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth/tokens';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import {
   assistantSettingsChangedDataSchema, sessionAssistantSchema,
 } from '@opencrane/events-agents';
@@ -20,7 +21,7 @@ import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';
 import { BudgetActor } from '../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
 import { takeRefusedAdmission } from '@opencrane/budgets-writer';
-import { authorityFence, isAuthorityChanged } from '@opencrane/authz';
+import { authorityFence, isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { approvalActivity, requireActiveConversationTurn } from '../decision-activity.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { z } from 'zod';

@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import type { FastifyBaseLogger } from 'fastify';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { siloOwnerBootstrappedDataSchema } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { currentMembership } from '@opencrane/people';

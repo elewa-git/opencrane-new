@@ -1,8 +1,9 @@
 import { once } from 'node:events';
 import { z } from 'zod';
 import { createServer } from 'node:net';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { natsFixture } from '@opencrane/event-store/testing';

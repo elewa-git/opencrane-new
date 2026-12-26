@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
-import { computerTokenAudience, tokenIssuer, type IssuedToken } from '@opencrane/auth';
+import { computerTokenAudience, tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';

@@ -2,7 +2,7 @@ import { freePort } from '@opencrane/event-store/testing';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as pause } from 'node:timers/promises';
 import type { AppendCommand } from '@opencrane/event-store/contract';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { decideApproval, readApproval } from '@opencrane/models/approvals';

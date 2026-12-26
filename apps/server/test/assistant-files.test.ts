@@ -6,7 +6,7 @@ import { WebSocket } from 'ws';
 import { computerChannel } from '../../computer/test/support/bridge/channel.ts';
 import { pullArtifact } from '../src/files/artifacts.ts';
 import { createHash } from 'node:crypto';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { files } from '@opencrane/projections/files';
 import { expect, it, vi } from 'vitest';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';

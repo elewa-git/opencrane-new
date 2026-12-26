@@ -1,8 +1,10 @@
-import { encodeSession, type AuthConfig } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { fixture } from '@opencrane/models/testing';
 import { envelope } from '@opencrane/event-store/model-event';
-import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
+import { createStore, type Binding } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { conversations } from '@opencrane/projections/conversations';
 import { members } from '@opencrane/projections/members';
 import { Client } from 'minio/dist/esm/minio.mjs';

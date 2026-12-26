@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import type { Locator, Page, Request, Route } from 'playwright';
-import { loadAuthConfig } from '@opencrane/auth';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { authEnv, readEnv, root } from './config.ts';
 import { requireStageBStack } from './stage-b-guard.ts';
 import { requireStandInJourney } from './journey-guard.ts';

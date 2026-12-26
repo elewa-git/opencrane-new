@@ -1,5 +1,5 @@
 import { caughtUpConversation } from './decision-conversation-catchup.ts';
-import { outputReportTypes } from '@opencrane/authz';
+import { outputReportTypes } from '@opencrane/authz/checks/authority';
 import { decisionConversationPositions } from '@opencrane/projections/decision-conversation-index';
 import type { Query } from '@opencrane/projections/db';
 import { readFirstEvent } from '@opencrane/event-store/first-event';

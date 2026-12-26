@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { childRetryInputSchema, childReviewInputSchema } from '@opencrane/protocol/child-requests';
 import { groupMembership } from '@opencrane/people';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';

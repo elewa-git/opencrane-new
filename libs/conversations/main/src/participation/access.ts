@@ -1,7 +1,8 @@
 import { inheritedChildSubjects, requireInheritedChildAccess } from '../turns/child-access.ts';
 import { legacyParticipation, participation, ParticipationRefused, ParticipationApplying, chatMembership }
   from './participation.ts';
-import { memberAuthorisation, conversationAccessFence } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { conversationAccessFence } from '@opencrane/authz/checks/authority';
 import { PayingGroupRefused }
   from '@opencrane/people';
 import { readPrivateSession, privateSessionCreation, requirePrivateReader }

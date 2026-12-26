@@ -1,11 +1,7 @@
 import { parseArgs } from "node:util";
 import { rebuildBudgetProjection } from '@opencrane/models/budget-projection';
-import {
-  deleteStoreById,
-  listRebuildStores,
-  rebuildMembers,
-  type Binding,
-} from "@opencrane/authz";
+import { deleteStoreById, listRebuildStores, type Binding } from "@opencrane/authz/client";
+import { rebuildMembers } from "@opencrane/authz/rebuild";
 import { connectEventStore } from "@opencrane/event-store/jetstream";
 import { createLogger } from "@opencrane/observability";
 import { connectProjectionDb } from "@opencrane/projections/postgres";

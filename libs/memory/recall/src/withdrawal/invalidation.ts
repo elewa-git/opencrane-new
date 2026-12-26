@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import { lostMemoryAccess } from './access-loss.ts';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store/jetstream';

@@ -1,4 +1,4 @@
-import { foldRoutineHistory } from '@opencrane/authz';
+import { foldRoutineHistory } from '@opencrane/authz/routines';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { BudgetActor } from '@opencrane/models/budget-actor';

@@ -7,7 +7,9 @@ import { pgDb } from '@opencrane/projections/postgres';
 import type { Query } from '@opencrane/projections/db';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
-import { createStore, memberAuthorisation, rebuildMembers } from '../src/index.ts';
+import { createStore } from '../src/client.ts';
+import { memberAuthorisation } from '../src/members.ts';
+import { rebuildMembers } from '../src/rebuild.ts';
 import { databases, openfga, until } from './services.ts';
 import { objectId } from '../src/client.ts';
 

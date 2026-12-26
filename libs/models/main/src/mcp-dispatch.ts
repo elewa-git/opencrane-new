@@ -28,7 +28,7 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
-import { requireOnlyAdmissions } from '@opencrane/authz';
+import { requireOnlyAdmissions } from '@opencrane/authz/checks/mcp-position';
 import { preparePersonalCredential }
   from './personal-mcp-dispatch.ts';
 import type { mcpPolicy } from './mcp.ts';

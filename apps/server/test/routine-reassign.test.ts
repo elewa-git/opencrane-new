@@ -1,7 +1,9 @@
 /** @file Check who may reassign saved routines after a membership change. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import type { AppendCommand } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import { foldRoutine } from '@opencrane/events/routine-fold';

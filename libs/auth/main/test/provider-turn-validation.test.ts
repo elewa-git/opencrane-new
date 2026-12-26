@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { tokenIssuer } from '../src/index.ts';
+import { tokenIssuer } from '../src/tokens.ts';
 
 const malformedChoices = [
   { providerId: 'bad/provider', bindingSequence: 42 },

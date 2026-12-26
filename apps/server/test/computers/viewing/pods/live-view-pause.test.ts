@@ -2,7 +2,7 @@ import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { until } from '@opencrane/authz/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { afterEach, expect, it, vi } from 'vitest';

@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
@@ -427,7 +429,7 @@ const refusesUntrustedOrAlteredRequests = async () =>
 it('requires the verified session and Origin and refuses altered command bodies', refusesUntrustedOrAlteredRequests);
 const replaysDistinctGroupGrants = async () =>
 {
-  const { grantStream } = await import('@opencrane/authz');
+  const { grantStream } = await import('@opencrane/authz/members');
   await appendAndAuthorise({
     subject: 'assistant-shared', type: AssistantEventType.Created,
     data: { assistantId: 'shared', ownerId: 'finance', kind: AssistantKind.Team },

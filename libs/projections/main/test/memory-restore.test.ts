@@ -108,7 +108,7 @@ import * as eventStore from '@opencrane/event-store/nats-connection';
 import { writeFileSync } from 'node:fs';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { SandboxClient } from '@opencrane/isolation';
-import * as auth from '@opencrane/auth';
+import * as auth from '@opencrane/auth/tokens';
 import * as projections from '@opencrane/projections/memory-keys';
 import * as postgres from '@opencrane/projections/postgres';
 let effects = 0;
@@ -119,7 +119,7 @@ mock.method(HandlerRuntime.prototype, 'start', forbidden);
 mock.method(SandboxClient.prototype, 'mode', forbidden);
 mock.method(SandboxClient.prototype, 'credentials', forbidden);
 mock.method(globalThis, 'fetch', forbidden);
-mock.module('@opencrane/auth', { namedExports: { ...auth, tokenIssuer: forbidden } });
+mock.module('@opencrane/auth/tokens', { namedExports: { ...auth, tokenIssuer: forbidden } });
 function guardedKeys(path) {
   const keys = projections.memoryKeys(path);
   function status(identity) {

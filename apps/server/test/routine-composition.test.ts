@@ -4,8 +4,9 @@ import { createHash, generateKeyPairSync, type ECKeyPairOptions } from 'node:cry
 import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { id as threadIdSchema } from '@opencrane/events-fields';
-import { tokenIssuer } from '@opencrane/auth';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import { createStore } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { until } from '@opencrane/authz/testing';
 import { natsFixture, event } from '@opencrane/event-store/testing';
 import { foldRoutine } from '@opencrane/events/routine-fold';

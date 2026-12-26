@@ -1,6 +1,6 @@
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from '../../support/viewing/viewer-messages.ts';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { viewFixture } from '../../support/viewing/view-fixture.ts';
 import { teamViewChat, viewHeaders } from '../../support/viewing/view-requests.ts';
 import { once } from 'node:events';
@@ -10,7 +10,7 @@ import { queryObjects } from 'node:v8';
 import { PassThrough, Duplex } from 'node:stream';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { until } from '@opencrane/authz/testing';
 import { conversations } from '@opencrane/projections/conversations';
 import { history } from '@opencrane/event-store/event-history';

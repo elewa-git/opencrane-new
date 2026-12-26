@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { dirname } from 'node:path';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
 import { readToolPolicy } from '@opencrane/models/tool-policy';

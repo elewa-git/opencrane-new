@@ -98,7 +98,8 @@ async function rebuildScannedUploads()
 {
   const { natsFixture } = await import('@opencrane/event-store/testing');
   const { databases, openfga, until: wait } = await import('@opencrane/authz/testing');
-  const { createStore, memberAuthorisation } = await import('@opencrane/authz');
+  const { createStore } = await import('@opencrane/authz/client');
+  const { memberAuthorisation } = await import('@opencrane/authz/members');
   const { pgDb, connectMemberFeed } = await import('@opencrane/projections/postgres');
   const { ProjectionRunner } = await import('@opencrane/projections/runner');
   const { members } = await import('@opencrane/projections/members');
@@ -108,7 +109,7 @@ async function rebuildScannedUploads()
   const { envelope } = await import('@opencrane/event-store/model-event');
   const { history } = await import('@opencrane/event-store/event-history');
   const { createLogger } = await import('@opencrane/observability');
-  const { encodeSession } = await import('@opencrane/auth');
+  const { encodeSession } = await import('@opencrane/auth/session');
   const { buildServer } = await import('../src/server.ts');
   const { testAuthConfig } = await import('@opencrane/auth/testing/fixtures');
   const { uploadServices } = await import('./support/uploads/upload-services.ts');
@@ -418,7 +419,7 @@ async function rebuildScannedUploads()
     const { uploadComputer } = await import('../../../tests/fixtures/computer/src/upload-computer.ts');
     const { connectBridge } = await import('../src/chat/bridge.ts');
     const { chatCommand } = await import('@opencrane/conversations/commands');
-    const { tokenIssuer } = await import('@opencrane/auth');
+    const { tokenIssuer } = await import('@opencrane/auth/tokens');
     const { generateKeyPairSync } = await import('node:crypto');
     const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
     const { tmpdir } = await import('node:os');

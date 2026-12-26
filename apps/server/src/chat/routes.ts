@@ -13,7 +13,8 @@ import { chatDisplayData } from '@opencrane/conversations/display';
 import { participantCommand, participantList } from '@opencrane/conversations/participants';
 import { MemberAccessRefused } from '@opencrane/people';
 import { PayingGroupRefused } from '@opencrane/people';
-import { isAuthorityChanged, memberAuthorisation } from '@opencrane/authz';
+import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { privateSessionReader, sharedAssistantAuthority,
   writePrivateSession } from '@opencrane/conversations/private-session';
 import { summary } from '@opencrane/conversations/list-summary';
@@ -24,7 +25,7 @@ import { conversationListQuery, conversationListCursor, newestListMatch,
   from '@opencrane/conversations/list-cursor';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import {
   conversationListCandidates, conversationListRevision,
 } from '@opencrane/projections/conversation-list';

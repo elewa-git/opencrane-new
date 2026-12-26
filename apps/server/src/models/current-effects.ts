@@ -1,7 +1,7 @@
 /** @file Show current charges and conflicts after checking the reader’s latest spending access. */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { loadPage } from '@opencrane/models/current-effects-page';
 import { SpendingRestart } from '@opencrane/models-spending-cursors/current';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';

@@ -2,7 +2,7 @@ import { hasGetBody } from './profile-request.ts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { MemberAccessRefused } from '@opencrane/people';
 import { ConversationListChanged } from '@opencrane/conversations/list-cursor';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

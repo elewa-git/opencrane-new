@@ -2,7 +2,7 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import type { IssuedToken, tokenIssuer } from '@opencrane/auth';
+import type { IssuedToken, tokenIssuer } from '@opencrane/auth/tokens';
 import { readBeforeDeadline, type EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import {

@@ -1,7 +1,7 @@
 /** @file Check current access after reading call costs, even when the page fails. */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { loadPage } from '@opencrane/models/spending-calls-page';
 import { SpendingRestart } from '@opencrane/models-spending-cursors/calls';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';

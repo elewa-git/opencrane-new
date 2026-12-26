@@ -4,7 +4,7 @@ import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { currentMembership } from './ownership.ts';
-import { ownershipWriteAccess } from '@opencrane/authz';
+import { ownershipWriteAccess } from '@opencrane/authz/checks/authority';
 
 /** Confirm saved appointments only while the appointed member remains active. */
 export function ownershipConfirmationHandler(store: EventStore) {

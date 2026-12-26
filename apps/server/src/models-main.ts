@@ -11,7 +11,7 @@ import type { JSONWebKeySet } from 'jose';
 
 import { tokenIssuer } from '@opencrane/auth/tokens';
 import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';

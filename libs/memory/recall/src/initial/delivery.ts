@@ -1,7 +1,10 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { grantStream, type InitialMemoryReadStart, decisionAuthorityFence } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
+import {
+  type InitialMemoryReadStart, decisionAuthorityFence,
+} from '@opencrane/authz/checks/authority';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events/memory-context';
 import {
@@ -16,7 +19,7 @@ import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { foldMemoryContext } from '@opencrane/memory/turn-context';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';
-import { confirmCatalogueRenewal } from '@opencrane/authz';
+import { confirmCatalogueRenewal } from '@opencrane/authz/checks/catalogue-renewal';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { personalMemoryReadiness } from '@opencrane/isolation';

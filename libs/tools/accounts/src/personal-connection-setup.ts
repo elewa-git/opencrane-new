@@ -1,4 +1,4 @@
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import type { OAuthConfigurationLoader } from '@opencrane/models/oauth-selection';
 import { createLogger } from '@opencrane/observability';
 import { oauthConfigurationSchema } from '@opencrane/models/oauth-configuration';

@@ -12,7 +12,9 @@ import { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@open
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { mcpServerPublishedDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { createStore, grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';

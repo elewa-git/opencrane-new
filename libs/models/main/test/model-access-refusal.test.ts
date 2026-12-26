@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { fixture } from './fixture.ts';
 
 async function explainsModelRefusal() {

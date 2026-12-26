@@ -1,6 +1,6 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { changeConnectionSelection, SelectionInputInvalid,
   SelectionConflict } from '@opencrane/models/connection-selection';
 import { MemberAccessRefused } from '@opencrane/people';

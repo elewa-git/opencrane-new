@@ -21,7 +21,7 @@ for (const name of ['event-store', 'authz', 'handlers']) {
 
 // Load the real service packages before replacing calls to disposable services.
 // Keep their own imports and workspace links subject to Node's normal resolution.
-for (const name of ['pg', '@opencrane/authz',
+for (const name of ['pg', '@opencrane/authz/client', '@opencrane/authz/members',
   '@opencrane/handlers/dispatcher', '@opencrane/events/registry', '@opencrane/models/tool-policy',
   '@nats-io/jetstream']) {
   await import(name);
@@ -126,12 +126,14 @@ const services = {
   pg: { Pool },
   'node:https': { request },
   'node:fs/promises': { ...files, readFile },
-  '@opencrane/authz': {
+  '@opencrane/authz/client': {
     /** Supply a silo binding without creating an OpenFGA store. */
     async createStore() {
       return { silo: 'fixture', apiUrl: 'http://openfga:8080',
         storeId: 'fixture-store', authorizationModelId: 'fixture-model' };
     },
+  },
+  '@opencrane/authz/members': {
     /** Check that bootstrap waits for the owner permission to take effect. */
     memberAuthorisation() {
       /** Allow the synthetic owner to pass the access check. */

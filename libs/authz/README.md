@@ -61,7 +61,7 @@ Check whether confirming ownership can affect a membership decision. The result
 is `true`. This lookup describes the event and grants no access.
 
 ```ts
-import { memberStateTypes } from '@opencrane/authz';
+import { memberStateTypes } from '@opencrane/authz/checks/member-state-types';
 
 const affectsMembership = memberStateTypes.includes('member.ownership_confirmed');
 ```

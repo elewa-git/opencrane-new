@@ -6,7 +6,7 @@ import { chmod, copyFile, mkdtemp, open, readFile, rm, writeFile } from 'node:fs
 import { basename, dirname, isAbsolute, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { issueCertificate } from '../../libs/event-store/main/src/certificates.ts';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import {
   authEnv, directory, generate, readEnv, readOwnerEmail, root, writeEnv,
 } from '../dev-stack/config.ts';

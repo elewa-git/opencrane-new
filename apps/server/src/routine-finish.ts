@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
-import { foldRoutineHistory } from '@opencrane/authz';
+import { foldRoutineHistory } from '@opencrane/authz/routines';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import {

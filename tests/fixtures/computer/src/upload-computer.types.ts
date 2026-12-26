@@ -1,7 +1,7 @@
 /** @file Describe the local Computer image, isolation settings and credential under test. */
 
 import type { JsonWebKey } from 'node:crypto';
-import type { IssuedToken } from '@opencrane/auth';
+import type { IssuedToken } from '@opencrane/auth/tokens';
 
 /** Choose the test image and the conditions that should apply on every restart. */
 export type UploadComputerOptions = {

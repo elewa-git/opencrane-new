@@ -1,5 +1,5 @@
 import type { ChatContext } from '@opencrane/protocol/chat';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { memoryAdmission } from './memory-admission.ts';
 

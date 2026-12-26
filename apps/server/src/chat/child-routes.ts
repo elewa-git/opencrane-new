@@ -2,7 +2,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyError, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
@@ -19,7 +19,7 @@ import {
   staleChildReviewSchema,
 } from '@opencrane/protocol/child-requests';
 import { AuthorityApplying } from '@opencrane/people';
-import { isAuthorityChanged } from '@opencrane/authz';
+import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { MemberAccessStatus, MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { chatAccess, isChatRefused } from '@opencrane/conversations/access';

@@ -1,7 +1,7 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { requireOnlyAdmissions, requireTrackedPosition } from '../src/index.ts';
+import { requireOnlyAdmissions, requireTrackedPosition } from '../src/checks/mcp-position.ts';
 
 const silo = 'test';
 const server = 'calendar';

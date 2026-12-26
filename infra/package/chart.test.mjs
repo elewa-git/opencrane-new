@@ -380,7 +380,7 @@ async function preparedSecretsFixture(withOwner = true, isolated = false, loseTa
     'node:child_process': { execFile: executeFixture },
     'node:crypto': { ...crypto, randomBytes: randomFixtureBytes },
     '../../libs/event-store/main/src/certificates.ts': { issueCertificate: async () => {} },
-    '@opencrane/auth': { tokenIssuer: async () => ({ jwks: { keys: [] } }) },
+    '@opencrane/auth/tokens': { tokenIssuer: async () => ({ jwks: { keys: [] } }) },
     '../dev-stack/config.ts': {
       authEnv: readAuthFixture,
       directory, generate: generateFixture, readEnv: readFixture,

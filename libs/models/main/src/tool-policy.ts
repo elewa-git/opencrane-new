@@ -1,7 +1,7 @@
 /** @file Check and save administrative tool reviews, publications and mode changes. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { readCataloguePolicy } from '@opencrane/authz';
+import { readCataloguePolicy } from '@opencrane/authz/checks/catalogue-renewal';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
@@ -16,7 +16,7 @@ import { mcpServerReviewedDataSchema, mcpToolModeSetDataSchema } from '@opencran
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable, isToolReviewCurrent,
   reviewedToolChoices } from '@opencrane/projections/tool-policy';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import { history } from '@opencrane/event-store/event-history';
 import { saveToolCommand } from './hosted-tool-command.ts';
 

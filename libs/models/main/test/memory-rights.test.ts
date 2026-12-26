@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { authorityFence, type Binding, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
+import type { Binding } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { prepareMemoryReceipts } from '../src/memory-preparation.ts';
 import { prepareMemoryDecision } from '../src/memory-prepare-request.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
@@ -17,13 +19,13 @@ import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { parseMemoryRequest } from '../src/mcp.ts';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz';
+import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz/checks/authority';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { mcpPolicy } from '../src/mcp.ts';
 import { personalMemoryCatalogue } from '@opencrane/events/memory-recall';
 
 async function authorityModule() {
-  const actual = await vi.importActual<typeof import('@opencrane/authz')>('@opencrane/authz');
+  const actual = await vi.importActual<typeof import('@opencrane/authz/checks/authority')>('@opencrane/authz/checks/authority');
   return { ...actual, decisionAuthorityFence: vi.fn(), currentAuthority: vi.fn() };
 }
 async function activityModule() {
@@ -35,7 +37,7 @@ async function mcpModule() {
   const actual = await vi.importActual<typeof import('../src/mcp.ts')>('../src/mcp.ts');
   return { ...actual, mcpPolicy: vi.fn() };
 }
-vi.mock('@opencrane/authz', authorityModule);
+vi.mock('@opencrane/authz/checks/authority', authorityModule);
 vi.mock('../src/decision-activity.ts', activityModule);
 vi.mock('../src/mcp.ts', mcpModule);
 

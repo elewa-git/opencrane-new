@@ -2,7 +2,9 @@ import { personalStepId, recordRequestedTools } from './admission/chatgpt/steps.
 import { randomUUID } from 'node:crypto';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
-import { memberAuthorisation, type Binding, type DecisionGrants } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
+import type { DecisionGrants } from '@opencrane/authz/checks/decision-grants';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
@@ -18,7 +20,7 @@ import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { queuedMessage, queuedPosition, requireActiveConversationTurn } from './decision-activity.ts';
 import { requireOrganisationTurn, turnRootBinding } from './budgets/root-budget.ts';
 import { AuthorityRefused, authorityHistoryReader, currentAuthority,
-  type authorityFence } from '@opencrane/authz';
+  type authorityFence } from '@opencrane/authz/checks/authority';
 import { legacyTurnSchema, parseTurnToken, requireModelRoute } from './admission/decision-turn-token.ts';
 import type { decisionActivity } from './decision-activity.ts';
 import { modelForTask } from './selection/routing.ts';

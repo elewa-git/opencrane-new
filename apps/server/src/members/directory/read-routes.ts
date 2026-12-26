@@ -3,9 +3,10 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 
-import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import type { SessionData } from '@opencrane/auth/session';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { MemberRole, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { MemberEvent } from '@opencrane/events-people-membership/records';

@@ -3,7 +3,7 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
 import { setTimeout as delay } from 'node:timers/promises';
 import { buildServer } from '../../../../src/server.ts';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import * as authz from '@opencrane/authz';
+import * as authz from '@opencrane/authz/members';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { recoverChildRequest } from '@opencrane/conversations/child-recovery';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';

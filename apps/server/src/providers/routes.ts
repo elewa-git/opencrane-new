@@ -4,7 +4,7 @@ import { providerKeySchema } from '@opencrane/events-models-providers';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { readProviders } from '@opencrane/projections/providers';
 import {
   providerAuthority,

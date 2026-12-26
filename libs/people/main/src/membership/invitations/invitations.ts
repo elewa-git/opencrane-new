@@ -6,7 +6,8 @@ import { legacyMemberRole, memberCommandRefusedSchema } from '@opencrane/events-
 import { memberInvitedDataSchema } from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { type Binding, isAuthorityChanged, authorityFence } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { isAuthorityChanged, authorityFence } from '@opencrane/authz/checks/authority';
 import { activeMember, readActiveMember } from '../../effective-access/member-authority.ts';
 import { currentMembership } from '../ownership/ownership.ts';
 import {

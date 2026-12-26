@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
-import type { tokenIssuer } from '@opencrane/auth';
+import type { tokenIssuer } from '@opencrane/auth/tokens';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

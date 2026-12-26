@@ -9,7 +9,7 @@ import { expect, it, vi } from 'vitest';
 import * as access from '@opencrane/computers-viewing/access';
 import { chromium } from 'playwright';
 import { WebSocket } from 'ws';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { until } from '@opencrane/authz/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { desktopPod } from '../../../support/desktop/desktop-pod.ts';

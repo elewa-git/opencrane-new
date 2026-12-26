@@ -1,7 +1,7 @@
 /** @file Ask for a new check of a rejected or expired image after checking member access. */
 import type { z } from 'zod';
 
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { PrincipalKind } from '@opencrane/events-envelope';

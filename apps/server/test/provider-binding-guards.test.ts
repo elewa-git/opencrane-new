@@ -1,8 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, memberAuthorisation, deleteStoreById } from '@opencrane/authz';
-import * as authorisation from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore, deleteStoreById, type Binding } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import * as authorisation from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
@@ -800,7 +801,7 @@ async function finalAuthority(expired: boolean, retry = false, chooseDefault = f
   const clock = vi.spyOn(performance, 'now');
   clock.mockReturnValue(100);
   const original = authorisation.memberAuthorisation;
-  function interruptAfterManage(currentBinding: authorisation.Binding) {
+  function interruptAfterManage(currentBinding: Binding) {
     const permissions = original(currentBinding);
     async function provider(memberId: string, providerId: string, relation: 'read' | 'manage') {
       const result = await permissions.provider(memberId, providerId, relation);

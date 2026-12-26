@@ -1,4 +1,4 @@
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { creationEvent, sharedAssistantRead } from '@opencrane/conversations/private-session';
 import { history } from '@opencrane/event-store/event-history';

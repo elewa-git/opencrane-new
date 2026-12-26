@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from 'vitest';
 
-import { encodeSession, type SessionData } from '@opencrane/auth';
+import { encodeSession, type SessionData } from '@opencrane/auth/session';
 import { databases } from '@opencrane/authz/testing';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/event-store/testing';

@@ -1,6 +1,7 @@
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import { history } from '@opencrane/event-store/event-history';
 import { data } from '@opencrane/events-envelope/fields';
 

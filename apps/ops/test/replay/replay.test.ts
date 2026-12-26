@@ -3,11 +3,8 @@ import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
 import { expect, it, vi } from 'vitest';
-import {
-  deleteStoreById,
-  listRebuildStores,
-  rebuildMembers,
-} from '@opencrane/authz';
+import { deleteStoreById, listRebuildStores } from '@opencrane/authz/client';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';

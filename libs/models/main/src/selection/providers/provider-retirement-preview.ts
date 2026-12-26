@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema as providerIdSchema } from '@opencrane/events-fields/ids';

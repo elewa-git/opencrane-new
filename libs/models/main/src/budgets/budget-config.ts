@@ -1,6 +1,7 @@
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { type Binding, authorityFence } from '@opencrane/authz';
-import { CommandAccessRefused, verifyCommand } from '@opencrane/auth';
+import type { Binding } from '@opencrane/authz/client';
+import { authorityFence } from '@opencrane/authz/checks/authority';
+import { CommandAccessRefused, verifyCommand } from '@opencrane/auth/command-capability';
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 import type { DecisionIssuer } from '../admission/decision-operations.types.ts';
 import { BudgetActor } from './actor.ts';

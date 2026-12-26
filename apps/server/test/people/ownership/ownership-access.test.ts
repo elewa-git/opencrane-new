@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest';
-import { createStore, memberAuthorisation, authorityFence } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { activeMember, AuthorityApplying, MemberAccessRefused, readActiveMember } from '@opencrane/people';

@@ -5,7 +5,7 @@ import { memoryScopeId } from '@opencrane/projections/memory-keys';
 import { modelGrantHandler } from '../src/grants.ts';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { history } from '@opencrane/event-store/event-history';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 
 const noSql = { query: () => Promise.reject(new Error('Unexpected SQL')) };
 async function oldCreationPreservesRevocation(type: string) {

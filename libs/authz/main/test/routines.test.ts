@@ -4,7 +4,9 @@ import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { routine, joinedMember } from './routine-fixture.ts';
-import { createStore, memberAuthorisation, rebuildMembers } from '../src/index.ts';
+import { createStore } from '../src/client.ts';
+import { memberAuthorisation } from '../src/members.ts';
+import { rebuildMembers } from '../src/rebuild.ts';
 import { objectId, TupleClient, type Binding } from '../src/client.ts';
 import { openfga } from './services.ts';
 

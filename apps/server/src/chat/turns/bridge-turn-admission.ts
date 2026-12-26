@@ -1,5 +1,5 @@
 /** @file Decide whether a Computer may start or finish the reported turn. */
-import type { tokenIssuer } from '@opencrane/auth';
+import type { tokenIssuer } from '@opencrane/auth/tokens';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { routineStartRefusal } from '../../routine-bridge.ts';
 import { recordBudgetRefusal } from '@opencrane/conversations/budget-refusal';

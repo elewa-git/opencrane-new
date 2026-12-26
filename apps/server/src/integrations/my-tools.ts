@@ -1,4 +1,4 @@
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import {
   readConnectionSelection,
   requirePersonalConnectionAccess,

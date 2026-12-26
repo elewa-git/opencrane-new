@@ -2,7 +2,7 @@
 
 import type { FastifyInstance } from 'fastify';
 import { assert, expect } from 'vitest';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 
 /** Carry the original flow cookie through sign-in without following the final redirect. */
 export async function loginWithReturnPath(

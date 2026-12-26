@@ -1,7 +1,7 @@
 import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { readOwnConnectionProfile } from '@opencrane/tools-accounts/own-profile';
 import { revokePersonalOAuth } from '@opencrane/tools-accounts/oauth/revoke';
 import { changePersonalConnection } from '@opencrane/models/bearer-connections';

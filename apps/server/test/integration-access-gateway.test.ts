@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as observability from '@opencrane/observability';
-import { encodeSession } from '@opencrane/auth';
-import { grantStream } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { grantStream } from '@opencrane/authz/members';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';

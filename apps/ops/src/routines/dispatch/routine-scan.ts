@@ -1,7 +1,8 @@
 /** @file Read the next candidates and apply the saved schedule to each due time. */
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
-import { foldRoutineHistory, type Binding } from '@opencrane/authz';
+import { foldRoutineHistory } from '@opencrane/authz/routines';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { routineRecordIdentitySchema } from '@opencrane/events/routines';
 import type { RoutineState } from '@opencrane/events/routine-fold';

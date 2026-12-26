@@ -38,7 +38,8 @@ import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from '
 import { natsFixture } from '@opencrane/event-store/testing';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { databases, openfga, until } from '@opencrane/authz/testing';
-import { createStore, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import type { Db, Query } from '@opencrane/projections/db';
 import { pgDb } from '@opencrane/projections/postgres';
 import { foldConnection, saveBearerConnection } from '../src/bearer-connections.ts';

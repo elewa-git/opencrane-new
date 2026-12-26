@@ -1,7 +1,7 @@
 import { OpenFgaClient } from '@openfga/sdk';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { encodeSession, type SessionData } from '@opencrane/auth';
+import { encodeSession, type SessionData } from '@opencrane/auth/session';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { systemClock } from '@opencrane/event-store/clock';

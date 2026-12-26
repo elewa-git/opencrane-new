@@ -9,7 +9,8 @@ import { surveyHistory } from '@opencrane/agents-personal-onboarding/survey/hist
 import {
   assistantAssignment, welcomeRequiredStep,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome';
-import type { AuthConfig, SessionData } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
+import type { SessionData } from '@opencrane/auth/session';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { savedMemberGroups } from '@opencrane/conversations/groups';
 import { memberCandidate } from '@opencrane/conversations/member-session';

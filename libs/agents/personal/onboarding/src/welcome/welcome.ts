@@ -18,7 +18,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentAdmission } from '@opencrane/people';
-import { isAuthorityChanged } from '@opencrane/authz';
+import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';

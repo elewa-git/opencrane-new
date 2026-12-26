@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { until } from '@opencrane/authz/testing';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { fixture } from './bridge-gate-fixture.ts';
 
 type TestBridge = Awaited<ReturnType<typeof fixture>>;

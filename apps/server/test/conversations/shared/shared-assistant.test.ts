@@ -12,13 +12,13 @@ import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { tokenIssuer } from '@opencrane/auth';
-import * as modelAuthority from '@opencrane/authz';
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import * as modelAuthority from '@opencrane/authz/checks/authority';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { SandboxClient } from '@opencrane/isolation';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import { sessionCookie } from '@opencrane/auth/testing/fixtures';
-import { rebuildMembers } from '@opencrane/authz';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { until } from '@opencrane/authz/testing';
 import { modelGrantHandler } from '@opencrane/models/model-grants';
 import { envelope } from '@opencrane/event-store/model-event';

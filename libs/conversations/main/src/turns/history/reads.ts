@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { z } from 'zod';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { activeChatMember, isChatRefused } from '../../participation/access.ts';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { readChatCommandFacts } from './chat-summary.ts';

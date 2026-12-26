@@ -4,7 +4,8 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
+import { createStore, type Binding } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { routineMissedSchema } from '@opencrane/events/routines';
 import { handlerSubscriptions } from '@opencrane/events/handlers';

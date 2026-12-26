@@ -6,7 +6,8 @@ import { startServer, TEST_OIDC_ENV, parseJsonLines, loggedUrls, sendRaw } from 
 import type { RunningServer } from './support/process/process.types.ts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { encodeSession, loadAuthConfig } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { invitationJoinReceiptSchema } from '@opencrane/protocol-people-members';
 

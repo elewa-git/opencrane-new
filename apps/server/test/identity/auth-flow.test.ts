@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { decodeSession, encodeSession, loadAuthConfig, type AuthConfig } from '@opencrane/auth';
+import { decodeSession, encodeSession } from '@opencrane/auth/session';
+import { loadAuthConfig, type AuthConfig } from '@opencrane/auth/config';
 import { buildServer } from '../../src/server.ts';
 import { DEFAULT_MOCK_USER, startMockOidcProvider } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
 import type { MockOidcProvider } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.types.ts';

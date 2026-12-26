@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { writeFile } from 'node:fs/promises';
 import { createEventStore } from '@opencrane/event-store/jetstream';
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { parseEventByType } from '@opencrane/events/parse';
 import { event } from '@opencrane/event-store/testing';
 import { BudgetActor } from '@opencrane/models/budget-actor';

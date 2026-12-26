@@ -2,8 +2,9 @@
 import { setImmediate as yieldIo } from 'node:timers/promises';
 import type { WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
-import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
-import type { Binding } from '@opencrane/authz';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import type { SessionData } from '@opencrane/auth/session';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import type { connectMemberFeed } from '@opencrane/projections/postgres';

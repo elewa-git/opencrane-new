@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Pool } from 'pg';
 import { JetStreamApiError } from '@nats-io/jetstream';
-import { createStore } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
 import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { createEventStore } from '@opencrane/event-store/jetstream';
 import { installMemoryPolicy } from '@opencrane/tools-catalogue/memory-policy';

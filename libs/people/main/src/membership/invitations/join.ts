@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readActiveIdentity } from '../admission.ts';
 import { z } from 'zod';
 import { currentMembership } from '../ownership/ownership.ts';
-import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
+import { isAuthorityChanged, authorityFence } from '@opencrane/authz/checks/authority';
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

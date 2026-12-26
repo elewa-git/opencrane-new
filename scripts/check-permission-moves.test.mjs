@@ -38,7 +38,7 @@ const handlerImports = `import { serverEvent } from '@opencrane/event-store/serv
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
@@ -139,6 +139,7 @@ function acceptModel()
 test('keeps the six model grant reads with one handler and the original Models errors', acceptModel);
 
 const modelChanges = [
+  ['the old membership import', admin, handler.replace('authz/members', 'authz')],
   ['the old model ID barrel', admin, handler.replace('events-models-providers/ids', 'events')],
   ['the former model module', admin,
     handler.replace('events-models-providers/ids', 'events-models-providers')],
@@ -275,6 +276,8 @@ function acceptToolMove(example)
 test.each([toolReads, toolChanges])('keeps the original Catalogue split for $entry', acceptToolMove);
 
 const toolEdits = [
+  [toolReads, 'an indirect membership check', 'catalogue', 'authz/members', 'authz'],
+  [toolChanges, 'an indirect membership check', 'admin', 'authz/members', 'authz'],
   [toolChanges, 'a retired grant command', 'admin', 'protocol-models-access', 'protocol'],
   [toolChanges, 'a redirected grant command', 'catalogue', 'protocol-models-access', 'protocol-other'],
   [toolReads, 'a retired candidate search', 'admin', 'protocol-models-access', 'protocol'],

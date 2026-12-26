@@ -4,8 +4,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { BadReadInput, registerPermissionRoutes } from '@opencrane/admin-requests';
 import type { PermissionOperations } from '@opencrane/admin-requests/operations';
-import type { AuthConfig } from '@opencrane/auth';
-import { grantStream } from '@opencrane/authz';
+import type { AuthConfig } from '@opencrane/auth/config';
+import { grantStream } from '@opencrane/authz/members';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import {
   publicGrantRow,

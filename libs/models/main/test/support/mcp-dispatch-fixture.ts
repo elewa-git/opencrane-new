@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { expect, onTestFinished } from 'vitest';
 import { z } from 'zod';
 import { readToolPolicy } from '../../src/tool-policy.ts';

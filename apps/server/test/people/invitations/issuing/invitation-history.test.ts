@@ -2,8 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 
-import { encodeSession } from '@opencrane/auth';
-import { memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { history } from '@opencrane/event-store/event-history';
 import { event } from '@opencrane/event-store/testing';
 import { PrincipalKind } from '@opencrane/events-envelope';

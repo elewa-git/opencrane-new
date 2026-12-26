@@ -1,4 +1,5 @@
-import { isOrganisationSession, readSessionCookie, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
+import { readSessionCookie } from '@opencrane/auth/session';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { sendCommand } from '@opencrane/models/chatgpt-plan-client';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';

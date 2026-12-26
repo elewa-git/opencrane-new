@@ -2,12 +2,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { admissions, descendantAccess, readDescendantAgreement, requireParent, requireRoot,
   requireRootActivity, requireSavedAdmission } from './admission/descendant-admission.ts';
 import { decisionActivity } from './decision-activity.ts';
-import { requireCurrentComputer, requireTurnDelegation } from '@opencrane/authz';
+import { requireCurrentComputer, requireTurnDelegation } from '@opencrane/authz/checks/turn-binding-check';
 import type { parseTurnToken } from './admission/decision-turn-token.ts';
 import type { BudgetActor } from './budgets/actor.ts';
 import { priceTableId } from '@opencrane/models-pricing';

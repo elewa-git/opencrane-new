@@ -4,7 +4,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { tokenVerifier } from '@opencrane/auth/tokens';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
-import { type Binding, decisionAuthorityFence, currentAuthority } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
+import { decisionAuthorityFence, currentAuthority } from '@opencrane/authz/checks/authority';
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
@@ -17,7 +18,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { decisionActivity } from '../decision-activity.ts';
-import { readDecisionGrants } from '@opencrane/authz';
+import { readDecisionGrants } from '@opencrane/authz/checks/decision-grants';
 import { groupMembership } from '@opencrane/people';
 import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
 import { history } from '@opencrane/event-store/event-history';

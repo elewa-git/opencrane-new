@@ -1,4 +1,4 @@
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';

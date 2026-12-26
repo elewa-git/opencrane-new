@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { routineControlSchema } from '@opencrane/events/routines';
 import { MemberAccessRefused } from '@opencrane/people';

@@ -193,7 +193,7 @@ export async function checkStart(context?: string) {
 const inspectScript = `
 import { Pool } from 'pg';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const events = await connectEventStore();
 try {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { turnTokenAudience } from '@opencrane/auth';
+import { turnTokenAudience } from '@opencrane/auth/tokens';
 import { fixture } from './fixture.ts';
 
 const sharingCases = [undefined, 'shared_only'] as const;

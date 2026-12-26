@@ -8,7 +8,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { personaRevisedDataSchema, personaApprovedDataSchema } from '@opencrane/events/survey';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { groupMembership } from '@opencrane/people';
-import { isAuthorityChanged } from '@opencrane/authz';
+import { isAuthorityChanged } from '@opencrane/authz/checks/authority';
 import { onboardingKeyIdentity } from '@opencrane/projections/keys';
 import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';

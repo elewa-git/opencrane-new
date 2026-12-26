@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { authorise, authoriseRead } from '@opencrane/models/effect-access';
 import { listEffects, readEffect, readEffectChange, resolveEffect } from '@opencrane/models/reconciliation';
 import { MemberAccessRefused } from '@opencrane/people';

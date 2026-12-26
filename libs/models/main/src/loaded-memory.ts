@@ -1,10 +1,10 @@
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { measureMemoryStep } from '@opencrane/memory/timing';
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
-import type { AuthorityPermissions, authorityFence } from '@opencrane/authz';
+import type { AuthorityPermissions, authorityFence } from '@opencrane/authz/checks/authority';
 import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
 import type { ThreadIdentity } from '@opencrane/memory/tool-context';
 import { loadedMemoryRights } from './memory-context.ts';

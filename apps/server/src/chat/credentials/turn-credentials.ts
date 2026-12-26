@@ -13,7 +13,8 @@ import { turnToolReaders } from '@opencrane/tools-offers/turn-readers';
 import type { recallBridge } from '../recall-bridge.ts';
 import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
 import { logInitialMemoryRefusal } from '@opencrane/memory/operations';
-import { computerCredentials, type tokenIssuer } from '@opencrane/auth';
+import { computerCredentials } from '@opencrane/auth/credentials';
+import type { tokenIssuer } from '@opencrane/auth/tokens';
 import {
   approvalActivity,
   confirmDecisionAccess,
@@ -22,7 +23,7 @@ import {
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { MemberAccessRefused } from '@opencrane/people';
-import { decisionAuthorityFence } from '@opencrane/authz';
+import { decisionAuthorityFence } from '@opencrane/authz/checks/authority';
 import type { connectMcpCatalogue } from '@opencrane/projections/postgres';
 import { modelForTask } from '@opencrane/models/routing';
 import { creationEvent } from '@opencrane/conversations/private-session';

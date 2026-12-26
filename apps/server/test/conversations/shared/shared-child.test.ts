@@ -10,7 +10,9 @@ import {
 } from '@opencrane/projections/conversations';
 import { pgDb } from '@opencrane/projections/postgres';
 import { ProjectionRunner } from '@opencrane/projections/runner';
-import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { rebuildMembers } from '@opencrane/authz/rebuild';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { participation } from '@opencrane/conversations/participation';
 

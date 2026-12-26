@@ -20,7 +20,7 @@ import { legacyChannel } from './support/bridge/legacy-journal.ts';
 import { expiryChannel, publishReadyComputer } from './support/bridge/expiry.ts';
 import { expectReplacement, finishHeldTurn } from './support/bridge/credential-checks.ts';
 import { BridgeExample } from '../../../tests/fixtures/computer/src/examples/bridge-examples.ts';
-import { tokenIssuer, turnTokenAudience } from '@opencrane/auth';
+import { tokenIssuer, turnTokenAudience } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import { conversations } from '@opencrane/projections/conversations';
 import { pgDb } from '@opencrane/projections/postgres';

@@ -6,7 +6,7 @@ import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { childResultPublishedDataSchema } from '@opencrane/events/child-publication';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { chatAccess, conversationParticipation, ChatRefused } from '../../participation/access.ts';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { inheritedChildSubjects } from '../child-access.ts';

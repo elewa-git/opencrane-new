@@ -4,7 +4,8 @@ import { readlinkSync, readdirSync } from "node:fs";
 import { once } from "node:events";
 import { promisify } from "node:util";
 import { expect, it } from "vitest";
-import { createStore, memberAuthorisation } from "../src/index.ts";
+import { createStore } from "../src/client.ts";
+import { memberAuthorisation } from "../src/members.ts";
 import { openfga, until } from "./services.ts";
 
 const exec = promisify(execFile);

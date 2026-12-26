@@ -4,7 +4,9 @@ import { z } from 'zod';
 import {
   AuthorityApplying, groupMembership,
 } from '@opencrane/people';
-import { authorityFence, memberAuthorisation, type Binding } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import type { Binding } from '@opencrane/authz/client';
 import { readFirstEvent } from '@opencrane/event-store/first-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readActiveMember, GroupRefused } from '@opencrane/people';

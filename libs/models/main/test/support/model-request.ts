@@ -1,7 +1,8 @@
 import { writeFile } from 'node:fs/promises';
 import { IncomingMessage, ServerResponse, type RequestListener } from 'node:http';
 import { Socket } from 'node:net';
-import { computerCredentials, tokenIssuer } from '@opencrane/auth';
+import { computerCredentials } from '@opencrane/auth/credentials';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { exportPKCS8, generateKeyPair } from 'jose';
 import { vi } from 'vitest';
 import { BudgetActor } from '../../src/budgets/actor.ts';

@@ -191,7 +191,7 @@ export async function reactionWorker(pauseHandlers = false)
   /** Keep authentication checks and substitute the test token issuer. */
   async function authModule()
   {
-    const original = await vi.importActual<typeof import('@opencrane/auth')>('@opencrane/auth');
+    const original = await vi.importActual<typeof import('@opencrane/auth/tokens')>('@opencrane/auth/tokens');
     return { ...original, tokenIssuer: issuer };
   }
   vi.doMock('@opencrane/projections/postgres', projectionModule);
@@ -199,7 +199,7 @@ export async function reactionWorker(pauseHandlers = false)
   vi.doMock('@opencrane/secrets', modelModule);
   vi.doMock('../../src/nightly-memory.ts', nightlyModule);
   vi.doMock('@opencrane/computers', lifecycleModule);
-  vi.doMock('@opencrane/auth', authModule);
+  vi.doMock('@opencrane/auth/tokens', authModule);
   for (const [name, value] of Object.entries(nats.env('dispatcher'))) {
     vi.stubEnv(name, value);
   }
@@ -258,7 +258,7 @@ export async function reactionWorker(pauseHandlers = false)
     vi.doUnmock('@opencrane/secrets');
     vi.doUnmock('../../src/nightly-memory.ts');
     vi.doUnmock('@opencrane/computers');
-    vi.doUnmock('@opencrane/auth');
+    vi.doUnmock('@opencrane/auth/tokens');
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     process.argv = previousArguments;

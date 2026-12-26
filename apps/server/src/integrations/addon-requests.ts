@@ -1,6 +1,6 @@
 /** @file Check member access to add-on requests and restrict decisions to administrators. */
 
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { requestAddon, decideAddon } from '@opencrane/tools-addons';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';

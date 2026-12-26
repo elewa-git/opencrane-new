@@ -8,7 +8,7 @@ import { personalOAuthRefresh } from '@opencrane/tools-accounts/oauth/refresh';
 import type { PreparePersonalOAuth } from '@opencrane/models/personal-mcp-dispatch.types';
 import { seedOwnership } from '@opencrane/people';
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { desktopConnection } from '@opencrane/computers-viewing/desktop';
 import { storageClient } from '@opencrane/files';
 import { scanFile } from '@opencrane/files';
@@ -22,7 +22,7 @@ import { startChildRecovery } from './chat/children/child-recovery.ts';
 import { startBridges } from './chat/bridge/start.ts';
 import type { ChatOptions } from './chat/options.ts';
 import { dispatcherReady } from './chat/dispatcher-status.ts';
-import { loadAuthConfig } from '@opencrane/auth';
+import { loadAuthConfig } from '@opencrane/auth/config';
 import { connectEventStore } from '@opencrane/event-store/jetstream';
 import {
   connectComputers, connectMcpCatalogue, connectMemberFeed, connectProjectionDb,

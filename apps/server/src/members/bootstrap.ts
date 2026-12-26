@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store/server-event';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { AuthConfig } from '@opencrane/auth';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { z } from 'zod';
 import { readBootstrapToken } from '../bootstrap-token.ts';
 import { sessionFor } from '@opencrane/auth/request-session';

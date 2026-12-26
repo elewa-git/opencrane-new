@@ -1,8 +1,9 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import https from 'node:https';
-import { encodeSession } from '@opencrane/auth';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { encodeSession } from '@opencrane/auth/session';
+import { createStore } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';

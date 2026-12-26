@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { WebSocketServer } from 'ws';
 import { onTestFinished, vi } from 'vitest';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import type { ChatOptions } from '../../../src/chat/options.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
 

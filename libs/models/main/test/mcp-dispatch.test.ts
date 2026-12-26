@@ -37,7 +37,7 @@ import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { auditTrail } from '@opencrane/projections/audit';
 import { conversations } from '@opencrane/projections/conversations';
 import { budgetStopHandler } from '../src/budgets/budget-stop-handler.ts';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import { decideApproval, readApproval } from '../src/approvals.ts';
 import { ingestUsage } from '../src/admission/gateway.ts';
 import { readToolPolicy, setToolPolicy } from '../src/tool-policy.ts';

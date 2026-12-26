@@ -10,7 +10,7 @@ import { assert, it } from 'vitest';
 import { WebSocket, type RawData } from 'ws';
 import { z } from 'zod';
 
-import { encodeSession } from '@opencrane/auth';
+import { encodeSession } from '@opencrane/auth/session';
 import { until } from '@opencrane/authz/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { freePort } from '@opencrane/event-store/testing';

@@ -1,4 +1,4 @@
-import type { memberAuthorisation } from '@opencrane/authz';
+import type { memberAuthorisation } from '@opencrane/authz/members';
 import { assistantSettingsChangedDataSchema } from '@opencrane/events-agents';
 import {
   departureCleanupCompletedSchema,

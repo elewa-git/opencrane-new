@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { readActiveMember } from '@opencrane/people';
 import type { GroupOptions } from '@opencrane/tools-accounts/options';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';

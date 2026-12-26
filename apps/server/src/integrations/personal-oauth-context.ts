@@ -1,5 +1,7 @@
-import { createEnvelopeCodec, cookieValues, readSessionCookie, serializeCookie,
-  type AuthConfig } from '@opencrane/auth';
+import { createEnvelopeCodec } from '@opencrane/auth/codec';
+import { cookieValues, serializeCookie } from '@opencrane/auth/cookies';
+import { readSessionCookie } from '@opencrane/auth/session';
+import type { AuthConfig } from '@opencrane/auth/config';
 import { sha256Hex } from '@opencrane/events/digest';
 import { handoffSchema } from '@opencrane/tools-accounts/oauth/handoff';
 import type { PersonalOAuthHandoff } from '@opencrane/tools-accounts/oauth/context';

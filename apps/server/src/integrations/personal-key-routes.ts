@@ -4,7 +4,7 @@ import { invalidBody } from './instance-routes.ts';
 import { personalConnectionRefusal, logPersonalConnectionFailure }
   from './personal-connection-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig } from '@opencrane/auth/config';
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import { BearerIdentityRefused } from '@opencrane/models/bearer-identity';
 import {

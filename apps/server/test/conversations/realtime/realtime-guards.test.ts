@@ -1,8 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { SessionData } from '@opencrane/auth';
-import { loadAuthConfig } from '@opencrane/auth';
-import type { Binding } from '@opencrane/authz';
+import type { SessionData } from '@opencrane/auth/session';
+import { loadAuthConfig } from '@opencrane/auth/config';
+import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { WebSocket } from 'ws';
 import type { RealtimeOptions } from '../../../src/realtime.ts';

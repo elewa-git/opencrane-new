@@ -5,7 +5,7 @@ import { releaseTurnCredentials } from '../src/chat/credentials/turn-credentials
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { changeConnectionSelection } from '@opencrane/models/connection-selection';
 import { savePersonalKey } from '@opencrane/tools-accounts/personal/key';
 import { envelope } from '@opencrane/event-store/model-event';

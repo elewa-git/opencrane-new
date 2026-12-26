@@ -1,4 +1,4 @@
-import { memberAuthorisation } from '@opencrane/authz';
+import { memberAuthorisation } from '@opencrane/authz/members';
 import { z } from 'zod';
 import type { readProviders } from '@opencrane/projections/providers';
 import { providerReceipt, providerHistory, providerPermission, providerStatus } from './providers.ts';

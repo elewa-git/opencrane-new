@@ -1,4 +1,4 @@
-import type { Binding } from '@opencrane/authz';
+import type { Binding } from '@opencrane/authz/client';
 import type { ProviderVerificationOptions, verifyProviderCapability } from './provider-verification.ts';
 
 /** Use the same token issuer, access rules and key service as the decision listener. */

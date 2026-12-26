@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { Pool } from "pg";
 import { tcpProxy } from "@opencrane/event-store/testing";
-import { createStore, memberAuthorisation } from '../src/index.ts';
+import { createStore } from '../src/client.ts';
+import { memberAuthorisation } from '../src/members.ts';
 
 export async function permissionStore(fga: Pick<Awaited<ReturnType<typeof openfga>>, 'apiUrl'>,
   silo: string) {

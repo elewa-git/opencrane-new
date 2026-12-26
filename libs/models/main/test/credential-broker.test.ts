@@ -14,7 +14,7 @@ import type { Db } from '@opencrane/projections/db';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from '../src/bearer-connections.ts';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { connectionCustody, type ConnectionStage } from '@opencrane/secrets';
 import { credentialBroker } from '../src/credential-broker.ts';
 import { MemberAccessRefused } from '@opencrane/people';

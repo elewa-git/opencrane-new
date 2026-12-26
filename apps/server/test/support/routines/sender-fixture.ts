@@ -5,7 +5,7 @@ import { expect, vi } from 'vitest';
 import { z } from 'zod';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { generateKeyPairSync } from 'node:crypto';
-import { tokenIssuer } from '@opencrane/auth';
+import { tokenIssuer } from '@opencrane/auth/tokens';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { until } from '@opencrane/authz/testing';
 import { computerChannel } from '../../../../computer/test/support/bridge/channel.ts';
@@ -13,7 +13,8 @@ import { connectBridge } from '../../../src/chat/bridge.ts';
 import {
   conversationId, input, messageId, selection, SenderIdentity, SenderTurn, turnId,
 } from './sender-identity.ts';
-import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
+import { createStore } from '@opencrane/authz/client';
+import { grantStream, memberAuthorisation } from '@opencrane/authz/members';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

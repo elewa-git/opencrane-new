@@ -1,7 +1,7 @@
 /** @file Verify that a competing access change prevents decision and dispatch. */
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { grantStream } from '@opencrane/authz';
+import { grantStream } from '@opencrane/authz/members';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { grantGivenDataSchema } from '@opencrane/events-grants';
 import { setTimeout as delay } from 'node:timers/promises';

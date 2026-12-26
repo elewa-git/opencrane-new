@@ -21,8 +21,8 @@ import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch } from '@opencrane/handlers/dispatcher';
-import { memberAuthorisation } from '@opencrane/authz';
-import { tokenIssuer } from '@opencrane/auth';
+import { memberAuthorisation } from '@opencrane/authz/members';
+import { tokenIssuer, type IssuedToken } from '@opencrane/auth/tokens';
 import { createLogger } from '@opencrane/observability';
 import { scanNightlyMemory } from './nightly-memory.ts';
 import { memoryPrepareHandler } from '@opencrane/handlers';
@@ -238,7 +238,9 @@ try {
     if (!Number.isSafeInteger(idleMs) || idleMs < 1) throw new Error('COMPUTER_IDLE_MS must be positive');
     const dispatcherRuntime = runtime;
     const commandStore = commands.store;
-    async function startWorkers() {
+    /** Recover unfinished jobs and start dispatch before marking the worker ready. */
+    async function startWorkers()
+    {
       if (custody) {
         function scanFailed() {
           logger.error('Connection custody scan failed');
@@ -267,7 +269,9 @@ try {
         await scanNightlyMemory(memoryReadTables, commandStore, silo, occurrence);
       }
       await dispatcherRuntime.startNightly(scanNightly);
-      function deliverCredentials(id: string, token: import('@opencrane/auth').IssuedToken) {
+      /** Give this Computer its short-lived token and the public key used to verify it. */
+      function deliverCredentials(id: string, token: IssuedToken)
+      {
         return kube.credentials(id, token, tokens.jwks.keys[0]);
       }
       const watchOptions = { silo, idleMs, signal: stop.signal, reportRecovery };

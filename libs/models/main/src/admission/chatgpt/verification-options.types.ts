@@ -1,4 +1,4 @@
-import type { tokenIssuer } from '@opencrane/auth';
+import type { tokenIssuer } from '@opencrane/auth/tokens';
 
 type ProviderTokens = Awaited<ReturnType<typeof tokenIssuer>>;
 

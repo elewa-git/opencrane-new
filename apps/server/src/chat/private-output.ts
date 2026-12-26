@@ -6,7 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store/contract';
 import { approvalActivity, changesDecisionActivity } from '@opencrane/models/decision-activity';
 import { prepareLoadedMemory } from '@opencrane/models/loaded-memory';
 import { memoryReferences } from '@opencrane/memory/references';
-import { decisionAuthorityFence, authorityFence } from '@opencrane/authz';
+import { decisionAuthorityFence, authorityFence } from '@opencrane/authz/checks/authority';
 import { history } from '@opencrane/event-store/event-history';
 import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol/chat';
 import { computerFrameSchema } from '@opencrane/conversations-frames';

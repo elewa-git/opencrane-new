@@ -15,7 +15,7 @@ import { confirmCredentialRelease, confirmPreparedCredentialRelease, credentialR
   type PreparedCredentialRelease } from './credential-release.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
-import { requireTrackedPosition } from '@opencrane/authz';
+import { requireTrackedPosition } from '@opencrane/authz/checks/mcp-position';
 
 const contextSchema = toolCredentialReleaseSchema.pick({ requestId: true, permitId: true,
   userId: true, assistantId: true, computerId: true, computerGeneration: true,

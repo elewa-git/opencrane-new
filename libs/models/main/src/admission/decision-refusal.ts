@@ -7,7 +7,7 @@ import { z, ZodError } from 'zod';
 import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import { DecisionRefusal } from '@opencrane/models-decision-audit';
 import { ModelRequestRefused } from '@opencrane/budgets-replay';
-import { ModelAccessRefused } from '@opencrane/authz';
+import { ModelAccessRefused } from '@opencrane/authz/checks/authority';
 import { BudgetRefused } from '../budgets/budget-refusal.ts';
 import { LoadedMemoryRefused } from '@opencrane/isolation/loaded-memory-refused';
 import { MemoryToolRefusal } from '@opencrane/memory/tool-reply';

@@ -19,7 +19,7 @@ function authorisation()
 {
   return { checkApplied: access.checkApplied };
 }
-async function authzModule(importOriginal: () => Promise<typeof import('@opencrane/authz')>)
+async function authzModule(importOriginal: () => Promise<typeof import('@opencrane/authz/members')>)
 {
   const authz = await importOriginal();
   return { ...authz, memberAuthorisation: authorisation };
@@ -30,7 +30,7 @@ async function timersModule(importOriginal: () => Promise<typeof import('node:ti
   return { ...timers, setTimeout: access.delay };
 }
 vi.mock('@opencrane/people', membershipModule);
-vi.mock('@opencrane/authz', authzModule);
+vi.mock('@opencrane/authz/members', authzModule);
 vi.mock('node:timers/promises', timersModule);
 
 import { invitationActor } from '@opencrane/people/invitation-access';

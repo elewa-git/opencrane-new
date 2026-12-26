@@ -11,7 +11,7 @@ import {
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers';
-import { authorityFence } from '@opencrane/authz';
+import { authorityFence } from '@opencrane/authz/checks/authority';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentMembership } from '@opencrane/people';
 
