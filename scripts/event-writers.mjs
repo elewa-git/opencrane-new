@@ -5,6 +5,7 @@ import { AddonEventType } from '../libs/events/main/src/addon-requests.ts';
 import { ConversationEventType } from '../libs/events/main/src/chat-event-type.ts';
 import { HostedImageEventType } from '../libs/events/main/src/hosted-image.ts';
 import { McpInstanceEventType } from '../libs/events/main/src/mcp-instance.ts';
+import { RoutineEventType } from '../libs/events/main/src/routines.ts';
 import { ComputerReportType } from '../libs/events/conversations/reports/src/computer-report-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
@@ -28,6 +29,7 @@ const eventOwners = new Map([
     symbol: 'McpInstanceEventType',
     names: McpInstanceEventType,
   }],
+  ['@opencrane/events/routines', { symbol: 'RoutineEventType', names: RoutineEventType }],
   ['@opencrane/events-conversations-reports', {
     symbol: 'ComputerReportType',
     names: ComputerReportType,

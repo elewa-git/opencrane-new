@@ -77,6 +77,20 @@ function recordedType(code)
   return results[0].type;
 }
 
+/** Require the routine catalogue even when the caller gives the import another name. */
+function routineWriter()
+{
+  const source = "import { RoutineEventType as Routine } from '@opencrane/events/routines';";
+  const other = "import { RoutineEventType as Routine } from '@opencrane/events/routine-fold';";
+  const body = 'serverEvent({ type: Routine.Paused, data });';
+  const saved = recordedType(source + body);
+  const unresolved = recordedType(other + body);
+  expect(saved).toBe('routine.paused');
+  expect(unresolved).toBe('unresolved Routine.Paused');
+}
+
+test('recognises routine events only from the named runtime export', routineWriter);
+
 /** Follow named imports and local aliases through both event builders. */
 function namedChoices()
 {

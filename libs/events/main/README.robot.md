@@ -731,6 +731,9 @@ accepted [design](../../../docs/specs/phase-3/p3-17-take-control.md).
 
 ## Routine contracts
 
+Import `RoutineEventType` from `@opencrane/events/routines` when writing or matching a
+routine event. The event ownership check recognises this runtime export and its aliases.
+
 Design [p4-24-routines.md](../../../docs/specs/phase-4/p4-24-routines.md), PR row 1.
 The [catalogue](../../../docs/architecture/events.md#routines-and-delegation) describes the fields.
 Envelope checks bind stream, server source, actor and command id; they do not prove live rights.

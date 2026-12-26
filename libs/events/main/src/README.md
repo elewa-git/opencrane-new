@@ -10,6 +10,7 @@ producers and readers.
 
 ## Main files
 
+- [Routines](routines.ts) names the changes a routine can record and checks their fields.
 - [Ownership](../../people/ownership/src/ownership.ts) checks the initial owners, transfers and confirmations.
 - [Conversation subjects](conversation.ts) match a saved record to its conversation or member.
   [Conversation checks](../../conversations/main/README.md) validate the fields.
