@@ -2,31 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { connectionRefreshStartedDataSchema } from '@opencrane/events-connections/oauth';
 import { sha256Hex } from '@opencrane/events-digest';
 import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { Binding } from '@opencrane/authz/client';
 import type { Db } from '@opencrane/projections/db';
-import type { connectionCustody } from '@opencrane/secrets/connection-custody';
 import { foldConnection } from '@opencrane/tools-credentials-history/personal';
 import { foldConnectionSelection } from '@opencrane/tools-credentials-history/selection';
 import { requirePersonalConnectionAccess }
   from '@opencrane/models/connection-selection';
 import { withConnectionStage } from '@opencrane/secrets/connection-stage-lock';
 import { currentMembership } from '@opencrane/people/ownership/state';
+import type { PersonalOAuthRefreshOptions } from '../options.types.ts';
 import { startPersonalOAuthRefresh, claimPersonalOAuthRefresh } from './oauth-refresh.ts';
 import { savePersonalOAuthRefresh } from './oauth-refresh-save.ts';
-import type { OAuthConfigurationLoader } from '@opencrane/tools-credentials-selection/types';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
 import { oauthRefreshDue } from '@opencrane/tools-credentials-oauth/refresh';
-
-export interface PersonalOAuthRefreshOptions {
-  store: EventStore;
-  binding: Binding;
-  db: Pick<Db, 'lock'>;
-  custody: ReturnType<typeof connectionCustody>;
-  loadConfiguration: OAuthConfigurationLoader;
-  network?: RemoteNetwork;
-}
 
 /** Start each account history with a separate list. */
 function emptyRecords(): StoredEvent[] {

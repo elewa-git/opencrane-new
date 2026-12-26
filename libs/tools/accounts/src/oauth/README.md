@@ -25,7 +25,9 @@ account while its settings are changing.
 - [oauth-callback.ts](oauth-callback.ts) checks the reply before accepting its code.
 - [oauth-worker.ts](oauth-worker.ts) exchanges the code once or recovers the saved reply.
 - [oauth-confirmation.ts](oauth-confirmation.ts) checks the verified identity and saves the account.
-- [oauth-refresh-runtime.ts](oauth-refresh-runtime.ts) renews a selected personal account when due.
+- [oauth-refresh-runtime.ts](oauth-refresh-runtime.ts) renews a selected personal account
+  when due. Its [options](../options.types.ts) identify the account store, permissions
+  and provider settings to check before a renewal.
 - [oauth-refresh.ts](oauth-refresh.ts) starts and claims one renewal attempt.
 - [oauth-refresh-worker.ts](oauth-refresh-worker.ts) exchanges it once with the provider.
 - [oauth-refresh-save.ts](oauth-refresh-save.ts) saves the verified replacement.

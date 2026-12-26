@@ -20,6 +20,14 @@ export interface PersonalOAuthDependencies {
   network?: RemoteNetwork;
 }
 
+/** Use the current membership and provider settings when renewing a selected account. */
+export interface PersonalOAuthRefreshOptions
+  extends PersonalOAuthDependencies, Pick<MembershipOptions, 'store' | 'binding'>
+{
+  /** Load the provider settings that applied to the saved permission. */
+  loadConfiguration: OAuthConfigurationLoader;
+}
+
 /** Add optional account services to the signed-in member’s access checks. */
 export interface GroupOptions extends MembershipOptions {
   /** Renew or connect a personal account when sign-in is configured. */
