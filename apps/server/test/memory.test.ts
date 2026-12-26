@@ -33,6 +33,7 @@ import { reconcileCommands } from '@opencrane/memory-changes/commands';
 import * as memoryAdmission from '@opencrane/memory-changes';
 import { buildServer } from '../src/server.ts';
 import { checkInvoicePages, readBoundedFactPage } from './support/memory/facts/memory-search.ts';
+import { bindingInput, directChatExample, ordinaryMemberExample } from './memory/examples.ts';
 import { holdMaintenanceRead, trackMaintenanceQueries } from './memory/maintenance-queries.ts';
 import { interruptMessageReads } from './memory/source-outage.ts';
 import { memoryKeyFiles } from './support/memory/facts/memory-key-files.ts';
@@ -40,9 +41,6 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 vi.mock('node:fs', { spy: true });
 
-// Keep these saved values independent of the schemas for a direct chat and an ordinary member.
-const directChatExample = 'direct';
-const ordinaryMemberExample = 'member';
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -3624,8 +3622,6 @@ async function fairQueueAcrossScopesAndSessions() {
 it('lets another member save with four occupied slots and a flood across scopes and sessions',
   fairQueueAcrossScopesAndSessions);
 
-const bindingInput = { commandId: 'bind-own', expectedRevision: 0,
-  assistantId: 'dream-personal', payingGroupId: 'dream-sales', enabled: true, acceptedCapCents: 100 };
 function bind(scopePath: string, payload: object, memberId = 'dreamer') {
   const session = { sub: `idp-${memberId}`, orgId: 'org-acme', roles: ['owner'],
     authTime: 1790856000, exp: 2000000000 };
