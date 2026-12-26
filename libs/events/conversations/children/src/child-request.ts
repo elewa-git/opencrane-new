@@ -1,10 +1,11 @@
 /** @file Validate child conversation requests, failures and retries against the saved intent. */
-import { childActivatedEvent } from './child-activation.ts';
+import { childActivatedEvent, childActivatedEventSchema } from './child-activation.ts';
 import { z } from 'zod';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { event } from '@opencrane/events-definitions';
 
 /** Identify a reviewed request saved before the first child message. */
@@ -101,3 +102,18 @@ const childRetryRequestedEvent = event('conversation.child_retry_requested', 'co
 export const childRequestEvents = [
   childRequestEvent, childStartFailedEvent, childRetryRequestedEvent, childActivatedEvent,
 ];
+
+/** Check that a side conversation request and its later results identify the right turn. */
+export function validChildRequest(event: EventEnvelope) {
+  if (event.type === 'conversation.child_activated') {
+    return childActivatedEventSchema.safeParse(event).success;
+  }
+  if (event.type === 'conversation.child_retry_requested') {
+    return childRetryRequestedEventSchema.safeParse(event).success;
+  }
+  if (event.type === 'conversation.child_start_failed') {
+    return childStartFailedEventSchema.safeParse(event).success;
+  }
+  return event.type !== 'conversation.child_requested' ||
+    childRequestedEventSchema.safeParse(event).success;
+}
