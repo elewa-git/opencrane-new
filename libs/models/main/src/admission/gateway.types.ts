@@ -4,6 +4,8 @@ import type {
 } from 'node:child_process';
 import type { Readable } from 'node:stream';
 
+import type { GatewayUsageReport } from '@opencrane/events-effects/types';
+
 import type { BudgetActor } from '../budgets/actor.ts';
 import type { ToolEventLog } from '../mcp-dispatch.types.ts';
 
@@ -15,6 +17,16 @@ export interface GatewayUsageWriter extends ToolEventLog
   /** Keep a hold open when the provider may have run without reporting a charge. */
   uncertain: BudgetActor['uncertain'];
 }
+
+/** Keep ordinary Gateway evidence local when the writer receives provider reports privately. */
+export interface GatewayUsageReporter extends ToolEventLog
+{
+  /** Resolve only after the writer acknowledges the permit on this line. */
+  reportUsage(report: GatewayUsageReport): Promise<void>;
+}
+
+/** Choose one destination for provider reports before reading the first line. */
+export type GatewayUsageDestination = GatewayUsageWriter | GatewayUsageReporter;
 
 /** Resume settlement after the last complete usage record. */
 export interface UsageCursor

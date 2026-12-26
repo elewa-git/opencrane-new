@@ -2,6 +2,10 @@
 import type { z } from 'zod';
 
 import type { effectObservedDataSchema, effectUncertainDataSchema } from './effects.ts';
+import type { gatewayUsageReport } from './gateway-usage.ts';
+
+/** Carry provider counts or failure evidence for a single permit without a price or amount. */
+export type GatewayUsageReport = z.infer<typeof gatewayUsageReport>;
 
 /** Describe one completed call after the gateway report has passed validation. */
 export type EffectObservedData = z.infer<typeof effectObservedDataSchema>;
