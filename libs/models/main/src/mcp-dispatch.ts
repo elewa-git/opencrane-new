@@ -18,9 +18,13 @@ import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
 import { toolGenerationHeader, toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
 import { forwardRemote } from '@opencrane/tools-remote/exchange';
-import type { RemoteObserver } from '@opencrane/tools-remote/exchange.types';
+import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import type { ApprovedTool, RemoteExchange, RemoteObserver, RemoteTarget }
+  from '@opencrane/tools-remote/exchange.types';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
 import { createLogger } from '@opencrane/observability';
+import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
+import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
 import { recordAdapterObservation, recordToolObservation } from './tool-dispatch.ts';
 import { requireGatewayAcknowledgement, requireGatewayPosition } from './admission/gateway-admission.ts';
@@ -34,6 +38,8 @@ import { preparePersonalCredential }
 import type { mcpPolicy } from './mcp.ts';
 import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store/model-event';
+
+const personalUnavailable = 'Personal tool unavailable';
 
 type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
 function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) {
@@ -49,7 +55,7 @@ function requirePersonalRelease(policy: Policy,
   if (!release || release.profileId !== policy.personal.profileId ||
       release.generation !== policy.personal.generation ||
       release.selectionRevision !== policy.personal.selectionRevision) {
-    throw new Error('Personal tool unavailable');
+    throw new Error(personalUnavailable);
   }
 }
 
@@ -223,7 +229,8 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
       return;
     }
     if (target) {
-      await forwardRemote(target, permit, body, res, options?.remoteNetwork ?? {}, observe!);
+      const call = remoteExchange(target, permit, body, personalRequest.network);
+      await forwardRemote(call, res, observe!);
       return;
     }
     forward(route, permit, body, res, memoryContext);
@@ -451,10 +458,10 @@ function requireFreshDispatch(req: IncomingMessage, res: ServerResponse,
 function forward(route: Route, permit: Permit, body: string, res: ServerResponse,
   memoryContext?: string) {
   const destination = new URL(`http://${route.upstream}`);
-  const method = permit.memory?.method ?? 'tools/call';
-  const toolName = method === 'tools/call' ? permit.toolName : '';
+  const method = permit.memory?.method ?? toolCallMethod;
+  const toolName = method === toolCallMethod ? permit.toolName : '';
   const headers = { 'content-type': 'application/json', accept: 'application/json',
-    'mcp-protocol-version': '2026-07-28', 'mcp-method': method,
+    'mcp-protocol-version': toolProtocolVersion, 'mcp-method': method,
     'mcp-name': toolName, 'x-request-id': permit.requestId,
     [toolRevisionHeader]: permit.schemaDigest,
     [toolGenerationHeader]: route.generation!,
@@ -487,25 +494,56 @@ function forward(route: Route, permit: Permit, body: string, res: ServerResponse
   upstream.end(body);
 }
 
+/** Pass only the checked destination, request bytes and approved tool fields to the adapter. */
+function remoteExchange(target: RemoteTarget, permit: ApprovedTool, raw: string,
+  network: RemoteNetwork): RemoteExchange
+{
+  const { toolName, schemaDigest } = permit;
+  return { target, raw, network, toolName, schemaDigest };
+}
+
+/** Let the broker release one key only after the matching request has been admitted. */
 function personalDispatch(store: BudgetActor['store'], silo: string,
-  request: PersonalDispatchRequest) {
+  request: PersonalDispatchRequest)
+{
   const { permit, target, dispatch, body, res, deadline, network } = request;
   const release = permit.release;
-  if (!target || !release) return undefined;
-  if (!dispatch) throw new Error('Personal tool unavailable');
+  if (!target || !release)
+    return undefined;
+  if (!dispatch)
+    throw new Error(personalUnavailable);
+  const call = remoteExchange(target, permit, body, network);
+  const credentialDispatch = dispatch;
+  const credentialRelease = release;
   let observer: RemoteObserver | undefined;
   let sendCredential: (() => Promise<void>) | undefined;
-  async function sendAccess(material: string) {
-    if (!observer) throw new Error('Personal tool unavailable');
-    await forwardRemote(target!, permit, body, res, network, observer, material);
+
+  /** Keep the released value out of the request object and all evidence callbacks. */
+  async function sendAccess(material: string)
+  {
+    if (!observer)
+      throw new Error(personalUnavailable);
+    await forwardRemote(call, res, observer, material);
   }
-  async function prepare() {
-    const credentialRequest = { decisionId: permit.budget.decisionId, release: release!,
-      deadline, confirmAccess: permit.confirmAccess, sendAccess };
-    sendCredential = await preparePersonalCredential(store, silo, dispatch!, credentialRequest);
+
+  /** Prepare the release evidence before entering the shared budget queue. */
+  async function prepare()
+  {
+    const credentialRequest = {
+      decisionId: permit.budget.decisionId,
+      release: credentialRelease,
+      deadline,
+      confirmAccess: permit.confirmAccess,
+      sendAccess,
+    };
+    sendCredential = await preparePersonalCredential(store, silo, credentialDispatch, credentialRequest);
   }
-  async function send(observe: RemoteObserver) {
-    if (!sendCredential) throw new Error('Personal tool unavailable');
+
+  /** Bind the outcome recorder before the broker rechecks access and releases the credential. */
+  async function send(observe: RemoteObserver)
+  {
+    if (!sendCredential)
+      throw new Error(personalUnavailable);
     observer = observe;
     await sendCredential();
   }

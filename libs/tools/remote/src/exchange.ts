@@ -1,52 +1,107 @@
 /** @file Attach a released credential only to the approved MCP request and check its reply. */
-import type { ServerResponse } from 'node:http';
+import type { OutgoingHttpHeaders, ServerResponse } from 'node:http';
+import { constants as status } from 'node:http2';
 
 import { ToolDispatchOutcome } from '@opencrane/events-tools-calls/dispatch';
 import { exchangeRemote } from '@opencrane/isolation/network/remote-https';
-import type { RemoteNetwork } from '@opencrane/isolation/network/remote-https.types';
+import { createLogger } from '@opencrane/observability';
+import { toolCallMethod } from '@opencrane/protocol-tools-requests/call';
+import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { toolRevisionHeader } from '@opencrane/tools-dispatch/route';
 
-import type { ApprovedTool, RemoteObserver, RemoteTarget } from './exchange.types.ts';
+import type { RemoteExchange, RemoteObserver } from './exchange.types.ts';
 import { requireRemoteReply } from './reply.ts';
 
-/** Forward the authorised bytes once and save evidence before replying to the gateway. */
-export async function forwardRemote(target: RemoteTarget, permit: ApprovedTool,
-  raw: string, res: ServerResponse, network: RemoteNetwork, observe: RemoteObserver,
-  material?: string)
+const logger = createLogger('remote-tool');
+const exchangeTimeoutMs = 30_000;
+const maximumReplyBytes = 1024 * 1024;
+const jsonMime = 'application/json';
+const jsonHeaders = { 'content-type': jsonMime };
+const printableCredential = /^[\x21-\x7e]+$/u;
+const refusedCredential = 'MCP credential refused';
+
+/** Build fresh headers so an agent cannot choose a credential or override the destination. */
+function toolHeaders(call: RemoteExchange, material?: string): OutgoingHttpHeaders
 {
-  if (material !== undefined && !/^[\x21-\x7e]+$/u.test(material)) {
-    throw new Error('MCP credential refused');
+  const headers: OutgoingHttpHeaders = {
+    host: call.target.endpoint.host,
+    'content-type': jsonMime,
+    accept: jsonMime,
+    'content-length': String(Buffer.byteLength(call.raw)),
+    'mcp-protocol-version': toolProtocolVersion,
+    'mcp-method': toolCallMethod,
+    'mcp-name': call.toolName,
+    [toolRevisionHeader]: call.schemaDigest,
+  };
+  if (material === undefined)
+    return headers;
+  if (!printableCredential.test(material))
+    throw new Error(refusedCredential);
+  headers.authorization = `Bearer ${material}`;
+  return headers;
+}
+
+/** Stop waiting after the exchange deadline. A lost reply cannot prove the tool did nothing. */
+async function checkedReply(call: RemoteExchange, signal: AbortSignal, material?: string)
+{
+  const headers = toolHeaders(call, material);
+  try
+  {
+    const received = await exchangeRemote(call.target, call.raw, headers, call.network,
+      signal, maximumReplyBytes);
+    return requireRemoteReply(received.data, received.contentType, call.raw, material);
   }
+  catch (cause)
+  {
+    // The peer can put a credential in an error message or address. Log only the failure category.
+    const diagnostic = { timedOut: signal.aborted, invalidJson: cause instanceof SyntaxError };
+    logger.warn(diagnostic, 'Remote tool reply unavailable');
+    return undefined;
+  }
+}
+
+/** Save the result before returning any tool data. Never repeat an uncertain exchange. */
+export async function forwardRemote(call: RemoteExchange, response: ServerResponse,
+  observe: RemoteObserver, material?: string): Promise<void>
+{
   const controller = new AbortController();
-  function timedOut() { controller.abort(); }
-  const timer = setTimeout(timedOut, 30_000);
-  const headers = { host: target.endpoint.host, 'content-type': 'application/json',
-    accept: 'application/json', 'content-length': String(Buffer.byteLength(raw)),
-    'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/call',
-    'mcp-name': permit.toolName, [toolRevisionHeader]: permit.schemaDigest,
-    ...(material === undefined ? {} : { authorization: `Bearer ${material}` }) };
-  let reply: Awaited<ReturnType<typeof exchangeRemote>> | undefined;
-  try {
-    const received = await exchangeRemote(target, raw, headers, network,
-      controller.signal, 1024 * 1024);
-    const safeData = requireRemoteReply(received.data, received.contentType, raw, material);
-    reply = { ...received, data: safeData };
-  } catch {
-    // Keep every failed exchange unknown, including refusal before confirmed receipt.
-  } finally { clearTimeout(timer); }
-  try {
-    const outcome = reply ? ToolDispatchOutcome.Responded : ToolDispatchOutcome.OutcomeUnknown;
+  /** Interrupt the outstanding request if the remote service stops responding. */
+  function timedOut()
+  {
+    controller.abort();
+  }
+  const timer = setTimeout(timedOut, exchangeTimeoutMs);
+  let data: Buffer | undefined;
+  try
+  {
+    data = await checkedReply(call, controller.signal, material);
+  }
+  finally
+  {
+    clearTimeout(timer);
+  }
+  const outcome = data ? ToolDispatchOutcome.Responded : ToolDispatchOutcome.OutcomeUnknown;
+  try
+  {
     await observe(outcome);
-  } catch {
-    res.writeHead(503);
-    res.end();
+  }
+  catch (cause)
+  {
+    const diagnostic = { outcome, invalidRecord: cause instanceof TypeError };
+    logger.warn(diagnostic, 'Could not record remote tool result');
+    response.writeHead(status.HTTP_STATUS_SERVICE_UNAVAILABLE);
+    response.end();
     return;
   }
-  if (reply) {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(reply.data);
+  if (data)
+  {
+    response.writeHead(status.HTTP_STATUS_OK, jsonHeaders);
+    response.end(data);
     return;
   }
-  res.writeHead(controller.signal.aborted ? 504 : 502);
-  res.end();
+  const failure = controller.signal.aborted
+    ? status.HTTP_STATUS_GATEWAY_TIMEOUT
+    : status.HTTP_STATUS_BAD_GATEWAY;
+  response.writeHead(failure);
+  response.end();
 }
