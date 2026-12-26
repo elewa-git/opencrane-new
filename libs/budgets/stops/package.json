@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./pending": "./src/pending-budget-stops.ts",
-    "./turn": "./src/budget-turn.ts"
+    "./turn": "./src/budget-turn.ts",
+    "./types": "./src/budget-stop.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

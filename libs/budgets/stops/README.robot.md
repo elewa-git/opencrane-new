@@ -30,6 +30,14 @@ Show a settled charge in integer euro cents. An unsettled call without an
 admission is held until expiry. Report zero held cents for held and possibly
 sent calls in this view.
 
+## Request and stop types
+
+Import [BudgetStopQuery and BudgetStop](src/budget-stop.types.ts) from
+`@opencrane/budgets-stops/types`. A query identifies the admitted work and
+the message sequence. Supply `recordedStopId` when a spending stop was
+saved in the conversation. Only a spending stop carries the reason and
+reference needed for delivery.
+
 ## Delivery
 
 Use [pendingBudgetStops](src/pending-budget-stops.ts) from

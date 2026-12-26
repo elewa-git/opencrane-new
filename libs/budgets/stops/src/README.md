@@ -11,6 +11,7 @@ for each unfinished turn. Show the charges for calls from that turn only.
 
 - [budget-turn.ts](budget-turn.ts) checks delegated work, finds a stop and orders the calls.
 - [pending-budget-stops.ts](pending-budget-stops.ts) selects stops for the Server bridge.
+- [budget-stop.types.ts](budget-stop.types.ts) describes a stop and the work it applies to.
 
 ## How it connects
 

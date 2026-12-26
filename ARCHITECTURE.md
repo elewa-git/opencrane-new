@@ -735,6 +735,7 @@ libs/budgets/reservations/src/
   dispatch.types.ts
   reservation.ts
 libs/budgets/stops/src/
+  budget-stop.types.ts
   budget-turn.ts
   pending-budget-stops.ts
 libs/budgets/writer/src/

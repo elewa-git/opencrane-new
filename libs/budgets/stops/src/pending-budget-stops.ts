@@ -3,11 +3,10 @@
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { z } from 'zod';
+import type { BudgetStop } from './budget-stop.types.ts';
 
 /** Read the turn identifier shared by successful and failed completions. */
 const turnIdData = z.object({ turnId: z.string() });
-
-type BudgetStop = Extract<z.infer<typeof agentTurnStopRequestedDataSchema>, { reason: 'budget' }>;
 
 /** Keep the first saved spending stop for each turn still waiting to finish. */
 export function pendingBudgetStops(rows: StoredEvent[], closed: Set<string>) {
@@ -24,5 +23,3 @@ export function pendingBudgetStops(rows: StoredEvent[], closed: Set<string>) {
   for (const turnId of finished) stops.delete(turnId);
   return [...stops.values()];
 }
-
-export type { BudgetStop };

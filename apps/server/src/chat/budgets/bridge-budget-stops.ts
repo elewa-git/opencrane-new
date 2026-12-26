@@ -1,6 +1,6 @@
 /** @file Resend saved spending stops until the Computer acknowledges their effect. */
 import { stopFrame } from '@opencrane/conversations-frames';
-import type { BudgetStop } from '@opencrane/budgets-stops/pending';
+import type { BudgetStop } from '@opencrane/budgets-stops/types';
 import type { WebSocket } from 'ws';
 
 type StopLink = {
