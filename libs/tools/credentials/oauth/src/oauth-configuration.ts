@@ -1,33 +1,49 @@
 /** @file Check the operator settings shared by personal and company sign-in. */
 import { z } from 'zod';
 
-import { recordIdSchema as id } from '@opencrane/events-fields/ids';
+import { digestSchema, scopesSchema } from '@opencrane/events-connections/identifiers';
 import { sha256HexOfJson } from '@opencrane/events-digest';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { toolNameFormat } from '@opencrane/protocol-tools-requests/name';
 
-export { digestSchema, scopes };
+const maximumAddressLength = 2048;
+const maximumPublicKeyLength = 8192;
+const identityAlgorithm = 'RS256';
 
-/** Check the format of the saved endpoint and session digests. */
-const digestSchema = z.string().regex(/^[a-f0-9]{64}$/u);
-/** Accept only characters permitted in a single OAuth permission name. */
-const scope = z.string().regex(/^[\x21\x23-\x5b\x5d-\x7e]{1,200}$/u);
-/** Keep the same limit for configured and requested permissions. */
-const scopes = z.array(scope).max(64);
-/** Use the reviewed tool name to find its required permissions. */
-const toolName = z.string().regex(/^[A-Za-z0-9_.-]{1,128}$/u);
+const text = z.string();
+const address = text.max(maximumAddressLength);
+const optionalAddress = address.optional();
+const integer = z.int();
+const policyRevision = integer.positive();
+const nonEmptyKey = text.min(1);
+const publicKey = nonEmptyKey.max(maximumPublicKeyLength);
+const algorithm = z.literal(identityAlgorithm);
+const verifierFields = { algorithm, publicKey };
+const verifier = z.strictObject(verifierFields);
+
+const configurationFields = {
+  serverId: recordIdSchema,
+  connectionId: recordIdSchema,
+  endpointDigest: digestSchema,
+  policyRevision,
+  issuer: address,
+  consentEndpoint: address,
+  redirectUri: address,
+  clientId: recordIdSchema,
+  tokenEndpoint: optionalAddress,
+  revocationEndpoint: optionalAddress,
+  identityVerification: verifier.optional(),
+  protocolScopes: scopesSchema,
+  toolScopes: z.record(toolNameFormat, scopesSchema),
+};
 
 /** Check operator settings before comparing a saved account or starting sign-in. */
-export const oauthConfigurationSchema = z.strictObject({
-  serverId: id, connectionId: id, endpointDigest: digestSchema, policyRevision: z.int().positive(),
-  issuer: z.string().max(2048), consentEndpoint: z.string().max(2048),
-  redirectUri: z.string().max(2048), clientId: id,
-  tokenEndpoint: z.string().max(2048).optional(),
-  revocationEndpoint: z.string().max(2048).optional(),
-  identityVerification: z.strictObject({ algorithm: z.literal('RS256'),
-    publicKey: z.string().min(1).max(8192) }).optional(),
-  protocolScopes: scopes, toolScopes: z.record(toolName, scopes),
-});
+export const oauthConfigurationSchema = z.strictObject(configurationFields);
 
 /** Bind public operator settings, including the configured identity verifier, to a generation. */
-export function oauthConfigurationDigest(configuration: z.infer<typeof oauthConfigurationSchema>) {
+export function oauthConfigurationDigest(
+  configuration: z.infer<typeof oauthConfigurationSchema>,
+): string
+{
   return sha256HexOfJson(configuration);
 }

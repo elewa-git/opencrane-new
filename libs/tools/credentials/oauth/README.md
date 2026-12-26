@@ -24,11 +24,15 @@ flowchart LR
   policy -.-> review["Reviewed tool catalogue"]
   accounts -.-> renewal["Renewal checks"]
   models -.-> renewal
+  config -.-> fields["Connection fields and tool names"]
 ```
 
 ## What it is responsible for
 
 - Check public operator settings and identify the exact configuration used for sign-in.
+  Use the same [scope limits](../../../events/connections/main/src/identifiers.ts)
+  as the saved account and the [tool name format](../../../protocol/tools/requests/README.md)
+  when reading a list of required permissions.
 - Decide whether a published tool review still covers an existing account.
 - Recognise a saved token replacement by matching its attempt, claim and result.
 
@@ -63,6 +67,7 @@ and run these commands from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/credentials/oauth
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/credentials/oauth/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/models/main/test/oauth-selection.test.ts
 ```
 

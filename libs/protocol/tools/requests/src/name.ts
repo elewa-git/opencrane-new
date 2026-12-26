@@ -11,7 +11,8 @@ function _safeName(name: string)
   return !unsafeNames.has(name);
 }
 
-const nameFormat = text.regex(/^[a-zA-Z0-9_.-]{1,128}$/u);
+/** Check the spelling of an OAuth setting. A call must also pass toolNameSchema. */
+export const toolNameFormat = text.regex(/^[a-zA-Z0-9_.-]{1,128}$/u);
 
 /** Accept the same tool names during discovery and an authorised identity check. */
-export const toolNameSchema = nameFormat.refine(_safeName);
+export const toolNameSchema = toolNameFormat.refine(_safeName);

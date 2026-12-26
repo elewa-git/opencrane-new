@@ -1,5 +1,5 @@
 import { oauthConfigurationSchema } from '@opencrane/tools-credentials-oauth/configuration';
-import { digestSchema, scopes } from '@opencrane/tools-credentials-oauth/configuration';
+import { digestSchema, scopesSchema as scopes } from '@opencrane/events-connections/identifiers';
 import type { Target } from '../options.types.ts';
 import { oauthRedirectUri } from './oauth-redirect.ts';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events-digest';

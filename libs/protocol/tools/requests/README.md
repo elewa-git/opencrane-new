@@ -21,16 +21,19 @@ requests, writing events or granting access.
 flowchart LR
   agent["Agent on Computer"] -->|tool request| gateway["Agent Gateway"]
   gateway -.->|discovery methods| request
-  gateway -->|permission request| approver["Approver"]
+  gateway ---|permission check| approver["Approver"]
   approver -.-> models["Models<br/>access decision"]
   models -.-> request["Protocol<br/>tool requests"]
   request -.-> events["Events<br/>call IDs and argument text"]
   reply["Tools<br/>reply check"] -.-> request
+  settings["OAuth settings"] -.->|name spelling| request
 ```
 
 ## What it is responsible for
 
 - Check a tool name before a caller uses it in a catalogue or identity request.
+- Share the spelling rule with [OAuth settings](../../../tools/credentials/oauth/README.md).
+  A caller must also reject reserved names before dispatch.
 - Identify the two requests that can read a catalogue before any tool is called.
 - Check the protocol version, request identifier, operation and client metadata.
 - Require an object of named arguments. Preserve how each number was written.

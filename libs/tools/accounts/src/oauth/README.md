@@ -41,7 +41,9 @@ The [route](../../../../../apps/server/src/integrations/personal/personal-oauth-
 identifies the member. [Sign-in actions](personal-oauth-actions.ts)
 check the saved attempt and confirm the account. Models supplies the
 [endpoint](../../../../models/main/src/connection-server.ts). Tool credentials supplies the
-[scope checks](../../../credentials/oauth/src/oauth-configuration.ts) shared with renewal. [Secrets](../../../../secrets/README.md) keeps
+[settings checks](../../../credentials/oauth/src/oauth-configuration.ts) shared with renewal.
+[Connection fields](../../../../events/connections/main/src/identifiers.ts) limit scopes
+and check the saved session digest. [Secrets](../../../../secrets/README.md) keeps
 the authorisation code and provider reply out of the event log.
 The [routine check](../../../../../apps/server/src/routines/restrictions/routine-company-preflight.ts)
 refuses an unfinished settings change. The [Event Store](../../../../event-store/README.md)
