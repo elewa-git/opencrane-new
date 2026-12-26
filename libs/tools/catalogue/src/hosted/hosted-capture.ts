@@ -3,6 +3,7 @@ import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { hostedImageCheckedSchema } from '@opencrane/events-tools-images';
+import type { ToolDiscoveryEventType } from '@opencrane/events-tools-catalogue';
 import {
   mcpHostedRunSchema,
   mcpHostedStartObservedSchema,
@@ -14,6 +15,10 @@ import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import { z } from 'zod';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
+
+/** Name only the two catalogue changes this worker may record. */
+type CaptureEvent =
+  typeof ToolDiscoveryEventType.Discovered | typeof ToolDiscoveryEventType.ToolsChanged;
 
 type HostedRun = z.infer<typeof mcpHostedRunSchema>;
 type Method = 'server/discover' | 'tools/list';
@@ -185,7 +190,7 @@ async function appendCatalogue(store: EventStore, silo: string, serverId: string
       !sameRun(policy.hostedRun, run)) {
     throw new Error('Hosted start changed during capture');
   }
-  let type = 'mcp.server_discovered';
+  let type: CaptureEvent = 'mcp.server_discovered';
   let data: EventPayload = catalogue;
   if (policy.catalogue && policy.catalogue.schemaDigest !== catalogue.schemaDigest) {
     type = 'mcp.tools_changed';
