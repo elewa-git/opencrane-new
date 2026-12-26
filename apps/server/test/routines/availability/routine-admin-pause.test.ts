@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createStore } from '@opencrane/authz/client';
 import { memberAuthorisation } from '@opencrane/authz/members';
@@ -13,38 +14,45 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../support/process/events/duplicate-window.ts';
 import { pauseRoutineAsAdmin } from '../../../src/routines/management/routine-admin-pause.ts';
 
+import { AccessRole, ActorId } from '../../conversations/examples.ts';
+import { MemberRecord } from '../../people/wire/membership.ts';
+import { RoutineRecord, RoutineExample, RefusalCase } from '../examples.ts';
+
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
 let binding: Awaited<ReturnType<typeof createStore>>;
 let input: { changeId: string; routineId: string; expectedPosition: number;
   expectedDefinitionRevision: number; expectedScheduleRevision: number;
   expectedControlRevision: number };
-function noSql(): never {
+function noSql(): never
+{
   throw new Error('No SQL writes');
 }
 const db = { query: noSql };
 
-async function setup() {
+async function setup()
+{
   nats = await shortDuplicateWindowFixture();
   fga = await openfga();
-  binding = await createStore(fga.apiUrl, 'test');
+  binding = await createStore(fga.apiUrl, RoutineExample.Silo);
   const auth = memberAuthorisation(binding, nats.store);
-  const members = ['alice', 'admin', 'bob'].map(joinedMember);
+  const members = [ActorId.Alice, AccessRole.Admin, ActorId.Bob].map(joinedMember);
   const created = routine('routine.created');
   if (!created.data || typeof created.data !== 'object') {
     throw new Error('Missing definition');
   }
-  const saved = { ...created, data: { ...created.data, status: 'active' } };
+  const saved = { ...created, data: { ...created.data, status: RoutineExample.Active } };
   const events = [...members, saved];
   await nats.seed(events);
   for (const record of events) {
     await auth.handler.handle(record, db);
   }
   input = { changeId: 'orders:pause-1', routineId: 'orders',
-    expectedPosition: await nats.store.head('routine-orders'),
+    expectedPosition: await nats.store.head(RoutineExample.RoutineStream),
     expectedDefinitionRevision: 1, expectedScheduleRevision: 1, expectedControlRevision: 1 };
 }
-async function cleanup() {
+async function cleanup()
+{
   vi.restoreAllMocks();
   await fga?.close();
   await nats?.close();
@@ -52,207 +60,248 @@ async function cleanup() {
 beforeEach(setup, 30_000);
 afterEach(cleanup);
 
-async function rows() {
+async function rows()
+{
   const saved: StoredEvent[] = [];
-  for await (const row of nats.store.readStream('routine-orders')) {
+  for await (const row of nats.store.readStream(RoutineExample.RoutineStream)) {
     saved.push(row);
   }
   return saved;
 }
-function pause(memberId = 'admin', request = input) {
+function pause(memberId: string = AccessRole.Admin, request = input)
+{
   return pauseRoutineAsAdmin(nats.store, binding, memberId, request);
 }
-async function occupy() {
-  const type = 'routine.due';
-  const saved = { ...event('occupied', 'routine-orders', type), source: 'opencrane-server',
-    principal: { kind: 'system' as const, id: 'opencrane-server' },
+async function occupy()
+{
+  const type = RoutineRecord.Due;
+  const saved = { ...event('occupied', RoutineExample.RoutineStream, type), source: 'opencrane-server',
+    principal: { kind: RoutineExample.System, id: 'opencrane-server' },
     data: getEventDefinition(type)!.example };
   await nats.seed([saved]);
-  input.expectedPosition = await nats.store.head('routine-orders');
+  input.expectedPosition = await nats.store.head(RoutineExample.RoutineStream);
   return saved;
 }
 
-async function savesAdminPause() {
+async function savesAdminPause()
+{
   const occupied = await occupy();
   const before = await nats.store.head();
   const [first, concurrent] = await Promise.all([pause(), pause()]);
-  expect(concurrent).toEqual(first);
-  expect(await pause()).toEqual(first);
-  expect(await nats.store.head()).toBe(before + 1);
+  assert.deepEqual(concurrent, first);
+  assert.deepEqual(await pause(), first);
+  assert.equal(await nats.store.head(), before + 1);
   const saved = await rows();
-  expect(saved.at(-1)?.event).toMatchObject({ type: 'routine.paused',
-    principal: { kind: 'human', id: 'admin' }, data: { actorId: 'admin', source: 'admin',
-      reason: 'admin_requested', affectedRun: 'occurrence', controlRevision: 2 } });
+  const recordCheck = expect(saved.at(-1)?.event);
+  recordCheck.toMatchObject({ type: RoutineRecord.Paused,
+    principal: { kind: RoutineExample.Human, id: AccessRole.Admin }, data: { actorId: AccessRole.Admin, source: AccessRole.Admin,
+      reason: RoutineExample.AdminRequested, affectedRun: RoutineExample.Occurrence, controlRevision: 2 } });
   let state: RoutineState | undefined;
   for (const row of saved) {
     state = foldRoutine(state, row.event);
   }
-  expect(state).toMatchObject({ status: 'paused', executionAvailable: false });
-  expect(state?.activeRun).toEqual(occupied.data);
-  expect(state?.definition?.definition).toEqual(state?.activeRun?.definition);
+  const recordCheck2 = expect(state);
+  recordCheck2.toMatchObject({ status: RoutineExample.Paused, executionAvailable: false });
+  assert.deepEqual(state?.activeRun, occupied.data);
+  assert.deepEqual(state?.definition?.definition, state?.activeRun?.definition);
   const auth = memberAuthorisation(binding, nats.store);
-  expect((await auth.routine('admin', 'orders', 'manage')).allowed).toBe(false);
-  expect((await auth.conversation('admin', 'conversation', 'read')).allowed).toBe(false);
+  assert.equal((await auth.routine(AccessRole.Admin, 'orders', 'manage')).allowed, false);
+  assert.equal((await auth.conversation(AccessRole.Admin, 'conversation', 'read')).allowed, false);
 }
 it('saves one admin pause with the occupied run and no private access or replay effects',
   savesAdminPause);
 
-async function roleChange(memberId = 'admin', type = 'member.role_changed', silo = 'test') {
+async function roleChange(memberId: string = AccessRole.Admin, type: string = MemberRecord.RoleChanged, silo: string = RoutineExample.Silo)
+{
   const changed: EventEnvelope = { ...event(`changed-${memberId}`, `member-${memberId}`, type), silo,
-    data: { memberId, previousRole: 'admin', newRole: 'member', changedBy: 'alice' } };
-  if (type === 'member.removed') {
-    changed.data = { memberId, removedBy: 'alice' };
+    data: { memberId, previousRole: AccessRole.Admin, newRole: AccessRole.Member, changedBy: ActorId.Alice } };
+  if (type === MemberRecord.Removed) {
+    changed.data = { memberId, removedBy: ActorId.Alice };
   }
   await nats.seed([changed]);
   return changed;
 }
-async function privateRefusal(kind: string) {
+async function privateRefusal(kind: string)
+{
   await occupy();
   await pause();
-  let memberId = 'admin';
-  if (kind === 'ordinary owner') memberId = 'alice';
-  if (kind === 'ordinary member') memberId = 'bob';
-  if (kind === 'removed') await roleChange('admin', 'member.removed');
-  if (kind === 'demoted') await roleChange();
-  if (kind === 'missing role receipt') {
+  let memberId: string = AccessRole.Admin;
+  if (kind === RefusalCase.OrdinaryOwner)
+    memberId = ActorId.Alice;
+  if (kind === RefusalCase.OrdinaryMember)
+    memberId = ActorId.Bob;
+  if (kind === RefusalCase.Removed)
+    await roleChange(AccessRole.Admin, MemberRecord.Removed);
+  if (kind === RefusalCase.Demoted)
+    await roleChange();
+  if (kind === RefusalCase.MissingRoleReceipt) {
     const changed = await roleChange();
     const promoted = { ...changed, id: 'promoted', commandId: 'promoted',
-      data: { memberId: 'admin', previousRole: 'member', newRole: 'admin', changedBy: 'alice' } };
+      data: { memberId: AccessRole.Admin, previousRole: AccessRole.Member, newRole: AccessRole.Admin, changedBy: ActorId.Alice } };
     await nats.seed([promoted]);
   }
-  if (kind === 'missing routine receipt') {
-    await nats.seed([routine('routine.reassigned', 'alice')]);
+  if (kind === RefusalCase.MissingRoutineReceipt) {
+    await nats.seed([routine(RoutineRecord.Reassigned, ActorId.Alice)]);
   }
   const before = await nats.store.head();
   for (const change of [{}, { expectedPosition: 0 }, { expectedDefinitionRevision: 99 },
     { changeId: 'orders:unknown' }, { changeId: 'other:pause' }]) {
-    await expect(pause(memberId, { ...input, ...change }))
+    const refusal = expect(pause(memberId, { ...input, ...change }));
+    await refusal
       .rejects.toThrow(/^Routine admin pause refused$/u);
   }
-  expect(await nats.store.head()).toBe(before);
+  assert.equal(await nats.store.head(), before);
 }
-it.each(['ordinary owner', 'ordinary member', 'removed', 'demoted',
-  'missing role receipt', 'missing routine receipt'])(
+it.each([RefusalCase.OrdinaryOwner, RefusalCase.OrdinaryMember, RefusalCase.Removed, RefusalCase.Demoted,
+  RefusalCase.MissingRoleReceipt, RefusalCase.MissingRoutineReceipt])(
   'refuses %s before disclosing saved receipts or conflicts', privateRefusal);
 
-async function removedBeforeOwnershipFailure() {
+async function removedBeforeOwnershipFailure()
+{
   await occupy();
-  await roleChange('admin', 'member.removed');
+  await roleChange(AccessRole.Admin, MemberRecord.Removed);
   const before = await nats.store.head();
   const healthyRequest = pause();
-  await expect(healthyRequest).rejects.toThrow(/^Routine admin pause refused$/u);
+  const refusal = expect(healthyRequest);
+  await refusal.rejects.toThrow(/^Routine admin pause refused$/u);
   const healthyRefusal = await healthyRequest.catch(captureError);
-  expect(await nats.store.head()).toBe(before);
+  assert.equal(await nats.store.head(), before);
 
   const read = nats.store.readStream.bind(nats.store);
-  async function* failedOwnership(subject: string, from?: number, deadline?: number) {
-    if (subject === 'ownership-test') {
+  async function* failedOwnership(subject: string, from?: number, deadline?: number)
+  {
+    if (subject === RoutineExample.OwnershipStream) {
       throw new Error('private ownership history failure');
     }
     yield* read(subject, from, deadline);
   }
-  vi.spyOn(nats.store, 'readStream').mockImplementation(failedOwnership);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(failedOwnership);
   const failedRequest = pause();
-  await expect(failedRequest).rejects.toThrow(/^Routine admin pause refused$/u);
-  expect(await failedRequest.catch(captureError)).toEqual(healthyRefusal);
-  expect(await nats.store.head()).toBe(before);
+  const refusal2 = expect(failedRequest);
+  await refusal2.rejects.toThrow(/^Routine admin pause refused$/u);
+  assert.deepEqual(await failedRequest.catch(captureError), healthyRefusal);
+  assert.equal(await nats.store.head(), before);
 }
-function captureError(error: unknown) {
+function captureError(error: Error)
+{
   return error;
 }
 it('keeps the same refusal and saves nothing after removal when ownership history fails',
   removedBeforeOwnershipFailure);
 
-async function losesReply() {
+async function losesReply()
+{
   await occupy();
   const append = nats.store.append.bind(nats.store);
-  async function lost(change: AppendCommand): Promise<never> {
+  async function lost(change: AppendCommand): Promise<never>
+  {
     await append(change);
     throw new Error('private-service-canary');
   }
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(lost);
-  await expect(pause()).rejects.toThrow(/^Routine admin pause unavailable$/u);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementationOnce(lost);
+  const refusal = expect(pause());
+  await refusal.rejects.toThrow(/^Routine admin pause unavailable$/u);
   await waitForDuplicateWindow(nats);
   await nats.stop();
   await nats.restart();
   const before = await nats.store.head();
   const [first, concurrent] = await Promise.all([pause(), pause()]);
-  expect(concurrent).toEqual(first);
-  expect(first.position).toBe(await nats.store.head('routine-orders'));
-  expect(await rows()).toHaveLength(3);
+  assert.deepEqual(concurrent, first);
+  assert.equal(first.position, await nats.store.head(RoutineExample.RoutineStream));
+  assert.equal((await rows()).length, 3);
   for (const change of [{ expectedPosition: 0 }, { expectedDefinitionRevision: 2 },
     { expectedScheduleRevision: 2 }, { expectedControlRevision: 2 },
     { changeId: 'orders:another' }, { changeId: 'another:pause' }]) {
-    await expect(pause('admin', { ...input, ...change }))
+    const refusal = expect(pause(AccessRole.Admin, { ...input, ...change }));
+    await refusal
       .rejects.toThrow(/^Routine admin pause conflict$/u);
   }
-  expect(await nats.store.head()).toBe(before);
+  assert.equal(await nats.store.head(), before);
 }
 it('recovers races and lost replies after duplicate expiry and restart, with exact intent',
   losesReply);
 
-async function writeWindow(kind: string) {
+async function writeWindow(kind: string)
+{
   await occupy();
   const read = nats.store.readStream.bind(nats.store);
   const append = nats.store.append.bind(nats.store);
   const now = performance.now.bind(performance);
   let elapsed = 0;
   let writing = false;
-  function clock() {
+  function clock()
+  {
     return now() + elapsed;
   }
-  async function* historyFirst(subject: string, from?: number, deadline?: number) {
-    expect(writing).toBe(false);
+  async function* historyFirst(subject: string, from?: number, deadline?: number)
+  {
+    assert.equal(writing, false);
     yield* read(subject, from, deadline);
-    if (subject === 'routine-orders') elapsed += 3000;
+    if (subject === RoutineExample.RoutineStream)
+      elapsed += 3000;
   }
-  async function publish(change: AppendCommand) {
+  async function publish(change: AppendCommand)
+  {
     writing = true;
-    expect(change.deadline! - clock()).toBeLessThanOrEqual(2000);
-    if (kind === 'expired') elapsed += 2001;
-    if (kind === 'demoted') await roleChange();
+    assert.ok(change.deadline! - clock() <= 2000);
+    if (kind === RefusalCase.Expired)
+      elapsed += 2001;
+    if (kind === RefusalCase.Demoted)
+      await roleChange();
     return append(change);
   }
-  vi.spyOn(performance, 'now').mockImplementation(clock);
-  vi.spyOn(nats.store, 'readStream').mockImplementation(historyFirst);
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(publish);
-  if (kind === 'slow history') {
-    await expect(pause()).resolves.toMatchObject({ status: 'confirmed' });
+  const nowSpy = vi.spyOn(performance, 'now');
+  nowSpy.mockImplementation(clock);
+  const readStreamSpy = vi.spyOn(nats.store, 'readStream');
+  readStreamSpy.mockImplementation(historyFirst);
+  const appendSpy = vi.spyOn(nats.store, 'append');
+  appendSpy.mockImplementationOnce(publish);
+  if (kind === RefusalCase.SlowHistory) {
+    const confirmation = expect(pause());
+    await confirmation.resolves.toMatchObject({ status: RoutineExample.Confirmed });
   } else {
-    await expect(pause()).rejects.toThrow();
+    const refusal = expect(pause());
+    await refusal.rejects.toThrow();
     vi.restoreAllMocks();
-    expect(await rows()).toHaveLength(2);
+    assert.equal((await rows()).length, 2);
   }
 }
-it.each(['slow history', 'expired', 'demoted'])(
+it.each([RefusalCase.SlowHistory, RefusalCase.Expired, RefusalCase.Demoted])(
   'keeps history outside the two-second write check: %s', writeWindow);
 
-async function savedAuthority(kind: string) {
+async function savedAuthority(kind: string)
+{
   await occupy();
   const saved = await pause();
-  await roleChange('admin', kind);
-  const proof = await readRootStopEvidence(nats.store, 'routine-orders', saved.position);
-  expect(proof.routine).toMatchObject({ status: 'paused', executionAvailable: false,
-    activeRun: { occurrenceId: 'occurrence' } });
+  await roleChange(AccessRole.Admin, kind);
+  const proof = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, saved.position);
+  const recordCheck = expect(proof.routine);
+  recordCheck.toMatchObject({ status: RoutineExample.Paused, executionAvailable: false,
+    activeRun: { occurrenceId: RoutineExample.Occurrence } });
 }
-it.each(['member.removed', 'member.role_changed'])(
+it.each([MemberRecord.Removed, MemberRecord.RoleChanged])(
   'validates authority at the saved pause despite later %s', savedAuthority);
 
-async function siloOwnerPause() {
+async function siloOwnerPause()
+{
   await occupy();
   const joined = joinedMember('owner');
   const owner = { ...joined, data: { memberId: 'owner', email: 'owner@example.test',
-    displayName: 'Owner', role: 'owner' } };
-  const seeded = { ...event('ownership-seed-test', 'ownership-test', 'ownership.seeded'),
+    displayName: 'Owner', role: AccessRole.Owner } };
+  const seeded = { ...event('ownership-seed-test', RoutineExample.OwnershipStream, 'ownership.seeded'),
     data: { ownerIds: ['owner'] } };
   const auth = memberAuthorisation(binding, nats.store);
   await nats.seed([owner, seeded]);
   await auth.handler.handle(owner, db);
   await auth.handler.handle(seeded, db);
   const saved = await pause('owner');
-  const proof = await readRootStopEvidence(nats.store, 'routine-orders', saved.position);
-  expect(proof.event).toMatchObject({ principal: { kind: 'human', id: 'owner' },
-    data: { actorId: 'owner', source: 'admin' } });
-  await expect(pause('admin')).rejects.toThrow(/^Routine admin pause conflict$/u);
+  const proof = await readRootStopEvidence(nats.store, RoutineExample.RoutineStream, saved.position);
+  const recordCheck = expect(proof.event);
+  recordCheck.toMatchObject({ principal: { kind: RoutineExample.Human, id: 'owner' },
+    data: { actorId: 'owner', source: AccessRole.Admin } });
+  const refusal = expect(pause(AccessRole.Admin));
+  await refusal.rejects.toThrow(/^Routine admin pause conflict$/u);
 }
 it('permits a current silo owner and binds retries to the actual actor', siloOwnerPause);
