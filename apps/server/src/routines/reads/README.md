@@ -12,6 +12,7 @@ underlying view can require a fresh page.
 
 - [Routes](routine-routes.ts) register the three GET endpoints under `/api/routines`.
 - [Details](routine-read.ts) select the public fields and mark execution unavailable.
+- [Page fields](page-fields.ts) check cursor length, page size and projection progress.
 - [Lists](routine-list.ts) filter each page by the member’s current access.
 - [History](routine-runs.ts) adds event times to runs, missed periods and skipped slots.
 
