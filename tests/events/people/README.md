@@ -9,7 +9,7 @@ When an organisation restores older records, the same member must still be ident
 ## Where it fits
 
 These [shared tests](../README.md) compare the [event parser](../../../libs/events/main/src/parse.ts)
-with the direct checks used for [assistant records](../../../libs/events/agents/README.md),
+with the direct checks used for [assistant records](../../../libs/events/agents/main/README.md),
 [conversations](../../../libs/events/conversations/main/README.md) and
 [grants](../../../libs/events/grants/README.md).
 

@@ -18,4 +18,4 @@ They need no running services.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run --maxWorkers=1 libs/events/agents/test` from the repository root.
+Run `nice -n 10 npx vitest run --maxWorkers=1 libs/events/agents/main/test` from the repository root.

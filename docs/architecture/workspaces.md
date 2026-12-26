@@ -62,7 +62,7 @@ for the rules that apply when adding a dependency.
 | [`libs/conversations/turns`](../../libs/conversations/turns/README.md) | `conversations-turns` | `events-conversations`, `events-conversations-membership`, `events-conversations-reports`, `events-envelope` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `event-store-receipts`, `events`, `events-conversations`, `events-conversations-membership`, `events-definitions`, `events-digest`, `events-envelope`, `events-tools-catalogue`, `events-tools-images`, `events-tools-revisions` |
 | [`libs/event-store/receipts`](../../libs/event-store/receipts/README.md) | `event-store-receipts` | None |
-| [`libs/events/agents`](../../libs/events/agents/README.md) | `events-agents` | `events-fields`, `events-models-providers` |
+| [`libs/events/agents/main`](../../libs/events/agents/main/README.md) | `events-agents` | `events-fields`, `events-models-providers` |
 | [`libs/events/budgets/main`](../../libs/events/budgets/main/README.md) | `events-budgets` | `events-fields`, `events-models-usage` |
 | [`libs/events/budgets/records`](../../libs/events/budgets/records/README.md) | `events-budgets-records` | `events-budgets`, `events-definitions`, `events-fields`, `events-models-providers` |
 | [`libs/events/computers/control`](../../libs/events/computers/control/README.md) | `events-computers-control` | `events-fields` |

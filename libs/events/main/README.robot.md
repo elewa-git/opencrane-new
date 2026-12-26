@@ -31,7 +31,7 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
   [`/routine-fold`](src/routine-fold.ts) reconstructs a routine from those records.
 
 - Import assistant creation, grant and settings checks from
-  [`@opencrane/events-agents`](../agents/README.robot.md).
+  [`@opencrane/events-agents`](../agents/main/README.robot.md).
 - Import lifecycle, message and stop request checks from the
   [turn contracts](../conversations/turns/README.robot.md).
 
@@ -388,7 +388,7 @@ Computer and backend callers can check IDs without loading the registry.
 `recordIdPattern` accepts 1–200 ASCII letters, digits, underscores or hyphens.
 `recordIdSchema` checks provider IDs and other record references against that
 pattern. Model IDs and chat route IDs keep their separate patterns.
-[Assistant grants](../agents/src/assistant-grant.ts) use the ID rule for each resource type.
+[Assistant grants](../agents/main/src/assistant-grant.ts) use the ID rule for each resource type.
 The Grants [legacyIdentifierTextSchema](../grants/src/legacy-identifier.ts) preserves
 JavaScript's original `String` conversion for older grant and team receipt lookups.
 It can produce text from a number or a missing value. It does not check record ids.

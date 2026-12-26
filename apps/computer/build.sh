@@ -77,7 +77,7 @@ run docker run --rm -i \
   -v "$PWD/src:/expected/src:ro" \
   -v "$PWD/../../libs/isolation/main/src/protection:/expected/protection:ro" \
   -v "$PWD/../../libs/models/main/src/selection/routing.ts:/expected/routing.ts:ro" \
-  -v "$PWD/../../libs/events/agents/src/kinds.ts:/expected/events-agents/kinds.ts:ro" \
+  -v "$PWD/../../libs/events/agents/main/src/kinds.ts:/expected/events-agents/kinds.ts:ro" \
   -v "$PWD/../../libs/events/computers/control/src/stop-proof.ts:/expected/events-computers-control/stop-proof.ts:ro" \
   -v "$PWD/../../libs/events/conversations/turns/src/fields.ts:/expected/events-conversations-turns/fields.ts:ro" \
   -v "$PWD/../../libs/events/tools/catalogue/src/modes.ts:/expected/events-tools-catalogue/modes.ts:ro" \

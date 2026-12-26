@@ -60,7 +60,7 @@ producers and readers.
 - [Command labels](../../conversations/reports/src/command-activity-label.ts)
   list the activities a Computer can report. [Activity checks](../../conversations/activity/README.md)
   describe the saved record.
-- [Assistant records](../../agents/README.md) provide the session owner and optional paying group.
+- [Assistant records](../../agents/main/README.md) provide the session owner and optional paying group.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
 - [Messages](../../conversations/turns/src/messages.ts) check the plan reference on a post.

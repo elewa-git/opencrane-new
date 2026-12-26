@@ -12,7 +12,7 @@ cursor are checked outside this package.
 Import `conversationModeSchema`, `assistantKindSchema` and `conversationStatusSchema`
 from `@opencrane/protocol-conversations/modes`. Web reads their `enum` values.
 [The choices](src/modes.ts) use the [saved modes](../../../events/conversations/main/src/modes.ts)
-and [assistant kinds](../../../events/agents/src/kinds.ts).
+and [assistant kinds](../../../events/agents/main/src/kinds.ts).
 
 ## Composer defaults
 

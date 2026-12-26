@@ -10,7 +10,7 @@ rebuilds the chat list must agree on all three.
 ## Where it fits
 
 Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
-Use [Assistant records](agents/README.md) for owners, initial grants and settings.
+Use [Assistant records](agents/main/README.md) for owners, initial grants and settings.
 [Budget events](budgets/README.md) cover [limits, stops and charges](budgets/main/README.md)
 and [model reservations and registration](budgets/records/README.md).
 [Computer events](computers/README.md) include

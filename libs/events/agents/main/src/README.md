@@ -16,11 +16,11 @@ Leave permissions and saving changes to the caller.
 
 ## How it connects
 
-The [registry](../../main/src/registry.ts) uses these checks with the shared
-[record identifiers](../../fields/README.md),
-[provider model identifiers](../../models/providers/src/ids.ts) and
+The [registry](../../../main/src/registry.ts) uses these checks with the shared
+[record identifiers](../../../fields/README.md),
+[provider model identifiers](../../../models/providers/src/ids.ts) and
 [assistant kinds](kinds.ts).
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run --maxWorkers=1 libs/events/agents/test` from the repository root.
+Run `nice -n 10 npx vitest run --maxWorkers=1 libs/events/agents/main/test` from the repository root.

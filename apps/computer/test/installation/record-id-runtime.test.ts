@@ -48,9 +48,11 @@ async function checksPackagedRecordIds()
   const directory = await mkdtemp(join(tmpdir(), 'computer-record-id-'));
   const code = `
     import assert from 'node:assert/strict';
+    import { AssistantKind } from '@opencrane/events-agents/kinds';
     import { sha256Hex } from '@opencrane/events-digest';
     import { FileFrame, FileDeliveryOutcome } from '@opencrane/events-files/delivery';
     import { memoryTextSchema } from '@opencrane/events-memory-text';
+    assert.equal(AssistantKind.Personal, 'personal');
     assert.equal(memoryTextSchema.parse('Hello'), 'Hello');
     assert.equal(memoryTextSchema.safeParse('bad' + String.fromCharCode(0)).success, false);
     assert.equal(FileFrame.Begin, 'file_begin');

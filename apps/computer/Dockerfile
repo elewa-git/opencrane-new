@@ -106,11 +106,11 @@ COPY --from=project LICENSE /app/libs/models/LICENSE
 COPY --from=project libs/models/main/src/selection/routing.ts /app/libs/models/src/selection/routing.ts
 COPY --from=project libs/models/main/src/admission/private-callers.ts /app/libs/models/src/admission/private-callers.ts
 # Share only the entry points for assistant kinds, turns, tool modes and approval messages.
-COPY --from=project libs/events/agents/package.json /app/libs/events-agents/package.json
+COPY --from=project libs/events/agents/main/package.json /app/libs/events-agents/package.json
 COPY --from=project libs/events/computers/control/package.json /app/libs/events-computers-control/package.json
 COPY --from=project LICENSE /app/libs/events-agents/LICENSE
 COPY --from=project LICENSE /app/libs/events-computers-control/LICENSE
-COPY --from=project libs/events/agents/src/kinds.ts /app/libs/events-agents/src/kinds.ts
+COPY --from=project libs/events/agents/main/src/kinds.ts /app/libs/events-agents/src/kinds.ts
 COPY --from=project libs/events/computers/control/src/stop-proof.ts /app/libs/events-computers-control/src/stop-proof.ts
 COPY --from=project libs/events/conversations/turns/package.json /app/libs/events-conversations-turns/package.json
 COPY --from=project LICENSE /app/libs/events-conversations-turns/LICENSE

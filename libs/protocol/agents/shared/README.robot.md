@@ -9,14 +9,14 @@ excludes them.
 ## Creation form
 
 `sharedAssistantNameLength` reads the trimmed name bounds of 1 and 200 from
-[assistant creation](../../../events/agents/src/assistant.ts). The browser checks
+[assistant creation](../../../events/agents/main/src/assistant.ts). The browser checks
 the length of the proposed name. The [command](../../../agents/shared/src/commands.ts)
 checks the complete name before recording a new assistant.
 
 ## Lists and model availability
 
 [The shared assistant contracts](src/shared-assistants.ts) use the saved
-[assistant and resource kinds](../../../events/agents/src/kinds.ts).
+[assistant and resource kinds](../../../events/agents/main/src/kinds.ts).
 `sharedAssistantListSchema` accepts team assistants with lifecycle state,
 computer details and availability. `sharedAssistantModelsSchema` keeps each
 model ID and optional retirement flag. Both preserve extra row fields.
@@ -31,7 +31,7 @@ comes from the checked fields. The picker reads `ComputerStatus` from
 ## Creating an assistant
 
 Earlier replies can contain a tool server ID with a dot. Accept that value
-for display. The [creation check](../../../events/agents/src/assistant-grant.ts)
+for display. The [creation check](../../../events/agents/main/src/assistant-grant.ts)
 still rejects it as an initial grant.
 
 `SharedAssistantCreateCommand` carries the name, owning and paying groups,

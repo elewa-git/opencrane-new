@@ -335,6 +335,21 @@ function checksConnectionOwner()
 
 it('lets only the connection package publish account contracts', checksConnectionOwner);
 
+/** Locate the common assistant records shared by grants, session readers and the Computer. */
+function assistantEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-agents-main';
+}
+
+/** Keep creation, kind and grant checks with the assistant that owns them. */
+function assistantRecords()
+{
+  const rule = configuration.forbidden.find(assistantEntrypoints);
+  const modules = ['assistant.ts', 'assistant.types.ts', 'assistant-grant.ts', 'kinds.ts'];
+  checkFieldOwner(rule, 'libs/events/agents/main/src/', modules);
+}
+it('publishes the shared assistant records from Agents', assistantRecords);
+
 /** Find the shared text check used by both the survey and Memory. */
 function memoryTextEntrypoints(rule)
 {
