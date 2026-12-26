@@ -38,6 +38,8 @@ budget actor, provider secrets and deployment check. Confirm membership,
 grants, computer, tool policy and provider before the actor writes the
 allowance. Keep the final two-second deadline in the queue. The actor owns
 the budget event. Memory saves the result on the scope stream.
+The internal refusal keeps its cause for diagnosis. Expose only the
+recorded reason in the receipt. Never include provider details in a reply.
 
 ## Infrastructure
 
