@@ -1,7 +1,7 @@
 /** @file Control how an approved site is resolved, reached and sent a single HTTPS request. */
 
 // Adapted from OpenCrane 1 commit 10abd0ef6182f36bec13d8f1358e43b15ead7cd5.
-import type { IncomingMessage, ClientRequest } from 'node:http';
+import type { IncomingMessage, ClientRequest, OutgoingHttpHeaders } from 'node:http';
 import type { RequestOptions } from 'node:https';
 
 /** Stop a pending TLS handshake when either the permission or the saved review expires. */
@@ -70,3 +70,21 @@ export const RemoteRefusal = {
 
 /** Restrict refused replies to recognised transport failures. */
 export type RemoteRefusal = typeof RemoteRefusal[keyof typeof RemoteRefusal];
+
+/** Send the caller's encoded body with the HTTP headers prepared for exactly those bytes. */
+export interface RemotePost
+{
+  /** Preserve the original form or JSON so a checked request is never encoded a second time. */
+  readonly raw: string;
+  /** Carry only headers authorised by the caller for the selected site. */
+  readonly headers: OutgoingHttpHeaders;
+}
+
+/** Limit what the caller accepts from the site after sending a request. */
+export interface RemoteResponseChecks
+{
+  /** Stop buffering before the reply body exceeds this many bytes. */
+  readonly maximumBytes: number;
+  /** Require JSON by default. Discovery and revocation opt into their own checks. */
+  readonly replyType?: RemoteReply;
+}

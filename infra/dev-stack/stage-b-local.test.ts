@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { LookupOptions } from 'node:dns';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
@@ -144,7 +145,7 @@ async function refuseTransportBypasses() {
   const fixture = await demoRemoteFixture();
   function receive() { assert.fail('No response expected'); }
   function bypassCertificate() { return undefined; }
-  function publicLookup(_host: unknown, _options: unknown,
+  function publicLookup(_host: string, _options: LookupOptions,
     done: (error: null, address: string, family: number) => void) {
     done(null, '93.184.216.34', 4);
   }
@@ -253,7 +254,7 @@ function refuseMissingFreshness() {
 }
 test('a policy without either freshness date refuses', refuseMissingFreshness);
 
-function assertRefused(evidence: unknown) {
+function assertRefused(evidence: ReturnType<typeof approvalEvidence>) {
   function check() { checkStageBApproval(evidence); }
   assert.throws(check, /Approval evidence refused/u);
 }
