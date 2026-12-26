@@ -13,13 +13,14 @@ requires a signed token for `provider-verification` and forwards the command
 and reservation details to Decisions. A failed authorisation service returns
 503. The request to the provider uses only the headers selected for that provider.
 
-[Decisions](provider-routes.ts) checks the signature against the original command.
+[The provider handler](provider-routes.ts) checks the signature against the original command.
 The [signed value check](../../../../decision-request/src/signed-value.validator.ts) leaves the key order and
 all extra fields intact until that check has run.
 [The listener settings](provider-routes.types.ts) supply the token issuer, membership
-checks and key service together. The `/providers/verify` route receives a command
-in the request body. The gateway
-forwards the same command in `x-provider-command`. Refuse an invalid signature
+checks and key service together. Only the [command listener](../../../../../../apps/agent-gateway/src/commands/README.md)
+receives `/providers/verify` with a command in the request body. For a provider
+call the gateway forwards the same command in `x-provider-command` to Approver
+at `/authorize/providers/`. Refuse an invalid signature
 with HTTP 403 before validating command fields or a reservation. A malformed
 signed command returns HTTP 400. Neither response includes a provider key.
 [The route test](../../../test/provider-routes.test.ts) checks both paths and

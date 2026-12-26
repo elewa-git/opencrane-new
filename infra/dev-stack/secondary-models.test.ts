@@ -88,7 +88,7 @@ test('fleet qualification refuses real mode, a fallback key and removal of its r
 
 function forwardsBudgetReactions()
 {
-  const args = ['--experimental-strip-types', 'infra/dev-stack/test/budget-forwarding.mjs'];
+  const fixture = 'infra/dev-stack/test/budget-forwarding.mjs';
   const env = {
     PATH: process.env['PATH'],
     PACKAGE_PROVIDER_MODE: '1',
@@ -96,9 +96,12 @@ function forwardsBudgetReactions()
     MODEL_READINESS_PORT: '0',
   };
   const options = { env, encoding: 'utf8' as const, timeout: 15_000 };
-  const result = spawnSync(process.execPath, args, options);
-  assert.ifError(result.error);
-  assert.equal(result.status, 0, result.stderr);
+  for (const flags of [[], ['--forward-gateway-commands']]) {
+    const args = ['--experimental-strip-types', fixture, ...flags];
+    const result = spawnSync(process.execPath, args, options);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+  }
 }
 
 test('both Budget reactions use their own loopback listener behind the container relay',

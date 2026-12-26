@@ -17,14 +17,14 @@ supplies the writer and starts the gateway after the listener is ready.
 flowchart LR
   gateway["Agent Gateway"] -->|Check a request| listener["Approver"]
   listener -->|Issue a tool permit| gateway
-  callers["Server and Ops"] -->|Existing private routes| listener
   listener -->|Check the turn and policy| handler["Models"]
   handler -->|Check available funds| writer["Budget writer"]
 ```
 
-The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
-separates the current private routes. Only Agent Gateway will call Approver.
-Admin API will record policy changes separately. The gateway and Approver
+Server sends [signed commands](../agent-gateway/src/commands/README.md)
+to Agent Gateway. Approver rejects those paths. Ops sends saved event references
+to Budget and Agent Gateway. The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
+keeps policy changes with Admin API. The gateway and Approver
 still need to handle single-use permissions across replicas before that split.
 
 ## What it is responsible for

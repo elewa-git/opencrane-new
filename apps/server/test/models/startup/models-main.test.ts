@@ -158,6 +158,7 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
   const initialUsageId = randomUUID();
   await appendUsage(usageFile, { id: initialUsageId, outcome: ObservationOutcome.Error });
   const decisionPort = await freePort();
+  const commandPort = await freePort();
   const maintenancePort = await freePort();
   const settlementPort = await freePort();
   const dispatchPort = await freePort();
@@ -175,6 +176,7 @@ async function runningModelsFixture(nats: Awaited<ReturnType<typeof natsFixture>
       MODEL_STATE_DIR: directory,
       MODEL_JWKS_FILE: `${directory}/jwks.json`,
       MODEL_DECISION_PORT: String(decisionPort),
+      GATEWAY_COMMAND_PORT: String(commandPort),
       BUDGET_SETTLEMENT_PORT: String(settlementPort),
       GATEWAY_MAINTENANCE_PORT: String(maintenancePort),
       TOOL_DISPATCH_PORT: String(dispatchPort),
@@ -271,8 +273,10 @@ async function rejectedStartup(env: NodeJS.ProcessEnv): Promise<string>
   try
   {
     const dispatchPort = await freePort();
+    const commandPort = await freePort();
     const gatewayPort = await freePort();
     const environment = { ...env, TOOL_DISPATCH_PORT: String(dispatchPort),
+      GATEWAY_COMMAND_PORT: String(commandPort),
       GATEWAY_MAINTENANCE_PORT: String(gatewayPort) };
     await runProcess(process.execPath, ['--experimental-strip-types', modelsMain], {
       timeout: 20_000, env: environment,

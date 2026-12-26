@@ -21,12 +21,12 @@ describes the remaining work to run the gateway in a separate Pod.
 flowchart LR
   agent["Agent on a Computer"] -->|Request a connection| gateway["Agent Gateway"]
   dispatcher["Ops dispatcher"] -->|Saved scope and night| gateway
-  gateway -->|Check permission| approver["Approver"]
+  server["Server"] -->|Signed commands| gateway
+  gateway ---|Check permission| approver["Approver"]
   events["Silo event log"] -->|Registration| gateway
   gateway -->|Startup refusal, discovery or catalogue change| events
   gateway -->|Present a tool permit| tools["Private tool listener"]
-  gateway -->|Open the permitted socket| relay["Models relay"]
-  relay -->|Check the destination| isolation["Isolation"]
+  gateway -->|Check the relay destination| isolation["Isolation"]
 ```
 
 ## What it is responsible for
@@ -37,6 +37,11 @@ the budget writer. For an outside connection, open a temporary port and hand the
 [Models](../../libs/models/main/src/admission/egress-relay.ts). Models checks
 that the permit is still valid and asks [Isolation](../../libs/isolation/README.md)
 to check the destination. Knowing a port number alone grants no access.
+
+The [command listener](src/commands/README.md) accepts signed budget changes,
+provider checks, personal plan requests and child starts from Server. Each
+owner checks the caller’s authority before acting. A paid provider test goes
+through the [verification agent](../../libs/agents/verification/README.md).
 
 The [nightly listener](src/maintenance-listener.ts) accepts only a saved scope
 and night from the dispatcher. Memory checks the original event and current

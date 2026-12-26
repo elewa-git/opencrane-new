@@ -331,9 +331,11 @@ share a process until a permit can be checked safely across replicas.
    Approver directly. Reuse the silo event log without adding another database.
 2. **Separate permission from execution.** Require a permission check through
    Agent Gateway before a protected action. The owner performs that action.
-   Server currently sends `/budgets`, `/providers/verify`, `/personal-plan` and
-   `/child-start` to the old listener. Migrate each to its responsible
-   service and keep those routes off Approver. The worker sends
+   Server sends `/budgets`, `/providers/verify`, `/personal-plan` and
+   `/child-start` to [Agent Gateway](../../apps/agent-gateway/src/commands/README.md).
+   Approver rejects all four paths. The gateway still invokes each owner in the
+   same process. Preserve the admission and retry checks across Pods when the
+   writer and the permission checks run independently. The worker sends
    `/maintenance/prepare` to [Agent Gateway](../../apps/agent-gateway/src/maintenance-listener.ts).
    Approver rejects this request.
    Routines can ask for permission when reopened. Approver must never depend on

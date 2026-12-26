@@ -10,8 +10,9 @@ user sees in the tests next to each journey.
 
 ## Main files
 
-- [Budget forwarding](budget-forwarding.mjs) exercises the private TCP relay on two
-  loopback addresses. It does not start a stack or use the installed Budget service.
+- [Private forwarding](budget-forwarding.mjs) tests the TCP relay on two loopback
+  addresses. It checks Budget forwarding, the Compose command route and the
+  isolation of Approver and packaged Gateway commands without starting a stack.
 
 - [Hosted tools](mcp-hosted-fixture.ts) run the [Ops cluster tests](../../../apps/ops/test/tools/cluster/README.md)
   with simulated Kubernetes replies to check cleanup when a namespace or policy has changed.

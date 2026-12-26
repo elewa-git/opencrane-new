@@ -140,7 +140,7 @@ async function initialise() {
   database = pgDb(dbs.queue);
   app = buildServer(config, { providers: {
     silo: 'acme', store: nats.store, binding, db: database, feed: { memberId }, secrets,
-    verification: { decisionUrl: decision.url, tokens },
+    verification: { gatewayCommandUrl: decision.commandUrl, tokens },
   } });
 }
 beforeAll(initialise, 120_000);

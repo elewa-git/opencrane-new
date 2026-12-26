@@ -18,7 +18,8 @@ the latest saved configuration and ignores outdated routes.
 ## How it connects
 
 The [private service launcher](../../../../../infra/dev-stack/private-services.ts) starts
-each test process on separate ports. The [managed provider fixture](../../../../../libs/models/main/test/managed-fixture.ts)
+each test process with separate loopback ports for Gateway commands, Approver,
+Budget, dispatch and Memory preparation. The [managed provider fixture](../../../../../libs/models/main/test/managed-fixture.ts)
 supplies local credentials and records requests. The tests read the resulting events from
 NATS and check service readiness through HTTP.
 

@@ -1,3 +1,4 @@
+/** @file Connect organisation settings to the services that manage tools and spending. */
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readToolModeChange } from '@opencrane/models/tool-policy';
@@ -50,7 +51,13 @@ export interface IntegrationOptions {
   binding: Binding;
   now?: () => Date;
   modelDb?: Query;
-  budget?: { decisionUrl: string; tokens: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'budget'> };
+  /** Leave budget changes disabled when the command port or signer is unavailable. */
+  budget?: {
+    /** Address the gateway that checks the signed change for this installation. */
+    gatewayCommandUrl: string;
+    /** Limit the signer to the budget operation. */
+    tokens: Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'budget'>;
+  };
 }
 
 const registryPath = '/api/org/integrations/registry';
@@ -341,6 +348,7 @@ function routeError(request: FastifyRequest, reply: FastifyReply, error: unknown
       return reply.code(503).send({ status: 'unavailable' });
 }
 
+/** Send a signed budget change to Agent Gateway using the active member identity. */
 async function setBudget(request: FastifyRequest, reply: FastifyReply, config: AuthConfig, options: IntegrationOptions, memberId: string) {
   if (request.headers.origin !== new URL(config.redirectUri).origin) return reply.code(403).send({ status: 'refused' });
   const command = budgetCommandSchema.parse(request.body);
@@ -352,7 +360,7 @@ async function setBudget(request: FastifyRequest, reply: FastifyReply, config: A
   // Never follow a redirect: it would send the budget token and the change to another server.
   const budgetRequest: RequestInit = { method: 'POST', headers, body, redirect: 'manual',
     signal: AbortSignal.timeout(5000) };
-  const response = await fetch(`${options.budget.decisionUrl}/budgets`, budgetRequest);
+  const response = await fetch(`${options.budget.gatewayCommandUrl}/budgets`, budgetRequest);
   const raw: unknown = await response.json();
   return reply.code(response.status).send(raw);
 }

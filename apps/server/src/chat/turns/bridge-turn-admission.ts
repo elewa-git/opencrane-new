@@ -11,7 +11,7 @@ import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
-type Options = { store: EventStore; silo: string; childStartUrl?: string };
+type Options = { store: EventStore; silo: string; gatewayCommandUrl?: string };
 type Computer = { computerId: string; assistantId: string; generation?: number };
 type Report = Omit<Parameters<typeof turnCommand>[2], 'status'> & { type: string };
 type Context = Parameters<typeof turnCommand>[1];
@@ -23,7 +23,7 @@ export async function checkedReportStage(options: Options, report: Report): Prom
   const facts = await readChatFacts(options.store, options.silo,
     report.conversationId, report.turnId);
   const stage = await childRequestStage(options, facts.created);
-  if (stage === 'held' || (stage === 'activated' && !options.childStartUrl)) {
+  if (stage === 'held' || (stage === 'activated' && !options.gatewayCommandUrl)) {
     throw new ReportRejected('Child request queued');
   }
   return stage;

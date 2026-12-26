@@ -892,6 +892,15 @@ operation lock held after the command finishes.
 | Budget settlement | 43005 | 25115 | 25215 |
 | Tool dispatch (internal only) | 43006 | 25116 | 25216 |
 | Nightly Memory preparation | 43007 | 25117 | 25217 |
+| Server commands through Agent Gateway | 43008 | 25118 | 25218 |
+
+Server receives `GATEWAY_COMMAND_URL` on host loopback. The private launcher
+gets the matching `GATEWAY_COMMAND_PORT`. Set the owner port before generating
+settings. Older installations without the field use the listed port for their
+slot. Only secondary Compose passes `--forward-gateway-commands` to the relay,
+so Server can reach the listener from outside the private network namespace.
+Approver keeps `MODEL_DECISION_PORT` for Gateway authorisation and key lookup.
+It stays on the private process’s loopback, with no Compose publication.
 
 Agent Gateway binds `GATEWAY_MAINTENANCE_PORT` on loopback. The secondary
 stack publishes the same port on host loopback. Only the dispatcher receives

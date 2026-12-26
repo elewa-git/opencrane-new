@@ -37,6 +37,11 @@ The [listener](../../../../../apps/approver/src/main.ts) binds to `127.0.0.1`. P
 URL before sending requests. Call `close` on shutdown to disconnect active
 requests and wait for the server to stop.
 
+[Gateway commands](gateway-commands.ts) handle the four signed operations on a
+[separate listener](../../../../../apps/agent-gateway/README.robot.md#signed-service-commands).
+[Approver](decision-internal.ts) serves public keys and final provider permissions.
+It returns `404` for the signed command paths.
+
 The [handler](../decision.ts) can ask the local gateway to issue permits.
 It cannot use them. For a new request, `verifyTurn`
 checks credentials, loads history and verifies any recorded routine allocation.

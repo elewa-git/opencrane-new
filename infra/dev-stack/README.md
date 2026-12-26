@@ -18,6 +18,8 @@ the request body. The saved approval use identifies the gateway’s decision.
 
 Docker Compose runs the local services. [Devbox](../devbox/README.md) prepares Kubernetes.
 The launcher starts the apps with their service connections and private settings.
+Server sends commands through Agent Gateway on a loopback address assigned to this
+installation. Gateway checks permission with Approver inside the private service.
 [Gateway startup and catalogue checks](private-gateway.ts) share the budget leader's lifetime.
 Local tests use the [Isolation library](../../libs/isolation/README.md) to check
 assistant computers in Kubernetes. They use [Computers](../../libs/computers/README.md)

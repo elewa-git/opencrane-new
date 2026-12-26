@@ -1,3 +1,7 @@
+- Send signed budget, provider, personal plan and child start commands to
+  Agent Gateway on a private port for each installation. Approver returns
+  404 for those commands. Keep tool permits, settlement and Memory on
+  their own listeners.
 - Use a dedicated verification agent for a paid model test. It sends the fixed
   question through Agent Gateway with the signed command and budget reservation.
   A connection check still only lists models.

@@ -155,13 +155,13 @@ export async function privatePlanMessages(options: PlanChatOptions = {})
   await completeWelcome(store, { silo, memberId: bob.requesterId });
   const config = testAuthConfig({ expectedOrgId: 'org-acme' });
   const origin = new URL(config.redirectUri).origin;
-  const decisionUrl = 'https://models.invalid';
+  const gatewayCommandUrl = 'https://models.invalid';
   const issuer = globalThis.fetch;
   const exchange = vi.fn(confirm);
   /** Forward only the model command here. The test issuer handles simulated renewal. */
   function offline(input: string | URL | Request, init?: RequestInit)
   {
-    if (input === decisionUrl + '/personal-plan' && init)
+    if (input === gatewayCommandUrl + '/personal-plan' && init)
       return exchange(init);
     return issuer(input, init);
   }
@@ -187,7 +187,7 @@ export async function privatePlanMessages(options: PlanChatOptions = {})
   }
   const query = vi.fn();
   const db = { query: query.mockImplementation(assignment) };
-  const planVerification = { decisionUrl, tokens };
+  const planVerification = { gatewayCommandUrl, tokens };
   const chat = { store, silo, binding, db, feed: { memberId }, managedOnly, planVerification };
   const app = buildServer(config, { chat });
   /** Close the test listener and release its socket. */

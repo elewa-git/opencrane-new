@@ -167,7 +167,7 @@ async function preservesPreparedChild(failure: Failure)
     const connection = { url: `ws://127.0.0.1:${address.port}/bridge`,
       computerId: selected.computerId, assistantId: 'helper', generation: 1,
       bearer: 'computer-pass' };
-    link = await connectBridge({ ...context.options, childStartUrl: decision.url },
+    link = await connectBridge({ ...context.options, gatewayCommandUrl: decision.commandUrl },
       connection, context.tokens);
     const turn = { type: SessionFrame.Turn, id: saved.firstInputId,
       conversationId: saved.childConversationId, assistantId: 'helper', requesterId: 'alice',

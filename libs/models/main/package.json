@@ -41,6 +41,7 @@
     "./egress": "./src/admission/egress-startup.ts",
     "./egress-relay": "./src/admission/egress-relay.ts",
     "./egress-types": "./src/admission/egress-relay.types.ts",
+    "./gateway-commands": "./src/admission/gateway-commands.ts",
     "./gateway": "./src/admission/gateway.ts",
     "./gateway-generation": "./src/admission/gateway-generation.ts",
     "./gateway-types": "./src/admission/gateway.types.ts",

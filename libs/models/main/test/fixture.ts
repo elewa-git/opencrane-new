@@ -312,6 +312,11 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   // The stub's 1,000 input tokens must fit within the request's byte bound.
   const body = { model: allowedModel, input: real ? 'Say OK.' : 'Say OK.'.repeat(150), max_output_tokens: 128, stream: true, store: false, reasoning: { effort: 'minimal' } };
   return { databaseUrl: dbs.queue.options.connectionString, budgetUrl: decision.budgetUrl,
+    /** Use the current gateway address even after the fixture restarts the writer. */
+    get commandUrl()
+    {
+      return decision.commandUrl;
+    },
     gatewayChild: () => gatewayChild,
     dispatchOptions, mcpPrecondition, tokens, stopDispatch, refuseMcpConnection,
     upstreamBody: () => upstreamBody, get actor() { return actor; }, append, headers, t, c, sign, issue, credentials, binding, identity: { jwks: { keys: [jwk] }, issuer, conversationHistory },

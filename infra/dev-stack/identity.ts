@@ -16,12 +16,14 @@ export const ownerPorts = { PG_PORT: '55433', NATS_PORT: '44222', FGA_PORT: '480
   MODEL_GATEWAY_PORT: '43000', MODEL_DECISION_PORT: '43001', MODEL_READINESS_PORT: '43002', MODEL_STUB_PORT: '43003', CLAMD_PORT: '43310',
   MODEL_GATEWAY_CONTROL_PORT: '43004', SCANNER_PORT: '43311', CUSTODY_PROXY_PORT: '43312',
   // Append new ports so secondary stacks keep every existing index.
-  BUDGET_SETTLEMENT_PORT: '43005', TOOL_DISPATCH_PORT: '43006', GATEWAY_MAINTENANCE_PORT: '43007' };
+  BUDGET_SETTLEMENT_PORT: '43005', TOOL_DISPATCH_PORT: '43006', GATEWAY_MAINTENANCE_PORT: '43007',
+  GATEWAY_COMMAND_PORT: '43008' };
 
 /** Allow the owner to override these ports without changing either test stack's assignments. */
 const configurableOwnerPorts = new Set([
   'PG_PORT', 'NATS_PORT', 'FGA_PORT', 'MINIO_PORT', 'MINIO_CONSOLE_PORT',
   'SERVER_PORT', 'WEB_PORT', 'CLAMD_PORT', 'TOOL_DISPATCH_PORT', 'GATEWAY_MAINTENANCE_PORT',
+  'GATEWAY_COMMAND_PORT',
 ]);
 
 /** Offset the test ranges from the ports used by the owner. */

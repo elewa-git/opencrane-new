@@ -117,9 +117,11 @@ childProcess.execFile = execFixture;
 let modelMemoryGeneration;
 function spawnFixture(_command, args, options) {
   record(`spawn ${args.join(' ')}`);
+  assert.equal(options.env.MODEL_DECISION_URL, undefined);
+  if (!args.includes('apps/server/src/main.ts'))
+    assert.equal(options.env.GATEWAY_COMMAND_URL, undefined);
   if (args.includes('dispatcher'))
   {
-    assert.equal(options.env.MODEL_DECISION_URL, undefined);
     record(`maintenance-url ${options.env.GATEWAY_MAINTENANCE_URL}`);
     record(`budget-url ${options.env.BUDGET_SETTLEMENT_URL}`);
   }
@@ -129,10 +131,12 @@ function spawnFixture(_command, args, options) {
   if (!args.includes('infra/dev-stack/private-services.ts')) {
     assert.equal(options.env.BUDGET_SETTLEMENT_PORT, undefined);
     assert.equal(options.env.TOOL_DISPATCH_PORT, undefined);
+    assert.equal(options.env.GATEWAY_COMMAND_PORT, undefined);
     assert.equal(options.env.GATEWAY_MAINTENANCE_PORT, undefined);
   }
 
   if (args.includes('infra/dev-stack/private-services.ts')) {
+    record(`command-port ${options.env.GATEWAY_COMMAND_PORT}`);
     record(`maintenance-port ${options.env.GATEWAY_MAINTENANCE_PORT}`);
     record(`budget-port ${options.env.BUDGET_SETTLEMENT_PORT}`);
     record(`dispatch-port ${options.env.TOOL_DISPATCH_PORT}`);
@@ -153,6 +157,7 @@ function spawnFixture(_command, args, options) {
     assert.equal(options.env.DATABASE_URL, 'postgres://fixture.invalid/dispatcher');
   }
   if (args.includes('apps/server/src/main.ts')) {
+    record(`command-url ${options.env.GATEWAY_COMMAND_URL}`);
     assert.equal(options.env.MEMORY_MCP_GENERATION, modelMemoryGeneration);
     const scannerConfigured = Boolean(options.env.SCANNER_URL && options.env.SCANNER_CA_FILE);
     record(`scanner-configured ${scannerConfigured}`);

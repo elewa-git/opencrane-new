@@ -1,10 +1,11 @@
+/** @file Ask Agent Gateway to admit the first turn of a side conversation. */
 import { z } from 'zod';
 import { computerTokenAudience, type tokenIssuer } from '@opencrane/auth/tokens';
 import { readyBridgePass } from './bridge/bridge-control.ts';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
-type Options = Parameters<typeof readyBridgePass>[0] & { childStartUrl?: string };
+type Options = Parameters<typeof readyBridgePass>[0] & { gatewayCommandUrl?: string };
 type Computer = { computerId: string; assistantId: string;
   generation?: number | undefined };
 type Report = { conversationId: string; turnId: string; threadId?: string | undefined };
@@ -20,9 +21,10 @@ const admittedChild = z.object({
   providerId: z.string().optional(), bindingSequence: z.number().int().optional(),
 });
 
+/** Send the saved child identifiers with a current pass for the parent computer. */
 export async function requestChildStart(options: Options, computer: Computer,
   report: Report, tokens: Tokens): Promise<ChildStartResult> {
-  if (!options.childStartUrl || !report.threadId || computer.generation === undefined) {
+  if (!options.gatewayCommandUrl || !report.threadId || computer.generation === undefined) {
     return { status: 'refused' };
   }
   try {
@@ -31,8 +33,8 @@ export async function requestChildStart(options: Options, computer: Computer,
     if (claims['generation'] !== computer.generation) return { status: 'refused' };
     const body = { conversationId: report.conversationId, turnId: report.turnId,
       threadId: report.threadId };
-    const response = await fetch(`${options.childStartUrl}/child-start`, {
-      method: 'POST', headers: { authorization: `Bearer ${pass.value}`,
+    const response = await fetch(`${options.gatewayCommandUrl}/child-start`, {
+      method: 'POST', redirect: 'error', headers: { authorization: `Bearer ${pass.value}`,
         'content-type': 'application/json' },
       body: JSON.stringify(body), signal: AbortSignal.timeout(15_000),
     });

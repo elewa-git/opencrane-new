@@ -112,13 +112,14 @@ nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts --maxWorkers=
 The [private launcher](../../../infra/dev-stack/private-services.ts) supplies
 Approver and [Budget](../../../apps/budget/src/main.ts) to the
 [models process](../../../apps/server/src/models-main.ts). The development stack supplies its NATS command credentials, projection database, silo/OpenFGA
-binding, lifecycle public JWKS file, `TOKEN_ISSUER`, state directory and three ports. On a fresh stream, the model process explicitly
+binding, lifecycle public JWKS file, `TOKEN_ISSUER`, state directory and private ports. On a fresh stream, the model process explicitly
 records `installation-default` as the personal paying group; installation may
 override it with `DEFAULT_PAYING_GROUP_ID`. Replay never replaces a stored default.
-`MODEL_DECISION_URL` and the existing `TOKEN_SIGNING_KEY_FILE`/`TOKEN_ISSUER`
-enable the server configuration route. In development this route calls the
-[private listener](../../../apps/approver/src/main.ts) at `http://127.0.0.1:43001`
-by default. The [handler](src/decision.ts) uses the public keys to check the signature.
+Server uses `GATEWAY_COMMAND_URL` and the existing `TOKEN_SIGNING_KEY_FILE` and
+`TOKEN_ISSUER` to send signed commands. Only the
+[command listener](../../../apps/agent-gateway/src/commands/README.md)
+accepts them. The [handler](src/admission/gateway-commands.ts) selects the operation
+that verifies the signature and checks the caller’s current authority.
 `MODEL_UPSTREAM` and `MODEL_KEY_FILE` select the dev-stack stub; the default
 production upstream remains OpenAI. Dev-stack startup always selects the stub. Only the public JWKS
 is read by this process. The issuer's private signing key stays with the issuer.

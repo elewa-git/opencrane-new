@@ -11,6 +11,8 @@ const filesystemRoot = '/';
 const certificatesPath = '/etc/ssl/certs';
 const bundle = `${certificatesPath}/ca-certificates.crt`;
 const privateModels = 'models';
+const commandPort = 25118;
+const approverPort = 25108;
 const settlementPort = 25115;
 const settlementPortText = String(settlementPort);
 
@@ -26,6 +28,7 @@ const publishedPort = z.object({
   target: z.int(),
 });
 const serviceSchema = z.object({
+  command: z.nullish(z.array(z.string())),
   volumes: z.optional(z.array(mountSchema)),
   ports: z.optional(z.array(publishedPort)),
 });
@@ -61,7 +64,8 @@ async function composeConfiguration(home: string, secondary: boolean): Promise<C
     MINIO_PORT: '49000',
     MINIO_CONSOLE_PORT: '49001',
     MODEL_GATEWAY_PORT: '43000',
-    MODEL_DECISION_PORT: '43001',
+    MODEL_DECISION_PORT: String(approverPort),
+    GATEWAY_COMMAND_PORT: String(commandPort),
     GATEWAY_MAINTENANCE_PORT: '25117',
     BUDGET_SETTLEMENT_PORT: settlementPortText,
     MODEL_READINESS_PORT: '43002',
@@ -183,3 +187,38 @@ function rejectsUncheckedPorts()
 }
 
 test('reject malformed Compose ports before checking listener isolation', rejectsUncheckedPorts);
+
+/** Keep the Approver in the private process and publish only the command listener for Server. */
+async function limitsCommandPort()
+{
+  const home = await mkdtemp(`${tmpdir()}/secondary-commands-`);
+  const cleanup = { recursive: true, force: true };
+  try {
+    for (const secondary of [false, true]) {
+      const configuration = await composeConfiguration(home, secondary);
+      const published: string[] = [];
+      for (const [service, definition] of Object.entries(configuration.services)) {
+        for (const port of definition.ports ?? []) {
+          assert.notEqual(port.target, approverPort);
+          assert.notEqual(port.published, String(approverPort));
+          if (port.target !== commandPort && port.published !== String(commandPort))
+            continue;
+          assert.equal(port.host_ip, '127.0.0.1');
+          assert.equal(port.published, String(commandPort));
+          assert.equal(port.target, commandPort);
+          published.push(service);
+        }
+      }
+      const expected = secondary ? ['nats'] : [];
+      assert.deepEqual(published, expected);
+      if (secondary) {
+        const command = configuration.services[privateModels]?.command;
+        assert.ok(command?.includes('--forward-gateway-commands'));
+      }
+    }
+  } finally {
+    await rm(home, cleanup);
+  }
+}
+
+test('only secondary Compose publishes Gateway commands on host loopback', limitsCommandPort);

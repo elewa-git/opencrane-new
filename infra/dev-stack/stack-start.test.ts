@@ -471,6 +471,8 @@ async function startupIsolatesSettlement()
   assert.match(result.operations, /budget-port 43005\n/u);
   assert.match(result.operations, /dispatch-port 43006\n/u);
   assert.match(result.operations, /maintenance-port 43007\n/u);
+  assert.match(result.operations, /command-port 43008\n/u);
+  assert.ok(result.operations.includes('command-url http://127.0.0.1:43008\n'));
   assert.ok(result.operations.includes('maintenance-url http://127.0.0.1:43007\n'));
   const url = 'http://127.0.0.1:43005';
   assert.ok(result.operations.includes(`budget-preparation ${url}\n`));

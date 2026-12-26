@@ -63,7 +63,7 @@ The [private launcher](infra/dev-stack/private-services.ts) supplies
 to the [models process](apps/server/src/models-main.ts). Budget takes the silo
 lease and starts one writer. The process keeps the same locked connection
 through shutdown. [Agent Gateway](apps/agent-gateway/src/main.ts) starts the reviewed
-binary after the writer and both private HTTP listeners are ready.
+binary after the writer and private HTTP listeners are ready.
 For tool calls, [startup](libs/models/main/src/admission/gateway.ts) and
 [catalogue updates](libs/tools/catalogue/src/gateway/gateway-renderer.ts)
 keep the permission and delivery addresses separate. Approver can issue
@@ -78,11 +78,11 @@ opens a loopback port and uses the budget actor in the same Node process. The [p
 runs the models container beside Server in one Pod. The
 [five independent deployments](#application-responsibilities) are the target.
 
-The existing listener combines several jobs. These are the paths to separate.
+The private listeners have separate jobs. They still share a process and writer lease.
 
 | Caller today | What happens today |
 | --- | --- |
-| [Server](apps/server/src/main.ts) | Sends budget changes, provider verification, personal plan commands and child starts directly to the private listener. |
+| [Server](apps/server/src/main.ts) | Sends signed budget, provider, personal plan and child start commands to [Agent Gateway](apps/agent-gateway/src/commands/README.md). Approver rejects these routes. |
 | [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation uses the [private Agent Gateway listener](apps/agent-gateway/src/maintenance-listener.ts). |
 | [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
 | [Catalogue installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) | Agent Gateway checks new registrations and refreshes catalogues under the budget lease. The private services still share a process. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |

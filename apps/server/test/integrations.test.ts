@@ -190,7 +190,7 @@ beforeEach(async () => {
   const conversationHistory = conversationHistoryFixture(nats.store, 'test');
   decision = await startTestDecision(actor, { jwks: tokens.jwks,
     issuer: 'https://lifecycle.test/', conversationHistory }, authorisation.binding);
-  app = buildServer(config, { audit: { silo: 'test', store: nats.store, db: pgDb(dbs.queue), feed, binding: authorisation.binding }, integrations: { silo: 'test', store: nats.store, feed, catalogue, budget: { decisionUrl: decision.url, tokens }, modelDb: pgDb(dbs.queue), binding: authorisation.binding,
+  app = buildServer(config, { audit: { silo: 'test', store: nats.store, db: pgDb(dbs.queue), feed, binding: authorisation.binding }, integrations: { silo: 'test', store: nats.store, feed, catalogue, budget: { gatewayCommandUrl: decision.commandUrl, tokens }, modelDb: pgDb(dbs.queue), binding: authorisation.binding,
     now: () => new Date('2026-10-01T09:40:00Z') }, computers: { silo: 'test', store: nats.store, feed,
     computers: computerRows, binding: authorisation.binding, now: () => new Date('2026-10-01T09:40:00Z') } });
 }, 30_000);
@@ -654,9 +654,20 @@ it('lets Owner and Admin configure the one budget actor, refuses others and repl
     ceilings } });
   const race = await Promise.all(['first', 'second'].map(commandId => save('oidc-alice', { ...payload, commandId, expectedSequence: actor.state.sequence, ceilingCents: 40000 })));
   expect(race.map(r => r.statusCode).sort()).toEqual([200, 409]);
-  expect((await fetch(`${decision.url}/budgets`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })).status).toBe(403);
+  const target = decision.commandUrl + '/budgets';
+  const requestHeaders = { 'content-type': 'application/json' };
+  const body = JSON.stringify(payload);
+  const unsigned = { method: 'POST', headers: requestHeaders, body };
+  const refused = await fetch(target, unsigned);
+  expect(refused.status).toBe(403);
+  await refused.body?.cancel();
   const token = await tokens.budget({ silo: 'test', memberId: 'alice', commandDigest: createHash('sha256').update(JSON.stringify(payload)).digest('hex') });
-  expect((await fetch(`${decision.url}/budgets`, { method: 'POST', headers: { authorization: `Bearer ${token.value}`, 'content-type': 'application/json' }, body: JSON.stringify({ ...payload, ceilingCents: 1 }) })).status).toBe(403);
+  const signedHeaders = { ...requestHeaders, authorization: `Bearer ${token.value}` };
+  const changed = { ...payload, ceilingCents: 1 };
+  const tampered = { method: 'POST', headers: signedHeaders, body: JSON.stringify(changed) };
+  const rejected = await fetch(target, tampered);
+  expect(rejected.status).toBe(403);
+  await rejected.body?.cancel();
   const eventHead = await nats.store.head();
   await append(fixture('member.role_changed', 'member-alice', { memberId: 'alice', previousRole: 'owner', newRole: 'member', changedBy: 'amina' }));
   expect((await save('oidc-alice', { ...payload, commandId: 'stale-admin', expectedSequence: actor.state.sequence })).statusCode).toBe(403);

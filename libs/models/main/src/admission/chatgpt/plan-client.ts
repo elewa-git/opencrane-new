@@ -26,7 +26,7 @@ async function postCommand(service: PersonalPlanClientOptions['verification'], m
   const capability = { silo, memberId, commandDigest: sha256HexOfJson(command) };
   const token = await service.tokens.chatGptLink(capability);
   const headers = { authorization: 'Bearer ' + token.value, 'content-type': 'application/json' };
-  const response = await fetch(service.decisionUrl + '/personal-plan', {
+  const response = await fetch(service.gatewayCommandUrl + '/personal-plan', {
     method: 'POST', headers, body: JSON.stringify(command), redirect: 'error',
     signal: AbortSignal.timeout(15_000),
   });

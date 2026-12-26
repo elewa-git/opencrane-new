@@ -102,7 +102,7 @@ function fixture(readOnly = false)
   }
   const providerVerification = vi.fn<Verification['tokens']['providerVerification']>();
   const providers: ProviderOptions = { silo, store, binding, db: { query },
-    feed: { memberId }, verification: { decisionUrl: 'https://models.invalid',
+    feed: { memberId }, verification: { gatewayCommandUrl: 'https://models.invalid',
       tokens: { providerVerification, chatGptLink } } };
   /** Keep the response and log checks on the same server. */
   function write(line: string)

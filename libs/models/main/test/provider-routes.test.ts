@@ -26,7 +26,7 @@ async function checksSignedCommand()
   const options = { secrets, sendProviderTest, gatewayUrl: 'http://127.0.0.1:0' };
   const listener = await startTestDecision(setup.actor, setup.identity, setup.binding,
     { providers: options });
-  const verify = listener.url + '/providers/verify';
+  const verify = listener.commandUrl + '/providers/verify';
   const gateway = listener.url + '/authorize/providers/primary';
   const member = { silo: 'test', memberId: 'alice' };
   const method = 'POST';

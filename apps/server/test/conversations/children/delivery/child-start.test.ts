@@ -230,7 +230,7 @@ async function signedDecisionRoute()
       assistantId: 'helper', generation: 1 });
     const start = { conversationId: 'child', turnId: 'input', threadId: 'thread' };
     const body = JSON.stringify(start);
-    const url = `${decision.url}/child-start`;
+    const url = `${decision.commandUrl}/child-start`;
     const headers = { authorization: `Bearer ${pass.value}` };
     const response = await fetch(url, { method: 'POST', headers, body });
     expect(response.status).toBe(200);

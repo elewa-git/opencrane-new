@@ -11,7 +11,7 @@ export type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'st
     /** Read Memory keys here when Memory is enabled. */
     keyDirectory?: string;
     /** Ask this private address to start the first turn of a side conversation. */
-    childStartUrl?: string;
+    gatewayCommandUrl?: string;
   } &
   Pick<Parameters<typeof bridgeControl>[0], 'stopExecution'>;
 

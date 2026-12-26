@@ -5,6 +5,7 @@
 
 import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 
+import { startCommands } from '../../apps/agent-gateway/src/commands/listener.ts';
 import { startMaintenance } from '../../apps/agent-gateway/src/maintenance-listener.ts';
 import { createRelayListener } from '../../apps/agent-gateway/src/relay-listener.ts';
 import { startToolListener } from '../../apps/agent-gateway/src/tool-listener.ts';
@@ -28,14 +29,23 @@ async function startGatewayListeners(services: ApproverServices): Promise<Privat
   if (!Number.isInteger(maintenancePort) || maintenancePort < 1)
     throw new Error('Memory preparation needs a dedicated gateway port');
 
-  const { maintenancePrepare, ...approval } = services;
-  const tools = await startToolListener(services.actor, port, services.dispatchOptions);
+  const commandPort = Number(process.env['GATEWAY_COMMAND_PORT']);
+  if (!Number.isInteger(commandPort) || commandPort < 1)
+    throw new Error('Signed commands need a dedicated gateway port');
+
+  const { maintenancePrepare, dispatchOptions, ...approval } = services;
+  const { childStart, ...toolOptions } = dispatchOptions;
+  const tools = await startToolListener(services.actor, port, toolOptions);
   const stop = [tools.close];
   try
   {
     const memory = await startMaintenance(maintenancePrepare, maintenancePort);
     stop.unshift(memory.close);
-    const settings = { ...approval, permits: tools.permits };
+    const { actor, identity, binding, providers } = approval;
+    const commandSettings = { actor, identity, binding, providers, childStart };
+    const commands = await startCommands(commandSettings, commandPort);
+    stop.unshift(commands.close);
+    const settings = { ...approval, dispatchOptions: toolOptions, permits: tools.permits };
     const decision = await startDecision(settings);
     stop.unshift(decision.close);
 

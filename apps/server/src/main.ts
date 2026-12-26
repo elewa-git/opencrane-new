@@ -113,7 +113,7 @@ if (chat && process.env['MINIO_CREDENTIALS_FILE']) {
   }
   files = { ...chat, objects, scan };
 }
-const budgetDecisionUrl = process.env['MODEL_DECISION_URL'] ?? (process.env['NODE_ENV'] === 'development' ? 'http://127.0.0.1:43001' : undefined);
+const gatewayCommandUrl = process.env['GATEWAY_COMMAND_URL'];
 const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
 const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
 const connectionCustody = custodyFile ? await connectionCustodyFromFile(custodyFile) : undefined;
@@ -129,15 +129,16 @@ const bridgeOptions = chat ? Object.assign(chat, {
   ...(files ? { objects: files.objects, files } : {}),
   ...(catalogue ? { catalogue } : {}),
   ...(oauthFile ? { loadOAuthConfiguration: oauthConfigurationFromFile(oauthFile) } : {}),
-  ...(budgetDecisionUrl ? { childStartUrl: budgetDecisionUrl } : {}) }) : undefined;
+  ...(gatewayCommandUrl ? { gatewayCommandUrl } : {}) }) : undefined;
 const closeBridges = bridgeOptions && !readOnly ? await startBridges(bridgeOptions,
   process.env['KUBECONFIG']!, process.env['KUBE_NAMESPACE']!,
   process.env['TOKEN_SIGNING_KEY_FILE']!, process.env['TOKEN_ISSUER']!) : undefined;
-const budget = budgetDecisionUrl && process.env['TOKEN_SIGNING_KEY_FILE'] && process.env['TOKEN_ISSUER'] ? {
-  decisionUrl: budgetDecisionUrl,
+const commands = gatewayCommandUrl && process.env['TOKEN_SIGNING_KEY_FILE'] && process.env['TOKEN_ISSUER'] ? {
+  gatewayCommandUrl,
   tokens: await tokenIssuer({ privateKeyPath: process.env['TOKEN_SIGNING_KEY_FILE'], issuer: process.env['TOKEN_ISSUER'] }),
 } : undefined;
-if (chat && budget) chat.planVerification = budget;
+if (chat && commands)
+  chat.planVerification = commands;
 const membership = events && silo ? {
   silo,
   store: events.store,
@@ -157,7 +158,7 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
     ...(process.env['PROVIDER_SECRETS_DIR'] ? {
       secrets: providerSecrets(process.env['PROVIDER_SECRETS_DIR']) } : {}),
-    ...(budget ? { verification: budget } : {}),
+    ...(commands ? { verification: commands } : {}),
   } } : {}),
   ...(realtime && events && modelDb ? { groups: { silo: realtime.binding.silo, store: events.store, db: modelDb.db, feed: realtime.feed, binding: realtime.binding } } : {}),
   ...(realtime && events && modelDb ? { memberReads: {
@@ -183,7 +184,7 @@ const app = buildProductionServer(authConfig, {
     ...(process.env['MEMORY_MCP_GENERATION'] ?
       { dispatchGeneration: process.env['MEMORY_MCP_GENERATION'] } : {}),
     ...(chat ? { chat } : {}),
-    ...(budget ? { identity: { jwks: budget.tokens.jwks,
+    ...(commands ? { identity: { jwks: commands.tokens.jwks,
       issuer: process.env['TOKEN_ISSUER']! } } : {}),
   } } : {}),
   ...(realtime && events && modelDb ? { ownership: {
@@ -196,7 +197,7 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
   } } : {}),
   ...(realtime && catalogue ? { integrations: { silo: realtime.binding.silo, feed: realtime.feed,
-    catalogue, ...(budget ? { budget } : {}), ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
+    catalogue, ...(commands ? { budget: commands } : {}), ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
   ...(realtime && computers && events ? { computers: { store: events.store, silo: realtime.binding.silo, feed: realtime.feed,
     computers, binding: realtime.binding } } : {}),
 });

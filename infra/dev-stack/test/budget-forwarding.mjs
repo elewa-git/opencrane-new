@@ -1,4 +1,4 @@
-/** @file Check that the private models process forwards Budget requests to a separate loopback socket. */
+/** @file Verify Budget forwarding, command routing and isolation of the Approver socket. */
 
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -25,7 +25,7 @@ function resolve(specifier, context, next)
   return next(specifier, context);
 }
 
-/** Return the method and path that actually arrived at the Budget socket. */
+/** Return the method and path that actually arrived at the private listener. */
 function receive(request, response)
 {
   response.end(`${request.method} ${request.url}`);
@@ -37,6 +37,16 @@ const listener = createServer(receive);
 listener.listen(0, local);
 await once(listener, 'listening');
 const address = listener.address();
+const commands = createServer(receive);
+commands.listen(0, local);
+await once(commands, 'listening');
+const command = commands.address();
+const approver = createServer(receive);
+approver.listen(0, local);
+await once(approver, 'listening');
+const decisions = approver.address();
+process.env.GATEWAY_COMMAND_PORT = String(command.port);
+process.env.MODEL_DECISION_PORT = String(decisions.port);
 process.env.GATEWAY_MAINTENANCE_PORT = '0';
 process.env.BUDGET_SETTLEMENT_PORT = String(address.port);
 os.networkInterfaces = interfaces;
@@ -45,6 +55,31 @@ try {
   await import('../secondary-models.ts');
   await setImmediate();
   const options = { method: 'POST' };
+  /** Require an actual refused socket, not a handler returning an error. */
+  async function requirePrivate(port)
+  {
+    async function reach()
+    {
+      await fetch(`http://${container}:${port}/`);
+    }
+
+    /** Match only the TCP refusal from this simulated container interface. */
+    function refused(error)
+    {
+      const cause = error.cause;
+      return cause?.code === 'ECONNREFUSED' && cause.address === container && cause.port === port;
+    }
+
+    await assert.rejects(reach, refused);
+  }
+
+  await requirePrivate(decisions.port);
+  if (process.argv.includes('--forward-gateway-commands')) {
+    const response = await fetch(`http://${container}:${command.port}/commands`, options);
+    assert.equal(await response.text(), 'POST /commands');
+  } else {
+    await requirePrivate(command.port);
+  }
   for (const route of ['/settle', '/computer-lost']) {
     const response = await fetch(`http://${container}:${address.port}${route}`, options);
     const text = await response.text();
@@ -53,6 +88,8 @@ try {
 } finally {
   hooks.deregister();
   process.emit('SIGTERM');
-  listener.closeAllConnections();
-  listener.close();
+  for (const server of [listener, commands, approver]) {
+    server.closeAllConnections();
+    server.close();
+  }
 }

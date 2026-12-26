@@ -20,22 +20,22 @@ The server uses [People](../../libs/people/README.md) to match accounts to membe
 [Conversations](../../libs/conversations/README.md) saves messages and reads chat history.
 [Agents](../../libs/agents/README.md) supplies welcome questions and creates shared assistants.
 [apps/ops](../ops/README.md) updates the read tables from saved events.
-Server and Ops use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
-Isolation also protects Server from process memory dumps.
-Before releasing private Memory, [Server checks the installation](src/qualification/README.md)
-against the result the deployment owner saved.
+[Isolation](../../libs/isolation/README.md) limits computer access and protects Server from memory dumps.
+[Server checks the installation](src/qualification/README.md) before releasing private Memory.
 [Agent Gateway](../agent-gateway/README.md) supplies the local listener for each
-permitted connection from an assistant to an outside site.
+permitted connection from an assistant to an outside site. Server sends budget
+changes, connection checks, personal plan requests and child starts through
+the gateway’s [private command port](../agent-gateway/src/commands/README.md).
 
 ```mermaid
 flowchart LR
   web["apps/web<br/>member interface"] -->|sends requests and opens chats| server["apps/server<br/>public API"]
   server -->|delivers work and receives replies| computer["apps/computer<br/>isolated agent runtime"]
+  server -->|signed service commands| gateway["Agent Gateway"]
   server -->|saves events| log["NATS JetStream<br/>silo event log"]
   server -->|reads current views| db["PostgreSQL<br/>read tables"]
   server -->|checks identity and access| auth["Zitadel and OpenFGA<br/>identity and permissions"]
   server -.-> chat["libs/conversations and libs/agents<br/>chat and onboarding"]
-  server -.-> tools["libs/tools and libs/secrets<br/>connections and credentials"]
 ```
 
 ## What it is responsible for

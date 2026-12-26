@@ -14,6 +14,7 @@ permitted connection and stays reserved until the permit expires.
 ## Main files
 
 [main.ts](main.ts) starts the process after Models verifies the executable.
+[Commands](commands/README.md) accepts signed requests from Server on a separate port.
 [private-http.ts](private-http.ts) opens a loopback socket and waits for accepted work at shutdown.
 [maintenance-listener.ts](maintenance-listener.ts) accepts saved night references
 from the dispatcher. It waits for active writes before releasing the writer lease.

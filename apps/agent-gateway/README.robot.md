@@ -9,6 +9,29 @@ The [models process](../server/src/models-main.ts) passes this host to
 `startEgress` once [Budget](../budget/src/main.ts) holds the silo lease. There is no public route or
 separate Kubernetes Service for these sockets.
 
+## Signed service commands
+
+[The command listener](src/commands/listener.ts) binds to `127.0.0.1` using
+`GATEWAY_COMMAND_PORT`. Supply a distinct port per installation. Tests use
+temporary addresses. The launcher fails if a configured port is missing or
+already in use and closes the sockets it opened. Server receives
+`GATEWAY_COMMAND_URL`. Computers and browsers receive neither setting.
+
+The [command handler](../../libs/models/main/src/admission/gateway-commands.ts)
+accepts four operations. Each validates its own signed input and silo.
+
+| POST path | Authority and action |
+| --- | --- |
+| `/budgets` | Check the member and signed change before the writer can update the ceiling. |
+| `/providers/verify` | Check the reviewed revision. Only the verification agent may send the paid request with a permit. |
+| `/personal-plan` | Check the member and account command before linking or confirming a plan. |
+| `/child-start` | Verify the computer generation and look up the saved child request. |
+
+Keep credential release under `/authorize/providers/` on Approver. The
+[isolation tests](../../libs/models/main/test/decision-internal.test.ts)
+check both directions. The command listener drains accepted work before
+the launcher releases the writer lease.
+
 ## Nightly Memory preparation
 
 The [private launcher](../../infra/dev-stack/private-services.ts) gives

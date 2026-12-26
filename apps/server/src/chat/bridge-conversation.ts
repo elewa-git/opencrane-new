@@ -46,7 +46,7 @@ export type WatchOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'sto
     /** Read Memory keys here when Memory is enabled. */
     keyDirectory?: string;
     /** Ask this private address to start the first turn of a side conversation. */
-    childStartUrl?: string;
+    gatewayCommandUrl?: string;
     /** Read the files attached to a message. */
     objects?: Client;
     /** List the tool servers published in this silo. */

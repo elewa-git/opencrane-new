@@ -11,7 +11,6 @@ import type { DecisionConversationReader } from './decision-conversation.ts';
 import type { ChildStartHandler } from './decision-operations.types.ts';
 import type { EgressServiceIdentity } from './egress-capability.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
-import type { ProviderRouteOptions } from './providers/provider-routes.types.ts';
 import type { ProviderVerificationOptions } from './providers/provider-routes.types.ts';
 
 /** Describe the private endpoint available after the operating system accepts the port. */
@@ -57,10 +56,4 @@ export interface DecisionHandlerOptions
   dispatchOptions?: DispatchOptions | undefined;
   egress?: EgressRelayRegistry | undefined;
   logger: Pick<Logger, 'warn'>;
-}
-
-/** Limit private operations to the installation services configured for this listener. */
-export interface InternalRouteOptions extends ProviderRouteOptions
-{
-  childStart: ChildStartHandler | undefined;
 }

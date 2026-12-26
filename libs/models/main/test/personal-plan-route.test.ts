@@ -17,7 +17,7 @@ it('only allows the active member named by a matching personal link capability',
   const server = await startTestDecision(f.actor, { ...f.identity, chatGptLink }, f.binding);
   async function read(token: { value: string }, command: unknown = status) {
     const headers = { authorization: 'Bearer ' + token.value, 'content-type': 'application/json' };
-    return fetch(server.url + '/personal-plan', { headers, method: 'POST', body: JSON.stringify(command) });
+    return fetch(server.commandUrl + '/personal-plan', { headers, method: 'POST', body: JSON.stringify(command) });
   }
   try {
     const token = await f.tokens.chatGptLink(claims);
@@ -69,7 +69,7 @@ it('rejects a final write when saved membership changes during IAM verification'
     const token = await f.tokens.chatGptLink({ silo: 'test', memberId: 'alice',
       commandDigest: sha256HexOfJson(command) });
     const headers = { authorization: 'Bearer ' + token.value, 'content-type': 'application/json' };
-    const result = await fetch(server.url + '/personal-plan', {
+    const result = await fetch(server.commandUrl + '/personal-plan', {
       method: 'POST', headers, body: JSON.stringify(command),
     });
     expect(removed).toBe(true);

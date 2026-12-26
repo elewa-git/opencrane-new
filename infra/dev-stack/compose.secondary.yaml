@@ -11,7 +11,7 @@ services:
     networks: [default, computers]
     ports:
       - "127.0.0.1:${MODEL_GATEWAY_PORT}:${MODEL_GATEWAY_PORT}"
-      - "127.0.0.1:${MODEL_DECISION_PORT}:${MODEL_DECISION_PORT}"
+      - "127.0.0.1:${GATEWAY_COMMAND_PORT}:${GATEWAY_COMMAND_PORT}"
       - "127.0.0.1:${GATEWAY_MAINTENANCE_PORT}:${GATEWAY_MAINTENANCE_PORT}"
       - "127.0.0.1:${BUDGET_SETTLEMENT_PORT}:${BUDGET_SETTLEMENT_PORT}"
       - "127.0.0.1:${MODEL_READINESS_PORT}:${MODEL_READINESS_PORT}"
@@ -33,7 +33,7 @@ services:
     image: node:22.23.1-bookworm-slim@sha256:6c74791e557ce11fc957704f6d4fe134a7bc8d6f5ca4403205b2966bd488f6b3
     user: "${DEV_STACK_UID}:${DEV_STACK_GID}"
     working_dir: ${DEV_STACK_ROOT}
-    command: [node, --experimental-strip-types, infra/dev-stack/secondary-models.ts]
+    command: [node, --experimental-strip-types, infra/dev-stack/secondary-models.ts, --forward-gateway-commands]
     network_mode: service:nats
     env_file: ${DEV_STACK_DIR}/models.env
     volumes:

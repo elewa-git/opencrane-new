@@ -1,0 +1,27 @@
+# Signed service commands
+
+Server needs a private route for actions that require a signed command.
+
+## What it is responsible for
+
+Accept budget changes, provider verification, personal plans and child starts.
+Keep permission requests, tool calls and recovery traffic on separate sockets.
+
+## Main files
+
+[The listener](listener.ts) opens the port using the shared
+[shutdown logic](../private-http.ts). [Its settings](listener.types.ts)
+identify the silo and the existing writer.
+
+## How it connects
+
+The [launcher](../../../../infra/dev-stack/private-services.ts) supplies these
+operations after Budget takes its lease. [Models](../../../../libs/models/main/src/admission/gateway-commands.ts)
+routes each command to the code that verifies the signed request and checks current access.
+Only the [verification agent](../../../../libs/agents/verification/README.md) sends a paid test.
+
+## How to run or test it
+
+Use the [gateway settings](../../README.robot.md#signed-service-commands) and run
+`nice -n 10 npx vitest run libs/models/main/test/decision-internal.test.ts` with
+the [Models test services](../../../../libs/models/main/README.robot.md#run-and-test).

@@ -25,7 +25,7 @@ import { DecisionAudit, DecisionRefusal } from '@opencrane/models-decision-audit
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { internalRoutes } from './admission/decision-internal.ts';
 import type {
-  DecisionHandlerOptions, DecisionServiceIdentity, InternalRouteOptions, ToolPermitIssuer,
+  DecisionHandlerOptions, DecisionServiceIdentity, ToolPermitIssuer,
 } from './admission/decision-listener.types.ts';
 import { decisionFailureSchema, privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable }
   from './admission/decision-refusal.ts';
@@ -39,7 +39,6 @@ import type { BudgetActor } from './budgets/actor.ts';
 import { BudgetRefused } from './budgets/budget-refusal.ts';
 import { turnRootBinding } from './budgets/root-budget.ts';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';
-import { personalPlanRoute } from './chatgpt/route.ts';
 import { sendStandInReply } from './chatgpt/stand-in.ts';
 import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
   queuedPosition, requireActiveConversationTurn }
@@ -118,10 +117,7 @@ function decisionServices(
 )
 {
   const { providers, dispatchOptions, egress, logger, permits } = options;
-  const childStart = dispatchOptions?.childStart;
-  const routes: InternalRouteOptions = {
-    identity, binding, providers, childStart,
-  };
+  const routes = { identity, binding, providers };
   const verifier = tokenVerifier(identity.jwks, identity.issuer);
   const credentials = computerCredentials(actor.store, verifier, actor.silo);
   const handleEgress = egressRequests(actor, identity, binding, egress);
@@ -450,16 +446,12 @@ async function modelDecision(
   res.end('{}');
 }
 
-/** Keep personal plans and internal commands separate from per-turn permission checks. */
+/** Issue permission only for requests from Agent Gateway. */
 async function decide(pending: PendingRequest)
 {
   const { req, res, services, progress, route } = pending;
-  const { actor, identity, binding, routes, confirmation } = services;
+  const { actor, identity, routes, confirmation } = services;
   res.setHeader('content-type', 'application/json');
-  if (req.url === DecisionPath.PersonalPlan && req.method === 'POST') {
-    await personalPlanRoute(req, res, actor, identity, binding);
-    return;
-  }
   if (await internalRoutes(req, res, actor, routes))
     return;
   const destination = decisionRoute(req.url, identity.chatGptGrants, confirmation);

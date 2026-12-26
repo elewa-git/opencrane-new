@@ -22,7 +22,9 @@ from `@opencrane/models/pricing` and reports failures through
 `@opencrane/models/decision-types`.
 
 [Models](../../libs/models/main/src/admission/README.robot.md#private-listener-routes)
-describes current internal routes. Approver returns `404` for `/dispatch/mcp/`,
+describes current internal routes. Approver returns `404` for the four
+[signed commands](../agent-gateway/README.robot.md#signed-service-commands),
+`/maintenance/prepare`, `/dispatch/mcp/`,
 `/settle` and `/computer-lost`. The [Budget listener](../budget/README.robot.md)
 accepts the two settlement requests from the dispatcher.
 The gateway receiver checks the permit against the approved body and route.

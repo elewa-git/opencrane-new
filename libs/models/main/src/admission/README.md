@@ -24,6 +24,7 @@ Check permission again before making the connection and while it stays open.
   [The request and reply](decision-operations.types.ts) share the fields of a recorded chat turn.
 - [Delegated work](descendant-admission.ts) checks the original turn, access and
   spending allowance. A saved start alone cannot authorise a call.
+- [Gateway commands](gateway-commands.ts) check signed service requests on the private command port.
 - [Signed commands](../../../decision-request/src/signed-value.validator.ts) keep the original fields until the
   budget or provider service has checked the signature.
 - [Request checks](../../../decision-request/README.md) reject oversized or unreadable input.

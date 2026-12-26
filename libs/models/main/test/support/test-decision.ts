@@ -12,6 +12,7 @@ import type {
   DecisionHandlerOptions, DecisionServiceIdentity,
 } from '../../src/admission/decision-listener.types.ts';
 import type { BudgetActor } from '../../src/budgets/actor.ts';
+import { gatewayCommands } from '../../src/admission/gateway-commands.ts';
 import { decisionHandler } from '../../src/decision.ts';
 import { mcpDispatch } from '../../src/mcp-dispatch.ts';
 
@@ -73,8 +74,13 @@ export async function startTestDecision(
   const handler = decisionHandler(actor, identity, binding, settings);
   const decision = await listen(handler, options.port);
   let budget: Awaited<ReturnType<typeof listen>> | undefined;
+  let commands: Awaited<ReturnType<typeof listen>> | undefined;
   try
   {
+    const childStart = options.dispatchOptions?.childStart;
+    const service = gatewayCommands(actor, identity, binding, options.providers, childStart);
+    commands = await listen(service);
+    const closeCommands = commands.close;
     const settle = settlementReceiver(actor);
 
     /** Serve settlement on its own port while the fixture controls the writer lifetime. */
@@ -86,16 +92,18 @@ export async function startTestDecision(
     const closeBudget = budget.close;
     const tools = await listen(receive);
 
-    /** Release all three test ports before the fixture restarts with a new writer. */
+    /** Release all four test ports before the fixture restarts with a new writer. */
     async function close(): Promise<void>
     {
-      await Promise.all([tools.close(), decision.close(), closeBudget()]);
+      await Promise.all([closeCommands(), tools.close(), decision.close(), closeBudget()]);
     }
-    return { url: decision.url, dispatchUrl: tools.url, budgetUrl: budget.url, close };
+    return {
+      url: decision.url, commandUrl: commands.url, dispatchUrl: tools.url, budgetUrl: budget.url, close,
+    };
   }
   catch (error)
   {
-    await Promise.all([budget?.close(), decision.close()]);
+    await Promise.all([commands?.close(), budget?.close(), decision.close()]);
     throw error;
   }
 }

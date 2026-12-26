@@ -1,3 +1,4 @@
+/** @file Serve provider settings and signed connection checks for organisation administrators. */
 import { providerSwitchOnCommandSchema } from '@opencrane/protocol-models-chat-default';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { providerKeySchema } from '@opencrane/events-models-providers';
@@ -140,6 +141,7 @@ async function write(request: FastifyRequest, reply: FastifyReply,
   const receipt = await providerCommand(options.store, options.binding, memberId, body);
   return reply.send(receipt);
 }
+/** Sign the reviewed provider command and keep paid tests on the private gateway. */
 async function verify(request: FastifyRequest, reply: FastifyReply,
   options: ProviderOptions, memberId: string) {
   const { providerId } = providerParameters.parse(request.params);
@@ -164,7 +166,7 @@ async function verify(request: FastifyRequest, reply: FastifyReply,
   // Never follow a redirect: it would send the check token and the command to another server.
   const command: RequestInit = { method: 'POST', headers, body: JSON.stringify(raw),
     redirect: 'manual', signal: AbortSignal.timeout(20_000) };
-  const response = await fetch(`${options.verification.decisionUrl}/providers/verify`, command);
+  const response = await fetch(`${options.verification.gatewayCommandUrl}/providers/verify`, command);
   const result: unknown = await response.json();
   return reply.code(response.status).send(result);
 }

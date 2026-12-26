@@ -124,7 +124,7 @@ async function checksPrivateRoutes()
   const wrongMethod = await fetch(base + '/jwks.json', { method, body });
   expect(wrongMethod.status).toBe(404);
   expect(await wrongMethod.text()).toBe('');
-  const budget = await fetch(base + '/budgets', { method, body });
+  const budget = await fetch(setup.commandUrl + '/budgets', { method, body });
   expect(budget.status).toBe(403);
   expect(await budget.json()).toStrictEqual(refusal);
   const path = '/dispatch/mcp/fixture/installed';
@@ -159,7 +159,7 @@ async function checksBudgetSignature()
   const signed = { silo: 'test', memberId: 'alice', commandDigest: sha256HexOfJson(extra) };
   const token = await setup.tokens.budget(signed);
   const headers = { authorization: 'Bearer ' + token.value };
-  const url = setup.options.decisionUrl + '/budgets';
+  const url = setup.commandUrl + '/budgets';
 
   /** Return the public refusal without exposing the signature or the command. */
   async function refused(body: string, status: number)
@@ -211,7 +211,7 @@ async function refusesUnexpectedBudgetFailure(failure: typeof failures[number])
   const token = await setup.tokens.budget(signed);
   const headers = { authorization: 'Bearer ' + token.value };
   const request = { method: 'POST', headers, body: JSON.stringify(command) };
-  const response = await fetch(setup.options.decisionUrl + '/budgets', request);
+  const response = await fetch(setup.commandUrl + '/budgets', request);
 
   assert.strictEqual(configure.mock.calls.length, 1);
   assert.strictEqual(response.status, failure.code);
@@ -221,3 +221,49 @@ async function refusesUnexpectedBudgetFailure(failure: typeof failures[number])
 
 const refusedChanges = it.each(failures);
 refusedChanges('returns $code without disclosing the budget failure', refusesUnexpectedBudgetFailure);
+
+/** Reject signed service commands at Approver before processing a token or body. */
+async function keepsCommandsOffApprover()
+{
+  const setup = await fixture();
+  onTestFinished(setup.close.bind(setup), 30_000);
+  const paths = ['/providers/verify', '/personal-plan', '/budgets', '/child-start'];
+  const request = { method: 'POST', body: '{}' };
+  const statuses: number[] = [];
+  for (const path of paths)
+  {
+    const response = await fetch(setup.options.decisionUrl + path, request);
+    statuses.push(response.status);
+    assert.isFalse(response.headers.has('x-provider-key'));
+    await response.body?.cancel();
+  }
+  assert.deepEqual(statuses, [404, 404, 404, 404]);
+  assert.isEmpty(setup.providerRequests());
+}
+
+it('keeps signed service commands off Approver', keepsCommandsOffApprover);
+
+/** Keep decisions, keys, tool dispatch and recovery off the service command socket. */
+async function rejectsOtherServices()
+{
+  const setup = await fixture();
+  onTestFinished(setup.close.bind(setup), 30_000);
+  const paths = [
+    '/authorize', '/authorize/providers/openai/test', '/dispatch/mcp/fixture/installed',
+    '/settle', '/computer-lost', '/maintenance/prepare',
+  ];
+  const request = { method: 'POST', body: '{}' };
+  for (const path of paths)
+  {
+    const response = await fetch(setup.commandUrl + path, request);
+    assert.equal(response.status, 404, path);
+    assert.isFalse(response.headers.has('x-provider-key'));
+    await response.body?.cancel();
+  }
+  const keys = await fetch(setup.commandUrl + '/jwks.json');
+  assert.equal(keys.status, 404);
+  await keys.body?.cancel();
+  assert.isEmpty(setup.providerRequests());
+}
+
+it('keeps permission and dispatch routes off the command port', rejectsOtherServices);

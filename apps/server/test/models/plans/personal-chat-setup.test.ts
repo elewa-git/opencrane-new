@@ -104,7 +104,7 @@ async function setupOrder()
 {
   const use = vi.fn(grant);
   const tokens = { providerVerification: vi.fn(), chatGptLink: vi.fn() };
-  const planVerification = { decisionUrl: 'https://models.invalid', tokens };
+  const planVerification = { gatewayCommandUrl: 'https://models.invalid', tokens };
   const options = { store: nats.store, silo: 'test', managedOnly: true, planVerification };
   const context = { memberId: ActorId.Alice, assistantId: 'agent' };
   const setupResult = expect(await personalChatSetup(options, context, use));
