@@ -14,6 +14,13 @@ import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { buildServer } from '../../../src/server.ts';
 
+import type { SettlementOutcome } from '@opencrane/events-budgets/settlements';
+import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
+import type { BudgetStopState } from '@opencrane/protocol-models-spending/values';
+
+type StopReport = Extract<BudgetStopStatus, { status: typeof BudgetStopState.Stopped }>;
+type ExpectedCall = Awaited<ReturnType<typeof saveCall>>;
+
 let setup: Awaited<ReturnType<typeof fixture>>;
 let app: ReturnType<typeof buildServer>;
 let turnId: string;
@@ -153,7 +160,7 @@ async function reasonsForScope(scope: typeof scopes[number]) {
   if (scope === 'daily') expect(result.reasons[0]!.period).toBe('daily');
   if (scope === 'both') expect(result.reasons.map(period)).toEqual(['monthly', 'daily']);
 }
-function period(reason: { period: string }) { return reason.period; }
+function period(reason: StopReport['reasons'][number]) { return reason.period; }
 it.each(scopes)('returns the saved %s reasons, reset and remedy', reasonsForScope);
 
 async function hidesOtherScopes() {
@@ -246,10 +253,10 @@ async function hidesWorkBeforeLateJoin() {
   const response = await read(laterTurn, 'late-member');
   expect(response.statusCode).toBe(200);
   expect(response.json()).toMatchObject({ work: [{ turnId: laterTurn, execution: 'not_started' }] });
-  expect(response.json<{ work: { turnId: string }[] }>().work.map(workTurnId))
+  expect(response.json<StopReport>().work.map(workTurnId))
     .not.toContain(earlierTurn);
 }
-function workTurnId(work: { turnId: string }) {
+function workTurnId(work: StopReport['work'][number]) {
   return work.turnId;
 }
 it('hides saved Stop work from before a participant joined', hidesWorkBeforeLateJoin);
@@ -279,7 +286,7 @@ async function includesChargedCentsForRequester() {
   const expected = await saveCall(callCases[2]!);
   await stopSavedCalls();
   const response = await read();
-  expect(response.json<{ calls: unknown[] }>().calls).toEqual([expected]);
+  expect(response.json<StopReport>().calls).toEqual([expected]);
 }
 it('includes charged cents in the requester reply', includesChargedCentsForRequester);
 
@@ -424,7 +431,7 @@ async function slowRead(removal: boolean) {
 it.each([false, true])('loads slow history before checking access (removal: %s)', slowRead);
 
 async function readOnlyAndRestart() {
-  const calls = [];
+  const calls: ExpectedCall[] = [];
   for (const scenario of callCases.slice(0, 4)) calls.push(await saveCall(scenario));
   await stopSavedCalls();
   const before = await setup.nats.store.head();
@@ -472,10 +479,10 @@ it('refuses missing, foreign organisation and foreign silo sessions before loadi
 
 interface CallCase {
   name: string;
-  status: 'held' | 'released' | 'charged' | 'possibly_sent';
+  status: StopReport['calls'][number]['status'];
   dispatch?: boolean;
   expired?: boolean;
-  outcome?: 'unknown' | 'not_dispatched';
+  outcome?: typeof SettlementOutcome[keyof typeof SettlementOutcome];
   charge?: number;
   free?: boolean;
 }
@@ -533,9 +540,9 @@ async function reportsCall(scenario: CallCase) {
   await stopSavedCalls();
   const response = await read();
   expect(response.statusCode).toBe(200);
-  expect(response.json<{ calls: unknown[] }>().calls).toEqual([expected]);
+  expect(response.json<StopReport>().calls).toEqual([expected]);
   expect(budgetStopStatusSchema.safeParse(response.json()).success).toBe(true);
-  const extra = { ...response.json<Record<string, unknown>>(), calls: [{ ...expected, unexpected: true }] };
+  const extra = { ...response.json<StopReport>(), calls: [{ ...expected, unexpected: true }] };
   expect(budgetStopStatusSchema.safeParse(extra).success).toBe(false);
 }
 it.each(callCases)('reports $name', reportsCall);
@@ -547,14 +554,14 @@ async function keepsClosedChatReservation() {
   await stopSavedCalls();
   const before = await read();
   expect(before.statusCode).toBe(200);
-  expect(before.json<{ calls: unknown[] }>().calls).toEqual([expected]);
+  expect(before.json<StopReport>().calls).toEqual([expected]);
   await setup.append('conversation-conversation', 'conversation.closed', {
     conversationId: 'conversation', closedBy: 'alice',
   });
 
   const response = await read();
   expect(response.statusCode).toBe(200);
-  expect(response.json<{ calls: unknown[] }>().calls).toEqual([expected]);
+  expect(response.json<StopReport>().calls).toEqual([expected]);
   const budgetRows = await history(setup.nats.store, 'budget-test', 'test');
   function matchesReservation(row: (typeof budgetRows)[number]) {
     if (row.event.type !== 'budget.reserved' && row.event.type !== 'budget.settled') return false;
@@ -568,7 +575,7 @@ async function keepsClosedChatReservation() {
   });
   const settled = await read();
   expect(settled.statusCode).toBe(200);
-  expect(settled.json<{ calls: unknown[] }>().calls).toEqual([
+  expect(settled.json<StopReport>().calls).toEqual([
     { reference: expected.reference, status: 'charged', chargedCents: 3 },
   ]);
 }
@@ -577,20 +584,20 @@ it('keeps an uncertain call visible when its conversation closes', keepsClosedCh
 async function isolatesCalls() {
   await participant('bob', 'member');
   turnId = await message();
-  const calls = [];
+  const calls: ExpectedCall[] = [];
   for (const scenario of [callCases[0]!, callCases[8]!, ...callCases.slice(1, 4)]) {
     calls.push(await saveCall(scenario));
     await saveCall(scenario, 'other', turnId);
     await saveCall(scenario, 'conversation', 'other-turn');
   }
   await stopSavedCalls();
-  expect((await read()).json<{ calls: unknown[] }>().calls).toEqual(calls);
-  function withoutCents(call: { reference: string; status: string }) {
+  expect((await read()).json<StopReport>().calls).toEqual(calls);
+  function withoutCents(call: ExpectedCall) {
     return { reference: call.reference, status: call.status };
   }
   const response = await read(turnId, 'bob');
   expect(response.statusCode).toBe(200);
-  expect(response.json<{ calls: unknown[] }>().calls).toEqual(calls.map(withoutCents));
+  expect(response.json<StopReport>().calls).toEqual(calls.map(withoutCents));
   expect(response.body).not.toMatch(/cents/iu);
 }
 it('keeps saved call order, joins dispatches once and limits calls and cents to their turn',
