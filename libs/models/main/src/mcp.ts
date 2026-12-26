@@ -96,6 +96,8 @@ function matchesPersonalPolicy(policy: ReturnType<typeof toolPolicyFromRows>,
   return personal.serverId === server && personal.connectionId === connection &&
     personal.policyRevision === policy.policyRevision && personal.requesterId.length > 0;
 }
+
+/** Combine the reviewed tool policy and the member's choice, refusing any unpriced or paid call. */
 export function toolDecision(
   tool: ReturnType<typeof toolPolicyFromRows>['tools'][number] | undefined,
   personalMode?: 'allow' | 'ask' | 'block' | null,

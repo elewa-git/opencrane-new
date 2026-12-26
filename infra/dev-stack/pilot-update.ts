@@ -158,6 +158,7 @@ export async function requireUpdateSource(revision: string) {
   }
 }
 
+/** Pause writers and save the old Computer images for rollback before replacing the templates. */
 async function applyUpdateImages(owner: PackageOwner, record: UpdateRecord,
   args: string[], image: string) {
   const nodes = await ownedKubectl(owner, ['get', 'nodes', '-o', 'json']);

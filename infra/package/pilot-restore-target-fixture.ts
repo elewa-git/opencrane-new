@@ -18,6 +18,7 @@ const stateSchema = z.object({ account: z.string(), identityReads: z.int(),
   writer: z.string().nullable(), pod: z.string().nullable(), readOnly: z.boolean(),
   reader: z.boolean(), models: z.boolean(), opened: z.boolean() });
 
+/** Track writer replicas and account identity while a test restores an isolated pilot. */
 async function kubernetesFixture(directory: string) {
   const kubeFile = join(directory, 'kube.json');
   await writeFile(kubeFile, JSON.stringify({ account: 'original-account', identityReads: 0,
@@ -28,6 +29,7 @@ async function kubernetesFixture(directory: string) {
   }
   let beforeIdentity: (() => Promise<void>) | undefined;
   let beforeIsolation: (() => Promise<void>) | undefined;
+  /** Simulate the Kubernetes changes that determine when the restored target can reopen. */
   async function kube(args: string[]) {
     if (args[0] === 'scale' && args[1] === 'deployment/server') {
       const opened = args.includes('--replicas=1');

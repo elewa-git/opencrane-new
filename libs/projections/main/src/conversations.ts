@@ -164,6 +164,7 @@ export async function rebuildConversationsProjection(db: Db, source: EventSource
   return db.lock(conversations.name, rebuild);
 }
 
+/** Build a public feed entry only for events whose contents may appear in chat. */
 function conversationFeedEntry(event: EventEnvelope) {
   // Keep private memory evidence and audit records away from public chat replies.
   const auditTypes = ['agent.memory_context_recorded', 'agent.private_exited',
@@ -282,6 +283,7 @@ async function collectWindowRows(db: Query, silo: string, conversationId: string
   return { rows, before: hasOlder ? rows[0]?.position ?? null : null };
 }
 
+/** Hide internal records and freeze automated output after the conversation closes. */
 export function isHiddenConversationRow(type: string, data: unknown, position: number,
   closedPosition: number) {
   // Skip internal rows saved by older workers so history stays readable before a rebuild.

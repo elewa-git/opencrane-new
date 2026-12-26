@@ -189,6 +189,7 @@ async function packageAuthSettings(values: PublicPackageValues) {
   return { runtime, publicCredential: clientCredential };
 }
 
+/** Prepare the authentication and service settings needed by this installation. */
 async function prepareSettings(values: PublicPackageValues & {
   natsCluster?: unknown; models?: PackageModels;
 }) {

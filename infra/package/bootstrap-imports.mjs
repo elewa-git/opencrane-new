@@ -28,7 +28,7 @@ function checkRuntimeSources(sources) {
   }
 }
 
-// Follow emitted imports so type-only dependencies do not become runtime requirements.
+/** Follow emitted imports so the bootstrap image needs only the files it loads at runtime. */
 function checkImports(sources) {
   checkRuntimeSources(sources);
   const pending = ['apps/admin-api/src/main.ts', 'infra/package/bootstrap.ts', 'infra/dev-stack/owner-bootstrap.ts',

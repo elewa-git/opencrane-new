@@ -21,6 +21,7 @@ const podList = z.array(pod);
 const noPods = podList.length(0);
 const stoppedPods = z.object({ items: noPods });
 
+/** Refuse to export Memory while a writer can still change the source, even during shutdown. */
 async function requireStoppedSource(deadline: number) {
   const stopped = await restoreKube(['get', 'deployments', ...eventWriters,
     '-o', 'json'], deadline);

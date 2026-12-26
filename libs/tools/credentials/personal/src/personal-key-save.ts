@@ -1,3 +1,4 @@
+/** @file Check access and account identity before saving a member’s personal MCP key. */
 import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import type { Binding } from '@opencrane/authz/client';
 import type { EventStore } from '@opencrane/event-store/jetstream';

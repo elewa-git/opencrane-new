@@ -83,6 +83,7 @@ function peerDns(index: number, owner: Owner) {
   return `nats-${index}-0.nats-routes.${owner.namespace}.svc.cluster.local`;
 }
 
+/** Issue the private certificates used by NATS peers to recognise each other. */
 async function generate(owner: Owner) {
   // Refuse an existing directory, including an interrupted attempt, before issuing anything.
   await mkdir(routesDirectory, { mode: 0o700 });

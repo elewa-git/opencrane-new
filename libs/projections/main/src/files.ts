@@ -25,6 +25,7 @@ export const files: Projection = {
     PRIMARY KEY (silo, conversation_id, file_id))`);
     await db.query('ALTER TABLE conversation_files ADD COLUMN IF NOT EXISTS delivery_outcome TEXT'); },
   async drop(db) { await db.query('DROP TABLE IF EXISTS conversation_files'); },
+  /** Index the uploaded file and record its delivery outcome when the receipt arrives. */
   async apply(db, event, position) {
     if (event.type === FileEventType.Uploaded) {
       const data = fileUploadedDataSchema.parse(event.data);

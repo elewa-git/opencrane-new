@@ -22,10 +22,12 @@ const parameters = z.strictObject({ serverId: id, profileId: id });
 const emptyQuery = z.strictObject({});
 const bodySchema = z.strictObject({ changeRef: id, expectedSequence: z.int().nonnegative() });
 
+/** Register the route for a member to disconnect their own tool profile. */
 export function registerConnectionProfileRevoke(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   const postOptions = { bodyLimit: 4096, errorHandler: invalidBody };
   app.post('/api/my/tools/:serverId/profiles/:profileId/revoke', postOptions, handler);
+  /** Check the session, origin and profile revision before requesting revocation. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());

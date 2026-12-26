@@ -106,6 +106,7 @@ class PilotBackupSource implements BackupSource {
   checkpoints() {
     return readPackageCheckpoints();
   }
+  /** Stop writers and let projections reach the last saved event before taking the backup. */
   async pause() {
     await this.stop(eventWriters);
     this.info = await this.eventInfo();

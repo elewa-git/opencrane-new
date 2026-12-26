@@ -50,9 +50,11 @@ function privateDirectory(path: string) {
       metadata.uid !== process.getuid?.() || (metadata.mode & 0o777) !== 0o700) throw refusal();
 }
 
+/** Collect one reference per uploaded file within the backup size limits. */
 function objectReferences(silo: string, maxObjects: number, maxBytes: number) {
   const references = new Map<string, ObjectReference & { address: string }>();
   let byteCount = 0;
+  /** Reject an upload whose silo, address or contents conflict with the saved file. */
   function visit(event: EventEnvelope) {
     if (event.type !== FileEventType.Uploaded) return;
     const file = fileUploadedDataSchema.parse(event.data);

@@ -75,10 +75,12 @@ function readDescription(options: Options) {
   return objects;
 }
 
+/** Rebuild the expected file list from upload events before restoring the objects. */
 async function prepareObjects(bounds: Bounds, options: Options) {
   const description = readDescription(options);
   const references = new Map<string, z.infer<typeof referenceSchema> &
     { address: string; mime: string }>();
+  /** Match each upload to the requested silo and reject inconsistent file references. */
   function visit(event: EventEnvelope) {
     if (event.type !== FileEventType.Uploaded) return;
     const file = fileUploadedDataSchema.parse(event.data);
