@@ -18,6 +18,8 @@ report with the saved receipt, even if a retry uses a different batch.
 Computer, pending batches and the result of each write. They also keep
 the verified author with a file publication and track permission checks
 until [private output](../live/private-output.ts) can be sent.
+[Delivery handlers](report-delivery.types.ts) describe the work the bridge
+can release once it has saved a report from this connection.
 
 ## How it connects
 

@@ -48,8 +48,9 @@ import type { ChatOptions } from './options.ts';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import {
   ReportResult, type BridgeInput, type BridgeOptions, type ReportBatch,
-  type ReportQueue, type WakeControl, type ReportDelivery,
+  type ReportQueue, type WakeControl,
 } from './reports/reports.types.ts';
+import type { ReportDelivery } from './reports/report-delivery.types.ts';
 
 type RoutineStart = NonNullable<Parameters<typeof turnCommand>[1]['routineStart']>;
 type ReportOptions = BridgeOptions & ReportDelivery & { routineStart: RoutineStart };
