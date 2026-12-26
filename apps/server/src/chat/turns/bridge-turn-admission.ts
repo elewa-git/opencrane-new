@@ -56,7 +56,10 @@ export async function admitBridgeTurn(options: Options, computer: Computer,
     if (error instanceof TurnAdmissionRejected) {
       acknowledgement.refused = error.message;
     } else {
-      acknowledgement.refused = routineStartRefusal(report, error);
+      const refusal = routineStartRefusal(report);
+      if (refusal === undefined)
+        throw error;
+      acknowledgement.refused = refusal;
     }
     return undefined;
   }

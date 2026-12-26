@@ -3,6 +3,7 @@ import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import {
   computerTurnStartedDataSchema,
@@ -23,6 +24,7 @@ type TrackedTurn = { turn: Turn; generation: number; ended: boolean; outputClear
 type Root = z.infer<typeof budgetRootAllowanceSetDataSchema>;
 type Options = { store: EventStore; silo: string;
   cancelRoutineStart?: (turnId: string) => void };
+type StartReport = { type: string; senderAttemptId?: string | undefined };
 type Computer = { computerId: string; assistantId: string };
 const identityFields = ['rootId', 'conversationId', 'turnId', 'threadId',
   'requesterId', 'payingGroupId'] as const;
@@ -119,14 +121,12 @@ function matchesSource(source: Awaited<ReturnType<typeof readRootStopEvidence>>,
     run.definition.payingGroupId === root.payingGroupId;
 }
 
-/** Refuse a pending routine start if its permission was withdrawn during admission. */
-export function routineStartRefusal(report: { type: string; senderAttemptId?: string | undefined },
-  error: unknown) {
-  if (report.type === 'agent.turn_started' && report.senderAttemptId !== undefined) {
-    // Refuse only this prepared turn when prohibition wins before admission finishes.
+/** Return a safe refusal only for an admitted sender’s pending start. */
+export function routineStartRefusal(report: StartReport)
+{
+  if (report.type === ComputerReportType.TurnStarted && report.senderAttemptId !== undefined)
     return 'Routine start unavailable';
-  }
-  throw error;
+  return undefined;
 }
 
 // Recover accepted starts only for cancellation. Reading saved history never starts work.
@@ -298,19 +298,25 @@ export function routineBridge(options: Options, computer: Computer, socket: WebS
       }
     }
   }
-  /** Share one recovery attempt among conversations using the same socket. */
-  function recover() {
-    if (!recovery) {
-      /** Allow another recovery attempt after propagating the original failure. */
-      function retry(error: unknown): never {
-        recovery = undefined;
-        throw error;
-      }
-      // Share startup recovery across chats. Later starts enter through accept.
-      recovery = restoreStarts().catch(retry);
+  /** Clear failed startup recovery so the next poll can try again with the original socket. */
+  async function recoverStarts()
+  {
+    try {
+      await restoreStarts();
+    } catch (error) {
+      recovery = undefined;
+      throw error;
     }
+  }
+
+  /** Share one recovery attempt among conversations using the same socket. */
+  function recover()
+  {
+    if (!recovery)
+      recovery = recoverStarts();
     return recovery;
   }
+
   /** Retry outstanding interruptions for one conversation until the Computer confirms. */
   async function check(conversationId: string) {
     try {

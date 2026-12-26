@@ -9,8 +9,10 @@ installation. Leave automatic scheduling disabled.
 
 ## Main files
 
+- [Examples](examples.ts) keep expected records independent of production constants.
 - [Routine visibility and status](availability/README.md)
 - [Routine delivery and consent](delivery/README.md)
+- [Start failures](bridge-refusal.test.ts) check what the Computer may learn after a refusal.
 
 ## How it connects
 
