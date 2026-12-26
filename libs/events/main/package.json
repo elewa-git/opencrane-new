@@ -60,6 +60,7 @@
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-people-ownership": "0.1.0",
+    "@opencrane/events-tools-approval-requests": "0.1.0",
     "@opencrane/events-tools-approvals": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",

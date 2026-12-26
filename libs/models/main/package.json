@@ -125,6 +125,7 @@
     "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-definitions": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
+    "@opencrane/events-tools-approval-requests": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-grants": "0.1.0",

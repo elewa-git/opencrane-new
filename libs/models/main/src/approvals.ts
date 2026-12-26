@@ -4,7 +4,7 @@ import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { approvalPersonalChoice } from './tool-permissions.ts';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events-tools-calls/dispatch';
 import { principalSchema } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

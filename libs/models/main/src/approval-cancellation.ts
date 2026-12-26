@@ -1,6 +1,6 @@
 import { grantStream } from '@opencrane/authz/members';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
-import type { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
+import type { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections/tool-policy';

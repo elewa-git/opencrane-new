@@ -9,7 +9,7 @@ import {
   approvalDecidedDataSchema,
   approvalUsedDataSchema,
 } from '@opencrane/events-tools-approvals/decision';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { z } from 'zod';
 import { history } from '@opencrane/event-store/event-history';
 import { foldCompanyConnection } from './company-bearer.ts';

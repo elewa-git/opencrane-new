@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { grantStream } from '@opencrane/authz/members';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { approvalGrantRevoked, approvalPolicyChange, policyReason }

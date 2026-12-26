@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { foldRoutineHistory } from '@opencrane/authz/routines';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readApproval } from '@opencrane/models/approvals';
 import { readRoutineApproval } from '@opencrane/models/routine-approval-evidence';

@@ -157,6 +157,24 @@ function checksCallOwner()
 
 it('publishes tool identifiers and dispatch records from Tool calls', checksCallOwner);
 
+/** Find the public check for a request that a person must review. */
+function approvalRequestEntrypoints(rule)
+{
+  return rule.name === 'public-entry-only-libs-events-tools-approval-requests';
+}
+
+/** Keep the optional routine details private to the check for the request as a whole. */
+function approvalRequests()
+{
+  const request = configuration.forbidden.find(approvalRequestEntrypoints);
+  const folder = 'libs/events/tools/approval-requests/src/';
+  checkFieldOwner(request, folder, ['approval-request.ts']);
+  const visible = new RegExp(request.to.pathNot);
+  expect(visible.test(folder + 'routine-approval.ts')).toBe(false);
+}
+
+it('publishes only the complete request for tool approval', approvalRequests);
+
 /** Identify the event package that owns permission outcomes. */
 function checksDecisionEntrypoints(rule)
 {

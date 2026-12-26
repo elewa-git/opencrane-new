@@ -1,8 +1,6 @@
 /** @file Check event data for the registry before an append or during replay. */
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
-import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { artifactRefusalSchema } from './file-events.ts';
-import { routineApprovalBindingSchema } from './routine-approval.ts';
 // Check the fields that projections and reactions read from these events.
 // See docs/architecture/events.md for the identifiers and actors each one needs.
 //
@@ -36,21 +34,6 @@ export const agentFileChangedDataSchema = z
     reason: artifactRefusalSchema.optional(),
   })
   .strict();
-
-// --- Tools and approvals ---------------------------------------
-
-// Bind the reviewed details to the exact call with the existing digest.
-export const toolApprovalRequestedDataSchema = z.object({
-  approvalId: id, conversationId: id, turnId: id, assistantId: id, requesterId: id,
-  tool: id, serverId: id, toolRevision: digestSchema, schemaDigest: digestSchema,
-  connectionId: id, profile: id, policySequence: z.int().nonnegative(),
-  dispatchBinding: digestSchema.optional(),
-  digestVersion: z.literal('lossless-json-v1'), argumentsDigest: digestSchema,
-  expiresAt: z.iso.datetime(), stepUp: z.boolean(),
-  missingFields: z.array(z.string().regex(/^[a-zA-Z][\w-]{0,63}$/u)).max(20).optional(),
-  review: storageSafeTextSchema.max(32768), reviewDigest: digestSchema,
-  routine: routineApprovalBindingSchema.optional(),
-}).strict();
 
 // --- Company brain -------------------------------------------------------
 

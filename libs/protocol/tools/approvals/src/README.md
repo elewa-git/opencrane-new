@@ -17,7 +17,7 @@ The [card and decision types](approvals.types.ts) come from those checks.
 
 ## How it connects
 
-The [request](../../../../events/main/src/data.ts) defines the reviewed digest.
+The [request](../../../../events/tools/approval-requests/src/approval-request.ts) defines the reviewed digest.
 The [cancellation record](../../../../events/tools/approvals/README.md)
 defines the reasons a member can see. [Record](../../../record/receipts/README.md)
 defines the save status.

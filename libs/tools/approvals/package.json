@@ -16,10 +16,10 @@
   },
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/events": "0.1.0",
     "@opencrane/events-computers-turns": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-tools-approval-requests": "0.1.0",
     "@opencrane/events-tools-approvals": "0.1.0",
     "@opencrane/events-tools-calls": "0.1.0",
     "@opencrane/models": "0.1.0",

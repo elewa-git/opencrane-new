@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { isToolPolicyAvailable } from '@opencrane/projections/tool-policy';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import { gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { decisionRecordedDataSchema } from '@opencrane/events-decisions/recorded';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';

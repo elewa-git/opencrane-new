@@ -42,6 +42,7 @@ Use the [People guide](people/README.md) to find the
 [membership checks](people/membership/README.md) for members and teams.
 [Ownership records](people/ownership/README.md) link requests to appoint an owner
 with the confirmation on the member stream.
+Use [Approval requests](tools/approval-requests/README.md) to read what a person reviewed.
 Use [Tool approvals](tools/approvals/README.md) for decisions and cancellation records.
 Use [Personal tool choices](tools/permissions/README.md) to apply the stricter rule.
 Use [Tool calls](tools/calls/README.md) for call identifiers and dispatch evidence.

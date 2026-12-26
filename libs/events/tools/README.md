@@ -9,6 +9,7 @@ owns the decision to accept a change to a catalogue.
 
 ## Main files
 
+[Approval requests](approval-requests/README.md) checks what a member is asked to review.
 [Approvals](approvals/README.md) checks decisions and cancellation reasons.
 [Calls](calls/README.md) checks identifiers, dispatch starts and evidence of the outcome.
 [Catalogue](catalogue/README.md) checks tool descriptions and hosted runs.

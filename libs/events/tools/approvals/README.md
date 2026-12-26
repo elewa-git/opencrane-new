@@ -34,7 +34,7 @@ flowchart LR
 
 ## Processes it handles
 
-A member approves a tool call. The [decision check](src/approval-decision.ts)
+A member approves a [reviewed call](../approval-requests/README.md). The [decision check](src/approval-decision.ts)
 requires the member and approval identifiers. The event records what the
 member chose. The caller must still check whether the tool can run.
 

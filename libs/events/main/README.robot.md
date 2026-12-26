@@ -16,7 +16,8 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
 - [Conversation membership](../conversations/membership/README.robot.md) describes creation,
   participant changes and closure. [Computer turns](../computers/turns/README.robot.md)
   checks the admitted task and the outcome of the work.
-- [`/data`](src/data.ts) checks file changes, approval requests and security alerts.
+- [Approval requests](../tools/approval-requests/README.robot.md) check the reviewed tool call.
+- [`/data`](src/data.ts) checks file changes and security alerts.
   [Decisions](../decisions/README.robot.md) includes personal tool requests.
 - Import sign-in settings from [Connection events](../connections/main/README.robot.md).
   The [tool registry](src/mcp-events.ts) uses the same checks on replay.

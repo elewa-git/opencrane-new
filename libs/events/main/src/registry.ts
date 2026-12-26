@@ -86,8 +86,8 @@ import {
   scopePromotedDataSchema,
   scopePromotionRequestedDataSchema,
   securityAlertRaisedDataSchema,
-  toolApprovalRequestedDataSchema,
 } from './data.ts';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events-tools-approval-requests';
 import {
   agentNativeConsentRefusedDataSchema,
   agentToolCallFinishedDataSchema,
