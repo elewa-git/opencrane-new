@@ -1,5 +1,5 @@
 import type { MemoryToolReply } from '@opencrane/memory/tool-reply';
-import type { ChangeReceipt, RememberReply } from '@opencrane/memory-changes/tool-receipts';
+import type { ChangeReceipt, RememberReply } from '@opencrane/memory-tool-writes/tool-receipts.types';
 import type { listFacts } from '@opencrane/memory-history';
 import type { recallProof } from '@opencrane/memory-recall/proof';
 

@@ -237,7 +237,7 @@ apps/server/src/memory/reads.ts,Move,libs/memory/history/src/,Memory / History,0
 apps/server/src/memory/recall-delivery.ts,Move,libs/memory/recall/src/,Memory / Recall,1,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
 apps/server/src/memory/recall-proof.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
 apps/server/src/memory/recall-references.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
-apps/server/src/memory/remember-tool.ts,Move,libs/memory/changes/src/,Memory / Changes,0,"Own Remember, Correct, Forget, command history and recovery of uncertain changes."
+apps/server/src/memory/remember-tool.ts,Move,libs/memory/tool-writes/src/,Memory / Changes,0,Check the original turn and confirm access again before returning the assistant’s receipt.
 apps/server/src/memory/routes.ts,Keep,apps/server/src/memory/,App wiring,1,"Keep HTTP and tool request handling, installation checks and computer transport in Server."
 apps/server/src/memory/sources.ts,Move,libs/memory/recall/src/,Memory / Recall,0,"Own initial delivery, recall evidence, source references, preview and withdrawal of saved context."
 apps/server/src/memory/stop.ts,Split,apps/server/src/memory/ + libs/memory/recall/src/,Memory / Recall,0,Keep socket communication in Server. Memory determines when an invalidated context requires a stop.

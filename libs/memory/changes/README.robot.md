@@ -24,19 +24,10 @@ connection. Saved events let the reader start again after a restart.
 
 ## Assistant changes
 
-Import `rememberToolResult` from `@opencrane/memory-changes/remember-tool`.
-The [evidence checks](../agent-evidence/README.robot.md) match the saved
-turn and supporting revisions. Preserve the original deadline and use
-the private key check supplied by Server. Reject message sources on a new
-fact from an assistant. A later loss of access can withhold a receipt
-even when the command was saved.
-
-## Tool receipts
-
-Import `RememberReply` and `ChangeReceipt` from `@opencrane/memory-changes/tool-receipts`.
-Use the return types of the write functions, including their unconfirmed
-outcomes. Server combines these with the signed Recall page when choosing
-the [private tool reply](../main/README.robot.md#private-tool-replies).
+[Tool writes](../tool-writes/README.robot.md) checks an assistant’s save
+against the original request. It uses these commands and their receipt types.
+[Agent evidence](../agent-evidence/README.robot.md) checks the turn and all
+supporting revisions. Server verifies the signed request.
 
 ## Reading a request
 

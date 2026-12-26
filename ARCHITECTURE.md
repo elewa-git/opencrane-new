@@ -167,6 +167,8 @@ a correction or deletion before the command records it.
 and applies the command’s input checks after authorisation.
 [Agent evidence](libs/memory/agent-evidence/README.md) matches the assistant’s
 signed turn to the loaded facts and checks later changes.
+[Tool writes](libs/memory/tool-writes/README.md) handles assistant saves
+and checks access again before releasing a receipt.
 [Memory changes](libs/memory/changes/README.md) saves each change.
 [Command recovery](libs/memory/command-recovery/README.md) finds the original
 request after a lost reply. Its local recovery file holds no fact text.
@@ -202,11 +204,14 @@ flowchart LR
   server -->|write, retry or check revisions| changes["Memory changes"]
   changes -->|nightly settings and saved choices| database
   server -->|checks assistant corrections and deletions| agentEvidence["Memory agent evidence"]
-  changes -->|checks evidence for an assistant save| agentEvidence
+  server -->|assistant saves a fact| toolWrites["Memory tool writes"]
+  toolWrites -->|checks evidence for an assistant save| agentEvidence
+  toolWrites -->|checks private proof| recall
+  toolWrites -->|saves with the original rights| changes
   agentEvidence -->|confirms proof of returned facts| recall
   agentEvidence -->|checks earlier revisions| facts
   agentEvidence -->|looks for later changes| store
-  changes -->|checks a page or reports a change| recall
+  changes -->|withdraws changed facts| recall
   changes -->|checks sources and permission to change a fact| changeAccess["Memory change access"]
   changeAccess -->|checks the cited message| history
   changeAccess -->|current membership| people

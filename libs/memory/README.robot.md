@@ -11,6 +11,8 @@ and rebuilds the list of facts supplied to a turn. Models and Conversations
 can both use it without importing each other.
 [`@opencrane/memory-history`](history/README.robot.md) reads a page or detail
 after that check. It also checks the messages referenced by a fact.
+[Tool writes](tool-writes/README.robot.md) checks an assistant’s save and
+withholds the receipt if the turn lost access.
 [Agent evidence](agent-evidence/README.robot.md) checks the original turn
 and all supporting facts before a change from an assistant.
 [Write admission](write-admission/README.robot.md) manages the queue and input checks.

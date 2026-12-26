@@ -141,7 +141,9 @@ checks the keys and releases the text once.
 ## Assistant changes
 
 Use [agent evidence](../../../../libs/memory/agent-evidence/README.robot.md)
-to check the loaded revisions and the original turn. Server supplies the
+to check the loaded revisions and the original turn. Use
+[tool writes](../../../../libs/memory/tool-writes/README.robot.md) for
+the assistant’s save and receipt. Server supplies the
 signed context and calls the command for a correction or deletion. Confirm
 access after the command returns before sending its receipt.
 
