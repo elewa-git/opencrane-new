@@ -20,29 +20,13 @@ import { oauthSelectionFixture } from '../../../../../libs/models/main/test/supp
 import { event } from '@opencrane/event-store/testing';
 import { routineCompanyAskFacts } from '../../../../../libs/models/main/src/routine-company-release.ts';
 import { proveRoutineSuccess } from '../../../src/routines/recovery/routine-success.ts';
+import type { FixtureOptions } from '../../support/routines/company/broker.types.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof databases>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
 let binding: Awaited<ReturnType<typeof createStore>>;
 let serial = 0;
-type FixtureOptions = {
-  ready?: boolean;
-  toolName?: 'read' | 'write';
-  toolMode?: 'ask' | 'block';
-  unchangedCatalogue?: boolean;
-  accountScopes?: string[];
-  frozenScopes?: string[];
-  missingToolMapping?: boolean;
-  missingApproval?: boolean;
-  changedApproval?: 'owner' | 'thread' | 'schema' | 'account' | 'destination' |
-    'arguments' | 'profile' | 'connection' | 'payer' | 'root' | 'occurrence';
-  approvalState?: 'requested' | 'denied' | 'approved' | 'used_twice';
-  missingFields?: boolean;
-  wrongDecision?: boolean;
-  decisionActor?: 'other-member' | 'admin' | 'successor';
-  successRequestId?: string;
-};
 beforeAll(async function start() {
   nats = await natsFixture();
   storage = await databases();
@@ -55,7 +39,7 @@ afterAll(async function stop() {
   await nats?.close();
 });
 
-function digest(value: unknown) {
+function digest(value: string | string[]) {
   const hash = createHash('sha256');
   hash.update(JSON.stringify(value));
   return hash.digest('hex');
@@ -528,11 +512,11 @@ it('refuses a personal-only choice for the same owner', async function personalC
   await expect(test.confirm()).rejects.toThrow('Release unavailable');
 });
 
-it.each(['status', 'accountId', 'generation', 'profileRevision', 'expiresAt'])(
+it.each(['status', 'accountId', 'generation', 'profileRevision', 'expiresAt'] as const)(
   'refuses changed verified company evidence: %s', async function changedEvidence(field) {
     const test = await fixture();
     const evidence = test.prepared!.evidence;
-    const changes: Record<string, unknown> = { status: 'disabled', accountId: 'other-account',
+    const changes = { status: 'disabled', accountId: 'other-account',
       generation: 2, profileRevision: evidence.profileRevision + 1, expiresAt: 1 };
     Object.assign(evidence, { [field]: changes[field] });
     await expect(test.confirm()).rejects.toThrow('Release unavailable');

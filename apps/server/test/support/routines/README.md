@@ -9,6 +9,7 @@ request another thread to check which turn may still use the original one.
 
 ## Main files
 
+- [Company approvals](company/README.md) vary the proof of the owner’s approved tool call.
 - [Saved history](history/README.md) supplies the events that interrupt a running routine.
 - [Routine delivery](delivery/README.md) records starts and spending limits.
 - [Sender identity](sender-identity.ts) supplies the run, chat, message and turn
