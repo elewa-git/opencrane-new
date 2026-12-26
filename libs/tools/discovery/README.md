@@ -31,6 +31,8 @@ flowchart LR
 ## What it is responsible for
 
 - Ask for server details and tool definitions without sending a member's credentials.
+- Use the earliest expiry across the replies, up to
+  [five minutes](../../events/tools/catalogue/README.md) from the first request.
 - Check each definition against the event fields and its declared JSON schemas.
 - Refuse incomplete lists, repeated pages and conflicting names.
 - Keep the exact submitted numbers when reviewing the declared cost.

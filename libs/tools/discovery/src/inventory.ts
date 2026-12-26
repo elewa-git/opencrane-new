@@ -5,6 +5,7 @@ import type { z } from 'zod';
 
 import { losslessJson } from '@opencrane/events-json';
 import { JsonKind, type JsonValue } from '@opencrane/events-json/types';
+import { maxCatalogueLifetimeMs } from '@opencrane/events-tools-catalogue';
 import { catalogueDigest } from '@opencrane/events-tools-revisions';
 import { InventoryMethod } from '@opencrane/protocol-tools-requests/inventory';
 import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
@@ -16,8 +17,6 @@ import * as checks from './inventory.validator.ts';
 const limits = {
   /** Reject oversized discovery replies before fetching the first page. */
   discoveryBytes: 64 * 1024,
-  /** Require another check within five minutes, even with a longer server lifetime. */
-  lifetimeMs: 300_000,
   /** Stop a server from supplying pages indefinitely. */
   pages: 10,
   /** Bound each tool before inspecting the supplied schema. */
@@ -49,7 +48,7 @@ export async function discoverInventory(call: inventory.InventoryCall)
   if (!discoverResult.supportedVersions.includes(toolProtocolVersion))
     throw new Error(inventory.InventoryFailure.Protocol);
 
-  let expiresAt = startedAt + Math.min(discoverResult.ttlMs, limits.lifetimeMs);
+  let expiresAt = startedAt + Math.min(discoverResult.ttlMs, maxCatalogueLifetimeMs);
   const tools: inventory.AcceptedTool[] = [];
   const rejectedTools: inventory.RejectedTool[] = [];
   const names = new Set<string>();

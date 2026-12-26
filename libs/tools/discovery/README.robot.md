@@ -29,7 +29,9 @@ Check each tool separately so a single refusal cannot discard the other definiti
 The caller supplies a reader that returns the JSON for the requested result.
 The reader checks the supported versions and server identity before requesting
 up to ten pages of at most 100 definitions each. Count the lifetime from the
-initial request and cap it at five minutes. Repeated cursors, duplicate
+initial request and cap it at the five minutes permitted by
+[`maxCatalogueLifetimeMs`](../../events/tools/catalogue/src/discovery.ts).
+A shorter lifetime on any page takes precedence. Repeated cursors, duplicate
 accepted names and incomplete pages refuse the entire request.
 
 The discovery reply is limited to 64 KiB. Count accepted and rejected
