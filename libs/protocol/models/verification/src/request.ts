@@ -1,14 +1,30 @@
 /** @file Check a provider command before recording it or issuing a dispatch permit. */
 import { z } from 'zod';
-import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 
-const id = recordIdSchema;
-const modelId = providerModelIdSchema;
-const common = { providerId: id, commandId: id, expectedRevision: z.int().positive() };
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
+
+import { CheckAction } from './command.types.ts';
+
+const revision = z.int();
+const reviewedConnection = {
+  providerId: recordIdSchema,
+  commandId: recordIdSchema,
+  expectedRevision: revision.positive(),
+};
+
+const freeCheck = z.strictObject({
+  ...reviewedConnection,
+  action: z.enum([CheckAction.Reachability, CheckAction.Skip]),
+});
+
+const paidCheck = z.strictObject({
+  ...reviewedConnection,
+  action: z.literal(CheckAction.Test),
+  model: providerModelIdSchema,
+  priceTableId: recordIdSchema,
+  consent: z.literal(true),
+});
+
 /** Require a priced model and consent for a paid check. Refuse extra fields on all actions. */
-export const providerVerificationSchema = z.discriminatedUnion('action', [
-  z.object({ ...common, action: z.enum(['reachability', 'skip']) }).strict(),
-  z.object({ ...common, action: z.literal('test'), model: modelId,
-    priceTableId: id, consent: z.literal(true) }).strict(),
-]);
+export const providerVerificationSchema = z.discriminatedUnion('action', [freeCheck, paidCheck]);

@@ -37,7 +37,8 @@ body with this request before releasing credentials for the call.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/agents/verification/test` at the repository root.
+Run `nice -n 10 npx vitest run libs/protocol/models/verification/test libs/agents/verification/test`
+at the repository root. The [examples](test/README.md) need no provider account.
 To inspect the request without sending it, supply a model name.
 
 ```ts
