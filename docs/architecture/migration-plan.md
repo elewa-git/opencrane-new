@@ -338,6 +338,12 @@ share a process until a permit can be checked safely across replicas.
    Approver rejects this request.
    Routines can ask for permission when reopened. Approver must never depend on
    the scheduler, routine callbacks or Routines code.
+   Keep the paid provider test. Admin API may request a test with explicit
+   consent. A [dedicated verification agent](../../ARCHITECTURE.md#how-an-administrator-tests-a-provider)
+   owns the fixed request. Agent Gateway must reject a changed prompt, a stale
+   provider revision, an invalid permission or a missing budget reservation
+   before sending. Check that a retry cannot produce a second send or charge.
+   Keep reachability and skipping the test separate from a successful answer.
 3. **Keep traffic with the gateway.** Preserve the separation between permission
    and dispatch during startup and catalogue changes. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts)
    behind the agent-only MCP path. Agent Gateway now owns both

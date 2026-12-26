@@ -83,7 +83,7 @@ The existing listener combines several jobs. These are the paths to separate.
 | Caller today | What happens today |
 | --- | --- |
 | [Server](apps/server/src/main.ts) | Sends budget changes, provider verification, personal plan commands and child starts directly to the private listener. |
-| [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation still uses the Approver listener. |
+| [Ops worker](apps/ops/src/worker.ts) | Sends saved charges and Computer losses to [Budget](apps/budget/src/settlement.ts). Nightly Memory preparation uses the [private Agent Gateway listener](apps/agent-gateway/src/maintenance-listener.ts). |
 | [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
 | [Catalogue installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) | Agent Gateway checks new registrations and refreshes catalogues under the budget lease. The private services still share a process. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
 
@@ -275,6 +275,8 @@ flowchart TB
   client["Admin client"] --> ingress
   ingress -->|admin traffic| admin["Admin API replicas"]
   admin -.->|permission request| gateway["Agent Gateway"]
+  admin -->|consented provider test| verification["Verification agent"]
+  verification -->|fixed model request| gateway
   server <-->|turns, files and progress| agent["Agent and bridge on a computer"]
   dispatcher["Dispatcher"] -->|authorised start or pause| agent
   server -.->|permission request| gateway
@@ -291,6 +293,25 @@ plugs into Agent Gateway. Only agents initiate model and MCP calls. Gateway
 checks permission before forwarding an agent's request. Requesting permission
 never grants Web Server, a worker or Routines a way to call a model or tool.
 Web Server keeps its WebSocket to the bridge on the agent's computer.
+
+### How an administrator tests a provider
+
+The target design gives the paid test to a dedicated verification agent.
+An administrator chooses a configured provider and a priced model, then consents
+to the charge. The agent can only ask the model to reply with OK. Its request
+allows 16 output tokens and disables streaming and storage. The administrator
+cannot supply a prompt, tools or a destination URL.
+
+Agent Gateway checks the exact request against the saved attempt. Approver
+checks current membership, provider permission and the selected revision.
+Budget must grant a reservation within the payer's limits before a send.
+Keep the dispatch record tied to that reservation so a retry can recover the
+outcome without sending twice. A reachability check reads the model list and
+cannot stand in for a paid model answer.
+
+Today [provider verification](libs/models/main/src/admission/providers/provider-verification.ts)
+still coordinates the request inside the private service. The separate agent and
+the gateway route are part of the [deployment plan](docs/architecture/migration-plan.md#6-five-service-deployments).
 
 ### How a policy change reaches Approver
 
