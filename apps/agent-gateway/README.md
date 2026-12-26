@@ -22,6 +22,7 @@ flowchart LR
   agent["Agent on a Computer"] -->|Request a connection| gateway["Agent Gateway"]
   dispatcher["Ops dispatcher"] -->|Saved scope and night| gateway
   server["Server"] -->|Signed commands| gateway
+  server -->|Separate TLS socket for a key check| gateway
   gateway ---|Check permission| approver["Approver"]
   events["Silo event log"] -->|Registration| gateway
   gateway -->|Startup refusal, discovery or catalogue change| events
@@ -30,6 +31,10 @@ flowchart LR
 ```
 
 ## What it is responsible for
+
+Keep [personal key checks](src/credentials/README.md) on a dedicated encrypted socket.
+The listener accepts only this installation’s Server certificate and refuses
+a caller-supplied tool name or destination. It can return only the account identifier.
 
 Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)
 checks its executable and writes the approved routes. Send usage reports back to

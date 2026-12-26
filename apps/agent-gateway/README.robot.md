@@ -9,6 +9,15 @@ The [models process](../server/src/models-main.ts) passes this host to
 `startEgress` once [Budget](../budget/src/main.ts) holds the silo lease. There is no public route or
 separate Kubernetes Service for these sockets.
 
+## Personal key verification
+
+[The key listener](src/credentials/listener.ts) requires a client certificate from
+the installation’s dedicated CA with subject `CN=opencrane-server`.
+Only accept POST `/personal-keys/verify` with an explicit JSON length of 1–16,384 bytes.
+Use the [private contract](../../libs/tools/credentials/verification/README.robot.md).
+Close after one request. Do not send diagnostics or the key in a reply. The
+[role tests](test/credentials/verification.test.ts) use two independent issuers.
+
 ## Signed service commands
 
 [The command listener](src/commands/listener.ts) binds to `127.0.0.1` using

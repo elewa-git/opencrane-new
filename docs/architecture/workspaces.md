@@ -11,7 +11,7 @@ process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 ```mermaid
 flowchart LR
   admin-api["apps/admin-api"] -.-> admin-apiLibs["admin-permissions, admin-requests, auth<br/>event-store, observability, people<br/>projections"]
-  agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["event-store, events, events-fields<br/>events-json, events-tools-catalogue, events-tools-registration<br/>isolation, memory-preparation, models<br/>models-lifecycle, observability, projections<br/>protocol-json, protocol-tools-requests, tools-catalogue<br/>tools-credentials-startup, tools-discovery"]
+  agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["event-store, events, events-fields<br/>events-json, events-tools-catalogue, events-tools-registration<br/>isolation, memory-preparation, models<br/>models-decision-request, models-lifecycle, observability<br/>projections, protocol-json, protocol-tools-requests<br/>secrets, tools-catalogue, tools-credentials-startup<br/>tools-credentials-verification, tools-discovery"]
   approver["apps/approver"] -.-> approverLibs["authz, models, models-pricing<br/>observability"]
   budget["apps/budget"] -.-> budgetLibs["budgets-writer, models, projections"]
   computer["apps/computer"] -.-> computerLibs["events, events-agents, events-computers-control<br/>events-conversations-reports, events-conversations-turns, events-digest<br/>events-fields, events-files, events-memory-text<br/>events-tools-calls, events-tools-catalogue, isolation<br/>models, protocol-json, protocol-tools-call-status"]
@@ -28,7 +28,7 @@ for the rules that apply when adding a dependency.
 | Workspace | Import name | Direct dependencies |
 | --- | --- | --- |
 | [`apps/admin-api`](../../apps/admin-api/README.md) | `admin-api` | `admin-permissions`, `admin-requests`, `auth`, `event-store`, `observability`, `people`, `projections` |
-| [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `event-store`, `events`, `events-fields`, `events-json`, `events-tools-catalogue`, `events-tools-registration`, `isolation`, `memory-preparation`, `models`, `models-lifecycle`, `observability`, `projections`, `protocol-json`, `protocol-tools-requests`, `tools-catalogue`, `tools-credentials-startup`, `tools-discovery` |
+| [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `event-store`, `events`, `events-fields`, `events-json`, `events-tools-catalogue`, `events-tools-registration`, `isolation`, `memory-preparation`, `models`, `models-decision-request`, `models-lifecycle`, `observability`, `projections`, `protocol-json`, `protocol-tools-requests`, `secrets`, `tools-catalogue`, `tools-credentials-startup`, `tools-credentials-verification`, `tools-discovery` |
 | [`apps/approver`](../../apps/approver/README.md) | `approver` | `authz`, `models`, `models-pricing`, `observability` |
 | [`apps/budget`](../../apps/budget/README.md) | `budget` | `budgets-writer`, `models`, `projections` |
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `events-agents`, `events-computers-control`, `events-conversations-reports`, `events-conversations-turns`, `events-digest`, `events-fields`, `events-files`, `events-memory-text`, `events-tools-calls`, `events-tools-catalogue`, `isolation`, `models`, `protocol-json`, `protocol-tools-call-status` |
