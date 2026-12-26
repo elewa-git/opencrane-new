@@ -1,7 +1,7 @@
 # Cleanup after a correction or deletion
 
 A fact disappears from a member's view before its old encryption keys
-have all been removed. [Memory changes](../../README.md) tracks this work.
+have all been removed. [Memory cleanup](../README.md) tracks this work.
 
 ## What it is responsible for
 
@@ -16,14 +16,14 @@ scope. It can recover a missing job or retry one that failed.
 
 ## How it connects
 
-[Ops](../../../../../apps/ops/README.md) supplies the queue and key directory.
-[Projections](../../../../projections/README.md) identifies affected revisions.
+[Ops](../../../../apps/ops/README.md) supplies the queue and key directory.
+[Projections](../../../projections/README.md) identifies affected revisions.
 The job checks search results through a separate PostgreSQL connection
 before saving the result in the Event Store.
 
 ## How to run or test it
 
-Use the [Ops test services](../../../../../apps/ops/README.md#how-to-run-or-test-it)
+Use the [Ops test services](../../../../apps/ops/README.md#how-to-run-or-test-it)
 and run these checks from the repository root.
 
 ```sh

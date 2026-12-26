@@ -19,7 +19,7 @@ person, group or assistant. Server calls this package in the same process.
 and requests to forget a fact. The service checks the member's
 [current access](../../people/README.md) before reading the request body.
 
-[Ops](../../../apps/ops/README.md) also runs the [cleanup job](src/cleanup/README.md).
+[Ops](../../../apps/ops/README.md) runs the [cleanup job](../cleanup/README.md).
 It checks the saved change and removes old keys. It records completion only
 when the old revision can no longer appear in search.
 
@@ -33,9 +33,8 @@ flowchart LR
   changes -.-> checks["libs/memory/change-access<br/>source and membership checks"]
   changes -.-> queue["libs/memory/write-admission<br/>queue and request checks"]
   changes -.-> recovery["libs/memory/command-recovery<br/>find the original attempt"]
-  ops["apps/ops<br/>cleanup jobs"] -.-> changes
   changes -.-> store["libs/event-store<br/>commands and receipts"]
-  changes -->|checks cleanup and nightly choices| pg["PostgreSQL<br/>Memory read tables"]
+  changes -->|checks nightly choices| pg["PostgreSQL<br/>Memory read tables"]
 ```
 
 ## What it is responsible for

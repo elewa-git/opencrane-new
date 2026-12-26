@@ -13,7 +13,7 @@ import {
 } from '@opencrane/events/memory';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { database } from '../../../../libs/projections/main/test/database.ts';
-import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
+import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';
 import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 import { until } from '@opencrane/handlers/testing';
 

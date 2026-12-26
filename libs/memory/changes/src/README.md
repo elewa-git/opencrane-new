@@ -9,7 +9,6 @@ when a person or assistant retries.
 
 ## Main files
 
-- [Cleanup](cleanup/README.md) checks that old keys and search results are gone after a change.
 - [watch-revisions.ts](watch-revisions.ts) checks changes to facts already used by a turn.
 - [commands.ts](commands.ts) saves facts, checks receipts and recovers unfinished writes.
 - [commands.types.ts](commands.types.ts) ties an assistant save to its turn and access deadline.

@@ -503,6 +503,8 @@ the allowance write with Budget.
 [Change access](../../libs/memory/change-access/README.md) uses the history
 reader for source messages and confirms permission for corrections and deletions.
 Keep History independent of Changes to avoid a cycle.
+Ops runs [cleanup](../../libs/memory/cleanup/README.md) against saved
+corrections and deletions. It does not need the command handlers.
 
 ### Shared readers for Memory and Models
 

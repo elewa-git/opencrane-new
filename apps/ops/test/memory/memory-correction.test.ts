@@ -16,7 +16,7 @@ import {
 } from '@opencrane/events/memory';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import type { Handler } from '@opencrane/handlers/registration';
-import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
+import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';
 import { memoryReferences } from '@opencrane/memory-recorded-facts/memory-lineage';
 import { createLogger } from '@opencrane/observability';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';

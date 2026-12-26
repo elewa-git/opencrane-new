@@ -26,7 +26,7 @@ an assistant can use to support its changes.
 [Change access](change-access/README.md) checks sources and confirms permission to
 correct or hide a fact. These packages run inside Server. [Agent Gateway](../../apps/agent-gateway/README.md)
 uses [Preparation](preparation/README.md) to check a saved night. [Ops](../../apps/ops/README.md)
-also runs the [cleanup job](changes/src/cleanup/README.md) from Memory changes
+runs the [cleanup job](cleanup/README.md)
 after a correction or deletion. It checks that the old keys and search entries
 are gone before recording completion.
 
@@ -34,9 +34,9 @@ are gone before recording completion.
 flowchart LR
   server["apps/server<br/>requests and replies"] -.-> access["libs/memory/main<br/>scope access"]
   server -.-> history["libs/memory/history<br/>facts and sources"]
-  server -.-> changes["libs/memory/changes<br/>writes and cleanup"]
+  server -.-> changes["libs/memory/changes<br/>fact changes"]
   server -.-> recall["libs/memory/recall<br/>private fact delivery"]
-  ops["apps/ops<br/>background jobs"] -.-> changes
+  ops["apps/ops<br/>background jobs"] -.-> cleanup["libs/memory/cleanup<br/>old revisions"]
   ops -.-> facts["libs/memory/recorded-facts<br/>revision checks"]
   changes -.-> facts
   recall -.-> facts
@@ -46,6 +46,7 @@ flowchart LR
   changes -.-> store["libs/event-store<br/>saved decisions"]
   recall -.-> store
   access -.-> store
+  cleanup -.-> store
 ```
 
 ## What it is responsible for
@@ -80,6 +81,7 @@ nice -n 10 npm run typecheck -w @opencrane/memory-change-access
 nice -n 10 npm run typecheck -w @opencrane/memory-command-recovery
 nice -n 10 npm run typecheck -w @opencrane/memory-write-admission
 nice -n 10 npm run typecheck -w @opencrane/memory-agent-evidence
+nice -n 10 npm run typecheck -w @opencrane/memory-cleanup
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
 nice -n 10 npm run typecheck -w @opencrane/memory-tool-writes
 nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
@@ -96,6 +98,7 @@ nice -n 10 npm test -- apps/server/test/memory/{facts,changes,maintenance}
 - [Write admission](write-admission/README.md) manages the queue and request checks.
 - [Agent evidence](agent-evidence/README.md) checks the assistant’s turn and the facts it received.
 - [Tool writes](tool-writes/README.md) confirms permission again before returning a receipt.
+- [Cleanup](cleanup/README.md) checks key removal and the search tables.
 - [Changes](changes/README.md) explains writes and maintenance settings.
 - [Memory contracts](../protocol/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.

@@ -9,7 +9,7 @@
       "count": 1
     }
   },
-  "libs/memory/changes/src/cleanup/memory-cleanup.ts": {
+  "libs/memory/cleanup/src/memory-cleanup.ts": {
     "max-params": {
       "count": 1
     }

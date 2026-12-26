@@ -13,7 +13,7 @@ apps/ops/src/kubernetes.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Is
 apps/ops/src/lifecycle.ts,Split,libs/agents/personal/provisioning/src/ + libs/computers/lifecycle/src/ + libs/event-store/main/src/,Agents / Personal Agent + Computers / Lifecycle + Record / Append outcome,10,Separate agent creation from computer claims and lifecycle. Use bounded reads and retire the old shared history function.
 apps/ops/src/mcp-kubernetes.ts,Move,libs/isolation/main/src/workloads/kubernetes/,Isolation / Workload boundary,0,Share Kubernetes workload operations with the backend and installation checks.
 apps/ops/src/mcp-stop.ts,Move,libs/tools/catalogue/src/instances/,Tools and accounts / Tool catalogue,1,Decide when to stop a tool instance. Supply the workload operation from Isolation.
-apps/ops/src/memory-cleanup.ts,Move,libs/memory/changes/src/cleanup/,Memory / Changes,1,Recover cleanup in the original order. Keep failed jobs distinct from missing jobs.
+apps/ops/src/memory-cleanup.ts,Move,libs/memory/cleanup/src/,Memory / Changes,1,Recover cleanup in the original order. Keep failed jobs distinct from missing jobs.
 apps/ops/src/migrate-budget-default.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
 apps/ops/src/migrate-model-grants.ts,Keep,apps/ops/src/,App wiring,0,Keep operator commands and the existing replay entry point. Reuse each owner's rebuild and migration functions.
 apps/ops/src/nightly-memory.ts,Split,apps/dispatcher/src/ + libs/memory/changes/src/maintenance/,Memory / Changes,2,Keep the schedule trigger and installation settings in Dispatcher. Memory selects work for the intended date.

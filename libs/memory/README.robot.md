@@ -25,7 +25,7 @@ the references on a page and signs the returned revisions for this turn.
 The domain folder has no entry point of its own.
 
 [Ops](../../apps/ops/README.robot.md#verified-memory-key-cleanup) imports
-the [cleanup entry point](changes/README.robot.md#cleanup-after-a-change)
+the [cleanup entry point](cleanup/README.robot.md#cleanup-after-a-change)
 for the correction and deletion jobs. Nightly checks use
 `@opencrane/memory-recorded-facts/memory-lineage` to check supporting revisions.
 Rebuilding a read table runs no jobs.

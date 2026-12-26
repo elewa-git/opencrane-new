@@ -1,3 +1,4 @@
+/** @file Confirm that old keys and searchable content are gone before recording cleanup. */
 import { sha256HexOfJson } from '@opencrane/events-digest';
 import { setImmediate } from 'node:timers/promises';
 import {

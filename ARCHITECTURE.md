@@ -170,6 +170,8 @@ signed turn to the loaded facts and checks later changes.
 [Tool writes](libs/memory/tool-writes/README.md) handles assistant saves
 and checks access again before releasing a receipt.
 [Memory changes](libs/memory/changes/README.md) saves each change.
+[Cleanup](libs/memory/cleanup/README.md) checks that old keys and search
+entries are gone before Ops records completion.
 [Command recovery](libs/memory/command-recovery/README.md) finds the original
 request after a lost reply. Its local recovery file holds no fact text.
 Web [checks each receipt](libs/protocol/memory/receipts/README.md) against
@@ -186,7 +188,11 @@ flowchart LR
   server -->|scope and requester| memory["Memory access"]
   server -->|saved revisions| facts["Recorded facts"]
   facts -->|which revision applies| projections
-  ops["Ops nightly worker"] -->|checks supporting revisions| facts
+  ops["Ops"] -->|checks supporting revisions each night| facts
+  ops -->|recovers and runs cleanup jobs| cleanup["Memory cleanup"]
+  cleanup -->|removes old revision keys| projections
+  cleanup -->|checks that old content has gone| database
+  cleanup -->|records the result| store
   models["Models"] -->|checks access history| memory
   models -->|checks revisions| facts
   conversations["Conversations"] -->|rebuilds turn history| facts
@@ -674,7 +680,7 @@ commands. Never run live handlers while replaying history.
 | `lifecycle.ts` and `computer-activity.ts` | Agents creates the personal agent. Computers claims, pauses, resumes and watches the computer. Replace the shared full history reader with bounded facts. |
 | `kubernetes.ts`, `kubernetes-field.ts` and `mcp-kubernetes.ts` | `isolation/workloads` owns the Kubernetes operations. Move the hosted workload template with its consumers, including the installation checks. |
 | `departure-cleanup.ts` and `welcome-recovery.ts` | People coordinates departure. Agents identifies unfinished welcomes. Handlers restores missing work. |
-| Nightly work and [Memory cleanup](libs/memory/changes/src/cleanup/README.md) | Memory checks the chosen facts and recovers cleanup jobs. Ops supplies the scheduler, queue and separate content connection. |
+| Nightly work and [Memory cleanup](libs/memory/cleanup/README.md) | Memory checks the chosen facts and recovers cleanup jobs. Ops supplies the scheduler, queue and separate content connection. |
 | `hosted-image-*.ts` and `mcp-stop.ts` | Tools owns image checks and tool instance transitions. Dispatcher supplies the scanner and workload operations. |
 | `routine-*.ts` | Routines decides due, missed and skipped occurrences. Dispatcher owns the scheduling process and lease. Keep the routine read table independent of scheduling. |
 

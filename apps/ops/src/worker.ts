@@ -31,7 +31,7 @@ import { SandboxClient } from './worker/sandbox.ts';
 import { lifecycleHandlers, watchComputers } from '@opencrane/computers-lifecycle';
 import { personalKeyHandler } from '@opencrane/secrets/personal';
 import { departureCleanupHandler } from './departure-cleanup.ts';
-import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
+import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-cleanup/memory-cleanup';
 import {
   recoverWelcomeCompletion,
 } from '@opencrane/agents-personal-onboarding-completion/welcome-recovery';

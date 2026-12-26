@@ -191,6 +191,7 @@
                 "@opencrane/memory-agent-evidence",
                 "@opencrane/memory-change-access",
                 "@opencrane/memory-changes",
+                "@opencrane/memory-cleanup",
                 "@opencrane/memory-command-recovery",
                 "@opencrane/memory-history",
                 "@opencrane/memory-preparation",

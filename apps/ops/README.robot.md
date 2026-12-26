@@ -92,7 +92,7 @@ is a fixture, and hosted execution remains closed.
 [Server tests](../server/test/README.md) import `SandboxClient` from
 `@opencrane/isolation/workloads/kubernetes` and the lifecycle handlers, computer history, suspend and
 resume functions from `@opencrane/computers-lifecycle`. They use
-[`@opencrane/memory-changes/cleanup`](../../libs/memory/changes/README.md)
+[`@opencrane/memory-cleanup/memory-cleanup`](../../libs/memory/cleanup/README.md)
 for memory cleanup.
 
 The remaining shared fixtures control a [routine clock](test/support/routine-clock.ts),
@@ -708,7 +708,7 @@ old text during rebuild. HTTP forget supports person, group and assistant-notes 
 
 The dispatcher registers `cleanup-memory` when `MEMORY_KEY_DIRECTORY` is set.
 Import `memoryCleanupHandler` and `recoverMemoryCleanup` from
-[`@opencrane/memory-changes/cleanup`](../../libs/memory/changes/README.robot.md#cleanup-after-a-change).
+[`@opencrane/memory-cleanup/memory-cleanup`](../../libs/memory/cleanup/README.robot.md#cleanup-after-a-change).
 Ops supplies the job queue, keys and separate content connection.
 Its `memory.forgotten` and `memory.corrected` subscriptions accept version-1 changes.
 Apply the normal handler subscription upgrade before restarting an existing dispatcher.

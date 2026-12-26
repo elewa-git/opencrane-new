@@ -7,7 +7,7 @@ import { memoryKeys, memoryScopeId } from '@opencrane/projections/memory-keys';
 import { memoryProjection } from '@opencrane/projections/memory';
 import { ProjectionRunner } from '@opencrane/projections/runner';
 import { reactionWorker } from '../workers/reaction-worker.ts';
-import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
+import { memoryCleanupHandler } from '@opencrane/memory-cleanup/memory-cleanup';
 
 it.each(['queued', 'failed', 'completed-before-failure'])(
   'finishes %s cleanup jobs once after restart using the separate content database',

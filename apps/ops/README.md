@@ -83,7 +83,7 @@ Not built yet:
    changes trigger cleanup jobs. [Tools](../../libs/tools/accounts/README.md) checks
    the saved profile before asking [Secrets](../../libs/secrets/README.md) to remove
    an old credential. Failed cleanup remains recoverable after restart.
-   [Memory](../../libs/memory/changes/src/cleanup/README.md) checks that old
+   [Memory](../../libs/memory/cleanup/README.md) checks that old
    keys and search entries are gone. A fact stays hidden while cleanup runs.
 6. **An operator rebuilds data.** Replay restores tables or permissions from events.
    It does not repeat outside actions; some rebuilds require readers and workers to stop.

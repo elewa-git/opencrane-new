@@ -10,7 +10,7 @@ import { event } from '@opencrane/event-store/testing';
 import { memoryForgottenEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { until } from '@opencrane/handlers/testing';
-import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
+import { memoryCleanupHandler } from '@opencrane/memory-cleanup/memory-cleanup';
 import { commandReference } from '@opencrane/memory-command-recovery/command-history';
 import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';

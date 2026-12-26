@@ -168,7 +168,9 @@ The app then supplies an answer or operation.
    and [write admission](../../libs/memory/write-admission/README.md) also
    come before Changes. [Agent evidence](../../libs/memory/agent-evidence/README.md)
    uses Recall to verify the turn. [Tool writes](../../libs/memory/tool-writes/README.md)
-   uses those checks and the save command from Changes. Routines follow when reopened
+   uses those checks and the save command from Changes.
+   [Cleanup](../../libs/memory/cleanup/README.md) uses Projections and the
+   handler queue independently of Changes. Routines follow when reopened
 
 The certificate issuer uses only Node file and path operations. The caller supplies
 the OpenSSL launcher. NATS setup can sign its peers without loading stored
