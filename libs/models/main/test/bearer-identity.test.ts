@@ -19,8 +19,13 @@ const locator = 'https://mcp.example.test/mcp';
 const revision = 'a'.repeat(64);
 const identity = 'identity';
 const account = 'account-a';
+const remoteSource = 'remote';
+const allowed = 'allow';
+const personal = 'personal';
+const company = 'company';
+const unrelatedRequest = 'another-request';
 const registration = {
-  serverId: 'server', kind: 'remote', locator, registeredBy: 'admin',
+  serverId: 'server', kind: remoteSource, locator, registeredBy: 'admin',
 };
 const registered = envelope('test', 'mcp-server', 'mcp.server_registered', registration);
 const rows = [{ event: registered, sequence: 1 }];
@@ -41,10 +46,10 @@ function policyFixture(): ToolPolicy
   const catalogue = mcpServerDiscoveredDataSchema.parse(source);
   const tool = {
     name: identity, revision, reviewed: true, readOnly: true, costCents: 0,
-    mode: 'allow', suggestion: 'allow',
+    mode: allowed, suggestion: allowed,
   } as const;
   return {
-    ...emptyToolPolicy(), serverId: 'server', connectionId: 'installed', accountMode: 'personal',
+    ...emptyToolPolicy(), serverId: 'server', connectionId: 'installed', accountMode: personal,
     published: true, identityTool: identity, catalogue, tools: [tool],
   };
 }
@@ -77,7 +82,7 @@ async function refuseInvalidIdentityPolicy(guard: string)
   if (guard === PolicyFault.NoPrice)
     delete tool.costCents;
   if (guard === PolicyFault.Company)
-    policy.accountMode = 'company';
+    policy.accountMode = company;
   if (guard === PolicyFault.Hidden)
     policy.published = false;
   if (guard === PolicyFault.Missing)
@@ -142,7 +147,7 @@ function replyBody(example: Example, id: string)
   };
   const structuredContent = { subject: subjects[example] };
   const result = { isError: example === Reply.Failed, structuredContent };
-  const replyId = example === Reply.Foreign ? 'another-request' : id;
+  const replyId = example === Reply.Foreign ? unrelatedRequest : id;
   const message = { jsonrpc: '2.0', id: replyId, result };
   const valid = JSON.stringify(message);
   if (example === Reply.Oversize)
