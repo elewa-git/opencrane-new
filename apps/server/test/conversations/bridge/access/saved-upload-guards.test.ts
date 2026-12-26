@@ -1,87 +1,120 @@
-import { history } from '@opencrane/event-store/event-history';
+/** @file Check that replay cannot send a saved upload to a restricted or shared turn. */
+import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { WebSocket } from 'ws';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { chatHistory } from '@opencrane/conversations/commands';
-import { assistantSnapshot, processConversation } from '../../../../src/chat/turns/bridge-conversation.ts';
-import { turnMessage } from '@opencrane/conversations/bridge-input';
+import { WebSocket } from 'ws';
+
+import { computerFrameSchema } from '@opencrane/conversations-frames';
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import type { ExecutionMode } from '@opencrane/conversations/admission/types';
-import { saveInput, saveSession, saveUpload, savedSessionFixture }
-  from '../../../support/conversations/saved-session.ts';
+import { turnMessage } from '@opencrane/conversations/bridge-input';
+import { chatHistory } from '@opencrane/conversations/commands';
+import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
+import { history } from '@opencrane/event-store/event-history';
+
+import {
+  assistantSnapshot, processConversation,
+} from '../../../../src/chat/turns/bridge-conversation.ts';
+import type { BridgeLink } from '../../../../src/chat/turns/bridge-conversation.types.ts';
+import {
+  saveInput, saveSession, saveUpload, savedSessionFixture,
+} from '../../../support/conversations/saved-session.ts';
+import { AssistantKind, Execution, SessionFrame } from '../../examples.ts';
+
+const savedModes = [Execution.Restricted, Execution.MemoryFree] as const;
 
 let fixture: Awaited<ReturnType<typeof savedSessionFixture>>;
-async function initialise() {
+
+async function initialise()
+{
   fixture = await savedSessionFixture();
 }
-async function close() {
+
+async function close()
+{
   await fixture?.close();
 }
+
 beforeAll(initialise, 120_000);
 afterAll(close);
 afterEach(vi.restoreAllMocks);
 
-async function excludesRestrictedAttachments() {
+async function excludesRestrictedAttachments()
+{
   const conversationId = 'restricted-attachments';
-  const conversation = await saveSession(fixture, { conversationId, mode: 'restricted' });
+  const session = { conversationId, mode: Execution.Restricted } as const;
+  const conversation = await saveSession(fixture, session);
   const upload = await saveUpload(fixture, conversationId);
-  const message = await saveInput(fixture, conversationId, 'restricted');
+  const message = await saveInput(fixture, conversationId, Execution.Restricted);
   const rows = await chatHistory(fixture.nats.store, 'test', conversationId);
-  const posted = rows.find(isMessage)!;
-  function isMessage(row: typeof rows[number]) {
+  function isMessage(row: typeof rows[number])
+  {
     return row.event.id === message.id;
   }
+  const posted = rows.find(isMessage)!;
   const uploads = [upload.file];
-  const unrestricted = turnMessage(conversation, rows, uploads, posted,
-    'memory_free');
-  expect(unrestricted.attachments).toEqual([
-    { fileId: upload.file.fileId, name: 'notes.txt', mime: 'text/plain' },
-  ]);
-  const restricted = turnMessage(conversation, rows, uploads, posted,
-    'restricted');
-  expect(restricted.attachments).toEqual([]);
-  expect(restricted.omittedAttachments).toBe(0);
+  const unrestricted = turnMessage(conversation, rows, uploads, posted, Execution.MemoryFree);
+  const attachment = { fileId: upload.file.fileId, name: 'notes.txt', mime: 'text/plain' };
+  assert.deepEqual(unrestricted.attachments, [attachment]);
+  const restricted = turnMessage(conversation, rows, uploads, posted, Execution.Restricted);
+  assert.deepEqual(restricted.attachments, []);
+  assert.equal(restricted.omittedAttachments, 0);
 }
 it('excludes saved clean uploads from restricted input', excludesRestrictedAttachments);
 
-async function suppressesHistoricalDelivery(mode: ExecutionMode) {
+async function suppressesHistoricalDelivery(mode: ExecutionMode)
+{
   const conversationId = `historical-${mode}`;
-  const conversation = await saveSession(fixture, { conversationId, mode });
+  const session = { conversationId, mode };
+  const conversation = await saveSession(fixture, session);
   const upload = await saveUpload(fixture, conversationId);
   const message = await saveInput(fixture, conversationId, mode);
   const lifecycle = await history(fixture.nats.store, 'computer-helper', 'test');
-  const assistant = assistantSnapshot(lifecycle, 'team', 'test');
+  const assistant = assistantSnapshot(lifecycle, AssistantKind.Team, 'test');
   const socket = vi.mockObject(WebSocket.prototype);
   const send = vi.spyOn(socket, 'send');
-  send.mockImplementation(recordFrame);
-  const frames: unknown[] = [];
-  function recordFrame(data: unknown) {
-    frames.push(JSON.parse(String(data)));
+  const frames: ComputerFrame[] = [];
+  function recordFrame(data: string | number | object)
+  {
+    // Keep the original attachment fields visible to the assertion.
+    const text = String(data);
+    const frame = computerFrameSchema.parse(JSON.parse(text));
+    frames.push(frame);
   }
+  send.mockImplementation(recordFrame);
   const delivered: string[] = [];
-  function deliver(file: typeof upload.file) {
+  function deliver(file: typeof upload.file)
+  {
     delivered.push(file.fileId);
     return Promise.resolve();
   }
-  const link = { connectionId: 1, socket, delivered: new Set<string>(),
-    sentTurns: new Map(), sentStops: new Map(), deliver };
-  function connection() {
+  const link: BridgeLink = {
+    connectionId: 1, socket, delivered: new Set<string>(),
+    sentTurns: new Map<string, TurnDelivery>(), sentStops: new Map<string, number>(), deliver,
+  };
+  function connection()
+  {
     return Promise.resolve(link);
   }
-  function readObject() {
-    return Promise.resolve(Readable.from([upload.bytes]));
+  function readObject()
+  {
+    const bytes = Readable.from([upload.bytes]);
+    return Promise.resolve(bytes);
   }
   const objectRead = vi.spyOn(fixture.objects, 'getObject');
   objectRead.mockImplementation(readObject);
   const options = { ...fixture.options, objects: fixture.objects };
   const delivery = { refused: new Set<string>(), connection };
   await processConversation(options, fixture.tokens, conversation, assistant, delivery);
-  expect(frames).toContainEqual(expect.objectContaining({ type: 'turn', id: message.id,
-    executionMode: mode, attachments: [] }));
-  expect(delivered).toEqual([]);
-  expect(objectRead).not.toHaveBeenCalled();
+  const turn = { type: SessionFrame.Turn, id: message.id, executionMode: mode, attachments: [] };
+  const frameCheck = expect(frames);
+  frameCheck.toContainEqual(expect.objectContaining(turn));
+  assert.deepEqual(delivered, []);
+  const readCheck = expect(objectRead);
+  readCheck.not.toHaveBeenCalled();
   const rows = await chatHistory(fixture.nats.store, 'test', conversationId);
-  expect(rows).toHaveLength(3);
+  assert.equal(rows.length, 3);
 }
-it.each(['restricted', 'memory_free'] as const)(
+it.each(savedModes)(
   'keeps historical shared-assistant uploads off the computer in %s mode',
   suppressesHistoricalDelivery);
